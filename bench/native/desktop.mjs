@@ -90,7 +90,9 @@ async function once(name, binary) {
     const ids = [...new Set([...tree(child.pid), ...webkitProcesses().filter((id) => !before.has(id))])];
     const memory = memoryOf(ids);
     stop(child, ids);
-    return { start: Math.round(start), memory, processes: ids.length };
+    // The app's own account of its start, when it keeps one (Tauri: src/lib.rs `mark`).
+    const timeline = existsSync(`${marker}.timeline`) ? readFileSync(`${marker}.timeline`, "utf8").trim().split(/\r?\n/) : undefined;
+    return { start: Math.round(start), memory, processes: ids.length, ...(timeline ? { timeline } : {}) };
   } finally {
     await sleep(1500);
     rmSync(dir, { recursive: true, force: true });
@@ -98,6 +100,28 @@ async function once(name, binary) {
 }
 
 const quantile = (xs, q) => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+
+/** The medians of an app's own timeline across its runs: when each step came (ms since it began), and what serving
+ * its files cost (how many, their bytes, the milliseconds spent reading and checking them, the first and last served). */
+function timelineOf(rs) {
+  const steps = {}, served = { files: [], bytes: [], check_ms: [], first: [], last: [] };
+  for (const { timeline = [] } of rs) {
+    const files = timeline.map((l) => l.split(" ")).filter((p) => p[1] === "served");
+    for (const p of timeline.map((l) => l.split(" ")).filter((p) => p[1] !== "served")) (steps[p.slice(1).join(" ")] ??= []).push(+p[0]);
+    if (!files.length) continue;
+    served.files.push(files.length);
+    served.bytes.push(files.reduce((n, p) => n + +p[3], 0));
+    served.check_ms.push(files.reduce((n, p) => n + +p[4], 0) / 1000);
+    served.first.push(+files[0][0]);
+    served.last.push(+files.at(-1)[0]);
+  }
+  const median = (xs) => (xs.length ? +quantile(xs, 0.5).toFixed(1) : null);
+  return {
+    ...Object.fromEntries(Object.entries(steps).map(([step, xs]) => [step, median(xs)])),
+    served_files: median(served.files), served_bytes: median(served.bytes), served_check_ms: median(served.check_ms),
+    first_served: median(served.first), last_served: median(served.last),
+  };
+}
 const raw = Object.fromEntries(Object.keys(targets).map((n) => [n, []]));
 const failures = [];
 for (let i = 0; i < runs; i++) {
@@ -111,6 +135,7 @@ const summary = Object.fromEntries(Object.entries(raw).map(([name, rs]) => [name
   start_ms: { median: quantile(rs.map((r) => r.start), 0.5), p95: quantile(rs.map((r) => r.start), 0.95) },
   memory_mb: { median: +(quantile(rs.map((r) => r.memory), 0.5) / 2 ** 20).toFixed(1), p95: +(quantile(rs.map((r) => r.memory), 0.95) / 2 ** 20).toFixed(1) },
   processes: quantile(rs.map((r) => r.processes), 0.5),
+  ...(rs.some((r) => r.timeline) ? { timeline_ms: timelineOf(rs) } : {}),
 }]));
 const machine = { os: platform(), release: release(), cpu: cpus()[0]?.model, cpus: cpus().length, memory_gb: +(totalmem() / 2 ** 30).toFixed(1), runner: process.env.ImageOS ? `${process.env.ImageOS} ${process.env.ImageVersion ?? ""}`.trim() : "local" };
 writeFileSync(out, JSON.stringify({ schema: "holospace/desktop-bench/1", machine, settle_ms: SETTLE_MS, summary, raw, failures }, null, 1) + "\n");

@@ -64,6 +64,22 @@ fn release_url(path: &str) -> Url {
 /// The release, opened once: the manifest Tauri embedded, held to this binary's release root.
 static RELEASE: OnceLock<Option<Release>> = OnceLock::new();
 
+/// For the desktop benchmark only (bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, the start's timeline is
+/// written beside it (`<file>.timeline`), one line a step: milliseconds since `run` began, the step, and for each
+/// release file served, its bytes and the microseconds it took to read and check. Nothing else reads it.
+static STARTED: OnceLock<std::time::Instant> = OnceLock::new();
+
+fn mark(step: &str) {
+    let Some(marker) = std::env::var_os("HOLOGRAM_BENCH") else { return };
+    let mut path = std::path::PathBuf::from(marker);
+    path.as_mut_os_string().push(".timeline");
+    let ms = STARTED.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0);
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "{ms:.1} {step}");
+    }
+}
+
 // The labels, the host's one unproved step: whether a URL is the web's own (http or https), whose origin a page has,
 // and which device it asks for. The types are the model's, generated (src/window_model.rs, tools/projections/bind.mjs).
 fn scheme_of(url: Option<&Url>) -> Scheme {
@@ -104,6 +120,13 @@ fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKi
 /// A release file as the scheme answers it: its bytes when they are the ones its κ names, else 404 (not in the
 /// release) or 500 (altered), never another file in its place.
 fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
+    let began = std::time::Instant::now();
+    let response = serve_checked(resolver, url_path);
+    mark(&format!("served {url_path} {} {}", response.body().len(), began.elapsed().as_micros()));
+    response
+}
+
+fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
     let refuse = |status: StatusCode, why: &str| Response::builder().status(status).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(why.as_bytes().to_vec()).unwrap();
     let Some(Some(release)) = RELEASE.get() else { return refuse(StatusCode::NOT_FOUND, "this app carries no release") };
     let Some(path) = Release::path_of(url_path) else { return refuse(StatusCode::NOT_FOUND, "not a release path") };
@@ -186,6 +209,8 @@ pub struct Home(pub Url);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    STARTED.get_or_init(std::time::Instant::now);
+    mark("run");
     let args: Vec<String> = std::env::args().collect();
     let dev = args.iter().any(|a| a == "--dev");
     let site = args.iter().any(|a| a == "--site");
@@ -236,6 +261,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
         .setup(move |app| {
+            mark("setup");
             let release = RELEASE.get_or_init(|| {
                 let root = release::ROOT?;
                 let manifest = app.asset_resolver().get("release.json".to_string())?;
@@ -288,8 +314,10 @@ pub fn run() {
                 // once, the moment Electron's did-finish-load marks), and the exit test's script runs when probing.
                 .on_page_load(move |webview, payload| {
                     if !matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                        mark("page started");
                         return;
                     }
+                    mark("page finished");
                     if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
                         if !std::path::Path::new(&path).exists() {
                             let _ = std::fs::write(path, "loaded");
@@ -305,6 +333,7 @@ pub fn run() {
                     }
                 })
                 .build()?;
+            mark("window built");
             // hologram: links. Windows and Linux learn the scheme from the app itself at start (macOS from its bundle);
             // a development build leaves the person's installed app as the handler.
             #[cfg(any(windows, target_os = "linux"))]
