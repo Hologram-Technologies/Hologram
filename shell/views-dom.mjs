@@ -261,7 +261,7 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, statu
     "@context": "https://schema.org", "@type": "CollectionPage", name: record.title || "My page", ...(kappa ? { identifier: kappa } : {}),
     hasPart: blocks.map(({ part, kappa: label = part.kappa }, index) => ({
       "@type": feeds[index] ? "ItemList" : "CreativeWork", name: feeds[index]?.title || hostOf(part.name) || part.name, url: part.name, identifier: label,
-      ...(feeds[index] ? { itemListElement: feeds[index].items.map((item, at) => ({ "@type": "ListItem", position: at + 1, item: { "@type": sourceOf(part.name)?.type ?? "CreativeWork", name: item.title, ...(item.link ? { url: item.link } : {}), ...(item.image ? { image: item.image } : {}), ...(item.time ? { datePublished: item.time } : {}) } })) } : {}),
+      ...(feeds[index] ? { itemListElement: feeds[index].items.map((item, at) => ({ "@type": "ListItem", position: at + 1, item: { "@type": sourceOf(part.name)?.type ?? "CreativeWork", name: item.title, ...(item.link ? { url: item.link } : {}), ...(item.image ? { image: item.image } : {}), ...(item.time ? { datePublished: item.time } : {}), ...(item.same ? { sameAs: item.same } : {}) } })) } : {}),
     })),
   };
   const data = el("details", "p-linked");

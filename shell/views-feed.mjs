@@ -90,6 +90,8 @@ export function feedOf({ value, nodes, text }) {
         image: https(item.image) || https(item.banner_image) || firstImage(typeof item.content_html === "string" ? item.content_html : ""),
         time: typeof item.date_published === "string" ? item.date_published : typeof item.date_modified === "string" ? item.date_modified : "",
         source, link: https(item.url) || https(item.external_url),
+        // The thing's own identifier on the web, when the feed states one (the `_same` extension member).
+        ...(typeof item._same === "string" && /^https?:\/\/[^\s"'<>]+$/.test(item._same) ? { same: item._same } : {}),
       })),
       more: Math.max(0, value.items.length - ITEMS_MAXIMUM),
     };

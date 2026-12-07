@@ -15,8 +15,11 @@ const text = (value) => typeof value === "string" ? value : typeof value === "nu
 const feed = (title, items) => ({ version: FEED, title, items: items.filter((item) => item && item.title) });
 const q = encodeURIComponent;
 
-/** A Wikipedia page summary, as the REST feed and the action API give one. */
+/** The Wikidata entity a page is about, as the linked-data address the web already has for that thing. */
+const entity = (page) => { const id = text(rec(page.pageprops).wikibase_item) || text(page.wikibase_item); return /^Q[0-9]+$/.test(id) ? { _same: `http://www.wikidata.org/entity/${id}` } : {}; };
+/** A Wikipedia page summary, as the REST feed and the action API give one. `_same` is a JSON Feed extension member. */
 const wikiPage = (page) => ({
+  ...entity(page),
   title: text(rec(page.titles).normalized) || text(page.title).replace(/_/g, " "),
   summary: text(page.extract) || text(page.description),
   image: text(rec(page.thumbnail).source),
@@ -31,7 +34,7 @@ const wikiPage = (page) => ({
 export const SOURCES = Object.freeze([
   {
     id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org", "thumb.wikimedia.org"],
-    search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=6&prop=pageimages%7Cextracts%7Cdescription&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=6&format=json&formatversion=2&origin=*`,
+    search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=6&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=6&format=json&formatversion=2&origin=*`,
     reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php",
     // A page that only lists other pages of the same name is not a thing to read about.
     read: (value) => feed("Wikipedia", arr(rec(value.query).pages).filter((page) => !/\(disambiguation\)$/.test(text(page.title))).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(wikiPage)),
@@ -91,7 +94,7 @@ export const SOURCES = Object.freeze([
     id: "openalex", type: "ScholarlyArticle", title: "Papers (OpenAlex)", place: "side", hosts: ["api.openalex.org"], images: [],
     search: (word) => `https://api.openalex.org/works?search=${q(word)}&per-page=6&select=id,title,publication_date,doi`,
     reads: (url) => url.host === "api.openalex.org",
-    read: (value) => feed("Papers (OpenAlex)", arr(value.results).map((work) => ({ title: text(work.title), date_published: text(work.publication_date), url: text(work.doi) || text(work.id) }))),
+    read: (value) => feed("Papers (OpenAlex)", arr(value.results).map((work) => ({ title: text(work.title), date_published: text(work.publication_date), url: text(work.doi) || text(work.id), ...(/^https:\/\/doi\.org\//.test(text(work.doi)) ? { _same: text(work.doi) } : {}) }))),
   },
   {
     id: "github", type: "SoftwareSourceCode", title: "GitHub", place: "side", hosts: ["api.github.com"], images: [],
