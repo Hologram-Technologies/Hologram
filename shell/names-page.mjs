@@ -502,6 +502,8 @@ function enter(text) {
   if (tokens.length === 1 && ipfsName(tokens[0])) return bind(ipfsName(tokens[0]));
   if (tokens.length === 1 && isName(tokens[0])) return bind(tokens[0]);
   // A domain typed alone is asked of the name system itself: what the internet's own directory holds under it.
+  // Inside Hologram's Browser a domain typed alone is the site: the framing page opens it. Alone, it is asked of the name system.
+  if (tokens.length === 1 && domainNames(tokens[0]) && handOff(`https://${tokens[0].toLowerCase()}/`)) { say("Opened as the site itself.", "good"); return; }
   if (tokens.length === 1 && domainNames(tokens[0])) return compose(domainNames(tokens[0]), tokens[0].toLowerCase());
   if (tokens.every(isName)) return compose(tokens.map((name) => ({ name })));
   return compose(searchNames(text), text.trim().replace(/\s+/g, " "));
@@ -657,6 +659,9 @@ async function bind(text) {
     if (mine !== asked) return;
     exported = null;
     leaveFront();
+    // Inside Hologram's Browser, an address this page may not read, or could not, is the site's own to show: it is
+    // handed to the framing page, which opens the site itself. The refusal is still shown here, as it is.
+    if (handOff(text)) { say("This page does not read that address. Opened as the site itself.", "good"); window.names.last = null; window.names.error = { code: error?.code ?? null, message: String(error?.message ?? error) }; await showRefusal(error); return; }
     await showRefusal(error);
     say(await line("status-refused"), "bad");
     window.names.last = null;
@@ -718,14 +723,21 @@ $("export").addEventListener("click", async () => {
 // message goes to this page's own origin only, so no other framer receives it; what opens is the framer's to decide.
 const framed = (() => { try { return window.parent !== window && window.parent.location.origin === location.origin; } catch { return false; } })();
 window.names.framed = framed;
+/** An https address handed to the framing page to open as the site itself; false when not framed, or for anything else. */
+function handOff(address) {
+  let url = null;
+  try { url = new URL(String(address).trim()); } catch { return false; }
+  if (!framed || url.protocol !== "https:" || url.hash.startsWith("#sha256-") || url.hash.startsWith("#data-sha256-") || url.origin === location.origin) return false;
+  window.parent.postMessage({ type: "hologram.open", url: url.href }, location.origin);
+  return true;
+}
 if (framed) document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
   let url = null;
   try { url = anchor ? new URL(anchor.href) : null; } catch { /* no address: left as it is */ }
   if (!url || url.protocol !== "https:" || url.origin === location.origin) return;
-  event.preventDefault();
-  window.parent.postMessage({ type: "hologram.open", url: url.href }, location.origin);
+  if (handOff(url.href)) event.preventDefault();
 });
 
 // A link that names something after # is bound as if pasted (home.mjs sends gethologram.ai/#<name> here); one that
