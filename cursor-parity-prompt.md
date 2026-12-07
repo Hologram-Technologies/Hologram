@@ -18,7 +18,7 @@ It must be better on the things Cursor cannot offer: every decision proved, ever
 2. `docs/ARCHITECTURE.md`, `docs/KERNELS.md`, `docs/GUARANTEES.md`, `docs/WEBCONTAINERS-PARITY.md`, `HOLOSPACE-THREE-PHASE-PROMPT.md`, `holospace-webcontainers-prompt.md`, `shell/README.md`.
 3. The kernels: `model/` (HK-01 to HK-06, HK-16), `work/model/` (HK-07 to HK-15), `runtime/model/` (HK-17 to HK-22).
 4. The shell's boundaries you will extend: `shell/ide-bridge.mjs` (`holospace-ide/1`, HK-09), `shell/workbench.mjs`, `shell/vfs.mjs`, `shell/store.mjs`, `shell/kappa.mjs`, `shell/kappa-remote.mjs`, `shell/relay.mjs`, `shell/device-sync.mjs`, `shell/derived.mjs`, `shell/kernel.mjs`.
-5. The engine and protocol: Hologram (https://github.com/Hologram-Technologies/hologram: KappaStore contract, piece tables, `StreamVerifier`, `GraphMemo`, lazy weights, int8 WebAssembly compute, `resume_lazy`) and UOR-Foundation/mcp (https://github.com/UOR-Foundation/mcp: a Lean-checked, stateless MCP 2026-07-28 core). The plan's sections 4.4 and 4.5 say what is taken and what each lacks in a browser.
+5. The engine and protocol: Hologram (https://github.com/Hologram-Technologies/hologram-compute: KappaStore contract, piece tables, `StreamVerifier`, `GraphMemo`, lazy weights, int8 WebAssembly compute, `resume_lazy`) and UOR-Foundation/mcp (https://github.com/UOR-Foundation/mcp: a Lean-checked, stateless MCP 2026-07-28 core). The plan's sections 4.4 and 4.5 say what is taken and what each lacks in a browser.
 6. The sources: Cursor's own pages (`docs/CURSOR-PARITY.md`, section 2, has each fact with its URL); VerdantUI (https://github.com/afflom/VerdantUI); Foundry's MCP bridge (UOR-Foundation/foundry PR 275, FA-96 and FA-97, the `grant` word).
 
 ## Non-negotiables

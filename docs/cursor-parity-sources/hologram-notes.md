@@ -1,6 +1,6 @@
 # Hologram primitives for Holospace (browser-native, BLAKE3 κ-addressed AI IDE)
 
-Repo: github.com/Hologram-Technologies/hologram, branch main.
+Repo: github.com/Hologram-Technologies/hologram-compute, branch main.
 HEAD studied: d63cce2cd245a42eb500909e4fae847bdb637363 (merge of PR #165, 2026-11-27). Every path below is at that SHA; "@" means "at d63cce2".
 Method: recursive tree via `gh api git/trees?recursive=1` (1,066 blobs, not truncated), and reads from the local checkout C:\hl\src\hologram, which is at 8d5b212 (4 commits behind). `gh api compare` shows those 4 commits change only six files in crates/hologram-emulator/src/emulator/ (pc/bios.rs, pc/dev.rs, pc/snapshot.rs, x64.rs, x64_jit.rs, x64_legacy.rs); x64_jit.rs was read from the remote at d63cce2, everything else locally is byte-equal to d63cce2. Local untracked files (holo-linux/, docs/research/local-machine-speed.md, .claude/worktrees/) are NOT in the repo and were ignored.
 Nothing was compiled or run. All throughput figures are the repo's own published numbers, not re-measured.

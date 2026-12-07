@@ -1,5 +1,5 @@
 // A holospace as a container, by Hologram's space contract
-// (https://github.com/Hologram-Technologies/hologram, specs/refactor/02-space-contract.md).
+// (https://github.com/Hologram-Technologies/hologram-compute, specs/refactor/02-space-contract.md).
 //
 // Three things here are Hologram's, written byte for byte so that what a tab makes a native
 // Hologram host reads, and the reverse: the canonical form of a capability set, of a container

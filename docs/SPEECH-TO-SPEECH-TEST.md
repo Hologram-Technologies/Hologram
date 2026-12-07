@@ -215,7 +215,7 @@ Found and not fixed: the items in section 6, Firefox's mishearing, and that the 
 
 ## 8. Toward real time
 
-Asked for during the test: use BLAKE3 content addressing and [Hologram](https://github.com/Hologram-Technologies/hologram) to cut latency, use the best hardware on each machine, load fast in any browser, and stay lean. What the measurements say about each:
+Asked for during the test: use BLAKE3 content addressing and [Hologram](https://github.com/Hologram-Technologies/hologram-compute) to cut latency, use the best hardware on each machine, load fast in any browser, and stay lean. What the measurements say about each:
 
 * **Best hardware, automatically.** This exists and works: the place word tries WebGPU, checks it with a canary, and falls back. Chrome took the GPU for both engines. Firefox took it for the voice and correctly refused it for the language model. The one place it failed silently is fixed in section 7.
 * **Content addressing.** It already makes loading repeatable and offline: every piece is fetched and kept by its BLAKE3 label, and a second open took 370 ms. It can remove repeated work: a sentence already spoken, by the label of its phonemes and voice; the GPU's rewritten Kokoro model, by the label of its source, instead of rewriting it each load; a transcript, by the label of its audio. It cannot shorten work done for the first time, and the first sound of a new answer is new work.

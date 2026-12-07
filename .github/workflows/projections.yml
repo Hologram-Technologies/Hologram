@@ -17,6 +17,7 @@ on:
       - "shell/test/specs/app*.json"
       - "ui/app/src/HologramWindow.lex.tex"
       - "desktop-tauri/src-tauri/generated/**"
+      - "desktop-tauri/src-tauri/src/window_model.rs"
       - ".github/workflows/projections.yml"
 
 concurrency:
@@ -230,6 +231,8 @@ jobs:
             console.log("one output, certified");' "$bundle"
           diff -r "$bundle/$(cat /tmp/certified.txt)" desktop-tauri/src-tauri/generated/hologram_window_judge
           echo "desktop-tauri/src-tauri/generated/hologram_window_judge is LexLean's certified output"
+      - name: The core's binding is generated from the model and the crate, never written by hand
+        run: node tools/projections/bind.mjs ui/app/src/HologramWindow.lex.tex desktop-tauri/src-tauri/generated/hologram_window_judge hologram_window_judge desktop-tauri/src-tauri/src/window_model.rs --check
       - name: The crate builds on its own, with no dependency
         working-directory: desktop-tauri/src-tauri/generated/hologram_window_judge
         run: cargo build --release
