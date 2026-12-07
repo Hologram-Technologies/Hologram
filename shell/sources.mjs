@@ -38,7 +38,7 @@ const wikiPage = (page) => ({
  */
 export const SOURCES = Object.freeze([
   {
-    id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org"],
+    id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org", "thumb.wikimedia.org"],
     search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=4&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=4&format=json&formatversion=2&origin=*`,
     reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php" && url.searchParams.get("prop") !== "revisions",
     // A page that only lists other pages of the same name is not a thing to read about.
@@ -385,6 +385,18 @@ export function domainNames(typed) {
   if (!DOMAIN.test(domain)) return null;
   const name = (host, type) => `https://dns.google/resolve?name=${q(host)}&type=${type}`;
   return [{ name: `https://public-api.wordpress.com/rest/v1.1/sites/${q(domain)}/posts?number=6&fields=title,URL,date,excerpt`, place: "lead", source: "site" }, ...ASKED.map(([type, place]) => ({ name: name(domain, type), place, source: "dns" })), { name: name(`_dnslink.${domain}`, "TXT"), place: "main", source: "dns" }];
+}
+
+/** How many related things one asking for more brings. */
+export const MORE = 12;
+/**
+ * The name more things like an encyclopedia article are asked by: the encyclopedia's own search for pages like it
+ * (CirrusSearch's morelike), `offset` things in. One asking, MORE things, each with its opening words and picture.
+ * Null for a title that is none.
+ */
+export function moreName(title, offset = 0) {
+  if (typeof title !== "string" || title.trim() === "" || title.length > 200 || !Number.isInteger(offset) || offset < 0 || offset > 9000) return null;
+  return `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(`morelike:${title.trim()}`)}&gsrlimit=${MORE}&gsroffset=${offset}&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=${MORE}&format=json&formatversion=2&origin=*`;
 }
 
 /** The name the latest edits to an encyclopedia article are asked by, from the article's address; null for anything else. */

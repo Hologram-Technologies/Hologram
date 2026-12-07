@@ -258,6 +258,16 @@ function latest(item) {
   return node;
 }
 
+/** More of the same kind, under a page: a section of stories like `seed`, each followed in place like any other. */
+export function furtherElement(seed, items) {
+  const section = el("section", "p-block p-further");
+  section.append(label(`Further · like ${seed}`));
+  const stories = el("div", "p-further-stories");
+  for (const item of items) stories.append(story(item));
+  section.append(stories);
+  return section;
+}
+
 /**
  * The page as one element, from its record and what each part's bytes carry: `blocks` is, per part, { part, data,
  * bytes } with data null for a part this device does not hold. Returns { element, parts } where parts says, per

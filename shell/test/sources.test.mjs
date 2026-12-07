@@ -4,7 +4,7 @@ import { PLACES } from "../views.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, domainNames, editsName, embedName, weatherName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, MORE, domainNames, editsName, embedName, moreName, weatherName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
 import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
@@ -214,4 +214,14 @@ test("podcasts, radio stations and an article's latest edits read as feeds; each
   assert.deepEqual([sourceOf(edits).id, sourceOf(edits).live, editsName("https://example.com/wiki/X"), editsName(null)], ["edits", true, null, null]);
   const read = translate(edits, { query: { pages: [{ title: "Coral reef", revisions: [{ revid: 7, user: "Nardog", timestamp: "2026-12-01T21:42:02Z", size: 225795, comment: "Move 1 url per [[WP:URLREQ#x|the request]] and [[Reef]]" }, { revid: 6, user: "A", timestamp: "2026-11-30T00:00:00Z", comment: "" }] }] } });
   assert.deepEqual(read.items, [{ title: "Move 1 url per the request and Reef", summary: "Nardog · 225,795 bytes after", date_published: "2026-12-01T21:42:02Z", url: "https://en.wikipedia.org/w/index.php?title=Coral_reef&diff=7" }, { title: "An edit with no note", summary: "A", date_published: "2026-11-30T00:00:00Z", url: "https://en.wikipedia.org/w/index.php?title=Coral_reef&diff=6" }]);
+});
+
+test("more like a thing is one asking of the encyclopedia, read by the same reading as its search; a title that is none is not asked", () => {
+  const name = moreName("Coral reef", 12);
+  const url = new URL(name);
+  assert.deepEqual([url.host, url.searchParams.get("gsrsearch"), url.searchParams.get("gsrlimit"), url.searchParams.get("gsroffset"), MORE], ["en.wikipedia.org", "morelike:Coral reef", "12", "12", 12]);
+  assert.equal(sourceOf(name).id, "wikipedia");
+  assert.ok(enc.encode(moreName("x".repeat(200), 9000)).length <= NAME_MAXIMUM);
+  assert.deepEqual(translate(name, { query: { pages: [{ index: 2, title: "Atoll", extract: "A ring." }, { index: 1, title: "Reef" }] } }).items.map((item) => item.title), ["Reef", "Atoll"]);
+  for (const no of [["", 0], ["   ", 0], [null, 0], ["x".repeat(201), 0], ["Reef", -1], ["Reef", 1.5], ["Reef", 9001]]) assert.equal(moreName(...no), null, JSON.stringify(no).slice(0, 40));
 });

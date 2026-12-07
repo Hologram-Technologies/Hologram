@@ -13,8 +13,8 @@ import { ready as hashReady } from "./hash.mjs";
 import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
-import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
-import { domainNames, editsName, embedName, factsName, ipfsName, searchNames, sourceOf, todayNames, unwrap, weatherName } from "./sources.mjs";
+import { FORMATS, VIEW_NAMES, furtherElement, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
+import { MORE, domainNames, editsName, embedName, factsName, moreName, ipfsName, searchNames, sourceOf, todayNames, unwrap, weatherName } from "./sources.mjs";
 import { fileOf } from "./ipfs.mjs";
 import { observer } from "./observe.mjs";
 import { holdAfter, standing } from "./freshness.mjs";
@@ -199,6 +199,9 @@ async function addressThings(linked, element, state) {
 
 /** How often, in milliseconds, a page in front asks its live sources again. */
 const LIVE = 60000;
+// The page that does not end: how far ahead of its foot more is asked for, the least time between two askings, and
+// how many sections of more are held at once, after how many askings in a row that brought nothing new it stops, and how long it holds off after one that failed (doubled each time, five at most).
+const FURTHER_AHEAD = 1400, FURTHER_PAUSE = 4000, FURTHER_HOLD = 15000, FURTHER_HELD = 16, FURTHER_DRY = 8, FURTHER_FAILED = 5;
 // The format a page is shown in is the person's choice, kept on this device; the saved page does not hold it.
 const FORMAT = "hologram.names.format";
 const formatNow = () => { try { const kept = localStorage.getItem(FORMAT); return FORMATS.includes(kept) ? kept : "front"; } catch { return "front"; } };
@@ -235,6 +238,80 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   state.trace = trace;
   window.names.front = state;
   let status = "";
+  // ---- The page does not end ----
+  // Under the page, things like the one it is about go on for as long as the reader does: when the foot of the page
+  // comes near, the encyclopedia is asked once for more like it, what was not shown yet is added below, and after two
+  // askings the walk goes on from a thing just shown. Kept frugal the way a renderer keeps its frame: nothing is
+  // asked before the reader first moves, one asking at a time, none while the page is hidden, an answer for a page
+  // already left is dropped, and only the newest sections are held (what scrolled far above is let go, in place).
+  const more = document.createElement("div");
+  more.className = "p p-more";
+  const going = document.createElement("p");
+  going.className = "p-going";
+  const mark = document.createElement("div");
+  mark.className = "p-mark";
+  more.append(going, mark);
+  const told = new Set(), walked = new Set();
+  let seed = null, asking = false, dry = 0, moved = false, failed = 0, due = 0, last = 0;
+  state.further = 0;
+  const begin = () => {
+    if (seed) return;
+    for (const [index, block] of blocks.entries()) {
+      if (sourceOf(record.parts[index].name)?.id !== "wikipedia" || !block?.data) continue;
+      const items = feedOf(block.data)?.items ?? [];
+      for (const item of items) told.add(item.title);
+      if (items[0]?.title) { seed = { title: items[0].title, offset: 0 }; walked.add(seed.title); return; }
+    }
+  };
+  const near = () => mark.isConnected && mark.getBoundingClientRect().top < innerHeight + FURTHER_AHEAD;
+  const further = async () => {
+    begin();
+    if (asking || !moved || !seed || dry >= FURTHER_DRY || failed >= FURTHER_FAILED || Date.now() < due || mine !== front || document.visibilityState !== "visible" || !near()) return;
+    const name = moreName(seed.title, seed.offset);
+    if (!name) return;
+    asking = true;
+    last = Date.now();
+    going.textContent = "Going on…";
+    try {
+      const result = await ask(name, "more");
+      const bytes = await opened.store.getBlob(result.kappa);
+      if (mine !== front) return;
+      const items = (feedOf(dataOf(bytes, name))?.items ?? []).filter((item) => item.title && !told.has(item.title));
+      seed.offset += MORE;
+      failed = 0;
+      if (items.length > 0) {
+        dry = 0;
+        for (const item of items) told.add(item.title);
+        more.insertBefore(furtherElement(seed.title, items), going);
+        state.further++;
+        // Only the newest sections are held: one far above is let go, and the reader's place does not move.
+        const held = more.querySelectorAll(".p-further");
+        if (held.length > FURTHER_HELD) { const keep = held[1].getBoundingClientRect().top; held[0].remove(); const shift = held[1].getBoundingClientRect().top - keep; if (shift) scrollBy(0, shift); }
+      } else dry++;
+      // After two askings that brought something, the walk goes on from the last thing that came (the least like
+      // the one before, so the walk widens). A thing whose nearest are all shown already is asked deeper, and after
+      // three askings left for the earliest thing shown that has not been walked from.
+      const next = items.length > 0 && seed.offset >= 2 * MORE ? items.map((item) => item.title).reverse().find((title) => !walked.has(title))
+        : items.length === 0 && seed.offset >= 3 * MORE ? [...told].find((title) => !walked.has(title)) : null;
+      if (next) { seed = { title: next, offset: 0 }; walked.add(next); }
+    } catch { failed++; } // an asking that failed (the encyclopedia limits how often it is searched) is not pressed: the wait doubles
+    finally {
+      asking = false;
+      const wait = failed > 0 ? holdAfter(failed, FURTHER_HOLD) : FURTHER_PAUSE;
+      due = Date.now() + wait;
+      going.textContent = dry >= FURTHER_DRY || failed >= FURTHER_FAILED ? "Nothing further came. Ask about anything above to go on from there." : failed > 0 ? `The encyclopedia asked for a pause. Going on in ${Math.round(wait / 1000)} s.` : "";
+      if (mine === front) setTimeout(further, wait + 50);
+    }
+  };
+  const stir = (event) => {
+    if (mine !== front) { for (const kind of ["scroll", "wheel", "touchmove", "keydown"]) removeEventListener(kind, stir); return; }
+    if (event.type === "scroll" && scrollY < 300 && !moved) return;
+    moved = true;
+    // Stopped for want of anything new, the walk is tried again when the reader comes back to it a minute later.
+    if ((dry >= FURTHER_DRY || failed >= FURTHER_FAILED) && Date.now() - last > 60000) { dry = 0; failed = 0; }
+    further();
+  };
+  for (const kind of ["scroll", "wheel", "touchmove", "keydown"]) addEventListener(kind, stir, { passive: true });
   const paint = (must = true) => {
     if (mine !== front) return;
     if (!must && !calm()) { waiting = true; return; }
@@ -247,6 +324,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
     element.append(observedElement(trace));
     if (checked) element.classList.add("p-checked");
     enterFront(element);
+    $("front").append(more);
     stand();
     window.names.view = { ...window.names.view, fit: [{ view: "page", type: "page" }], shown: { view: "page", type: "page" }, parts };
   };
