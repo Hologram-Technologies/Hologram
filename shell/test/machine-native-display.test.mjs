@@ -79,6 +79,8 @@ test("the screen asked for is within what hologram-hv accepts, at most 3840 by 2
   assert.deepEqual(screenFor(7680, 4320), [3840, 2160]);
   assert.deepEqual(screenFor(100, 50), [320, 200]);
   assert.deepEqual(screenFor(undefined, NaN), [320, 200]);
+  assert.deepEqual(screenFor(1366, 767), [1360, 760]);
+  assert.deepEqual(screenFor(2559.6, 1599.9), [2552, 1592]);
 });
 
 test("a native machine gives startMachine's interface: woken, its console heard, its files, and put to sleep on stop", async () => {

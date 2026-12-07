@@ -93,10 +93,11 @@ export function nativeDisplay(machine, id) {
   };
 }
 
-/** The screen asked of the machine, at device pixels: within what hologram-hv accepts (320..7680 by 200..4320), and at
- * most 3840 by 2160 for now (7680 by 4320 does not work yet). */
+/** The screen asked of the machine, at device pixels: within what hologram-hv accepts (320..7680 by 200..4320), at
+ * most 3840 by 2160 for now (7680 by 4320 does not work yet), and rounded down to whole eights (a screen whose size is
+ * not a multiple of 8 never comes up, as linux-entry.mjs's screenSize also rounds). */
 export function screenFor(width, height) {
-  const clamp = (n, low, high) => Math.max(low, Math.min(high, Math.round(Number(n) || low)));
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, Math.floor((Number(n) || low) / 8) * 8));
   return [clamp(width, 320, 3840), clamp(height, 200, 2160)];
 }
 
