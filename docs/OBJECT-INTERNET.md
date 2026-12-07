@@ -278,3 +278,18 @@ its answer is the table above.
 4. Whether to draft an RFC 6920 registration for BLAKE3 (the brief's Phase 3, item 8). Nothing is sent.
 5. Settlement on a ledger: in or out.
 6. A day as the time a name with no digest stays fresh.
+7. Whether the NANDA Index counts as existing public infrastructure under the rule that nothing depends on a service
+   Hologram or the person runs. Phase 2's NANDA profile assumes it does, as a client only.
+8. The Phase 3 query face against the brief's non-goal ("a triple store, a reasoner or a SPARQL endpoint"). As
+   written here it runs no endpoint and stores nothing new: it reads the bindings already on the device. Whether
+   even that is wanted is his to say before Phase 3.
+
+## 11. What the sources were, and how they were read
+
+Read in full by the session that wrote this, on 2026-12-07: "The Object Internet" (all 15 slides, as page images,
+since the file has no text layer); arXiv 2610.24916 (the whole paper; Algorithm 1 and its five answers are taken
+from it directly). Read in part: projectnanda.org (the front page only: the three phases, the Index, AgentFacts, the
+bridges to A2A, MCP and HTTPS). The AgentFacts schema itself was not read, so "an AgentFacts document is JSON" is
+from that page's description, not from the schema. The W3C Semantic Web pages were read as an index to the
+standards; RDF, JSON-LD 1.1, PROV-O and RFC 6920 are used as tested here, the others (SHACL, OWL, SKOS, SPARQL,
+DCAT) are named from general knowledge and not yet exercised.
