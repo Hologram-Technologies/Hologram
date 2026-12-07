@@ -1,0 +1,259 @@
+# Hologram as a real Linux machine: exploration and recommendation
+
+2026-12-07. Exploration only; nothing here is built. "Measured" means a number already in a repository, a pull
+request, or taken today on the live site (one Windows desktop, Chromium 156, read-only). "Unmeasured" means a target
+with no number behind it yet. Code was read at `origin/main` 1d5f8b7e; the engine at hologram-compute 629be88.
+
+## Recommendation
+
+Revised the same day, after the owner showed what they expect: a full Ubuntu GNOME desktop in a window, as Hyper-V
+shows it, sharp and responsive, with kernel and SSH access, on the person's own hardware.
+
+That picture is hardware virtualisation, and it is reachable. Deliver it with Hologram's Tauri app and
+`hologram-hv`: the Linux desktop is the app's window, at the monitor's own resolution, on the computer's own
+processor, resumed by κ (its BLAKE3 label) in about a tenth of a second and never booted. The owner's first picture
+says "Graphics: llvmpipe": that desktop is drawn in software and feels local only because the processor is real.
+So no GPU pass-through is needed; a real processor and a framebuffer at native resolution are enough.
+
+A browser tab cannot give that picture. A tab has no access to the processor's virtualisation, so the same Linux
+runs there on Hologram's emulator, 100 to 500 times slower. gethologram.ai should therefore run the *same machine,
+by the same κ* on the best engine present: native where the app is installed, the tab emulator otherwise, with the
+tab honest about what it is (a real shell at once, a lighter desktop, and one button that continues the same
+machine natively). One machine, one face, two engines, chosen by a proved word.
+
+## What the owner asked for, point by point
+
+| Asked | Answer |
+|---|---|
+| Looks and feels like a local Linux desktop (the Hyper-V pictures) | Yes in the Tauri app. Not in a tab: see Limits |
+| Make the most of κ addressing and hologram-compute | Yes. Both engines already share 4 KiB pieces named by BLAKE3; a native wake from a κ snapshot is 0.11 s measured, a new machine from a published label 0.075 s |
+| Highest resolution, sharp | Yes natively, with one missing part: `hologram-hv` has no display device today (verified: no display code in `crates/hologram-hv`). It needs a virtio-gpu 2D device (a plain screen the guest draws to) sized from the real monitor, drawn by the app with wgpu |
+| Use Hologram's native Tauri | Yes, it is the right vehicle. `desktop-tauri/` is on main (3.4 MB binary, PR #141); `hologram-hv` is 1.2 MB. Wiring the machine into it is not done (PR #143 is the page's half) |
+| Windows, macOS | Linux and WSL2 work today through KVM. On Windows without WSL2 the monitor stops at the first interrupt-controller access; on macOS it only validates its configuration (`docs/hv/MEASURED.md`). Both are real work |
+| Serverless | Yes. Pieces come from static hosts and IPFS gateways, each checked against its label |
+| Full kernel access | Yes on both engines: an unmodified Debian or Alpine kernel, root, loadable modules, any kernel the person builds |
+| SSH access | Natively yes: the monitor forwards a loopback port to the guest's sshd (not built; no forwarding code exists yet). In a tab: `ssh` out needs the router extension; `ssh` in is impossible, because a tab cannot listen. A person's own devices could reach a tab's shell over the relay Hologram already uses for device sync; unbuilt |
+| The user's hardware | Natively: every core, real RAM, the real display. Not at first: GPU acceleration in the guest, USB devices |
+| LexLean and the Prism SDK | The machine is already a Prism app made with `prism-code` (holo-linux: it answers `holospace.machine` with a label, 49 theorems). The decisions below become words in that model and in `hologram-hv`'s policy model |
+| Abstract all complexity | One button: Open. No image to pick, no installer, no boot. The engine, the RAM and the screen size are decided by words, not by the person |
+
+## What exists today (verified)
+
+### The tab machine
+
+| Fact | Evidence |
+|---|---|
+| Hologram's own x86-64 core (Rust, WebAssembly) runs unmodified Alpine 3.24.4 (kernel 6.18) and Debian 13 (kernel 6.12, systemd), each resumed from a snapshot, never cold-booted | `shell/machine/base.json` (`x64`, `debian`), `docs/ARCHITECTURE.md` |
+| Resume "by name" already exists: the machine starts from a manifest and asks for each 4 KiB RAM page and disk block by its BLAKE3 name, taking it only if the bytes match. Pieces ship in a hot pack (fetched before start), a warm pack and cold packs, kept in the Cache API forever | `shell/machine-pieces.mjs`, `shell/machine-app.mjs` |
+| Three engine tiers: interpreter, decode-once fast path, and a compiler that turns guest code pages into WebAssembly | hologram-compute `x64_jit.rs`, PR #167 |
+| Devices: disk, console, network card, shared folder (9p), keyboard, tablet, a plain framebuffer (default 1024x768; 1920x1080 is refused today). One processor. No GPU, no sound, SSE2 only | hologram-compute `x64.rs`, holo-linux `Kernel.Record`, `Kernel.Cpu` |
+| Display: only changed rows cross from the worker; drawn by WebGPU, else a 2D canvas. Idle costs 0 bytes a frame; a blinking cursor 64 KB against 3 MB for a full frame | `shell/machine-display.mjs`, `shell/display-rows.mjs`, PR #71 |
+| Network: the guest has TCP only (UDP is DHCP and DNS alone; no ping). The page answers it as HTTP: a mirror of packages named by κ, else the router extension's fetch without the visitor's cookies; private addresses are refused. HTTPS is ended in the page with a per-machine authority whose key cannot be exported | `shell/machine-net.mjs`, `machine-tls.mjs`, `machine-ca.mjs`, `router-extension.mjs`, hologram-compute `net.rs` |
+| Files: the guest's `/workspace` and the editor's workspace are kept as one folder | `shell/machine-workspace.mjs` |
+| Execution is deterministic: the guest clock is its instruction count (TSC = steps x 128), and a build fails if its snapshot hash differs | hologram-compute `x64.rs` header, PR #167 |
+| Graphical images exist: Alpine with Xfce, and Debian with Xfce and Firefox ESR, both published in the catalog of 25 systems | `base.json` (`x64desktop`, `debianDesktop`), holo-linux PR #10 |
+| A page whose whole screen is the machine exists in the source but is not published: `boot.html` (Debian drawing Hologram's Plymouth theme). It answers 404 on the live site today | `shell/boot.mjs`; checked live |
+
+What a visitor reaches today: the "System Console" icon opens `console.html`, the kernel console, which has four
+Linux buttons under its app opener. There is no machine window on the desktop. Windows are same-site iframes
+(`shell/wm.mjs`).
+
+### Numbers
+
+| Measure | Value | Source |
+|---|---|---|
+| Alpine at its prompt, live site, first visit / second visit | 8.6 s / 1.5 s | measured today |
+| First command after resume (`echo`) | 0.3 s | measured today |
+| 30,000-iteration shell loop: tab / native | over 30 s today (26.9 s interpreted) / 0.05 s | measured today; hologram-compute `docs/research/x64-idle-and-block-profile.md` |
+| Emulator speed, compiled tier | 54 M instructions/s Chromium, 42 M Firefox 161; WebKit unmeasured | hologram-compute PR #182 |
+| Same workload, tab against native | 127.7 s against 0.59 s: 217 times slower | `docs/NATIVE-MACHINE.md` |
+| Debian console, cold / warm, to a prompt | Chromium 9.0 / 6.6 s, Firefox 70.6 / 7.0 s, WebKit 16.4 / 10.9 s | PR #104 (Phase 0) |
+| Debian console, bytes on a first visit | 52 to 59 MB (hot pack 11.7 MB, warm 25.9 MB) | PR #104, PR #43 |
+| Debian console, peak memory | Chromium 2.3 GB, Firefox 2.7 GB, WebKit 4.7 GB (budget was 1.5 GB) | PR #104 |
+| Debian desktop: first frame; shell | 18.2 s cold, 7.1 s warm (Chromium); the shell never answered in 129 to 151 s; WebKit failed | PR #104 |
+| Debian desktop: download; memory | 321 MB; 2.5 GB, 4.6 GB with Firefox ESR open | PR #104 |
+| Alpine desktop: first frame; prompt | 11.7 s; 97 s cold, 64 s warm (Chromium) | PR #104 |
+| Idle machine at its prompt | about a fifth of a core (Chromium 19 to 21%, Firefox 43 to 52%) | hologram-compute idle study |
+| Native machine (hologram-hv, KVM) | cold boot to a command 0.78 s, wake 0.11 s, 3.9 MB monitor | `docs/NATIVE-MACHINE.md` |
+| Home page first paint | 2.6 s first visit, 0.5 s repeat | PR #79 |
+| Cross-origin isolation on the live site | not served: `crossOriginIsolated` is false, `SharedArrayBuffer` undefined | measured today |
+| Any phone, real Safari | never measured | PR #104, PR #108 |
+
+### The desktop the page draws
+
+`shell/home.mjs` boots a splash whose every step is decided by a proved word, then starts the top bar
+(`desktop.mjs`), windows (`wm.mjs`), icons (`desk.mjs`), panels, sign-in (`login.mjs`, `account.mjs`: a Prism ID
+unlocked by the device's passkey) and Q (`q.mjs`). The icons, folders and Trash are records in the page's own
+storage, not files. That is the part that is simulated.
+
+### In flight
+
+PR #136 (merged) records the native machine. PR #143 (open, based on #108, not main) makes `startMachine` use the
+desktop app's plugin when it answers `native`, with the same face (wake, run, type, console, files, sleep, stop) and
+two refusals (`machine.grant`, `machine.busy`). PR #108 (open) gives Q a computer: tools `machine.run`,
+`machine.look`, `machine.input`; its wake takes 39 s cold and 9 to 10 s from sleep.
+
+## The candidates
+
+| | Lean | Fast | Secure | Every visitor |
+|---|---|---|---|---|
+| 1. Linux as the whole screen (Xfce framebuffer) | No: 150 to 320 MB, 2.3 to 4.6 GB | No: the window manager, panel and every repaint run 100 to 500 times slower than native; first frame 12 to 18 s, shell in minutes | Strong: the guest is pixels only | No: fails on WebKit, untested on phones, 1024x768 fixed |
+| 2. Linux as ground truth, the page as compositor | Yes: no X server, window manager or panel in the guest | Yes: moving, resizing and compositing run in the browser at native speed | Good, with a word guarding what a guest window may cover | Yes for the shell; graphical programs on capable devices |
+| 3. Resume by κ | Yes | Yes: 1.5 s measured on a return visit | Yes: every piece is checked against its name | Yes |
+| 4. Memoised machine steps (below) | Yes | Removes the slow CPU from common paths | Needs a trusted record of steps | Yes |
+
+Candidate 3 is not a proposal; most of it is already shipped. It is the base of everything. The table judges
+candidate 1 in a tab. On the native engine candidate 1 is what the owner asked for and it passes all four tests
+except "every visitor", which becomes "every visitor who opens the app". Candidate 2 is how the tab stays usable,
+and later how Linux windows can sit beside Hologram's own in the app.
+
+## The recommended design
+
+**One machine by κ, two engines.** The default machine is one record: Debian 13 with a GNOME-class desktop, logged
+in, snapshotted. Its pieces are the same bytes for everyone, so they are fetched once and deduplicated across all
+people and all versions. A person's machine is that record plus the pieces they changed, sealed to their account.
+Natively a sleep after the first writes 5.5 to 8.8 MB (`docs/hv/MEASURED.md`).
+
+**Native engine: the picture.** The Tauri window is the Linux screen. `hologram-hv` gains three things it lacks:
+a display device with the monitor's resolution and scale; keyboard, pointer and clipboard devices; and a
+forwarded loopback port for SSH. The Windows and macOS back ends must be finished, or Windows ships on WSL2 first.
+Hologram's own surfaces (editor, Q, account) are entries in the Linux launcher that open as app windows beside it.
+
+**Tab engine: the same machine, honestly.** The tab resumes the same record on the emulator. The shell answers in
+about 1.5 s on a return visit (measured live). A graphical desktop in a tab stays lighter (Xfce, 1024x768 today)
+and opt-in, because the Debian desktop measured there took 321 MB, 2.5 GB and never answered its shell. "Continue
+in the app" hands over the same κ state; RAM and disk names are already shared, processor state is not yet
+(`docs/hv/snapshot-portability.md`).
+
+**The page as display server, for the tab.** In a tab the costliest things to emulate are the X server, the window
+manager and the panel. Letting `wm.mjs` draw each Linux program's window (a Wayland bridge, as Chrome OS and WSLg
+do) removes them from the slow processor. New work; nothing exists.
+
+**Never compute twice.** Execution is deterministic and state is named by κ, so a step is a fact: (machine κ,
+command) gives (output, machine κ'). A published record of steps lets `apt install` on the base machine arrive as
+pieces by label instead of being run. This matters most in the tab. Honest limits: replayable, not proved; it holds
+for disk layers, not yet for arbitrary commands (the network pump is not instruction-exact; #181).
+
+**Asleep by default in a tab.** An idle machine there costs a fifth of a core; it pauses when hidden.
+
+### Second by second
+
+In the app, first run: window at once with the mark; hot pieces download (Debian console's first visit is 52 to 59
+MB; a GNOME image will be larger and is unmeasured); the desktop appears already logged in, no boot. Return: about
+0.1 s to wake warm, under 1 s cold (measured for the console machine; a desktop image with more RAM is unmeasured).
+
+In a tab, laptop: mark for up to 2.6 s; shell answers at about 2 s on a return visit, 5 to 9 s on a first visit at
+20 Mbit/s; a banner offers the app for the full desktop. Phone: no machine at load; files, editor and Q work from
+the stored workspace; the terminal wakes a small machine or refuses by name. Phones are unmeasured.
+
+An agent without a screen runs `hologram-agent` on its own computer (`docs/AGENTS-MCP.md`); it cannot reach a
+visitor's tab and there is no backend (decision A2). The engine word gives it the native machine where KVM is,
+else the emulator. It gets a shell, files, the screen as an image and, natively, SSH. These tools exist for Q in
+PR #108 and are not in the MCP catalogue on main.
+
+### Budgets
+
+| | Native (app) | Tab | Basis |
+|---|---|---|---|
+| First paint | under 1 s | 2.6 s first, 0.5 s repeat | PR #79; app unmeasured |
+| Interactive shell | 0.1 s warm, under 1 s cold | 2 s repeat; 9 s first visit | `docs/hv/MEASURED.md`; live 1.5 s and 8.6 s today |
+| Graphical desktop ready | 1 s after wake | first frame 12 to 18 s, opt-in | native unmeasured (no display device yet); PR #104 |
+| Resolution | the monitor's own, scaled | 1024x768 today, at most about 1280x800 | engine `FB_MAX`, holo-linux `Kernel.Record` |
+| Memory | guest RAM plus 10 MB | 1 GB target; Debian peaks at 2.3 GB today | `docs/hv/MEASURED.md`; PR #104 |
+| Download, first visit | hot pieces only; GNOME image unmeasured | 30 MB target; Debian is 52 to 59 MB | PR #104 |
+| Idle CPU | near 0 (the guest halts on the real processor) | 0 paused; a fifth of a core awake | idle study |
+
+### Security
+
+Natively the guest is confined by the processor's own virtualisation in one memory-safe process with a handful
+of devices; the vCPU threads run under seccomp and Landlock (Linux's syscall and file confinement); only
+Hologram's own window may call the machine (`otherWindowRefused`, `grantOwnWindowOnly`, proved in `hologram-hv`'s
+model); egress is denied by default, listed names only, private ranges refused (`hvEgress4`, `hvEgress6`). SSH
+must bind to loopback only and use a key made for that machine. In a tab:
+
+The guest is confined by WebAssembly's memory bounds inside a worker that holds no storage and no sockets. It can
+reach only what the page hands it: the mirror by κ, the web through a fetch that carries none of the visitor's
+credentials, and `/workspace`. It cannot reach the visitor's own network. Three things to state plainly. The page
+reads the guest's HTTPS in the clear, by design, because a tab has no sockets. Guest requests leave from the
+visitor's address. And Hologram's own windows share one origin, so the editor and apps are separated by design,
+not by the browser (`shell/README.md`); Linux windows are safer than those, being pixels.
+
+A hostile guest can try to exhaust memory, CPU and storage (answer: the profile word, pausing, quota), draw a
+window that imitates the top bar or a grant prompt (answer: a word that keeps guest windows below trusted chrome
+and marks them), or flood egress (answer: the egress word, deny by default as in hologram-hv). A hostile page or
+gateway can serve wrong pieces; each is refused by its label (`machine.altered`). Cross-origin isolation adds
+threads and shared memory, and with them precise timers, which is why the browser demands isolation first. It also
+forces every embedded resource to opt in, which the editor's separately hosted site must be checked against.
+Isolation is not served today; GitHub Pages cannot send the headers, so it needs a service-worker shim or the
+Cloudflare front already configured for the repository.
+
+### Today's desktop, item by item
+
+In the app the Linux desktop is the desktop, so each item is the Linux one. In a tab the page keeps drawing them,
+backed by the machine's real state.
+
+| Item | Becomes |
+|---|---|
+| System Console | The Linux terminal on the person's machine. The kernel console moves behind it as a command |
+| Projects | A file manager over the machine's home and `/workspace`; works while the machine sleeps |
+| Code Editor | Stays a Hologram surface; its files are the machine's, its terminal the machine's |
+| Getting Started | A real folder of real files in the home directory |
+| Trash | The freedesktop Trash folder in the home directory, so Linux programs and the desktop agree |
+| Apps menu | Hologram surfaces plus the guest's installed programs, read from its `.desktop` files |
+| Get the app | Stays, with a true promise: the same machine, about 200 times faster |
+| Account | Stays Prism ID; it names the Linux user and unseals the person's changed pieces |
+| Assistant (Q) | Stays a Hologram surface; gains the machine tools |
+| Top bar, windows, wallpaper | In the app: gone, the Linux desktop's own replace them. In a tab: stay, as the frame around the machine |
+
+### Decisions that become kernel words
+
+- `engine`: native, tab, or none, from the app, the hypervisor and consent (hologram-hv's `hvEngine`, extended).
+- `profile`: guest RAM and workers from the device (holo-linux's `Kernel.Profile`, moved to where the page asks).
+- `session`: what a visit opens on: machine awake, machine asleep, or refused by name.
+- `lifecycle`: pause, sleep, wake (HK-05, extended with pause).
+- `egress`: which names and ports the guest may reach (hologram-hv's `hvEgress4`, `hvEgress6`, `hvListed`, applied in the tab).
+- `surface`: whether a guest window may be mapped, its bounds, and that it never covers trusted chrome.
+- `step`: when a recorded machine step may stand in for running it.
+
+### Phases
+
+| Phase | What | Exit test | Leaves out |
+|---|---|---|---|
+| 0 | Measure. A GNOME-class Debian image under `hologram-hv` on KVM with a throwaway display; the tab machines on one iPhone, one Android phone and real Safari | Wake time, memory and download recorded for the desktop image; no "unmeasured" row for phones or Safari | Everything else |
+| 1 | The tab's terminal is Linux. The site resumes the default machine behind the splash; System Console is its shell; Projects is its folder; pause when hidden; `engine`, `profile`, `session` words | In three browsers a first visit answers `uname -a` within budget; a weak device is refused by name; a planted defect in each word fails its gate | Graphical desktop |
+| 2 | The picture, on Linux and WSL2. Display, input and clipboard devices in `hologram-hv`; the Tauri window shows the desktop at the monitor's resolution; SSH on loopback | A person opens the app and is in a logged-in desktop within 1 s of wake; `ssh -p <port> localhost` works; a 4K monitor shows 4K | Windows without WSL2, macOS |
+| 3 | The machine is yours, everywhere. Changed pieces by κ, sealed to the account; "Continue in the app" from a tab | A file written in the tab is in the app's desktop after hand-over; stored bytes are the changed pieces plus a manifest | Live hand-over of running programs |
+| 4 | Windows and macOS back ends | The phase 2 test passes on Windows 11 without WSL2 and on Apple Silicon (through an arm64 image or a stated refusal) | GPU acceleration |
+| 5 | Linux windows as page windows in the tab; recorded steps; threads once isolation is served | A GTK program opens as a page window at 0 bytes a frame at rest; `apt install` of a listed package lands from a record | Arbitrary memoised commands |
+
+## Limits
+
+- The pictures are not reachable in a tab. Hyper-V uses the processor's virtualisation; a browser exposes none.
+  An emulated processor in a tab is 100 to 500 times slower than the hardware. Only the app closes that gap.
+- Apple Silicon has no x86 virtualisation. The same experience there needs an arm64 image of the machine; the
+  x86-64 one would run emulated.
+- Native display, input, SSH forwarding, and the Windows and macOS back ends do not exist yet.
+- "Fully functioning" cannot include: hardware virtualisation, more than TCP (no UDP, no ping, no raw sockets, no
+  inbound connections), a GPU, sound, more than one processor (planned; needs isolation), programs built for
+  x86-64-v2 or later (the core has SSE2 only), or more than 4 GiB for RAM, disk and snapshot together.
+- Network without the extension. A plain visitor's guest reaches the κ mirror and hosts that allow cross-origin
+  requests. `git clone` and arbitrary `curl` need the router extension.
+- Browsers. Firefox can refuse compiled code and falls back to the interpreter (hologram-compute #192). WebKit
+  crashed or failed on the larger machines. No phone has ever run it.
+- Is a machine for every visitor wise? Not at load, not on every device. A fifth of a core and one to two
+  gigabytes for someone who came to read is the opposite of lean. Hence: every visitor has a machine; it runs when
+  needed.
+
+## Open questions for the owner
+
+1. Is it acceptable that the pictured experience is the app's, and that gethologram.ai in a plain tab shows the
+   same machine in a lighter form with a button to continue natively? The alternative does not exist: a tab cannot
+   reach the processor's virtualisation.
+2. May the site talk to an installed Hologram helper on loopback, so that gethologram.ai in an ordinary browser
+   gets native speed without opening the app's own window? It is the one way to make the website itself fast, and
+   it means the page streams the screen from a local process.
+3. Which desktop is the default image: Debian with GNOME (closest to the pictures, largest), or Xfce (smaller,
+   already built)? And Ubuntu itself, or Debian?
+4. Windows first through WSL2 (works today, needs WSL2 installed) or wait for the in-process Windows back end?
+5. Cross-origin isolation for the tab: service-worker shim on GitHub Pages, or headers from Cloudflare?
+6. Who vouches for recorded machine steps: Hologram's CI alone, or anyone whose record replays?
