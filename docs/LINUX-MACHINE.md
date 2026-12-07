@@ -87,8 +87,24 @@ Browser (`shell/test/machine-home.browser.test.mjs`, Chromium), by editing the s
   is the Tauri app with `hologram-hv` (repository `hologram-compute`); its display device, input and SSH forwarding do
   not exist yet. Nothing here claims them. See `docs/NATIVE-MACHINE.md` for the measured gap.
 - **Start by itself, or refuse a device that is too small.** Both wait on the `profile` word.
-- **Debian by default.** The default is Alpine at its prompt: Debian's first wake measured 70 s in Firefox and 4.7 GB
-  in WebKit.
+- **Debian by default.** The default is Alpine at its prompt. The bar set for Debian was a first visit to a shell
+  within about 1.5 times Alpine's in each browser, and WebKit under 1 GB. Measured with this branch's fixes, the
+  published Debian machine, a local place answering in 40 ms, one run each (memory is the working set of all the
+  browser's processes at its peak, one earlier page still open):
+
+  | | Chromium | Firefox | WebKit |
+  |---|---|---|---|
+  | Alpine, first visit to a shell | 5.5 s | 7.3 s | 7.1 s |
+  | Debian, first visit to a shell | 7.8 s (1.4x) | 6.9 s (0.9x) | 10.9 s (1.5x) |
+  | Alpine, return visit | 1.3 s | 3.8 s | 3.8 s |
+  | Debian, return visit | 3.5 s | 5.7 s | 7.5 s |
+  | Alpine, browser memory at peak | 1.7 GB | 2.6 GB | 2.5 GB |
+  | Debian, browser memory at peak | 2.4 GB | 2.8 GB | 4.9 GB |
+
+  Debian meets the time bar in Chromium and Firefox and is at its edge in WebKit; it misses the memory bar in WebKit
+  by 4.9 times, and Alpine misses it too by this measure. The earlier 70 s first wake in Firefox was not seen again.
+  The memory is the emulator's (the guest's RAM and what it holds of the disk), which this repository pins and does
+  not build; it was not reduced here.
 - **The graphical desktop in WebKit.** Started there, its machine drew one frame and stopped after reading 632 MB.
   The window says so beside its button; nothing refuses it. It is a second machine (Alpine with Xfce, 1 GiB, 1024 by
   768), far slower than a desktop on the processor.
