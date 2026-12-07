@@ -11,23 +11,42 @@
 // This core computes only the labels the model is asked about (which scheme, whose origin, what kind of request, which
 // device): that step is the host's, unproved, and tested below. It holds no decision of its own.
 //
-// Still to come, by step (the brief's section 8): the core's commands, each decided by the certified app words linked
-// natively (step 1b's crates); the bundled shell release served by κ, so the app starts offline; the Browser pane;
-// the native machine (step 2d).
+// The window opens the shell release the binary carries, served by κ on Hologram's own scheme (src/release.rs), so the
+// app starts offline on the same shell the site serves; a binary built without a release opens the site.
 //
-//   cargo run --release                    the published site
+// Still to come, by step (the brief's section 8): the core's commands, each decided by the certified app words linked
+// natively (step 1b's crates); the Browser pane; the native machine (step 2d).
+//
+//   cargo run --release                    the release it carries (or the published site, when it carries none)
+//   cargo run --release -- --site          the published site
 //   cargo run --release -- --dev           a local build (http://localhost:4173, `node serve` in shell/)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod release;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
-use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
+use release::Release;
+use std::sync::OnceLock;
+use tauri::http::{header, Response, StatusCode};
+use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 use window_model::{window_judge, Answer, Device, Kind, Origin, Scheme, WindowRequest};
 
 const SITE: &str = "https://gethologram.ai";
 const DEV: &str = "http://localhost:4173";
+/// Hologram's own scheme, which serves the release. Its pages' origin is `hologram://localhost` on macOS and Linux and
+/// `http://hologram.localhost` on Windows and Android (Tauri's custom protocols).
+const SCHEME: &str = "hologram";
+
+/// The URL of a release page, as the webview reports it on this OS.
+fn release_url(path: &str) -> Url {
+    let base = if cfg!(any(windows, target_os = "android")) { format!("http://{SCHEME}.localhost/") } else { format!("{SCHEME}://localhost/") };
+    format!("{base}{path}").parse().expect("a release page's address")
+}
+
+/// The release, opened once: the manifest Tauri embedded, held to this binary's release root.
+static RELEASE: OnceLock<Option<Release>> = OnceLock::new();
 
 // The labels, the host's one unproved step: whether a URL is the web's own (http or https), whose origin a page has,
 // and which device it asks for. The types are the model's, generated (src/window_model.rs, tools/projections/bind.mjs).
@@ -38,9 +57,15 @@ fn scheme_of(url: Option<&Url>) -> Scheme {
     }
 }
 
+/// The same origin as `home`: scheme, host and port. For http and https this is the URL standard's origin; for
+/// Hologram's own scheme (`hologram://localhost`, whose URL origin is opaque and so equal to nothing) it is the same rule.
+fn same_origin(url: &Url, home: &Url) -> bool {
+    url.scheme() == home.scheme() && url.host_str() == home.host_str() && url.port_or_known_default() == home.port_or_known_default() && url.host_str().is_some()
+}
+
 fn origin_of(url: Option<&Url>, home: &Url) -> Origin {
     match url {
-        Some(url) if url.origin() == home.origin() => Origin::Hologram,
+        Some(url) if same_origin(url, home) => Origin::Hologram,
         Some(url) if url.origin().is_tuple() => Origin::Elsewhere,
         // An opaque origin (file:, data:, javascript:) is no origin at all.
         _ => Origin::None,
@@ -60,21 +85,62 @@ fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKi
     window_judge(WindowRequest { scheme: scheme_of(url), origin: origin_of(url, home), kind, device: device_of(device) })
 }
 
+/// A release file as the scheme answers it: its bytes when they are the ones its κ names, else 404 (not in the
+/// release) or 500 (altered), never another file in its place.
+fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
+    let refuse = |status: StatusCode, why: &str| Response::builder().status(status).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(why.as_bytes().to_vec()).unwrap();
+    let Some(Some(release)) = RELEASE.get() else { return refuse(StatusCode::NOT_FOUND, "this app carries no release") };
+    let Some(path) = Release::path_of(url_path) else { return refuse(StatusCode::NOT_FOUND, "not a release path") };
+    if release.label(&path).is_err() {
+        return refuse(StatusCode::NOT_FOUND, "not in the release");
+    }
+    let Some(asset) = resolver.get(path.clone()) else { return refuse(StatusCode::NOT_FOUND, "not carried") };
+    match release.check(&path, &asset.bytes) {
+        Ok(_) => Response::builder()
+            .header(header::CONTENT_TYPE, release::content_type(&path))
+            .header("X-Content-Type-Options", "nosniff")
+            .body(asset.bytes)
+            .unwrap(),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "a release file's bytes are not the ones its κ names"),
+    }
+}
+
+/// For the exit test only (desktop-tauri.yml): when HOLOGRAM_PROBE names a file, the page is asked, once it has loaded,
+/// whether the shell's own script ran (the agents page draws its "New chat" row), and the answer is written there.
+const PROBE: &str = r#"(() => { const t0 = Date.now(); const look = () => { const booted = !!document.getElementById("new-chat"); if (booted || Date.now() - t0 > 30000) document.title = "hologram-probe:" + JSON.stringify({ booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker }); else setTimeout(look, 250); }; look(); })()"#;
+
 fn main() {
-    let dev = std::env::args().any(|a| a == "--dev");
-    let home: Url = format!("{}/agents.html", if dev { DEV } else { SITE })
-        .parse()
-        .expect("Hologram's address");
+    let args: Vec<String> = std::env::args().collect();
+    let dev = args.iter().any(|a| a == "--dev");
+    let site = args.iter().any(|a| a == "--site");
+    let probe = std::env::var_os("HOLOGRAM_PROBE");
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
         .setup(move |app| {
+            let release = RELEASE.get_or_init(|| {
+                let root = release::ROOT?;
+                let manifest = app.asset_resolver().get("release.json".to_string())?;
+                Release::open(&manifest.bytes, root).ok()
+            });
+            let (home, url) = match release {
+                Some(release) if !dev && !site => {
+                    let home = release_url(&release.entry);
+                    (home, WebviewUrl::CustomProtocol(format!("{SCHEME}://localhost/{}", release.entry).parse().expect("the release's entry")))
+                }
+                _ => {
+                    let home: Url = format!("{}/agents.html", if dev { DEV } else { SITE }).parse().expect("Hologram's address");
+                    (home.clone(), WebviewUrl::External(home))
+                }
+            };
             let handle = app.handle().clone();
             let elsewhere = handle.clone();
             let lock = home.clone();
             let opening = home.clone();
             let asking = home.clone();
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(home.clone()))
+            let probing = probe.clone();
+            WebviewWindowBuilder::new(app, "main", url)
                 .title("Hologram")
                 .inner_size(1480.0, 940.0)
                 .min_inner_size(900.0, 600.0)
@@ -98,6 +164,16 @@ fn main() {
                         let _ = elsewhere.opener().open_url(url.as_str(), None::<&str>);
                     }
                     tauri::webview::NewWindowResponse::Deny
+                })
+                .on_page_load(move |webview, payload| {
+                    if probing.is_some() && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                        let _ = webview.eval(PROBE);
+                    }
+                })
+                .on_document_title_changed(move |_window, title| {
+                    if let (Some(file), Some(answer)) = (probe.as_ref(), title.strip_prefix("hologram-probe:")) {
+                        let _ = std::fs::write(file, answer);
+                    }
                 })
                 .build()?;
             Ok(())
@@ -127,6 +203,23 @@ mod tests {
         assert_eq!(judge(Some(&url("https://example.org/")), &home, Kind::Navigate, None), Answer::OpenElsewhere);
         assert_eq!(judge(Some(&url("file:///C:/Windows/")), &home, Kind::Navigate, None), Answer::Refuse);
         assert_eq!(judge(None, &home, Kind::Navigate, None), Answer::Refuse);
+    }
+
+    #[test]
+    fn the_release_s_own_pages_are_hologram_s_on_every_os() {
+        for home in [url("hologram://localhost/agents.html"), url("http://hologram.localhost/agents.html")] {
+            let shown = |u: &str| judge(Some(&url(u)), &home, Kind::Navigate, None) == Answer::Show;
+            let base = format!("{}://{}/", home.scheme(), home.host_str().unwrap());
+            assert!(shown(&format!("{base}space.html#x")), "{home}");
+            assert!(!shown("hologram://elsewhere/agents.html"), "{home}");
+            assert!(!shown("https://gethologram.ai/agents.html"), "{home}");
+            assert!(!shown("tauri://localhost/index.html"), "{home}");
+        }
+        // The microphone is the release page's, as it is the site's.
+        let home = url("hologram://localhost/agents.html");
+        assert_eq!(judge(Some(&url("hologram://localhost/space.html")), &home, Kind::Permission, Some(&PermissionKind::Microphone)), Answer::Allow);
+        assert_eq!(judge(Some(&url("hologram://other/space.html")), &home, Kind::Permission, Some(&PermissionKind::Microphone)), Answer::Deny);
+        assert_eq!(release_url("agents.html").path(), "/agents.html");
     }
 
     #[test]
