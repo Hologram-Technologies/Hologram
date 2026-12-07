@@ -1,7 +1,7 @@
 // A machine's display on a canvas: what its framebuffer shows, drawn as it changes, and the canvas's
 // keyboard and pointer handed to the machine as its virtio keyboard and tablet (evdev events).
 //
-// attachDisplay(canvas, display, { onFrame }) with `display` from startMachine (machine-app.mjs); onFrame(frame)
+// attachDisplay(canvas, display, { onFrame, fit }) with `display` from startMachine (machine-app.mjs); onFrame(frame)
 // is told of each frame drawn ({ width, height, y0, rows, pixels }: the rows that changed, pixels as drawn). Gives
 // { stop(), backend, frames, bytes, requests, bytesPerFrame, canvas }: how it draws ("webgpu" or "2d"), the frames
 // drawn, the bytes of pixels they brought, the frames asked for, and the canvas it draws on now.
@@ -145,8 +145,20 @@ function flatDrawer(canvas) {
   };
 }
 
-export function attachDisplay(canvas, display, { onFrame = null } = {}) {
+export function attachDisplay(canvas, display, { onFrame = null, fit = false } = {}) {
   let stopped = false;
+  // fit: the canvas is given the largest box of the guest screen's shape that its parent holds, in CSS pixels. A canvas
+  // left to size itself (width: auto) takes its box from its own pixels, and the WebGPU drawer takes its pixels from
+  // its box: the two settle at the canvas's default 300 by 150, a screen the size of a stamp.
+  let shape = null;
+  const fitted = () => {
+    const parent = canvas.parentElement;
+    if (!fit || !shape || !parent) return;
+    const s = Math.min(parent.clientWidth / shape[0], parent.clientHeight / shape[1]);
+    if (!(s > 0)) return;
+    const [w, h] = [`${Math.floor(shape[0] * s)}px`, `${Math.floor(shape[1] * s)}px`];
+    if (canvas.style.width !== w || canvas.style.height !== h) [canvas.style.width, canvas.style.height] = [w, h];
+  };
   const send = (events) => display.send(events).catch(() => {});
   // The keys pressed and not yet released, by Linux key code.
   const held = new Set();
@@ -240,6 +252,7 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
       display.frame(full ? { full } : undefined).catch(() => null).then((frame) => {
         waiting = false;
         if (!frame || stopped) return;
+        if (!shape || shape[0] !== frame.width || shape[1] !== frame.height) { shape = [frame.width, frame.height]; fitted(); }
         if (!drawer.sizesCanvas && (canvas.width !== frame.width || canvas.height !== frame.height)) [canvas.width, canvas.height] = [frame.width, frame.height];
         try {
           drawer.draw(frame);
@@ -258,8 +271,9 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   ready.then(ask);
   // Its box resized (the window, the IDE's split, a phone turned): drawn again at the new device pixels, from what the
   // texture already holds, without asking the machine for anything.
-  const boxed = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (!stopped) drawer?.redraw?.(); }) : null;
+  const boxed = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (stopped) return; fitted(); drawer?.redraw?.(); }) : null;
   boxed?.observe(canvas);
+  if (fit && canvas.parentElement) boxed?.observe(canvas.parentElement);
 
   return {
     get backend() { return backend; },

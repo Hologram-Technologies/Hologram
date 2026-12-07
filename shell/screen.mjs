@@ -49,7 +49,7 @@ $("start").addEventListener("click", async () => {
     $("foot").hidden = false;
     $("label").textContent = `Machine ${out.machine.slice(0, 19)}…`;
     say("Resumed. Waiting for its first frame.");
-    const screen = attachDisplay($("screen"), machine.display, { onFrame: (frame) => {
+    const screen = attachDisplay($("screen"), machine.display, { fit: true, onFrame: (frame) => {
       out.frames += 1;
       out.width = frame.width;
       out.height = frame.height;

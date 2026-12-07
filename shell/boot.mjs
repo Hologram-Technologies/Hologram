@@ -41,7 +41,7 @@ try {
       say("Booted. Click the screen and log in as root (no password).");
     }
   });
-  const screen = attachDisplay($("screen"), machine.display, { onFrame: () => {
+  const screen = attachDisplay($("screen"), machine.display, { fit: true, onFrame: () => {
     state.frames++;
     if (state.phase !== "fetching") return;
     state.phase = "splash";
