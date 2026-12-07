@@ -4,9 +4,10 @@
 //
 // nativeDisplay(machine, id) with `machine` the app's bridge and `id` the machine's name. The app hands over the 64-pixel
 // tiles that changed since its last look (hologram-hv keeps one record of tiles shown per screen, so this display must
-// be the machine's only viewer: a new one asks for the whole screen first). The tiles are put into one copy of the
-// screen here, and `frame` gives attachDisplay the band of whole rows they span, in the guest's own layout (B, G, R,
-// unused), as the emulator's display does. Events are evdev tuples [device, type, code, value]; they are sent to the
+// be the machine's only viewer: a new one asks for the whole screen first). `frame` hands those tiles on as they came
+// (`tiles`, each with its place in `data`, the look's own bytes, in the guest's layout B, G, R, unused), so drawing
+// writes only what changed and copies nothing more. The tiles are also kept in one copy of the screen here, from which
+// `pixels` gives the band of whole rows they span, as the emulator's display does, made only if it is read. Events are evdev tuples [device, type, code, value]; they are sent to the
 // machine as one call per batch: keys and buttons as they are, the tablet's two axes as one move when the batch ends,
 // the wheel in 120ths of a notch.
 
@@ -83,8 +84,14 @@ export function nativeDisplay(machine, id) {
       }
       const band = patch(screen, width, look);
       if (!band) return null;
-      const start = band.y0 * width * 4;
-      return { width, height, y0: band.y0, rows: band.rows, pixels: screen.slice(start, start + band.rows * width * 4).buffer, pointer: look.pointer, frames: look.frames };
+      const start = band.y0 * width * 4, kept = screen;
+      let rows = null;
+      return {
+        width, height, y0: band.y0, rows: band.rows, tiles: look.rects, data: look.pixels,
+        bytes: look.rects.reduce((n, { w, h }) => n + w * h * 4, 0),
+        get pixels() { return (rows ??= kept.slice(start, start + band.rows * width * 4).buffer); },
+        pointer: look.pointer, frames: look.frames,
+      };
     },
     async send(tuples) {
       const events = eventsOf(tuples, at);

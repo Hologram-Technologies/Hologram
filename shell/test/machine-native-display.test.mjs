@@ -61,6 +61,17 @@ test("the display gives attachDisplay whole rows, the unchanged ones kept from b
   assert.deepEqual(asked, [{ id: "debian", whole: true }, { id: "debian", whole: false }, { id: "debian", whole: false }]);
 });
 
+test("a frame names the tiles that changed, in the look's own bytes, and copies no rows unless they are read", async () => {
+  const one = look({ width: 128, height: 128, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 2 }] });
+  const display = nativeDisplay({ look: async () => one }, "alpine");
+  const frame = await display.frame();
+  assert.deepEqual(frame.tiles, [{ x: 64, y: 64, w: 64, h: 64, offset: 52 + 16 }]);
+  assert.equal(frame.data.buffer, one, "the look's bytes, not a copy");
+  assert.equal(frame.bytes, 64 * 64 * 4);
+  assert.equal(frame.data[frame.tiles[0].offset], 2);
+  assert.equal(frame.pixels, frame.pixels, "the band is made once");
+});
+
 test("evdev tuples become the app's input events, the tablet's axes one move, in one call", async () => {
   const at = { x: 0, y: 0 };
   assert.deepEqual(eventsOf([[1, 3, 0, 100], [1, 3, 1, 200], [1, 0, 0, 0]], at), [{ kind: "move", x: 100, y: 200 }]);
