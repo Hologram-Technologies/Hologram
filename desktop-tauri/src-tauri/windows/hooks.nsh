@@ -7,7 +7,8 @@
 ; changes: the app then names the refusal and how to turn the feature on.
 ;
 ; It is skipped where it is already on (WinHvPlatform.dll is present only when the feature is enabled), and in a silent
-; install, an update among them, so an update never asks for an administrator or a restart.
+; install, an update among them, so an update never asks for an administrator or a restart. It is skipped on Windows on
+; ARM too: the app's engine there is not built yet (hologram-hv's WHP engine is x86-64), so nothing would use it.
 ;
 ; The commands, as PowerShell (each passed as -EncodedCommand, UTF-16LE base64, so nothing in them is quoted twice):
 ;   run as the person: start the next one elevated (Start-Process -Verb RunAs -Wait); its exit code, or 1223 if the
@@ -15,7 +16,13 @@
 ;   elevated: if Get-WindowsOptionalFeature HypervisorPlatform is Enabled, exit 0; else Enable-WindowsOptionalFeature
 ;     -All -NoRestart, and exit 3010 when Windows says a restart is needed.
 
+!include "x64.nsh"
+!include "LogicLib.nsh"
+
 !macro NSIS_HOOK_POSTINSTALL
+  ${If} ${IsNativeARM64}
+    Goto hologram_whp_done
+  ${EndIf}
   IfSilent hologram_whp_done
   IfFileExists "$SYSDIR\WinHvPlatform.dll" hologram_whp_done
   DetailPrint "Turning on Windows Hypervisor Platform, which Hologram's Linux runs on (Windows asks for an administrator's consent)"
