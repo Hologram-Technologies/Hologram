@@ -46,6 +46,10 @@ concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # prism-code records and sends the gaps it meets unless this is off (prism-code src/gaps.mjs): nothing leaves CI.
+  PRISM_TELEMETRY: "0"
+
 jobs:
   build:
     name: both kernels and the shell; sign the kernels' provenance

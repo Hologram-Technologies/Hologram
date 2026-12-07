@@ -27,6 +27,8 @@ defaults:
     working-directory: shell
 # The one test the browsers' `v64` part runs and their `rest` part skips, by its name.
 env:
+  # prism-code records and sends the gaps it meets unless this is off (prism-code src/gaps.mjs): nothing leaves CI.
+  PRISM_TELEMETRY: "0"
   V64: "x86-64 Linux boots on v64 to Alpine's root shell"
 jobs:
   plan:
