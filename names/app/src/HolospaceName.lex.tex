@@ -1,0 +1,226 @@
+\begin{lexlean}{HolospaceName}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{HolospaceKind}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: nameMaximum, parameters: [], result: Nat, body: 1024}
+
+definition{name: nameClassHex, parameters: [], result: Nat, body: 0}
+
+definition{name: nameClassHost, parameters: [], result: Nat, body: 1}
+
+definition{name: nameClassPackage, parameters: [], result: Nat, body: 2}
+
+definition{name: nameClassVersion, parameters: [], result: Nat, body: 3}
+
+definition{name: nameClassPath, parameters: [], result: Nat, body: 4}
+
+definition{
+  name: nameIsDigit,
+  parameters: [d : Nat],
+  result: Bool,
+  body: ((48 <=? d) && (d <=? 57))
+}
+
+definition{
+  name: nameIsLower,
+  parameters: [d : Nat],
+  result: Bool,
+  body: ((97 <=? d) && (d <=? 122))
+}
+
+definition{
+  name: nameIsUpper,
+  parameters: [d : Nat],
+  result: Bool,
+  body: ((65 <=? d) && (d <=? 90))
+}
+
+definition{
+  name: nameInClass,
+  parameters: [class : Nat, d : Nat],
+  result: Bool,
+  body: (if (class =? (nameClassHex)) then ((nameIsDigit d) || ((97 <=? d) && (d <=? 102)))
+    else (if (class =? (nameClassHost)) then (((nameIsDigit d) || (nameIsLower d)) || ((d =? 45) || (d =? 46)))
+    else (if (class =? (nameClassPackage)) then (((nameIsDigit d) || (nameIsLower d)) || (((d =? 45) || (d =? 46)) || (d =? 95)))
+    else (if (class =? (nameClassVersion)) then ((((nameIsDigit d) || (nameIsLower d)) || (nameIsUpper d)) || (((d =? 43) || (d =? 45)) || (d =? 46)))
+    else (((33 <=? d) && (d <=? 126)) && (not (d =? 35)))))))
+}
+
+definition{
+  name: nameAll,
+  parameters: [s : Bytes, i : Nat, count : Nat, class : Nat],
+  result: Bool,
+  body: (match count
+    | Nat.zero => true
+    | Nat.succ rest => (match (HolospaceKind::kindByteAt s i)
+      | Option.none => false
+      | Option.some d => (if (nameInClass class d) then (nameAll s (i + 1) rest class) else false))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: count
+}
+
+definition{
+  name: nameFind,
+  parameters: [s : Bytes, i : Nat, fuel : Nat, target : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (HolospaceKind::kindByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? target) then i else (nameFind s (i + 1) rest target)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: nameSome,
+  parameters: [s : Bytes, i : Nat, end : Nat, class : Nat],
+  result: Bool,
+  body: ((i <? end) && (nameAll s i (prim subtract end i : Nat) class)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameHash,
+  parameters: [s : Bytes],
+  result: Nat,
+  body: (nameFind s 0 (Foundation.Bytes::byteLength s) 35),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameScheme,
+  parameters: [s : Bytes],
+  result: Nat,
+  body: (if (prim equal (HolospaceKind::kindSliceOf s 0 7) 0x626c616b65333a : Bool) then (HolospaceKind::kindSchemeLabel)
+    else (if (prim equal (HolospaceKind::kindSliceOf s 0 8) 0x706b673a6e706d2f : Bool) then (HolospaceKind::kindSchemePackage)
+    else (if (prim equal (HolospaceKind::kindSliceOf s 0 8) 0x68747470733a2f2f : Bool) then (HolospaceKind::kindSchemeHttps)
+    else (HolospaceKind::kindSchemeOther))))
+}
+
+definition{
+  name: nameFragment,
+  parameters: [s : Bytes, h : Nat],
+  result: Nat,
+  body: (let n : Nat := (Foundation.Bytes::byteLength s); (if (h =? n) then (HolospaceKind::kindFragmentNone)
+    else (if ((n =? (h + 72)) && ((prim equal (HolospaceKind::kindSliceOf s (h + 1) 7) 0x7368613235362d : Bool) && (nameAll s (h + 8) 64 (nameClassHex)))) then (HolospaceKind::kindFragmentSha256)
+    else (if ((n =? (h + 136)) && ((prim equal (HolospaceKind::kindSliceOf s (h + 1) 7) 0x7368613531322d : Bool) && (nameAll s (h + 8) 128 (nameClassHex)))) then (HolospaceKind::kindFragmentSha512)
+    else (HolospaceKind::kindFragmentMalformed))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameScoped,
+  parameters: [s : Bytes],
+  result: Bool,
+  body: (prim equal (HolospaceKind::kindSliceOf s 8 3) 0x253430 : Bool)
+}
+
+definition{
+  name: nameSlash,
+  parameters: [s : Bytes, h : Nat],
+  result: Nat,
+  body: (nameFind s 11 (prim subtract h 11 : Nat) 47),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: namePackageStart,
+  parameters: [s : Bytes, h : Nat],
+  result: Nat,
+  body: (if (nameScoped s) then ((nameSlash s h) + 1) else 8),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameAt,
+  parameters: [s : Bytes, h : Nat],
+  result: Nat,
+  body: (let from : Nat := (namePackageStart s h); (nameFind s from (prim subtract h from : Nat) 64)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameHostEnd,
+  parameters: [s : Bytes, h : Nat],
+  result: Nat,
+  body: (nameFind s 8 (prim subtract h 8 : Nat) 47),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameSound,
+  parameters: [s : Bytes, h : Nat, scheme : Nat],
+  result: Bool,
+  body: (if (scheme =? (HolospaceKind::kindSchemeLabel)) then ((h =? 71) && (nameAll s 7 64 (nameClassHex)))
+    else (if (scheme =? (HolospaceKind::kindSchemePackage)) then (let from : Nat := (namePackageStart s h); (let at : Nat := (nameAt s h);
+      ((((not (nameScoped s)) || (nameSome s 11 (nameSlash s h) (nameClassPackage))) && (from <? h)) && (((nameSome s from at (nameClassPackage)) && (at <? h)) && (nameSome s (at + 1) h (nameClassVersion))))))
+    else (if (scheme =? (HolospaceKind::kindSchemeHttps)) then (let e : Nat := (nameHostEnd s h); (((nameSome s 8 e (nameClassHost)) && (e <? h)) && (nameAll s e (prim subtract h e : Nat) (nameClassPath))))
+    else false))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameJudge,
+  parameters: [scheme : Nat, body : Nat, fragment : Nat],
+  result: Nat,
+  body: (HolospaceKind::kindJudge (record HolospaceKind::KindRequest {scheme := scheme, body := body, fragment := fragment}))
+}
+
+definition{
+  name: nameKindOf,
+  parameters: [s : Bytes],
+  result: Nat,
+  body: (let h : Nat := (nameHash s); (let scheme : Nat := (nameScheme s); (nameJudge scheme (if (nameSound s h scheme) then (HolospaceKind::kindBodySound) else (HolospaceKind::kindBodyMalformed)) (nameFragment s h)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameJoin,
+  parameters: [left : Bytes, right : Bytes],
+  result: Bytes,
+  body: (prim append (prim append left 0x20 : Bytes) right : Bytes)
+}
+
+definition{
+  name: nameBetween,
+  parameters: [s : Bytes, start : Nat, end : Nat],
+  result: Bytes,
+  body: (HolospaceKind::kindSliceOf s start (prim subtract end start : Nat))
+}
+
+definition{
+  name: namePackageName,
+  parameters: [s : Bytes, h : Nat],
+  result: Bytes,
+  body: (if (nameScoped s) then (prim append 0x40 (nameBetween s 11 (nameAt s h)) : Bytes) else (nameBetween s 8 (nameAt s h))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameAnswer,
+  parameters: [s : Bytes, kind : Nat],
+  result: Bytes,
+  body: (let h : Nat := (nameHash s); (let n : Nat := (Foundation.Bytes::byteLength s);
+    (if (kind =? (HolospaceKind::kindAnswerLabel)) then (nameJoin 0x6c6162656c s)
+    else (if (kind =? (HolospaceKind::kindAnswerPackage)) then (nameJoin (nameJoin (nameJoin 0x7061636b616765 (namePackageName s h)) (nameBetween s ((nameAt s h) + 1) h)) (if (h =? n) then 0x6e6f6e65 else (nameBetween s (h + 1) n)))
+    else (if (kind =? (HolospaceKind::kindAnswerPinned)) then (nameJoin (nameJoin (nameJoin 0x70696e6e6564 (nameBetween s 8 (nameHostEnd s h))) (nameBetween s 0 h)) (nameBetween s (h + 8) n))
+    else (if (kind =? (HolospaceKind::kindAnswerUrl)) then (nameJoin (nameJoin 0x75726c (nameBetween s 8 (nameHostEnd s h))) s)
+    else 0x666f726d)))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if ((nameMaximum) <? (Foundation.Bytes::byteLength value)) then 0x666f726d else (nameAnswer value (nameKindOf value))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

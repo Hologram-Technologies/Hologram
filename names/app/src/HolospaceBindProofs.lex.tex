@@ -1,0 +1,1205 @@
+\begin{lexlean}{HolospaceBindProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceBind}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: bindBreaksInv001,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv001Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv002,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv002Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv003,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+}
+
+theorem{
+  name: bindInv003Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv004,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv004Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv005,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv005Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv006,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+}
+
+theorem{
+  name: bindInv006Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv007,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv007Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv008,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv008Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv009,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv009Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv010,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv010Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv011,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+}
+
+theorem{
+  name: bindInv011Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv012,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv012Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv013,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv013Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv014,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+}
+
+theorem{
+  name: bindInv014Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv015,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv015Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv016,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPinned))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv016Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv016
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv017,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindLabel))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv017Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv017 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv017
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv018,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request grant) =? (HolospaceBind::bindGrantUngranted))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+}
+
+theorem{
+  name: bindInv018Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv018 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv018
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv019,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request grant) =? (HolospaceBind::bindGrantUngranted))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+}
+
+theorem{
+  name: bindInv019Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv019 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv019
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv020,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMismatch))))
+}
+
+theorem{
+  name: bindInv020Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv020 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv020
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv021,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((project request host) =? (HolospaceBind::bindHostOther))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerHost))))
+}
+
+theorem{
+  name: bindInv021Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv021 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv021
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv022,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestMatched))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed))))
+}
+
+theorem{
+  name: bindInv022Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv022 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv022
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv023,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestNone))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable))))
+}
+
+theorem{
+  name: bindInv023Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv023 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv023
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

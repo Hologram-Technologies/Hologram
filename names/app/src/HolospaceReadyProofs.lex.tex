@@ -1,0 +1,489 @@
+\begin{lexlean}{HolospaceReadyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceReady}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: readyBreaksInv001,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticDiffers))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady)))
+}
+
+theorem{
+  name: readyInv001Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv002,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticUnchecked))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady)))
+}
+
+theorem{
+  name: readyInv002Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv003,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authorized) =? (HolospaceReady::readyAuthorizedRevoked))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady)))
+}
+
+theorem{
+  name: readyInv003Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv004,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authorized) =? (HolospaceReady::readyAuthorizedUngranted))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady)))
+}
+
+theorem{
+  name: readyInv004Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv005,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request current) =? (HolospaceReady::readyCurrentStale))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady)))
+}
+
+theorem{
+  name: readyInv005Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv006,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request current) =? (HolospaceReady::readyCurrentUnknown))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady)))
+}
+
+theorem{
+  name: readyInv006Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv007,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticRecomputed))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerUnauthentic)))
+}
+
+theorem{
+  name: readyInv007Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv008,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authorized) =? (HolospaceReady::readyAuthorizedGranted))) && ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerUnauthorized)))
+}
+
+theorem{
+  name: readyInv008Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv009,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticRecomputed))) && ((project request current) =? (HolospaceReady::readyCurrentFixed))) && ((project request authorized) =? (HolospaceReady::readyAuthorizedGranted))) && (not ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady))))
+}
+
+theorem{
+  name: readyInv009Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv010,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticRecomputed))) && ((project request current) =? (HolospaceReady::readyCurrentFresh))) && ((project request authorized) =? (HolospaceReady::readyAuthorizedGranted))) && (not ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerReady))))
+}
+
+theorem{
+  name: readyInv010Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv011,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: ((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticDiffers))) && (not ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerUnauthentic))))
+}
+
+theorem{
+  name: readyInv011Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyBreaksInv012,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  result: Bool,
+  body: (((((((project request authentic) <? 3) && ((project request current) <? 4)) && ((project request authorized) <? 3)) && ((project request authentic) =? (HolospaceReady::readyAuthenticRecomputed))) && ((project request authorized) =? (HolospaceReady::readyAuthorizedRevoked))) && (not ((HolospaceReady::readyJudge request) =? (HolospaceReady::readyAnswerUnauthorized))))
+}
+
+theorem{
+  name: readyInv012Holds,
+  parameters: [request : HolospaceReady::ReadyRequest],
+  statement: ((readyBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReady::readyAnswerReady,
+      HolospaceReady::readyAnswerStale,
+      HolospaceReady::readyAnswerUnauthentic,
+      HolospaceReady::readyAnswerUnauthorized,
+      HolospaceReady::readyAuthenticDiffers,
+      HolospaceReady::readyAuthenticRecomputed,
+      HolospaceReady::readyAuthenticUnchecked,
+      HolospaceReady::readyAuthorizedGranted,
+      HolospaceReady::readyAuthorizedRevoked,
+      HolospaceReady::readyAuthorizedUngranted,
+      HolospaceReady::readyCurrentFixed,
+      HolospaceReady::readyCurrentFresh,
+      HolospaceReady::readyCurrentStale,
+      HolospaceReady::readyCurrentUnknown,
+      HolospaceReady::readyJudge,
+      HolospaceReady::readyRule1,
+      HolospaceReady::readyRule2,
+      HolospaceReady::readyRule3,
+      HolospaceReady::readyRule4,
+      HolospaceReady::readyRule5,
+      HolospaceReady::readyRule6,
+      readyBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

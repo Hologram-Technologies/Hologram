@@ -27,6 +27,8 @@ import { startEnterprise } from "./enterprise.mjs";
 import { startFeedback } from "./feedback.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
+// An external name after #, a package or an https address, is names.html's to bind (names.mjs).
+const NAME_LINK = /^#(pkg:npm\/|https:\/\/)\S{1,1016}$/;
 
 /** Where the root sends a visit that names something, with its query and fragment unchanged; null boots the homepage. */
 export function home({ search = "", hash = "" } = {}) {
@@ -34,7 +36,7 @@ export function home({ search = "", hash = "" } = {}) {
   try { name = decodeURIComponent(hash); } catch { /* not a console link */ }
   if (hash === "" || hash === "#") return null;
   if (/^#link=[a-z]+(&|$)/.test(hash)) return `./agents.html${search}${hash}`;
-  return `./${CONSOLE_LINK.test(name) ? "console.html" : "space.html"}${search}${hash}`;
+  return `./${CONSOLE_LINK.test(name) ? "console.html" : NAME_LINK.test(name) ? "names.html" : "space.html"}${search}${hash}`;
 }
 
 /** Each dot of the mark: when it surfaces (by its distance from the centre) and when the sweep passes it (by height). */

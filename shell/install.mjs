@@ -416,7 +416,7 @@ export function lockfileMatches(manifest, lock) {
  * A package's files, from the store when its integrity was seen before, else fetched and kept there; `after(integrity)`
  * is HK-22's answer once the bytes are hashed (take, skip or refuse). Gives { files, from } or { skipped }.
  */
-async function filesOf(entry, { store, reg, after }) {
+async function filesOf(entry, { store, reg, after, names = null }) {
   const sri = String(entry.integrity ?? "").split(/\s+/).find((part) => part.startsWith("sha512-"));
   const tag = sri ? hex(fromBase64(sri.slice(7))) : null;
   let tarball = null;
@@ -431,6 +431,9 @@ async function filesOf(entry, { store, reg, after }) {
   if (store && fetched) {
     const { label } = await store.putBlob(tarball);
     await store.setTag("npm/tarball", checked.sha512, label);
+    // The tag names the tarball by the registry's SHA-512. The binding names it by its package name, as names.html
+    // does (names.mjs): the names kernel's bind word decides it, and no answer of its changes what is installed.
+    if (names) await Promise.resolve().then(() => names.bindTarball({ name: entry.name, version: entry.version, resolved: entry.resolved, integrity: checked.integrity, sha512: checked.sha512, label, bytes: tarball })).catch(() => {});
   }
   return { files, from: fetched ? "registry" : "store" };
 }
@@ -440,9 +443,9 @@ const binsOf = (entry) => (typeof entry.bin === "string" ? { [entry.name.replace
 /**
  * Installs into `fs` (vfs.mjs's, or one shaped like it) under `cwd`: node_modules replaced whole, package-lock.json
  * written. `semver` is a resolver over the kernel's word (semver.mjs's semverResolver), `decide` the runtime kernel's
- * install word (HK-22) and `tree` its tree word (HK-21), `store` the shell's store for the cache (optional). Gives { packages, fetched, fromStore, fromLockfile, skipped, scripts, ms }.
+ * install word (HK-22) and `tree` its tree word (HK-21), `store` the shell's store for the cache (optional), `names` the bindings over that store (names.mjs's openNames, optional): each tarball fetched and kept is then also bound to its package name. Gives { packages, fetched, fromStore, fromLockfile, skipped, scripts, ms }.
  */
-export async function install({ fs, cwd = "/", semver, decide, tree, store = null, registry = REGISTRY, fetch: f = globalThis.fetch.bind(globalThis), platform, dev = true, concurrency = 16, substitutes = SUBSTITUTES, companions = COMPANIONS, substitute = null }) {
+export async function install({ fs, cwd = "/", semver, decide, tree, store = null, registry = REGISTRY, fetch: f = globalThis.fetch.bind(globalThis), platform, dev = true, concurrency = 16, substitutes = SUBSTITUTES, companions = COMPANIONS, substitute = null, names = null }) {
   const started = Date.now();
   const at = (path) => (cwd === "/" ? `/${path}` : `${cwd}/${path}`);
   const manifest = JSON.parse(fs.readFile(at("package.json"), "utf8"));
@@ -488,7 +491,7 @@ export async function install({ fs, cwd = "/", semver, decide, tree, store = nul
     else if (answer.answer !== "take") refused(entry, answer, detail);
     return answer.answer;
   };
-  const fetched = await pool(entries, Math.max(1, concurrency >> 1), ([, entry]) => filesOf(entry, { store, reg, after }));
+  const fetched = await pool(entries, Math.max(1, concurrency >> 1), ([, entry]) => filesOf(entry, { store, reg, after, names }));
   const kept = entries.map((entry, i) => [entry, fetched[i]]).filter(([, g]) => !g.skipped);
   // What every package holds is HK-21's to admit, each package's folder its root, before anything is written.
   const { admitEntries } = await import("./tree.mjs");
