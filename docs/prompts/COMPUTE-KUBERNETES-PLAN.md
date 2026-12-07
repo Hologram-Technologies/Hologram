@@ -96,6 +96,29 @@ upstream kernel, the cluster is unmodified upstream k3s, containers are OCI imag
 that works against upstream Kubernetes on Linux x86-64 then works here for the same reason it works anywhere, and
 Hologram adds no adapter per tool.
 
+**Standards are the interfaces.** The owner: "leverage existing CNCF and OCI standards as much as possible, to
+make it interoperable and meet users where they currently are, so that they can continue to use familiar tools".
+The rule for every phase: where a CNCF or OCI standard covers an interface, Hologram uses it unchanged and invents
+no format, protocol or command of its own beside it. Hologram's own part is underneath (the machine, κ, the words
+that decide), where no user tool looks.
+
+| Interface | Standard used unchanged | What the person keeps using |
+|---|---|---|
+| Container images | OCI Image Format | images they already build, from any builder |
+| Registries | OCI Distribution | their registries; `podman`, `docker`, `skopeo`, `crane` push and pull |
+| Running containers | OCI Runtime (`runc`, `crun`) through CRI (`containerd`) | their container tooling |
+| Cluster API | the Kubernetes API, kubeconfig | `kubectl`, client libraries, dashboards, GitOps tools |
+| Packages | Helm charts, Kustomize, OCI artifacts | their charts and overlays |
+| Pod networking | CNI | their network plugin |
+| Storage | CSI | their storage driver |
+| Traffic | Ingress, Gateway API | their routes |
+| Machines under the cluster | Cluster API types, Cluster Autoscaler's external provider | their autoscaling and upgrade habits |
+| Observability | OpenTelemetry, Prometheus metrics endpoints | their dashboards and alerts |
+
+κ sits beside these, never in place of them: an OCI digest stays the image's name to every tool, and Hologram
+records the κ of the same bytes for its own store. `VERIFY` each row in its phase; a row that cannot be met
+unchanged is listed with its cause, not papered over with a Hologram-only substitute.
+
 "All" cannot be proved, so it is held three ways, each a test:
 1. The upstream conformance suite (Phase C). It is what the ecosystem itself means by compatible.
 2. A named list run unmodified, each with its pass or its failure and cause stated: `kubectl` and a `kubectl`
