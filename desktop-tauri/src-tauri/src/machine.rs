@@ -148,7 +148,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value) -> Result<(String, Arc<M
         (Some(w), Some(h)) => Some((w as u32, h as u32)),
         _ => None,
     };
-    let made = engine::Handle::new(engine::Settings {
+    let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
         base: record.base.clone(),
