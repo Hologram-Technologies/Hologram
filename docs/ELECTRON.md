@@ -67,7 +67,7 @@ The decision is proved. The runtime kernel's seven words, HK-984 to HK-990, are 
 | `appipc` | ipc channels |
 | `appapi` | the features a browser cannot give |
 
-`decide.mjs` gathers their answers to every request once per launch (`appAnswers`, 39 lines) and answers from those and nothing else (`decisionOf`). What the words decide on are labels. Turning the grant, the person's picks, the windows open and the request into labels (`factsOf`), and choosing the word (`DISPATCH`), is the host's JavaScript and the one step not proved. `tools/kernel-words/app_specs.py` holds that step: the dispatch plus the seven words equal the one wide table on all 7,680 requests, and under the minimal grant's labels only the app's own window opens. `shell/test/electron.test.mjs` holds `DISPATCH` to `app-dispatch.json`. How the words were written, split and reviewed is in `tools/kernel-words/README.md`.
+`decide.mjs` gathers their answers to every request once per launch (`appAnswers`, 49 lines) and answers from those and nothing else (`decisionOf`). What the words decide on are labels. Turning the grant, the person's picks, the windows open and the request into labels (`factsOf`), and choosing the word (`DISPATCH`), is the host's JavaScript and the one step not proved. `tools/kernel-words/app_specs.py` holds that step: the dispatch plus the seven words equal the one wide table on all 17,664 requests, and under the minimal grant's labels only the app's own window opens. `shell/test/electron.test.mjs` holds `DISPATCH` to `app-dispatch.json`. How the words were written, split and reviewed is in `tools/kernel-words/README.md`.
 
 ## Agents drive an app as a person does
 
