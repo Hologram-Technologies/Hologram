@@ -45,6 +45,11 @@ export const MICROPHONE = Object.freeze({ echoCancellation: true, noiseSuppressi
  * join a microphone to a context at another rate (Firefox), it is captured in `ctx` and averaged down as before.
  */
 export async function openMicrophone(ctx, onFrame) {
+  // A browser that gives a page no microphone (WebKit's Windows build, an insecure origin) is refused by name, never
+  // left to a TypeError: the desktop app adds nothing here that a tab lacks (desktop-tauri/parity.json).
+  if (typeof globalThis.navigator?.mediaDevices?.getUserMedia !== "function") {
+    throw Object.assign(new Error("voice.microphone: this browser gives this page no microphone"), { code: "voice.microphone" });
+  }
   await ctx.resume();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...MICROPHONE, ...(globalThis.holospaceMicrophone ?? {}) } });
   let own = null, source = null;
