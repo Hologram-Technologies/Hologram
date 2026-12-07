@@ -8,6 +8,7 @@
 // Every host here is one the person's browser contacts when they type a word, so the page says them all in its own
 // text, and names.html's policy admits exactly these and no other. The table is hand-written; it is not a LexLean model.
 
+import { cidOf, nodeOf } from "./ipfs.mjs";
 const FEED = "https://jsonfeed.org/version/1.1";
 const rec = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 const arr = (value) => Array.isArray(value) ? value : [];
@@ -37,14 +38,14 @@ const wikiPage = (page) => ({
  */
 export const SOURCES = Object.freeze([
   {
-    id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org", "thumb.wikimedia.org"],
+    id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org"],
     search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=4&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=4&format=json&formatversion=2&origin=*`,
     reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php",
     // A page that only lists other pages of the same name is not a thing to read about.
     read: (value) => feed("Wikipedia", arr(rec(value.query).pages).filter((page) => !/\(disambiguation\)$/.test(text(page.title))).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(wikiPage)),
   },
   {
-    id: "wikipedia-today", type: "Article", title: "Wikipedia, today", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org", "thumb.wikimedia.org"],
+    id: "wikipedia-today", type: "Article", title: "Wikipedia, today", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org"],
     today: (date) => `https://en.wikipedia.org/api/rest_v1/feed/featured/${date.slice(0, 4)}/${date.slice(5, 7)}/${date.slice(8, 10)}`,
     reads: (url) => url.host === "en.wikipedia.org" && url.pathname.startsWith("/api/rest_v1/feed/featured/"),
     read: (value) => feed("Wikipedia, today", [
@@ -214,12 +215,48 @@ export const SOURCES = Object.freeze([
         const type = RECORDS[rec(answer).type] ?? `type ${text(rec(answer).type)}`, link = /^dnslink=(\/ip[fn]s\/\S+)$/.exec(text(rec(answer).data))?.[1];
         return {
           title: clip(HOSTED.has(type) ? text(rec(answer).data).replace(/\.$/, "") : text(rec(answer).data), 200),
+          ...(link && ipfsName(link) ? { url: ipfsName(link) } : {}),
           summary: [link ? "DNSLink: content named by its own address" : `${type} record`, Number.isInteger(rec(answer).TTL) ? `may be kept ${rec(answer).TTL} s` : "", value.AD === true ? "signed, the resolver says" : ""].filter(Boolean).join(" · "),
         };
       })) };
     },
   },
+  {
+    // Content named by its own bytes (IPFS): one block asked of a public gateway and checked against its name.
+    id: "ipfs", type: "Thing", title: "IPFS", place: "lead", hosts: ["ipfs.filebase.io"], images: [],
+    reads: (url) => url.host === "ipfs.filebase.io" && url.pathname.startsWith("/ipfs/"),
+  },
 ]);
+
+/** The gateway a block is asked of. It is not trusted: the name carries the digest the block must have. */
+const GATEWAY = "ipfs.filebase.io";
+/**
+ * The name a block of the IPFS network is asked by, from its address as written (ipfs://<CID> or /ipfs/<CID>): the
+ * block itself from a public gateway (the Trustless Gateway form, ?format=raw), with the SHA-256 digest its CID
+ * holds, so the names kernel refuses bytes that are not the block. Null for anything else, a path under a CID and a
+ * CID hashed another way included.
+ */
+export function ipfsName(address) {
+  const read = cidOf(/^(?:ipfs:\/\/|\/ipfs\/)([A-Za-z0-9]+)\/?$/.exec(typeof address === "string" ? address.trim() : "")?.[1] ?? "");
+  return read ? `https://${GATEWAY}/ipfs/${read.cid}?format=raw#sha256-${read.sha256}` : null;
+}
+/** The CID a name of that form asks for, as { cid, codec, sha256 }, or null. */
+const blockOf = (name) => { let url; try { url = new URL(name); } catch { return null; } return url.protocol === "https:" && url.host === GATEWAY ? cidOf(/^\/ipfs\/([A-Za-z0-9]+)$/.exec(url.pathname)?.[1] ?? "") : null; };
+/**
+ * What a block fetched under such a name holds: { bytes } when it is, or wraps, a whole file; { value } (a JSON
+ * Feed) for a folder, each entry a name that opens the same way, or for what is named and not read; null for a name
+ * that is no block's.
+ */
+export function unwrap(name, bytes) {
+  const block = blockOf(name);
+  if (!block) return null;
+  if (block.codec === "raw") return { bytes };
+  const node = nodeOf(bytes);
+  if (node?.kind === "file" && node.bytes) return { bytes: node.bytes };
+  if (node?.kind === "folder") return { value: feed(`A folder of ${node.entries.length}`, node.entries.map((entry) => ({ title: clip(entry.name, 200), summary: entry.size === null ? "" : `${entry.size} bytes, with what it links to`, url: ipfsName(`/ipfs/${entry.cid}`) ?? "" }))) };
+  const what = node?.kind === "file" ? `A file${node.size === null ? "" : ` of ${node.size} bytes`} in ${node.blocks} blocks` : node ? `A ${node.kind}` : "A block that is no file or folder";
+  return { value: feed(block.cid, [{ title: `${what}: not read here`, summary: "Only a file whole in one block, or a folder in one block, is read." }]) };
+}
 
 /** The record types asked for, by the numbers the name system gives them (IANA's DNS parameters). */
 const RECORDS = { 1: "A", 2: "NS", 5: "CNAME", 15: "MX", 16: "TXT", 28: "AAAA" };

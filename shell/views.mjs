@@ -13,7 +13,7 @@
 // Written plainly, not as a projection of a LexLean model: the names kernel has no word for a view yet.
 
 import { feedOf, galleryOf, imageAddress, imageType, mediaType, previewOf } from "./views-feed.mjs";
-import { translate } from "./sources.mjs";
+import { translate, unwrap } from "./sources.mjs";
 export { feedOf, galleryOf, imageType, mediaType, previewOf };
 
 /** The most text the text view shows. */
@@ -59,6 +59,10 @@ function blocksOf(text) {
 export function dataOf(bytes, name = "") {
   const none = { value: null, nodes: [], text: null, image: null, media: null, plain: false, page: null };
   if (!(bytes instanceof Uint8Array)) return none;
+  // A block of the IPFS network is read as what it holds: a file's own bytes, or a folder as a list of names.
+  const held = name ? unwrap(name, bytes) : null;
+  if (held?.value) return { ...none, value: held.value, nodes: [] };
+  if (held?.bytes && held.bytes !== bytes) return dataOf(held.bytes);
   // Sound and moving pictures are known by their first bytes, whatever their size: the player reads the rest.
   const media = mediaType(bytes);
   if (media) return { ...none, media };

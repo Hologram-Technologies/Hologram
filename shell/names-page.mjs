@@ -14,7 +14,7 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
-import { domainNames, embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
+import { domainNames, embedName, factsName, ipfsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
 import { observer } from "./observe.mjs";
 import { holdAfter, standing } from "./freshness.mjs";
 
@@ -152,6 +152,8 @@ function editFront(record) {
 
 /** A thing an encyclopedia page is about is followed in place: the web is asked about it, as if its name were typed. */
 function follows(item) {
+  // An entry of a folder, or what a domain's DNSLink names, is a block: it is opened here, checked against its name.
+  if (sourceOf(item.link ?? "")?.id === "ipfs") { bind(item.link); return true; }
   if (!/^https:\/\/en\.wikipedia\.org\/wiki\//.test(item.link ?? "") || !item.title) return false;
   compose(searchNames(item.title), item.title);
   return true;
@@ -410,6 +412,8 @@ function enter(text) {
   if (tokens.length === 0 || !opened) return;
   // A video on YouTube or a post on X is asked by the name its site answers a page by (oEmbed), and opens as a page.
   if (tokens.length === 1 && embedName(tokens[0])) return compose([{ name: embedName(tokens[0]), place: "lead" }], "");
+  // Content named by its own bytes (ipfs://<CID>) is asked as the fixed name its CID makes: the digest is in the name.
+  if (tokens.length === 1 && ipfsName(tokens[0])) return bind(ipfsName(tokens[0]));
   if (tokens.length === 1 && isName(tokens[0])) return bind(tokens[0]);
   // A domain typed alone is asked of the name system itself: what the internet's own directory holds under it.
   if (tokens.length === 1 && domainNames(tokens[0])) return compose(domainNames(tokens[0]), tokens[0].toLowerCase());
@@ -577,6 +581,14 @@ showDraft();
 showKept();
 
 $("bind").addEventListener("submit", (event) => { event.preventDefault(); enter($("name").value); });
+// In a view, a link that names a block (an entry of a folder) is opened here, checked against its name, not at the gateway.
+$("view").addEventListener("click", (event) => {
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || sourceOf(link.href)?.id !== "ipfs") return;
+  event.preventDefault();
+  $("name").value = link.href;
+  bind(link.href);
+});
 $("today").addEventListener("click", () => { if (opened) compose([...todayNames(today()), { name: "https://huggingface.co/api/daily_papers?limit=12", place: "main" }], "Today"); });
 // A pasted list keeps its names apart: a line break in a one-line box would otherwise join them.
 $("name").addEventListener("paste", (event) => {
