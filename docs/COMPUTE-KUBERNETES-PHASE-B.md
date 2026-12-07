@@ -7,7 +7,7 @@ number here was read from a run on real machines; nothing is estimated.
 | Exit test of Phase B | Result |
 |---|---|
 | Three nodes Ready; one killed; its Pods rescheduled; the times stated | **passed**: three nodes Ready in 25.8 s; a killed node's Pods running on the others 57.5 s later; a replacement node Ready in 11.5 s |
-| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **not built** (see "Not done") |
+| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **in part**: the decision (`scale`) and node pools are built and tested; the upstream Cluster Autoscaler is not yet wired to them, so nothing was scaled on real machines |
 | A volume's data survives its Pod moving nodes | **not built**: the engine has no second disk yet |
 | An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **in part**: the tools, their classes and both halves pass over a stand-in driver; no host offers real machines to the tools yet |
 
@@ -87,7 +87,15 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
   packages as they are on the day), so no disk hash is pinned in `shell/machine/base.json`.
 - The fleet kernel's seventh word, `join` (HK-997): a machine joins a cluster only when both are the same person's,
   it was started from the pinned node image, and its seat is free; as the server only when the cluster has none,
-  and as a node only when it has one. 51 of 51 theorems proved, 87 vectors.
+  and as a node only when it has one.
+- Its eighth word, `scale` (HK-998): a pool of nodes changes by one only within the bounds the person set. It grows
+  only while the budgets have room. It gives up only a node that is named, is not the server and runs no workload;
+  a spot node is also taken back, workloads or not, when the device is short of memory. With both words the kernel
+  has 61 of 61 theorems proved and 102 vectors.
+- Node pools in `shell/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
+  `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
+  cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests
+  go through. A person removing a lost node still uses `leave`.
 - `shell/cluster.mjs`: the cluster record, `join` (asks the word first), `leave` (a lost node's seat is free for
   its replacement), and the node's start command. The cluster's token is a secret and is never in the record.
 - `shell/agent-machines.mjs`: seven tools as rows with effect classes, offered only where the host can run a
@@ -98,8 +106,15 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
 
 ## Not done
 
-- **Autoscaling, node pools, Spot, a rolling upgrade.** Not designed and not built. They wait on the owner's word
-  on what may be published about them, asked in the session that did this work.
+- **The autoscaler itself.** The owner said yes to autoscaling and node pools for one person's own machines
+  (2026-12-07). The decision and the pools are built. Not built: the upstream Cluster Autoscaler running in the
+  cluster and reaching them. It speaks to a provider over gRPC (its `externalgrpc` provider); that provider is a
+  small program still to write, which keeps the size each pool should have, and the host reads that size through
+  the machine's agent and calls `grow` and `shrink`. So the exit test was not run.
+- **Spot, in full.** A spot pool is taken back first under memory pressure, by the `scale` word. That its machines
+  are never kept as a snapshot is not built.
+- **A rolling upgrade.** Not built. The server's state is on its one disk, so the server cannot be replaced by a
+  machine from a new image until a cluster's state can live on a volume.
 - **Volumes.** The engine has no second disk, so there is no `attach` word and no volume test. It is one engine
   change of its own: a new device slot, which changes a machine's layout and so needs care with existing snapshots.
 - **Several machines in one process.** Not built and not needed by anything here: each node is a process.

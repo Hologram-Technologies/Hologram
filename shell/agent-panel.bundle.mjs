@@ -10341,10 +10341,15 @@ var FIELDS3 = Object.freeze({
   pull: ["registry", "digest", "mirror", "route"],
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
-  join: ["owner", "image", "seat", "role", "cluster"]
+  join: ["owner", "image", "seat", "role", "cluster"],
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
 var DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
+var SEATS = 32;
+
+// cluster.mjs
+var DEFAULT_POOL = Object.freeze({ name: "default", min: 1, max: SEATS, spot: false });
 
 // agent-machines.mjs
 var str = (description) => ({ type: "string", description });

@@ -13095,6 +13095,7 @@ var init_kernel = __esm({
       workload: "workload",
       share: "share",
       join: "join",
+      scale: "scale",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18775,7 +18776,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:efbb9b2ddf205cdfb2a72aa3bf04ce8b823d94dd38035ed0b1ac3d052889cf40") ? "blake3:efbb9b2ddf205cdfb2a72aa3bf04ce8b823d94dd38035ed0b1ac3d052889cf40" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:5d011ab5beea92057f66ba4ac07624cf4385088a7ddf0295d5b85ecf64981a35") ? "blake3:5d011ab5beea92057f66ba4ac07624cf4385088a7ddf0295d5b85ecf64981a35" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24136,9 +24137,10 @@ var init_fleet = __esm({
       pull: ["registry", "digest", "mirror", "route"],
       workload: ["privileged", "host", "capabilities", "grant"],
       share: ["to", "holds", "origin", "grant"],
-      join: ["owner", "image", "seat", "role", "cluster"]
+      join: ["owner", "image", "seat", "role", "cluster"],
+      scale: ["change", "bound", "quota", "node", "pool", "pressure"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -24152,7 +24154,7 @@ var init_fleet = __esm({
 function clusterOf({ owner, image }) {
   if (!text(owner)) refuse28("cluster.owner", "a cluster names the person it belongs to");
   if (!SHA256.test(image ?? "")) refuse28("cluster.image", "a cluster names its node image by the sha256 of its disk");
-  return Object.freeze({ schema: "holospace/cluster/1", owner, image, nodes: Object.freeze([]) });
+  return Object.freeze({ schema: "holospace/cluster/1", owner, image, pools: Object.freeze([DEFAULT_POOL]), nodes: Object.freeze([]) });
 }
 function freeSeat(cluster) {
   const held = new Set(nodesOf(cluster).map((n) => n.seat));
@@ -24165,8 +24167,10 @@ async function join5(fleet, cluster, machine) {
   if (nodes.some((n) => n.id === machine.id)) refuse28("cluster.machine", `machine ${machine.id} is already a node of this cluster`);
   const seat = machine.seat ?? freeSeat(cluster) ?? SEATS + 1;
   await fleet.demand("join", joinLabels({ ...machine, seat }, { owner: cluster.owner, image: cluster.image, seats: nodes.map((n) => n.seat), server: serverOf(cluster) !== null }));
-  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}` });
-  return Object.freeze({ ...cluster, nodes: Object.freeze([...nodes, node]) });
+  const pool = poolOf(cluster, machine.pool ?? "default").name;
+  if (machine.role === "server" && pool !== "default") refuse28("cluster.pool", "the server is of the default pool");
+  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool });
+  return Object.freeze({ ...cluster, pools: poolsOf(cluster), nodes: Object.freeze([...nodes, node]) });
 }
 function leave(cluster, seat) {
   const nodes = nodesOf(cluster);
@@ -24181,7 +24185,7 @@ function nodeCommand(cluster, seat, token) {
   const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}`;
   return { link: { seat: node.seat }, command };
 }
-var refuse28, SHA256, TOKEN, text, nodesOf, serverOf;
+var refuse28, SHA256, TOKEN, text, DEFAULT_POOL, poolsOf, poolOf, nodesOf, serverOf;
 var init_cluster = __esm({
   "cluster.mjs"() {
     init_fleet();
@@ -24191,6 +24195,9 @@ var init_cluster = __esm({
     SHA256 = /^[0-9a-f]{64}$/;
     TOKEN = /^[A-Za-z0-9]{24,128}$/;
     text = (v) => typeof v === "string" && v.length > 0 && v.length <= 256;
+    DEFAULT_POOL = Object.freeze({ name: "default", min: 1, max: SEATS, spot: false });
+    poolsOf = (cluster) => Array.isArray(cluster?.pools) ? cluster.pools : [DEFAULT_POOL];
+    poolOf = (cluster, name = "default") => poolsOf(cluster).find((p) => p.name === name) ?? refuse28("cluster.pool", `this cluster has no pool named ${String(name).slice(0, 40)}`);
     nodesOf = (cluster) => Array.isArray(cluster?.nodes) ? cluster.nodes : refuse28("cluster.record", "not a cluster record");
     serverOf = (cluster) => nodesOf(cluster).find((n) => n.role === "server") ?? null;
   }

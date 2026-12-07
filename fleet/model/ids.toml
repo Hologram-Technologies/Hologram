@@ -80,3 +80,10 @@ level = "build"
 suite = "holospace"
 statement = "A machine joins a cluster only when both are the same person's, it was started from the pinned node image, and the place it asks for on the cluster's link is free: as the server only when the cluster has none, and as a node only when the cluster has its server."
 theorems = ["HolospaceJoinProofs.joinInv001Holds", "HolospaceJoinProofs.joinInv002Holds", "HolospaceJoinProofs.joinInv003Holds", "HolospaceJoinProofs.joinInv004Holds", "HolospaceJoinProofs.joinInv005Holds", "HolospaceJoinProofs.joinInv006Holds", "HolospaceJoinProofs.joinInv007Holds", "HolospaceJoinProofs.joinInv008Holds", "HolospaceJoinProofs.joinInv009Holds"]
+
+[[id]]
+id = "HK-998"
+level = "build"
+suite = "holospace"
+statement = "A pool of nodes changes by one only within the bounds the person set: it grows only while the budgets have room, and it gives up only a node that is named, is not the cluster's server and runs no workload, except that a spot node is taken back, workloads or not, when the device is short of memory."
+theorems = ["HolospaceScaleProofs.scaleInv001Holds", "HolospaceScaleProofs.scaleInv002Holds", "HolospaceScaleProofs.scaleInv003Holds", "HolospaceScaleProofs.scaleInv004Holds", "HolospaceScaleProofs.scaleInv005Holds", "HolospaceScaleProofs.scaleInv006Holds", "HolospaceScaleProofs.scaleInv007Holds", "HolospaceScaleProofs.scaleInv008Holds", "HolospaceScaleProofs.scaleInv009Holds", "HolospaceScaleProofs.scaleInv010Holds"]

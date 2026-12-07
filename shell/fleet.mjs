@@ -17,10 +17,11 @@ export const FIELDS = Object.freeze({
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
   join: ["owner", "image", "seat", "role", "cluster"],
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -216,6 +217,30 @@ export function joinLabels(machine, cluster) {
     seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
     role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
     cluster: typeof cluster?.server === "boolean" ? (cluster.server ? "formed" : "new") : "?",
+  };
+}
+
+/**
+ * scale's labels, for a pool changing by one node. `what` is { change: "grow" | "shrink", pool: { min, max, spot,
+ * size }, quota, node, pressure }: the pool's bounds, kind and size now; the quota word's answer for one more
+ * machine ("admit" is room; anything else, or none given, is full, the safe side); the node that would go, as
+ * { role, workloads } with `workloads` the count of its Pods that no DaemonSet owns, or null when none is named;
+ * and whether the device is short of memory now (anything but false is taken as short only for `true`).
+ * A count that was not read is never idle: a node whose workloads are unknown is "busy".
+ */
+export function scaleLabels(what) {
+  const p = what?.pool;
+  const sized = count(p?.min) && count(p?.max) && count(p?.size) && p.min <= p.max;
+  const change = what?.change === "grow" || what?.change === "shrink" ? what.change : "?";
+  const after = change === "grow" ? p?.size + 1 : p?.size - 1;
+  const node = what?.node;
+  return {
+    change,
+    bound: !sized || change === "?" ? "?" : after >= p.min && after <= p.max ? "within" : "over",
+    quota: what?.quota === "admit" ? "room" : "full",
+    node: node === null || node === undefined ? "none" : node.role === "server" ? "server" : node.role !== "agent" ? "?" : node.workloads === 0 ? "idle" : "busy",
+    pool: typeof p?.spot === "boolean" ? (p.spot ? "spot" : "standard") : "?",
+    pressure: what?.pressure === true ? "memory" : "none",
   };
 }
 
