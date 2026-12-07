@@ -30,6 +30,8 @@ Two things make it practical. On the way in, the store answers software inside H
 
 It is built in three phases (section 9): **Bind** (a working page in a local browser: paste a name, get a κ, a binding and a reason to believe it), **Reach** (every κ by two routes, in every protocol), **Run and mean** (every device a runner, every agent a user, every fact readable by the web).
 
+Everything is reached from one place, **gethologram.ai** (section 6.7), and every new kernel begins with `npx prism-code@latest init` and is built, proved and verified by the Prism SDK (section 8.0).
+
 One rule governs all three (section 6.6): **reuse before build.** Hologram writes only decisions (words) and glue. Formats, protocols, registries, verifiers, vocabularies and the software itself are taken from what already exists: Hologram's own modules, the owner's other repositories, open standards' own implementations, and the unmodified applications.
 
 The rest of this brief is evidence for that idea, its limits, and the order to build it in. Nothing in it needs a server the user rents, and nothing in it needs LexLean 0.5.
@@ -536,6 +538,27 @@ This is a rule for the whole plan, and it has a test: **a PR adds a new file onl
 
 Where the preferred component cannot be used (kappa-registry's modules may not build for the tab; a library may be too large for the first-visit budget), the PR says so with the measurement, and only then is the smallest replacement written. The measure of this plan's success is how little new code it needs.
 
+### 6.7 gethologram.ai is the front door
+
+The owner's words: "also use below as acanonical access and user experience point for Hologram gethologram.ai".
+
+So there is one place a person or an agent goes, and everything in this plan is reached from it:
+
+| What | At gethologram.ai | Exists today |
+|---|---|---|
+| Hologram itself | the site root boots the desktop | yes (`shell/index.html`, `shell/home.mjs`) |
+| Opening a thing by name | a link whose part after `#` is the name: a κ today, any external name after Phase 1. The part after `#` is never sent to a server, so what a person opens is not disclosed to the host | `#blake3:<hex>` and `#sha256:<hex>@https://…` already work (`CONSOLE_LINK` in `shell/home.mjs`); Phase 1 widens the same link, and adds no second form |
+| The Phase 1 page | `gethologram.ai/names.html`, and from the desktop | new, Phase 1 |
+| The door for agents | `gethologram.ai/.well-known/mcp.json` and `llms.txt` describe it; the in-page door is `hologram.mcp()` | yes (`shell/.well-known/mcp.json`, `shell/llms.txt`) |
+| A person's identity | the passkey belongs to this domain | yes (Prism ID) |
+| Hologram's own outward terms | one JSON-LD context file, named by κ | new, Phase 3 |
+| The desktop app | shows the same site, by the same κ | yes (`docs/TAURI-GPUI.md`) |
+
+Three consequences, each stated so it is not found later by surprise:
+- **One origin is one store and one passkey.** Everything a person keeps is under this domain in their browser. A copy of the site on another host is a different origin with empty storage and no passkeys. So mirrors (decision D3) are a way to *fetch Hologram's files* by κ, never a second place to *use* Hologram.
+- **The domain is the one dependency no design removes.** Whoever controls gethologram.ai and its DNS controls the front door. The protections are what Hologram already has: the service worker keeps the last verified release, every file is held to its κ, and a release is one root label. A visitor who has been once does not need the host again to start.
+- **Local testing is the same site.** `names.html` on loopback is the page that ships at gethologram.ai, unchanged; the phase is done only when the same eight steps pass at the public address after the merge.
+
 ## 7. Lean, fast and secure, as numbers and tests
 
 The owner's words: "it will be lean, blazing fast and secure". Each is a property with a number and a test. Where another track has set or measured a figure, it is reused and cited; this brief adds only the rows marked *new*. Every figure is filled for a phone and a workstation, in Chromium, Firefox and WebKit, before a phase closes.
@@ -591,6 +614,22 @@ Every row needs a rejecting scenario, a refused vector and a planted defect, as 
 
 ## 8. The words, and the first models
 
+### 8.0 Made with LexLean and the Prism SDK
+
+The owner's words: "make the most of lexlean and prism sdk to deliver this", "npx prism-code@latest init".
+
+This section is binding. It follows `AGENTS.md` (the template contract), `tools/kernel-words/README.md`, and the Compute and Kubernetes brief's sections 6.11 and 6.13, which the executing session reads first. The Prism skill (`prism`) is loaded before any model is written.
+
+- **Every new kernel begins with the one command.** `names/` is created by `npx prism-code@latest init` in an empty folder, which gives the template-contract workspace: `app/src/` for the model, `model/` for IDs, claims and ledger, `features/suites/` for scenarios, `template.lock`. Nothing is copied by hand from another kernel. On 2026-12-07 `prism-code@latest` is 0.11.14, the version `shell/toolchain/listing.json` pins; if the two ever differ, scaffold with `@latest`, build with the pin, and raise the pin only as its own PR.
+- **The workflow is the contract's, in its order.** A capability starts as a registered ID and a scenario (R3). The model is written as LexLean definitions and its guarantees as theorems the ID names. A defect is planted and the gate is seen to refuse it. Then `prism-code check`, `prism-code build` (which regenerates `CONFORMANCE.md` and replays every vector) and `prism-code verify`. No reduced path.
+- **Reuse Prism's own models before writing one.** PrismPM's standard library already models content identity: `Foundation.Holo.V1.Identity` has `HashAlgorithm` (`Blake3`, `Sha256`), a `Digest` structure (algorithm and bytes) and an `IdentityRole` that already distinguishes content, capability, model, application and archive labels. The binding record is built from those types, not from new ones (`VERIFY` that the standard library is importable from a kernel workspace at the pin; if not, that is the first failing example).
+- **The page is a Prism app wherever it can be.** A Prism holo carries a generated View. The result panel of `names.html` (a κ, a name, a grade, a list of bindings) is state and a View, with no rule of its own, so it is modelled and generated; the host fetches and hashes, because a verified guest has no imports. If the generated View cannot yet carry it, the hand-written part is listed in the PR as a gap, with the reason.
+- **Signing uses the SDK.** A binding is attested the way a holo is: PrismPM's attestation form (HO-26: a DSSE envelope over an in-toto Statement v1, subjects with `sha256` and `blake3`) and its `prism/proof/v1` predicate family. `VERIFY` which `prism-code` subcommand writes one; do not write a second signer.
+- **Publishing uses the registry that exists.** The `names` kernel's holo is pinned by `tools/derive.mjs` like every kernel, and published as kernels are. Anything meant for others (a kernel, later a binding set) goes through prism-registry's existing pipeline, which builds, verifies, replays and mirrors with no server.
+- **What LexLean is not asked to do** is unchanged: hash, fetch, keep time, or prove anything about one run's bytes.
+
+### 8.1 The words
+
 The LexLean coordinator's rule binds this section: no capability list. Each need is written first as a small real model on the pinned LexLean 0.4.3, built with the pinned prism-code 0.11.14, and the first failure is recorded with its file, command and output in `kernel-lexlean-needs.md`. Nothing here is agreed by LexLean's maintainer, and nothing here waits on 0.5.
 
 **How the work divides** (from the coordinator's answer of 2026-12-07): on the kernel-word path a word sees fixed-width fields and enums only. So the host parses, fetches and hashes; it puts what it found to the word as facts; the word decides. Text and bytes inside a model need `rust-std`.
@@ -637,11 +676,11 @@ Each phase applies one of the architecture's own patterns (section 4.4) everywhe
 | New piece | What it is | Made from, already on main |
 |---|---|---|
 | `shell/test/specs/bind.json` | the `bind` word as a rule table, 12 rules or fewer | the spec format `holospace/kernel-spec/1` of `peer.json`, `carry.json` |
-| `names/` | a new on-demand kernel workspace holding `bind` | `net/` copied in shape; `tools/kernel-words/kgen.py` renders the model and proofs; a `names_specs.py` and `names_kernel.py` beside `net_specs.py` and `net_kernel.py`; built with the pinned `prism-code` |
+| `names/` | a new on-demand kernel workspace holding `bind` | created by `npx prism-code@latest init` (section 8.0); `tools/kernel-words/kgen.py` renders the model and proofs; a `names_specs.py` and `names_kernel.py` beside `net_specs.py` and `net_kernel.py`; `prism-code check`, `build`, `verify` at the pin |
 | pin in `shell/kernels/kernel.json` | the kernel's holo, by κ | written only by `node tools/derive.mjs` |
 | `shell/names-kernel.mjs` | puts facts in the word's order, reads its answer, keeps answers | `shell/net-kernel.mjs`, the same shape (`FIELDS`, `lineOf`, `ask`, `demand`) |
-| `shell/names.mjs` | the binding: make, canonical bytes, κ, store, look up, export | `shell/store.mjs` (blobs and tags), `shell/hash.mjs` (BLAKE3), `integrityOf` in `shell/install.mjs` (SHA-256, SHA-512), the canonical-JSON writer `shell/agent-pieces.mjs` already uses for piece tables (`VERIFY` it is RFC 8785 with Unicode normalisation; make it so if not) |
-| `shell/names.html` | one page: a box to paste a name, and the result | the look and policy of `shell/console.html`; `shell/kernel.mjs` to open kernels; the store's existing backing |
+| `shell/names.mjs` | the binding: make, canonical bytes, κ, store, look up, export; its record built from PrismPM's `Foundation.Holo.V1.Identity` types | `shell/store.mjs` (blobs and tags), `shell/hash.mjs` (BLAKE3), `integrityOf` in `shell/install.mjs` (SHA-256, SHA-512), the canonical-JSON writer `shell/agent-pieces.mjs` already uses for piece tables (`VERIFY` it is RFC 8785 with Unicode normalisation; make it so if not) |
+| `shell/names.html` | one page: a box to paste a name, and the result; reached at `gethologram.ai/names.html` and by the existing link form `gethologram.ai/#<name>` (section 6.7) | the look and policy of `shell/console.html`; `shell/kernel.mjs` to open kernels; the store's existing backing; the result panel as a generated Prism View where it can be (section 8.0); `home()` in `shell/home.mjs` widened to carry any name |
 | a change to `shell/install.mjs` | an npm tarball's tag is written as a binding as well | the tag it writes today; nothing it admits changes |
 | `shell/test/names.test.mjs`, `shell/test/names.browser.test.mjs` | the tests | `shell/test/kernels.test.mjs` (word held to its table on every request), `shell/test/devices.browser.test.mjs` (three browsers) |
 
@@ -669,7 +708,7 @@ A host must be in the page's content-security policy before the page may ask it 
 7. Press Export. *Expect:* a file that standard in-toto tooling reads, with `sha256` and `blake3` subjects.
 8. Open a project in Hologram and install a package. Go back to `names.html` and paste that package's name. *Expect:* it is already bound.
 
-**Exit test.** All eight steps pass by hand on the owner's computer in a local Chromium, and as an automated test in Chromium, Firefox and WebKit. `bind` is proved, held to its table on every request, and a planted defect in one rule is refused by `prism-code check` and recorded. `npm test` and `npm run test:browser` are green. The page's first-visit bytes for the rest of Hologram are unchanged. Alongside, and not blocking the page: `docs/KAPPA.md` (decision D1, the kinds of κ, the evidence grades), the cross-origin consent test for every source in 5.7 and 5.9, and the second and third models of section 8 tried on LexLean 0.4.3 with any first failure filed.
+**Exit test.** All eight steps pass by hand on the owner's computer in a local Chromium, as an automated test in Chromium, Firefox and WebKit, and again at `https://gethologram.ai/names.html` once merged. `bind` is proved, held to its table on every request, and a planted defect in one rule is refused by `prism-code check` and recorded. `npm test` and `npm run test:browser` are green. The page's first-visit bytes for the rest of Hologram are unchanged. Alongside, and not blocking the page: `docs/KAPPA.md` (decision D1, the kinds of κ, the evidence grades), the cross-origin consent test for every source in 5.7 and 5.9, and the second and third models of section 8 tried on LexLean 0.4.3 with any first failure filed.
 
 ### Phase 2: Reach
 
