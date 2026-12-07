@@ -1,0 +1,172 @@
+{
+ "schema": "holospace/kernel-machine/1",
+ "name": "holospace-say",
+ "word": "say",
+ "title": "The lines the names page shows, by their keys (HK-1022)",
+ "module": "HolospaceSay",
+ "written": "by tools/kernel-words/names_say.py from its LINES table: that file is the source of names/app/src/HolospaceSay.lex.tex and its proofs",
+ "purpose": "answer a key with the line the names page shows for it, so the page places text and writes none",
+ "statement": "Every line the names page shows for an outcome is a line of this model and is never empty: the page places the text it is given for a key and writes none of its own, and a key the model does not have is answered invalid.",
+ "answers": {
+  "<the line>": "the text for a key this model has",
+  "invalid": "the key is not one of this model's"
+ },
+ "theorems": [
+  "sayLine01IsTextHolds",
+  "sayLine02IsTextHolds",
+  "sayLine03IsTextHolds",
+  "sayLine04IsTextHolds",
+  "sayLine05IsTextHolds",
+  "sayLine06IsTextHolds",
+  "sayLine07IsTextHolds",
+  "sayLine08IsTextHolds",
+  "sayLine09IsTextHolds",
+  "sayLine10IsTextHolds",
+  "sayLine11IsTextHolds",
+  "sayLine12IsTextHolds",
+  "sayLine13IsTextHolds",
+  "sayLine14IsTextHolds",
+  "sayLine15IsTextHolds",
+  "sayLine16IsTextHolds",
+  "sayLine17IsTextHolds",
+  "sayLine18IsTextHolds",
+  "sayLine19IsTextHolds",
+  "sayLine20IsTextHolds",
+  "sayLine21IsTextHolds",
+  "sayLine22IsTextHolds",
+  "sayLine23IsTextHolds",
+  "sayLine24IsTextHolds",
+  "sayLine25IsTextHolds",
+  "sayLine26IsTextHolds",
+  "sayLine27IsTextHolds",
+  "sayLine28IsTextHolds",
+  "sayLine29IsTextHolds",
+  "sayLine30IsTextHolds"
+ ],
+ "vectors": [
+  {
+   "request": "status-network",
+   "response": "Bound"
+  },
+  {
+   "request": "status-store",
+   "response": "Bound before: answered from this device"
+  },
+  {
+   "request": "status-refused",
+   "response": "Refused"
+  },
+  {
+   "request": "reason-fixed",
+   "response": "recomputed on this device: the bytes were hashed here, and the names kernel's bind word answered fixed."
+  },
+  {
+   "request": "reason-movable",
+   "response": "recomputed on this device: the bytes were hashed here, and the names kernel's bind word answered movable."
+  },
+  {
+   "request": "reason-label",
+   "response": "Already a label: the store holds these bytes and hashed them again on the way out."
+  },
+  {
+   "request": "warning-movable",
+   "response": "This name can change: it carries no digest, so it is bound as movable, to the bytes it led to at that time."
+  },
+  {
+   "request": "kept-nothing",
+   "response": "Nothing was kept and no binding was made."
+  },
+  {
+   "request": "ready-ready",
+   "response": "Ready to use"
+  },
+  {
+   "request": "ready-stale",
+   "response": "Stale: fetch it again before use"
+  },
+  {
+   "request": "ready-unauthentic",
+   "response": "Not authentic: the bytes are not what the binding names"
+  },
+  {
+   "request": "ready-unauthorized",
+   "response": "Not authorized: no grant, or the binding was revoked"
+  },
+  {
+   "request": "authentic-recomputed",
+   "response": "authentic (hashed again here)"
+  },
+  {
+   "request": "authentic-differs",
+   "response": "not authentic (the bytes differ)"
+  },
+  {
+   "request": "authentic-unchecked",
+   "response": "not checked"
+  },
+  {
+   "request": "current-fixed",
+   "response": "current (the name carries a digest)"
+  },
+  {
+   "request": "current-fresh",
+   "response": "current (fetched lately)"
+  },
+  {
+   "request": "current-stale",
+   "response": "not current (fetched over a day ago)"
+  },
+  {
+   "request": "current-unknown",
+   "response": "not current (no time stated)"
+  },
+  {
+   "request": "authorized-granted",
+   "response": "authorized (you asked)"
+  },
+  {
+   "request": "authorized-ungranted",
+   "response": "not authorized"
+  },
+  {
+   "request": "authorized-revoked",
+   "response": "revoked"
+  },
+  {
+   "request": "refused-form",
+   "response": "This is not a name the names kernel reads"
+  },
+  {
+   "request": "refused-host",
+   "response": "The name is on a host this page does not admit, and the host was not asked"
+  },
+  {
+   "request": "refused-mismatch",
+   "response": "The bytes are not the digest the name carries"
+  },
+  {
+   "request": "refused-absent",
+   "response": "No label was computed on this device for these bytes"
+  },
+  {
+   "request": "refused-integrity",
+   "response": "The name should carry a digest, and none was checked"
+  },
+  {
+   "request": "refused-ask",
+   "response": "Nobody granted this binding"
+  },
+  {
+   "request": "from-store",
+   "response": "this device's store"
+  },
+  {
+   "request": "from-network",
+   "response": "the network"
+  },
+  {
+   "request": "no-such-line",
+   "response": "invalid"
+  }
+ ]
+}

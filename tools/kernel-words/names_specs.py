@@ -133,8 +133,8 @@ A.spec("same", "HK-1010", "Whether bytes are the data their owner published",
   ("none exact none", "unverifiable"), ("copy exact equal", "unverifiable"), ("owner exact none", "unverifiable")],
  "Bytes are called the data a reference names only when the reference is the owner's, the bytes were read exactly as JSON and the structural address computed on this device equals it; another address is a mismatch, and with no reference of the owner's nothing is verified either way.")
 
-# HK-1011 ready: the three things a data fact must be before it is used (current, authentic, authorized)
-A.spec("ready", "HK-1011", "Whether a bound name is ready to be used",
+# HK-1021 ready (HK-1011 to HK-1019 are the machine track's): the three things a data fact must be before it is used (current, authentic, authorized)
+A.spec("ready", "HK-1021", "Whether a bound name is ready to be used",
  "decide, when a binding is read back, whether what it names may be used now: its bytes are still the bytes it names, it is still current, and the person granted it and has not taken that back",
  [("authentic", ["recomputed", "differs", "unchecked"], "whether the bytes in hand were hashed again on this device and are the label and the digest the binding states; are not; or were not hashed"),
   ("current", ["fixed", "fresh", "stale", "unknown"], "whether the name carries a digest, so it cannot come to mean other bytes; carries none and was fetched within the time the host calls fresh; longer ago; or at no time the binding states"),

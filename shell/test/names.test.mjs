@@ -460,6 +460,26 @@ const WITNESS = [
   { name: "https://cdn.jsdelivr.net/gh/jquery/jquery@3.7.1/dist/jquery.min.js#sha256-fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a", answer: "fixed", sha256: "fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a", blake3: "cc103bc54a327913e3f5fbbb66c42078b0b4378911ba2efdc291c87cd0112e58" },
   { name: "https://huggingface.co/openai-community/gpt2/resolve/main/config.json", answer: "movable", sha256: "0daed7749b4f02b8f76240d5444551d7b08712dab4d0adb8239c56ba823bb7b4" },
 ];
+// ---- say: the lines the page shows are the model's ----
+
+test("say: every line the names page shows is answered by the model, non-empty, and the page holds none of that text", async () => {
+  const spec = await json("./specs/say.json");
+  assert.equal(spec.theorems.length, spec.vectors.length - 1, "one theorem a line");
+  for (const { request, response } of spec.vectors) assert.equal(await kernel.say(request), response === "invalid" ? null : response, request);
+  for (const { response } of spec.vectors) assert.ok(response.length > 0);
+  for (const key of ["", "Reason-Fixed", "reason fixed", "x".repeat(65), 7]) assert.equal(await kernel.say(key), null);
+  // Every key the page can ask for is one the model has: each answer of bind and ready, each fact, each kernel refusal.
+  const ready = await json("./specs/ready.json");
+  const keys = [...GO.bind.map((answer) => `reason-${answer}`), "reason-label", "warning-movable", "kept-nothing", "status-network", "status-store", "status-refused", "from-network", "from-store",
+    ...ready.outcomes.map((answer) => `ready-${answer}`), ...ready.fields.flatMap((field) => field.values.map((value) => `${field.name}-${value}`)),
+    ...["form", "host", "mismatch", "absent", "integrity", "ask"].map((answer) => `refused-${answer}`)];
+  for (const key of keys) assert.equal(typeof await kernel.say(key), "string", key);
+  assert.deepEqual(keys.sort(), spec.vectors.map((v) => v.request).filter((k) => k !== "no-such-line").sort(), "and the model has no line the page never asks for");
+  // The text is in the model, not in the page.
+  const page = await readFile(new URL("../names-page.mjs", import.meta.url), "utf8");
+  for (const { response } of spec.vectors.filter((v) => v.response.length > 12)) assert.equal(page.includes(response), false, response);
+});
+
 // ---- The structural address: the same data in other bytes (arXiv 2610.24916, Algorithm 1; the Object Internet's V1 to V4) ----
 
 const address = async (text) => (await structureOf(enc.encode(text))).sha256;

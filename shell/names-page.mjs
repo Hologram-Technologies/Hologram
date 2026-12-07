@@ -35,14 +35,10 @@ showOffline();
 /** What the page holds, for the person's own inspection and for the tests: the names over the store, and the last result. */
 window.names = { ready: false, last: null, error: null };
 
-const GRADES = { recomputed: "recomputed on this device" };
-// The ready word's answer and the three facts it was given, in the page's words. The word decides; this only says it.
-const READY = { ready: "Ready to use", stale: "Stale: fetch it again before use", unauthentic: "Not authentic: the bytes are not what the binding names", unauthorized: "Not authorized: no grant, or the binding was revoked" };
-const FACTS = {
-  authentic: { recomputed: "authentic (hashed again here)", differs: "not authentic (the bytes differ)", unchecked: "not checked" },
-  current: { fixed: "current (the name carries a digest)", fresh: "current (fetched lately)", stale: "not current (fetched over a day ago)", unknown: "not current (no time stated)" },
-  authorized: { granted: "authorized (you asked)", ungranted: "not authorized", revoked: "revoked" },
-};
+// Every line of the result panel that says what happened is the say word's: a model in the names kernel
+// (tools/kernel-words/names_say.py), one proved line a key. The page asks for a key and places the answer; it holds
+// none of that text. A key the model does not have is shown as the key, so a missing line is seen, not papered over.
+const line = async (key) => (await opened.names.kernel.say(key)) ?? key;
 let exported = null;
 
 function showBinding(list, { binding, bindingKappa }) {
@@ -56,7 +52,9 @@ function showBinding(list, { binding, bindingKappa }) {
   item(list, "Binding", bindingKappa);
 }
 
-function show(result) {
+let showing = null;
+async function show(result) {
+  showing = result;
   $("refusal").hidden = true;
   $("result").hidden = false;
   $("kappa").textContent = result.kappa;
@@ -65,44 +63,47 @@ function show(result) {
   Object.assign($("result").dataset, { kappa: result.kappa, answer: result.answer, from: result.from, requests: String(result.requests), binding: result.bindingKappa ?? "" });
   if (result.binding) {
     showBinding($("facts"), result);
-    $("reason").textContent = `${GRADES[result.binding.evidence.grade] ?? result.binding.evidence.grade}: the bytes were hashed here, and the names kernel's bind word answered ${result.binding.evidence.answer}.`;
+    $("reason").textContent = await line(`reason-${result.binding.evidence.answer}`);
     const ready = result.ready;
     $("ready").hidden = !ready;
     if (ready) {
       $("ready").dataset.answer = ready.answer;
       $("ready").dataset.state = ready.answer === "ready" ? "good" : "bad";
-      $("ready").textContent = `${READY[ready.answer] ?? ready.answer}: ${["authentic", "current", "authorized"].map((fact) => FACTS[fact][ready[fact]] ?? ready[fact]).join(", ")}.`;
+      const facts = await Promise.all(["authentic", "current", "authorized"].map((fact) => line(`${fact}-${ready[fact]}`)));
+      $("ready").textContent = `${await line(`ready-${ready.answer}`)}: ${facts.join(", ")}.`;
     }
     $("same-title").hidden = !(result.same?.length > 0);
     $("same").replaceChildren();
     for (const other of result.same ?? []) { const li = item($("same"), other.binding.object.name, other.binding.subject.kappa); li.dataset.kappa = other.binding.subject.kappa; }
     $("warning").hidden = result.answer !== "movable";
-    $("warning").textContent = result.answer === "movable" ? "This name can change: it carries no digest, so it is bound as movable, to the bytes it led to at that time." : "";
+    $("warning").textContent = result.answer === "movable" ? await line("warning-movable") : "";
   } else {
     item($("facts"), "Label", result.kappa);
     item($("facts"), "Size", `${result.size} bytes`);
     $("ready").hidden = true;
     $("same-title").hidden = true;
     $("same").replaceChildren();
-    $("reason").textContent = "Already a label: the store holds these bytes and hashed them again on the way out.";
+    $("reason").textContent = await line("reason-label");
     $("warning").hidden = true;
     for (const bound of result.bindings) { const li = document.createElement("li"); const inner = document.createElement("ul"); showBinding(inner, bound); li.append(inner); $("bindings").append(li); }
   }
   $("bindings-title").hidden = !(result.bindings?.length > 0);
-  item($("facts"), "From", result.from === "store" ? "this device's store" : "the network");
+  item($("facts"), "From", await line(`from-${result.from}`));
   item($("facts"), "Network requests for this name", String(result.requests));
   $("export-row").hidden = !result.binding;
   $("linked").hidden = !result.binding;
   $("linked-text").textContent = "";
-  if (result.binding) linkedOf(result.binding).then((linked) => { window.names.linked = linked; if (window.names.last === result) $("linked-text").textContent = JSON.stringify(linked, null, 1); });
+  if (result.binding) linkedOf(result.binding).then((linked) => { window.names.linked = linked; if (showing === result) $("linked-text").textContent = JSON.stringify(linked, null, 1); });
   $("export-link").hidden = true;
 }
 
-function showRefusal(error) {
+async function showRefusal(error) {
   $("result").hidden = true;
   $("refusal").hidden = false;
   $("refusal").dataset.code = error?.code ?? "";
-  $("refusal").textContent = `Refused ${error?.code ?? "name.error"}: ${error?.message ?? error}. Nothing was kept and no binding was made.`;
+  // The kernel's own refusals have a line in the model; one that came from the network or the store has only its detail.
+  const said = /^name\.[a-z]+$/.test(error?.code ?? "") ? await opened.names.kernel.say(`refused-${error.code.slice(5)}`) : null;
+  $("refusal").textContent = `${await line("status-refused")} ${error?.code ?? "name.error"}: ${said ? `${said} (${error?.message ?? error})` : (error?.message ?? error)}. ${await line("kept-nothing")}`;
 }
 
 async function open() {
@@ -121,17 +122,18 @@ async function bind(text) {
   say("Reading the name", "wait");
   try {
     const result = await opened.names.bind(text);
-    window.names.last = result;
-    window.names.error = null;
     exported = result.binding ?? null;
-    show(result);
-    say(result.from === "store" ? "Bound before: answered from this device" : "Bound", "good");
+    await show(result);
+    say(await line(`status-${result.from}`), "good");
+    // Set last: a reader that waits for the result finds the panel already filled.
+    window.names.error = null;
+    window.names.last = result;
   } catch (error) {
+    exported = null;
+    await showRefusal(error);
+    say(await line("status-refused"), "bad");
     window.names.last = null;
     window.names.error = { code: error?.code ?? null, message: String(error?.message ?? error) };
-    exported = null;
-    showRefusal(error);
-    say("Refused", "bad");
   } finally { $("go").disabled = false; }
 }
 

@@ -68,7 +68,7 @@ Feature: holospace
     Then the answer is exactly: form
     And prism-code build replays an acceptance vector answered with that text
 
-  @HK-1011 @build
+  @HK-1021 @build
   Scenario: What a binding names is ready to be used only when its bytes were hashed again on this device and are what it names, its name is fixed by a digest or was fetched lately, and the person granted it and has not revoked it; otherwise it is refused as unauthentic, unauthorized or stale, in that order.
     Given the model in app/src/HolospaceReadyProofs.lex.tex
     When prism-code check proves its 12 theorems with Lean's kernel
@@ -81,3 +81,10 @@ Feature: holospace
     When prism-code check proves its 12 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with same are answered by the names kernel, by HolospaceSame
+
+  @HK-1022 @build
+  Scenario: Every line the names page shows for an outcome is a line of this model and is never empty: the page places the text it is given for a key and writes none of its own, and a key the model does not have is answered invalid.
+    Given the model in app/src/HolospaceSayProofs.lex.tex
+    When prism-code check proves its 30 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with say are answered by the names kernel, by HolospaceSay

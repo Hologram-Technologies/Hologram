@@ -55,15 +55,22 @@ find = "(if (sameRule2 request) then (sameAnswerUnverifiable)"
 replace = "(if (sameRule2 request) then (sameAnswerMatch)"
 
 [[defect]]
-guarantee = "HK-1011"
+guarantee = "HK-1021"
 defect = "A binding the person revoked is still used"
 file = "app/src/HolospaceReady.lex.tex"
 find = "(if (readyRule3 request) then (readyAnswerUnauthorized)"
 replace = "(if (readyRule3 request) then (readyAnswerReady)"
 
 [[defect]]
-guarantee = "HK-1011"
+guarantee = "HK-1021"
 defect = "A name with no digest, fetched long ago, is used as if current"
 file = "app/src/HolospaceReady.lex.tex"
 find = "(if (readyRule5 request) then (readyAnswerStale)"
 replace = "(if (readyRule5 request) then (readyAnswerReady)"
+
+[[defect]]
+guarantee = "HK-1022"
+defect = "A name refused for a mismatch is shown the line that says it is ready to use"
+file = "app/src/HolospaceSay.lex.tex"
+find = "(if (index =? 25) then 0x54686520627974657320617265206e6f74207468652064696765737420746865206e616d652063617272696573"
+replace = "(if (index =? 25) then 0x526561647920746f20757365"

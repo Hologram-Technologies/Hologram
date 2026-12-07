@@ -53,6 +53,7 @@ export function partsOf(answer) {
  *   known(word, facts)   the answer if this asker was given it before, else undefined (no await)
  *   demand(word, facts)  the answer when it is one of GO[word]; otherwise throws `name.<answer>` with `answer` and `line`
  *   read(text)           a pasted name as the `name` word reads it ({ kind, ...parts }); throws `name.form` otherwise
+ *   say(key)             the line the page shows for a key (names_say.py's table), or null
  *   asked                how many lines were put to the kernel (not counting kept answers)
  */
 export function namesKernel(kernels) {
@@ -78,6 +79,12 @@ export function namesKernel(kernels) {
       const line = `${word} ${lineOf(word, facts)}`;
       if (!go.includes(answer)) refuse(`name.${answer}`, `the names kernel's ${word} word answered ${answer} for ${line}`, { answer, line });
       return answer;
+    },
+    /** The line the names page shows for `key`, as the say word has it; null for a key the model does not have. */
+    async say(key) {
+      if (typeof key !== "string" || !/^[a-z0-9-]{1,64}$/.test(key)) return null;
+      const answer = await put(`say ${key}`, "say", key);
+      return answer === "invalid" ? null : answer;
     },
     async read(text) {
       const name = String(text);

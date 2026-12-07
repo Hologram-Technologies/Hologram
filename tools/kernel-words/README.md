@@ -98,6 +98,10 @@ The LexLean review of 2026-12-06 led to the following, as ruled by the coordinat
 
 Two more words were added for the unified design (`docs/OBJECT-INTERNET.md`). `same` (HK-1010) is the five-answer
 check of arXiv 2610.24916, Algorithm 1: whether bytes are the data a published structural address names. `ready`
-(HK-1011) is the Object Internet's DataFacts triad: whether a binding is authentic, current and authorized now. Both
+(HK-1021) is the Object Internet's DataFacts triad: whether a binding is authentic, current and authorized now. Both
 are rule tables in `names_specs.py`, rendered by `kgen.py` and proved by Lean's kernel like `bind` and `kind`. The
 structural address itself is computed by `shell/structure.mjs`; the words are told what it found.
+
+`say` (HK-1022) is the text of the names page's result panel: `names_say.py` holds the table of lines, renders the
+model and one theorem a line, and lists the word in `shell/test/specs/say.json`. Run it before `names_specs.py` and
+`names_kernel.py`. The page asks `say <key>` and places the answer.

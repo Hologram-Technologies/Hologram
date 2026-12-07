@@ -8,11 +8,11 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["bind", "kind", "name", "ready", "same"]
+WORDS = ["bind", "kind", "name", "ready", "same", "say"]
 # `name` is written by hand (names/app/src/HolospaceName.lex.tex): it scans a pasted name's bytes into the facts of
 # `kind`, has `kind`'s proved judge decide, and cuts the parts out. shell/test/specs/name.json lists its theorems,
 # its refusal and its examples, as the agent kernel's hand-written words are listed (README.md).
-HAND = ["name"]
+HAND = ["name", "say"]  # say is rendered by names_say.py from its table of lines, and listed as name is
 REQUEST, RESPONSE = 1100, 2112  # a name of up to 1,024 bytes after its word; a URL answered with its host and itself
 PREFIX = "PrismHolospaceNamesKernel"
 INVALID = "0x696e76616c6964"

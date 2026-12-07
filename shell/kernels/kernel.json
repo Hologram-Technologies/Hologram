@@ -136,11 +136,12 @@
     "kind",
     "name",
     "ready",
-    "same"
+    "same",
+    "say"
    ],
-   "blake3": "blake3:24a8901ad280b201ba76fb0be3e953f29293ba6c83fa0d6418251a9874e2d19a",
-   "sha256": "sha256:ded7779e99eb4688a7da2b7b537a9d4522b74e79756fac77a4f3cf08746800d1",
-   "vectors": 102,
+   "blake3": "blake3:24e977889ad982deb0a1b65a1c40d4c730a13076bfb1ca9192f49c9a0975127d",
+   "sha256": "sha256:3d631e31747956f8ee34f1a922482be0deb1166d6b494a3ad7396a4997f5e6df",
+   "vectors": 133,
    "source": "https://gethologram.ai/names/app.holo"
   }
  ]

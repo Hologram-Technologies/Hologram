@@ -108,7 +108,7 @@ failure = "form"
 negative = "HK-1008"
 
 [[id]]
-id = "HK-1011"
+id = "HK-1021"
 level = "build"
 suite = "holospace"
 statement = "What a binding names is ready to be used only when its bytes were hashed again on this device and are what it names, its name is fixed by a digest or was fetched lately, and the person granted it and has not revoked it; otherwise it is refused as unauthentic, unauthorized or stale, in that order."
@@ -120,3 +120,10 @@ level = "build"
 suite = "holospace"
 statement = "Bytes are called the data a reference names only when the reference is the owner's, the bytes were read exactly as JSON and the structural address computed on this device equals it; another address is a mismatch, and with no reference of the owner's nothing is verified either way."
 theorems = ["HolospaceSameProofs.sameInv001Holds", "HolospaceSameProofs.sameInv002Holds", "HolospaceSameProofs.sameInv003Holds", "HolospaceSameProofs.sameInv004Holds", "HolospaceSameProofs.sameInv005Holds", "HolospaceSameProofs.sameInv006Holds", "HolospaceSameProofs.sameInv007Holds", "HolospaceSameProofs.sameInv008Holds", "HolospaceSameProofs.sameInv009Holds", "HolospaceSameProofs.sameInv010Holds", "HolospaceSameProofs.sameInv011Holds", "HolospaceSameProofs.sameInv012Holds"]
+
+[[id]]
+id = "HK-1022"
+level = "build"
+suite = "holospace"
+statement = "Every line the names page shows for an outcome is a line of this model and is never empty: the page places the text it is given for a key and writes none of its own, and a key the model does not have is answered invalid."
+theorems = ["HolospaceSayProofs.sayLine01IsTextHolds", "HolospaceSayProofs.sayLine02IsTextHolds", "HolospaceSayProofs.sayLine03IsTextHolds", "HolospaceSayProofs.sayLine04IsTextHolds", "HolospaceSayProofs.sayLine05IsTextHolds", "HolospaceSayProofs.sayLine06IsTextHolds", "HolospaceSayProofs.sayLine07IsTextHolds", "HolospaceSayProofs.sayLine08IsTextHolds", "HolospaceSayProofs.sayLine09IsTextHolds", "HolospaceSayProofs.sayLine10IsTextHolds", "HolospaceSayProofs.sayLine11IsTextHolds", "HolospaceSayProofs.sayLine12IsTextHolds", "HolospaceSayProofs.sayLine13IsTextHolds", "HolospaceSayProofs.sayLine14IsTextHolds", "HolospaceSayProofs.sayLine15IsTextHolds", "HolospaceSayProofs.sayLine16IsTextHolds", "HolospaceSayProofs.sayLine17IsTextHolds", "HolospaceSayProofs.sayLine18IsTextHolds", "HolospaceSayProofs.sayLine19IsTextHolds", "HolospaceSayProofs.sayLine20IsTextHolds", "HolospaceSayProofs.sayLine21IsTextHolds", "HolospaceSayProofs.sayLine22IsTextHolds", "HolospaceSayProofs.sayLine23IsTextHolds", "HolospaceSayProofs.sayLine24IsTextHolds", "HolospaceSayProofs.sayLine25IsTextHolds", "HolospaceSayProofs.sayLine26IsTextHolds", "HolospaceSayProofs.sayLine27IsTextHolds", "HolospaceSayProofs.sayLine28IsTextHolds", "HolospaceSayProofs.sayLine29IsTextHolds", "HolospaceSayProofs.sayLine30IsTextHolds"]

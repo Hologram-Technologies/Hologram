@@ -1,5 +1,8 @@
 # The object internet, on the internet that exists
 
+The goal this serves is the owner's, kept with the other tracks' in the coordinating session's map (a notes file
+outside the repository). His words to this session are quoted where they decide something.
+
 This revises section 9 (the three phases) of the Internet OS brief, `docs/prompts/INTERNET-OS-PROMPT.md` (PR #159),
 after the owner added four sources on 2026-12-07: the W3C Semantic Web, "The Object Internet" (NANDA and UOR),
 Project NANDA, and arXiv 2610.24916, "Same Data, Different Bytes". Where this and the brief differ on the phases, this
@@ -17,6 +20,10 @@ Each claim below is marked: **built** (in this branch, tested), **proved** (a th
    same object, anchored to the same κ, and is called lossless only when a round trip shows it.
 5. Nothing is replaced: a URL stays a URL with a digest after it, existing hosts serve the bytes, existing
    vocabularies carry the meaning, and no server of Hologram's or the person's is needed.
+
+The owner's test for all of it, 2026-12-07: "we aim to abstract complexity and deliver simplicity. it just works."
+So the person sees one box, one name and one line that says whether it can be used. The addresses, the evidence and
+the linked data are there for whoever opens them, and are never needed to get the answer.
 
 ## 1. The idea
 
@@ -82,7 +89,8 @@ So a site joins the object internet by adding a digest to links it already publi
 | `kind` | HK-1007 | the kind, from the facts read off the name | the same | **proved** |
 | `bind` | HK-1001 | whether a name is bound to a κ, and how | fixed, movable, ask, and five named refusals | **proved** |
 | `same` | HK-1010 | whether bytes are the data a published address names | match, mismatch, invalid, unsupported, unverifiable | **proved** (new) |
-| `ready` | HK-1011 | whether a binding may be used now | ready, stale, unauthentic, unauthorized | **proved** (new) |
+| `ready` | HK-1021 | whether a binding may be used now | ready, stale, unauthentic, unauthorized | **proved** (new) |
+| `say` | HK-1022 | nothing: it gives the line the page shows for a key | the line, or invalid | **proved** that each line is text; key to line tested (new) |
 
 `same` is the paper's Algorithm 1 as a rule table. Its sharpest rule is the paper's own warning: an address that
 arrived with a copy shows only that the copy is itself, so it answers `unverifiable`, never `match`. Only the owner's
@@ -121,12 +129,17 @@ Learned while building, and now part of the plan:
   it has none. Every later phase describes objects in schema.org's types first.
 - **Any device.** The binding logic and all five words run headless in Node, so the same code runs on a cloud or
   edge host. The page works at a phone's width in emulation; it is not yet tried on a real phone.
-- **The surface as a model: tried, blocked.** The result panel's text was written as a word (`say`). It builds, but
-  nothing about text can be proved on prism-code 0.11.14, so it is not registered and the panel stays hand-written.
-  This is the same limit that stops a proved translator (section 9). It is the first thing to retry when the prover
-  covers Bytes.
+- **The surface as a model: the panel's lines are now the model's.** Every line the result panel shows for an
+  outcome is the `say` word's (HK-1022): the page asks for a key and places the text, and holds none of it. Each
+  line has its own theorem (it is text, never empty). A first attempt with one theorem over all lines found no
+  proof; one theorem a line proves by evaluation, on the LexLean session's advice. That a key leads to its own line
+  is held by acceptance vectors, tested and not proved. Field labels, the layout and the three lines shown before
+  the kernels open are still the page's.
 - **An existing package can be wrong.** uor-addr 0.4.0 parts from its own standard on `1` against `1.0`. Reuse is
   held to a test against the standard, not assumed.
+
+One shape with the image track: a κ and a SHA-256 digest are a recorded pair, never equated, as
+`docs/OCI-IMAGES-AS-MODELS.md` has it. The binding's subject is that pair, and Phase 2's image names use it as it is.
 
 Open in Phase 1: the export is unsigned (Prism ID's signer is private to its module); a reference for `same` can only
 be given through the API, since no host publishes structural addresses yet; revocation has an API and no button.
@@ -146,7 +159,7 @@ reuses a named standard, and each decision is a LexLean word.
 3. **`trust`: who signed.** Bindings signed by the person's device key, and CI-published ones as Sigstore bundles,
    verified in the page offline. This is what turns "authentic" from "the bytes match" into "and the owner says so",
    and makes `same`'s `owner` fact something the device checks rather than something the caller states.
-   schema.org is the schema library throughout (the owner's direction, 2026-12-07): a published object is described
+   schema.org is the schema library throughout (the owner to this session, 2026-12-07: "lets leverage existing schema library"; the coordinating session lists it as awaiting his confirmation for all tracks, so read it as a proposal there): a published object is described
    in its types (`Dataset`, `DataDownload`, `SoftwareSourceCode`, `Person`, `Organization`), so search engines and
    every existing schema.org consumer read it unchanged. A `conform` shape (item 5) is written against a schema.org
    type, not a new one.
@@ -161,8 +174,8 @@ reuses a named standard, and each decision is a LexLean word.
 6. **The first translator model.** The JSON reader and the RFC 8785 writer as a LexLean model in `names/`, held on
    every test case to `shell/structure.mjs`, which it then replaces. Proved round trip when the prover allows; until
    then tested, and said to be tested.
-7. **The panel as a projection.** Retry `say` once a text-only word can carry evidence (a proof over Bytes, or a
-   contract level whose evidence is acceptance vectors). Then every line a person reads comes from the model.
+7. **The rest of the panel as a projection.** The field labels and the order of fields from the model too, so the
+   page is only a placer. The layout itself waits on a view prism-code generates for more than one input and output.
 8. **A real phone and a headless host.** The nine steps on an iPhone and an Android phone, and the Node path on a
    host with no browser, each recorded with what failed.
 
@@ -194,9 +207,11 @@ what is missing" is a lookup of that binding before a run.
    by κ, each declared against the nearest schema.org, PROV or UOR term. Generated from the models. The aim is that
    the list of own terms shrinks.
 
-5. **Generated forms.** JSON-LD, the in-toto statement, a schema.org description and a SHACL shape produced from the
-   model by LexLean's Generator, replacing the hand-written `linkedOf` and `statementOf`. Each is held to the
-   hand-written one byte for byte before it replaces it.
+5. **Outward forms as printers in the model.** JSON-LD, the in-toto statement, a schema.org description and a SHACL
+   shape each written as one printer function over the one typed record, in the model, replacing the hand-written
+   `linkedOf` and `statementOf`. Each is held to the hand-written one byte for byte before it replaces it. (LexLean's
+   Generator is not this: per the LexLean session it produces small outputs from a seed, not several forms of one
+   model. Nothing here waits on it.)
 6. **More formats, one at a time.** YAML, TOML, CBOR and the RDF serialisations as reader and writer models, each
    bound to the same κ with the relation naming the format, each admitted with its round-trip result. A format that
    loses something is recorded as lossy for that property, by name.
@@ -238,15 +253,22 @@ can be written in is a binding from that κ, with the relation naming the format
 | One value, several byte forms, one address | **built** for JSON (the structural address), in JavaScript, tested |
 | One record, several outward forms (canonical JSON, in-toto, JSON-LD) | **built**, each written by hand in JavaScript, tested |
 | The read and write functions as a LexLean model | **planned**: the `name` parser shows a byte reader can be a model today |
-| A proved round trip (write of read is the same value) | **blocked**: prism-code 0.11.14 cannot put a theorem that reaches Bytes equality to Lean's kernel |
-| Outward forms generated from the model, none hand-written | **planned**: waits on LexLean 0.5's Generator and a prism-code that carries it |
+| A round trip proved over Bytes | **not possible on any LexLean version** (the LexLean session, 2026-12-07): equality of Bytes is not reduced in a theorem, and upstream holds its own byte scanners by test |
+| A round trip proved over a list of bytes or tokens | **possible in principle on plain LexLean** (0.4.3 or later, by induction), not at prism-code 0.11.14, which refuses `cases` and so likely `induction`. Unproven territory |
+| Outward forms from the model, none hand-written | **planned**: one printer function a form, in the model, each held to a reference serializer by test |
+| Unicode NFC | **stays in the host**: it needs large tables, where LexLean is weakest. Said so wherever "lossless" is claimed |
+
+So "lossless" is split honestly: the codec is a model over an inductive carrier, proved where the prover allows; the
+step from that carrier to Bytes is one small function, tested; NFC is the engine's. LexLean's library already gives
+canonical decimal parse and format (lossless by definition), UTF-8 decode, exact split and join, and SHA-256. It has
+no JSON, JCS or NFC.
 
 The order to do it in: JSON canonicalisation first (it is the one already built and tested, so the model can be held
 to it); then JSON-LD and the in-toto statement as generated forms of the binding; then other formats one at a time
 (YAML, TOML, CBOR, RDF serialisations), each admitted only with its round-trip test and, once the prover allows, its
 theorem. A format that cannot round-trip (it drops comments, order or number spelling that matter to someone) is
 recorded as lossy for that property, by name, and never called lossless. Asked of the LexLean session on 2026-12-07;
-its answer decides the first step.
+its answer is the table above.
 
 ## 10. Open, for the owner
 
