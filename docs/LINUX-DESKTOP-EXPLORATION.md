@@ -371,6 +371,15 @@ What "making the most of the person's computer" needs in `hologram-hv`, none of 
 
 Agreed between the two sessions on 2026-12-07, as proposals the owner may overturn.
 
+**Built since, and two names to read differently (PR #155).** The Compute and Kubernetes session reports
+`profile`, `outbound`, `quota` and `pull` built in a new `fleet` kernel (HK-991 to HK-994, 28 theorems, pinned);
+this session has not verified it. Wherever this document says `egress` for the guest's network reach, the shell's
+word is `outbound`: the agent kernel already holds a word named `egress`, and the shell routes on one flat list.
+Its rules follow this document (closed by default, listed names, public addresses, port 443, TCP). `profile`
+today answers only whether a requested machine is admitted; it does not yet give the default for a device.
+Agreed the same day: the machine track writes a `catalogue` word that names images by κ and the default per
+engine and holds no bounds; `fleet` asks `catalogue` for the node image and `profile` for its bounds.
+
 - `profile` owns a machine's bounds: processors, RAM and disk, per engine and device. It answers two questions:
   the default for this device, and whether a requested machine type is admitted. It refuses by name: more
   processors than the engine runs, RAM over the ceiling, a disk over the budget. The Kubernetes brief's `fleet`
