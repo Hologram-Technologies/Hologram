@@ -76,3 +76,17 @@ test("what is neither is neither", () => {
     assert.equal(galleryOf(of(text)), null, text);
   }
 });
+
+test("a JSON list of records that each have a title is a feed, by the usual member names; a list without titles is not", () => {
+  const listed = of(JSON.stringify([
+    { title: "Paper one", summary: "<b>S</b> one", thumbnail: "https://cdn-thumbnails.huggingface.co/a.png", publishedAt: "2026-12-07T08:00:00Z", url: "https://huggingface.co/papers/1" },
+    { headline: "Paper two", image: "http://plain.example/b.png", link: "javascript:alert(1)" },
+  ]));
+  assert.equal(viewsFor(listed)[0].view, "feed");
+  assert.deepEqual(feedOf(listed), { title: "", more: 0, items: [
+    { title: "Paper one", summary: "S one", image: "https://cdn-thumbnails.huggingface.co/a.png", time: "2026-12-07T08:00:00Z", source: "", link: "https://huggingface.co/papers/1" },
+    { title: "Paper two", summary: "", image: "", time: "", source: "", link: "" },
+  ] });
+  assert.equal(feedOf(of('[{"name":"alpha","n":1},{"name":"beta","n":2}]')), null);
+  assert.equal(feedOf(of('[{"title":"only one"}]')), null);
+});

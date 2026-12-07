@@ -394,16 +394,57 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const mine = await page.evaluate(() => ({ kappa: document.getElementById("page-kappa").textContent, record: window.names.page.record }));
       assert.match(mine.kappa, /^blake3:[0-9a-f]{64}$/);
       assert.deepEqual([mine.record.title, mine.record.parts.map((part) => [part.kappa, part.view, part.place])], ["The Daily Mine", [[labelOf(feed), "feed", "lead"], [labelOf(article), "reader", "main"], [labelOf(rows), "table", "side"]]]);
+      // Opened, it is a web page: it fills the tab at its own address, with its title, from what this device holds.
       const askedBefore = web.asked.length;
       const mineOpened = await bind(page, mine.kappa);
       assert.equal(mineOpened.refused, null, JSON.stringify(mineOpened));
-      view = await viewOf();
-      assert.deepEqual([view.shown.view, view.state.parts], ["page", [{ kappa: labelOf(feed), held: true, shown: true, place: "lead" }, { kappa: labelOf(article), held: true, shown: true, place: "main" }, { kappa: labelOf(rows), held: true, shown: true, place: "side" }]]);
-      for (const part of ["The Daily Mine", "First post", "Same data, other bytes", "First paragraph.", "alpha", "beta", ARTICLE, RECORDS, FEED]) assert.ok(view.shown.text.includes(part), part);
-      assert.equal(web.asked.length, askedBefore, "a saved page opens from the store: no request");
-      assert.deepEqual([view.ran, view.pageTitle], [null, "Names · Hologram"]);
-      assert.ok(view.overflow <= 0, `the page does not run past the edge (${view.overflow})`);
-      assert.deepEqual(await page.evaluate(() => ["lead", "main", "side"].map((place) => document.querySelectorAll(`#view .v-place-${place} > .v-part`).length)), [1, 1, 1]);
+      const frontOf = () => page.evaluate(() => ({
+        mode: document.body.classList.contains("page-mode"), boxShown: document.querySelector("main").offsetParent !== null, hash: location.hash, title: document.title,
+        text: document.getElementById("front").innerText, state: window.names.view, front: window.names.front, ran: window.publisherRan ?? null,
+        blocks: [".p-main > .p-block", ".p-rail > .p-block"].map((selector) => document.querySelectorAll(selector).length),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      let mineFront = await frontOf();
+      assert.deepEqual([mineFront.mode, mineFront.boxShown, mineFront.hash, mineFront.title, mineFront.ran], [true, false, `#page=${mine.kappa}`, "The Daily Mine", null]);
+      assert.deepEqual([mineFront.state.shown.view, mineFront.state.parts], ["page", [{ kappa: labelOf(feed), held: true, shown: true, place: "lead" }, { kappa: labelOf(article), held: true, shown: true, place: "main" }, { kappa: labelOf(rows), held: true, shown: true, place: "side" }]]);
+      for (const part of ["The Daily Mine", "First post", "Second post", "Same data, other bytes", "First paragraph.", "alpha", "beta"]) assert.ok(mineFront.text.includes(part), part);
+      assert.deepEqual(mineFront.blocks, [2, 1]);
+      assert.ok(mineFront.overflow <= 0, `the page does not run past the edge (${mineFront.overflow})`);
+      assert.equal(typeof mineFront.state.ms, "number");
+      // Then each source that can change is asked again, once, behind the page already shown: the same bytes here, so
+      // nothing is new, and the saved page's κ is the one it opened by.
+      await page.waitForFunction(() => window.names.front?.refreshed === true, null, { timeout: 30_000 });
+      mineFront = await frontOf();
+      assert.deepEqual([mineFront.front.kappa, mineFront.front.movable, mineFront.front.reached, mineFront.front.changed], [mine.kappa, 3, 3, 0]);
+      assert.deepEqual(web.asked.slice(askedBefore).sort(), [ARTICLE, FEED, RECORDS].sort(), "each source asked again once");
+      assert.ok(mineFront.text.includes("The saved page is unchanged"), mineFront.text);
+      // What stands behind each block is one click away.
+      assert.equal(mineFront.text.includes(FEED), false);
+      await page.click(".p-tools button:has-text('Checked')");
+      mineFront = await frontOf();
+      for (const part of [ARTICLE, RECORDS, FEED, labelOf(feed), "as saved"]) assert.ok(mineFront.text.includes(part), part);
+      // Back leaves the page for the box; forward returns to it; Edit opens it in the composer.
+      await page.goBack();
+      await page.waitForFunction(() => !document.body.classList.contains("page-mode"), null, { timeout: 30_000 });
+      assert.equal(await page.title(), "Names · Hologram");
+      await page.evaluate(() => { window.names.front = null; });
+      await page.goForward();
+      await page.waitForFunction(() => document.body.classList.contains("page-mode") && window.names.front?.refreshed === true, null, { timeout: 30_000 });
+      await page.click(".p-tools button:has-text('Edit')");
+      mineFront = await frontOf();
+      assert.deepEqual([mineFront.mode, mineFront.boxShown, mineFront.hash, await page.locator("#page-parts li").count()], [false, true, "", 3]);
+      // Several names at once open as one page: each gets its first view and a place by what it is; a name with no
+      // view is left out and said so.
+      await page.evaluate(() => { window.names.front = null; });
+      await page.fill("#name", `${RECORDS} ${FEED} ${DATA_HF}`);
+      await page.click("#go");
+      await page.waitForFunction(() => window.names.front?.refreshed === true, null, { timeout: 60_000 });
+      mineFront = await frontOf();
+      const composed = await page.evaluate(() => window.names.page);
+      assert.deepEqual([mineFront.mode, mineFront.hash, composed.record.parts.map((part) => [part.kappa, part.view, part.place])], [true, `#page=${composed.kappa}`, [[labelOf(rows), "table", "main"], [labelOf(feed), "feed", "lead"]]]);
+      assert.ok(mineFront.text.includes(`Left out, with no view or not reached: ${DATA_HF}.`), mineFront.text);
+      assert.deepEqual(mineFront.blocks, [2, 0]);
+      await page.click(".p-tools button:has-text('Edit')");
       await page.click("#page-clear");
       assert.equal(await page.evaluate(() => document.getElementById("page").hidden), true);
       // A record that says nothing of its type gets no view.

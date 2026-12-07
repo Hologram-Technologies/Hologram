@@ -106,6 +106,20 @@ export function feedOf({ value, nodes, text }) {
       more: Math.max(0, articles.length - ITEMS_MAXIMUM),
     };
   }
+  // A JSON list of records that each have a title: a list of things to read, with whatever of the other parts the
+  // records name by the usual member names. Nothing is made up: a member that is not there is "".
+  if (Array.isArray(value) && value.length >= 2 && value.every((entry) => isRecord(entry) && typeof (entry.title ?? entry.headline) === "string")) {
+    const pick = (entry, names) => { for (const name of names) if (typeof entry[name] === "string" && entry[name] !== "") return entry[name]; return ""; };
+    return {
+      title: "",
+      items: value.slice(0, ITEMS_MAXIMUM).map((entry) => ({
+        title: pick(entry, ["title", "headline"]), summary: short(words(pick(entry, ["summary", "description", "excerpt", "abstract"]))),
+        image: https(pick(entry, ["thumbnail", "image", "banner_image", "cover", "thumbnailUrl"])), time: pick(entry, ["publishedAt", "date_published", "datePublished", "date", "createdAt", "updatedAt", "lastModified"]),
+        source: named(entry.source ?? entry.publisher ?? entry.organization), link: https(pick(entry, ["url", "link", "html_url", "external_url"])),
+      })),
+      more: Math.max(0, value.length - ITEMS_MAXIMUM),
+    };
+  }
   return null;
 }
 
