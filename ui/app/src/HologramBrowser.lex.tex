@@ -1,0 +1,157 @@
+\begin{lexlean}{HologramBrowser}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Hologram's Browser judge, for the desktop core}
+\begin{semanticmodule}
+inductive{
+  name: Scheme,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: web, fields: []}, {name: other, fields: []}]
+}
+
+inductive{
+  name: Who,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: person, fields: []}, {name: q, fields: []}, {name: page, fields: []}]
+}
+
+inductive{
+  name: Host,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: granted, fields: []}, {name: other, fields: []}]
+}
+
+inductive{
+  name: Taint,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: clean, fields: []}, {name: tainted, fields: []}]
+}
+
+inductive{
+  name: Kind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: navigate, fields: []}, {name: popup, fields: []}, {name: permission, fields: []}]
+}
+
+inductive{
+  name: Answer,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: allow, fields: []}, {name: ask, fields: []}, {name: refuse, fields: []}, {name: tab, fields: []}]
+}
+
+structure{
+  name: BrowserRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: scheme, type: Scheme},
+    {name: who, type: Who},
+    {name: host, type: Host},
+    {name: taint, type: Taint},
+    {name: kind, type: Kind}
+  ]
+}
+
+definition{
+  name: taintAnswer,
+  parameters: [taint : Taint],
+  result: Answer,
+  body: (match taint
+    | Taint.clean => (ctor Answer.allow)
+    | Taint.tainted => (ctor Answer.ask)),
+  executable: true
+}
+
+definition{
+  name: hostAnswer,
+  parameters: [host : Host, taint : Taint],
+  result: Answer,
+  body: (match host
+    | Host.granted => (taintAnswer taint)
+    | Host.other => (ctor Answer.refuse)),
+  executable: true
+}
+
+definition{
+  name: navigateAnswer,
+  parameters: [who : Who, host : Host, taint : Taint],
+  result: Answer,
+  body: (match who
+    | Who.person => (ctor Answer.allow)
+    | Who.q => (hostAnswer host taint)
+    | Who.page => (ctor Answer.allow)),
+  executable: true
+}
+
+definition{
+  name: browserJudge,
+  parameters: [request : BrowserRequest],
+  result: Answer,
+  body: (match (project request scheme)
+    | Scheme.other => (ctor Answer.refuse)
+    | Scheme.web => (match (project request kind)
+      | Kind.navigate => (navigateAnswer (project request who) (project request host) (project request taint))
+      | Kind.popup => (ctor Answer.tab)
+      | Kind.permission => (ctor Answer.refuse))),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
+}
+
+theorem{
+  name: no_page_but_the_web_s_ever_loads,
+  parameters: [w : Who, h : Host, t : Taint, k : Kind],
+  statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.other), who := w, host := h, taint := t, kind := k})) = (ctor Answer.refuse)),
+  proof: simplify{
+    definitions: [browserJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: no_page_is_ever_given_a_device,
+  parameters: [w : Who, h : Host, t : Taint],
+  statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.web), who := w, host := h, taint := t, kind := (ctor Kind.permission)})) = (ctor Answer.refuse)),
+  proof: simplify{
+    definitions: [browserJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: a_popup_is_a_hologram_tab_or_nothing,
+  parameters: [w : Who, h : Host, t : Taint],
+  statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.web), who := w, host := h, taint := t, kind := (ctor Kind.popup)})) = (ctor Answer.tab)),
+  proof: simplify{
+    definitions: [browserJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: q_never_goes_to_a_host_the_person_did_not_grant,
+  parameters: [t : Taint],
+  statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.web), who := (ctor Who.q), host := (ctor Host.other), taint := t, kind := (ctor Kind.navigate)})) = (ctor Answer.refuse)),
+  proof: simplify{
+    definitions: [browserJudge, navigateAnswer, hostAnswer]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: a_tainted_q_asks_the_person_first,
+  parameters: [],
+  statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.web), who := (ctor Who.q), host := (ctor Host.granted), taint := (ctor Taint.tainted), kind := (ctor Kind.navigate)})) = (ctor Answer.ask)),
+  proof: simplify{
+    definitions: [browserJudge, navigateAnswer, hostAnswer, taintAnswer]
+  },
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

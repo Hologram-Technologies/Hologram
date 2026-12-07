@@ -16,6 +16,7 @@ on:
       - "native/projections/**"
       - "shell/test/specs/app*.json"
       - "ui/app/src/HologramWindow.lex.tex"
+      - "ui/app/src/HologramBrowser.lex.tex"
       - "desktop-tauri/src-tauri/generated/**"
       - "desktop-tauri/src-tauri/src/window_model.rs"
       - ".github/workflows/projections.yml"
@@ -171,13 +172,21 @@ jobs:
             native/projections/generated/*/provenance.json
           if-no-files-found: error
 
-  # The desktop core's window judge (ui/app/src/HologramWindow.lex.tex), as certified Rust: LexLean projects the one root
-  # on that module and Foundation alone, Lean's kernel checks its certificates, and the crate the core links
-  # (desktop-tauri/src-tauri/generated/hologram_window_judge) must be byte for byte that output. The core's own tests
-  # (desktop-tauri.yml) hold every request of the judge to the answers the model's theorems state.
+  # The desktop core's judges, as certified Rust: the window's (ui/app/src/HologramWindow.lex.tex) and the Browser's
+  # (HologramBrowser.lex.tex). For each, LexLean projects the one root on that module and Foundation alone, Lean's kernel
+  # checks its certificates, and the crate the core links (desktop-tauri/src-tauri/generated/<crate>) must be byte for
+  # byte that output. The output is kept as the run's artifact, so a new or changed model's crate is taken from it and
+  # committed. The core's own tests (desktop-tauri.yml) hold every request of each judge to the model's answers.
   window-judge:
+    name: judge, ${{ matrix.module }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { module: HologramWindow, root: PrismHologramUi.HologramWindow.windowJudge, crate: hologram_window_judge, binding: window_model.rs }
+          - { module: HologramBrowser, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -207,15 +216,15 @@ jobs:
           "$dir/elan-init" -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat ui/app/lean-toolchain)"
-      - name: Check, then project the window judge (Lean's kernel checks every certificate)
+      - name: Check, then project the judge (Lean's kernel checks every certificate)
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
           lexlean --version | grep -qF "compiler-semantics $(node -p 'require("./tools/projections/targets.json").lexlean.compiler_semantics_1_0')"
-          node tools/projections/assemble.mjs ui/app /tmp/ui --modules HologramWindow
+          node tools/projections/assemble.mjs ui/app /tmp/ui --modules ${{ matrix.module }}
           cd /tmp/ui
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
-          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root PrismHologramUi.HologramWindow.windowJudge hologram_window_judge rust-core > /tmp/request.json
+          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root ${{ matrix.root }} ${{ matrix.crate }} rust-core > /tmp/request.json
           cat /tmp/request.json
           lexlean --color never production build --request /tmp/request.json
       - name: The core's crate is the certified output, byte for byte
@@ -229,10 +238,18 @@ jobs:
             if (outputs.length !== 1 || bad.length) { console.error(`${outputs.length} outputs, ${bad.length} not certified`); process.exit(1); }
             require("fs").writeFileSync("/tmp/certified.txt", outputs[0].package.directory);
             console.log("one output, certified");' "$bundle"
-          diff -r "$bundle/$(cat /tmp/certified.txt)" desktop-tauri/src-tauri/generated/hologram_window_judge
-          echo "desktop-tauri/src-tauri/generated/hologram_window_judge is LexLean's certified output"
+          mkdir -p /tmp/out && cp -r "$bundle/$(cat /tmp/certified.txt)" "/tmp/out/${{ matrix.crate }}"
+          diff -r "/tmp/out/${{ matrix.crate }}" "desktop-tauri/src-tauri/generated/${{ matrix.crate }}"
+          echo "desktop-tauri/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
+      - name: The certified crate, as the run's artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.crate }}
+          path: /tmp/out/${{ matrix.crate }}
+          if-no-files-found: ignore
       - name: The core's binding is generated from the model and the crate, never written by hand
-        run: node tools/projections/bind.mjs ui/app/src/HologramWindow.lex.tex desktop-tauri/src-tauri/generated/hologram_window_judge hologram_window_judge desktop-tauri/src-tauri/src/window_model.rs --check
+        run: node tools/projections/bind.mjs ui/app/src/${{ matrix.module }}.lex.tex desktop-tauri/src-tauri/generated/${{ matrix.crate }} ${{ matrix.crate }} desktop-tauri/src-tauri/src/${{ matrix.binding }} --check
       - name: The crate builds on its own, with no dependency
-        working-directory: desktop-tauri/src-tauri/generated/hologram_window_judge
+        working-directory: desktop-tauri/src-tauri/generated/${{ matrix.crate }}
         run: cargo build --release
