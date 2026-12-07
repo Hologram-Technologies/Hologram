@@ -101,7 +101,7 @@ What this means:
 
 ## Browser parity: the desktop app adds nothing a tab lacks
 
-The rule: the desktop app is the same Hologram as https://gethologram.ai. Nothing in Hologram requires the app. Everything the app adds either works the same way in a plain browser tab or is refused there by name. No server is introduced.
+The rule: the browser is the first-class path, and the desktop app is the same Hologram made faster, never a requirement. It is the same Hologram as https://gethologram.ai. Nothing in Hologram requires the app. Everything the app adds either works the same way in a plain browser tab or is refused there by name. No server is introduced.
 
 The list is `desktop-tauri/parity.json`. Two tests hold it:
 - `shell/test/tauri-parity.test.mjs` (node) reads the app as built: `tauri.conf.json`'s capabilities and `withGlobalTauri`, and `main.rs`'s commands and plugins. Everything that reaches the page must be listed with its tab form. No shell module may reach for Tauri unless the list names its fallback.
@@ -112,7 +112,7 @@ The list is `desktop-tauri/parity.json`. Two tests hold it:
 | A web link to another origin, or a new window, opens in the person's own browser | the tab is the person's browser (`window.open`) | yes | yes | yes |
 | Hologram's page may use the microphone | `getUserMedia`, the browser asks; refused as `voice.microphone` where a browser gives a page none | yes | yes | refused by name |
 | Hologram's page may read the clipboard | `navigator.clipboard.readText`, the browser asks | yes | yes | yes |
-| The native machine (step 2d, not built yet) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label | yes | yes | yes |
+| The native machine (step 2d, not built yet) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
 | Commands the page can invoke in the core | none: no capability names the page, and `withGlobalTauri` is off | - | - | - |
 | The `opener` plugin | the core's own; the page cannot reach it | - | - | - |
 

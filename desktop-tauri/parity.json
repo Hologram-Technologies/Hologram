@@ -1,6 +1,6 @@
 {
  "schema": "holospace/tauri-parity/1",
- "rule": "The desktop app is the same Hologram as gethologram.ai. Nothing in Hologram requires the app: everything the app adds has a form in a plain browser tab, or the tab refuses it by name. shell/test/tauri-parity.test.mjs and tauri-parity.browser.test.mjs hold this list to the app and to the page.",
+ "rule": "The browser is the first-class path: the desktop app is the same Hologram made faster, never a requirement. Everything the app adds has a form in a plain browser tab, or the tab refuses it by name, and where the tab's form is slower, `cost` says by how much. shell/test/tauri-parity.test.mjs and tauri-parity.browser.test.mjs hold this list to the app and to the page.",
  "plugins": {
   "opener": {
    "reach": "core",
@@ -15,7 +15,8 @@
    "browser": {
     "form": "api",
     "api": "window.open",
-    "how": "the tab is the person's own browser: the link opens in it"
+    "how": "the tab is the person's own browser: the link opens in it",
+    "cost": "none: the browser's own form"
    }
   },
   {
@@ -29,7 +30,8 @@
     "refusedBy": {
      "module": "voice-audio.mjs",
      "export": "openMicrophone"
-    }
+    },
+    "cost": "none: the browser's own form"
    }
   },
   {
@@ -38,7 +40,8 @@
    "browser": {
     "form": "api",
     "api": "navigator.clipboard.readText",
-    "how": "the browser asks the person, or allows it on a gesture"
+    "how": "the browser asks the person, or allows it on a gesture",
+    "cost": "none: the browser's own form"
    }
   },
   {
@@ -49,7 +52,8 @@
     "form": "module",
     "module": "machine-app.mjs",
     "export": "startMachine",
-    "how": "the same machine in the tab's emulator, by the same label"
+    "how": "the same machine in the tab's emulator, by the same label",
+    "cost": "much slower in the tab: Debian 13 boots to a shell in 39 s in the tab against 4.35 s under a native hypervisor (QEMU+KVM in WSL2), and the tab's reference workload runs 217 to 289 times slower (docs/prompts/TAURI-GPUI-PROMPT.md step 1a, from docs/NATIVE-MACHINE.md). The app's own numbers come with step 2d."
    }
   }
  ],

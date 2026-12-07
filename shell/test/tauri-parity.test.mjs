@@ -35,6 +35,8 @@ export function parityGaps(list, surface, shell) {
     } else if (b.form === "refusal") {
       if (!/^[a-z]+\.[a-z-]+$/.test(b.refusal ?? "") || !Object.values(shell.modules).some((t) => t.includes(`"${b.refusal}"`))) gaps.push(`${e.id}: refusal ${b.refusal} is named by no shell module`);
     } else if (b.form !== "api" || !b.api) gaps.push(`${e.id}: no tab form (api, module or refusal)`);
+    // The list is honest about speed: every entry says what the tab's form costs against the app's.
+    if (typeof b.cost !== "string" || !b.cost.trim()) gaps.push(`${e.id}: says nothing of what its tab form costs`);
     if (b.form === "api" && b.refusal) {
       const by = shell.modules[b.refusedBy?.module] ?? "";
       if (!by.includes(`"${b.refusal}"`)) gaps.push(`${e.id}: refusal ${b.refusal} is not given by ${b.refusedBy?.module}`);
