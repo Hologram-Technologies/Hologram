@@ -1,0 +1,75 @@
+// The native engine's display (machine-native-display.mjs): the app's look read as desktop-tauri/src-tauri/src/machine.rs
+// writes it, its tiles put into one copy of the screen and handed to attachDisplay as a band of whole rows, and the
+// canvas's evdev tuples sent as the app's input events.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { eventsOf, nativeDisplay, patch, readLook } from "../machine-native-display.mjs";
+
+/** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
+function look({ width, height, frames = 1, tiles = [] }) {
+  const pixels = tiles.reduce((n, t) => n + t.w * t.h * 4, 0);
+  const buffer = new ArrayBuffer(52 + tiles.length * 16 + pixels);
+  const view = new DataView(buffer);
+  [width, height, 2, tiles.length, 1, 10, 20, 3, 4].forEach((n, i) => view.setUint32(i * 4, n, true));
+  view.setBigUint64(36, BigInt(frames), true);
+  view.setBigUint64(44, 7n, true);
+  let at = 52 + tiles.length * 16;
+  tiles.forEach((t, i) => {
+    [t.x, t.y, t.w, t.h].forEach((n, j) => view.setUint32(52 + i * 16 + j * 4, n, true));
+    new Uint8Array(buffer, at, t.w * t.h * 4).fill(t.fill);
+    at += t.w * t.h * 4;
+  });
+  return buffer;
+}
+
+test("a look is read as the app writes it", () => {
+  const l = readLook(look({ width: 128, height: 64, frames: 9, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 5 }] }));
+  assert.deepEqual([l.width, l.height, l.format, l.frames], [128, 64, 2, 9]);
+  assert.deepEqual(l.pointer, { visible: true, x: 10, y: 20, hotX: 3, hotY: 4, image: 7 });
+  assert.deepEqual(l.rects, [{ x: 64, y: 0, w: 64, h: 64, offset: 52 + 16 }]);
+  assert.throws(() => readLook(look({ width: 1, height: 1, tiles: [{ x: 0, y: 0, w: 1, h: 1, fill: 1 }] }).slice(0, 60)), /short/);
+});
+
+test("tiles are put in their place, cut at the screen's edge, and the band of rows they span is given", () => {
+  const width = 100, height = 70;
+  const screen = new Uint8Array(width * height * 4);
+  const band = patch(screen, width, readLook(look({ width, height, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 9 }] })));
+  assert.deepEqual(band, { y0: 64, rows: 6 });
+  assert.equal(screen[(64 * width + 64) * 4], 9);
+  assert.equal(screen[(69 * width + 99) * 4 + 3], 9);
+  assert.equal(screen[(63 * width + 99) * 4], 0);
+  assert.equal(patch(screen, width, readLook(look({ width, height }))), null);
+});
+
+test("the display gives attachDisplay whole rows, the unchanged ones kept from before", async () => {
+  const looks = [
+    look({ width: 128, height: 128, tiles: [0, 64].flatMap((y) => [0, 64].map((x) => ({ x, y, w: 64, h: 64, fill: 1 }))) }),
+    look({ width: 128, height: 128, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 2 }] }),
+    look({ width: 128, height: 128 }),
+  ];
+  const asked = [];
+  const machine = { look: async (body) => { asked.push(body); return looks.shift(); } };
+  const display = nativeDisplay(machine, "debian");
+  const first = await display.frame({ full: true });
+  assert.deepEqual([first.width, first.height, first.y0, first.rows, first.pixels.byteLength], [128, 128, 0, 128, 128 * 128 * 4]);
+  const second = await display.frame();
+  const rows = new Uint8Array(second.pixels);
+  assert.deepEqual([second.y0, second.rows], [64, 64]);
+  assert.equal(rows[0], 1, "the left half of the band is what the first look drew");
+  assert.equal(rows[64 * 4], 2, "the right half is the new tile");
+  assert.equal(await display.frame(), null, "an unchanged screen draws nothing");
+  assert.deepEqual(asked, [{ id: "debian", whole: true }, { id: "debian", whole: false }, { id: "debian", whole: false }]);
+});
+
+test("evdev tuples become the app's input events, the tablet's axes one move, in one call", async () => {
+  const at = { x: 0, y: 0 };
+  assert.deepEqual(eventsOf([[1, 3, 0, 100], [1, 3, 1, 200], [1, 0, 0, 0]], at), [{ kind: "move", x: 100, y: 200 }]);
+  assert.deepEqual(eventsOf([[1, 3, 0, 300], [1, 1, 0x110, 1], [1, 0, 0, 0]], at), [{ kind: "move", x: 300, y: 200 }, { kind: "button", code: 0x110, down: true }]);
+  assert.deepEqual(eventsOf([[0, 1, 42, 1], [0, 1, 10, 2], [0, 1, 42, 0], [0, 0, 0, 0]]), [{ kind: "key", code: 42, down: true }, { kind: "key", code: 10, down: true }, { kind: "key", code: 42, down: false }]);
+  assert.deepEqual(eventsOf([[1, 2, 8, 1], [1, 2, 8, -1]]), [{ kind: "wheel", dx: 0, dy: 120 }, { kind: "wheel", dx: 0, dy: -120 }]);
+  const sent = [];
+  const display = nativeDisplay({ input: async (body) => sent.push(body) }, "debian");
+  await display.send([[0, 1, 30, 1], [0, 0, 0, 0]]);
+  await display.send([[0, 0, 0, 0]]);
+  assert.deepEqual(sent, [{ id: "debian", events: [{ kind: "key", code: 30, down: true }] }]);
+});

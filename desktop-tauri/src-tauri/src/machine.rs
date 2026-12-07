@@ -298,11 +298,17 @@ pub async fn machine_screen<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, 
     .map(|_| Value::Bool(true))
 }
 
-/// One event: `{kind: "key"|"button", code, down}`, `{kind: "move", x, y}` (0..32767 across the screen), or
-/// `{kind: "wheel", dx, dy}` (120ths of a notch). The model bounds each.
+/// One event, or `events`: several in order (a viewer sends a frame's worth at once). An event is
+/// `{kind: "key"|"button", code, down}`, `{kind: "move", x, y}` (0..32767 across the screen), or
+/// `{kind: "wheel", dx, dy}` (120ths of a notch). The model bounds each; the first refused stops the rest.
 #[tauri::command]
 pub async fn machine_input<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
-    with(app, webview, body, |m, own, b| m.input(own, b)).await.map(|_| Value::Bool(true))
+    with(app, webview, body, |m, own, b| match b.get("events").and_then(Value::as_array) {
+        Some(events) => events.iter().try_for_each(|e| m.input(own, e)),
+        None => m.input(own, b),
+    })
+    .await
+    .map(|_| Value::Bool(true))
 }
 
 #[tauri::command]
