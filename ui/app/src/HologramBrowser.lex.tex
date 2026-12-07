@@ -2,7 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
-\title{Hologram's Browser judge, for the desktop core}
+\title{Text application model}
 \begin{semanticmodule}
 inductive{
   name: Scheme,
@@ -139,7 +139,7 @@ theorem{
   parameters: [t : Taint],
   statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.web), who := (ctor Who.q), host := (ctor Host.other), taint := t, kind := (ctor Kind.navigate)})) = (ctor Answer.refuse)),
   proof: simplify{
-    definitions: [browserJudge, navigateAnswer, hostAnswer]
+    definitions: [browserJudge, hostAnswer, navigateAnswer]
   },
   axioms: [propext]
 }
@@ -149,7 +149,7 @@ theorem{
   parameters: [],
   statement: ((browserJudge (record BrowserRequest {scheme := (ctor Scheme.web), who := (ctor Who.q), host := (ctor Host.granted), taint := (ctor Taint.tainted), kind := (ctor Kind.navigate)})) = (ctor Answer.ask)),
   proof: simplify{
-    definitions: [browserJudge, navigateAnswer, hostAnswer, taintAnswer]
+    definitions: [browserJudge, hostAnswer, navigateAnswer, taintAnswer]
   },
   axioms: [propext]
 }
