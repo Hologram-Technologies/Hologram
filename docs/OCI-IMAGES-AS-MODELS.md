@@ -206,17 +206,41 @@ feature and tested.
    because the guest has no images.
 5. Sleep the node, record (image set, snapshot κ), wake it, and time `kubectl get pods` answering Running.
 
-## Questions for the owner
+## The four questions, decided
 
-1. In kappa-registry, should a blob stored under its SHA-256 label be found by its BLAKE3 label, and the reverse?
-   If not today, is that a change you want asked of its maintainer?
-2. Answered. Asked whether a kappa-registry run by the UOR Foundation counts as "existing public infrastructure",
-   the owner said "Yes, it counts" (relayed by the coordinating session, 2026-12-07). So it is a permitted route.
-   Nothing may require it: every test in this document must also pass with it unreachable, from the other routes.
-3. Is the admission word's default "refuse privileged containers and host mounts", knowing some charts ask for
-   them (CNI plugins, storage drivers)?
-4. Should snapshots of running workloads be shareable between people, or only between one person's devices? A
-   snapshot holds memory, which may hold secrets.
+The owner answered the second ("Yes, it counts") and, on 2026-12-07, asked for the best answer to all four, in
+line with LexLean and Prism. Each answer below follows Prism's rules: a decision is a proved word with typed
+refusals; a fact about bytes is a test at the moment the bytes are read; nothing is equated that was only observed.
+
+1. Lookups across hash kinds: no change to kappa-registry, and no equation. The pair (sha256 digest, blake3 κ) is
+   a small record kept beside the content, in Hologram's store and, where a kappa-registry is used, as a structured
+   value there linked to the blob by one of its existing edge kinds. A lookup by the other label reads the record
+   first. The record is never trusted: whoever reads the bytes hashes them on both axes, and a pair that does not
+   hold is refused. So a false pair can cost a fetch and can never substitute content. This asks nothing of the
+   registry's maintainer, works against a registry that has never heard of Hologram, and matches the LexLean
+   session's line: theorems about the decision, tests about the bytes. It is also the OCI case of the general
+   "external name resolves to κ" word in `docs/prompts/INTERNET-OS-PROMPT.md` (PR #159); no second word is named
+   here. Which kappa-registry edge kind carries the link is a test still to run, not a decision.
+2. A kappa-registry run by the UOR Foundation counts as existing public infrastructure (the owner's words). It is a
+   permitted route. Nothing may require it: every test here must also pass with it unreachable.
+3. Admission refuses by default. Built as the `workload` word (HK-995, fleet kernel, PR #155): a container that
+   asks to run privileged, to mount the node's disk, to join the node's network, process or IPC namespace, or to add
+   capabilities beyond the runtime's default set is refused, and the refusal names what was asked. Two grants admit
+   it: `system`, for workloads the pinned node image itself ships (k3s's own storage provisioner mounts the node's
+   disk), and `person`, for a workload the person granted by name. Proved: no such container is ever admitted with
+   no grant. A privileged container reaches the node, which is one virtual machine, and not the device; the default
+   protects the cluster's other workloads and its secrets, not the host. The labels are read from the Pod's own
+   fields by `shell/fleet.mjs`, in JavaScript, unproved and tested.
+4. Snapshots are private by default. Built as the `share` word (HK-996, same kernel): a workload goes to the
+   person's own devices always. To another person it goes only with the person's approval, and only as a recipe
+   (image digests, file tree labels and manifests without Secret values) or as a snapshot of a machine built
+   unattended from public images with no secret and no input from a person. Proved: memory of a machine a person
+   used never goes to another person, approved or not. This keeps the idea ranked first above: a clean snapshot of a
+   started workload can be published once by CI and resumed by anyone, while anything a person touched stays theirs.
+   "Clean" is a label the snapshot's maker records; an origin nobody recorded is treated as used.
+
+Both words: 42 of 42 theorems in the fleet kernel proved by Lean's kernel, 10 of 10 planted defects caught. Neither
+is called by running code yet; no container is created through them today.
 
 ## Not confirmed
 
