@@ -1,0 +1,49 @@
+# Derives the repository's derived files (tools/derive.mjs) on a runner and hands them back as an artifact, for when
+# a contributor's machine cannot build a kernel. It commits nothing: the files are downloaded, read and committed by
+# a person. Run by hand on a branch, or by a pull request that changes this file.
+name: derive
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/derive.yml"
+permissions:
+  contents: read
+concurrency:
+  group: derive-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  derive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the branch itself, with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: The base to derive against
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
+      - name: Derive
+        env:
+          PRISM_TELEMETRY: "0"
+        run: node tools/derive.mjs --base origin/main
+      - name: What was derived
+        run: |
+          git status --short
+          mkdir -p "$RUNNER_TEMP/derived"
+          { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u > "$RUNNER_TEMP/derived/FILES"
+          while IFS= read -r path; do mkdir -p "$RUNNER_TEMP/derived/$(dirname "$path")"; cp "$path" "$RUNNER_TEMP/derived/$path"; done < "$RUNNER_TEMP/derived/FILES"
+          cat "$RUNNER_TEMP/derived/FILES"
+      - name: Hand the derived files back
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: derived
+          path: ${{ runner.temp }}/derived
+          include-hidden-files: true
+          retention-days: 7
