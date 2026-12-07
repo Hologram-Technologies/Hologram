@@ -172,7 +172,7 @@ const PROBE: &str = r#"(() => {
   const look = () => {
     const booted = !!document.getElementById("new-chat");
     if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
-    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker };
+    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
     const url = __BROWSE__;
     // The machine's commands reach the page, and a machine named with no base is refused by name.
     const machine = async () => {

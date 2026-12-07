@@ -58,5 +58,7 @@ if (m.backend !== backend) { console.error(`the machine's backend is ${m.backend
 if (m.engine !== "none" || !m.why) { console.error(`the engine word answered ${m.engine} (${m.why}), not a named "none", without the person's permission`); process.exit(1); }
 if (m.console !== "function") { console.error("the machine's bridge has no onConsole"); process.exit(1); }
 if (m.refused !== "machine.call") { console.error(`a machine with no base was not refused as machine.call (${m.refused})`); process.exit(1); }
+// Whether this engine has WebRTC (WebKitGTK may be built or set without it): recorded, not required yet.
+console.log(`WebRTC in this webview: ${answer.webrtc === "function" ? "yes" : "no"}`);
 console.log(`the machine: backend ${m.backend}, hypervisor ${m.available ? "present" : "absent"}; a machine with no base refused`);
 process.exit(0);
