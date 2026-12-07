@@ -11,9 +11,10 @@ person and agent, fast and secure.
 
 | Needed | Why | Whose |
 |---|---|---|
-| Disk space on this computer (C: has 0.1 GB free) | no node image can be built or booted | owner: allow WSL to shut down so its disk file can be compacted, or name another disk |
+| Disk space on this computer (C: has 1.5 GB free) | no node image can be built or booted | owner: approve deletions, or name another disk. WSL's disk file cannot be compacted (already sparse) |
 | PR #147 merged | the brief is the specification | set to merge when green |
-| PR #148 merged | it owns the `profile`, `egress` and `forward` words and decisions L1 to L6 | Linux desktop session, owner |
+| PR #148 merged | it specifies the `profile`, `egress` and `forward` words and decisions L1 to L6 | Linux desktop session, owner |
+| `profile` and `egress` registered and proved | PR #148 is documents only: no word is built, and no session owns building them | unowned: the coordinator names an owner, or Phase A builds them to #148's specification |
 
 ## Phase A: one real node, measured on both engines
 
@@ -33,7 +34,7 @@ Exit tests:
 - a refused image pull and a machine type over quota each answer their typed refusal by name;
 - the measurement file is committed, including any budget missed.
 
-Depends on: disk space; PR #148's `profile` and `egress`; nothing from the desktop app (native runs go through `hologram-hv` in WSL2).
+Depends on: disk space; `profile` and `egress` registered and proved (not only specified); nothing from the desktop app (native runs go through `hologram-hv` in WSL2).
 
 If the tab cannot carry the control plane in real time, that is stated as a limit and the tab keeps what works:
 resume by κ, worker nodes, and the control plane placed as step 2 chose.
@@ -59,7 +60,7 @@ Exit tests:
 - an MCP client paired with a network grant creates a machine, forms a cluster, applies a Deployment and reads its
   Pods running; with a read grant every changing call is refused by name.
 
-Depends on: Phase A; hologram-compute releases; PR #148's `forward` word; the owner's ruling on what a write grant covers.
+Depends on: Phase A; hologram-compute releases; the `forward` word registered and proved, and the forwarding device built in `hologram-hv` (both specified in PR #148, neither built nor owned today); the owner's ruling on what a write grant covers.
 
 ## Phase C: the product, with its evidence
 
@@ -94,10 +95,11 @@ Depends on: Phase B; Tauri Phase 2 steps 2a (bundled shell), 2b (one grant, PR #
 
 ## Owner actions, in the order they block
 
-1. Free disk space on this computer.
-2. Approve the `crates-io` publish of `hologram-hv` (blocks the plugin, so Phase C natively).
-3. Rule on what a write grant covers for machines (blocks Phase B's agent tools).
-4. Read the brief's proposals K9, K12, K13 and K14.
+1. Free disk space on this computer, by approving deletions or naming another disk.
+2. Name who builds `profile`, `egress`, `forward` and the forwarding device.
+3. Approve the `crates-io` publish of `hologram-hv` (blocks the plugin, so Phase C natively).
+4. Rule on what a write grant covers for machines (blocks Phase B's agent tools).
+5. Read the brief's proposals K9, K12, K13 and K14.
 
 ## What would change this plan
 
