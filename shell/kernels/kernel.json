@@ -127,6 +127,19 @@
    "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
    "vectors": 81,
    "source": "https://gethologram.ai/net/app.holo"
+  },
+  {
+   "name": "names",
+   "holo": "kernels/holospace-names-kernel.holo",
+   "words": [
+    "bind",
+    "kind",
+    "name"
+   ],
+   "blake3": "blake3:426600b484ba7e94cf245a6e4f92fee414fbf1ea37f425607359f693e0877df1",
+   "sha256": "sha256:14ea5ab1ab249210495831e11aed2aaa139f76ed9dfe9b8e8ec691940a413a9d",
+   "vectors": 75,
+   "source": "https://gethologram.ai/names/app.holo"
   }
  ]
 }
