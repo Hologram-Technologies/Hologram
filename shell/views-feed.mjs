@@ -53,7 +53,7 @@ export function mediaType(bytes) {
   return null;
 }
 
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", copy: "©", reg: "®", trade: "™", middot: "·" };
 const decode = (text) => text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name) => {
   if (name[0] === "#") { const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10); return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ""; }
   return ENTITIES[name.toLowerCase()] ?? whole;
@@ -171,4 +171,50 @@ export function galleryOf({ value, nodes, image }) {
     if (entries.every((entry) => IMAGE_ADDRESS.test(entry.address))) found.push(...entries);
   }
   return found.length === 0 ? null : { images: found.slice(0, IMAGES_MAXIMUM), more: Math.max(0, found.length - IMAGES_MAXIMUM) };
+}
+
+// ---- What any web page says of itself ----
+// A page with no structured data still states, in its head, what it is: a title, a description, a picture, its own
+// address, and the feeds it offers (the HTML standard's <title> and <link rel="alternate">, and the Open Graph and
+// Twitter Card fields nearly every publisher writes for link previews). That is read here as text. Nothing of the
+// page's body, layout or script is used, and what comes of it is called a preview, never the page.
+
+const headAttribute = (tag, name) => { const found = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i").exec(tag); return found ? decode(found[1] ?? found[2] ?? found[3] ?? "").trim() : ""; };
+const FEED_TYPES = new Set(["application/rss+xml", "application/atom+xml", "application/feed+json", "application/json+feed"]);
+/** The most of a page read for its head, and the most feeds listed. */
+export const HEAD_MAXIMUM = 262144;
+export const PAGE_FEEDS_MAXIMUM = 8;
+
+/**
+ * The preview a page's head gives: { title, description, image, site, address, kind, feeds: [{ title, address, type }] },
+ * each a string ("" when absent), every address https and made whole against `name` (the address the bytes were
+ * fetched under); or null for text that is not an HTML page or states no title.
+ */
+export function previewOf(text, name = "") {
+  if (typeof text !== "string" || !/<(?:!doctype\s+html|html|head)\b/i.test(text.slice(0, 4096))) return null;
+  const head = text.slice(0, HEAD_MAXIMUM).replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "");
+  const stated = new Map();
+  for (const [tag] of head.matchAll(/<meta\b[^>]*>/gi)) {
+    const key = (headAttribute(tag, "property") || headAttribute(tag, "name")).toLowerCase(), content = headAttribute(tag, "content");
+    if (key && content && !stated.has(key)) stated.set(key, content);
+  }
+  const say = (...keys) => { for (const key of keys) if (stated.has(key)) return stated.get(key); return ""; };
+  const title = words(say("og:title", "twitter:title") || (/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(head)?.[1] ?? ""));
+  if (!title) return null;
+  let base = null;
+  try { const at = new URL(name); if (at.protocol === "https:") base = at; } catch { /* no address to make others whole against */ }
+  const whole = (address) => { if (!address) return ""; try { const url = base ? new URL(address, base) : new URL(address); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } };
+  const feeds = [];
+  let canonical = "";
+  for (const [tag] of head.matchAll(/<link\b[^>]*>/gi)) {
+    const rel = headAttribute(tag, "rel").toLowerCase().split(/\s+/), href = whole(headAttribute(tag, "href"));
+    if (!href) continue;
+    if (rel.includes("canonical") && !canonical) canonical = href;
+    const type = headAttribute(tag, "type").toLowerCase();
+    if (rel.includes("alternate") && FEED_TYPES.has(type) && feeds.length < PAGE_FEEDS_MAXIMUM && !feeds.some((feed) => feed.address === href)) feeds.push({ title: words(headAttribute(tag, "title")), address: href, type });
+  }
+  return {
+    title: short(title), description: short(words(say("og:description", "description", "twitter:description"))), image: whole(say("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")),
+    site: words(say("og:site_name", "application-name")), address: whole(say("og:url")) || canonical || (base ? base.href : ""), kind: words(say("og:type")), feeds,
+  };
 }

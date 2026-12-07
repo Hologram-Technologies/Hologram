@@ -198,3 +198,10 @@ body.page-mode main { display: none; }
 .p-stand:empty { display: none; }
 .p-stand[data-state="fresh"]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #e5484d; vertical-align: 1px; }
 .p-stand[data-state="unknown"] { color: #b7791f; }
+
+/* A page's preview: its picture, what it is called, what it says of itself, where it is, and its feeds. */
+.v-preview img { display: block; width: 100%; max-height: 24rem; object-fit: cover; border-radius: calc(var(--radius) * 1.5); margin-bottom: 1rem; }
+.v-preview h1 { margin: .25rem 0 .5rem; }
+.v-preview .v-at { font-size: .8rem; overflow-wrap: anywhere; }
+.v-preview .v-feeds { padding-left: 1.1rem; }
+.v-preview .v-note { margin-top: 1.25rem; font-size: .75rem; color: var(--muted-foreground); }

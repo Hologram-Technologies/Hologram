@@ -139,12 +139,34 @@ function plainText(data) {
   return node;
 }
 
+/**
+ * A page's preview: what its head says of it, and the feeds it offers. A feed's link opens that feed here, as a name
+ * (names.html#<its address>): where the feed's host lets this page read it, it is shown as a feed.
+ */
+function preview(data) {
+  const page = data.page;
+  const node = el("article", "v-preview");
+  if (page.image) node.append(picture(page.image, page.title) ?? el("p", "v-unshown", `Its picture is at ${hostOf(page.image) || "another address"}: not a host this page shows images from.`));
+  if (page.site || page.kind) node.append(el("p", "v-kicker", [page.site, page.kind].filter(Boolean).join(" · ")));
+  node.append(el("h1", "", page.title));
+  if (page.description) node.append(el("p", "v-lede", page.description));
+  if (page.address) { const at = el("p", "v-at"); at.append(link(page.address, page.address)); node.append(at); }
+  if (page.feeds.length) {
+    node.append(el("h2", "", "Feeds this page offers"));
+    const listing = el("ul", "v-feeds");
+    for (const feed of page.feeds) { const item = el("li"); const open = el("a", "", feed.title || feed.address); open.href = `#${encodeURIComponent(feed.address)}`; item.append(open, el("span", "v-kicker", ` ${feed.type.replace("application/", "").replace("+xml", "").replace("+json", "")} · ${hostOf(feed.address)}`)); listing.append(item); }
+    node.append(listing);
+  }
+  node.append(el("p", "v-note", "A preview: what this page says of itself in its head (title, description, picture, feeds). The page's own text, layout and scripts are not read or run."));
+  return node;
+}
+
 export function viewElement(view, data, bytes = null) {
-  return view === "reader" ? reader(data) : view === "feed" ? feed(data) : view === "gallery" ? gallery(data, bytes) : view === "player" ? player(data, bytes) : view === "text" ? plainText(data) : table(data);
+  return view === "preview" ? preview(data) : view === "reader" ? reader(data) : view === "feed" ? feed(data) : view === "gallery" ? gallery(data, bytes) : view === "player" ? player(data, bytes) : view === "text" ? plainText(data) : table(data);
 }
 
 /** What a view is called on a button. */
-export const VIEW_NAMES = Object.freeze({ feed: "Feed", reader: "Reader", gallery: "Gallery", table: "Table", player: "Player", text: "Text" });
+export const VIEW_NAMES = Object.freeze({ feed: "Feed", reader: "Reader", gallery: "Gallery", table: "Table", player: "Player", text: "Text", preview: "Preview" });
 
 // ---- A page of one's own, as a front page: a top bar, a strip of image tiles, stories, and a rail of latest items ----
 // The structure is the familiar one of a news front page; nothing of any publisher's style or mark is used. It is

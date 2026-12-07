@@ -50,3 +50,11 @@ test("the model states that publisher markup never selects a view; the code does
     assert.notEqual(row.code_view, row.view);
   }
 });
+
+test("where the code is ahead of the model, it is said: a page that states a title in its head is shown as a preview", () => {
+  // The model gives text that is not plain no view. The code reads a page's head (title, description, picture,
+  // feeds) and shows a preview, called one. The owner asked for this on 2026-12-07; the model is to be restated.
+  const titled = bytes("<!doctype html><html><head><title>A page</title></head><body><p>Page.</p></body></html>");
+  assert.deepEqual(viewsFor(dataOf(titled)), [{ view: "preview", type: "page" }]);
+  assert.equal(table.rows.find((row) => row.kind === "text" && row.structured === "none" && !row.plain && row.markup).view, "none");
+});

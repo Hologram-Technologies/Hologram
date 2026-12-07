@@ -21,6 +21,10 @@ out of the page and gives a reader, a table, a feed or a gallery; the model give
 text. The last sentence above is proved of the model, not of the page. The test holds these eight as they are, so the
 difference cannot grow unseen. Whether the code or the rule changes is not decided.
 
+One more place the code is ahead of the model: an HTML page that states a title and declares no structured data gets
+a view called preview, read from its head only (`previewOf` in `shell/views-feed.mjs`). The model has no such view. A
+test names it; a third version of the model has been asked of the Generator session.
+
 ## What the model does not cover
 
 Which bytes count as an image, sound or video is decided by first-byte detection (`imageType`, `mediaType` in

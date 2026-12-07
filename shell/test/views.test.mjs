@@ -63,7 +63,7 @@ test("content without structured data gets no view: nothing is guessed", () => {
   for (const text of ["<html><body><article><h1>Looks like an article</h1><p>but says nothing of itself</p></article></body></html>", "", "  \n", '{"model_type":"gpt2","n_layer":12}', "[1,2,3]", "[]", '{"@type":"Person","name":"Ada"}']) {
     assert.deepEqual(viewsFor(of(text)), [], text);
   }
-  assert.deepEqual(dataOf(null), { value: null, nodes: [], text: null, image: null, media: null, plain: false });
+  assert.deepEqual(dataOf(null), { value: null, nodes: [], text: null, image: null, media: null, plain: false, page: null });
   // Bytes that are not text at all get nothing.
   assert.deepEqual(viewsFor(dataOf(Uint8Array.of(0xff, 0xfe, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09))), []);
   assert.deepEqual(viewsFor(dataOf(enc.encode("a\u0000b text with a NUL"))), []);
