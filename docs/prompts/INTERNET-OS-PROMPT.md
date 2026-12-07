@@ -16,7 +16,9 @@ Terms used here:
 
 ## 0. The unifying idea
 
-**One graph of κ. Names come in as bindings, proofs run across it, standards come out as projections.**
+The owner's sentence for the whole work: "bridging the full capabalities of user hardware device and the entire open internet infra seamlessly, quickly and securely".
+
+**Hologram is that bridge, and the bridge is one graph of κ. Names come in from the internet as bindings, proofs run across it, the device's best capability does the work, and standards come out as projections.**
 
 Every thing Hologram touches is a κ. Everything Hologram knows about a thing is a binding: a small record of the form *subject κ, relation, object, evidence*, itself named by κ. There are three relations, and they cover the whole request:
 
@@ -45,6 +47,8 @@ The rest of this brief is evidence for that idea, its limits, and the order to b
 This request: "research and map existing open standards and internet infrastructure as well as W3C vision for open semantic web to help me shape and deliver this vision for Hologram. i want to leverage existing internet infrastructure making Hologram a true internet compute and intelligence operating system. explore the most ingenious solution to unify it all together by leveraging k addressing and lexlean"
 
 Added the same day: "hologram will make the most of user local machine capabilities, internet standards and infra and all open source code and applications to deliver this unified vision and experience", and "it will be lean, blazing fast and secure".
+
+And the sentence that names the whole: "bridging the full capabalities of user hardware device and the entire open internet infra seamlessly, quickly and securely". The bridge has two ends and one middle: the open internet on one side (sections 5.2 to 5.9), the person's device on the other (5.1), and a stable name between them, with a proved choice of route at one end and of runner at the other. *Seamlessly, quickly, securely* are section 7's three tests.
 
 The principle every track shares: "LexLean is the canonical model from which every Hologram experience is projected", and "compute once, prove once, look up forever by κ".
 
@@ -561,7 +565,20 @@ Three consequences, each stated so it is not found later by surprise:
 
 ## 7. Lean, fast and secure, as numbers and tests
 
-The owner's words: "it will be lean, blazing fast and secure". Each is a property with a number and a test. Where another track has set or measured a figure, it is reused and cited; this brief adds only the rows marked *new*. Every figure is filled for a phone and a workstation, in Chromium, Firefox and WebKit, before a phase closes.
+The owner's words: "it will be lean, blazing fast and secure", and "seamlessly, quickly and securely". Each is a property with a number and a test. Where another track has set or measured a figure, it is reused and cited; this brief adds only the rows marked *new*. Every figure is filled for a phone and a workstation, in Chromium, Firefox and WebKit, before a phase closes.
+
+### 7.0 Seamless
+
+Seamless means the person never has to know where a thing lives, which protocol fetches it or which part of their device runs it. As tests:
+
+| Property | Test |
+|---|---|
+| One way in | every kind of name in 5.9 opens from the same box and the same link form at gethologram.ai; no kind has its own screen or setting |
+| Nothing to configure | from a first visit to an opened thing: no account beyond the passkey, no token, no registry address, no engine choice asked of the person |
+| The same everywhere | the same link gives the same κ in the tab and in the app, on a phone and a workstation; where a device cannot run it, the refusal names what would |
+| No dead ends | every refusal is by name and says the next route or the missing grant; none is a blank page or a console error |
+| Unmodified software | software inside Hologram is the upstream release, byte for byte, and finds its registries through a face without a setting changed |
+| Invisible when it works | a name already bound opens with no network request and no prompt |
 
 ### 7.1 Lean
 
