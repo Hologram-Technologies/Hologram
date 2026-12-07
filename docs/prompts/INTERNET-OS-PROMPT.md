@@ -1,9 +1,11 @@
 # Prompt: Hologram as an internet operating system: every name on the internet bound to a κ, every meaning a LexLean model, every device a processor
 
-Written 2026-12-07 against `origin/main` at `75463389`. Sibling repositories were read at: kappa-registry `b5e2c1f8`, prism-registry `c5c7930f`, PrismPM `25c5b38f`, LexLean main `8d3ab0a5` and `release/v0.5` `6816de87`, hologram-compute `784404fc`, holo-linux `6a25f224`. Standards were checked on the web the same day; section 15 lists what was not confirmed. This brief is for a later session to execute. It is a map and a plan, not an implementation.
+Written 2026-12-07 against `origin/main` at `75463389`. Sibling repositories were read at: kappa-registry `b5e2c1f8`, prism-registry `c5c7930f`, PrismPM `25c5b38f`, LexLean main `8d3ab0a5` and `release/v0.5` `6816de87`, hologram-compute `784404fc`, holo-linux `6a25f224`, uor-addr `41feae59`, UOR-Framework `7f755c86`, UORust `f4332bf0`. Standards were checked on the web the same day; section 15 lists what was not confirmed. This brief is for a later session to execute. It is a map and a plan, not an implementation.
 
 Terms used here:
-- **κ**: in Hologram, `blake3:` and 64 lowercase hex digits, the plain BLAKE3 of some exact bytes (`shell/store.mjs:4-5`). Section 4.1 says which bytes, because there are several kinds.
+- **κ**: a uor-addr label, `<algorithm>:<hex>`. Hologram uses one algorithm, BLAKE3: `blake3:` and 64 lowercase hex digits (`shell/store.mjs:4-5`; decision D1). Section 4.1 says which bytes are hashed, because there are several kinds.
+- **Axis**: uor-addr's word for the hash algorithm of a label. BLAKE3 is the primary axis, SHA-256 the secondary.
+- **Face**: a translator that answers a standard protocol (npm, OCI, Git) from the κ store (section 6.5).
 - **External name**: any identifier the rest of the internet uses for a thing: a URL, a SHA-256 digest, an IPFS CID, a package and version, a Git commit, a tag.
 - **Binding**: a recorded, checkable statement that relates a κ to something else. This brief's central object (section 0).
 - **Word**: one decision of a proved LexLean kernel, pinned by κ in `shell/kernels/kernel.json`.
@@ -23,6 +25,10 @@ Every thing Hologram touches is a κ. Everything Hologram knows about a thing is
 3. **Meaning binding**: "these bytes are a valid value of this LexLean model". It is how a thing gets a type, and how a description of it can be printed as JSON-LD for the rest of the web.
 
 A binding is the triple the semantic web wanted, with the two layers that web never standardised attached to it: **proof** (the relation is a LexLean word whose guarantees Lean's kernel checked) and **trust** (the evidence says whether this device recomputed it, or who signed it). The person's devices are the processors, public infrastructure is the disk and the wire, κ is the address, and the set of bindings is the memory of everything already fetched, checked and computed.
+
+Two things make it practical. On the way in, the store answers software inside Hologram in that software's own protocol (a *face*: npm, OCI, Git, a package mirror), so unmodified programs find their registries on the device. On the way down, a proved word picks the best capability the device has for each piece of work, and the work's name does not change. A stable name in the middle; a choice of route on one side and of runner on the other.
+
+It is built in three phases (section 9): **Bind** (every outside name becomes a κ through one record), **Reach** (every κ by two routes, in every protocol), **Run and mean** (every device a runner, every agent a user, every fact readable by the web).
 
 The rest of this brief is evidence for that idea, its limits, and the order to build it in. Nothing in it needs a server the user rents, and nothing in it needs LexLean 0.5.
 
@@ -58,7 +64,7 @@ So the vision stands on three pillars, with one name space (κ) and one source o
 - A triple store, a reasoner or a SPARQL endpoint in Hologram. Section 5.4 says why.
 - A Hologram-run service of any kind: no resolver, no index, no gateway, no proxy for cross-origin reads.
 - Re-deciding what another track decides. OCI images are PR #156's, machines are PR #148's, clusters are PR #150's, the desktop app is `docs/TAURI-GPUI.md`'s. This brief gives them one shared record and one shared word for names, and cites them.
-- Standards work in public (registrations, drafts, comments to a standards body). Section 12 lists it as the owner's to authorise.
+- Standards work in public (registrations, drafts, comments to a standards body). Decision D7: drafts only; sending is the owner's.
 - Any credential entered by a session.
 
 ## 3. What cannot hold as stated
@@ -67,7 +73,7 @@ Each has its evidence in section 5 and its closest reachable form here.
 
 1. **"Run any existing open source software, natively in browser."** A tab cannot open a raw socket, accept a connection, use hardware virtualisation or run when closed (section 5.6, 5.7). Software that needs those runs in the tab only through the emulated machine, 100 to 500 times slower than hardware (PR #148), or not at all. *Closest form:* any software runs by the same κ in the tab where the tab can carry it, and in the app where it cannot, and the refusal names which.
 2. **"Powered by existing internet infrastructure" does not mean a tab can read it.** A page reads another site's bytes only with that site's consent (CORS, cross-origin resource sharing). The Kubernetes session measured that none of Docker Hub, GHCR, Quay, registry.k8s.io, MCR, public ECR or GCR gives it (PR #156). Debian and Alpine mirrors mostly do not (`VERIFY` per mirror). *Closest form:* every name has at least two routes, and the routes a tab can use are the κ store, the person's devices, a kappa-registry, a static mirror published by CI, and those origins that do consent (npm, jsDelivr, unpkg, Hugging Face, raw.githubusercontent.com, PyPI). The app reaches the rest.
-3. **"100% serverless" is not true of Hologram today.** `relay.gethologram.ai` (a Cloudflare Worker, the default meeting point since 2026-12-06, `shell/relay.mjs:18`) and `gethologram.ai/mcp` (a headless Chromium container on Cloudflare, `deploy/mcp/Dockerfile`) are services Hologram runs. The owner's own note says "use cloudflare for now only". *Closest form:* section 5.7 gives the route with no Hologram-run part (public relays chosen by a word, or a code shown on one device and read by the other), and section 12 asks the owner whether "for now" has an end.
+3. **"100% serverless" is not true of Hologram today.** `relay.gethologram.ai` (a Cloudflare Worker, the default meeting point since 2026-12-06, `shell/relay.mjs:18`) and `gethologram.ai/mcp` (a headless Chromium container on Cloudflare, `deploy/mcp/Dockerfile`) are services Hologram runs. The owner's own note says "use cloudflare for now only". *Closest form:* section 5.7 gives the route with no Hologram-run part (public relays chosen by a word, or a code shown on one device and read by the other), and decision D2 sets the measured bar at which "for now" ends.
 4. **"Look up forever by κ" holds for bytes, not for names or for availability.** A κ always names the same bytes. A URL, a tag or a package range can point somewhere else tomorrow, so a binding of a movable name carries its time and is never called permanent. And a κ nobody keeps cannot be fetched: content addressing gives integrity, not storage. Browser storage is evictable, and Safari deletes a site's storage after seven days of browser use without a visit (WebKit storage policy; home-screen apps are exempt). *Closest form:* a pinned κ is kept on at least two of: this device (with `navigator.storage.persist()`), another of the person's devices, a registry.
 5. **"The same work gives the same κ on a phone and a workstation" holds only for bit-exact work.** The emulated machine is deterministic by construction. Integer and proved words are. Floating-point work on a GPU is not the same bit for bit across devices. *Closest form:* the derivation's own name (word, parameters, input κ) is the same everywhere; the output's κ is shared as a fact only for workloads a test shows bit-exact, and otherwise the binding records which device produced it and is not shared.
 6. **A digest equality is never a theorem.** LexLean has no hash primitive, and a proof over real data would not check at size (the LexLean coordinator's answer, 2026-12-07). *Closest form:* the host hashes; the word decides on what the host found; the theorems are about the decision and the record's format; the equality is a test on every read, as guarantee 13 and PR #156 already have it.
@@ -78,7 +84,9 @@ Each has its evidence in section 5 and its closest reachable form here.
 
 ### 4.1 κ, and the kinds of κ
 
-**In Hologram** κ is unkeyed BLAKE3-256 over raw bytes, written `blake3:<64 hex>`; no other algorithm is accepted (`shell/kappa.mjs:30`, `AXES = ["blake3"]`; any other is refused `kappa.axis`). PrismPM agrees (`docs/adr/018-blake3-content-address.md:17`), and so does LexLean's main specification (SPEC.md section 21.1: "default hash mode, no key, no context").
+**The definition is uor-addr's.** A κ-label is `<algorithm>:<lowercase hex>` on a selectable axis: "blake3 (default), sha256, sha3-256, keccak256" (uor-addr CONFORMANCE.md:110), with BLAKE3 "the primary `u:digestAlgorithm` of the UOR foundation ontology" (`label.rs:105`) and SHA-256 secondary. uor-addr labels a *canonical form* of typed data (for JSON, RFC 8785 with Unicode normalisation), never raw bytes; labelling raw bytes is LexLean's and Hologram's use of the same function.
+
+**In Hologram** κ is unkeyed BLAKE3-256, written `blake3:<64 hex>`; no other axis is accepted (`shell/kappa.mjs:16`: "Only the blake3 axis"; any other is refused `kappa.axis`). PrismPM agrees (`docs/adr/018-blake3-content-address.md:17`; ADR-019: "κ is plain BLAKE3, and SHA-256 is used only at the boundary"), and so does LexLean's main specification (SPEC.md section 21.1: "a UOR κ-label on the BLAKE3 σ-axis").
 
 **But "the κ of a thing" is not always the BLAKE3 of the thing's bytes.** These kinds exist, and a mapping to any outside identifier must say which one it means:
 
@@ -92,7 +100,9 @@ Each has its evidence in section 5 and its closest reachable form here.
 | Source, semantic, build identities | a domain string, then length-framed parts | LexLean SPEC.md section 21 |
 | Derivation label | operation, parameters and input labels; the output is not hashed | hologram-compute `crates/hologram-archive/src/address.rs:108` |
 
-**The owner's repositories do not agree on what κ is.** kappa-registry labels are `<algorithm>:<hex>` over six algorithms with "the default axis for blob storage is SHA-256" (`crates/kappa-core/src/kappa/compute.rs:136-152`). LexLean's `release/v0.5` carries a `kappa/` package whose label is `sha256:` over RFC 8785 canonical JSON (its CONFORMANCE.md, KA-02). hologram-compute calls BLAKE3 one axis of `uor-addr`. This brief takes Hologram's rule (κ is the BLAKE3 label; every other algorithm's label is an external name bound to it) and puts the difference to the owner as question Q1.
+**Three places disagree with that, none of them in Hologram.** kappa-registry defaults blob storage to SHA-256 (`crates/kappa-core/src/kappa/compute.rs:136-152`). LexLean's `release/v0.5` carries a `kappa/` package whose label is `sha256:` (its CONFORMANCE.md, KA-02), beside the BLAKE3 rule on the same branch. One line of uor-addr (`lib.rs:35`) still says "sha256 (default)". Decision D1 settles Hologram's side: the BLAKE3 axis is the identity; a SHA-256 label of the same content is the secondary axis, admitted at a boundary and kept as a checked field.
+
+**No specification relates two axes.** uor-addr has no function or record that ties a content's SHA-256 label to its BLAKE3 label, and its compositions reject operands on different axes (CONFORMANCE.md:181). The pair is kept in practice (PrismPM ADR-018, HK-02, `shell/kernels/kernel.json`) and defined nowhere. The binding is that missing relation.
 
 **A CID is already treated as a location, not as κ.** `shell/prism-ipfs.mjs:5`: "The directory's CID is where the app is kept; its label is what it is", written `holo://blake3:<hex>?from=ipfs:<cid>`. kappa-registry keeps an AT Protocol CID as a tag that points at a κ (`crates/kappa-module-atproto/src/xrpc.rs:1045`). The settled rule (a CID is never equated with κ) is therefore already how the code behaves.
 
@@ -118,7 +128,33 @@ The work is to make these one record and one word, not to invent them.
 - **Agents.** MCP answering revision 2026-07-28 and accepting three older ones; transports stdio, loopback HTTP, `hologram.mcp()` in the page, the link between devices (`shell/mcp-peer.mjs`), and `gethologram.ai/mcp`. An agent acts by `delegate` (scope, effect class, at most 8 days) or the person's yes. `shell/llms.txt` and `shell/.well-known/mcp.json` use the project's own schema. Local inference: wllama (llama.cpp in WebAssembly) and onnxruntime-web, weights from Hugging Face and npm CDNs, held to κ piece by piece (`shell/agent-pieces.mjs`).
 - **Trust.** CI signs build provenance for the kernel holos (`actions/attest-build-provenance`). `shell/signatures.mjs` checks Sigstore bundles in the page against a pinned trust root; `docs/CURSOR-PARITY.md:615` says a page does not check them. `VERIFY` which is true today before building on either.
 - **Platform.** Service worker precaching the shell (`shell/sw.js`); OPFS, IndexedDB, Cache or memory as the store's backing (`shell/backing.mjs`); WASI 0.2 components through jco; hosted on GitHub Pages at gethologram.ai; cross-origin isolation decided as headers from Cloudflare (PR #148, L5), not on main.
-- **Semantic web.** Nothing. No RDF, JSON-LD, schema.org, SHACL, OWL or PROV anywhere in code or documents.
+- **Semantic web.** Nothing in Hologram: no RDF, JSON-LD, schema.org, SHACL, OWL or PROV in code or documents. Outside it, the UOR Foundation publishes its ontology as JSON-LD (`UOR-Framework`, `public/uor.foundation.jsonld`) and uor-addr gives each label an IRI.
+
+### 4.4 The architecture as a whole, and what to lever
+
+Read as one system, Hologram is five layers. Each already works, and each is the lever for one part of the vision.
+
+| Layer | What exists | What it is the lever for |
+|---|---|---|
+| Decisions | six kernels pinned in `shell/kernels/kernel.json` (main, `work`, `runtime`, `agent`, `voice`, `net`), plus `fleet` (PR #155) and `hologram-hv`'s policy; hosts hold no rules | every new choice (a name, a route, a signer, a runner) is one more word, not new host logic |
+| Names and store | κ on the BLAKE3 axis; one store layout shared with kappa-registry; every read re-hashed | one address for anything from anywhere |
+| Engines | in-tab Node, the x86-64 emulator, WASI components, local models; `hologram-hv` natively | unmodified software runs; the engine is a choice, not a rewrite |
+| Reach | service worker, the link between a person's devices, kappa-registry, the desktop app | the routes |
+| People and agents | Prism ID, grants, `delegate`, MCP | one set of rules for both |
+
+Four patterns in that system are worth more than anything this brief could add. The plan in section 9 is these four, applied everywhere.
+
+1. **One face, two engines.** The machine has one interface and runs on the emulator in the tab or on hardware in the app, by the same κ (`docs/NATIVE-MACHINE.md`). That is the general answer to "use the device fully": every capability gets a tab route and an app route, a word chooses, and the name of the work does not change. Today only the machine and voice work this way.
+2. **Name, check, κ, word.** Every kind of software already arrives the same way (5.9): an outside name, a check against it, a κ, a word that admits it. It is implemented seven times. Once is the binding.
+3. **One store, many protocols.** kappa-registry serves one content store through OCI distribution, Git, S3, Nix and AT Protocol (its README). The tab's store has the same layout. So the same move is open inside the tab: software running in Hologram asks for what it needs in its own protocol, and Hologram's store answers. Section 6.5 develops this; it is the strongest interoperability lever in the codebase.
+4. **Resume, never start.** The original architecture found that "resume is the product": a machine is booted once and afterwards resumed from a κ (`docs/ARCHITECTURE.md`). The same holds for a fetch (a binding), a build, a proof and a decision. Anything done once should be a lookup the second time, on any of the person's devices.
+
+Three weights the architecture carries, which any addition must not worsen:
+- **A first visit is heavy:** 26.6 MB before the first screen, most of it kernels, and most of a kernel is proof (2.8 MB of the runtime kernel's 3.5 MB). A new kernel must be opened on demand and fetched in the background.
+- **Projected code is slow** (measured 37 times slower than hand-written). So words decide and hosts move bytes; nothing in this brief asks a model to hash, parse at volume or copy.
+- **The tab cannot reach everything** (`docs/ARCHITECTURE.md`, truth 2: pulling an image and any guest TCP are "not serverless"). The routes that close that gap are a mirror, a registry, a peer and the app; none is a proxy.
+
+One thing outside Hologram that it does not yet use: **the UOR Foundation already publishes its ontology as JSON-LD** (`UOR-Framework`, `public/uor.foundation.jsonld`), and uor-addr already gives every label an IRI (`https://uor.foundation/addr/AddressLabel/<axis>`). Hologram's outward linked data should be written in those terms. The semantic layer does not need inventing; it needs connecting.
 
 ## 5. The map
 
@@ -139,7 +175,7 @@ One table per layer. *Relation* is one of: **adopt** (use as it is), **bridge** 
 | Hardware keys | WebAuthn Level 3, W3C Recommendation 2026-08-25; PRF extension uneven across browsers and authenticators | keys that cannot be copied; a secret to seal with | passkeys per device, PRF-sealed kit | adopt |
 | Only the app reaches | hardware virtualisation (`hologram-hv`), raw and listening sockets, the file system, a loopback port | hardware speed; the rest of the network | `docs/NATIVE-MACHINE.md`, `docs/TAURI-GPUI.md` | adopt; same κ and same words as the tab |
 
-**Which capability runs a piece of work is a word.** `shell/device.mjs` only reports facts (cores, memory, graphics adapter); it chooses nothing. The one proved choice today is the voice kernel's `place` (HK-74): the GPU where it is present and answers a test run, WebAssembly with threads elsewhere (`shell/voice-local.mjs:2-3`). The measured rule so far: a GPU wins for batched or heavy work and loses on single calls, about 3 ms per submit (PR #148, line 364). This brief asks for `place` to be generalised (section 8), with the device's facts as inputs, so that no engine choice lives in JavaScript.
+**Which capability runs a piece of work is a word.** `shell/device.mjs` only reports facts (cores, memory, graphics adapter); it chooses nothing. The one proved choice today is the voice kernel's `place` (HK-74): the GPU where it is present and answers a test run, WebAssembly with threads elsewhere (`shell/voice-local.mjs:2-3`). The measured rule so far: a GPU wins for batched or heavy work and loses on single calls, about 3 ms per submit (PR #148, line 364). `place` takes voice engines only, so this brief adds a general word, `runner` (section 8, decision D8), with the device's facts as inputs, so that no engine choice lives in JavaScript. `place` stays and is held equal to it.
 
 ### 5.2 Naming content
 
@@ -162,7 +198,7 @@ For each: what is hashed, and exactly how κ relates. "Same bytes" means the 32 
 | BLAKE3 | no RFC (the individual draft expired); the citable text is C2SP BLAKE3 v1.0.0; not approved by NIST; not in WebCrypto | | κ itself | WebAssembly module pinned by its own label, JavaScript fallback (`shell/hash.mjs`) | adopt; cite C2SP as the definition |
 | Package URL (`pkg:npm/…`) | Ecma standard ECMA-427 (`VERIFY` number and date) | nothing; a name for a package and version | none | nothing | adopt as the written form of a package name inside a binding |
 
-**The rule this table gives.** Outside Hologram a κ is always accompanied by the SHA-256 of the same bytes. Inside, any other identifier is an external name, and the only thing that connects it to a κ is a binding that says what was checked.
+**The rule this table gives.** Outside Hologram a κ is always accompanied by the SHA-256 of the same bytes. Inside, a SHA-256 label of the same content is the secondary axis, kept as a checked field (decision D1); every other identifier is an external name. In both cases the only thing that connects it to the BLAKE3 κ is a binding that says what was checked.
 
 ### 5.3 Identity of people, agents and devices
 
@@ -196,11 +232,11 @@ For each: what is hashed, and exactly how κ relates. "Same bytes" means the 32 
 | Standard | Body, status | What it gives | Hologram today | Relation |
 |---|---|---|---|---|
 | RDF 1.1 | W3C Recommendation 2014 (1.2 is a Candidate Recommendation Draft) | statements as subject, relation, object | nothing | project: a binding prints as RDF |
-| JSON-LD 1.1 | W3C Recommendation 2020 | RDF as ordinary JSON | nothing | project: the one outward syntax |
+| JSON-LD 1.1 | W3C Recommendation 2020 | RDF as ordinary JSON | nothing in Hologram; the UOR ontology is published in it | project: the one outward syntax, in the UOR ontology's terms first |
 | schema.org | steering group of search companies, with a W3C community group | the vocabulary the web actually uses | nothing | project: describe apps, software, datasets and models with its types |
 | PROV | W3C Recommendations 2013 | who made what from what | nothing | project: a derivation binding is a PROV activity |
 | SHACL | W3C Recommendation 2017 (1.2 a Working Draft) | closed validation of a given graph | nothing | bridge: a LexLean validator can be printed as a shape, and a simple shape read as a validator to prove things about |
-| RDF canonicalisation; JSON canonicalisation | RDFC-1.0, W3C Recommendation 2024; RFC 8785 | one byte form for a graph or a JSON value, so it can be hashed | LexLean `release/v0.5` uses RFC 8785 | adopt RFC 8785 for a binding's bytes. Leave RDFC-1.0 (costly cases; SHA-256 inside) |
+| RDF canonicalisation; JSON canonicalisation | RDFC-1.0, W3C Recommendation 2024; RFC 8785 | one byte form for a graph or a JSON value, so it can be hashed | uor-addr's JSON realization is RFC 8785 with Unicode normalisation | adopt uor-addr's JSON realization for a binding's bytes. Leave RDFC-1.0 (costly cases; SHA-256 inside) |
 | RDFS, OWL 2 | W3C Recommendations | classes, properties, inference | nothing | leave. Hologram proves; it does not infer over open data |
 | SPARQL | W3C Recommendation 2013 | queries over graphs | nothing | leave. Publish static files others can query |
 | Linked Data principles | Berners-Lee, 2006 | name things with links that can be followed | nothing | adopt in spirit: every κ link can be followed to bytes and to its bindings |
@@ -260,14 +296,14 @@ For each: what is hashed, and exactly how κ relates. "Same bytes" means the 32 
 | WebRTC | W3C Recommendation; STUN RFC 8489; TURN RFC 8656 | direct encrypted channels between devices | connect without a meeting point; about one pair in five needs a relay (figures from 2016; nothing recent found) | STUN: Cloudflare, free. Free TURN needs an account, so it fails the rule | the link (`shell/link.mjs`) | adopt. The meeting point is the open question below |
 | WebTransport | W3C Candidate Recommendation Snapshot 2026-07-30; the IETF protocol is still a draft; in all three engines since Safari 26.4 | streams and datagrams to a server | reach a peer without a server-side certificate | | nothing | leave until a route needs it |
 | Nostr relays | community specifications (NIPs); blobs by SHA-256 (Blossom) | connect by WebSocket; publish and read small signed notes | rely on any one relay keeping anything | volunteers; most relays do not cover their costs | nothing | bridge: the meeting point with no Hologram-run part. Fallback: a code shown on one device and read by the other, which Hologram already has |
-| Iroh | n0, 1.0 | relay-only in a tab; blobs by plain BLAKE3 | hole-punch from a tab | n0's public relays: free, limited, "can change at any time" | nothing | bridge, to measure in Phase 2. Its blob hash is a blob κ |
+| Iroh | n0, 1.0 | relay-only in a tab; blobs by plain BLAKE3 | hole-punch from a tab | n0's public relays: free, limited, "can change at any time" | nothing | bridge, to measure in Phase 2. Its blob hash is a blob κ on the BLAKE3 axis |
 | libp2p, IPFS in the tab | community | connect out over WebSocket, WebTransport, WebRTC | listen; relays are time- and volume-limited | bootstrap and relay volunteers | IPFS only through a person's own node or gateways | leave in the tab; keep IPFS as a route by gateway |
 | BitTorrent, WebTorrent | BEP 3, BEP 52 | talk to other browsers only, through WebSocket trackers | reach ordinary torrent peers | about two live public trackers, one reported unreliable | nothing | leave |
 | AT Protocol | an IETF working group since 2026, no RFC | read and write a hosted repository over HTTPS | host one without a server | Bluesky runs the free host, the relay and the directory | kappa-registry module only | leave |
 | Matrix | Matrix.org Foundation, v1.19 | talk to a homeserver | exist without a homeserver account | homeserver operators | nothing | leave |
 | ActivityPub | W3C Recommendation 2018 | nothing without a server inbox | | instance operators | nothing | leave |
 
-**The meeting point.** Two devices behind home routers cannot find each other without a third party both can reach. Today that is Hologram's own relay. The route that meets the owner's rule is a word that picks from a list of public relays (Nostr is the only open network a tab can use directly, with nothing to register) and falls back to a scanned code. It is slower and less dependable than Hologram's relay, and the brief says so rather than hide it. The owner decides (Q2).
+**The meeting point.** Two devices behind home routers cannot find each other without a third party both can reach. Today that is Hologram's own relay. The route that meets the owner's rule is a word that picks from a list of public relays (Nostr is the only open network a tab can use directly, with nothing to register) and falls back to a scanned code. It is slower and less dependable than Hologram's relay, and the brief says so rather than hide it. Decision D2 sets the bar at which it becomes the default.
 
 **The five limits no infrastructure removes:** no inbound connections or raw sockets; cross-origin reads only by consent; evictable storage; a tab's work stops when it is closed or frozen; threads need headers a static host may not set.
 
@@ -283,7 +319,7 @@ For each: what is hashed, and exactly how κ relates. "Same bytes" means the 32 
 | `llms.txt` | a proposal, not a standard; one study found 97% of such files were never requested | a plain guide for agents | crawlers do not read it | `shell/llms.txt` | keep; it costs nothing. Do not build on it |
 | Model formats | ONNX (LF AI and Data); safetensors (PyTorch Foundation since 2026-04); GGUF (llama.cpp, no body) | weights a browser runtime can load | GGUF can change at one project's will | GGUF and ONNX, by piece table | adopt ONNX and safetensors as the neutral forms; bridge GGUF |
 | Models as OCI artefacts | CNCF ModelPack, sandbox, before 1.0 | models in registries | early | nothing | bridge under PR #156's rules when stable |
-| Inference in the tab | wllama, onnxruntime-web, WebLLM, transformers.js | models of roughly 1 to 8 billion parameters; one measurement: 41 tokens a second for an 8-billion model on a high-end laptop (arXiv 2412.15803) | memory; download size | wllama and onnxruntime-web | adopt; the runner is `place`'s choice |
+| Inference in the tab | wllama, onnxruntime-web, WebLLM, transformers.js | models of roughly 1 to 8 billion parameters; one measurement: 41 tokens a second for an 8-billion model on a high-end laptop (arXiv 2412.15803) | memory; download size | wllama and onnxruntime-web | adopt; which one runs is `runner`'s choice |
 | Policy with proofs | Cedar (modelled in Lean) | a precedent: authorisation rules proved in Lean | | Hologram's own words | note: Hologram's approach has a respected precedent |
 
 ### 5.9 Open source software: how it arrives
@@ -300,9 +336,65 @@ Unmodified software is the third pillar. Each kind already has a name outside, a
 | WebAssembly component | package; its world | κ | `imports` (HK-10) | `shell/wasi.mjs` |
 | Model | hub path at a commit; SHA-256 | κ of a piece table | weights word (HK-63) | `shell/agent-pieces.mjs` |
 | Linux kernel | upstream tag by commit | κ of image and modules | planned | PR #149 |
-| Source repository | URL and commit id | not bound today | nothing | this brief, Phase 1 |
+| Source repository | URL and commit id | not bound today | nothing | this brief, Phase 2 (the Git face) |
 
 Seven kinds, seven private ways of recording "this name gave this κ". That is the duplication the binding removes.
+
+### 5.10 Two projects studied at the owner's request
+
+The owner's words: "also study below https://internetcomputer.org/ http://bgilabs.ai/ and apply core insights to Hologram". Both were read on 2026-12-07. Pages were read through a summarising tool, so short quotations may not be letter-exact.
+
+#### Internet Computer (DFINITY)
+
+**What it is, as documented.** A network of about 110 subnets (its dashboard API; another source says 37, unresolved). Each subnet is typically 13 to 40 machines run by node providers admitted by a vote of token holders; onboarding has been closed since December 2023. Programs are *canisters*: WebAssembly code and its own persistent memory as one unit, one message at a time, state committed per message and rolled back on a fault. Each subnet holds one threshold key, so anyone can check a subnet's answer with one signature. A canister can serve web pages, call HTTPS servers (every machine fetches, a transform function normalises the answer, two thirds must agree), and be paid for by its developer in *cycles* (about 13.7 US dollars per GiB a year on 13 machines). Identity is passkeys, with a different derived identity per site and short-lived delegation to a session key.
+
+**Where the documents and the home page part.**
+- "Verified in the browser" is not what an ordinary visitor gets. The in-page verifier was withdrawn on 2023-12-07; the gateway now verifies, and the documentation says that "picking the gateway is the trust decision". Verification in the client holds only for an app that ships its own verifier and a pinned root key.
+- "Unstoppable", "no kill switch": governance has a proposal type that removes a canister; a canister without cycles is frozen; subnets stalled three times in 2026, the longest for over nine hours (an independent status page).
+- "Sovereign": the machines are approved providers on prescribed hardware.
+- "Runs AI": one 8-billion-parameter model, ten messages, one thousand output tokens.
+- Fast reads (under 100 ms) are answered by one machine and are unverified unless the canister certifies the data; verified writes take one to two seconds.
+- Independent picture: about 1.17 million running canisters by its own API; token near its all-time low; a peer-reviewed consensus paper by its own authors; no independent audit found.
+
+| Core insight | Does Hologram have it | Fits the owner's rules | Proposal |
+|---|---|---|---|
+| A response the client can check against one pinned key | Stronger for content: every byte is checked against its κ in the page. Weaker for answers that are not content: there is no signed, checkable answer to "what does this name point to now" | yes | **Adapt.** A signed binding is that answer. Ship the verifier in the page, which Internet Computer no longer does |
+| A program and its memory as one named, resumable unit, committed per step | Yes: a holospace's lifecycle records a snapshot hash on suspend and resumes from the latest (guarantees 4 and 5); a machine is one κ | yes | **Adopt the vocabulary.** A process is (program κ, state κ); each step yields a new state κ or leaves the old one |
+| Passkey identity with a separate derived identity per site, and short delegation | Passkeys and delegation, yes. A separate identity per app: not found (`VERIFY` in stitch) | yes | **Adapt:** derive a per-holospace key so two apps cannot link one person. A request to Prism ID's owners, not built here |
+| The publisher pays; the visitor needs no account or token | In Hologram nobody pays: the person's device does the work | yes | **Keep Hologram's.** Take one idea: a stated budget per run, which `quota` and the agent's `budget` already are |
+| Normalise, then compare independent copies, before believing fetched data | Partly: a κ is compared, but a movable name is believed from one origin | yes | **Adapt:** uor-addr's canonical forms are the transform; a movable name seen the same on two independent routes is better evidence than one. Record the count in the binding |
+| A threshold key no single party holds | No | no: it needs the dedicated network | **Reject.** Hologram's "certified" means "signed by a named party" or "recomputed here", and must say which |
+| Always-on hosting, shared global state, a public address | No | no | **Reject the mechanism.** Closest forms below |
+| Token governance | No | no | **Reject.** Hologram's rules are proofs, the owner, and the repository's governance |
+
+**The contrast that matters.** Internet Computer removes the user's server by building a new, dedicated network with its own operators, consensus and token. Hologram's rule is the opposite: nothing new is run by anyone; what already exists, and the person's own devices, must be enough.
+
+What Hologram gives up by that choice, and the closest thing it has:
+- **Always-on hosting.** A tab stops when it is closed. Closest: the desktop app left running (PR #150's decision K13), or another of the person's devices.
+- **One shared state that strangers agree on.** There is no consensus among people who do not trust each other. Closest: signed, append-only records (the device log, bindings) that anyone can check and nobody can quietly rewrite. That is agreement on *what was said*, not on *what is true*.
+- **A public address others can call.** Closest: a port shared over the link (`shell/port-share.mjs`), reachable while the device is on and labelled as relayed.
+- **A key nobody holds.** Not available.
+
+What it gains: no token, no fee and no operator's permission; unmodified Linux, containers and Node, which a canister cannot run; work at the device's own speed, without a per-message instruction limit; privacy by default, since nothing is replicated to anyone; use without a network; and verification that really happens on the person's device.
+
+The ideas that survive without a blockchain are the four in the table's first rows: answers checked in the page, programs resumed by name, identity on passkeys with per-app separation, and one name for code and state.
+
+#### BGI Labs
+
+**What is published.** `bgilabs.ai` is the site of BGILabs.ai, Inc., a Delaware company that describes itself as founded in 2026 by Ben Goertzel (also chief executive of SingularityNET) to commercialise OpenCog Hyperon. The site is thin: six pages, all created on 2026-10-30, no documentation, no paper, no posts. It names a product line, Omega, and lists ideas: one shared knowledge graph; reasoning by several methods over it; language models as components, not the core; code the system can read and rewrite; changes to itself tested before they take effect; decisions that can be inspected, with approval gates; "decentralized hosting", unspecified.
+
+**Evidence beyond the site.** Three press releases through a paid wire. One public repository (`BGI-Foundry/Omega`, Apache-2.0, release 0.2.0 of 2026-11-27, about 180 stars), a fork of an earlier agent, which its own README calls experimental and warns can run shell commands and is open to prompt injection. It is a language-model agent whose control loop is written in MeTTa (Hyperon's language), with a vector store for memory. No independent coverage, benchmark or paper was found. The wider Hyperon projects are small and early; the related chain is a development network. This is a research lineage with a new company around it, not a deployed system.
+
+| Core insight | Evidence | Does Hologram have it | Proposal |
+|---|---|---|---|
+| One shared, typed graph as the system's memory, with language models as components | stated; the repository uses a vector store | The binding graph is that memory, and its relations are typed by proved models | **Adopt the framing**: the agent's long-term memory is the κ graph, not a separate store. `VERIFY` how `shell/agent-graph.mjs` and the knowledge kernels fit |
+| The system's own rules are readable and rewritable by the agent | shown: the loop is MeTTa the agent can read | Yes, and stricter: the rules are LexLean models an agent edits | **Already held** |
+| A change to itself is tested before it takes effect, behind approval | stated, not shown | Yes, and stronger: a changed model must pass Lean's kernel and its acceptance vectors before it replaces anything, and a person's yes is a grant | **Already held.** Say so plainly: this is the one place Hologram is ahead of the field |
+| Neural proposes, symbolic checks | the general design | Yes: an agent writes a model; Lean checks it | **Already held** |
+| Several kinds of uncertain reasoning over the graph | library files exist; use not verified | No | **Leave.** A decision in Hologram is exact and proved; uncertain reasoning belongs to the model that proposes, not the word that decides |
+| Decentralised hosting | marketing | n/a | **Reject**: unspecified, and tied to a token network |
+
+**What both studies add to the idea.** From Internet Computer: an answer, not only a file, should be checkable in the page, and a process is a name for code and state together. From BGI Labs: the graph of bindings is also the agent's memory, and self-change behind a proof is Hologram's distinctive strength. Neither changes the rule that nothing new is run.
 
 ## 6. The unifying idea, argued
 
@@ -345,7 +437,7 @@ A binding, concretely:
 | evidence | grade (recomputed, proved, attested); what was checked; for attested, the signature |
 | when and where | a time for movable names; the routes the bytes were seen on |
 
-Its bytes are canonical JSON (RFC 8785), so the binding has a κ of its own and can be the subject of another binding. Signed, it is an in-toto Statement v1 whose subjects carry `sha256` and `blake3`, in a Sigstore bundle, as Prism's attestations are. Distributed, it is an OCI referrer of its subject, which kappa-registry already serves. Printed for the web, it is JSON-LD in PROV and schema.org terms.
+Its bytes are canonical JSON as uor-addr's JSON realization defines it (RFC 8785 with Unicode normalisation), labelled on the BLAKE3 axis. So a binding's κ is a uor-addr address in the strict sense, and the binding can be the subject of another binding. It also supplies what uor-addr leaves undefined: the relation between one content's labels on two axes (4.1). Signed, it is an in-toto Statement v1 whose subjects carry `sha256` and `blake3`, in a Sigstore bundle, as Prism's attestations are. Distributed, it is an OCI referrer of its subject, which kappa-registry already serves. Printed for the web, it is JSON-LD in the UOR ontology's terms, with PROV and schema.org beside them.
 
 ### 6.3 What "operating system" then means
 
@@ -358,7 +450,8 @@ Its bytes are canonical JSON (RFC 8785), so the binding has a κ of its own and 
 | A process | one run of a program under a grant, named by its derivation: program κ, inputs, grant |
 | A system call | a request to a word. The kernel is the set of proved words; hosts hold no rules |
 | A permission | a grant, checked by `gate` (HK-04); the same for a person and an agent |
-| A scheduler | `place`: which capability of which device runs this work |
+| A scheduler | `runner`: which capability of which device runs this work |
+| A system library | a face: the store answering in a standard protocol |
 | A device driver | the host code that moves bytes and decides nothing |
 | The network stack | `peer`, `carry`, `serve`, `flow`, `reach` |
 | A package manager | name bindings, with `bind` and `locate` (section 8) |
@@ -379,9 +472,35 @@ Its bytes are canonical JSON (RFC 8785), so the binding has a κ of its own and 
 
 It uses npm, Hugging Face, GitHub Pages, an IPFS gateway, a kappa-registry and the person's own two devices. It needs no new infrastructure and no LexLean beyond 0.4.3. Most of step 1 exists in `shell/install.mjs`.
 
-**What must be true of κ for it to hold.** One definition in Hologram (Q1). A stated kind on every κ, so a blob κ is never compared with an object κ. A SHA-256 beside every κ that leaves. A rule for movable names. A second copy for anything pinned.
+**What must be true of κ for it to hold.** One definition in Hologram (decision D1). A stated kind on every κ, so a blob κ is never compared with an object κ. A SHA-256 beside every κ that leaves. A rule for movable names. A second copy for anything pinned.
 
-**What must be true of LexLean.** That a rule-table word of at most 12 rules over enums builds on 0.4.3 (it does, for other words). That a record with byte fields can be parsed and printed with a round-trip theorem on `rust-std` (not yet tried; Phase 0 tries it and files the first failure). Nothing about hashes, networks or clocks, which LexLean does not have and this design does not ask of it.
+**What must be true of LexLean.** That a rule-table word of at most 12 rules over enums builds on 0.4.3 (it does, for other words). That a record with byte fields can be parsed and printed with a round-trip theorem on `rust-std` (not yet tried; Phase 1 tries it and files the first failure). Nothing about hashes, networks or clocks, which LexLean does not have and this design does not ask of it.
+
+### 6.5 Interoperability: the store answers in every protocol
+
+The owner's words: "interoprability and seamless use of existing internet infratsructure is key for Hologram while alsways making the most of user hardware device capabilities".
+
+The binding makes outside names usable by Hologram. Interoperability also has to run the other way: unmodified software inside Hologram speaks the internet's protocols, not Hologram's. `npm` asks an npm registry. `containerd` asks an OCI registry. `apt` and `apk` ask a mirror. `git` asks a Git server. A model runtime asks a hub. None of them knows what a κ is, and most of their servers refuse a page's request (section 3, limit 2).
+
+**The move: a protocol face.** A face is a small, stateless translator in front of the one κ store. It receives a request in a standard protocol from software running inside Hologram, turns the name in it into a κ through a binding, and answers with bytes from the store in that protocol's own format. The request never leaves the device, so cross-origin consent does not arise. If the binding or the bytes are missing, `locate` chooses a route to get them, and the face answers when they arrive or refuses by name.
+
+| Face | Speaks | For | Exists today |
+|---|---|---|---|
+| npm | registry metadata and tarballs | the in-tab Node | in effect: `shell/install.mjs` fetches and stores by κ. Make it a face over bindings |
+| OCI | distribution 1.1 (`/v2/…`) | `containerd` in a guest | PR #156's subject; kappa-registry speaks it server-side |
+| Linux packages | an `apt` or `apk` repository | a guest's package manager | a mirror by κ is pinned in `shell/machine/base.json`; no face |
+| Git | smart HTTP | `git` in a guest or the IDE | kappa-registry speaks it server-side; nothing in the tab (`VERIFY`) |
+| Model hub | file by repository and revision | local inference | piece tables by κ (`shell/agent-pieces.mjs`); no face |
+| HTTP by κ | `GET` of a κ, with ranges | anything | the service worker and `shell/kappa-remote.mjs` |
+
+Three properties make this the right lever:
+- **It is kappa-registry's own design, moved to the device.** One store, many protocols is already how the registry is built; the tab's store shares its layout. Nothing new is invented, and a face in the tab and the registry's module can be held to the same test vectors.
+- **It decides nothing.** A face translates. Whether a name may be bound is `bind`'s; where bytes come from is `locate`'s; whether the guest may ask at all is `egress`'s. So a face is host code that moves bytes, which the architecture allows, and its request parser and response printer are the round-trip proofs LexLean can give.
+- **It is where "it just works" is won or lost.** Software that finds its registry answering, at device speed and without a network, has no reason to know it is in a browser.
+
+Limits, stated: a face serves only what has been bound and fetched, so the first use of anything still needs a route that reaches it. A protocol with server-side state or authentication (a private registry, a push) is refused by name in the tab and goes through the app. Each face is real work per protocol; section 9 orders them by what unblocks the most software.
+
+**The device side of the same idea.** A face answers *what* is needed by name. `runner` (section 8) answers *where it runs*: the same work, named the same, on the best capability this device has. Interoperability with the internet and full use of the device are one design seen from outside and from inside: a stable name in the middle, a choice of route on one side and a choice of runner on the other, both made by proved words.
 
 ## 7. Lean, fast and secure, as numbers and tests
 
@@ -442,7 +561,7 @@ The LexLean coordinator's rule binds this section: no capability list. Each need
 
 **How the work divides** (from the coordinator's answer of 2026-12-07): on the kernel-word path a word sees fixed-width fields and enums only. So the host parses, fetches and hashes; it puts what it found to the word as facts; the word decides. Text and bytes inside a model need `rust-std`.
 
-The words live in one new on-demand kernel, proposed name `names` (refusals `name.*`), as `net/` was added. Proposed, to be checked against the flat word list (taken names include `resolve`, `admission`, `install`, `pull`, `profile`, `quota`, `outbound`, `egress`, `place`, `reach`):
+Four words live in one new on-demand kernel, `names` (refusals `name.*`), added as `net/` was; `offer` joins the agent kernel and `runner` the work kernel (decisions D8 and D9). None collides with a word in `shell/kernels/kernel.json` at `75463389`; taken names to avoid include `resolve`, `admission`, `install`, `pull`, `profile`, `quota`, `outbound`, `egress`, `place`, `reach`, `source`, `relay`, `tool`. Check again when registering:
 
 | Word | Decides | Facts the host supplies | Answers | Guarantees to prove |
 |---|---|---|---|---|
@@ -451,7 +570,7 @@ The words live in one new on-demand kernel, proposed name `names` (refusals `nam
 | `trust` | what grade a binding from elsewhere is given | signature present and valid; signer in the person's accepted set; whether recomputed | recomputed, proved, attested, refuse | never proved on a signature alone; never attested by an unaccepted signer |
 | `conform` | whether a parsed record is a value of a model | per model, the validator's result | yes, or the first rule broken | the validator accepts exactly what the model's invariants allow, for the first model |
 | `offer` (agent kernel) | whether a tool may be offered or called | the κ of its definition; the κ accepted earlier; grant | offer, ask, refuse | a changed definition is never called without asking |
-| `place` (generalised from HK-74) | which capability runs a workload | workload class; cores; isolated; graphics adapter present and passing its test run; in tab or app | graphics, threads, single, native, refuse | never graphics for a single call; never threads when not isolated; a failed test run is never chosen |
+| `runner` (work kernel) | which capability runs a workload | workload class; cores; isolated; graphics adapter present and passing its test run; in tab or app | graphics, threads, single, native, refuse | never graphics for a single call; never threads when not isolated; a failed test run is never chosen; the voice kernel's `place` (HK-74) gives the same answer on its own requests |
 
 The OCI case sits under `bind` and `locate` (the Kubernetes session has no objection and names no word of its own for the relation; its `pull` keeps deciding an image's route and should ask `locate` rather than repeat it; settle with that session before registering).
 
@@ -463,55 +582,77 @@ The OCI case sits under `bind` and `locate` (the Kubernetes session has no objec
 
 Where a word's request space is finite, hold the host's dispatch equal to the word on every request, as `tools/kernel-words/app_specs.py` does.
 
-## 9. Phases
+## 9. The build plan: three phases
 
-Smallest useful first. Each phase has one exit test and ends in its own PR. Phases 0 to 4 need nothing from LexLean 0.5.
+The owner's words: "reflect on entire Hologram architectuire to explore the best way to leverage what we already have then create 3 Phase buuild plan to deliver this vision".
 
-### Phase 0: measure, write κ down, try the models
-- One test that asks every source in 5.7 and 5.9 from a page and records whether it consents to cross-origin reads, with the date. This replaces every `VERIFY` on consent.
-- One page, `docs/KAPPA.md`: the kinds of κ (4.1), the rule for outside identifiers (5.2), and the three evidence grades. It cites PR #156 for images.
-- Settle whether the page checks Sigstore bundles today (4.3).
-- Build the three models of section 8 on 0.4.3 and record each first failure.
-- **Exit:** the consent table is committed with its test; `docs/KAPPA.md` is merged; each model either builds or has a failing example filed in `kernel-lexlean-needs.md`.
+Each phase applies one of the architecture's own patterns (section 4.4) everywhere, ends in one exit test, and is useful on its own. None needs LexLean 0.5. Each lands as a short stack of draft PRs, merged only when green.
 
-### Phase 1: one binding, four names
-- The `names` kernel with `bind`. The binding record. `shell/install.mjs`'s tag becomes a binding without changing what it admits.
-- Four name kinds: an npm package, a Hugging Face file, an image layer from the mirror (under PR #156's rules), a file by IPFS route.
-- **Exit:** steps 1, 2 and 5 of the demonstration (6.4) pass in three browsers, with the planted defect recorded.
+| Phase | In one line | Pattern it generalises | What a person notices |
+|---|---|---|---|
+| 1. Bind | every outside name becomes a κ through one record and one word | name, check, κ, word | anything opened shows what it is, where it came from and why it is believed |
+| 2. Reach | every κ has two routes, and the store answers in every protocol | one store, many protocols | things open with their origin unreachable; software inside finds its registries |
+| 3. Run and mean | every device is a runner, every agent a user, every fact readable by the web | one face, two engines; resume, never start | work done on one device is a lookup on the next; agents work under the same rules |
 
-### Phase 2: two routes for every name
-- `locate`. Bindings and bytes carried over the link (`serve` decides, as today) and to and from a kappa-registry as OCI referrers.
-- Measure a public-relay meeting point and Iroh as routes, against the relay Hologram runs; report, do not switch.
-- **Exit:** step 3 of the demonstration: with the four origins blocked, device two opens all four from device one, and separately from a registry; with the registry blocked, from device one.
+### Phase 1: Bind
 
-### Phase 3: evidence that travels
-- `trust`. A binding signed as an in-toto statement with both digests; verified in the page offline against the pinned trust root.
-- **Exit:** a stock in-toto or Sigstore verifier outside Hologram accepts an exported binding; a binding with an unaccepted signer is refused by name; an attested binding is never shown as proved (a test reads the screen).
+**Uses what exists:** the npm tag in `shell/install.mjs`; the admission word's `rekey` outcome (HK-02: "store the bytes under their BLAKE3 hash and keep the SHA-256 name as a checked field"); the `blake3` and `sha256` pair already in `shell/kernels/kernel.json`; the SHA-256 pins in `shell/machine/base.json`; the piece tables in `shell/agent-pieces.mjs`; Prism's attestation form; uor-addr's JSON realization; `shell/signatures.mjs` and the pinned trust root.
 
-### Phase 4: meaning out, and agents in
-- `conform` and the first schema model. Bindings and app descriptions printed as JSON-LD (schema.org, PROV), generated, never hand-written.
-- `offer`: every MCP tool definition named by κ; the agent tools `names.bind`, `names.lookup`, `names.export` under the existing delegation.
-- **Exit:** steps 4 and 6 of the demonstration: an agent over MCP revision 2026-07-28 gets the same κ and the same refusals as the person; a stock JSON-LD processor expands the export; a tool whose definition changes is asked about again.
+**Build:**
+1. One test that asks every source in 5.7 and 5.9 from a page and records, with the date, whether it consents to cross-origin reads. It replaces every `VERIFY` on consent.
+2. `docs/KAPPA.md`: what κ is (decision D1), its kinds (4.1), the rule for other axes and other identifiers (5.2), the three evidence grades (5.5). It cites PR #156 for images.
+3. The `names` kernel, opened on demand, with `bind` and `trust` (section 8), registered through `tools/kernel-words` with scenarios, vectors and planted defects.
+4. The binding record: canonical JSON as uor-addr's JSON realization defines it, labelled on the BLAKE3 axis. Its parser and printer are the second model of section 8.
+5. The existing private records become bindings, one at a time and without changing what is admitted: npm tarballs first, then model files, machine inputs, kernel holos.
+6. A binding exported as an in-toto Statement v1 carrying both digests, and verified in the page offline. Settle first whether the page verifies Sigstore bundles today (4.3).
+7. The three models of section 8 built on LexLean 0.4.3, each first failure filed with its file and command.
 
-### Phase 5: the device as processor
-- `place` generalised; thread and engine choices removed from JavaScript.
-- Derivation bindings shared between the person's devices for workloads a test shows bit-exact.
-- Installed-app path for storage that survives eviction.
-- **Exit:** the tables of section 7 filled for a phone and a workstation in three browsers; one workload computed on the workstation and looked up, not recomputed, on the phone; one floating-point workload shown *not* shared, by test.
+**Exit test.** In Chromium, Firefox and WebKit: four names of four kinds (a package, a model file, an image layer from the mirror, a file by IPFS route) are pasted and opened; each shows its κ, its binding and "recomputed here". One altered byte is refused by name and leaves no binding. An exported binding is accepted by a stock in-toto or Sigstore verifier outside Hologram. A binding from an unaccepted signer is refused by name. The first visit's page bytes are unchanged.
 
-### Phase 6: outward, only as the owner authorises
-- Candidates: ask IANA to register BLAKE3 for RFC 6920 names; support the OCI release that carries `blake3`; publish the binding's JSON-LD context at a stable address.
-- **Exit:** whatever the owner authorises is done and recorded; nothing is sent to any standards body without it.
+### Phase 2: Reach
+
+**Uses what exists:** the link and its words (`serve`, `flow`); `shell/kappa-remote.mjs`; kappa-registry's OCI referrers; prism-registry's pattern of a scheduled action that publishes to mirrors with no server; the service worker; `shell/machine-pieces.mjs`; the desktop app; PR #156's routes for images.
+
+**Build:**
+1. `locate` (section 8): the store first, then a device, a registry, a mirror, the origin, the app.
+2. Bindings and bytes carried over the link, and to and from a kappa-registry as referrers of their subject.
+3. Protocol faces (section 6.5), in this order: npm (a refactor of what exists); OCI, with and under PR #156; Linux packages for the pinned Debian and Alpine; then Git and the model hub if time allows. Each face is held to the real client: real `npm`, real `containerd`, real `apt` and `apk`.
+4. Hologram itself by two routes: the release as a κ root in a registry and on a second static host, so a returning visitor needs neither GitHub Pages nor the registry.
+5. The meeting point: measure pairing over public relays against Hologram's relay, to the bar in decision D2. Measure Iroh's relays as a route for blobs.
+6. The app as the route for every origin that refuses a page, under the one grant.
+7. One test per operator: block npm, GitHub, Hugging Face, Cloudflare and the UOR registry in turn, and show what still opens.
+
+**Exit test.** Device two opens the four names of Phase 1 with all four origins blocked, once from device one and once from a registry; and with the registry blocked, from device one. A guest installs a package with its own package manager and the network blocked, served by a face. With each single operator blocked in turn, a returning visitor's Hologram starts and opens something already bound. The pairing measurement is published with its verdict against the bar.
+
+### Phase 3: Run and mean
+
+**Uses what exists:** the voice kernel's `place` and its test-run idea; the facts in `shell/device.mjs`; `derive_label` and `GraphMemo` in hologram-compute; kernel answers kept by κ; `hologram-hv`; `navigator.storage.persist()`; the MCP door and `delegate`; the UOR Foundation's JSON-LD ontology and uor-addr's IRIs.
+
+**Build:**
+1. `runner` (section 8) in the work kernel. Thread counts and engine choices leave JavaScript. The voice kernel's `place` is held equal to it on its own request space by a test.
+2. Derivation bindings shared between a person's devices, for workloads a test shows bit-exact; a workload that is not is recorded with its device and never shared.
+3. Storage that lasts: persistence asked for and shown; the installed-app path; a second copy of anything pinned.
+4. Agents: `offer`, so every tool definition has a κ and a changed one is asked about again; the agent tools `names.bind`, `names.lookup` and `names.export` under the existing delegation; the binding graph offered as the agent's memory.
+5. Meaning: `conform` and the first schema model; bindings and app descriptions printed as JSON-LD in the UOR ontology's terms with schema.org and PROV beside them, generated, never hand-written.
+6. A request to Prism ID's owners for a per-holospace derived identity (5.10).
+7. Every figure in section 7 filled, on a phone and a workstation, in three browsers.
+8. Drafts only, for the owner: the text of an IANA registration for BLAKE3 under RFC 6920, and a note on OCI's `blake3` release (decision D7). Nothing is sent.
+
+**Exit test.** An agent over MCP revision 2026-07-28 opens the four names and receives the same κ, the same bindings and the same refusals as the person; a tool whose definition changed is asked about again. A workload run on the workstation is a lookup on the phone, and a floating-point workload is shown not shared. A stock JSON-LD processor expands an exported binding without error. Section 7's tables are complete, and section 13 holds.
+
+### What comes after, and is not in this plan
+Sending anything to a standards body. Real-time projection of a changed model into a running tab, which waits on LexLean 0.5. Credentials, annotation, C2PA and A2A, each marked "later" in the map.
 
 ## 10. Dependencies and coordination
 
-- **LexLean.** Pinned at 0.4.3 through prism-code 0.11.14. A 0.5 release does not exist and has no date (issue 695, the maintainer's). Nothing in Phases 0 to 4 needs it. Real-time projection of a changed model into a running tab does, and is out of scope here. Do not promise, on LexLean's behalf: certified TypeScript; proofs about hashes of real data; any network, clock or concurrency effect; anything "agreed with LexLean". Requests go to the coordinator's file with a failing example, after the Kubernetes, OCI and kernel tracks.
+- **LexLean.** Pinned at 0.4.3 through prism-code 0.11.14. A 0.5 release does not exist and has no date (issue 695, the maintainer's). Nothing in the three phases needs it. Real-time projection of a changed model into a running tab does, and is out of scope here. Do not promise, on LexLean's behalf: certified TypeScript; proofs about hashes of real data; any network, clock or concurrency effect; anything "agreed with LexLean". Requests go to the coordinator's file with a failing example, after the Kubernetes, OCI and kernel tracks.
 - **OCI images** (PR #156, `docs/OCI-IMAGES-AS-MODELS.md`, the Kubernetes session). Owns the image case: the pair of digests, the κ of the file tree, the routes. This brief's `bind` and `locate` are the general form; agree the boundary with `pull` before registering either.
 - **Compute and Kubernetes** (PR #150, PR #155), **Linux desktop** (PR #148), **Linux kernel** (PR #149). They own machines, clusters and the kernel. They gain one record for "this name gave this κ" and lose nothing.
 - **The desktop app** (`docs/TAURI-GPUI.md`). The app is the route for everything a tab cannot reach. Its commands sit under the one grant (PR #145).
-- **kappa-registry.** Lookup across algorithms is not established (PR #156 lists it as open). This brief needs: fetch by `blake3:` label, and referrers. `VERIFY` both against the running registry in Phase 0.
+- **kappa-registry.** Lookup across algorithms is not established (PR #156 lists it as open). This brief needs: fetch by `blake3:` label, and referrers. `VERIFY` both against the running registry in Phase 1.
 - **prism-registry.** A working example of no-server publication (a scheduled GitHub Action, mirrors on `ghcr.io` and GitHub Pages). Reuse its pattern for the image mirror and for published bindings.
-- **Prism ID** (stitch, UORust). The signer of a person's bindings. No change asked.
+- **Prism ID** (stitch, UORust). The signer of a person's bindings. One request in Phase 3: a per-holospace derived identity (5.10).
+- **uor-addr and UOR-Framework.** The definition of κ, the canonical forms and the ontology this brief writes outward in. Reuse their IRIs unchanged. The three disagreements in decision D1 are reports to their owners, on the owner's word (O3).
 - **The net kernel's owners.** Bindings travel as objects over the link; ask before adding a stream kind.
 
 ## 11. Repository rules (binding)
@@ -528,21 +669,32 @@ Smallest useful first. Each phase has one exit test and ends in its own PR. Phas
 - **Other repositories are requests.** kappa-registry, PrismPM, LexLean and hologram-compute have their own owners. Open an issue or a PR there.
 - **CI cost** (`docs/CI.md`): open PRs as drafts, stack on the branch below.
 - Branch first; never commit to `main`. End every commit and PR with the attribution lines the session is given.
-- Owner decisions are listed as questions (section 12), never assumed.
+- Owner decisions are recorded as delegated (section 12) or listed as open; none is assumed.
 
-## 12. Questions only the owner can answer
+## 12. Decisions
 
-| ID | Question | This brief assumes, until answered |
-|---|---|---|
-| Q1 | Is κ in Hologram the BLAKE3 label only, with SHA-256 and every other algorithm an external name bound to it? kappa-registry and LexLean's 0.5 `kappa` package make SHA-256 the default label | Yes: BLAKE3 only, as Hologram, PrismPM ADR-018 and LexLean's main specification say |
-| Q2 | `relay.gethologram.ai` and `gethologram.ai/mcp` are services Hologram runs. Does "for now" end, and at which phase? Is a slower meeting point over public relays acceptable as the default, or only as the fallback? | They stay as they are; Phase 2 measures the alternative and changes no default |
-| Q3 | Free public services run by one company (npm, GitHub Pages, Hugging Face, Cloudflare's STUN) carry no promise. Is the rule "none may be the only route to anything Hologram needs to start" the right one? | Yes |
-| Q4 | Whose signatures does a new person trust by default? | Their own devices, and Hologram's CI for Hologram's own files; nobody else until they accept a signer |
-| Q5 | Are a person's bindings private by default, published only one at a time by their choice? | Yes |
-| Q6 | May Hologram print a Prism ID as `did:key` for systems that ask for a DID, and nothing more? | Yes, as a projection |
-| Q7 | Outward standards work (an IANA registration for BLAKE3 in RFC 6920's registry, a published JSON-LD context at gethologram.ai, comments on OCI's `blake3` release): authorised, and in whose name? | Not authorised; Phase 6 waits |
-| Q8 | Does `place` stay in the voice kernel and grow, or move to a kernel of its own? | Grow where it is, if its owners agree |
-| Q9 | The name of the kernel and its refusals | `names`, `name.*` |
+On 2026-12-07 the owner was given nine questions and answered: "proceed with optimal solution to below", "check against prism and lexlean spec", "also check against uor-addr". The answers below are therefore delegated choices, made by the session that wrote this brief, each checked against PrismPM (`25c5b38f`), LexLean (main `8d3ab0a5`, `release/v0.5` `6816de87`) and uor-addr (`41feae59`), with the reason and what the specifications say. The executing session records them through Qortara's governance actions, quoting those words. This brief is not itself the approval, and the owner may overturn any of them.
+
+| ID | Question | Decided (delegated, 2026-12-07) | What the specifications say |
+|---|---|---|---|
+| D1 | Is κ in Hologram BLAKE3 only? | **κ is the uor-addr label on a σ-axis (a named hash algorithm). Hologram's identity and store use the BLAKE3 axis only. A SHA-256 label of the same content is that content on the secondary axis: admitted only at a boundary or an import, checked against the bytes, and kept as a field beside the BLAKE3 κ. It is never Hologram's name for the thing, and never called "not a κ".** | **Agree.** uor-addr: "blake3 (default)", and BLAKE3 is "the primary `u:digestAlgorithm`" of the UOR ontology, SHA-256 "secondary". PrismPM ADR-018: every address is `blake3:`, "SHA-256 only at the boundary"; ADR-019: "κ is plain BLAKE3". LexLean main, section 21.1: "a UOR κ-label on the BLAKE3 σ-axis … exactly the κ-label `uor-addr` writes"; rule AR-15 refuses SHA-256 anywhere a foreign format does not require it. Hologram HK-02 already re-keys at import. **Disagreements, all outside Hologram:** LexLean `release/v0.5` KA-02 makes its package's label `sha256:` beside the BLAKE3 rule on the same branch; one stale line in uor-addr (`lib.rs:35`) says "sha256 (default)"; kappa-registry defaults blob storage to SHA-256. Report each to its owner |
+| D2 | Do the Hologram-run relay and `/mcp` stay? | **The relay stays the default until Phase 2 measures the alternative. The bar: over public relays, two of a person's devices pair within 5 seconds in at least 95 of 100 trials, in three browsers, on two different networks. If met, the default becomes a list of public relays chosen by a word, and Hologram's relay is off unless a person turns it on. If not met, it stays, as an exception the owner has accepted, and the screen says "through Hologram's relay". `gethologram.ai/mcp` is never the only door for an agent and is labelled not serverless; the doors that count are in the page, in the app and over the link.** | **Silent.** No specification requires or forbids a project-run relay. The owner's decision of 2026-12-06 stands ("for now"); its "vendor-free step" moves the relay to Hologram's own host and does not remove it. `shell/relay.mjs` already lets a person name another relay or turn relaying off |
+| D3 | Is "no single company's free service may be the only route to anything Hologram needs to start" the rule? | **Yes, as a test: block each operator in turn; a returning visitor's Hologram starts.** One honest exception: a first visit by typing the address depends on DNS and on the host behind the domain. | **Agree** in spirit: PrismPM admits network reads only through one boundary of named static hosts and gateways (its rule DK-45); Hologram's architecture lists what static hosting alone can do |
+| D4 | Whose signatures does a new person trust by default? | **None, by signature alone. A new person's Hologram believes what it recomputes, and their own devices through Prism ID's chain. Hologram's own files are held by κ, not by signature. Hologram's CI is listed as one named signer, by its exact certificate identity and issuer, for Hologram's own published bindings only; it is shown and can be removed. Every other signer is added by the person, by name.** | **Agree.** PrismPM: trust "only the signer named"; "without a signer even signed holos are P0"; a policy that lets any signer pass is refused (PP1001); identity and issuer are checked exactly against a pinned root (HO-28). `shell/signatures.mjs`: "no identity is required of anyone: that would be a policy" |
+| D5 | Are a person's bindings private unless they publish one? | **Yes. A binding leaves a person's devices only by an explicit act, one binding or one set at a time. Publishing to a registry is public and is said to be.** | **Agree.** "Everything is denied unless granted" (guarantees); `serve` never gives a secret or a local object. Note: Prism identity records are public by protocol, and kappa-registry does not require authentication by default |
+| D6 | May a Prism ID be printed as `did:key`, and nothing more? | **Yes, as a projection only: printed on request from the public key, for P-256 and Ed25519 keys, never stored as the identity and never accepted as input. Any other key type is refused by name. A Prism key's identifier stays what the protocol defines.** | **Silent**, with one boundary: PrismPM says its identity component "is not DID, VC, JOSE, COSE", so the printer lives in Hologram's shell, outside that component. `VERIFY` the multicodec codes before building |
+| D7 | Is outward standards work authorised? | **No session sends anything. Existing UOR IRIs are reused unchanged and none is minted under `uor.foundation`. Hologram's own terms live in one context file on Hologram's own site, named by κ: a static file, not standards work. Phase 3 writes two drafts for the owner (a BLAKE3 registration under RFC 6920; a note on OCI's `blake3` release). Whether to send them, and in whose name, stays the owner's.** | **Silent on governance.** The UOR Foundation already publishes a JSON-LD ontology and IRIs; its maintainer appointment is recorded as NOT_ESTABLISHED, so who may publish under that namespace is an open owner action |
+| D8 | Where does the runner choice live? | **A new word, `runner`, in the work kernel. The voice kernel's `place` stays as it is and is held equal to `runner` on its own requests by a test.** | **Consistent.** `place` (HK-74) takes voice engines (`vad`, `stt`, `tts`, `llm`) and answers `gpu`, `try` or `cpu`; it cannot carry a machine or a model without changing its meaning. The work kernel "decides the work inside a running holospace". The word list is flat, so the name `place` cannot be reused |
+| D9 | Are `names` and `name.*` acceptable? | **Yes: kernel `names` in directory `names/`; refusals `name.<reason>`; words `bind`, `locate`, `trust`, `conform`; `offer` in the agent kernel; `runner` in the work kernel.** | **No collision** in `shell/kernels/kernel.json` at `75463389`. Refusals already take the form `<area>.<reason>` (`kappa.axis`, `install.integrity`). The template's only naming rule is that each definition carries its kernel's word as a prefix. Check again when registering |
+
+Still the owner's, and not decided here:
+
+| ID | Question |
+|---|---|
+| O1 | Sending either draft of D7, and in whose name |
+| O2 | The conflicting budgets between tracks (section 7.3) |
+| O3 | Whether to raise the three disagreements of D1 with the maintainers of LexLean, uor-addr and kappa-registry, and who does |
+| O4 | If D2's bar is not met: accept the relay as a standing exception, or accept slower pairing |
 
 ## 13. Done
 
@@ -558,8 +710,8 @@ The work is done when:
 ## 14. Limits and risks, with what would falsify the plan
 
 - **The record does not fit LexLean 0.4.3.** If model 2 of section 8 cannot be built on `rust-std`, the binding's format stays a tested host format, `bind` stays proved, and the failing file goes to LexLean. The plan survives; the claim "the record is a projection" does not, and must not be made.
-- **A schema as a model proves impractical.** Then Phase 4's outward JSON-LD is a tested printer over a hand-kept mapping, and candidate B shrinks to "decisions are proved; descriptions are tested". Say so.
-- **Too few origins consent.** If Phase 0 shows fewer origins readable from a tab than assumed, the tab's first route for most names is a mirror or a registry, and the demonstration's step 1 moves to those. The idea is unchanged; the "from wherever it lives" sentence must be narrowed to "from wherever a page may read it, and otherwise through the app".
+- **A schema as a model proves impractical.** Then Phase 3's outward JSON-LD is a tested printer over a hand-kept mapping, and candidate B shrinks to "decisions are proved; descriptions are tested". Say so.
+- **Too few origins consent.** If Phase 1's test shows fewer origins readable from a tab than assumed, the tab's first route for most names is a mirror or a registry, and the demonstration's step 1 moves to those. The idea is unchanged; the "from wherever it lives" sentence must be narrowed to "from wherever a page may read it, and otherwise through the app".
 - **The public meeting point is too unreliable.** Then Hologram's relay remains, and limit 3 of section 3 stands as an owner-accepted exception.
 - **Bindings leak.** A registry that serves a person's bindings learns what they use. If private-by-default cannot be held on the link and the registry, published bindings are limited to Hologram's own.
 - **A standard moves.** MCP changes twice a year; RDF 1.2, SHACL 1.2 and DID 1.1 are unfinished. Each projection names the revision it targets, and a moved revision is a regenerated projection, not a rewrite.
@@ -574,7 +726,11 @@ The work is done when:
 - Whether main requires a check: `docs/CI.md:23` says none is required; the Kubernetes brief says `qualification` is.
 - That kappa-registry at `registry.uor.foundation` serves `blake3:` lookups and referrers to a page today.
 - LexLean's stability rules for a model's κ in 0.4.3 (the coordinator has not verified them), and whether the 12-rule limit is documented upstream (it is in local notes only).
-- The agent kernel's 36 word names, so `offer` may be taken.
+- Internet Computer and BGI Labs beyond what section 5.10 cites: pages were read through a summarising tool; Internet Computer's node, provider and subnet counts conflict between sources; who operates its public gateways was not found; no independent audit of either was found.
+- Whether Prism ID already derives a separate identity per app.
+- Which protocol faces, if any, already exist in the tab beyond npm; whether kappa-registry's protocol modules can share test vectors with a face in the tab.
+- prism-registry's README lines on mirrors, read by one reader and not found by a second.
+- The multicodec codes for a `did:key` of a P-256 or Ed25519 key.
 - PR #156, PR #148 and PR #150 beyond what their sessions and one reading reported; cite them at their merged text.
 - Standards statuses not re-checked on the web today, taken from memory: RFC numbers and dates for URI, HTTP/3, STUN, TURN; W3C dates for RDF 1.1, JSON-LD 1.1, SHACL, PROV, OWL 2, Web Annotation, Verifiable Credentials 2.0; browser quota figures.
 - The Qortara checks were not run for this document: it was written without a checkout, as instructed.
@@ -589,4 +745,7 @@ Checked on the web on 2026-12-07 unless section 15 says otherwise.
 - Trust: Rekor v2 (blog.sigstore.dev); Sigstore public-good operations (github.com/sigstore/sig-public-good-operations); in-toto attestation `digest_set.md`; SLSA 1.2 (slsa.dev); RFC 9942 and RFC 9943; C2PA 2.3; APNIC on DNSSEC validation (2026-10).
 - Browser: WebAssembly 3.0 announcement (webassembly.org); WASI 0.3 (wasi.dev); WebGPU and WebTransport and Service Workers (w3.org/TR); WebNN Candidate Recommendation notice; WebKit storage policy (webkit.org/blog/14403); Isolated Web Apps status (blink-dev); GitHub Pages limits (docs.github.com); Docker Hub policy (docker.com/blog); Hugging Face storage limits; Cloudflare's IPFS gateway notice.
 - Agents: MCP specification 2026-07-28 changelog and registry (modelcontextprotocol.io); Agentic AI Foundation announcement (linuxfoundation.org); A2A in AAIF (aaif.io); IETF agentproto and aipref groups; OWASP MCP security cheat sheet; ModelPack (cncf.io); safetensors in the PyTorch Foundation (huggingface.co/blog); Cedar's Lean model (arXiv 2407.01688); WebLLM measurements (arXiv 2412.15803); Ahrefs `llms.txt` study.
+- Internet Computer: docs.internetcomputer.org (canisters, resource limits, network overview, HTTP certification and gateways, HTTPS outcalls, Internet Identity specification, cycles costs, governance); forum.dfinity.org on the service worker's deprecation (2023-12-07); its dashboard API; openstatus.dev status history; coingecko.com.
+- BGI Labs: bgilabs.ai (home, technology, team, terms); github.com/BGI-Foundry/Omega; three EIN Presswire releases (2026-11-23, 12-01, 12-04); hyperon.dev; superintelligence.io.
+- uor-addr: CONFORMANCE.md, STANDARDS.md, `label.rs`, `lib.rs`; UOR-Framework `spec/src/namespaces/u.rs` and `public/uor.foundation.jsonld`.
 - Hologram and its siblings: files and lines as cited inline, at the commits in the header.
