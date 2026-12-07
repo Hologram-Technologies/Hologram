@@ -21,6 +21,7 @@
     <button id="go" type="submit" disabled>Go</button> <button id="today" type="button">Today</button>
   </form>
   <p id="asked-of">A word is sent, as typed, to these public services, which answer any page without a key or an account: en.wikipedia.org, images-api.nasa.gov, openlibrary.org, commons.wikimedia.org, hn.algolia.com, api.openalex.org, api.github.com. When the first answer names the thing it is about, that thing's facts are asked of query.wikidata.org. Their images come from upload.wikimedia.org, thumb.wikimedia.org, images-assets.nasa.gov and covers.openlibrary.org, which passes a cover on to archive.org. Today also asks huggingface.co. Nothing else is contacted, and what answers is kept on this device under its κ.</p>
+  <nav id="kept" hidden aria-label="Pages opened on this device"><h2>Your pages</h2><ul id="kept-list"></ul></nav>
   <p id="refusal" data-state="bad" hidden></p>
   <section id="result" hidden>
     <h2><output id="kappa"></output></h2>

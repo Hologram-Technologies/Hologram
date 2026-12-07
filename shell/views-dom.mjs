@@ -175,7 +175,16 @@ function frame(address, alt, className) {
   return box;
 }
 
-const headline = (item, tag) => { const node = el(tag, "p-head"); node.append(link(item.link, item.title || "Untitled")); return node; };
+// A thing can be followed in place: the page's owner says which (onOpen), and a plain click on its headline asks it
+// instead of leaving. The address stays on the link, so a new tab or a copied link still goes to the source.
+let opening = null;
+const headline = (item, tag) => {
+  const node = el(tag, "p-head");
+  node.append(link(item.link, item.title || "Untitled"));
+  const anchor = node.querySelector("a"), open = opening;
+  if (anchor && open) anchor.addEventListener("click", (event) => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && open(item)) event.preventDefault(); });
+  return node;
+};
 const label = (text) => el("p", "p-label", text);
 
 function tile(item) {
@@ -212,7 +221,8 @@ function latest(item) {
  * bytes } with data null for a part this device does not hold. Returns { element, parts } where parts says, per
  * part, whether it was held and shown. `onEdit` and `status` fill the bar's control and the foot's line.
  */
-export function pageElement(record, blocks, { onEdit = null, onAsk = null, status = "", kappa = "" } = {}) {
+export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpen = null, status = "", kappa = "" } = {}) {
+  opening = onOpen;
   const page = el("div", "p");
   const bar = el("header", "p-bar");
   bar.append(el("span", "p-word", record.title || "My page"));

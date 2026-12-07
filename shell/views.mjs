@@ -66,9 +66,10 @@ export function dataOf(bytes, name = "") {
   const image = imageType(bytes);
   if (image) return { ...none, image };
   const text = dec.decode(bytes).replace(/^﻿/, "");
+  // Bytes that are not UTF-8 are no text at all: nothing is looked for inside them (the view rule's `other`).
   // Plain text: bytes that are UTF-8 through and through, with no control bytes a text does not have.
   let plain = false;
-  try { plain = !/[\u0000-\u0008\u000e-\u001f]/.test(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { plain = false; }
+  try { plain = !/[\u0000-\u0008\u000e-\u001f]/.test(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { return none; }
   const first = text.trimStart()[0];
   let value = null, roots = [];
   if (first === "{" || first === "[") { try { value = JSON.parse(text); roots = [value]; } catch { value = null; } }

@@ -1,0 +1,346 @@
+{
+ "spec": "view-rule/table/1",
+ "holo": "blake3:b86e66126782542d0f546985c25619264bb4166545374592325aac3f56ebde58",
+ "semantic_id": "30b20372875ce8af62abc17b5910b776e001af8a9418431804aa5fb16164c117",
+ "prism_code": "0.11.14",
+ "encoding": "request is two ASCII digits: kind index then structured index; any other request answers none",
+ "rows": [
+  {
+   "kind": "image",
+   "structured": "article",
+   "request": "00",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "image",
+   "structured": "dataset",
+   "request": "01",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "image",
+   "structured": "list",
+   "request": "02",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "image",
+   "structured": "images",
+   "request": "03",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "image",
+   "structured": "records",
+   "request": "04",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "image",
+   "structured": "none",
+   "request": "05",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "audio",
+   "structured": "article",
+   "request": "10",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "audio",
+   "structured": "dataset",
+   "request": "11",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "audio",
+   "structured": "list",
+   "request": "12",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "audio",
+   "structured": "images",
+   "request": "13",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "audio",
+   "structured": "records",
+   "request": "14",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "audio",
+   "structured": "none",
+   "request": "15",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "video",
+   "structured": "article",
+   "request": "20",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "video",
+   "structured": "dataset",
+   "request": "21",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "video",
+   "structured": "list",
+   "request": "22",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "video",
+   "structured": "images",
+   "request": "23",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "video",
+   "structured": "records",
+   "request": "24",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "video",
+   "structured": "none",
+   "request": "25",
+   "view": "player",
+   "code_view": "none",
+   "agrees": false
+  },
+  {
+   "kind": "json",
+   "structured": "article",
+   "request": "30",
+   "view": "reader",
+   "code_view": "reader",
+   "agrees": true
+  },
+  {
+   "kind": "json",
+   "structured": "dataset",
+   "request": "31",
+   "view": "table",
+   "code_view": "table",
+   "agrees": true
+  },
+  {
+   "kind": "json",
+   "structured": "list",
+   "request": "32",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "json",
+   "structured": "images",
+   "request": "33",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "json",
+   "structured": "records",
+   "request": "34",
+   "view": "table",
+   "code_view": "table",
+   "agrees": true
+  },
+  {
+   "kind": "json",
+   "structured": "none",
+   "request": "35",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "feed",
+   "structured": "article",
+   "request": "40",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "feed",
+   "structured": "dataset",
+   "request": "41",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "feed",
+   "structured": "list",
+   "request": "42",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "feed",
+   "structured": "images",
+   "request": "43",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "feed",
+   "structured": "records",
+   "request": "44",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "feed",
+   "structured": "none",
+   "request": "45",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "text",
+   "structured": "article",
+   "request": "50",
+   "view": "reader",
+   "code_view": "reader",
+   "agrees": true
+  },
+  {
+   "kind": "text",
+   "structured": "dataset",
+   "request": "51",
+   "view": "table",
+   "code_view": "table",
+   "agrees": true
+  },
+  {
+   "kind": "text",
+   "structured": "list",
+   "request": "52",
+   "view": "feed",
+   "code_view": "feed",
+   "agrees": true
+  },
+  {
+   "kind": "text",
+   "structured": "images",
+   "request": "53",
+   "view": "gallery",
+   "code_view": "gallery",
+   "agrees": true
+  },
+  {
+   "kind": "text",
+   "structured": "records",
+   "request": "54",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "text",
+   "structured": "none",
+   "request": "55",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "other",
+   "structured": "article",
+   "request": "60",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "other",
+   "structured": "dataset",
+   "request": "61",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "other",
+   "structured": "list",
+   "request": "62",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "other",
+   "structured": "images",
+   "request": "63",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "other",
+   "structured": "records",
+   "request": "64",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  },
+  {
+   "kind": "other",
+   "structured": "none",
+   "request": "65",
+   "view": "none",
+   "code_view": "none",
+   "agrees": true
+  }
+ ],
+ "code_view_source": "Hologram-Technologies/Hologram branch claude/internet-os-phase2-reach at 8d42cc7f, shell/views.mjs viewsFor and shell/views-feed.mjs imageType, read, not run"
+}

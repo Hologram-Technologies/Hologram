@@ -121,6 +121,26 @@ function editFront(record) {
   $("page").scrollIntoView();
 }
 
+/** A thing an encyclopedia page is about is followed in place: the web is asked about it, as if its name were typed. */
+function follows(item) {
+  if (!/^https:\/\/en\.wikipedia\.org\/wiki\//.test(item.link ?? "") || !item.title) return false;
+  compose(searchNames(item.title), item.title);
+  return true;
+}
+
+// The pages this device has opened, newest first: one's own index, kept here and nowhere else.
+const KEPT = "hologram.names.pages";
+const kept = () => { try { const list = JSON.parse(localStorage.getItem(KEPT) ?? "[]"); return Array.isArray(list) ? list.filter((one) => one && typeof one.kappa === "string" && typeof one.title === "string") : []; } catch { return []; } };
+function keep(kappa, title) {
+  try { localStorage.setItem(KEPT, JSON.stringify([{ kappa, title }, ...kept().filter((one) => one.kappa !== kappa && one.title !== title)].slice(0, 24))); } catch { /* shown, not kept */ }
+  showKept();
+}
+function showKept() {
+  const list = kept();
+  $("kept").hidden = list.length === 0;
+  $("kept-list").replaceChildren(...list.map((one) => { const li = document.createElement("li"); const a = document.createElement("a"); a.href = `#page=${one.kappa}`; a.textContent = one.title || "My page"; li.append(a); return li; }));
+}
+
 /** One part of a page as a block to show: its bytes read by its name, in the view chosen for it, or the reason there is none. */
 function blockOf(part, bytes, label, live) {
   const data = bytes === null ? null : dataOf(bytes, part.name);
@@ -158,7 +178,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   const paint = () => {
     if (mine !== front) return;
     const checked = $("front").querySelector(".p-checked") !== null;
-    const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, status, kappa });
+    const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, onOpen: follows, status, kappa });
     state.linked = linked;
     addressThings(linked, element, state);
     if (checked) element.classList.add("p-checked");
@@ -172,6 +192,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   paint();
   window.names.view.ms = ms;
   document.title = record.title || "My page";
+  keep(kappa, record.title || "My page");
   if (location.hash !== `#${PAGE_HASH}${kappa}`) history[replace ? "replaceState" : "pushState"](null, "", `#${PAGE_HASH}${kappa}`);
   at = location.hash;
   // Just read, a page has nothing newer to ask for.
@@ -253,7 +274,7 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
       // Shown as it arrives: the page is not held back by its slowest source.
       const parts = partsNow();
       if (mine !== front || parts.length === 0 || done === entries.length) return;
-      const { element } = pageElement({ title, parts }, parts.map((part) => blockOf(part, part.bytes, part.kappa, true)), { onAsk: enter, status: `${done} of ${entries.length} sources have answered.` });
+      const { element } = pageElement({ title, parts }, parts.map((part) => blockOf(part, part.bytes, part.kappa, true)), { onAsk: enter, onOpen: follows, status: `${done} of ${entries.length} sources have answered.` });
       enterFront(element);
     };
     const more = [];
@@ -265,7 +286,8 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
     if (!record) throw Object.assign(new Error("none of these leads to something this page has a view for"), { code: "page.empty" });
     const bytes = new TextEncoder().encode(canonical(record));
     await opened.store.putBlob(bytes);
-    keepDraft(parts);
+    // A page made by hand is kept in the composer; a word's page is its own, opened again by the word or from Your pages.
+    if (!entries.some((entry) => entry.source)) keepDraft(parts);
     window.names.page = { kappa: labelOf(bytes), record };
     const hosts = left.map((name) => { try { return new URL(name).host; } catch { return name; } });
     await showFront(labelOf(bytes), record, { started, again: false, replace, read: entries.length, aside: left.length ? `Left out, with nothing to show or not reached: ${hosts.join(", ")}.` : "" });
@@ -455,6 +477,7 @@ try { $("page-title").value = localStorage.getItem(TITLE) ?? ""; } catch { /* no
 $("page-title").addEventListener("input", () => { try { localStorage.setItem(TITLE, $("page-title").value); } catch { /* not kept */ } });
 $("page-open").addEventListener("click", () => { const label = $("page-kappa").textContent; if (label && opened) { $("name").value = label; bind(label); } });
 showDraft();
+showKept();
 
 $("bind").addEventListener("submit", (event) => { event.preventDefault(); enter($("name").value); });
 $("today").addEventListener("click", () => { if (opened) compose([...todayNames(today()), { name: "https://huggingface.co/api/daily_papers?limit=12", place: "main" }], "Today"); });
