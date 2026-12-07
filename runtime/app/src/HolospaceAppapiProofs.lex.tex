@@ -10,7 +10,7 @@ definition{
   name: appapiBreaksInv001,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiSendSync))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiSendSync))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -21,15 +21,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -37,6 +50,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv001
     ]
   },
@@ -47,7 +61,7 @@ definition{
   name: appapiBreaksInv002,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiProtocol))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiProtocol))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -58,15 +72,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -74,6 +101,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv002
     ]
   },
@@ -84,7 +112,7 @@ definition{
   name: appapiBreaksInv003,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiAutoUpdater))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiAutoUpdater))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -95,15 +123,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -111,6 +152,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv003
     ]
   },
@@ -121,7 +163,7 @@ definition{
   name: appapiBreaksInv004,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiTray))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiTray))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -132,15 +174,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -148,6 +203,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv004
     ]
   },
@@ -158,7 +214,7 @@ definition{
   name: appapiBreaksInv005,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiGlobalShortcut))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiGlobalShortcut))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -169,15 +225,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -185,6 +254,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv005
     ]
   },
@@ -195,7 +265,7 @@ definition{
   name: appapiBreaksInv006,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiMenu))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiMenu))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -206,15 +276,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -222,6 +305,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv006
     ]
   },
@@ -232,7 +316,7 @@ definition{
   name: appapiBreaksInv007,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiSingleInstance))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiSingleInstance))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -243,15 +327,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -259,6 +356,7 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv007
     ]
   },
@@ -269,7 +367,7 @@ definition{
   name: appapiBreaksInv008,
   parameters: [request : HolospaceAppapi::AppapiRequest],
   result: Bool,
-  body: ((((project request api) <? 8) && ((project request api) =? (HolospaceAppapi::appapiApiNativeAddon))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiNativeAddon))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
 }
 
 theorem{
@@ -280,15 +378,28 @@ theorem{
     definitions: [
       HolospaceAppapi::appapiAnswerNotSupported,
       HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
       HolospaceAppapi::appapiApiGlobalShortcut,
       HolospaceAppapi::appapiApiMenu,
       HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
       HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
       HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
       HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
       HolospaceAppapi::appapiApiTray,
       HolospaceAppapi::appapiJudge,
       HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
       HolospaceAppapi::appapiRule2,
       HolospaceAppapi::appapiRule3,
       HolospaceAppapi::appapiRule4,
@@ -296,7 +407,365 @@ theorem{
       HolospaceAppapi::appapiRule6,
       HolospaceAppapi::appapiRule7,
       HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
       appapiBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv009,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiRemoteInvoke))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv009Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv010,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiNativeCommand))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv010Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv011,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiSidecar))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv011Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv012,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiSql))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv012Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv013,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiAutostart))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv013Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv014,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiDeepLink))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv014Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appapiBreaksInv015,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  result: Bool,
+  body: ((((project request api) <? 15) && ((project request api) =? (HolospaceAppapi::appapiApiPositioner))) && (not ((HolospaceAppapi::appapiJudge request) =? (HolospaceAppapi::appapiAnswerNotSupported))))
+}
+
+theorem{
+  name: appapiInv015Holds,
+  parameters: [request : HolospaceAppapi::AppapiRequest],
+  statement: ((appapiBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppapi::appapiAnswerNotSupported,
+      HolospaceAppapi::appapiApiAutoUpdater,
+      HolospaceAppapi::appapiApiAutostart,
+      HolospaceAppapi::appapiApiDeepLink,
+      HolospaceAppapi::appapiApiGlobalShortcut,
+      HolospaceAppapi::appapiApiMenu,
+      HolospaceAppapi::appapiApiNativeAddon,
+      HolospaceAppapi::appapiApiNativeCommand,
+      HolospaceAppapi::appapiApiPositioner,
+      HolospaceAppapi::appapiApiProtocol,
+      HolospaceAppapi::appapiApiRemoteInvoke,
+      HolospaceAppapi::appapiApiSendSync,
+      HolospaceAppapi::appapiApiSidecar,
+      HolospaceAppapi::appapiApiSingleInstance,
+      HolospaceAppapi::appapiApiSql,
+      HolospaceAppapi::appapiApiTray,
+      HolospaceAppapi::appapiJudge,
+      HolospaceAppapi::appapiRule1,
+      HolospaceAppapi::appapiRule10,
+      HolospaceAppapi::appapiRule11,
+      HolospaceAppapi::appapiRule12,
+      HolospaceAppapi::appapiRule13,
+      HolospaceAppapi::appapiRule14,
+      HolospaceAppapi::appapiRule15,
+      HolospaceAppapi::appapiRule2,
+      HolospaceAppapi::appapiRule3,
+      HolospaceAppapi::appapiRule4,
+      HolospaceAppapi::appapiRule5,
+      HolospaceAppapi::appapiRule6,
+      HolospaceAppapi::appapiRule7,
+      HolospaceAppapi::appapiRule8,
+      HolospaceAppapi::appapiRule9,
+      appapiBreaksInv015
     ]
   },
   axioms: [Quot.sound, propext]

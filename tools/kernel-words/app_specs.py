@@ -17,10 +17,10 @@ Usage: app_specs.py <repo> (writes shell/test/specs/app*.json)
 import itertools, json, sys
 from kgen import K
 
-REASONS = ["allow", "undeclaredRoot", "pathEscapesRoot", "undeclaredOrigin", "undeclaredChannel", "dialogsNotDeclared", "externalNotDeclared", "tooManyWindows", "notSupported"]
-APIS = ["sendSync", "protocol", "autoUpdater", "tray", "globalShortcut", "menu", "singleInstance", "nativeAddon"]
+REASONS = ["allow", "undeclaredRoot", "pathEscapesRoot", "undeclaredOrigin", "undeclaredChannel", "dialogsNotDeclared", "externalNotDeclared", "tooManyWindows", "notSupported", "deniedRoot", "notGrantedToWindow"]
+APIS = ["sendSync", "protocol", "autoUpdater", "tray", "globalShortcut", "menu", "singleInstance", "nativeAddon", "remoteInvoke", "nativeCommand", "sidecar", "sql", "autostart", "deepLink", "positioner"]
 ORIGIN = ["self", "declared", "undeclared", "none"]
-PATH = ["root", "pick", "escape", "outside", "none"]
+PATH = ["root", "pick", "escape", "denied", "outside", "none"]
 
 # Each word is a root LexLean projects to Rust (docs/prompts/TAURI-GPUI-PROMPT.md 6.3), so a native host links the proved
 # decision instead of a copy of it: the judge, labels in and a reason's code out, needs no heap; the dispatch reads the
@@ -56,12 +56,12 @@ WORDS = [
          [("never", w(dialogs="no"), "allow", "the minimal grant reaches this word: with no dialogs declared, no dialog is ever shown"), ("always", w(op="save", dialogs="yes"), "allow", "a declared save dialog always shows"), ("always", w(op="open", dialogs="yes"), "allow", "a declared open dialog always shows")],
          [("open yes", "allow"), ("save no", "dialogsNotDeclared")]),
     word("appfile", "HK-986", "Electron app file", "given the host's label for a path (root, pick, escape, outside or none), computed by shell/electron/decide.mjs's normalisePath and the grant's roots and the person's picks in JavaScript, not proved here, decide whether an Electron app in a tab may read or write a file of the person's: only for a path labelled root or pick, never one labelled escape",
-         [F("op", ["read", "write"], "a read or a write"), F("path", PATH, "the path, normalised as HK-21 does: under a declared root, picked by the person in a dialog this run, climbing out of a root, under neither, or none")],
-         [(w(path="escape"), "pathEscapesRoot", "a path that climbs out of its root is refused as such"), (w(path="root"), "allow", "a declared root"), (w(path="pick"), "allow", "a path the person picked")],
+         [F("op", ["read", "write"], "a read or a write"), F("path", PATH, "the path, normalised as HK-21 does: under a declared root, picked by the person in a dialog this run, climbing out of a root, under a denied scope, under neither, or none")],
+         [(w(path="escape"), "pathEscapesRoot", "a path that climbs out of its root is refused as such"), (w(path="denied"), "deniedRoot", "a path under a denied scope is refused, whatever root or pick holds it (deny before allow, as Tauri's scopes are)"), (w(path="root"), "allow", "a declared root"), (w(path="pick"), "allow", "a path the person picked")],
          "undeclaredRoot", "anywhere else is refused",
-         [("never", w(path="outside"), "allow", "the minimal grant reaches this word: with no root and no pick, no file is ever read or written"), ("never", w(path="none"), "allow", "never a file with no path"), ("never", w(path="escape"), "allow", "never a path that climbs out of its root"),
+         [("never", w(path="outside"), "allow", "the minimal grant reaches this word: with no root and no pick, no file is ever read or written"), ("never", w(path="none"), "allow", "never a file with no path"), ("never", w(path="escape"), "allow", "never a path that climbs out of its root"), ("never", w(path="denied"), "allow", "never a path under a denied scope"),
           ("always", w(op="write", path="pick"), "allow", "a path the person picked can always be written"), ("always", w(op="read", path="root"), "allow", "a declared root can always be read")],
-         [("read root", "allow"), ("write outside", "undeclaredRoot"), ("write escape", "pathEscapesRoot")]),
+         [("read root", "allow"), ("write outside", "undeclaredRoot"), ("write escape", "pathEscapesRoot"), ("read denied", "deniedRoot")]),
     word("appfetch", "HK-987", "Electron app fetch", "given the host's label for an origin (self, declared, undeclared or none, from the grant's origins, by shell/electron/decide.mjs), decide whether an Electron app's main process in a tab may fetch from it: only one labelled declared",
          [F("origin", ORIGIN, "the origin fetched from: the app's own files, one its grant declares, one it does not, or none")],
          [(w(origin="declared"), "allow", "a declared origin")], "undeclaredOrigin", "any other origin, the app's own files included, is refused",
@@ -73,11 +73,11 @@ WORDS = [
          [("never", w(external="no"), "allow", "the minimal grant reaches this word: with no links out declared, none is ever opened"), ("always", w(external="yes"), "allow", "a declared link out always opens")],
          [("yes", "allow"), ("no", "externalNotDeclared")]),
     word("appipc", "HK-989", "Electron app ipc", "given the host's label for an ipc channel (declared, undeclared or none, from the grant's channels, by shell/electron/decide.mjs), decide whether a message between an Electron app's windows and its main process in a tab may pass: only on one labelled declared",
-         [F("channel", ["declared", "undeclared", "none"], "the channel: one the grant declares, one it does not, or none")],
-         [(w(channel="declared"), "allow", "a declared channel")], "undeclaredChannel", "any other channel is refused",
-         [("never", w(channel="undeclared"), "allow", "the minimal grant reaches this word: with no channels declared, no ipc message ever passes"), ("never", w(channel="none"), "allow", "never ipc on no channel"), ("always", w(channel="declared"), "allow", "a declared channel always passes")],
-         [("declared", "allow"), ("undeclared", "undeclaredChannel")]),
-    word("appapi", "HK-990", "Electron app feature a browser cannot give", "refuse by name each Electron feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock and native addons",
+         [F("channel", ["declared", "otherWindow", "undeclared", "none"], "the channel: one the grant declares for this window, one it declares only for other windows, one it does not, or none")],
+         [(w(channel="declared"), "allow", "a declared channel"), (w(channel="otherWindow"), "notGrantedToWindow", "a channel the grant gives other windows only is refused to this one")], "undeclaredChannel", "any other channel is refused",
+         [("never", w(channel="undeclared"), "allow", "the minimal grant reaches this word: with no channels declared, no ipc message ever passes"), ("never", w(channel="none"), "allow", "never ipc on no channel"), ("never", w(channel="otherWindow"), "allow", "never a channel the window's capability does not name"), ("always", w(channel="declared"), "allow", "a declared channel always passes")],
+         [("declared", "allow"), ("undeclared", "undeclaredChannel"), ("otherWindow", "notGrantedToWindow")]),
+    word("appapi", "HK-990", "Electron app feature a browser cannot give", "refuse by name each Electron or Tauri feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock, native addons, a remote page invoking commands, an app's own native commands, sidecars, SQL, autostart, deep links and the positioner",
          [F("api", APIS, "the feature asked for")],
          [(w(api=a), "notSupported", f"{a} cannot be given in a browser") for a in APIS], "notSupported", "every listed feature is refused by name",
          [("always", w(api=a), "notSupported", f"{a} is always refused by name, under any grant, the minimal one included") for a in APIS],
@@ -85,15 +85,15 @@ WORDS = [
 ]
 
 # The wide table, the reference the seven words are held to.
-WIDE_FIELDS = [("act", ["windowOpen", "dialogOpen", "dialogSave", "fsRead", "fsWrite", "netFetch", "shellOpenExternal", "ipc"] + APIS), ("origin", ORIGIN), ("room", ["yes", "no"]), ("path", PATH), ("dialogs", ["yes", "no"]), ("external", ["yes", "no"]), ("channel", ["declared", "undeclared", "none"])]
+WIDE_FIELDS = [("act", ["windowOpen", "dialogOpen", "dialogSave", "fsRead", "fsWrite", "netFetch", "shellOpenExternal", "ipc"] + APIS), ("origin", ORIGIN), ("room", ["yes", "no"]), ("path", PATH), ("dialogs", ["yes", "no"]), ("external", ["yes", "no"]), ("channel", ["declared", "otherWindow", "undeclared", "none"])]
 def wide(v):
     a = v["act"]
     if a == "windowOpen": return "undeclaredOrigin" if v["origin"] in ("undeclared", "none") else "tooManyWindows" if v["room"] == "no" else "allow"
     if a in ("dialogOpen", "dialogSave"): return "allow" if v["dialogs"] == "yes" else "dialogsNotDeclared"
-    if a in ("fsRead", "fsWrite"): return {"escape": "pathEscapesRoot", "root": "allow", "pick": "allow"}.get(v["path"], "undeclaredRoot")
+    if a in ("fsRead", "fsWrite"): return {"escape": "pathEscapesRoot", "denied": "deniedRoot", "root": "allow", "pick": "allow"}.get(v["path"], "undeclaredRoot")
     if a == "netFetch": return "allow" if v["origin"] == "declared" else "undeclaredOrigin"
     if a == "shellOpenExternal": return "allow" if v["external"] == "yes" else "externalNotDeclared"
-    if a == "ipc": return "allow" if v["channel"] == "declared" else "undeclaredChannel"
+    if a == "ipc": return "allow" if v["channel"] == "declared" else "notGrantedToWindow" if v["channel"] == "otherWindow" else "undeclaredChannel"
     return "notSupported"
 
 # The host's one unproved step: which word a request is put to, and with which facts in which order.
