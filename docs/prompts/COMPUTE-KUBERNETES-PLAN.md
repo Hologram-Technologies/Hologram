@@ -1,0 +1,106 @@
+# Compute and Kubernetes: completion plan in three phases
+
+Status: plan, 2026-12-07. Nothing here is built or measured. It orders the work of
+`docs/prompts/COMPUTE-KUBERNETES-PROMPT.md` (the brief, PR #147) into three phases, each ending in tests that pass
+on the real thing. The brief's own phases 0 to 5 map onto them: A is 0 and 1, B is 2 and 3, C is 4 and 5.
+
+The goal, in the owner's words: real Kubernetes managing real Linux machines, natively in Hologram, for every
+person and agent, fast and secure.
+
+## What must be true before any phase starts
+
+| Needed | Why | Whose |
+|---|---|---|
+| Disk space on this computer (C: has 0.1 GB free) | no node image can be built or booted | owner: allow WSL to shut down so its disk file can be compacted, or name another disk |
+| PR #147 merged | the brief is the specification | set to merge when green |
+| PR #148 merged | it owns the `profile`, `egress` and `forward` words and decisions L1 to L6 | Linux desktop session, owner |
+
+## Phase A: one real node, measured on both engines
+
+Delivers: a Debian node image by κ; upstream k3s booting in it, in the tab and under `hologram-hv`; one Pod running;
+the decision where the control plane lives, made from numbers.
+
+Work, in order:
+1. Measure first (brief Phase 0): an idle control plane's instructions per second against the tab machine's clock,
+   memory against the 4 GiB ceiling, and that bridge, veth, overlay and nf_tables load from the disk after boot.
+2. Choose control plane placement from those numbers (brief 6.5, decision K2). Record the numbers beside the choice.
+3. The node image: a `node` variant of `shell/machine/debian/root.sh`, pinned in `shell/machine/base.json`.
+4. The first `fleet` words (`quota`, `pull`), stated as theorems and examples before any code, by `tools/kernel-words`.
+5. The API server reached from the page through the engine's port forward.
+
+Exit tests:
+- unmodified `kubectl get nodes` answers Ready and a Pod reaches Running, in the tab and natively, with the times stated;
+- a refused image pull and a machine type over quota each answer their typed refusal by name;
+- the measurement file is committed, including any budget missed.
+
+Depends on: disk space; PR #148's `profile` and `egress`; nothing from the desktop app (native runs go through `hologram-hv` in WSL2).
+
+If the tab cannot carry the control plane in real time, that is stated as a limit and the tab keeps what works:
+resume by κ, worker nodes, and the control plane placed as step 2 chose.
+
+## Phase B: a cluster that manages its machines, open to agents
+
+Delivers: several nodes on one network; Kubernetes itself adding and removing machines; volumes; upgrades; and the
+same through the MCP access Hologram already has.
+
+Work, in order:
+1. Engine changes in hologram-compute: raw frames out of the network card and a switch between machines, a second
+   disk, and natively several machines in one process. One change request per item, with its test.
+2. `shell/cluster.mjs`: the cluster record, joined by the `join` word; a node lost and replaced.
+3. Node pools, scaling by the upstream Cluster Autoscaler asking the `scale` word, Spot as never persisted and first
+   reclaimed (K6), volumes by the `attach` word, a rolling upgrade.
+4. Machine and cluster tools as rows in `shell/agent-tools.mjs`, each with its effect class; what a write grant
+   covers for machines stated and proved in the agent kernel's model first.
+
+Exit tests:
+- three nodes Ready; one killed; its Pods rescheduled; the times stated;
+- a Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it;
+- a volume's data survives its Pod moving nodes;
+- an MCP client paired with a network grant creates a machine, forms a cluster, applies a Deployment and reads its
+  Pods running; with a read grant every changing call is refused by name.
+
+Depends on: Phase A; hologram-compute releases; PR #148's `forward` word; the owner's ruling on what a write grant covers.
+
+## Phase C: the product, with its evidence
+
+Delivers: the console ("Machines" and "Clusters"), the desktop app as a local machine, conformance evidence, and
+every budget of the brief's section 9 either met or stated as missed.
+
+Work, in order:
+1. The console over the same record and words, in the tab.
+2. The desktop app: the `machine` plugin gains several machines, the switch, the second disk and the forwarded port,
+   so the person's own `kubectl` and `ssh` work unmodified (K5, worded as PR #148's `forward`).
+3. One cluster across the person's devices (K8).
+4. The upstream conformance suite run and its report kept by κ; no CNCF submission (K3). Ecosystem tests of the
+   brief's 6.15: Helm, a CNI, a CSI driver, an operator, each unmodified.
+5. Speed: every row of the brief's budget table measured in CI on both engines.
+
+Exit tests:
+- the conformance report, with every failure listed by name and cause;
+- a cluster reopened answers `kubectl get nodes` within the brief's budget on each engine, or the miss is stated;
+- the threat table's tests pass: another window refused, an unauthenticated service refused a forward, egress off the list refused.
+
+Depends on: Phase B; Tauri Phase 2 steps 2a (bundled shell), 2b (one grant, PR #145) and 2d (the `machine` plugin);
+`hologram-hv` on crates.io, which waits on the owner at the `crates-io` gate.
+
+## Who holds what
+
+| Session | Holds | This plan needs from it |
+|---|---|---|
+| Hologram | order of merges, owner's rulings | the three prerequisites above; one owner per word and per tool |
+| Linux desktop (PR #148) | `profile`, `egress`, `forward`, the forwarding device, L1 to L6 | those words merged before Phase A's words are written; the display device is not needed here |
+| Tauri Phase 2 | steps 2a, 2b, 2d of the desktop app | 2d's plugin shaped for more than one machine from the start; nothing before Phase C |
+| Linux kernel in LexLean (PR #149) | the guest kernel's model | notice when the initrd's label moves |
+
+## Owner actions, in the order they block
+
+1. Free disk space on this computer.
+2. Approve the `crates-io` publish of `hologram-hv` (blocks the plugin, so Phase C natively).
+3. Rule on what a write grant covers for machines (blocks Phase B's agent tools).
+4. Read the brief's proposals K9, K12, K13 and K14.
+
+## What would change this plan
+
+- Phase A's numbers show a machine cannot carry the control plane on either engine: the plan stops and is redrawn.
+- hologram-compute declines the switch or the second disk: Phase B is single-node only, and that is stated.
+- The desktop plugin slips: Phase C ships in the tab and under WSL2 first, and the app follows.
