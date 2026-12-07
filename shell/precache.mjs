@@ -28,7 +28,12 @@ const HOST_ENTRIES = ["space.mjs"];
 // browser that has run a program can run it offline after a deploy too.
 // The link between a person's devices (link.mjs, its streams and the net kernel's asker) is loaded when device sync
 // starts, so it is listed here too.
-const LATER = ["wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+// names.html (names-page.mjs, the names kernel) is opened only by a person who goes to it, so it is under `later` too:
+// the page, each module only it loads and its kernel are kept when first asked, and a first visit fetches none of them.
+const LATER_PAGES = ["names.html"];
+const LATER_ENTRIES = ["names-page.mjs"];
+const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
@@ -60,7 +65,7 @@ async function walk(dir) {
 /** The paths kept, sorted. It reads no generated file, so it answers before the bundles are built. */
 export async function listed() {
   const frame = existsSync(join(root, FRAME)) ? (await walk(join(root, FRAME))).filter((file) => !file.startsWith(`${FRAME}/backdrops/`)) : [];
-  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...(await closure(HOST_ENTRIES)), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].sort();
+  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...(await closure(HOST_ENTRIES)), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
 }
 
 /** The paths kept when first used (LATER), sorted: those the site has (the bundles are made by bundle.mjs). */
@@ -72,7 +77,7 @@ export async function later() {
     if (path.includes(".")) out.push(path);
     else out.push(...(await walk(at)).filter((file) => !/\/LICENSE[^/]*$/.test(file)));
   }
-  return [...new Set(out)].sort();
+  return [...new Set([...out, ...(await closure(LATER_ENTRIES))])].sort();
 }
 
 export async function precache() {
