@@ -13,14 +13,19 @@ blake3 = "=1.8.7"
 
 # Exact versions, locked by Cargo.lock (AGENTS.md R6): nothing shipped floats.
 [dependencies]
-tauri = { version = "=2.13.0", features = [] }
+# `unstable`: child webviews in Hologram's window, one per Browser tab (src/browser.rs).
+tauri = { version = "=2.13.0", features = ["unstable"] }
 tauri-plugin-opener = "=2.7.3"
 # Hologram's window judge as LexLean's certified Rust (ui/app/src/HologramWindow.lex.tex): this repository's own
 # generated crate, held byte for byte to LexLean's certified output by projections.yml's window-judge job.
 hologram_window_judge = { path = "generated/hologram_window_judge" }
+# Hologram's Browser judge (ui/app/src/HologramBrowser.lex.tex), the same way: projections.yml's judge job holds it.
+hologram_browser_judge = { path = "generated/hologram_browser_judge" }
 # The shell release served by κ (src/release.rs): each file held to its BLAKE3 label, the manifest to the release root.
 blake3 = "=1.8.7"
 serde_json = "=1.0.156"
+# The Browser's refusals, as the page reads them (src/browser.rs `Failure`).
+serde = { version = "=1.0.229", features = ["derive"] }
 
 [profile.release]
 opt-level = "s"

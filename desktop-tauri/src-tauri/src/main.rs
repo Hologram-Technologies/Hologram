@@ -5,8 +5,8 @@
 // (ui/app/src/HologramWindow.lex.tex, UI-03), linked here as LexLean's certified Rust (`hologram_window_judge`):
 //   - it navigates only within Hologram's origin; a web link elsewhere opens in the person's own browser;
 //   - it opens no other window: a page's request for one is sent to the person's browser the same way;
-//   - the page is remote, and Tauri gives a remote page no IPC unless a capability names its URL. None does
-//     (tauri.conf.json `capabilities: []`), so the page can call nothing in this core;
+//   - a remote page (the site, any page in a Browser tab) gets no IPC: Tauri gives one none unless a capability names
+//     its URL, and none does (capabilities/hologram.json names only the release's own page, local);
 //   - Hologram's page may use the microphone and read the clipboard; every other device request is denied.
 // This core computes only the labels the model is asked about (which scheme, whose origin, what kind of request, which
 // device): that step is the host's, unproved, and tested below. It holds no decision of its own.
@@ -14,14 +14,21 @@
 // The window opens the shell release the binary carries, served by κ on Hologram's own scheme (src/release.rs), so the
 // app starts offline on the same shell the site serves; a binary built without a release opens the site.
 //
-// Still to come, by step (the brief's section 8): the core's commands, each decided by the certified app words linked
-// natively (step 1b's crates); the Browser pane; the native machine (step 2d).
+// The release's page also drives Hologram's Browser (src/browser.rs): one child webview per Browser tab, each decision
+// made by Hologram's Browser judge (ui/app/src/HologramBrowser.lex.tex), linked the same way. Only that page, on its
+// local origin, may call those commands (capabilities/hologram.json); the site and every other page still can call
+// nothing in this core.
+//
+// Still to come, by step (the brief's section 8): the core's other commands, each decided by the certified app words
+// linked natively (step 1b's crates); the native machine (step 2d).
 //
 //   cargo run --release                    the release it carries (or the published site, when it carries none)
 //   cargo run --release -- --site          the published site
 //   cargo run --release -- --dev           a local build (http://localhost:4173, `node serve` in shell/)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser;
+mod browser_model;
 mod release;
 mod window_model;
 
@@ -107,16 +114,59 @@ fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) ->
 
 /// For the exit test only (desktop-tauri.yml): when HOLOGRAM_PROBE names a file, the page is asked, once it has loaded,
 /// whether the shell's own script ran (the agents page draws its "New chat" row), and the answer is written there.
-const PROBE: &str = r#"(() => { const t0 = Date.now(); const look = () => { const booted = !!document.getElementById("new-chat"); if (booted || Date.now() - t0 > 30000) document.title = "hologram-probe:" + JSON.stringify({ booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker }); else setTimeout(look, 250); }; look(); })()"#;
+/// With HOLOGRAM_PROBE_BROWSER naming a web page, the page then opens it in a Browser tab through the bridge, shows it,
+/// and reads it as Q does (a snapshot), and says what it read.
+const PROBE: &str = r#"(() => {
+  const t0 = Date.now();
+  const said = (answer) => { document.title = "hologram-probe:" + JSON.stringify(answer); };
+  const browse = async (url) => {
+    const b = window.hologramBrowser;
+    if (!b) return { error: "no bridge" };
+    const events = [];
+    b.onEvent((e) => events.push(e.type));
+    try {
+      await b.open({ id: "probe", url });
+      await b.show({ id: "probe", bounds: { x: 0, y: 0, width: 800, height: 600 } });
+      const refused = await b.open({ id: "probe-file", url: "file:///" }).then(() => false, (e) => e.code);
+      let snap = null;
+      for (let i = 0; i < 80; i++) { await new Promise((d) => setTimeout(d, 250)); snap = await b.snapshot({ id: "probe" }).catch((e) => ({ error: e.code + " " + e.message })); if (snap?.yaml && snap.yaml.includes("[ref=e1]")) break; }
+      const lines = snap?.yaml ? snap.yaml.split(String.fromCharCode(10)) : [];
+      return { url: snap?.url, title: snap?.title, lines: lines.length, refs: lines.filter((l) => l.includes("[ref=e")).length, error: snap?.error, refused, events: [...new Set(events)] };
+    } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
+  };
+  const look = () => {
+    const booted = !!document.getElementById("new-chat");
+    if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
+    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker };
+    const url = __BROWSE__;
+    if (booted && url) browse(url).then((browser) => said({ ...answer, browser })); else said(answer);
+  };
+  look();
+})()"#;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dev = args.iter().any(|a| a == "--dev");
     let site = args.iter().any(|a| a == "--site");
     let probe = std::env::var_os("HOLOGRAM_PROBE");
+    let browse = std::env::var("HOLOGRAM_PROBE_BROWSER").ok();
+    let probe_script = PROBE.replace("__BROWSE__", &serde_json::to_string(&browse).unwrap());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(browser::Tabs::default())
+        .invoke_handler(tauri::generate_handler![
+            browser::browser_open,
+            browser::browser_navigate,
+            browser::browser_show,
+            browser::browser_hide,
+            browser::browser_back,
+            browser::browser_forward,
+            browser::browser_reload,
+            browser::browser_close,
+            browser::browser_snapshot,
+            browser::browser_act
+        ])
         .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
         .setup(move |app| {
             let release = RELEASE.get_or_init(|| {
@@ -134,6 +184,7 @@ fn main() {
                     (home.clone(), WebviewUrl::External(home))
                 }
             };
+            app.manage(browser::Home(home.clone()));
             let handle = app.handle().clone();
             let elsewhere = handle.clone();
             let lock = home.clone();
@@ -144,6 +195,7 @@ fn main() {
                 .title("Hologram")
                 .inner_size(1480.0, 940.0)
                 .min_inner_size(900.0, 600.0)
+                .initialization_script(browser::bridge(&home))
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,
                     Answer::OpenElsewhere => {
@@ -167,7 +219,7 @@ fn main() {
                 })
                 .on_page_load(move |webview, payload| {
                     if probing.is_some() && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-                        let _ = webview.eval(PROBE);
+                        let _ = webview.eval(&probe_script);
                     }
                 })
                 .on_document_title_changed(move |_window, title| {
