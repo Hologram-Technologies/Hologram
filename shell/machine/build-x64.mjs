@@ -269,8 +269,13 @@ export async function buildX64(base, { pinning = false, variant = "x64" } = {}) 
   }
   // The kernel's own notes (a process's stack depth, and the like) would land in the visitor's terminal
   // between their commands: keep only its emergencies on the console. dmesg still has the rest.
+  // Debian's console machine waits for systemd to finish starting first (is-system-running --wait), then turns its
+  // status off (SIGRTMIN+21 to PID 1): snapshotted at the first login prompt while units were still starting, its
+  // "Job … running" and "Reached target" lines, a second getty and the kernel's drm notes printed into the person's
+  // shell at every first wake. Only this machine: Alpine's and the desktops' pinned snapshots keep their own line.
+  const settle = rooted && !own.display ? "systemctl is-system-running --wait >/dev/null 2>&1; kill -55 1 2>/dev/null; " : "";
   const quiet = out.length;
-  machine.feed_input(enc.encode("dmesg -n 1; echo console-quiet-$((6*7))\n"));
+  machine.feed_input(enc.encode(`${settle}dmesg -n 1; echo console-quiet-$((6*7))\n`));
   for (;;) {
     if (machine.run(CHUNK)) throw new Error("the x86-64 machine halted quieting its console:\n" + out.slice(-400));
     await pumpNet();
