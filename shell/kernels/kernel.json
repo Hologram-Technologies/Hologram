@@ -44,8 +44,8 @@
     "appipc",
     "appapi"
    ],
-   "blake3": "blake3:7cf99fe3d34f8d995f996bbe3d31ee3242e6560db749ffe70f4e9ea2d33ccb19",
-   "sha256": "sha256:95426757140d1f7846601d3e753322a3d45056e6161198728d826aa17834221e",
+   "blake3": "blake3:125c32c349e1a46a1dce9968b619f7a3a7338eacbeaca87db90d13b1d0a0a462",
+   "sha256": "sha256:c126e7d6a6f1d387e37754f7ce410f978d8272ea697a3107b46631544f7be846",
    "vectors": 981,
    "source": "https://hologram-technologies.github.io/holospace/runtime/app.holo"
   },
