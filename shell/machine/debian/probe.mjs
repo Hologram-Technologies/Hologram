@@ -138,6 +138,14 @@ await save();
 // NET=1: Debian on the page's network: its address by DHCP, then apt from Debian's own archive over HTTP.
 if (process.env.NET) {
   await ask("networkctl --no-pager status eth0 2>/dev/null | grep -E 'State|Address|Gateway' ; ip -br addr", "addr");
+  // A container's veth is left alone: 10-holospace.network matches the card by name, so networkd does not manage a
+  // veth made in the guest (managed, it is taken off its bridge and no Pod or container has a network), and the
+  // card keeps its address.
+  const links = (await ask("ip link add hv0 type veth peer name hv1 && ip link set hv0 up && ip link set hv1 up; sleep 5; SYSTEMD_COLORS=0 networkctl --no-pager --no-legend list; ip link del hv0", "veth")).replace(/\x1b\[[0-9;:?]*[a-zA-Z]/g, "");
+  const setup = (name) => new RegExp(String.raw`^\s*\d+\s+${name}\s+\S+\s+\S+\s+(\S+)`, "m").exec(links)?.[1];
+  for (const name of ["hv0", "hv1"]) if (setup(name) !== "unmanaged") { await save(); throw new Error("networkd's setup of a veth made in the guest (" + name + ") is " + (setup(name) ?? "not listed") + ", not unmanaged"); }
+  if (setup("eth0") !== "configured") { await save(); throw new Error("the machine's card eth0 is " + (setup("eth0") ?? "not listed") + ", not configured"); }
+  console.log("[probe: a veth made in the guest is unmanaged; eth0 is configured]");
   await ask("apt-get update -q 2>&1 | tail -3; echo apt-update-$?; apt-get install -y -q --no-install-recommends hello >/tmp/apt.log 2>&1; echo apt-install-$?; hello", "apt");
   console.log(`
 [probe: network ${JSON.stringify(net?.stats)}]`);

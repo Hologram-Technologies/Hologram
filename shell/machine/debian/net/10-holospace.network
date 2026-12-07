@@ -1,6 +1,10 @@
 # The machine's network card, on the NAT the page carries: its address by DHCP (10.0.2.15, gateway 10.0.2.2).
+# Matched by name as well as by type: a veth is also Type=ether, and networkd managing a container's veth takes it
+# off its bridge (measured with k3s: no Pod reached the node, a Service or DNS). en* and eth* are the card's names;
+# veth*, cni*, flannel*, docker* and podman* are left to whoever made them.
 [Match]
 Type=ether
+Name=en* eth*
 
 [Network]
 DHCP=ipv4
