@@ -1,0 +1,9 @@
+# The interfaces containers make (a Pod's or a container's veth pair, the bridges cni0 and podman0, flannel's
+# device) are their runtime's, not systemd-networkd's. 10-holospace.network matches every Ethernet device, which
+# these also are: without this file networkd takes each veth off its bridge, the bridge loses its carrier, and no
+# container reaches its node, a Service or DNS (measured with k3s, docs/COMPUTE-KUBERNETES-PHASE-A.md).
+[Match]
+Name=veth* cni* flannel* podman*
+
+[Link]
+Unmanaged=yes

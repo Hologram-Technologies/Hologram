@@ -84,6 +84,8 @@ An Electron app running in a tab (`shell/electron/`) is held to its `hologram` g
 
 They began as one wide word, but its proofs did not finish within 20 minutes. `linear_arithmetic` splits every branch left in the goal, so its work grows with the product of the field sizes. The seven words proved in 6.5 minutes together with the rest of the runtime kernel.
 
+A judge proved by `linear_arithmetic` holds at most twelve rules at LexLean 0.4.3: with thirteen or more, `repeat' split` leaves the nested `if` whole and `omega` refuses every guarantee, though `prism-code check` passes them (found on `appapi`, 2026-12-07, and reproduced in Lean 4.32.2: twelve rules prove, thirteen do not). So `appapi` keeps a rule for each of Electron's eight features and answers Tauri's seven by its default, which is the same answer; each of the fifteen still has its own guarantee.
+
 Their answers come from one closed list, `HolospaceAppReasons.lex.tex`, written by hand. A spec that names it under `reasons` has `kgen.py` code each answer as that list does. `kgen.py` also proves, for each answer, a theorem (`<word>Agrees<Reason>Holds`) that the answer is the list's own code, so a word and the list cannot drift apart. `add_word.py` registers those theorems with the word's ID.
 
 Planted defect, 2026-12-06: `appfile`'s first rule, "when path is escape then pathEscapesRoot", was made to answer `allow` in the rendered model, with the proofs untouched. `npx prism-code@0.11.14 check` in `runtime/` refused it with exit 1, 113 of 114 proved. It named `appfileInv003Holds` ("never when path is escape then allow") as `proof.rejected`, and HK-986 as `contract.theorem-unproved`. Restored, all 114 are proved, and `build` and `verify` replay 965 of 965 vectors.
@@ -95,6 +97,16 @@ The LexLean review of 2026-12-06 led to the following, as ruled by the coordinat
 - **One encoder.** Every word answers through `HolospaceAppReasons::appReasonEncode`, so the wire names are written once.
 - **What the minimal grant reaches.** It is listed under each ID as the theorems whose conditions lie within the minimal facts.
 - **Exact axioms.** The agreement theorems declare `axioms: []`, which is what Lean's kernel observes for them. prism-code 0.11.14 accepts fewer axioms than declared ("proved, on fewer axioms than declared"), but SPEC 0.4.3's policy is exact.
+
+## The fleet kernel: machines and clusters
+
+`fleet/` (made by `npx prism-code@latest init`, trimmed as `voice/` is) holds six rule-table words, HK-991 to HK-996: `profile` (a machine's bounds), `outbound` (where a guest may connect), `quota` (whether one more machine fits), `pull` (where a container image comes from), `workload` (what a container may ask of its node) and `share` (who may hold a workload's recipe or snapshot). `fleet_specs.py` writes their specs after checking every guarantee on every request, and `fleet_kernel.py` assembles the kernel; `check.py --kernel fleet` holds the rendered modules.
+
+`profile` and `outbound` are specified in `docs/LINUX-DESKTOP-EXPLORATION.md`. `outbound` is that document's `egress`: the agent kernel's HK-23 already holds the word `egress`, and the shell routes on one flat list of words.
+
+The labels are the host's: `shell/fleet.mjs` computes each from numbers, addresses and image references, in JavaScript, unproved; `shell/test/fleet.test.mjs` holds them to a reference written again by hand.
+
+Planted defects, 2026-12-07: six, in `fleet/model/brief.toml`. `npx prism-code@0.11.14 defects` in `fleet/` caught all six, each by `contract.theorem-unproved`, `proof.rejected` and at least one acceptance vector.
 
 Two more words were added for the unified design (`docs/OBJECT-INTERNET.md`). `same` (HK-1010) is the five-answer
 check of arXiv 2610.24916, Algorithm 1: whether bytes are the data a published structural address names. `ready`

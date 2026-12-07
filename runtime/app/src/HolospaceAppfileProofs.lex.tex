@@ -10,7 +10,7 @@ definition{
   name: appfileBreaksInv001,
   parameters: [request : HolospaceAppfile::AppfileRequest],
   result: Bool,
-  body: (((((project request op) <? 2) && ((project request path) <? 5)) && ((project request path) =? (HolospaceAppfile::appfilePathOutside))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
+  body: (((((project request op) <? 2) && ((project request path) <? 6)) && ((project request path) =? (HolospaceAppfile::appfilePathOutside))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
 }
 
 theorem{
@@ -20,11 +20,13 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerDeniedRoot,
       HolospaceAppfile::appfileAnswerPathEscapesRoot,
       HolospaceAppfile::appfileAnswerUndeclaredRoot,
       HolospaceAppfile::appfileJudge,
       HolospaceAppfile::appfileOpRead,
       HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathDenied,
       HolospaceAppfile::appfilePathEscape,
       HolospaceAppfile::appfilePathNone,
       HolospaceAppfile::appfilePathOutside,
@@ -33,6 +35,7 @@ theorem{
       HolospaceAppfile::appfileRule1,
       HolospaceAppfile::appfileRule2,
       HolospaceAppfile::appfileRule3,
+      HolospaceAppfile::appfileRule4,
       appfileBreaksInv001
     ]
   },
@@ -43,7 +46,7 @@ definition{
   name: appfileBreaksInv002,
   parameters: [request : HolospaceAppfile::AppfileRequest],
   result: Bool,
-  body: (((((project request op) <? 2) && ((project request path) <? 5)) && ((project request path) =? (HolospaceAppfile::appfilePathNone))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
+  body: (((((project request op) <? 2) && ((project request path) <? 6)) && ((project request path) =? (HolospaceAppfile::appfilePathNone))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
 }
 
 theorem{
@@ -53,11 +56,13 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerDeniedRoot,
       HolospaceAppfile::appfileAnswerPathEscapesRoot,
       HolospaceAppfile::appfileAnswerUndeclaredRoot,
       HolospaceAppfile::appfileJudge,
       HolospaceAppfile::appfileOpRead,
       HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathDenied,
       HolospaceAppfile::appfilePathEscape,
       HolospaceAppfile::appfilePathNone,
       HolospaceAppfile::appfilePathOutside,
@@ -66,6 +71,7 @@ theorem{
       HolospaceAppfile::appfileRule1,
       HolospaceAppfile::appfileRule2,
       HolospaceAppfile::appfileRule3,
+      HolospaceAppfile::appfileRule4,
       appfileBreaksInv002
     ]
   },
@@ -76,7 +82,7 @@ definition{
   name: appfileBreaksInv003,
   parameters: [request : HolospaceAppfile::AppfileRequest],
   result: Bool,
-  body: (((((project request op) <? 2) && ((project request path) <? 5)) && ((project request path) =? (HolospaceAppfile::appfilePathEscape))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
+  body: (((((project request op) <? 2) && ((project request path) <? 6)) && ((project request path) =? (HolospaceAppfile::appfilePathEscape))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
 }
 
 theorem{
@@ -86,11 +92,13 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerDeniedRoot,
       HolospaceAppfile::appfileAnswerPathEscapesRoot,
       HolospaceAppfile::appfileAnswerUndeclaredRoot,
       HolospaceAppfile::appfileJudge,
       HolospaceAppfile::appfileOpRead,
       HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathDenied,
       HolospaceAppfile::appfilePathEscape,
       HolospaceAppfile::appfilePathNone,
       HolospaceAppfile::appfilePathOutside,
@@ -99,6 +107,7 @@ theorem{
       HolospaceAppfile::appfileRule1,
       HolospaceAppfile::appfileRule2,
       HolospaceAppfile::appfileRule3,
+      HolospaceAppfile::appfileRule4,
       appfileBreaksInv003
     ]
   },
@@ -109,7 +118,7 @@ definition{
   name: appfileBreaksInv004,
   parameters: [request : HolospaceAppfile::AppfileRequest],
   result: Bool,
-  body: ((((((project request op) <? 2) && ((project request path) <? 5)) && ((project request op) =? (HolospaceAppfile::appfileOpWrite))) && ((project request path) =? (HolospaceAppfile::appfilePathPick))) && (not ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow))))
+  body: (((((project request op) <? 2) && ((project request path) <? 6)) && ((project request path) =? (HolospaceAppfile::appfilePathDenied))) && ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow)))
 }
 
 theorem{
@@ -119,11 +128,13 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerDeniedRoot,
       HolospaceAppfile::appfileAnswerPathEscapesRoot,
       HolospaceAppfile::appfileAnswerUndeclaredRoot,
       HolospaceAppfile::appfileJudge,
       HolospaceAppfile::appfileOpRead,
       HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathDenied,
       HolospaceAppfile::appfilePathEscape,
       HolospaceAppfile::appfilePathNone,
       HolospaceAppfile::appfilePathOutside,
@@ -132,6 +143,7 @@ theorem{
       HolospaceAppfile::appfileRule1,
       HolospaceAppfile::appfileRule2,
       HolospaceAppfile::appfileRule3,
+      HolospaceAppfile::appfileRule4,
       appfileBreaksInv004
     ]
   },
@@ -142,7 +154,7 @@ definition{
   name: appfileBreaksInv005,
   parameters: [request : HolospaceAppfile::AppfileRequest],
   result: Bool,
-  body: ((((((project request op) <? 2) && ((project request path) <? 5)) && ((project request op) =? (HolospaceAppfile::appfileOpRead))) && ((project request path) =? (HolospaceAppfile::appfilePathRoot))) && (not ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow))))
+  body: ((((((project request op) <? 2) && ((project request path) <? 6)) && ((project request op) =? (HolospaceAppfile::appfileOpWrite))) && ((project request path) =? (HolospaceAppfile::appfilePathPick))) && (not ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow))))
 }
 
 theorem{
@@ -152,11 +164,13 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerDeniedRoot,
       HolospaceAppfile::appfileAnswerPathEscapesRoot,
       HolospaceAppfile::appfileAnswerUndeclaredRoot,
       HolospaceAppfile::appfileJudge,
       HolospaceAppfile::appfileOpRead,
       HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathDenied,
       HolospaceAppfile::appfilePathEscape,
       HolospaceAppfile::appfilePathNone,
       HolospaceAppfile::appfilePathOutside,
@@ -165,7 +179,44 @@ theorem{
       HolospaceAppfile::appfileRule1,
       HolospaceAppfile::appfileRule2,
       HolospaceAppfile::appfileRule3,
+      HolospaceAppfile::appfileRule4,
       appfileBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: appfileBreaksInv006,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request path) <? 6)) && ((project request op) =? (HolospaceAppfile::appfileOpRead))) && ((project request path) =? (HolospaceAppfile::appfilePathRoot))) && (not ((HolospaceAppfile::appfileJudge request) =? (HolospaceAppfile::appfileAnswerAllow))))
+}
+
+theorem{
+  name: appfileInv006Holds,
+  parameters: [request : HolospaceAppfile::AppfileRequest],
+  statement: ((appfileBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAppfile::appfileAnswerAllow,
+      HolospaceAppfile::appfileAnswerDeniedRoot,
+      HolospaceAppfile::appfileAnswerPathEscapesRoot,
+      HolospaceAppfile::appfileAnswerUndeclaredRoot,
+      HolospaceAppfile::appfileJudge,
+      HolospaceAppfile::appfileOpRead,
+      HolospaceAppfile::appfileOpWrite,
+      HolospaceAppfile::appfilePathDenied,
+      HolospaceAppfile::appfilePathEscape,
+      HolospaceAppfile::appfilePathNone,
+      HolospaceAppfile::appfilePathOutside,
+      HolospaceAppfile::appfilePathPick,
+      HolospaceAppfile::appfilePathRoot,
+      HolospaceAppfile::appfileRule1,
+      HolospaceAppfile::appfileRule2,
+      HolospaceAppfile::appfileRule3,
+      HolospaceAppfile::appfileRule4,
+      appfileBreaksInv006
     ]
   },
   axioms: [Quot.sound, propext]
@@ -212,6 +263,21 @@ theorem{
   name: appfileAgreesPathEscapesRootHolds,
   parameters: [],
   statement: ((appfileBreaksAgreesPathEscapesRoot) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: appfileBreaksAgreesDeniedRoot,
+  parameters: [],
+  result: Bool,
+  body: (not ((HolospaceAppfile::appfileAnswerDeniedRoot) =? (HolospaceAppReasons::appReasonDeniedRoot)))
+}
+
+theorem{
+  name: appfileAgreesDeniedRootHolds,
+  parameters: [],
+  statement: ((appfileBreaksAgreesDeniedRoot) = false),
   proof: decide{},
   axioms: []
 }

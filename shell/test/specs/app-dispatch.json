@@ -9,7 +9,9 @@
   "dialogsNotDeclared",
   "externalNotDeclared",
   "tooManyWindows",
-  "notSupported"
+  "notSupported",
+  "deniedRoot",
+  "notGrantedToWindow"
  ],
  "dispatch": {
   "windowOpen": [
@@ -80,6 +82,34 @@
   "nativeAddon": [
    "appapi",
    "=nativeAddon"
+  ],
+  "remoteInvoke": [
+   "appapi",
+   "=remoteInvoke"
+  ],
+  "nativeCommand": [
+   "appapi",
+   "=nativeCommand"
+  ],
+  "sidecar": [
+   "appapi",
+   "=sidecar"
+  ],
+  "sql": [
+   "appapi",
+   "=sql"
+  ],
+  "autostart": [
+   "appapi",
+   "=autostart"
+  ],
+  "deepLink": [
+   "appapi",
+   "=deepLink"
+  ],
+  "positioner": [
+   "appapi",
+   "=positioner"
   ]
  },
  "minimal": {

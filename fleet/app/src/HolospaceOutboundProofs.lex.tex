@@ -1,0 +1,337 @@
+\begin{lexlean}{HolospaceOutboundProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceOutbound}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: outboundBreaksInv001,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request name) =? (HolospaceOutbound::outboundNameUnlisted))) && ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect)))
+}
+
+theorem{
+  name: outboundInv001Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv002,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request address) =? (HolospaceOutbound::outboundAddressPrivate))) && ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect)))
+}
+
+theorem{
+  name: outboundInv002Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv003,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request address) =? (HolospaceOutbound::outboundAddressLoopback))) && ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect)))
+}
+
+theorem{
+  name: outboundInv003Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv004,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request address) =? (HolospaceOutbound::outboundAddressLink))) && ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect)))
+}
+
+theorem{
+  name: outboundInv004Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv005,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request port) =? (HolospaceOutbound::outboundPortOther))) && ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect)))
+}
+
+theorem{
+  name: outboundInv005Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv006,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request transport) =? (HolospaceOutbound::outboundTransportUdp))) && ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect)))
+}
+
+theorem{
+  name: outboundInv006Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv007,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: ((((((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request name) =? (HolospaceOutbound::outboundNameListed))) && ((project request address) =? (HolospaceOutbound::outboundAddressPublic))) && ((project request port) =? (HolospaceOutbound::outboundPortHttps))) && ((project request transport) =? (HolospaceOutbound::outboundTransportTcp))) && (not ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerConnect))))
+}
+
+theorem{
+  name: outboundInv007Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundBreaksInv008,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  result: Bool,
+  body: (((((((project request name) <? 2) && ((project request address) <? 4)) && ((project request port) <? 2)) && ((project request transport) <? 2)) && ((project request name) =? (HolospaceOutbound::outboundNameUnlisted))) && (not ((HolospaceOutbound::outboundJudge request) =? (HolospaceOutbound::outboundAnswerName))))
+}
+
+theorem{
+  name: outboundInv008Holds,
+  parameters: [request : HolospaceOutbound::OutboundRequest],
+  statement: ((outboundBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceOutbound::outboundAddressLink,
+      HolospaceOutbound::outboundAddressLoopback,
+      HolospaceOutbound::outboundAddressPrivate,
+      HolospaceOutbound::outboundAddressPublic,
+      HolospaceOutbound::outboundAnswerAddress,
+      HolospaceOutbound::outboundAnswerConnect,
+      HolospaceOutbound::outboundAnswerName,
+      HolospaceOutbound::outboundAnswerPort,
+      HolospaceOutbound::outboundAnswerTransport,
+      HolospaceOutbound::outboundJudge,
+      HolospaceOutbound::outboundNameListed,
+      HolospaceOutbound::outboundNameUnlisted,
+      HolospaceOutbound::outboundPortHttps,
+      HolospaceOutbound::outboundPortOther,
+      HolospaceOutbound::outboundRule1,
+      HolospaceOutbound::outboundRule2,
+      HolospaceOutbound::outboundRule3,
+      HolospaceOutbound::outboundRule4,
+      HolospaceOutbound::outboundRule5,
+      HolospaceOutbound::outboundRule6,
+      HolospaceOutbound::outboundTransportTcp,
+      HolospaceOutbound::outboundTransportUdp,
+      outboundBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

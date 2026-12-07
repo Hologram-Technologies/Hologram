@@ -252,5 +252,30 @@ self.addEventListener("fetch", (event) => {
   if (new URL(request.url).pathname.startsWith("/_hologram/")) return;
   const ide =IDE.exec(new URL(request.url).pathname);
   if (ide) return event.respondWith(ideFile(request, ide[1], ide[2]));
-  event.respondWith(request.mode === "navigate" ? navigate(event) : answer(event));
+  if (request.mode === "navigate") return event.respondWith(navigate(event).then((response) => (isolates(request.url) ? withHeaders(response, ISOLATED) : response)));
+  if (request.destination === "worker" || request.destination === "sharedworker") return event.respondWith(answer(event).then((response) => withHeaders(response, EMBEDDED)));
+  event.respondWith(answer(event));
 });
+
+// The project page is cross-origin isolated (owner's decision, 2026-12-07: docs/CURSOR-PARITY.md D22), so a program
+// it runs has shared memory: worker_threads' receiveMessageOnPort, as Angular's compiler waits on it. Only when its
+// URL carries the project (?github=, or #project= from openProject in this tab): without one, it waits for the page
+// that opened it to send the project, and COOP would part it from that page. Embedded (?embed=1), it is its
+// embedder's to isolate. GitHub Pages sends no headers, so they are given here: a first visit is isolated once this
+// worker controls the page (project.mjs reloads it once), or from the first request where the site's host adds them.
+const ISOLATED = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp" };
+// A worker's script must say so too, or an isolated page may not start it; its own requests are CORS, so a worker
+// started by a page that is not isolated is as it was.
+const EMBEDDED = { "cross-origin-embedder-policy": "require-corp" };
+const isolates = (href) => {
+  const url = new URL(href);
+  if (!url.pathname.endsWith("/project.html") || url.searchParams.get("embed") === "1") return false;
+  return url.searchParams.has("github") || new URLSearchParams(url.hash.slice(1)).has("project");
+};
+// A response with these headers set; one that is not a page's own (an error, a redirect) as it is.
+function withHeaders(response, headers) {
+  if (response.type !== "basic" && response.type !== "default") return response;
+  const all = new Headers(response.headers);
+  for (const [name, value] of Object.entries(headers)) all.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: all });
+}
