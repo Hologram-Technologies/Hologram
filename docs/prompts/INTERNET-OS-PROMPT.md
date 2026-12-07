@@ -688,6 +688,18 @@ This section is binding. It follows `AGENTS.md` (the template contract), `tools/
 
 A session also named "Generator" is the LexLean coordinator's own; its work (reusing proof certificates so an unchanged model is not proved again, about 102 s down to about 35 s) is on a local branch awaiting the maintainer and is not something this plan can use.
 
+**The plan waits on nothing from LexLean.** The coordinator's answer to this plan's needs (2026-12-07): it adds no language features, no 0.5 release exists, and this track has no place in the owner's order for LexLean's attention (Kubernetes, then OCI images, then the kernel). So each need is met by writing a model today:
+
+| Need | Phase | State | What the builder does |
+|---|---|---|---|
+| A name parser as a model | 1 | the primitives are in the language at v0.4.3; untested through prism-code 0.11.14 | try it first; a failure is the first entry in `kernel-lexlean-needs.md`, and the fallback is the smallest JavaScript parser |
+| More than 12 rules; `check` agreeing with `verify` | 1 | not planned by anyone (request 1; prism-code issue 85 open) | split the word or use a default rule; always run `verify` |
+| One shared definition of binding, relation and evidence across kernels | 2 | lexicon packages are in the specification; whether one is importable across Hologram's kernels is a question of Hologram's pinning and prism-code | settle it with the coordinating session before `locate`; until then each kernel repeats the definition and a test holds them equal |
+| A rule for when a model's κ changes | 2 | unknown; κ is the BLAKE3 label of the lowered program | read the specification for it before Phase 2; if it is silent, file a request with two sources expected to share a κ that did not |
+| A shape given as data | 3 | not available, not planned | `conform` is one validator function per shape, with theorems |
+| A record printed as JSON-LD | 3 | `export` and `present` exist; their output forms are unknown | write the printer as a model function over String with a round-trip theorem; that is model, not hand-written code |
+| Generator | after 3 | draft, no version | on no critical path |
+
 ### 8.1 The words
 
 The LexLean coordinator's rule binds this section: no capability list. Each need is written first as a small real model on the pinned LexLean 0.4.3, built with the pinned prism-code 0.11.14, and the first failure is recorded with its file, command and output in `kernel-lexlean-needs.md`. Nothing here is agreed by LexLean's maintainer, and nothing here waits on 0.5.
