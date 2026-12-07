@@ -30,6 +30,24 @@ export function imageType(bytes) {
   return null;
 }
 
+/**
+ * What bytes that are sound or moving pictures are, by their first bytes: { kind: "audio" | "video", type }, or null.
+ * MP3 (an ID3 tag or a frame header), WAV, Ogg, FLAC, MP4 and its audio-only form, WebM. Whether a device can play
+ * a type is the device's to say; the player shows its own message when it cannot.
+ */
+export function mediaType(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 12) return null;
+  const at = (i, ...want) => want.every((b, k) => bytes[i + k] === b);
+  const word = (i, text) => [...text].every((c, k) => bytes[i + k] === c.charCodeAt(0));
+  if (word(0, "ID3") || (bytes[0] === 0xff && [0xfb, 0xfa, 0xf3, 0xf2].includes(bytes[1]))) return { kind: "audio", type: "audio/mpeg" };
+  if (word(0, "RIFF") && word(8, "WAVE")) return { kind: "audio", type: "audio/wav" };
+  if (word(0, "OggS")) return { kind: "audio", type: "audio/ogg" };
+  if (word(0, "fLaC")) return { kind: "audio", type: "audio/flac" };
+  if (word(4, "ftyp")) return word(8, "M4A ") || word(8, "M4B ") ? { kind: "audio", type: "audio/mp4" } : { kind: "video", type: "video/mp4" };
+  if (at(0, 0x1a, 0x45, 0xdf, 0xa3)) return { kind: "video", type: "video/webm" };
+  return null;
+}
+
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const decode = (text) => text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name) => {
   if (name[0] === "#") { const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10); return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ""; }

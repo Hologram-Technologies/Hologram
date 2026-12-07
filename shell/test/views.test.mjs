@@ -2,7 +2,7 @@
 // with no structured data gets no view.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COLUMNS_MAXIMUM, PAGE_SCHEMA, PARTS_MAXIMUM, ROWS_MAXIMUM, dataOf, pageOf, readPage, readerOf, tableOf, typesOf, viewsFor } from "../views.mjs";
+import { COLUMNS_MAXIMUM, PAGE_SCHEMA, PARTS_MAXIMUM, ROWS_MAXIMUM, dataOf, pageOf, readPage, mediaType, readerOf, tableOf, typesOf, viewsFor } from "../views.mjs";
 
 const enc = new TextEncoder();
 const of = (text) => dataOf(enc.encode(text));
@@ -60,10 +60,13 @@ test("what a table leaves out is counted, never dropped silently", () => {
 });
 
 test("content without structured data gets no view: nothing is guessed", () => {
-  for (const text of ["<html><body><article><h1>Looks like an article</h1><p>but says nothing of itself</p></article></body></html>", "plain text", "", '{"model_type":"gpt2","n_layer":12}', "[1,2,3]", "[]", '{"@type":"Person","name":"Ada"}', "{ not json", "export default 42;"]) {
+  for (const text of ["<html><body><article><h1>Looks like an article</h1><p>but says nothing of itself</p></article></body></html>", "", "  \n", '{"model_type":"gpt2","n_layer":12}', "[1,2,3]", "[]", '{"@type":"Person","name":"Ada"}']) {
     assert.deepEqual(viewsFor(of(text)), [], text);
   }
-  assert.deepEqual(dataOf(null), { value: null, nodes: [], text: null, image: null });
+  assert.deepEqual(dataOf(null), { value: null, nodes: [], text: null, image: null, media: null, plain: false });
+  // Bytes that are not text at all get nothing.
+  assert.deepEqual(viewsFor(dataOf(Uint8Array.of(0xff, 0xfe, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09))), []);
+  assert.deepEqual(viewsFor(dataOf(enc.encode("a\u0000b text with a NUL"))), []);
   assert.deepEqual(dataOf(Uint8Array.of(0xff, 0xfe, 0x00)).nodes, []);
 });
 
@@ -76,4 +79,22 @@ test("a page of one's own is a record of parts by κ; anything else is not a pag
   for (const text of ['{"schema":"holospace/page/2","parts":[]}', '{"schema":"holospace/page/1","parts":[{"kappa":"x"}]}', "[]", "not json", JSON.stringify({ ...record, schema: "other" })]) assert.equal(readPage(enc.encode(text)), null, text);
   // A page record is not itself offered a view of the two: it is opened as a page.
   assert.deepEqual(viewsFor(of(JSON.stringify(record))), []);
+});
+
+test("text, sound and moving pictures are shown as what their bytes are", () => {
+  for (const text of ["plain text", "# A heading\n\nA paragraph, with ünïcödé.", "{ not json", "export default 42;"]) assert.deepEqual(viewsFor(of(text)), [{ view: "text", type: "text" }], text);
+  const bytes = (head, size = 16) => { const out = new Uint8Array(size); out.set(head); return out; };
+  const word = (text) => [...text].map((c) => c.charCodeAt(0));
+  const cases = [
+    [bytes(word("ID3")), "audio", "audio/mpeg"], [bytes([0xff, 0xfb, 0x90]), "audio", "audio/mpeg"], [bytes([...word("RIFF"), 0, 0, 0, 0, ...word("WAVE")]), "audio", "audio/wav"],
+    [bytes(word("OggS")), "audio", "audio/ogg"], [bytes(word("fLaC")), "audio", "audio/flac"], [bytes([0, 0, 0, 24, ...word("ftypM4A ")]), "audio", "audio/mp4"],
+    [bytes([0, 0, 0, 24, ...word("ftypisom")]), "video", "video/mp4"], [bytes([0x1a, 0x45, 0xdf, 0xa3]), "video", "video/webm"],
+  ];
+  for (const [input, kind, type] of cases) {
+    assert.deepEqual(mediaType(input), { kind, type });
+    assert.deepEqual(viewsFor(dataOf(input)), [{ view: "player", type: kind }]);
+  }
+  // A WebP is RIFF too, and is an image; too few bytes are nothing.
+  assert.equal(mediaType(bytes([...word("RIFF"), 0, 0, 0, 0, ...word("WEBP")])), null);
+  assert.equal(mediaType(Uint8Array.of(0x49, 0x44, 0x33)), null);
 });

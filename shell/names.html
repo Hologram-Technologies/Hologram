@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://cdn-thumbnails.huggingface.co https://upload.wikimedia.org https://thumb.wikimedia.org https://images-assets.nasa.gov https://covers.openlibrary.org https://archive.org https://*.us.archive.org; connect-src 'self' https://registry.npmjs.org https://cdn.jsdelivr.net https://huggingface.co https://en.wikipedia.org https://images-api.nasa.gov https://openlibrary.org https://commons.wikimedia.org https://hn.algolia.com https://api.openalex.org https://api.github.com; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://cdn-thumbnails.huggingface.co https://upload.wikimedia.org https://thumb.wikimedia.org https://images-assets.nasa.gov https://covers.openlibrary.org https://archive.org https://*.us.archive.org; media-src blob:; connect-src 'self' https://registry.npmjs.org https://cdn.jsdelivr.net https://huggingface.co https://en.wikipedia.org https://images-api.nasa.gov https://openlibrary.org https://commons.wikimedia.org https://hn.algolia.com https://api.openalex.org https://api.github.com; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -33,7 +33,7 @@
     <p id="export-row"><button id="export" type="button">Export</button> <a id="export-link" hidden></a></p>
     <h2 id="views-title" hidden>Your view</h2>
     <p id="views" hidden></p>
-    <p id="view-none" hidden>No view fits: this content carries no structured data (schema.org) this page reads.</p>
+    <p id="view-none" hidden>No view fits: this is not text, an image, sound or video, and it carries no structured data (schema.org) this page reads.</p>
     <section id="view" hidden></section>
     <p id="view-time" hidden></p>
     <p id="page-row" hidden><button id="page-add" type="button">Add to my page</button></p>

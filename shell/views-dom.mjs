@@ -4,7 +4,7 @@
 // inserted, so none of its layout or script runs. An image is shown from the object's own image address only when
 // that address is on a host this page shows images from (IMAGE_HOSTS, the same hosts names.html's policy lists); an
 // object whose own bytes are an image is shown from those bytes, the ones the store holds under its κ.
-import { feedOf, galleryOf, readerOf, tableOf } from "./views.mjs";
+import { TEXT_MAXIMUM, feedOf, galleryOf, readerOf, tableOf } from "./views.mjs";
 import { SOURCE_IMAGE_HOSTS, sourceOf } from "./sources.mjs";
 
 /** The hosts an image is shown from. names.html's img-src lists the same; anything else is named, not loaded. */
@@ -118,12 +118,33 @@ function table(data) {
 }
 
 /** The view of `data` as one element. `bytes` are the object's own, for a gallery of the object itself. */
+/** Sound or moving pictures, played from the bytes the store holds under the κ: the device's own player, nothing fetched. */
+function player(data, bytes) {
+  const node = el("div", `v-player v-${data.media.kind}`);
+  const media = document.createElement(data.media.kind);
+  media.controls = true;
+  media.preload = "metadata";
+  if (data.media.kind === "video") media.playsInline = true;
+  if (bytes) media.src = URL.createObjectURL(new Blob([bytes], { type: data.media.type }));
+  node.append(media, el("p", "v-meta", `${data.media.type}${bytes ? ` · ${bytes.length} bytes` : ""}`));
+  return node;
+}
+
+/** Plain text, as written: placed as text, in the reading column, with its line breaks kept. */
+function plainText(data) {
+  const node = el("div", "v-text");
+  const text = data.text ?? "";
+  node.append(el("pre", "", text.slice(0, TEXT_MAXIMUM)));
+  if (text.length > TEXT_MAXIMUM) node.append(el("p", "v-more", `${text.length - TEXT_MAXIMUM} more characters are not shown.`));
+  return node;
+}
+
 export function viewElement(view, data, bytes = null) {
-  return view === "reader" ? reader(data) : view === "feed" ? feed(data) : view === "gallery" ? gallery(data, bytes) : table(data);
+  return view === "reader" ? reader(data) : view === "feed" ? feed(data) : view === "gallery" ? gallery(data, bytes) : view === "player" ? player(data, bytes) : view === "text" ? plainText(data) : table(data);
 }
 
 /** What a view is called on a button. */
-export const VIEW_NAMES = Object.freeze({ feed: "Feed", reader: "Reader", gallery: "Gallery", table: "Table" });
+export const VIEW_NAMES = Object.freeze({ feed: "Feed", reader: "Reader", gallery: "Gallery", table: "Table", player: "Player", text: "Text" });
 
 // ---- A page of one's own, as a front page: a top bar, a strip of image tiles, stories, and a rail of latest items ----
 // The structure is the familiar one of a news front page; nothing of any publisher's style or mark is used. It is

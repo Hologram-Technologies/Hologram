@@ -12,9 +12,12 @@
 //
 // Written plainly, not as a projection of a LexLean model: the names kernel has no word for a view yet.
 
-import { feedOf, galleryOf, imageAddress, imageType } from "./views-feed.mjs";
+import { feedOf, galleryOf, imageAddress, imageType, mediaType } from "./views-feed.mjs";
 import { translate } from "./sources.mjs";
-export { feedOf, galleryOf, imageType };
+export { feedOf, galleryOf, imageType, mediaType };
+
+/** The most text the text view shows. */
+export const TEXT_MAXIMUM = 200_000;
 
 const dec = new TextDecoder("utf-8", { fatal: false });
 
@@ -54,10 +57,18 @@ function blocksOf(text) {
  * with JSON-LD carry nothing: { value: null, nodes: [] }.
  */
 export function dataOf(bytes, name = "") {
-  if (!(bytes instanceof Uint8Array) || bytes.length > VIEW_MAXIMUM) return { value: null, nodes: [], text: null, image: null };
+  const none = { value: null, nodes: [], text: null, image: null, media: null, plain: false };
+  if (!(bytes instanceof Uint8Array)) return none;
+  // Sound and moving pictures are known by their first bytes, whatever their size: the player reads the rest.
+  const media = mediaType(bytes);
+  if (media) return { ...none, media };
+  if (bytes.length > VIEW_MAXIMUM) return none;
   const image = imageType(bytes);
-  if (image) return { value: null, nodes: [], text: null, image };
+  if (image) return { ...none, image };
   const text = dec.decode(bytes).replace(/^﻿/, "");
+  // Plain text: bytes that are UTF-8 through and through, with no control bytes a text does not have.
+  let plain = false;
+  try { plain = !/[\u0000-\u0008\u000e-\u001f]/.test(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { plain = false; }
   const first = text.trimStart()[0];
   let value = null, roots = [];
   if (first === "{" || first === "[") { try { value = JSON.parse(text); roots = [value]; } catch { value = null; } }
@@ -74,7 +85,9 @@ export function dataOf(bytes, name = "") {
     }
   };
   for (const root of roots) open(root);
-  return { value, nodes, text, image: null };
+  // Text a person reads: not markup, not JSON, and not empty.
+  plain = plain && value === null && text.trim() !== "" && text.trimStart()[0] !== "<";
+  return { value, nodes, text, image: null, media: null, plain };
 }
 
 const records = (value) => Array.isArray(value) && value.length > 0 && value.every(isRecord);
@@ -84,8 +97,9 @@ const records = (value) => Array.isArray(value) && value.length > 0 && value.eve
  * article type; a table for a Dataset or ItemList node, and for JSON that is a list of records (type "records").
  * Nothing fits content without structured data: the list is empty, and the page says so.
  */
-export function viewsFor({ value, nodes, text = null, image = null }) {
+export function viewsFor({ value, nodes, text = null, image = null, media = null, plain = false }) {
   const fit = [];
+  if (media) return [{ view: "player", type: media.kind }];
   // A feed first: a list of things to read is shown as one. Then the reader, the gallery and the table.
   if (feedOf({ value, nodes, text })) fit.push({ view: "feed", type: "feed" });
   const article = nodes.find((node) => typesOf(node).some((type) => READER.has(type)));
@@ -94,6 +108,8 @@ export function viewsFor({ value, nodes, text = null, image = null }) {
   if (tabular) fit.push({ view: "table", type: typesOf(tabular).find((type) => TABLE.has(type)) });
   if (galleryOf({ value, nodes, image })) fit.push({ view: "gallery", type: image ? "image" : "images" });
   if (!tabular && records(value) && !fit.some((entry) => entry.view === "gallery")) fit.push({ view: "table", type: "records" });
+  // Text that is nothing else is shown as the text it is.
+  if (fit.length === 0 && plain) fit.push({ view: "text", type: "text" });
   return fit;
 }
 
@@ -159,7 +175,7 @@ export const PAGE_SCHEMA = "holospace/page/1";
 export const PARTS_MAXIMUM = 32;
 
 /** The views there are, and the places a part can take on a page: across the top, in the main columns, or down the side. */
-export const VIEWS = Object.freeze(["feed", "reader", "gallery", "table"]);
+export const VIEWS = Object.freeze(["feed", "reader", "gallery", "table", "player", "text"]);
 export const PLACES = Object.freeze(["lead", "main", "side"]);
 const LABEL = /^blake3:[0-9a-f]{64}$/;
 const soundPart = (part) => isRecord(part) && LABEL.test(part.kappa ?? "") && typeof part.name === "string" && part.name.length > 0 && part.name.length <= 2048

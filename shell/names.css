@@ -46,6 +46,12 @@ main > h1, main > #status, #bind, #refusal, #ready, #warning, #checked, #export-
 .v-gallery img { width: 100%; }
 .v-gallery figcaption, .v-unshown { color: var(--muted-foreground); font-size: 0.8125rem; margin-top: 0.375rem; }
 
+/* Player: the device's own controls, at the column's width. Text: as written, at a measure a person reads. */
+.v-player audio { display: block; width: 100%; }
+.v-player video { display: block; width: 100%; max-height: 80vh; background: #000; border-radius: var(--radius); }
+.v-text { max-width: 46rem; margin: 0 auto; }
+.v-text pre { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.0625rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* Table: scrolls inside itself and never past the page's edge. */
 .v-table { overflow-x: auto; }
 .v-table table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }

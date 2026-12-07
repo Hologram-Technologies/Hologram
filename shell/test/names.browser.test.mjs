@@ -106,7 +106,12 @@ const WORD = "tide pools";
 const asks = Object.fromEntries(searchNames(WORD).map((entry) => [entry.source, entry.name]));
 const wikiAnswer = enc.encode(JSON.stringify({ query: { pages: [{ index: 1, title: "Tide pool", extract: "A <b>pool</b> left by the tide.", thumbnail: { source: "https://upload.wikimedia.org/tide.jpg" } }, { index: 2, title: "Tide", extract: "The rise and fall of the sea." }] } }));
 const newsAnswer = enc.encode(JSON.stringify({ hits: [{ title: "Tide pools at night", points: 7, num_comments: 3, created_at: "2026-12-06T00:00:00Z", url: "https://example.org/night" }, { title: "Second story", objectID: "42" }] }));
-const answers = new Map([[asks.wikipedia, wikiAnswer], [asks.hackernews, newsAnswer], [CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
+// A second of nothing as a WAV file (a 44-byte header and eight samples), and a note in plain text.
+const SOUND = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/tone.wav";
+const sound = Uint8Array.from(Buffer.concat([Buffer.from("RIFF"), Buffer.from([44, 0, 0, 0]), Buffer.from("WAVEfmt "), Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]), Buffer.from("data"), Buffer.from([8, 0, 0, 0, 128, 128, 128, 128, 128, 128, 128, 128])]));
+const NOTES = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/notes.txt";
+const notes = enc.encode("Notes on tides.\nSecond line, with <b>no markup read</b>.");
+const answers = new Map([[SOUND, sound], [NOTES, notes], [asks.wikipedia, wikiAnswer], [asks.hackernews, newsAnswer], [CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -379,6 +384,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       view = await viewOf();
       assert.deepEqual(view.state.fit, [{ view: "gallery", type: "image" }]);
       assert.match(await page.evaluate(() => document.querySelector("#view img").src), /^blob:/);
+      // Sound is played from the bytes the store holds, by the device's own player; text is shown as written.
+      await bind(page, SOUND);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.view], [[{ view: "player", type: "audio" }], "player"]);
+      assert.deepEqual(await page.evaluate(() => { const audio = document.querySelector("#view audio"); return [audio.controls, audio.src.slice(0, 5)]; }), [true, "blob:"]);
+      await bind(page, NOTES);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.view], [[{ view: "text", type: "text" }], "text"]);
+      assert.ok(view.shown.text.includes("Second line, with <b>no markup read</b>."), view.shown.text);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#view b").length), 0);
       // "No view" is a choice, kept for the type: the article opened again shows none, from the store, with no request.
       await bind(page, ARTICLE);
       await page.click('#views button[data-view="none"]');
