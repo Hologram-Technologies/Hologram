@@ -27,6 +27,11 @@ serde_json = "=1.0.156"
 # The Browser's refusals, as the page reads them (src/browser.rs `Failure`).
 serde = { version = "=1.0.229", features = ["derive"] }
 
+# Q's hands on Windows: WebView2's DevTools protocol (src/cdp.rs), at the versions Tauri's own WebView2 layer locks.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "=0.39.1"
+windows-core = "=0.62.2"
+
 [profile.release]
 opt-level = "s"
 lto = true

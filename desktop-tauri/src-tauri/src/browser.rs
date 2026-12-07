@@ -16,9 +16,9 @@
 // Each tab is kept apart from Hologram's own storage: a profile of its own (WebView2 on Windows, WKWebsiteDataStore on
 // macOS), a data directory of its own on Linux.
 //
-// Q's hands are the page agent (src/browser_agent.js) run in the tab: the page as Playwright's ARIA snapshot, and
-// clicks and typing at one ref. Electron's hands are Chromium's debugging protocol; what this changes is said in the
-// agent's own header and in docs/TAURI-GPUI.md.
+// Q's hands: on Windows, WebView2's own DevTools protocol (src/cdp.rs), as Electron's are Chromium's: the engine's
+// accessibility tree, and trusted input. On macOS and Linux, whose system webviews have no such protocol, the page agent
+// (src/browser_agent.js) run in the tab: the same snapshot read from the DOM, and DOM events. Both answer alike.
 use crate::browser_model::{browser_judge, Answer, BrowserRequest, Host, Kind, Scheme, Taint, Who};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -40,12 +40,12 @@ const PROFILE: [u8; 16] = *b"hologram-web-tab";
 
 /// A refusal as the page reads it: `error.code` and `error.message`, as Electron's bridge throws them.
 #[derive(Debug, serde::Serialize)]
-pub struct Failure {
+pub(crate) struct Failure {
     code: String,
     message: String,
 }
 
-fn fail(code: &str, message: impl Into<String>) -> Failure {
+pub(crate) fn fail(code: &str, message: impl Into<String>) -> Failure {
     Failure { code: code.into(), message: message.into() }
 }
 
@@ -58,6 +58,10 @@ pub struct Home(pub Url);
 #[derive(Default)]
 pub struct Tabs {
     labels: Mutex<HashMap<String, String>>,
+    /// Each tab's refs from its last snapshot, when the engine's own protocol is the hands (Windows): ref to the
+    /// element's backend node.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    refs: Mutex<HashMap<String, HashMap<String, i64>>>,
     next: Mutex<u64>,
 }
 
@@ -304,21 +308,47 @@ pub async fn browser_close<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, b
         let _ = v.close();
     }
     tabs.labels.lock().unwrap().remove(&id);
+    tabs.refs.lock().unwrap().remove(&id);
     Ok(Value::Bool(true))
 }
 
 #[tauri::command]
 pub async fn browser_snapshot<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
     guarded!(webview, app);
-    let shown = tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?;
-    agent(&shown, json!({ "op": "snapshot" })).await
+    let tabs = app.state::<Tabs>();
+    let id = id_of(&body)?;
+    let shown = tab(&app, &tabs, &id)?;
+    #[cfg(windows)]
+    {
+        let (page, refs) = crate::cdp::snapshot(&shown).await?;
+        tabs.refs.lock().unwrap().insert(id, refs);
+        Ok(page)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = id;
+        agent(&shown, json!({ "op": "snapshot" })).await
+    }
 }
 
 #[tauri::command]
 pub async fn browser_act<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
     guarded!(webview, app);
-    let shown = tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?;
-    agent(&shown, json!({ "op": "act", "ref": body.get("ref"), "act": body.get("act"), "value": body.get("value") })).await
+    let tabs = app.state::<Tabs>();
+    let id = id_of(&body)?;
+    let shown = tab(&app, &tabs, &id)?;
+    #[cfg(windows)]
+    {
+        let refs = tabs.refs.lock().unwrap().get(&id).cloned().unwrap_or_default();
+        let text = |k: &str| body.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+        // A refusal is the page's to read as `{ ok: false, code, message }`, as the page agent answers it.
+        Ok(crate::cdp::act(&shown, &refs, &text("ref"), &text("act"), &text("value")).await.unwrap_or_else(|f| json!({ "ok": false, "code": f.code, "message": f.message })))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = id;
+        agent(&shown, json!({ "op": "act", "ref": body.get("ref"), "act": body.get("act"), "value": body.get("value") })).await
+    }
 }
 
 /// The bridge Hologram's page calls, the same calls as Electron's (desktop/preload.cjs), defined only on Hologram's

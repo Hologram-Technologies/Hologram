@@ -29,6 +29,8 @@
 
 mod browser;
 mod browser_model;
+#[cfg(windows)]
+mod cdp;
 mod release;
 mod window_model;
 
