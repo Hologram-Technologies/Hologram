@@ -90,6 +90,12 @@ export function createPreviewHost({ zones, fetchPort, connectPort = null, script
       for (const [name, value] of request.headers) { try { headers.append(name, value); } catch { /* not sendable */ } }
       const response = await fetchPort(port, request.path, { method: request.method, headers, body: request.body ?? undefined });
       const out = [...response.headers].filter(([name]) => !HOP.has(name));
+      // An isolated project page (sw.js) may frame only pages that say they may be embedded so: a preview inside one
+      // says so, unless its server already said otherwise.
+      if (globalThis.crossOriginIsolated) {
+        if (!response.headers.has("cross-origin-embedder-policy")) out.push(["cross-origin-embedder-policy", "require-corp"]);
+        if (!response.headers.has("cross-origin-resource-policy")) out.push(["cross-origin-resource-policy", "cross-origin"]);
+      }
       const type = response.headers.get("content-type") ?? "";
       if (/^text\/html\b/i.test(type) && !response.headers.get("content-encoding") && response.body) {
         // An HTML page: whole, with the preview script put first in its head.
