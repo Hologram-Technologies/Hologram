@@ -314,6 +314,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.evaluate((text) => window.names.names.revoke(text), DATA_CDN);
       const revoked = await bind(page, DATA_CDN);
       assert.deepEqual([revoked.result.from, await page.evaluate(() => document.getElementById("ready").dataset.answer)], ["store", "unauthorized"]);
+      // Phase 2: the page offers a name for the data itself. Pasted with the other host's URL it binds as fixed,
+      // though that host serves other bytes; with a digest of other data it is refused, and nothing is kept.
+      assert.ok(two.result.facts.includes(`${DATA_CDN}#data-sha256-${structure}`), "the data's name is shown");
+      const mirror = await bind(page, `${DATA_HF}#data-sha256-${structure}`);
+      assert.equal(mirror.refused, null, JSON.stringify(mirror));
+      assert.deepEqual([mirror.result.kappa, mirror.result.answer, mirror.binding.object.kind], [labelOf(dataHf), "fixed", "data"]);
+      const other = await bind(page, `${DATA_HF}#data-sha256-${"0".repeat(64)}`);
+      assert.equal(other.refused?.code, "name.mismatch", JSON.stringify(other));
       // A package is not JSON: no structural address, nothing claimed to be the same data.
       const plain = await bind(page, PACKAGE);
       assert.equal(await page.evaluate(() => document.getElementById("same-title").hidden), true);

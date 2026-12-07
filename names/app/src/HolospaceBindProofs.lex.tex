@@ -9,7 +9,7 @@ definition{
   name: bindBreaksInv001,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -36,6 +36,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -43,6 +44,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -61,7 +63,7 @@ definition{
   name: bindBreaksInv002,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -88,6 +90,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -95,6 +98,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -113,7 +117,7 @@ definition{
   name: bindBreaksInv003,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
 }
 
 theorem{
@@ -140,6 +144,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -147,6 +152,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -165,7 +171,7 @@ definition{
   name: bindBreaksInv004,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -192,6 +198,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -199,6 +206,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -217,7 +225,7 @@ definition{
   name: bindBreaksInv005,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -244,6 +252,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -251,6 +260,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -269,7 +279,7 @@ definition{
   name: bindBreaksInv006,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kappa) =? (HolospaceBind::bindKappaNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
 }
 
 theorem{
@@ -296,6 +306,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -303,6 +314,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -321,7 +333,7 @@ definition{
   name: bindBreaksInv007,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request digest) =? (HolospaceBind::bindDigestNone))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -348,6 +360,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -355,6 +368,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -373,7 +387,7 @@ definition{
   name: bindBreaksInv008,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -400,6 +414,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -407,6 +422,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -425,7 +441,7 @@ definition{
   name: bindBreaksInv009,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -452,6 +468,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -459,6 +476,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -477,7 +495,7 @@ definition{
   name: bindBreaksInv010,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -504,6 +522,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -511,6 +530,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -529,7 +549,7 @@ definition{
   name: bindBreaksInv011,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request host) =? (HolospaceBind::bindHostOther))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
 }
 
 theorem{
@@ -556,6 +576,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -563,6 +584,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -581,7 +603,7 @@ definition{
   name: bindBreaksInv012,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -608,6 +630,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -615,6 +638,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -633,7 +657,7 @@ definition{
   name: bindBreaksInv013,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -660,6 +684,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -667,6 +692,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -685,7 +711,7 @@ definition{
   name: bindBreaksInv014,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUnknown))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerAsk)))
 }
 
 theorem{
@@ -712,6 +738,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -719,6 +746,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -737,7 +765,7 @@ definition{
   name: bindBreaksInv015,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -764,6 +792,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -771,6 +800,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -789,7 +819,7 @@ definition{
   name: bindBreaksInv016,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPinned))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPinned))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -816,6 +846,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -823,6 +854,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -841,7 +873,7 @@ definition{
   name: bindBreaksInv017,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindLabel))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindLabel))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -868,6 +900,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -875,6 +908,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -893,7 +927,7 @@ definition{
   name: bindBreaksInv018,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request grant) =? (HolospaceBind::bindGrantUngranted))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindData))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -920,6 +954,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -927,6 +962,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -945,7 +981,7 @@ definition{
   name: bindBreaksInv019,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request grant) =? (HolospaceBind::bindGrantUngranted))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
+  body: ((((((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindData))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestMatched))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed))))
 }
 
 theorem{
@@ -972,6 +1008,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -979,6 +1016,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -997,7 +1035,7 @@ definition{
   name: bindBreaksInv020,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMismatch))))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request grant) =? (HolospaceBind::bindGrantUngranted))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed)))
 }
 
 theorem{
@@ -1024,6 +1062,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -1031,6 +1070,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -1049,7 +1089,7 @@ definition{
   name: bindBreaksInv021,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: (((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((project request host) =? (HolospaceBind::bindHostOther))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerHost))))
+  body: ((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request grant) =? (HolospaceBind::bindGrantUngranted))) && ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable)))
 }
 
 theorem{
@@ -1076,6 +1116,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -1083,6 +1124,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -1101,7 +1143,7 @@ definition{
   name: bindBreaksInv022,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestMatched))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed))))
+  body: ((((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestDiffers))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMismatch))))
 }
 
 theorem{
@@ -1128,6 +1170,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -1135,6 +1178,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -1153,7 +1197,7 @@ definition{
   name: bindBreaksInv023,
   parameters: [request : HolospaceBind::BindRequest],
   result: Bool,
-  body: ((((((((((((project request kind) <? 5) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestNone))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable))))
+  body: (((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((project request host) =? (HolospaceBind::bindHostOther))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerHost))))
 }
 
 theorem{
@@ -1180,6 +1224,7 @@ theorem{
       HolospaceBind::bindJudge,
       HolospaceBind::bindKappaComputed,
       HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
       HolospaceBind::bindKindLabel,
       HolospaceBind::bindKindPackage,
       HolospaceBind::bindKindPinned,
@@ -1187,6 +1232,7 @@ theorem{
       HolospaceBind::bindKindUrl,
       HolospaceBind::bindRule1,
       HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
       HolospaceBind::bindRule2,
       HolospaceBind::bindRule3,
       HolospaceBind::bindRule4,
@@ -1196,6 +1242,114 @@ theorem{
       HolospaceBind::bindRule8,
       HolospaceBind::bindRule9,
       bindBreaksInv023
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv024,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindPackage))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestMatched))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerFixed))))
+}
+
+theorem{
+  name: bindInv024Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv024 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv024
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bindBreaksInv025,
+  parameters: [request : HolospaceBind::BindRequest],
+  result: Bool,
+  body: ((((((((((((project request kind) <? 6) && ((project request host) <? 2)) && ((project request digest) <? 3)) && ((project request kappa) <? 2)) && ((project request grant) <? 2)) && ((project request kind) =? (HolospaceBind::bindKindUrl))) && ((project request host) =? (HolospaceBind::bindHostAdmitted))) && ((project request digest) =? (HolospaceBind::bindDigestNone))) && ((project request kappa) =? (HolospaceBind::bindKappaComputed))) && ((project request grant) =? (HolospaceBind::bindGrantGranted))) && (not ((HolospaceBind::bindJudge request) =? (HolospaceBind::bindAnswerMovable))))
+}
+
+theorem{
+  name: bindInv025Holds,
+  parameters: [request : HolospaceBind::BindRequest],
+  statement: ((bindBreaksInv025 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBind::bindAnswerAbsent,
+      HolospaceBind::bindAnswerAsk,
+      HolospaceBind::bindAnswerFixed,
+      HolospaceBind::bindAnswerForm,
+      HolospaceBind::bindAnswerHost,
+      HolospaceBind::bindAnswerIntegrity,
+      HolospaceBind::bindAnswerMismatch,
+      HolospaceBind::bindAnswerMovable,
+      HolospaceBind::bindDigestDiffers,
+      HolospaceBind::bindDigestMatched,
+      HolospaceBind::bindDigestNone,
+      HolospaceBind::bindGrantGranted,
+      HolospaceBind::bindGrantUngranted,
+      HolospaceBind::bindHostAdmitted,
+      HolospaceBind::bindHostOther,
+      HolospaceBind::bindJudge,
+      HolospaceBind::bindKappaComputed,
+      HolospaceBind::bindKappaNone,
+      HolospaceBind::bindKindData,
+      HolospaceBind::bindKindLabel,
+      HolospaceBind::bindKindPackage,
+      HolospaceBind::bindKindPinned,
+      HolospaceBind::bindKindUnknown,
+      HolospaceBind::bindKindUrl,
+      HolospaceBind::bindRule1,
+      HolospaceBind::bindRule10,
+      HolospaceBind::bindRule11,
+      HolospaceBind::bindRule2,
+      HolospaceBind::bindRule3,
+      HolospaceBind::bindRule4,
+      HolospaceBind::bindRule5,
+      HolospaceBind::bindRule6,
+      HolospaceBind::bindRule7,
+      HolospaceBind::bindRule8,
+      HolospaceBind::bindRule9,
+      bindBreaksInv025
     ]
   },
   axioms: [Quot.sound, propext]

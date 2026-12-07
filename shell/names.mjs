@@ -78,7 +78,7 @@ export function bindingBytes(binding) {
 export function makeBinding({ kappa, size, sha256, name, parts, answer, checks = [], source = null, at = null, structure = null }) {
   const object = { name, kind: parts.kind };
   if (parts.kind === "package") Object.assign(object, { package: parts.package, version: parts.version });
-  if (parts.kind === "pinned" || parts.kind === "url") Object.assign(object, { url: parts.url, host: parts.host });
+  if (parts.kind === "pinned" || parts.kind === "url" || parts.kind === "data") Object.assign(object, { url: parts.url, host: parts.host });
   const evidence = { grade: "recomputed", word: "bind", answer, checks };
   if (source !== null) evidence.source = source;
   if (answer === "movable") evidence.at = at;
@@ -384,6 +384,13 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
       const mine = await sha256Of(bytes);
       digest = mine === parts.digest.hex ? "matched" : "differs";
       if (digest === "matched") checks.push({ algorithm: "sha256", digest: mine, from: "name" });
+    }
+    if (parts.kind === "data") {
+      // The name carries the digest of the data, not of the bytes: any serialization of that data is what it names.
+      // Bytes that are not JSON this profile reads have no such digest, so they are not what the name carries.
+      const mine = (await structured(bytes))?.sha256 ?? null;
+      digest = mine === parts.digest.hex ? "matched" : "differs";
+      if (digest === "matched") checks.push({ algorithm: "sha256", of: PROFILE, digest: mine, from: "name" });
     }
     return settle({ name, parts, facts: { kind: parts.kind, host: "admitted", digest, kappa: "computed", grant }, bytes, kappa, checks, source: null, counter });
   }
