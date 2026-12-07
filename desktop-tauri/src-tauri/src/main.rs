@@ -19,71 +19,45 @@
 //   cargo run --release -- --dev           a local build (http://localhost:4173, `node serve` in shell/)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use hologram_window_judge as model;
+mod window_model;
+
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
+use window_model::{window_judge, Answer, Device, Kind, Origin, Scheme, WindowRequest};
 
 const SITE: &str = "https://gethologram.ai";
 const DEV: &str = "http://localhost:4173";
 
-/// What the window is asked, in the model's words (HologramWindow.Kind).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
-    Navigate,
-    NewWindow,
-    Permission,
-}
-
-/// The model's answers (HologramWindow.Answer).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Answer {
-    Show,
-    OpenElsewhere,
-    Refuse,
-    Allow,
-    Deny,
-}
-
-/// The labels: whether a URL is the web's own (http or https), whose origin a page has, and which device it asks for.
-fn scheme_of(url: Option<&Url>) -> model::Adt1 {
+// The labels, the host's one unproved step: whether a URL is the web's own (http or https), whose origin a page has,
+// and which device it asks for. The types are the model's, generated (src/window_model.rs, tools/projections/bind.mjs).
+fn scheme_of(url: Option<&Url>) -> Scheme {
     match url.map(Url::scheme) {
-        Some("http" | "https") => model::Adt1::C0,
-        _ => model::Adt1::C1,
+        Some("http" | "https") => Scheme::Web,
+        _ => Scheme::Other,
     }
 }
 
-fn origin_of(url: Option<&Url>, home: &Url) -> model::Adt2 {
+fn origin_of(url: Option<&Url>, home: &Url) -> Origin {
     match url {
-        Some(url) if url.origin() == home.origin() => model::Adt2::C0,
-        Some(url) if url.origin().is_tuple() => model::Adt2::C1,
+        Some(url) if url.origin() == home.origin() => Origin::Hologram,
+        Some(url) if url.origin().is_tuple() => Origin::Elsewhere,
         // An opaque origin (file:, data:, javascript:) is no origin at all.
-        _ => model::Adt2::C2,
+        _ => Origin::None,
     }
 }
 
-fn device_of(kind: Option<&PermissionKind>) -> model::Adt4 {
+fn device_of(kind: Option<&PermissionKind>) -> Device {
     match kind {
-        Some(PermissionKind::Microphone) => model::Adt4::C0,
-        Some(PermissionKind::ClipboardRead) => model::Adt4::C1,
-        _ => model::Adt4::C2,
+        Some(PermissionKind::Microphone) => Device::Microphone,
+        Some(PermissionKind::ClipboardRead) => Device::ClipboardRead,
+        _ => Device::Other,
     }
 }
 
 /// Hologram's window judge: the labels in, the certified crate's answer out.
 fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKind>) -> Answer {
-    let kind = match kind {
-        Kind::Navigate => model::Adt3::C0,
-        Kind::NewWindow => model::Adt3::C1,
-        Kind::Permission => model::Adt3::C2,
-    };
-    match model::run(model::Adt0::C0(scheme_of(url), origin_of(url, home), kind, device_of(device))) {
-        model::Adt5::C0 => Answer::Show,
-        model::Adt5::C1 => Answer::OpenElsewhere,
-        model::Adt5::C2 => Answer::Refuse,
-        model::Adt5::C3 => Answer::Allow,
-        model::Adt5::C4 => Answer::Deny,
-    }
+    window_judge(WindowRequest { scheme: scheme_of(url), origin: origin_of(url, home), kind, device: device_of(device) })
 }
 
 fn main() {
@@ -183,28 +157,20 @@ mod tests {
     /// to the model on all 54 (two schemes, three origins, three kinds, three devices).
     #[test]
     fn the_certified_judge_answers_every_request_as_the_model_does() {
-        let schemes = [model::Adt1::C0, model::Adt1::C1];
         let mut n = 0;
-        for (s, web) in schemes.iter().zip([true, false]) {
-            for (o, origin) in [model::Adt2::C0, model::Adt2::C1, model::Adt2::C2].iter().zip(["hologram", "elsewhere", "none"]) {
-                for (k, kind) in [model::Adt3::C0, model::Adt3::C1, model::Adt3::C2].iter().zip(["navigate", "newWindow", "permission"]) {
-                    for (d, device) in [model::Adt4::C0, model::Adt4::C1, model::Adt4::C2].iter().zip(["microphone", "clipboardRead", "other"]) {
-                        let elsewhere_or_refuse = if web { "openElsewhere" } else { "refuse" };
+        for scheme in Scheme::ALL {
+            for origin in Origin::ALL {
+                for kind in Kind::ALL {
+                    for device in Device::ALL {
+                        let elsewhere_or_refuse = if scheme == Scheme::Web { Answer::OpenElsewhere } else { Answer::Refuse };
                         let want = match (kind, origin) {
-                            ("navigate", "hologram") => "show",
-                            ("navigate", "elsewhere") | ("newWindow", _) => elsewhere_or_refuse,
-                            ("navigate", _) => "refuse",
-                            ("permission", "hologram") if device != "other" => "allow",
-                            _ => "deny",
+                            (Kind::Navigate, Origin::Hologram) => Answer::Show,
+                            (Kind::Navigate, Origin::Elsewhere) | (Kind::NewWindow, _) => elsewhere_or_refuse,
+                            (Kind::Navigate, Origin::None) => Answer::Refuse,
+                            (Kind::Permission, Origin::Hologram) if device != Device::Other => Answer::Allow,
+                            _ => Answer::Deny,
                         };
-                        let got = match model::run(model::Adt0::C0(s.clone(), o.clone(), k.clone(), d.clone())) {
-                            model::Adt5::C0 => "show",
-                            model::Adt5::C1 => "openElsewhere",
-                            model::Adt5::C2 => "refuse",
-                            model::Adt5::C3 => "allow",
-                            model::Adt5::C4 => "deny",
-                        };
-                        assert_eq!(got, want, "{web} {origin} {kind} {device}");
+                        assert_eq!(window_judge(WindowRequest { scheme, origin, kind, device }), want, "{scheme:?} {origin:?} {kind:?} {device:?}");
                         n += 1;
                     }
                 }
