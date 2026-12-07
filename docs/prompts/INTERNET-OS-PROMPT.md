@@ -28,7 +28,9 @@ A binding is the triple the semantic web wanted, with the two layers that web ne
 
 Two things make it practical. On the way in, the store answers software inside Hologram in that software's own protocol (a *face*: npm, OCI, Git, a package mirror), so unmodified programs find their registries on the device. On the way down, a proved word picks the best capability the device has for each piece of work, and the work's name does not change. A stable name in the middle; a choice of route on one side and of runner on the other.
 
-It is built in three phases (section 9): **Bind** (every outside name becomes a κ through one record), **Reach** (every κ by two routes, in every protocol), **Run and mean** (every device a runner, every agent a user, every fact readable by the web).
+It is built in three phases (section 9): **Bind** (a working page in a local browser: paste a name, get a κ, a binding and a reason to believe it), **Reach** (every κ by two routes, in every protocol), **Run and mean** (every device a runner, every agent a user, every fact readable by the web).
+
+One rule governs all three (section 6.6): **reuse before build.** Hologram writes only decisions (words) and glue. Formats, protocols, registries, verifiers, vocabularies and the software itself are taken from what already exists: Hologram's own modules, the owner's other repositories, open standards' own implementations, and the unmodified applications.
 
 The rest of this brief is evidence for that idea, its limits, and the order to build it in. Nothing in it needs a server the user rents, and nothing in it needs LexLean 0.5.
 
@@ -60,6 +62,7 @@ So the vision stands on three pillars, with one name space (κ) and one source o
 
 ## 2. Non-goals
 
+- New software where existing software will do (section 6.6).
 - A new identifier scheme for the internet. κ stays what it is. Other identifiers are bound to it, never replaced by it and never equated with it.
 - A triple store, a reasoner or a SPARQL endpoint in Hologram. Section 5.4 says why.
 - A Hologram-run service of any kind: no resolver, no index, no gateway, no proxy for cross-origin reads.
@@ -502,6 +505,37 @@ Limits, stated: a face serves only what has been bound and fetched, so the first
 
 **The device side of the same idea.** A face answers *what* is needed by name. `runner` (section 8) answers *where it runs*: the same work, named the same, on the best capability this device has. Interoperability with the internet and full use of the device are one design seen from outside and from inside: a stable name in the middle, a choice of route on one side and a choice of runner on the other, both made by proved words.
 
+### 6.6 Reuse before build
+
+The owner's words: "i want to avoid rebuilding software and leverage existing internet infra and open source standrads, systems and appications".
+
+This is a rule for the whole plan, and it has a test: **a PR adds a new file only when it states what existing thing was considered and why it could not be used as it is.** Hologram writes two things and nothing else: *words* (the decisions, as models) and *glue* (the few lines that put facts to a word and move bytes between existing parts). Everything else is taken, in this order of preference:
+
+1. a module already in Hologram;
+2. a component of the owner's other repositories (kappa-registry, PrismPM, hologram-compute, uor-addr);
+3. an open standard's own reference implementation or a widely used open-source component, pinned by κ and by licence;
+4. the real application itself, unmodified, run inside Hologram.
+
+| Need | Do not write | Use instead | What Hologram adds |
+|---|---|---|---|
+| A canonical byte form for a record | a serialiser | uor-addr's JSON realization (RFC 8785); the writer `shell/agent-pieces.mjs` already has, if it conforms | nothing |
+| A name for a package | a name syntax | Package URL (`pkg:`) and each ecosystem's own reference | a parser only as far as `bind` needs its kind |
+| A signed statement | an attestation format or verifier | in-toto Statement v1 and DSSE, as PrismPM already writes them; `shell/signatures.mjs` and the pinned trust root to verify | the predicate that carries a binding |
+| Distribution of blobs and their records | a sync protocol | OCI distribution 1.1 with referrers, as kappa-registry serves it; the link's existing streams between devices | nothing |
+| A registry that answers `npm`, `containerd`, `git` | registries in JavaScript | **kappa-registry's own protocol modules**, which already speak OCI, Git, S3 and Nix over a κ store, built for WebAssembly and placed behind the service worker (`VERIFY` that its core builds without its server and database; ask its owners). For npm, what `shell/install.mjs` already does | the adapter from the tab's store to the module, and `locate` |
+| A Linux package source | a package manager or index format | the distribution's own repository format and its own tools, run in CI to publish a static mirror by κ; the guest's unmodified `apt` and `apk` | the mirror's binding |
+| Package installation, resolution, version order | any of it | `shell/install.mjs` with the `install`, `semver` and `tree` words | a binding per tarball |
+| A meeting point for two devices | a relay | existing public relays and an existing open client library for them; the scanned code Hologram already has | the word that chooses, and the measurement |
+| A vocabulary for meaning | an ontology | the UOR Foundation's published JSON-LD ontology and uor-addr's IRIs, with schema.org and PROV | a context file for Hologram's few own terms |
+| Checking that the outward form is valid | a validator | the standard's own processor, in tests only (a JSON-LD processor, an in-toto verifier), never shipped in the page | nothing |
+| A door for agents | a protocol | the Model Context Protocol, as `docs/AGENTS-MCP.md` has it | three tools and the `offer` word |
+| Remembering work done | a cache | hologram-compute's `derive_label` and `GraphMemo`; kernel answers already kept by κ | the binding that records it |
+| Choosing where work runs | a scheduler | the voice kernel's `place` pattern and `shell/device.mjs`'s facts | the `runner` word |
+| Running software | ports or rewrites of it | the software itself: in-tab Node, the Linux machine, WASI components, Electron and Tauri apps, as the other tracks deliver them | admission by word |
+| A screen to try it | a new interface | `shell/console.html`'s page and policy, and Hologram's existing design | one page |
+
+Where the preferred component cannot be used (kappa-registry's modules may not build for the tab; a library may be too large for the first-visit budget), the PR says so with the measurement, and only then is the smallest replacement written. The measure of this plan's success is how little new code it needs.
+
 ## 7. Lean, fast and secure, as numbers and tests
 
 The owner's words: "it will be lean, blazing fast and secure". Each is a property with a number and a test. Where another track has set or measured a figure, it is reused and cited; this brief adds only the rows marked *new*. Every figure is filled for a phone and a workstation, in Chromium, Firefox and WebKit, before a phase closes.
@@ -584,45 +618,75 @@ Where a word's request space is finite, hold the host's dispatch equal to the wo
 
 ## 9. The build plan: three phases
 
-The owner's words: "reflect on entire Hologram architectuire to explore the best way to leverage what we already have then create 3 Phase buuild plan to deliver this vision".
+The owner's words: "reflect on entire Hologram architectuire to explore the best way to leverage what we already have then create 3 Phase buuild plan to deliver this vision", and then: "making sure that Phase 1 delivers real implemntion that we can test in local browser making the most of existing Hologram tech stack".
 
 Each phase applies one of the architecture's own patterns (section 4.4) everywhere, ends in one exit test, and is useful on its own. None needs LexLean 0.5. Each lands as a short stack of draft PRs, merged only when green.
 
-| Phase | In one line | Pattern it generalises | What a person notices |
+| Phase | In one line | Pattern it generalises | What a person can do when it is done |
 |---|---|---|---|
-| 1. Bind | every outside name becomes a κ through one record and one word | name, check, κ, word | anything opened shows what it is, where it came from and why it is believed |
-| 2. Reach | every κ has two routes, and the store answers in every protocol | one store, many protocols | things open with their origin unreachable; software inside finds its registries |
-| 3. Run and mean | every device is a runner, every agent a user, every fact readable by the web | one face, two engines; resume, never start | work done on one device is a lookup on the next; agents work under the same rules |
+| 1. Bind | a working page: paste a name, get a κ, a binding and a reason to believe it | name, check, κ, word | open the page on their own computer and try it, online and offline |
+| 2. Reach | every κ by two routes, and the store answers in every protocol | one store, many protocols | open the same things on a second device with their origins unreachable; install packages in a guest with no network |
+| 3. Run and mean | every device a runner, every agent a user, every fact readable by the web | one face, two engines; resume, never start | see work done on one device looked up on another; let an agent do all of it under the same rules |
 
-### Phase 1: Bind
+### Phase 1: Bind, as a real page in a local browser
 
-**Uses what exists:** the npm tag in `shell/install.mjs`; the admission word's `rekey` outcome (HK-02: "store the bytes under their BLAKE3 hash and keep the SHA-256 name as a checked field"); the `blake3` and `sha256` pair already in `shell/kernels/kernel.json`; the SHA-256 pins in `shell/machine/base.json`; the piece tables in `shell/agent-pieces.mjs`; Prism's attestation form; uor-addr's JSON realization; `shell/signatures.mjs` and the pinned trust root.
+**The rule for this phase:** it ships running code, reached from a page, that the owner can try by hand. No document counts as its result. It adds no dependency and no engine: every part below is an existing Hologram piece, used as it is or copied in shape.
 
-**Build:**
-1. One test that asks every source in 5.7 and 5.9 from a page and records, with the date, whether it consents to cross-origin reads. It replaces every `VERIFY` on consent.
-2. `docs/KAPPA.md`: what κ is (decision D1), its kinds (4.1), the rule for other axes and other identifiers (5.2), the three evidence grades (5.5). It cites PR #156 for images.
-3. The `names` kernel, opened on demand, with `bind` and `trust` (section 8), registered through `tools/kernel-words` with scenarios, vectors and planted defects.
-4. The binding record: canonical JSON as uor-addr's JSON realization defines it, labelled on the BLAKE3 axis. Its parser and printer are the second model of section 8.
-5. The existing private records become bindings, one at a time and without changing what is admitted: npm tarballs first, then model files, machine inputs, kernel holos.
-6. A binding exported as an in-toto Statement v1 carrying both digests, and verified in the page offline. Settle first whether the page verifies Sigstore bundles today (4.3).
-7. The three models of section 8 built on LexLean 0.4.3, each first failure filed with its file and command.
+**What is built, and what each part is made from**
 
-**Exit test.** In Chromium, Firefox and WebKit: four names of four kinds (a package, a model file, an image layer from the mirror, a file by IPFS route) are pasted and opened; each shows its κ, its binding and "recomputed here". One altered byte is refused by name and leaves no binding. An exported binding is accepted by a stock in-toto or Sigstore verifier outside Hologram. A binding from an unaccepted signer is refused by name. The first visit's page bytes are unchanged.
+| New piece | What it is | Made from, already on main |
+|---|---|---|
+| `shell/test/specs/bind.json` | the `bind` word as a rule table, 12 rules or fewer | the spec format `holospace/kernel-spec/1` of `peer.json`, `carry.json` |
+| `names/` | a new on-demand kernel workspace holding `bind` | `net/` copied in shape; `tools/kernel-words/kgen.py` renders the model and proofs; a `names_specs.py` and `names_kernel.py` beside `net_specs.py` and `net_kernel.py`; built with the pinned `prism-code` |
+| pin in `shell/kernels/kernel.json` | the kernel's holo, by κ | written only by `node tools/derive.mjs` |
+| `shell/names-kernel.mjs` | puts facts in the word's order, reads its answer, keeps answers | `shell/net-kernel.mjs`, the same shape (`FIELDS`, `lineOf`, `ask`, `demand`) |
+| `shell/names.mjs` | the binding: make, canonical bytes, κ, store, look up, export | `shell/store.mjs` (blobs and tags), `shell/hash.mjs` (BLAKE3), `integrityOf` in `shell/install.mjs` (SHA-256, SHA-512), the canonical-JSON writer `shell/agent-pieces.mjs` already uses for piece tables (`VERIFY` it is RFC 8785 with Unicode normalisation; make it so if not) |
+| `shell/names.html` | one page: a box to paste a name, and the result | the look and policy of `shell/console.html`; `shell/kernel.mjs` to open kernels; the store's existing backing |
+| a change to `shell/install.mjs` | an npm tarball's tag is written as a binding as well | the tag it writes today; nothing it admits changes |
+| `shell/test/names.test.mjs`, `shell/test/names.browser.test.mjs` | the tests | `shell/test/kernels.test.mjs` (word held to its table on every request), `shell/test/devices.browser.test.mjs` (three browsers) |
+
+**The four kinds of name this phase handles**
+
+| Pasted | Example | The check | Bound as |
+|---|---|---|---|
+| a package and version | `pkg:npm/left-pad@1.3.0` | the registry's SHA-512 integrity, from `registry.npmjs.org` | fixed |
+| a URL with a digest | a Hugging Face or CDN file, followed by `#sha256-<hex>` | SHA-256 of the fetched bytes | fixed |
+| a bare URL | any URL whose host consents to cross-origin reads | none | movable, with the time |
+| a κ | `blake3:<hex>` | the store's own admission | already a κ; shown with its bindings |
+
+A host must be in the page's content-security policy before the page may ask it (`shell/console.html` allows only itself). Phase 1 admits exactly the hosts it tests: `registry.npmjs.org`, one CDN, `huggingface.co`. Anything else is refused `name.host`, by name, until a later phase adds a route.
+
+**What is deliberately not in Phase 1:** signatures from anyone else (`trust`), routes (`locate`), images and IPFS, faces, agents. The exported statement is signed with the person's own Prism ID device key in a DSSE envelope; Sigstore's keyless signing needs a service and belongs to CI-published bindings in Phase 2.
+
+**How the owner tests it, by hand.** The executing session writes the exact commands into the PR; in outline, from `shell/`: `npm run precache`, then serve `shell/` on loopback the way the browser tests do, and open `names.html`.
+
+1. Paste `pkg:npm/left-pad@1.3.0`. *Expect:* its κ, the name, the registry's integrity, the line "recomputed on this device", and a binding with a κ of its own.
+2. Reload and paste it again. *Expect:* the same κ at once, and the page's own count of network requests for it: zero.
+3. Turn the network off in the browser's tools and paste it again. *Expect:* it still opens.
+4. Paste the same package with a wrong digest after it. *Expect:* refused `name.mismatch`; nothing stored; no binding.
+5. Paste a bare URL. *Expect:* bound as movable, with the time, and the words "this name can change".
+6. Paste a URL to a host not admitted. *Expect:* refused `name.host`.
+7. Press Export. *Expect:* a file that standard in-toto tooling reads, with `sha256` and `blake3` subjects.
+8. Open a project in Hologram and install a package. Go back to `names.html` and paste that package's name. *Expect:* it is already bound.
+
+**Exit test.** All eight steps pass by hand on the owner's computer in a local Chromium, and as an automated test in Chromium, Firefox and WebKit. `bind` is proved, held to its table on every request, and a planted defect in one rule is refused by `prism-code check` and recorded. `npm test` and `npm run test:browser` are green. The page's first-visit bytes for the rest of Hologram are unchanged. Alongside, and not blocking the page: `docs/KAPPA.md` (decision D1, the kinds of κ, the evidence grades), the cross-origin consent test for every source in 5.7 and 5.9, and the second and third models of section 8 tried on LexLean 0.4.3 with any first failure filed.
 
 ### Phase 2: Reach
 
-**Uses what exists:** the link and its words (`serve`, `flow`); `shell/kappa-remote.mjs`; kappa-registry's OCI referrers; prism-registry's pattern of a scheduled action that publishes to mirrors with no server; the service worker; `shell/machine-pieces.mjs`; the desktop app; PR #156's routes for images.
+**Uses what exists:** the link and its words (`serve`, `flow`); `shell/kappa-remote.mjs`; kappa-registry's OCI referrers; prism-registry's pattern of a scheduled action that publishes to mirrors with no server; the service worker; `shell/machine-pieces.mjs`; `shell/signatures.mjs` and the pinned trust root; the desktop app; PR #156's routes for images.
 
 **Build:**
 1. `locate` (section 8): the store first, then a device, a registry, a mirror, the origin, the app.
 2. Bindings and bytes carried over the link, and to and from a kappa-registry as referrers of their subject.
-3. Protocol faces (section 6.5), in this order: npm (a refactor of what exists); OCI, with and under PR #156; Linux packages for the pinned Debian and Alpine; then Git and the model hub if time allows. Each face is held to the real client: real `npm`, real `containerd`, real `apt` and `apk`.
-4. Hologram itself by two routes: the release as a κ root in a registry and on a second static host, so a returning visitor needs neither GitHub Pages nor the registry.
-5. The meeting point: measure pairing over public relays against Hologram's relay, to the bar in decision D2. Measure Iroh's relays as a route for blobs.
-6. The app as the route for every origin that refuses a page, under the one grant.
-7. One test per operator: block npm, GitHub, Hugging Face, Cloudflare and the UOR registry in turn, and show what still opens.
+3. `trust`, and bindings signed in CI as Sigstore bundles, verified in the page offline. Settle first whether the page verifies such bundles today (4.3).
+4. Two more kinds of name: an image layer (with and under PR #156) and a file by IPFS route.
+5. Protocol faces (section 6.5), in this order: npm (a refactor of what exists); OCI; Linux packages for the pinned Debian and Alpine; then Git and the model hub if time allows. Each face is held to the real client: real `npm`, real `containerd`, real `apt` and `apk`.
+6. Hologram itself by two routes: the release as a κ root in a registry and on a second static host.
+7. The meeting point: measure pairing over public relays against Hologram's relay, to the bar in decision D2. Measure Iroh's relays as a route for blobs.
+8. The app as the route for every origin that refuses a page, under the one grant.
+9. One test per operator: block npm, GitHub, Hugging Face, Cloudflare and the UOR registry in turn, and show what still opens.
 
-**Exit test.** Device two opens the four names of Phase 1 with all four origins blocked, once from device one and once from a registry; and with the registry blocked, from device one. A guest installs a package with its own package manager and the network blocked, served by a face. With each single operator blocked in turn, a returning visitor's Hologram starts and opens something already bound. The pairing measurement is published with its verdict against the bar.
+**Exit test.** On a second device, `names.html` opens the names of Phase 1 with their origins blocked, once from the first device and once from a registry; and with the registry blocked, from the first device. A binding signed by an unaccepted signer is refused by name. A guest installs a package with its own package manager and the network blocked, served by a face. With each single operator blocked in turn, a returning visitor's Hologram starts and opens something already bound. The pairing measurement is published with its verdict against the bar.
 
 ### Phase 3: Run and mean
 
@@ -638,7 +702,7 @@ Each phase applies one of the architecture's own patterns (section 4.4) everywhe
 7. Every figure in section 7 filled, on a phone and a workstation, in three browsers.
 8. Drafts only, for the owner: the text of an IANA registration for BLAKE3 under RFC 6920, and a note on OCI's `blake3` release (decision D7). Nothing is sent.
 
-**Exit test.** An agent over MCP revision 2026-07-28 opens the four names and receives the same κ, the same bindings and the same refusals as the person; a tool whose definition changed is asked about again. A workload run on the workstation is a lookup on the phone, and a floating-point workload is shown not shared. A stock JSON-LD processor expands an exported binding without error. Section 7's tables are complete, and section 13 holds.
+**Exit test.** An agent over MCP revision 2026-07-28 opens the names of Phase 1 and receives the same κ, the same bindings and the same refusals as the person; a tool whose definition changed is asked about again. A workload run on the workstation is a lookup on the phone, and a floating-point workload is shown not shared. A stock JSON-LD processor expands an exported binding without error. Section 7's tables are complete, and section 13 holds.
 
 ### What comes after, and is not in this plan
 Sending anything to a standards body. Real-time projection of a changed model into a running tab, which waits on LexLean 0.5. Credentials, annotation, C2PA and A2A, each marked "later" in the map.
@@ -665,6 +729,7 @@ Sending anything to a standards body. Real-time projection of a changed model in
 - **Projections are generated.** The JSON-LD printer, the JSON Schema of a request and any agent card come from a model; none is written by hand.
 - **Tests hold behaviour to the real thing.** A test of a standard uses that standard's own verifier or processor. A gate is evidence only after a planted defect shows it can fail.
 - **Never enter credentials.** No registry login, token or account, in a page, a guest or a workflow.
+- **Reuse before build** (section 6.6). A PR adds a new file only when it states what existing module, component or standard implementation was considered and why it could not be used. Hologram writes words and glue.
 - **No Hologram-run service is added.** If a step seems to need one, stop and list it for the owner.
 - **Other repositories are requests.** kappa-registry, PrismPM, LexLean and hologram-compute have their own owners. Open an issue or a PR there.
 - **CI cost** (`docs/CI.md`): open PRs as drafts, stack on the branch below.
