@@ -1,0 +1,11 @@
+[application]
+name = "holospace-names-kernel"
+version = "0.1.0"
+description = "The Holospace names kernel: whether an external name (a package, a URL, a label) is bound to the label of the bytes it led to, loaded when a name is first bound."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

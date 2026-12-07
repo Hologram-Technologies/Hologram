@@ -1,0 +1,197 @@
+\begin{lexlean}{HolospaceSame}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: sameReferenceOwner, parameters: [], result: Nat, body: 0}
+
+definition{name: sameReferenceCopy, parameters: [], result: Nat, body: 1}
+
+definition{name: sameReferenceNone, parameters: [], result: Nat, body: 2}
+
+definition{name: sameReadExact, parameters: [], result: Nat, body: 0}
+
+definition{name: sameReadInvalid, parameters: [], result: Nat, body: 1}
+
+definition{name: sameReadUnsupported, parameters: [], result: Nat, body: 2}
+
+definition{name: sameAddressEqual, parameters: [], result: Nat, body: 0}
+
+definition{name: sameAddressDiffers, parameters: [], result: Nat, body: 1}
+
+definition{name: sameAddressNone, parameters: [], result: Nat, body: 2}
+
+definition{name: sameAnswerMatch, parameters: [], result: Nat, body: 0}
+
+definition{name: sameAnswerMismatch, parameters: [], result: Nat, body: 1}
+
+definition{name: sameAnswerInvalid, parameters: [], result: Nat, body: 2}
+
+definition{name: sameAnswerUnsupported, parameters: [], result: Nat, body: 3}
+
+definition{name: sameAnswerUnverifiable, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: SameRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: reference, type: Nat},
+    {name: read, type: Nat},
+    {name: address, type: Nat}
+  ]
+}
+
+definition{
+  name: sameByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameParseReference,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f776e6572 : Bool) then (ctor Option.some [Nat] (sameReferenceOwner)) else (if (prim equal value 0x636f7079 : Bool) then (ctor Option.some [Nat] (sameReferenceCopy)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (sameReferenceNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: sameParseRead,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6578616374 : Bool) then (ctor Option.some [Nat] (sameReadExact)) else (if (prim equal value 0x696e76616c6964 : Bool) then (ctor Option.some [Nat] (sameReadInvalid)) else (if (prim equal value 0x756e737570706f72746564 : Bool) then (ctor Option.some [Nat] (sameReadUnsupported)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: sameParseAddress,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x657175616c : Bool) then (ctor Option.some [Nat] (sameAddressEqual)) else (if (prim equal value 0x64696666657273 : Bool) then (ctor Option.some [Nat] (sameAddressDiffers)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (sameAddressNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: sameSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: sameFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (sameByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (sameFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: sameDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option SameRequest),
+  body: (let e : Nat := (sameFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sameParseAddress (sameSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SameRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SameRequest] (record SameRequest {reference := v1, read := v2, address := v3})) else (ctor Option.none [SameRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SameRequest),
+  body: (let e : Nat := (sameFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sameParseRead (sameSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SameRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (sameDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [SameRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SameRequest),
+  body: (let e : Nat := (sameFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sameParseReference (sameSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SameRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (sameDecodeField2 s (e + 1) v1) else (ctor Option.none [SameRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameRule1,
+  parameters: [request : SameRequest],
+  result: Bool,
+  body: ((project request reference) =? (sameReferenceNone))
+}
+
+definition{
+  name: sameRule2,
+  parameters: [request : SameRequest],
+  result: Bool,
+  body: ((project request reference) =? (sameReferenceCopy))
+}
+
+definition{
+  name: sameRule3,
+  parameters: [request : SameRequest],
+  result: Bool,
+  body: ((project request read) =? (sameReadInvalid))
+}
+
+definition{
+  name: sameRule4,
+  parameters: [request : SameRequest],
+  result: Bool,
+  body: ((project request read) =? (sameReadUnsupported))
+}
+
+definition{
+  name: sameRule5,
+  parameters: [request : SameRequest],
+  result: Bool,
+  body: ((project request address) =? (sameAddressNone))
+}
+
+definition{
+  name: sameRule6,
+  parameters: [request : SameRequest],
+  result: Bool,
+  body: ((project request address) =? (sameAddressDiffers))
+}
+
+definition{
+  name: sameJudge,
+  parameters: [request : SameRequest],
+  result: Nat,
+  body: (if (sameRule1 request) then (sameAnswerUnverifiable) else (if (sameRule2 request) then (sameAnswerUnverifiable) else (if (sameRule3 request) then (sameAnswerInvalid) else (if (sameRule4 request) then (sameAnswerUnsupported) else (if (sameRule5 request) then (sameAnswerUnverifiable) else (if (sameRule6 request) then (sameAnswerMismatch) else (sameAnswerMatch)))))))
+}
+
+definition{
+  name: sameEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (sameAnswerMatch)) then 0x6d61746368 else (if (code =? (sameAnswerMismatch)) then 0x6d69736d61746368 else (if (code =? (sameAnswerInvalid)) then 0x696e76616c6964 else (if (code =? (sameAnswerUnsupported)) then 0x756e737570706f72746564 else (if (code =? (sameAnswerUnverifiable)) then 0x756e76657269666961626c65 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: sameDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (sameDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (sameEncodeAnswer (sameJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
