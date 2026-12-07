@@ -119,6 +119,22 @@ that decide), where no user tool looks.
 records the κ of the same bytes for its own store. `VERIFY` each row in its phase; a row that cannot be met
 unchanged is listed with its cause, not papered over with a Hologram-only substitute.
 
+**What LexLean carries.** The owner: "make the most of LexLean to deliver this". LexLean does not re-prove
+Kubernetes or the OCI specifications; it proves every decision Hologram makes at their boundary, and keeps the three
+kinds of claim apart (the Prism rules, R2):
+- *Built* (Lean's kernel proves it): each word's decision. A pull is admitted only for a listed registry and only
+  when the bytes' OCI digest is the one asked for; the same bytes have one κ; scaling never passes the quota; a
+  forward is admitted only for a service that authenticates its callers; a changing tool call is never admitted
+  under a read grant; every refusal is a typed answer with recovery text.
+- *Imported* (cited from its authority, never restated as a local theorem): the OCI specifications, the Kubernetes
+  API and its conformance definition, CNI, CSI, Cluster API.
+- *Open* (measured, never called proved): conformance results, the named tool list's results, every speed.
+
+Each row of the table above is one capability in `model/ids.toml` with its scenario, and each thing that will not
+work is a refusal there with a `@rejects` scenario, so `prism-code check` fails when a row loses its test. Tool
+schemas for agents and typed clients are generated from the model (`prism-code generate`), not written by hand.
+Stated first, as the rules require: the theorem and its examples exist and fail before the code that satisfies them.
+
 "All" cannot be proved, so it is held three ways, each a test:
 1. The upstream conformance suite (Phase C). It is what the ecosystem itself means by compatible.
 2. A named list run unmodified, each with its pass or its failure and cause stated: `kubectl` and a `kubectl`
