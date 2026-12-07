@@ -42,6 +42,8 @@ And, on approving the direction: "this will deliver seamless, fast and secure so
 
 That sentence names what the whole work is for. A sovereign cloud is one whose machines, data and keys are the person's or the agent's own: on their devices, readable by no provider, billed by no one, and not able to be switched off by anyone else. Section 6.14 turns it into tests, and says where it stops.
 
+And: "make sure it [is] fully compatible with CNCF standards and existing Kubernetes ecosystem; make the most of lexlean to deliver this." Section 6.15 is the answer: compatibility is held by running the ecosystem's own software unchanged and its own test suites, and LexLean proves the platform around it.
+
 The experience the owner pasted is Google's Compute Engine with its Kubernetes service:
 - Linux virtual machines whose type, processor count, memory and disk a person chooses, regular or Spot (cheaper machines the platform may take back).
 - A cluster whose nodes are those machines. Each node carries a Linux system, `kubelet`, a container runtime, network and storage drivers, and monitoring and logging agents.
@@ -502,6 +504,59 @@ The owner's words: "seamless, fast and secure sovereign cloud experience to ever
 
 Exit tests for this section are folded into the phases: the offline test and the planted alterations in Phase 1, the two-device relay test in Phase 2, the export test in Phase 3, and an agent driving the whole of Phase 4's journey through its tools, with one delegated and one refused case.
 
+### 6.15 Compatible with CNCF standards and the Kubernetes ecosystem, with LexLean doing the proving
+
+The owner's words: "fully compatible with CNCF standards and existing Kubernetes ecosystem; make the most of lexlean to deliver this."
+
+**The rule that gives compatibility.** Hologram implements none of these standards itself. It runs the ecosystem's own implementations, unmodified, and stays behind the interfaces they define. Compatibility is then a property of upstream's code, shown by upstream's tests. Every fact in the tables below is from this brief's knowledge and is `VERIFY`: pin each version and read its specification.
+
+| Standard or interface | Who implements it | Hologram's part | Shown by |
+|---|---|---|---|
+| Kubernetes API and behaviour | upstream, inside k3s | none | the CNCF conformance suite (Phase 5) |
+| OCI image and distribution specifications | containerd pulling; registries serving | the page carries bytes; the mirror serves the same layout by digest | an unmodified `crictl pull` from the mirror and from a public registry |
+| OCI runtime specification | runc | none | conformance |
+| Container Runtime Interface | containerd | none | conformance |
+| Container Network Interface | the distribution's plugin (flannel) | a switch that carries Ethernet frames, nothing above them | conformance's network tests; a second plugin installed unchanged |
+| Container Storage Interface | first the bundled local-disk provisioner; then a small CSI driver for κ disks | the driver is a normal CSI driver in the cluster; `attach` decides | upstream's CSI sanity tests against the driver |
+| Cluster Autoscaler provider interface, Cluster API types | upstream's autoscaler and types | the provider that answers them (6.8) | upstream's own autoscaler scaling a pool |
+| kubeconfig, client libraries, `kubectl` and its plugins | upstream | a standard kubeconfig, nothing custom | `kubectl`, a client-go program and one plugin, unmodified |
+| Helm, Kustomize | upstream tools | none | a public chart and a kustomization install unchanged |
+| Custom resources and operators, admission webhooks, RBAC, service accounts | upstream | none | one public operator installs and reconciles |
+| Ingress and Gateway API | the distribution's controller | Services are reached from the page, the person's devices and loopback, not the public internet (limit 5) | an Ingress route answering through the forwarded port |
+| Metrics and logs: the Metrics API, Prometheus' format, OpenTelemetry | the bundled metrics server; workloads' own exporters | none | `kubectl top`; a scrape of a workload's `/metrics` |
+| Supply chain: in-toto statements, DSSE, Sigstore bundles, OCI referrers | prism-code already speaks all four (`attest`, `verify-attestation`, `push`) | the kernel, node images and cluster records are attested and shipped in those formats | `cosign verify-attestation` passing on a pushed holo, as prism-code's `push` states |
+| Policy: Rego | `prism-code check --policy` takes a Rego file | a holo is judged by a Rego policy before it runs | a denying policy refuses a holo |
+
+**Certified Kubernetes.** Decision K3 is sharpened: the conformance run is made in exactly the form the CNCF programme asks for (the suite's own tool and mode, its log and result files, and a product description), so that submitting is one step for the owner and nothing must be re-run. The brief still does not submit, and still says "passes upstream's conformance suite" until the owner has.
+
+**Where "fully" stops.** These are refused by name or stated on screen, never worked around:
+- a `LoadBalancer` Service gets no public address; nothing in a tab or behind the app is reachable from the internet;
+- `linux/amd64` images for the baseline processor only in the tab; arm64 natively on Apple Silicon only;
+- no UDP out of a machine in the tab; no GPU or other device plugins; no virtual machines inside nodes;
+- network plugins that need kernel features at a cost the emulator cannot pay (eBPF data planes, service meshes) are untested and expected to be too slow in the tab; they are the native engine's to try;
+- conformance itself is shown natively, on the same machine bytes (limit 5 of section 3).
+
+**What LexLean proves, since upstream is not ours to prove.** LexLean is used wherever Hologram decides, and to keep honest account of everything it does not.
+
+1. **The platform's safety, as invariants.** Each is a theorem for the initial state and one per action (6.11):
+   - a pool's size is always within its minimum and maximum;
+   - during an upgrade, never more nodes are down than the surge rule allows, and no node ever runs a `kubelet` newer than the API server, or older than upstream's skew allows;
+   - a machine is never stopped while upstream reports it undrained, unless `reclaim` took it, and `reclaim` never takes a regular machine while a Spot one remains, nor the control plane;
+   - a volume that may be mounted by one node is attached to at most one;
+   - no machine is on two clusters' switches, and no frame crosses between clusters;
+   - the sum of the machines' RAM never exceeds the quota; a refused request changes nothing.
+2. **Resource arithmetic.** Kubernetes' quantities (processor in thousandths, memory in MiB) are small naturals. `scale` and `quota` compute with them in `Nat`, and theorems state that what is admitted fits and that the autoscaler's answer is the smallest size that fits within bounds.
+3. **The provider's answers.** Each call of the autoscaler's provider interface (which pools exist, a pool's size, grow by n, remove these nodes) is answered by a word. The host only moves bytes. So what Kubernetes is told about its machines is a function of the model.
+4. **The standards, kept in their tier.** Each row of the table above is an authority in `fleet/model/authorities.toml`, citing the specification at its pinned version, with the IDs that are evidence for it. The generated `CONFORMANCE.md` then lists, for each standard, what holds it: upstream's suite, a test here, or nothing yet. Nothing about a standard is restated as a local theorem (R2).
+5. **The records.** A machine type, a pool, a cluster record and a published image list are LexLean structures with a validity predicate, so a record the host reads is either valid by the model or refused by name. The request-line codec stays host code, held by vectors.
+6. **Certified both ways.** The same words are the kernel's guest in the tab and `rust-core` crates in the app (6.12), equal on every vector.
+7. **Policy as proof, as an option for the person.** Kubernetes' own extension point for admission (a validating webhook) can be answered by a LexLean word the person writes, so a cluster's rules are proved before they are enforced. This uses upstream's interface and replaces nothing; it is offered beside the ecosystem's existing policy tools, and is a later step (decision K14).
+8. **The guest kernel's facts.** If the "Linux kernel in LexLean" session's model can state that a kernel image has what `kubelet` needs, `join` takes that fact from it (section 13).
+
+What LexLean does not do here: it does not prove Kubernetes, containerd, the Linux kernel or the engine. Those are imported, tested and named as such.
+
+Exit tests for this section: the ecosystem tests in the table are added to Phase 3 (Helm, Kustomize, an operator, a client-go program, a second network plugin, the CSI tests) and Phase 5 (conformance in the programme's form). The invariants are theorems in `fleet/`, each with a planted defect.
+
 ## 7. Architecture
 
 ```
@@ -579,7 +634,8 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
   - a pool upgraded to a new node image κ, one node at a time, with a forbidden version skew refused by name;
   - a Spot node taken back under a simulated memory limit, with notice, before any regular node;
   - a volume written by a Pod, read by its replacement on another node;
-  - one planted defect per word.
+  - the ecosystem, unchanged (6.15): a public Helm chart and a kustomization install; one public operator reconciles; a client-go program lists Pods; a second network plugin works; upstream's CSI tests pass against the κ disk driver;
+  - one planted defect per word and per invariant.
 - **Proves:** everything in the owner's text about pools, scaling and updates.
 - **Leaves out:** the full console, conformance.
 
@@ -593,7 +649,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 ### Phase 5: conformance evidence, and speed
 
-- Run the CNCF conformance suite, unmodified, against the cluster on the native engine, built from the same node image κ as the tab's. Commit its logs.
+- Run the CNCF conformance suite, unmodified, with the programme's own tool and mode, against the cluster on the native engine, built from the same node image κ as the tab's. Commit its files in the layout the programme asks for (6.15).
 - Run a stated subset in the tab, chosen for time, and hold its results equal to the native run's on the same tests.
 - Move a cluster from the tab to the desktop app by its label, if the translator of 4.2 exists by then.
 - **Exit test:** the native run passes with upstream's own tooling and the logs are committed; the tab subset matches; every number in section 9 is filled.
@@ -696,7 +752,7 @@ On 2026-12-07 the owner was given ten questions and answered: "proceed with opti
 |---|---|---|---|
 | K1 | Which distribution | **k3s**, pinned by version and SHA-256, if Phase 0 confirms it; k0s if not | One binary, the smallest stated agent, SQLite for one server, one port to join, an image bundle for machines with no network. Fewest instructions to emulate |
 | K2 | May the control plane run outside the machines, built from upstream source? | **Yes, only if a machine cannot carry it in the tab**, and only under the conditions in 6.5 | It is the one route to a fast tab. Unmodified source keeps it real; the conditions keep it honest |
-| K3 | A conformance run, or a CNCF submission? | **The run, with its logs committed. No submission in this work** | The run is the evidence. A submission binds the owner to CNCF's terms and marks, which only the owner can sign. Say "passes upstream's conformance suite", never "Certified Kubernetes" |
+| K3 | A conformance run, or a CNCF submission? | **The run, made in the exact form the CNCF programme asks for, with its files committed, so that submitting is one step for the owner. No submission by the session** | The run is the evidence. A submission binds the owner to CNCF's terms and marks, which only the owner can sign. Say "passes upstream's conformance suite", never "Certified Kubernetes", until then |
 | K4 | Is correct but slower than wall time acceptable in the tab? | **Yes**, with the engine and its speed always on screen, and every figure given in guest and wall time | Correctness is the bar a real cluster cannot give up; speed has the native engine |
 | K5 | A local port for the person's own `kubectl` in the desktop app? | **Yes: off by default, loopback only, Hologram's own window only, decided by `expose`** | It is what makes unmodified `kubectl` on the person's computer true. Loopback and the grant keep it private |
 | K6 | What Spot means with no bill | **A machine never persisted, first reclaimed under pressure, given upstream's shutdown notice so Pods drain, and counted as nothing against the storage budget** | It keeps Spot's real trade: cheaper, and it can vanish |
@@ -710,6 +766,7 @@ Still proposals, not among the ten:
 | ID | Decision | Proposed |
 |---|---|---|
 | K9 | Clusters shared between people | Not in this work |
+| K14 | Offer admission policy written in LexLean, through upstream's webhook interface | Yes, as a later, optional step after Phase 5 |
 | K13 | May a cluster keep running in the desktop app with its window closed, and may the app start with the computer? | Running in the tray: yes, shown in the tray. Starting with the computer: no, unless the person turns it on |
 | K12 | Always portable machines (movable both ways between engines, slower natively), or portable only when asked | Portable only when asked |
 
@@ -744,6 +801,7 @@ The work is done when:
 
 ## 15. Not verified by this brief
 
+- Every standard and interface named in 6.15, its current version, and what the CNCF conformance programme requires of a submission.
 - Every Kubernetes fact in 4.5: sizes, defaults, timings, what each distribution bundles, and the conformance programme's terms.
 - The idle processor use of any distribution. Limit 1's arithmetic is an estimate.
 - Whether upstream's control plane builds for WebAssembly at all (6.5, option B).
