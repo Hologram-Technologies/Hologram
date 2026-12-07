@@ -38,6 +38,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # Electron's app left main with the cut-over to Tauri (PR 169); the bench builds it from the last main commit that
+      # has it (PR 163's merge), pinned, so the comparison stays the same one.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 269f9d63917f7eb0a7fc129d3899c57026ddbd10
+          path: electron-src
+          sparse-checkout: desktop
+          persist-credentials: false
+      - name: Electron's app, from that commit
+        run: mv electron-src/desktop desktop && rm -rf electron-src
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
