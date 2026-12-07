@@ -660,6 +660,43 @@ Written 2026-12-07 for the owner's aim, as relayed by the coordinator: every vis
 
 **The emulator's performance has no owning session.** It is the largest unowned item, and it decides the tab.
 
+### The bar: a local Linux desktop, as numbers
+
+The owner's bar, as relayed: as responsive as Linux on the local machine. No local Linux desktop has been measured on this hardware yet (this computer runs Windows; the measurements here are in WSL2). Until one is, the targets below are set from the display, and the local figures are an estimate from general knowledge, not a citation.
+
+| Measure | Local GNOME (estimate, to be measured) | Target | App on `hologram-hv`, measured | Tab, measured |
+|---|---|---|---|---|
+| Pointer move to moved pointer | 1 frame | 1 frame | not measured end to end; the pointer is drawn by the host, so it needs no guest frame | 8 s first, 0.2–1.0 s settled (drawn in the guest) |
+| Key press to changed pixels | 2–3 frames (33–50 ms at 60 Hz) | local + 1 frame | not measured end to end. Parts: delivery inside the call; guest frame to host 2.9 ms (1080p), 10 ms (4K) | not measured |
+| Frames while dragging a window | the display's rate, none dropped | the display's rate | 35–46 a second at 1080p, 43 at 4K: short of 60 | not measured |
+| Frames while typing | the display's rate when something changes | same | 11–12 a second observed in a text editor (the guest draws only on change; not a ceiling) | not measured |
+| Time to open a program | about 1 s for a small one | local + 20% | not measured | not measured |
+| Wake to a drawn desktop | — | 3 s return | 5.7 s to the first frame after a wake | 3.5 s (Chromium, Firefox), 12–14 s (WebKit) |
+
+How close each engine can get:
+
+- **The app with `hologram-hv`.** The guest's processors run at the computer's own speed (measured: workload equal to QEMU/KVM). The bar can be met here, and only here. What is short today is drawing: the guest has no GPU. With the guest on the host's GPU, frames at the display's rate at 4K are reachable; without it, about 40 a second is what software drawing gives. Hosts: Linux runs today; Windows (WHP) and macOS (Virtualization.framework) compile and have never run a machine.
+- **The tab on the emulator.** It will not equal a local machine. The emulator is 100–500 times slower than the processor and has one of them. With every lever (pointer and text echo drawn by the page, changed regions, WebGPU, a resumed snapshot, a lighter session, the JIT, threads), an estimate, not a measurement: the pointer at the display's rate, a desktop drawn in about 3 s, typing visible in 50–150 ms, a window dragged at 5–15 frames a second, programs opening several times slower than local. Good for a terminal, files and light programs. Not a full desktop at local speed.
+- **κ's part.** It buys starting where someone already was: a drawn desktop resumed in seconds, blocks and pages fetched once and shared by every machine and visitor, builds and proofs not repeated. It buys nothing per frame: the time from a key to a pixel is the engine's and the drawing path's.
+
+### Changes inside hologram-compute, with owners
+
+| Change | Owner |
+|---|---|
+| Screen (virtio-gpu 2D), keyboard and pointer (virtio-input), forwarded ports | This session. Built, PR #200, unmerged |
+| 7680x4320; comparing tiles in the host so only changed regions leave it | This session, next |
+| The guest on the host's GPU (Venus, virgl or gfxstream) | **No owner** |
+| A machine id on every call, several machines in one process | **No owner** (the app asks for it) |
+| Pinned processors, block I/O off the vCPU thread | **No owner** |
+| Windows (WHP) running, with its own pager | **No owner** |
+| arm64 base and the macOS backend running | **No owner** |
+| One snapshot format for the emulator and `hologram-hv` | **No owner** |
+| The emulator's speed and memory: JIT, threads | **No owner** |
+| Input-to-pixel, frame time and wake measured in CI on a runner with KVM | **No owner** |
+| Publishing `hologram-hv` to crates.io | The owner's approval; the app pins a git commit meanwhile |
+
+The app's side (the plugin, the display path in the window, the app's measurements) is the Tauri session's; its part of this plan is `tauri-app-side-linux-plan.md` in the sessions' shared notes. Two corrections to it from what PR #200 measured: GNOME flushes the whole screen on every frame, typing included, so sending rectangles to the page over a channel carries whole frames (8 MB or 33 MB each) until tiles are compared in the host; and `forward` is built as a listener on `127.0.0.1`, off until asked, not without a socket.
+
 ### Which face a visitor gets: one proved word
 
 `face(engine, cores, memory, gpu, cached)` answers `real` or `drawn`, with a named refusal for each reason: `face.engine` (tab emulator without the bar met on this device class), `face.memory`, `face.cores`, `face.cold` (no cached snapshot and a slow link). A `drawn` answer always leaves Linux one click away.
