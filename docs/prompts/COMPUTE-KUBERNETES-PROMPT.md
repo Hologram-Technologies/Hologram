@@ -1,0 +1,549 @@
+# Prompt: Compute and Kubernetes, native in Hologram: real Linux virtual machines and a real Kubernetes cluster in the tab, with no server
+
+Written 2026-12-07 against `origin/main` at `1d5f8b7e`. The engine was read in the hologram-compute checkout at `629be88`, and holo-linux at `6a25f22`. This brief is for a later session to execute. It is not an implementation.
+
+Terms used here:
+- **Machine**: a virtual computer running an unmodified Linux kernel, in the tab (emulated) or on the desktop app (hardware virtualised).
+- **Engine**: the code that runs a machine. In the tab it is hologram-compute's x86-64 emulator, compiled to WebAssembly. On the desktop it is `hologram-hv`.
+- **Node**: a machine that has joined a Kubernetes cluster and runs `kubelet` (Kubernetes' per-machine agent).
+- **Control plane**: the Kubernetes API server, scheduler, controllers and their datastore.
+- **κ**: a BLAKE3 content label, `blake3:<hex>`.
+- **Word**: one decision of a proved LexLean kernel, pinned by κ in `shell/kernels/kernel.json`.
+- **Guest time**: the time the machine's own clock shows. In the tab it advances per instruction, not per wall second (section 4.2).
+- `VERIFY` marks a statement this brief could not check. Check it before relying on it.
+
+## 0. The principle
+
+The owner's words: "lexlean is the canonical model from which every Hologram experience is projected."
+
+Two rules follow for this work, and every section serves them.
+
+1. **Kubernetes decides Pods. Hologram's words decide machines.** The scheduler, the controllers, `kubelet` and the container runtime are upstream's, unmodified, and are never re-implemented or second-guessed. Everything the platform owns (which machine sizes exist, how many machines a person may hold, what a node pool may become, which window may ask, where a guest may connect) is a proved word with a named refusal.
+2. **Compute once, prove once, look up forever by κ.** A machine, a disk, a container image layer, a booted cluster and a decision are each named by the κ of what they are made from. Nothing is booted, pulled, compiled or decided twice.
+
+## 1. Goal
+
+The owner's words: "my vision is to deliver below experience natively in Hologram. it must run real Linux virtual machine and use real Kubernetes. all natively in browser, blazing fast and secure."
+
+Added while this brief was being written: "make the most of existing hologram capabilities to deliver this; we already have real linux virtual machine; also make the most of k addressing and [hologram-compute] to make it lean, fast and secure."
+
+And: "we should be booting up and running real Kubernetes managing real Linux VMs, all natively in Hologram."
+
+That last sentence sets three bars this brief holds throughout:
+- **Booting.** A real kernel boots and a real cluster starts. A published snapshot is that same boot, done once and kept by κ; it is never a substitute for one. A person can always boot a machine from cold and see it (section 6.7).
+- **Managing.** Kubernetes itself asks for machines, drains them and gives them up, through upstream's own interfaces (section 6.8). Hologram's words admit or refuse each request.
+- **Natively in Hologram.** The machines, the cluster and the console are Hologram's own, in the tab, with no outside service.
+
+The experience the owner pasted is Google's Compute Engine with its Kubernetes service:
+- Linux virtual machines whose type, processor count, memory and disk a person chooses, regular or Spot (cheaper machines the platform may take back).
+- A cluster whose nodes are those machines. Each node carries a Linux system, `kubelet`, a container runtime, network and storage drivers, and monitoring and logging agents.
+- Node pools: groups of identical machines that scale and upgrade independently.
+- The scheduler places Pods on nodes with free processor and memory. `kubelet` pulls the image and starts the Pod. Pods move when a node dies.
+- Autoscaling, isolation by resource limits, rolling updates, cost control.
+- The person manages the cluster and its workloads. The platform manages the machines and the control plane.
+
+**The experience in one paragraph.** A person opens a link. They create Linux machines of the sizes they choose and form a real Kubernetes cluster from them. They deploy workloads with unmodified `kubectl` and unmodified manifests, and watch Pods get scheduled, scaled, rolled and rescheduled. All of it runs in their browser tab. No server holds the machines, the cluster or its state. Closing the tab keeps the cluster as a κ; opening the link again brings it back as it was.
+
+This brief takes Compute Engine's concepts, not Google's names, marks or screens. Hologram's console is its own design.
+
+## 2. Non-goals
+
+- A Kubernetes look-alike. No API server written in JavaScript, no simulated scheduler, no mock `kubectl`. If the real thing cannot run, the feature is refused by name.
+- Re-deciding in LexLean what Kubernetes decides. No word places a Pod.
+- A server. No hosted control plane, no build farm, no proxy that carries a guest's traffic, no account beyond Prism ID. The relay (`shell/relay.mjs`) carries only sealed signalling between a person's own devices, as it does today.
+- A new emulator, a second κ store or a second network stack. The machine, the store and the net kernel exist (section 4).
+- Running production workloads for other people. A cluster in a tab serves the person in front of it.
+- Passing every number in section 9 before the measurements in Phase 0 say which are reachable.
+
+## 3. What cannot be done as asked
+
+These are the honest limits. Section 10 gives each its evidence and what would falsify the plan.
+
+1. **"Blazing fast" does not hold for new work in the tab.** A browser gives a page no hardware virtualisation, so the tab's machine is an emulator. Measured: 25 to 54 million guest instructions a second in Chromium, on one processor, against a native machine that runs the same workload 217 to 289 times faster (section 4.2). A Kubernetes control plane does steady work even when idle. By this brief's estimate, that idle work alone exceeds what one emulated processor delivers, by roughly ten times (section 10, limit 1). The closest things that do hold:
+   - **Instant reopening.** A cluster already booted is a κ. Opening it is a resume, not a boot. This can be well under a second (section 6.7).
+   - **Hardware speed on the desktop app.** `hologram-hv` runs the same pinned Linux in 0.78 s from cold and 0.11 s from a snapshot, at the processor's own speed.
+   - **Correct but slow in the tab**, with the machine's clock following its own work so that no Kubernetes timeout fires only because the engine is slow (section 6.6).
+   - **A control plane outside the guests**, running in the tab at the browser's own speed, if it can be built from unmodified source (section 6.5). This is the most promising route to a fast tab and is unproven.
+2. **"Unmodified `kubectl`" on the person's own computer cannot reach a cluster in a tab.** A page cannot listen on a port. Unmodified `kubectl` runs inside a machine or in Hologram's terminal. The desktop app can offer a local port, as an owner decision (K5).
+3. **"Unmodified container images" means `linux/amd64` images built for the baseline x86-64 processor.** The tab's processor advertises the x86-64 baseline only (`VERIFY` the current list in `x64.rs`). An image whose binaries need AVX, or the x86-64-v2 level some distributions now require, stops with an illegal instruction. ARM images do not run.
+4. **Pulling from any registry is not possible from a page.** A page's `fetch` obeys CORS (the browser's rule on which sites a page may read). A registry that does not allow the page's origin cannot be read without the router extension or a mirror (section 6.3).
+5. **CNCF conformance cannot be shown in the tab at today's speed.** The conformance suite takes one to two hours on hardware (`VERIFY`). It is shown on the native engine, running the same machine bytes, and the tab is held to the native result on a stated subset (section 8, Phase 5).
+6. **There is no bill, so "cost control" changes meaning.** What a cluster costs is the device's memory, processor, battery and storage. The console shows those, and quotas are words (section 5).
+7. **A cluster stops when its last tab closes.** A closed tab does not run. "Always on" has one serverless form: a device the person leaves open, or the desktop app.
+8. **Lean proves the words, not the host.** The code that turns a click into a request for a word stays the stated unproved step, held by exhaustive vectors where the request space is finite.
+
+## 4. Sources, as studied
+
+Everything here was read on 2026-12-07 with `git show origin/main:<path>` in this repository, and from the existing checkouts of hologram-compute and holo-linux. Nothing was built or run.
+
+### 4.1 The machine in the tab (this repository)
+
+- **What boots.** `shell/machine/base.json` pins every machine by SHA-256. Unmodified Alpine 3.24.4 (`x64`) boots from Alpine's official ISO with its own kernel. Unmodified Debian 13 (`debian`) boots its own `linux-image-amd64` 6.12 with systemd as PID 1, built reproducibly by `shell/machine/debian/root.sh` (mmdebstrap, minbase). Debian has 1 GiB of RAM and a 1,536 MiB disk by default.
+- **Visitors never boot.** `shell/machine/build-x64.mjs` boots each machine once, snapshots the shell prompt and publishes it (`holospace/machine/2`). A page resumes it by name.
+- **Lazy resume by κ.** `shell/machine-pieces.mjs`: RAM pages and disk blocks are 4 KiB pieces named by BLAKE3. The page fetches a hot pack, then a warm pack, then cold packs in the background, and any piece asked for early by a Range request. Packs are kept in the Cache API by their content address.
+- **The worker.** `shell/machine-worker.mjs` (540 lines) holds the emulator and the machine's network and nothing else. Whether a start, suspend or resume is allowed is decided first by the lifecycle kernel (`shell/host.mjs`, `shell/holospace.mjs`: `lifecycle.refused`).
+- **The network.** `shell/machine-net.mjs` (423 lines). The emulator gives the guest a network card behind a NAT (`10.0.2.15`, gateway `10.0.2.2`). The guest's TCP connections reach the page as frames and are answered as HTTP: port 80 from a κ-named mirror or by fetch; port 443 by ending the guest's TLS in the page (`shell/machine-tls.mjs`, rustls as WebAssembly) with a certificate from the holospace's own authority (`shell/machine-ca.mjs`, a non-exportable WebCrypto key that only that guest trusts); an HTTP proxy on port 3128. Anything else is refused.
+- **Reaching past CORS.** `shell/router-extension.mjs`: a browser extension the person may install gives a fetch without CORS, carrying no cookie of theirs.
+- **Files.** `shell/machine-workspace.mjs` keeps the guest's `/workspace` (9p) and the holospace's workspace as one folder.
+- **Display.** `shell/machine-display.mjs` draws the guest's framebuffer by WebGPU or a 2D canvas.
+- **Naming.** `shell/machine-app.mjs`: an app names its machine by answering `holospace.machine` with `machine blake3:<label>`. `shell/machine/catalog.mjs` writes the list of machines offered (`holospace/machines/1`).
+- **Refusals in use today** (grep of `shell/*.mjs`): `machine.name`, `machine.record`, `machine.fetch`, `machine.altered`, `machine.arch`, `machine.emulator`, `machine.snapshot`, `machine.size`, `machine.running`, `machine.not…`, `machine.fs`, `machine.request`, `machine.closed`, `machine.holo`.
+- **Not found.** No file in `shell/` runs two machines that can reach each other. No file wires a port from the page into the guest, though the engine has one (4.2). `VERIFY` both by grep before building.
+
+### 4.2 The engine (hologram-compute, read at `629be88`)
+
+- **The processor.** `crates/hologram-emulator/src/emulator/x64.rs` (490 KB) runs one processor on one thread, with compiled blocks in `x64_jit.rs` (196 KB). `docs/specs/2026-12-04-x64-smp-and-chromium-plan.md` is a plan for several processors with no code yet: stage A runs them in turn on one thread, stage B runs them in parallel and needs a cross-origin isolated page.
+- **Speed, measured.** The same plan: about 25 million guest instructions a second interpreted and 54 with compiled blocks in Chromium, 21 and 42 in a stock Firefox. `docs/research/x64-idle-and-block-profile.md`: a shell loop ran about 500 times slower than native on the interpreter. `docs/NATIVE-MACHINE.md` here: Debian to a shell in 39 s in the tab against 4.35 s under QEMU, and a workload 217 to 289 times slower.
+- **Memory.** The emulator is a 32-bit WebAssembly module, so a machine's RAM and everything else the module holds fit under 4 GiB (`base.json`, `debianDesktop.comment`).
+- **The clock is guest time.** `x64.rs`: the timestamp counter advances 128 ticks per instruction at a nominal 2.44 GHz (`TSC_PER_STEP`, `TICK_DIV`, `guest_nanos`). One instruction is therefore about 52 ns of guest time: the guest experiences a processor of about 19 million instructions a second, whatever the host's speed. An idle guest jumps to its next timer deadline. This constant decides whether Kubernetes' timeouts hold (section 6.6).
+- **The NAT.** `crates/hologram-emulator/src/emulator/net.rs`: a userspace TCP/IP stack with ARP, DHCP, DNS and TCP, 256 connections at most. UDP is handled only for DHCP and DNS. It has port forwarding into the guest (`Ingress`, "CC-21").
+- **Devices.** Fixed virtio-mmio windows: one block disk, one 9p folder, one network card, two input devices. There is one disk. `VERIFY` whether a second can be added without a format change.
+- **κ building blocks** (also listed in `docs/prompts/TAURI-GPUI-PROMPT.md` 4.6, `VERIFY` line numbers at the current commit):
+  - `hologram_space::derive_label(domain, inputs)`: the label of a result from the labels of its inputs.
+  - `GraphMemo`: an LRU from input κ to output κ.
+  - `PieceTree` and `StreamVerifier`: 1 MiB pieces, each a BLAKE3 subtree, verified as they arrive, with ranges.
+  - The OPFS store: bytes kept by κ across reloads.
+  - Compiled blocks are already named by BLAKE3: 83% of compiles matched a module made before (`x64-idle-and-block-profile.md`).
+- **The native machine**, `crates/hologram-hv` and `docs/hv/MEASURED.md`: KVM on Linux and in WSL2, in process, with no QEMU. Measured with 4 processors and 2 GiB: cold boot to the first command 0.78 s; wake from a κ snapshot 0.11 s warm and 0.74 to 0.91 s cold; a sleep after a wake writes 5.5 to 8.8 MB; monitor memory 3.9 MB; binary 1.23 MB. Windows (WHP) and macOS (`vz.rs`) backends exist as files; WHP does not yet boot to a shell.
+- **Its policy is proved.** `crates/hologram-hv/model/src/Policy.lex.tex`, projected unedited into `crates/hologram-hv-policy` (`hv_engine`, `hv_call`, `hv_grant`, `hv_next`, `hv_listed`, `hv_egress4`, `hv_egress6`). Refusals on the page: `machine.grant`, `machine.busy`, `machine.call`, `machine.failed`. Egress leaves only through a proxy: listed names, no private, loopback or link-local address, ports 80 and 443.
+- **One snapshot, two engines.** `docs/hv/snapshot-portability.md`: both engines name 4 KiB pages and blocks the same way, so RAM and disk move with no re-fetch. Processor state needs a translator that is not built. Tab to native is feasible. Native to tab works only for a machine booted under a portable profile (the emulator's processor features, no `kvm-clock`).
+
+### 4.3 holo-linux (read at `6a25f22`)
+
+A Prism app whose proved kernel answers `holospace.machine` with the machine's label, and proves rules for guest RAM and page access (17 theorems, 40 vectors). Its README says no emulator lives there: the engine is hologram-compute's and the page is this repository's. It is where a machine's own decisions are modelled.
+
+### 4.4 The rest of Hologram this work stands on
+
+- **Kernels.** `shell/kernels/kernel.json` pins the kernel and its on-demand kernels (`work`, `runtime`, `agent`, `voice`, `net`, and others). `tools/derive.mjs` derives every pinned file from sources.
+- **One grant.** `docs/ELECTRON.md` and PR #145 (open): the seven `app` words decide Electron apps, Tauri apps and Hologram's windows, with `denyRoots` and per-window channels.
+- **The net kernel.** `shell/net-kernel.mjs`, `docs/NET-KERNEL.md`: `peer`, `carry`, `serve`, `flow`, `reach`. Two of a person's tabs or devices are joined by WebRTC, with every frame held to its label. `reach` refuses any public host by name. `shell/port-share.mjs` carries a port from one device to another as a stream.
+- **The store.** `shell/store.mjs` is laid out as a kappa-registry: blobs by κ, large objects as OCI image manifests whose digests are κ labels, and every read hashed again.
+- **The page side of the native machine.** PR #143 (open, based on #108's branch, not `main`): `shell/machine-native.mjs` gives the tab machine's face over the desktop app's `machine` plugin (`wake`, `run`, `type`, `console`, `files`, `sleep`, `stop`, `engine`). PR #136 (merged) added `docs/NATIVE-MACHINE.md`. The plugin itself is not on `main`: `desktop-tauri/src-tauri/src/main.rs` names it as step 2d.
+- **Cross-origin isolation.** Decision D22 in `docs/CURSOR-PARITY.md` keeps it opt-in per holospace. The session that commissioned this brief reports the owner approved it for gethologram.ai on 2026-12-07. `VERIFY` that a governance action records it before depending on it.
+- **Node in the tab.** `shell/node/*.mjs`, behind a WebContainers-compatible API (`docs/WEBCONTAINERS-PARITY.md`).
+
+### 4.5 Kubernetes, from this brief's knowledge, not read today
+
+Every line here is `VERIFY`: pin a version and read its documentation before building.
+
+| Distribution | What it is | Smallest stated machine | Datastore | Notes |
+|---|---|---|---|---|
+| k3s | One binary holding the API server, scheduler, controllers, `kubelet`, containerd, a network plugin (flannel), DNS and a local-disk storage provisioner | server about 2 GB and 2 processors; agent about 512 MB and 1 processor | SQLite through kine by default for one server; etcd for several | CNCF-certified. Has an image bundle for machines with no network. Agents reach the server over one port (6443) |
+| k0s | One binary, the same parts, kube-router as the network plugin | controller with worker about 1 GB; worker about 512 MB | etcd by default; SQLite through kine for one controller | CNCF-certified |
+| kubeadm | Upstream's installer: each part its own container, etcd, a network plugin added separately | 2 GB and 2 processors, checked before install | etcd | The reference, and the heaviest |
+| kind, k3d | Several nodes as containers inside one machine | one machine of several GB | as above | The "several nodes per machine" form |
+
+What upstream assumes of the guest kernel: cgroups v2, namespaces, overlayfs, netfilter (iptables or nftables), bridge, veth, connection tracking, IP forwarding, and no swap by default. Debian's stock kernel ships all of them as built-ins or modules. Alpine's `virt` kernel must be checked.
+
+Default timings that matter here: `kubelet` renews its node lease every 10 s; a node is marked not ready after about 40 to 50 s without one; Pods on it are evicted after a further 300 s by default.
+
+## 5. The mapping: each concept, and its form in Hologram
+
+Status: **exists** (in the code today), **extends** (an existing piece gains something), **new**.
+
+| Concept in the owner's text | Hologram form | Status | Where |
+|---|---|---|---|
+| Virtual machine | A machine: unmodified Debian 13 on its own kernel, in a worker | exists | `shell/machine-worker.mjs`, `shell/machine/base.json`; engine in hologram-compute |
+| Machine type (processors, memory) | A record naming processor count and RAM, admitted by a word. One processor today; more need the engine's SMP plan | extends | new record beside `holospace/machine/2`; `2026-12-04-x64-smp-and-chromium-plan.md` |
+| Disk, sized by the person | The published disk by κ under a copy-on-write overlay; size chosen at creation | extends | `shell/machine-pieces.mjs`; `crates/hologram-hv/src/disk.rs` has the overlay natively |
+| Regular and Spot machines | Regular: kept by κ at every sleep and restored. Spot: never persisted, and the first taken back under memory pressure, with notice to `kubelet` so Pods drain | new | a `reclaim` word; the lifecycle kernel |
+| Node | A machine resumed from a node image with `kubelet` and containerd already started | new | a `root.sh` variant in `shell/machine/debian/`; `build-x64.mjs` |
+| Node pool | A record: one node image κ, one machine type, a count, minimum and maximum. Identical nodes share every unchanged page by κ | new | a `pool` word; the console |
+| Control plane, managed by the platform | Option A: a machine the person does not see as a node. Option B: upstream's control plane built to WebAssembly, in a worker (section 6.5) | new | decided in Phase 0 |
+| Scheduler | Upstream `kube-scheduler`, unmodified | new to Hologram, nothing written | inside the distribution |
+| `kubelet`, container runtime | Upstream `kubelet`, containerd and runc, unmodified, in the guest | new to Hologram, nothing written | the node image |
+| Pod networking | The distribution's own plugin over a virtual switch between machines | new | engine: raw frames out of the card; `shell/machine-switch.mjs` (new) |
+| Network between tabs and devices | The switch's frames carried over the net kernel's session | extends | `shell/net-kernel.mjs`, `shell/port-share.mjs`, `shell/relay.mjs` |
+| Storage drivers | First the distribution's local-disk provisioner. Then volumes as κ disks attached to a node | new | engine: more than one disk |
+| Container images | Pulled by containerd through the page: a κ-named mirror first, then fetch, then the router extension | extends | `shell/machine-net.mjs`, `shell/router-extension.mjs`, `shell/store.mjs` |
+| Monitoring and logging agents | From outside the guest, free: instructions, memory, disk and network per machine, read from the engine. From inside: upstream's metrics server and `kubectl logs` | extends | `machine-worker.mjs` stats; the distribution |
+| Autoscaling of Pods | Upstream's HorizontalPodAutoscaler | new to Hologram, nothing written | inside the distribution |
+| Autoscaling of nodes | Upstream's Cluster Autoscaler asks for and gives up machines through its external provider interface; the `pool` word admits each request; the host creates or stops the machine | new | section 6.8 |
+| Machines as Kubernetes objects | Each machine and pool is also a resource in the cluster's API, so `kubectl get`, `scale` and `delete` manage real machines | new | section 6.8 |
+| Isolation by resource limits | Upstream cgroups in the guest; a quota word across machines | extends | the guest kernel; a `quota` word |
+| Rolling update of workloads | Upstream Deployments | new to Hologram, nothing written | inside the distribution |
+| Rolling upgrade of a node pool | A new node image κ; nodes drained and replaced one at a time, by the `pool` word's surge rule | new | section 6.8 |
+| Node failure and rescheduling | Stopping a machine's worker is a real node loss; upstream's controllers move the Pods | new to Hologram, nothing written | a test, Phase 2 |
+| Cost control | Budgets in memory, processor share and storage, shown and enforced | new | a `quota` word; `navigator.storage.estimate` |
+| The person manages workloads; the platform manages machines and the control plane | The console and `kubectl` for the person; the words and the host for the platform | new | sections 6 and 7 |
+| Hardware speed | The same machine on `hologram-hv` in the desktop app | extends | `crates/hologram-hv`; PR #143; Tauri step 2d |
+
+## 6. The design: questions the executing session answers with measurements
+
+Each question names what to measure, where, and what decides it. No answer is accepted as opinion.
+
+### 6.0 Rules the host keeps
+
+1. **One cluster, one κ.** A cluster's state is the labels of its machines' snapshots, its switch's state and its pool records, in one record. The record's label names the cluster.
+2. **A decision is a word.** The host gathers facts, asks, and does only what the answer allows. A fact the host cannot gather makes the word answer `invalid`, which is a refusal.
+3. **A refusal has a name and a registered sentence**, a rejecting scenario and a refused vector (AGENTS.md R5).
+4. **Nothing is stubbed.** A machine type the engine cannot run, a registry the page cannot read, a volume the engine cannot attach: each is refused by name. No field is accepted and ignored.
+5. **The engine is named on screen.** Every machine shows `tab` or `native`, and its speed in instructions a second.
+6. **The same face on both engines.** A caller cannot tell which engine runs a node, except by rule 5 and by speed.
+
+### 6.1 One machine per node, or several nodes in one machine?
+
+- **A, one machine per node.** A node failure is a real machine stopping. Isolation between nodes is the engine's. Each node pays for its own kernel and `kubelet`.
+- **B, several nodes as containers in one machine** (the kind and k3d form). One kernel, less memory, and only one engine thread to share. A "node failure" is a container stopping.
+
+Measure both on the native engine first, where time is cheap: memory per node, instructions per idle guest second per node, and time to three nodes ready. The owner's text describes A. Choose B only if A cannot hold three nodes in a tab, and say so on screen.
+
+### 6.2 How many machines can a tab hold?
+
+Measure in Chromium, Firefox and WebKit, on a named desktop and one named phone: resident memory per machine for RAM of 512 MiB, 1 GiB and 2 GiB; the number of machines before the tab is killed; processor share at rest per machine. Idle machines already cost about a fifth of a core each with idle-aware running (`x64-idle-and-block-profile.md`).
+
+κ makes identical nodes cheap to store and to fetch, not to hold: each worker's WebAssembly memory is its own. Measure what a second node from the same image costs in bytes fetched (expected: near zero) and in resident memory (expected: nearly a whole node). A shared, copy-on-write page table across workers needs shared memory and belongs to the engine; record it as a possible later gain, not a plan.
+
+### 6.3 Where do images come from with no server?
+
+containerd in the guest pulls over HTTPS. The page ends that TLS and fetches. Three sources, in order, each decided by a word before a byte moves:
+1. **A κ-named mirror**, as `x64.mirror` in `base.json` does for Alpine's packages: the image's manifest and layers published as static files, each under its label. kappa-registry is OCI-shaped and allows any origin to read (`TAURI-GPUI-PROMPT.md` 6.8, `VERIFY`).
+2. **The registry itself by `fetch`**, where it allows the page's origin. Measure each of Docker Hub, `ghcr.io`, `registry.k8s.io` and `quay.io`: the token request, a manifest, a redirected layer.
+3. **The router extension**, where the person installed it.
+
+Otherwise the pull is refused by name, and the guest sees an HTTP error that says why. containerd checks every layer's SHA-256 itself, so a mirror cannot substitute bytes.
+
+Make the most of κ:
+- A layer is kept in the holospace's store under its label, once, for every node and every cluster. A second node pulling the same image fetches nothing from the network.
+- The node image's snapshot carries the distribution's own images already unpacked, so a first Pod needs no pull.
+- Measure: bytes fetched and time for a first pull and a second node's pull of the same image.
+
+### 6.4 How do nodes reach each other?
+
+Today each machine sits alone behind its own NAT. A cluster needs the machines on one network.
+
+- **In one tab.** The engine hands the card's raw Ethernet frames to the page (new in hologram-compute; today the NAT ends them inside the module). `shell/machine-switch.mjs` (new) is a learning switch between workers over `MessageChannel`. Each machine keeps a second path, or a gateway on the switch, for egress through `machine-net.mjs`.
+- **Across tabs of one browser.** The same frames over a `MessagePort` held by a shared worker.
+- **Across a person's devices.** The same frames over the net kernel's WebRTC session, each stream decided by `serve` and `flow`. Measure throughput and added latency against `docs/NET-KERNEL.md`'s figures (5.8 to 23.4 MB/s on loopback).
+
+Measure for each: frames a second, latency for a 1 KB request between two Pods on two nodes, and whether the distribution's default plugin works unchanged. Prefer a plugin mode without encapsulation (flannel's `host-gw`) on a shared switch, since every encapsulated byte is emulated work.
+
+The page reaches the API server through the engine's port forward (`net.rs` `Ingress`), wired into `machine-worker.mjs`. That is how the console reads the cluster.
+
+### 6.5 Where does the control plane run?
+
+- **A, in a machine.** Unmodified binaries. It pays the emulator's price for the busiest part of the cluster.
+- **B, outside the guests.** Upstream's API server, scheduler and controller manager are Go programs. Built from unmodified source to WebAssembly (`GOOS=wasip1` or `js`), they would run in a worker at the browser's own speed, roughly a hundred times the emulator's. This matches the owner's text: the platform runs the control plane, the nodes are machines. It is unmodified source, not unmodified binary, and that must be said on screen. Unknown and to be tested: whether they build at all for WebAssembly, their memory under the 4 GiB ceiling, and how they listen (the worker has no sockets, so the page's switch must be their network). `VERIFY` everything about B before planning on it.
+- **C, the control plane native, nodes anywhere.** In the desktop app the control plane runs on `hologram-hv`.
+
+Measure A first. If A's idle load exceeds the engine (section 10, limit 1), spike B for two days and record the result either way. Never ship a control plane that is not upstream's code.
+
+**The datastore.** For one control-plane machine, SQLite through kine (k3s's default) is the lightest and snapshots with the machine. etcd is needed only for several control-plane machines, which a tab does not need. Measure both idle loads; do not assume.
+
+### 6.6 Whose clock does the cluster keep?
+
+In the tab a machine's clock is guest time (4.2). Three consequences to measure and decide:
+
+1. **Rate.** At 52 ns of guest time per instruction, the guest has a processor of about 19 million instructions a second. If the cluster's idle work needs more than that per guest second, leases are missed however fast the host is. The rate is an engine constant. Making a guest second cost more instructions gives the guest a faster processor in its own time and a slower cluster in wall time. Measure: the instructions the chosen distribution executes per idle guest second, and per `kubectl apply` to Pod running. Run the emulator natively for this (the same Rust, compiled for the host), since it counts instructions exactly.
+2. **Agreement.** Each machine's clock advances with its own work, so a busy node falls behind an idle one. Kubernetes tolerates small skew, not minutes. The switch must keep the machines' clocks together: no machine runs more than a stated bound ahead of the slowest. Measure the skew after ten minutes of uneven load, with and without the bound.
+3. **Wall time.** Certificates and registries need the real date. The machine's clock is set at resume today (`base.json` `warm`, `date -s`). A cluster resumed a week later must set every node's clock together, and its certificates and leases must survive the jump. Test it.
+
+On the native engine the clock is the hardware's and none of this applies. A cluster that moves between engines must keep the portable profile (4.2).
+
+### 6.7 Snapshot and instant resume by κ
+
+The target: a cluster reopens in well under a second.
+
+- **A snapshot is a boot, kept.** Every published machine and cluster was booted for real, once, in CI, from pinned inputs, and the build refuses a snapshot that differs. Resuming it is the "look up" of proof-based computation. Booting from cold stays available to a person at any time, on either engine, labelled with its measured time, and is how a machine of a shape nobody has published starts. A cold boot's result is then kept by κ, so the same boot is never paid for twice, by that person or (if published) by anyone.
+- **The console first.** The cluster record holds the last known nodes, Pods and events as data. The console draws them from the store before any machine runs, and marks them as of the snapshot.
+- **Machines next, lazily.** Each machine resumes from its hot pack. Measure time to the first answer from the API server after a resume, per engine and per browser.
+- **Sleep writes only what changed.** Natively a sleep after a wake writes 5.5 to 8.8 MB. Measure the tab's.
+- **A new cluster is a lookup.** A cluster of a given distribution version, node image and pool shape, booted once in CI and published, is found by `derive_label("hologram/cluster/1", [κ of each input])`. Creating "a three-node cluster" then resumes a published one and never boots. Only what a person changed afterwards is theirs to store.
+- **Nodes joined after the snapshot.** A node image is snapshotted after `kubelet` has started and before it has joined, so that one image serves any cluster. Measure join time from that point.
+- **Connections do not survive a snapshot.** Both engines drop them. Measure how long the cluster takes to settle after a resume, in guest time, and whether any Pod restarts.
+
+Hold every snapshot to its label on read, as the store does today. A snapshot that is not its label is refused, `machine.altered`.
+
+### 6.8 The words
+
+Proposed words, in a new on-demand kernel (name it by what it decides, for example `compute`). Each is registered through `tools/kernel-words` with an ID, a scenario, theorems, vectors and a planted defect. The names are proposals; the model is the authority once written.
+
+| Word | Decides | Refusals, each by name |
+|---|---|---|
+| `shape` | Whether a machine type (processors, RAM, disk) may be created on this engine | more processors than the engine runs; RAM over the engine's ceiling; a disk over the storage budget |
+| `quota` | Whether one more machine fits the tab's and the device's budget | memory, storage, machine count |
+| `pool` | A node pool's next state: create, resize, upgrade, delete; one node at a time during an upgrade; never below a minimum that would strand Pods | size outside its bounds; a version skew upstream forbids (`kubelet` newer than the API server); an upgrade while another runs |
+| `scale` | Whether Kubernetes' request to add or remove a machine in a pool is carried out | outside the pool's bounds; over quota; a removal that would strand Pods upstream did not drain |
+| `reclaim` | Which machine is taken back under pressure: Spot before regular, and never the control plane | nothing reclaimable |
+| `join` | Whether a machine may join a cluster: its image κ is the pool's, its window holds the grant | a foreign image; a machine from another holospace |
+| `attach` | Whether a disk may be attached to a node | a disk in use elsewhere; not the person's |
+| `pull` | Where an image may be fetched from: mirror, registry, extension, or refused | an unlisted registry; no route |
+| `reach` (exists, HK-87) | Where a guest may connect | a public host not granted; private and loopback ranges |
+| `engine` (exists in `hologram-hv`'s model) | Tab or native | native without a hypervisor or the person's leave |
+| `expose` | Whether a Service or the API is offered outside the cluster, and to whom | any window but Hologram's own; another device not the person's |
+
+**Kubernetes manages the machines.** The owner's bar is real Kubernetes managing real Linux machines, so the cluster, not a Hologram button, drives a machine's life:
+- **Scaling.** Upstream's Cluster Autoscaler runs in the cluster unmodified. It has a provider interface for platforms outside the large clouds (`externalgrpc`, `VERIFY` at the pinned version, including that the page can answer its protocol through the gateway; if it needs HTTP/2, the gateway gains it or a small upstream-supported shim runs in the control plane). Hologram answers that interface: "add a node to pool P" becomes a request to the `scale` and `quota` words and then a machine resumed from the pool's node image.
+- **Machines as resources.** A machine and a pool are also objects in the cluster's own API (a custom resource, as upstream's Cluster API project models them; `VERIFY` whether Cluster API's own types can be used unchanged). `kubectl get machines`, `kubectl scale` and `kubectl delete` then act on real machines. The controller that carries them out is Hologram's host, and every act is a word first.
+- **Draining and repair.** Upstream cordons and drains. The host stops a machine only after upstream reports it drained, or when `reclaim` says so.
+- **Not possible in the tab: Kubernetes running virtual machines inside its nodes** (KubeVirt). That needs hardware virtualisation inside the guest, which no browser gives. It is refused by name. On the native engine it depends on nested virtualisation, which is the owner's later question.
+
+The console's buttons make the same API calls `kubectl` makes. There is no second path.
+
+Where a request space is finite, hold the host's dispatch equal to the words on every request, as `tools/kernel-words/app_specs.py` does for the `app` words.
+
+Machine commands on the desktop stay under the one grant (PR #145) and `hologram-hv`'s `hv_grant`: only Hologram's own window may ask.
+
+### 6.9 What the native machine adds
+
+- Hardware speed, several processors and RAM beyond 4 GiB.
+- A local port for the person's own `kubectl` (decision K5).
+- The conformance run (Phase 5).
+- A cluster that keeps running with the browser closed, while the app is open.
+
+It adds no second design. The node image, the cluster record, the words and the console are the same. Measure the same table on both engines.
+
+### 6.10 Making the most of κ and hologram-compute
+
+One table, so nothing is built twice. `VERIFY` each API at the commit pinned.
+
+| Need | Existing piece | Use |
+|---|---|---|
+| A published machine fetched lazily | `machine-pieces.mjs`, 4 KiB κ pieces in packs | every node image and cluster snapshot |
+| Identical nodes | the same piece names | a pool of N nodes fetches and stores one image |
+| Image layers | `shell/store.mjs` (OCI manifests of κ blobs), `PieceTree`, `StreamVerifier` | layers verified as they stream, stored once, read by range |
+| Persistent disks | 4 KiB blocks under an overlay (`hologram-hv` `disk.rs`); OPFS store | a volume is a base κ plus changed blocks |
+| Not booting twice | `derive_label`, `GraphMemo` | a cluster of given inputs is a lookup |
+| Not compiling twice | compiled blocks named by BLAKE3 | keep them across reloads and across nodes running the same code; measure the gain |
+| Not deciding twice | kernel answers kept by κ of guest and request | every word above |
+| Moving a cluster | `snapshot-portability.md` | tab to native, by label |
+| Several processors | the SMP plan, stages A and B | machine types beyond one processor |
+| A fast machine | `hologram-hv` | the native engine |
+
+Engine changes this work needs from hologram-compute, as requests to its owners and not as work done here: raw frames out of the network card; a second disk; the processor count in a machine type; the guest-time rate as a setting of a machine; a bound on clock skew between machines; a portable-profile translator.
+
+## 7. Architecture
+
+```
+                         one tab (any browser engine)
+ +--------------------------------------------------------------------------+
+ | console (surfaces from LexLean models)      terminal: kubectl in a machine|
+ |        |  asks                                     |                      |
+ |  compute kernel (words: shape quota pool scale reclaim join attach pull)  |
+ |  net kernel (reach serve flow)      lifecycle kernel      app words/grant |
+ |        |  allows                                                          |
+ |  host: cluster record (κ) -- store (OPFS, κ) -- image mirror / fetch      |
+ |        |                                                                  |
+ |  switch (frames) ---------+----------------+----------------+             |
+ |        |                  |                |                |             |
+ |  control plane        node worker      node worker      node worker       |
+ |  (machine, or         Debian kernel    Debian kernel    Debian kernel     |
+ |   Wasm worker)        kubelet          kubelet          kubelet           |
+ |                       containerd       containerd       containerd        |
+ |                       Pods             Pods             Pods              |
+ +--------------------------------------------------------------------------+
+        | frames over the net kernel's session (WebRTC), sealed signalling by the relay
+        v
+   another tab or device of the same person: more nodes of the same cluster
+
+   desktop app (Tauri): the same record, words and console; machines on hologram-hv
+```
+
+Every arrow carries bytes. Every decision is a word. Upstream Kubernetes is inside the machines and is not touched.
+
+## 8. Phases
+
+Each phase is a few PRs, merged only when every check is green. Each states what it proves and what it leaves out. A phase's exit test is run on the tab engine in Chromium, Firefox and WebKit, and on the native engine where one is available, unless it says otherwise.
+
+### Phase 0: measure, and choose
+
+Nothing changes behaviour.
+- Files: `bench/compute/` (new), `docs/COMPUTE-KUBERNETES.md` (new, the results).
+- Do, on the native engine and on the emulator compiled natively:
+  - boot k3s, k0s and kubeadm, each pinned by version and SHA-256, on the pinned Debian;
+  - record for each: RAM at rest for a server and for an agent; instructions per idle guest second; instructions from `kubectl apply` of a one-Pod manifest to Pod running; disk used; kernel modules loaded;
+  - record what the Debian root lacks and its size once added.
+- Do, in the three browsers: the measurements in 6.2, the registry checks in 6.3, and resume time by name for the `debian` machine (not recorded anywhere today).
+- Answer 6.1, 6.5 and 6.6 with those numbers.
+- **Exit test:** a committed table with medians of at least five runs per cell, raw runs as JSON, the machine named, and a written choice of distribution, control-plane placement and clock rate. The falsifiers in section 10 are each marked met or not.
+- **Proves:** whether the plan can hold in the tab, and at what speed.
+- **Leaves out:** every feature.
+
+This brief's expectation, to be confirmed or overturned: k3s, because it is one binary with the smallest stated agent, keeps its state in SQLite, joins agents over one port and ships an image bundle for machines with no network. k0s is the second candidate. kubeadm is the reference to compare against, not the one to ship.
+
+### Phase 1: one node, one Pod
+
+- Files: `shell/machine/debian/root.sh` (a `node` variant), `shell/machine/build-x64.mjs`, `shell/machine/base.json`, `shell/machine-worker.mjs` (port forward), `shell/cluster.mjs` (new: the cluster record), the first words (`shape`, `quota`, `pull`), tests.
+- One machine runs the control plane and `kubelet`. It is booted once in CI and published by κ.
+- The build's log of that boot (kernel messages, the distribution starting, the node becoming Ready) is published beside the snapshot, so anyone can read the real boot that the resume stands for.
+- **Exit test:** on the native engine, the cluster boots from cold in front of the test, kernel to node Ready, with nothing resumed. In the tab, the same cold boot completes, however long it takes, and its time is recorded. Then: a fresh browser opens a link, resumes the cluster, and `kubectl apply -f` of an unmodified manifest (a Deployment of one replica of a small public image, and a Service) brings the Pod to Running; `kubectl logs` and `kubectl exec` answer; a request to the Service through the port forward returns the container's page. The image is pulled through the page, not pre-seeded, in one run and from the κ store in the next. Closing and reopening restores the same Pods from the snapshot. Planted defects: a registry the `pull` word does not list is refused by name; a snapshot with one altered piece is refused.
+- **Proves:** real kernel, real `kubelet`, real containerd, an unmodified image and manifest, κ resume, the first words.
+- **Leaves out:** more than one node, pools, the console beyond a status line.
+
+### Phase 2: a cluster, and a node lost
+
+- Files: `shell/machine-switch.mjs` (new), the engine's raw-frame mode (hologram-compute), `shell/cluster.mjs`, the `join` word, the clock bound of 6.6, tests.
+- One control plane and two worker nodes in one tab, from one node image.
+- **Exit test:** a Deployment of three replicas spreads over both workers; a Pod on one node reaches a Pod on the other by its Service name; stopping one worker's machine marks the node not ready and its Pods run again on the other, with upstream's own timings in guest time (a manifest may shorten its tolerations, as any user may); the second node's start fetches no image bytes from the network. Then the same cluster with the second worker in another tab, and recorded once across two devices.
+- **Proves:** a real multi-node cluster, real rescheduling, κ sharing between nodes, the network between machines.
+- **Leaves out:** pools, autoscaling, upgrades, volumes beyond the node's own disk.
+
+### Phase 3: node pools, autoscaling, upgrades, Spot, disks
+
+- Files: the `pool`, `scale`, `reclaim` and `attach` words; `shell/pool.mjs` (new); the engine's second disk; tests.
+- **Exit test:**
+  - a pool resized from one to three nodes and back, with Pods drained before a node leaves;
+  - a Deployment whose replicas do not fit makes upstream's Cluster Autoscaler ask for a node, which `scale` admits and the host starts; removing the load removes it; `kubectl scale` on a pool's resource does the same by hand;
+  - an upstream HorizontalPodAutoscaler scales a Deployment on load, using the distribution's metrics server;
+  - a rolling update of a Deployment's image with no failed request to its Service;
+  - a pool upgraded to a new node image κ, one node at a time, with a forbidden version skew refused by name;
+  - a Spot node taken back under a simulated memory limit, with notice, before any regular node;
+  - a volume written by a Pod, read by its replacement on another node;
+  - one planted defect per word.
+- **Proves:** everything in the owner's text about pools, scaling and updates.
+- **Leaves out:** the full console, conformance.
+
+### Phase 4: the console
+
+- Files: `ui/app/src/*Surface.lex.tex` (new surfaces: machines, a machine, clusters, a cluster, a pool, workloads), their hosts, tests. Surfaces are LexLean data drawn by `shell/surface-render.mjs`, as Hologram's others are.
+- The console shows machines, their type, engine and speed; clusters, pools and nodes; workloads and events read from the real API; budgets used and left; and for every refusal, its name and sentence. It offers a terminal with `kubectl` beside it. Everything the console does, `kubectl` or a word can do without it.
+- **Exit test:** a person with no prior knowledge creates a machine, a three-node cluster and a workload from the console alone, in each browser; every action in the console is the same request a test makes; the accessibility tree is checked; a keyboard-only run passes.
+- **Proves:** the experience in section 1, end to end.
+- **Leaves out:** conformance, clusters across people.
+
+### Phase 5: conformance evidence, and speed
+
+- Run the CNCF conformance suite, unmodified, against the cluster on the native engine, built from the same node image κ as the tab's. Commit its logs.
+- Run a stated subset in the tab, chosen for time, and hold its results equal to the native run's on the same tests.
+- Move a cluster from the tab to the desktop app by its label, if the translator of 4.2 exists by then.
+- **Exit test:** the native run passes with upstream's own tooling and the logs are committed; the tab subset matches; every number in section 9 is filled.
+- **Proves:** that the Kubernetes in Hologram is the real one, by upstream's own measure.
+- **Leaves out:** a submission to CNCF, which is the owner's decision (K3).
+
+## 9. Fast and secure, as numbers and tests
+
+### 9.1 Budgets
+
+Targets are this brief's proposals. Phase 0 replaces any guess with a baseline, and the target becomes that baseline or better. Tab numbers are per browser engine; report all three.
+
+| What | Tab target | Native target | How measured |
+|---|---|---|---|
+| Console showing the last known cluster | under 300 ms from navigation | the same | navigation start to the surface's first paint, from the store, no machine running |
+| A machine resumed from a published snapshot, to its first command | under 2 s Chromium, under 5 s Firefox and WebKit | under 200 ms warm (measured 0.11 s) | the worker's timers; `hv wake` |
+| A machine booted from cold, to its first command | Phase 0 baseline (39 s to a Debian shell was measured in Chromium); offered and labelled, then kept by κ | under 1 s (measured 0.78 s) | the worker's timers; `hv bench` |
+| A cluster booted from cold: kernel, control plane, one node Ready | Phase 0 baseline, in guest and wall time | under 30 s | power on to the node's Ready condition |
+| A cluster of three nodes reopened, to `kubectl get nodes` answering Ready | under 5 s | under 1 s | navigation start to the API's answer through the port forward |
+| A new node joining from the node image | Phase 0 baseline; state it in guest and wall seconds | under 5 s | resume to the node's Ready condition |
+| First Pod running, image already in the store | Phase 0 baseline | under 3 s | `kubectl apply` to the Pod's Running condition |
+| `kubectl get pods` round trip | Phase 0 baseline | under 100 ms | 20 calls, median and p95 |
+| A second node's pull of an image the store holds | zero bytes from the network | the same | the page's network log |
+| Sleep of a cluster after a wake | under 30 MB written | under 30 MB written | the store's counters |
+| Machines held at once, desktop browser | at least four of 1 GiB | bounded by the computer | until the tab is killed, minus one |
+| Processor at rest, three nodes | under one core | under 5% of one core | the browser's task manager; `top` |
+
+Every tab figure is reported twice: in wall time and in guest time, with the engine's instructions a second beside it.
+
+How measurement is done: Playwright's Chromium, Firefox and WebKit, as the existing `*.browser.test.mjs` tests do; a fresh profile per run; at least five runs for anything over ten seconds and twenty otherwise; median and p95; the machine named; raw runs committed as JSON. Note that Playwright's Firefox compiles WebAssembly with its baseline compiler only, so also record one run in a stock Firefox.
+
+### 9.2 The isolation model
+
+- **The tab is the outer wall.** A guest is bytes in a worker's WebAssembly memory. It has no file, socket or device of the person's.
+- **No ambient network.** A guest's only way out is the page, which answers HTTP and nothing else. Each connection is decided by `reach` and `pull`. Private, loopback and link-local addresses are never reached.
+- **One grant.** Only Hologram's own window may create or command machines (`hv_grant`, the `app` words). Deny scopes take precedence, as in PR #145.
+- **Cross-origin isolation.** With it, the page gets shared memory and worker threads, and is cut off from cross-origin windows. It is required for parallel processors and is otherwise optional. Without it, everything in Phases 1 to 4 must still work on one thread.
+- **κ on every read.** Every piece, pack, layer, snapshot and kernel is taken only if it is its label.
+- **Between nodes.** Machines of one cluster share a switch and nothing else. Machines of different clusters, or different holospaces, share no switch.
+- **Secrets.** A cluster's keys and tokens live in its machines' disks, so they are in its snapshots. A cluster record is the person's own and is sealed at rest as Prism ID's data is (`docs/PRISM-ID-SEALED-AT-REST.md`, `VERIFY` it covers the store's blobs). A published cluster image holds no person's secret: the build refuses one that does.
+
+### 9.3 Threats, each with its refusal
+
+Names are proposals until registered.
+
+| Threat | What stops it | Refusal |
+|---|---|---|
+| A snapshot, pack or layer altered in storage or in flight | re-hash on read; containerd's own digest check | `machine.altered` (exists) |
+| A page other than Hologram's commanding machines | the grant | `machine.grant` (exists) |
+| A guest reaching the person's own network | `reach`; the NAT answers only what the page allows | `net.reach` |
+| A guest pulling from an unlisted registry, or sending the person's cookies | `pull`; fetch without credentials (`router-extension.mjs`) | `compute.pull` |
+| A machine type that exhausts the tab | `shape`, `quota` | `compute.shape`, `compute.quota` |
+| A node joining a cluster it does not belong to | `join` | `compute.join` |
+| A foreign machine on a cluster's switch | the switch admits only machines the cluster record names | `compute.switch` |
+| A peer device that is not the person's | the net kernel's `peer` | `net.peer` (exists) |
+| A Service exposed beyond the person | `expose` | `compute.expose` |
+| A pool upgrade that breaks version skew | `pool` | `compute.pool` |
+| A published cluster image carrying a secret | the build's check | the build fails |
+| The page reading a guest's registry password, since TLS ends in the page | stated on screen; the page stores none; the agent never enters one | none: an honest limit |
+| A container escaping to the node | upstream's namespaces, cgroups and seccomp; then the machine; then the tab | none needed at the platform |
+| A word's host asking the wrong question | exhaustive vectors on finite spaces; a planted defect per gate | the gate fails |
+| A supply-chain swap of the distribution's binary | pinned by SHA-256 in `base.json`, as every machine input is | the build refuses |
+
+## 10. Limits and risks, with what would falsify the plan
+
+1. **Emulated processor speed.** Evidence: 25 to 54 million instructions a second in Chromium; 217 to 500 times slower than native (4.2). This brief's estimate, not a measurement: an idle k3s server uses a few percent of a modern core, which is a few hundred million instructions a second, about ten times the emulator's whole output. **Falsifier:** Phase 0 shows the chosen distribution's idle work per guest second exceeds the engine's instructions per guest second at every clock rate the owner accepts. Then control-plane option A is out in the tab, and the plan stands or falls on option B or on the native engine.
+2. **One processor.** A machine type with several processors needs the engine's SMP work, and parallel processors need cross-origin isolation and are first offered on x86 hosts only (the SMP plan). **Falsifier:** none for the plan; until then, `shape` refuses more than one processor in the tab by name.
+3. **Memory per tab.** 4 GiB per machine at most, and a browser's own limit per tab below what several machines want. k3s states about 2 GB for a server (`VERIFY`). **Falsifier:** fewer than three machines of the smallest working size fit in a desktop tab in two of the three browsers. Then nodes spread across tabs or devices, or 6.1's option B is taken, and the console says so.
+4. **No hardware virtualisation in a browser.** There is no route around it. The native engine is the answer where speed matters.
+5. **No raw sockets.** A guest's traffic is HTTP through the page. No UDP leaves a machine, and no inbound connection arrives from the internet. Services are reached from the page, from the person's other devices over the net kernel, and not from the public internet. **Falsifier:** the chosen network plugin needs a protocol the switch cannot carry.
+6. **Registries and CORS.** Unknown until measured (6.3). **Falsifier:** no public registry can be read from a page. Then images come only from the κ mirror or the extension, and that is stated on screen.
+7. **Image sizes.** Common images are tens to hundreds of megabytes; unpacking is emulated work. Budget a first pull in minutes in the tab, and measure it.
+8. **What upstream assumes of the kernel.** cgroups v2, overlayfs, netfilter, bridge, veth, connection tracking. Debian's stock kernel has them; each loaded module and each `iptables` rule is emulated work at start. **Falsifier:** a required feature is missing from the unmodified kernel. Then choose another unmodified distribution kernel; never patch one.
+9. **Processor features.** Baseline x86-64 only. Go binaries built with defaults run. Images needing newer instructions fail at run time, and cannot be detected before they run.
+10. **Clock.** Section 6.6. **Falsifier:** leases or certificates fail after a resume a week later, and no setting of the clock at resume fixes it without restarting Pods.
+11. **Determinism.** Published machines are byte-reproducible because one processor runs deterministically. A booted cluster has many timers and random names. **Falsifier:** two CI builds of the same cluster give different snapshots. Then the published cluster's label is pinned from one build and not re-derived, and the brief's "a new cluster is a lookup" holds only for that pinned build.
+12. **The Windows native engine.** WHP does not boot to a shell yet; Windows uses KVM inside WSL2 (`MEASURED.md`). The owner's own computer is Windows.
+13. **Battery and heat.** Three emulated machines at rest cost most of a core. Phones are out of scope until measured.
+
+## 11. Repository rules (binding)
+
+- Read `AGENTS.md`, `GOVERNANCE.md`, `SECURITY.md` and `ARCHITECTURE_INDEX.md` first. Run the Qortara checks they name before protected work. Do not edit `.qortara/` by hand, and do not claim owner approval. Record any NOT_ESTABLISHED policy as an open owner action and continue only work that does not depend on it.
+- R1 to R6 apply in full. The model is the single source. A capability begins as a registered ID and a scenario. Nothing is stubbed or hidden behind a flag. Every refusal is registered with a rejecting scenario and a refused vector. Shipped outputs use only locked production dependencies.
+- **Merge only when every check is green.** Re-run a flaky check; never merge past a red one.
+- **Derived files only through `node tools/derive.mjs`**: kernel holos, their pins in `shell/kernels/kernel.json`, `CONFORMANCE.md`, `shell/kernel-modules.json` and the committed bundles. In a stopped merge, `--resolve`.
+- **Kernel words only through `tools/kernel-words`** (`kgen.py`, `add_word.py`, `check.py`). Read its README first. No decision in a JavaScript table.
+- **Tests hold behaviour to the real thing.** A test of Kubernetes runs real Kubernetes. A test of the native face is a contract against the tab's, as `shell/test/machine-native.test.mjs` is. Every gate is evidence only after a planted defect shows it can fail; record the defect, the failing command, the diagnostic and the restored result.
+- **Every machine input is pinned** by SHA-256 in `shell/machine/base.json` and used only with that hash, as today. The distribution's binary and every image baked into a node image are inputs.
+- **Never enter credentials.** No registry login, no token, no password, in a guest, a page or a workflow. Where a step needs one, stop and list it for the owner.
+- **Engine changes are requests.** hologram-compute and holo-linux have their own owners and sessions. Open an issue or a PR there; do not vendor a patched engine here (R6).
+- **CI cost** (`docs/CI.md`): open PRs as drafts, stack on the branch below, and do not merge `main` in only to stay current.
+- Branch first; never commit to `main`. End every commit and PR with the attribution lines the session is given.
+- Owner decisions are listed as questions (section 12), never assumed.
+
+## 12. Decisions for the owner
+
+| ID | Decision | Proposed |
+|---|---|---|
+| K1 | Which distribution | k3s, if Phase 0 confirms it is the lightest that passes; k0s second |
+| K2 | May the control plane run outside the guests, rebuilt from unmodified source to WebAssembly (6.5, option B), if a machine cannot carry it? | Yes, labelled on screen as "built from upstream source", with nodes unchanged |
+| K3 | Is a passing conformance run on the native engine enough, or is a CNCF certification submission wanted? | The run and its logs first; submission is a separate decision with its own terms (`VERIFY` them) |
+| K4 | Is a cluster that is correct but several times slower than wall time acceptable in the tab, with the native engine for speed? | Yes, with the engine and its speed always shown |
+| K5 | May the desktop app offer the cluster's API on a local port for the person's own `kubectl`? | Yes, off by default, decided by `expose` |
+| K6 | What Spot means with no bill | A machine never persisted and first reclaimed under pressure |
+| K7 | Who publishes the image mirror, and which images it carries | Hologram's CI, to its own κ store, only images whose licences allow redistribution; kappa-registry mirrors it |
+| K8 | May one cluster span a person's devices over the relay's signalling? | Yes, same person only, in Phase 2's last step |
+| K9 | Clusters shared between people | Not in this work |
+| K10 | The product's name. "Compute" collides with the hologram-compute repository | The owner names it |
+| K11 | Cross-origin isolation for gethologram.ai, reported approved 2026-12-07 | Record it as a governance action before parallel processors depend on it |
+| K12 | Always portable machines (movable both ways between engines, slower natively), or portable only when asked | Portable only when asked |
+
+## 13. Coordination
+
+- **hologram-compute.** The engine changes listed at the end of 6.10. Its SMP plan, its `hologram-hv` sessions and the portable-profile translator are theirs.
+- **holo-linux.** Where a machine's own decisions are modelled. Ask whether the node image's record and the `shape` word belong there or here.
+- **The Tauri sessions.** The `machine` plugin is step 2d of `docs/prompts/TAURI-GPUI-PROMPT.md`. PR #143 is the page's side and is based on #108's branch.
+- **The one-grant work** (PR #145). The machine and cluster commands take their grant from it.
+- **The net kernel's owners.** Frames between devices use `serve` and `flow`. Ask before adding a stream kind.
+- **The repository rename.** The repository is being renamed to Hologram. Use relative paths and let `gh` follow the redirect.
+
+## 14. Done
+
+The work is done when:
+- a person opens a link and, in the tab, creates machines, forms a real Kubernetes cluster from them, deploys with unmodified `kubectl` and manifests, and sees Pods scheduled, scaled, rolled and rescheduled;
+- the cluster reopens from its κ within the budget;
+- every platform decision is a proved word with a named refusal, and no decision lives in JavaScript;
+- the same cluster runs on the native engine at hardware speed and passes upstream's conformance suite there;
+- every number in section 9 is filled for three browsers and the native engine, and every limit in section 10 is marked with what was found.
+
+## 15. Not verified by this brief
+
+- Every Kubernetes fact in 4.5: sizes, defaults, timings, what each distribution bundles, and the conformance programme's terms.
+- The idle processor use of any distribution. Limit 1's arithmetic is an estimate.
+- Whether upstream's control plane builds for WebAssembly at all (6.5, option B).
+- Which registries allow a page's origin, and whether kappa-registry serves the OCI pull protocol as containerd speaks it.
+- The emulator's current processor feature list, whether SSE3 has landed, and whether a second disk fits the device layout.
+- That nothing in `shell/` already joins two machines or forwards a port into a guest; this was a grep, not a reading of every file.
+- hologram-compute beyond commit `629be88` of the local checkout, which was not fetched today.
+- Resume time by name for the Debian machine in any browser.
+- Memory limits per tab in each browser, and any figure on a phone.
+- The macOS backend of `hologram-hv`.
+- That the owner's approval of cross-origin isolation is recorded in the repository.
+- PR #108's content. Only #136, #143 and #145 were read.
