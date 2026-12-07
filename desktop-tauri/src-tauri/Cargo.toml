@@ -13,6 +13,9 @@ tauri-build = { version = "=2.8.0", features = [] }
 [dependencies]
 tauri = { version = "=2.13.0", features = [] }
 tauri-plugin-opener = "=2.7.3"
+# Hologram's window judge as LexLean's certified Rust (ui/app/src/HologramWindow.lex.tex): this repository's own
+# generated crate, held byte for byte to LexLean's certified output by projections.yml's window-judge job.
+hologram_window_judge = { path = "generated/hologram_window_judge" }
 
 [profile.release]
 opt-level = "s"

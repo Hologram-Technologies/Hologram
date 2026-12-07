@@ -15,6 +15,8 @@ on:
       - "tools/kernel-words/**"
       - "native/projections/**"
       - "shell/test/specs/app*.json"
+      - "ui/app/src/HologramWindow.lex.tex"
+      - "desktop-tauri/src-tauri/generated/**"
       - ".github/workflows/projections.yml"
 
 concurrency:
@@ -167,3 +169,68 @@ jobs:
             out/
             native/projections/generated/*/provenance.json
           if-no-files-found: error
+
+  # The desktop core's window judge (ui/app/src/HologramWindow.lex.tex), as certified Rust: LexLean projects the one root
+  # on that module and Foundation alone, Lean's kernel checks its certificates, and the crate the core links
+  # (desktop-tauri/src-tauri/generated/hologram_window_judge) must be byte for byte that output. The core's own tests
+  # (desktop-tauri.yml) hold every request of the judge to the answers the model's theorems state.
+  window-judge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Rust, at the version the projected crates are built with
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Restore lexlean at its pinned revision
+        id: lexlean
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.lexlean-bin
+          key: lexlean-${{ runner.os }}-${{ env.LEXLEAN_REV }}
+      - name: Build lexlean
+        if: steps.lexlean.outputs.cache-hit != 'true'
+        run: cargo install --git https://github.com/UOR-Foundation/LexLean --rev "$LEXLEAN_REV" --locked --root ~/.lexlean-bin lexlean
+      - name: elan, checked against its SHA-256, and the Lean the UI's model names
+        run: |
+          dir=$(mktemp -d)
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output "$dir/elan.tar.gz"             "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  $dir/elan.tar.gz" | sha256sum --check --strict -
+          tar -xzf "$dir/elan.tar.gz" -C "$dir"
+          "$dir/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat ui/app/lean-toolchain)"
+      - name: Check, then project the window judge (Lean's kernel checks every certificate)
+        run: |
+          export PATH="$HOME/.lexlean-bin/bin:$PATH"
+          lexlean --version | grep -qF "compiler-semantics $(node -p 'require("./tools/projections/targets.json").lexlean.compiler_semantics_1_0')"
+          node tools/projections/assemble.mjs ui/app /tmp/ui --modules HologramWindow
+          cd /tmp/ui
+          lexlean --color never lock
+          lexlean --color never check | tee /tmp/check.txt
+          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root PrismHologramUi.HologramWindow.windowJudge hologram_window_judge rust-core > /tmp/request.json
+          cat /tmp/request.json
+          lexlean --color never production build --request /tmp/request.json
+      - name: The core's crate is the certified output, byte for byte
+        run: |
+          bundle=$(find /tmp/ui/.lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
+          test -n "$bundle"
+          node -e '
+            const r = require(process.argv[1] + "/result.json");
+            const outputs = r.roots.flatMap((root) => root.outputs);
+            const bad = outputs.filter((o) => !o.certification || !Array.isArray(o.certification.certificates) || o.certification.certificates.length === 0);
+            if (outputs.length !== 1 || bad.length) { console.error(`${outputs.length} outputs, ${bad.length} not certified`); process.exit(1); }
+            require("fs").writeFileSync("/tmp/certified.txt", outputs[0].package.directory + "
+");
+            console.log("one output, certified");' "$bundle"
+          diff -r "$bundle/$(cat /tmp/certified.txt)" desktop-tauri/src-tauri/generated/hologram_window_judge
+          echo "desktop-tauri/src-tauri/generated/hologram_window_judge is LexLean's certified output"
+      - name: The crate builds on its own, with no dependency
+        working-directory: desktop-tauri/src-tauri/generated/hologram_window_judge
+        run: cargo build --release

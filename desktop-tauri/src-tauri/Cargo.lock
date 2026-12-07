@@ -1377,10 +1377,15 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 name = "hologram-desktop"
 version = "0.1.0"
 dependencies = [
+ "hologram_window_judge",
  "tauri",
  "tauri-build",
  "tauri-plugin-opener",
 ]
+
+[[package]]
+name = "hologram_window_judge"
+version = "0.1.0"
 
 [[package]]
 name = "html5ever"
