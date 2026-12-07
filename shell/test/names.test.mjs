@@ -15,7 +15,7 @@ import { canonical } from "../agent-context.mjs";
 import { install as installer } from "../install.mjs";
 import { home } from "../home.mjs";
 import { FIELDS, GO, NAME_MAXIMUM, lineOf, namesKernel, partsOf } from "../names-kernel.mjs";
-import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, envelopeOf, linkedOf, ni, openNames, packageName, reprDigest, sound, statementOf, structured } from "../names.mjs";
+import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, datasetOf, envelopeOf, linkedOf, ni, openNames, packageName, reprDigest, sound, statementOf, structured } from "../names.mjs";
 import { PROFILE, checkStructure, exactDecimal, readExact, structureBytes, structureOf } from "../structure.mjs";
 import { semverResolver } from "../semver.mjs";
 import { pae } from "../signatures.mjs";
@@ -575,6 +575,19 @@ async function twoHosts() {
   w.web.pages.set(CONFIG_B, () => new Response(w.b));
   return w;
 }
+
+test("a binding of JSON at a URL is described as a schema.org Dataset, generated from the record; a package is not", async () => {
+  const { names, a } = await twoHosts();
+  const { binding } = await names.bind(CONFIG_A);
+  assert.deepEqual(datasetOf(binding, { name: "A config" }), {
+    "@context": "https://schema.org/", "@type": "Dataset", name: "A config", url: CONFIG_A,
+    identifier: [`${ni((await structureOf(a)).sha256)}?ct=application/json`, labelOf(structureBytes(a))],
+    distribution: [{ "@type": "DataDownload", contentUrl: CONFIG_A, encodingFormat: "application/json", sha256: sha("sha256", a), contentSize: String(a.length), identifier: labelOf(a) }],
+  });
+  assert.equal("name" in datasetOf(binding), false, "no name is made up for the publisher");
+  assert.equal(datasetOf((await names.bind("pkg:npm/left-pad@1.3.0")).binding), null);
+  assert.equal(datasetOf(null), null);
+});
 
 test("a host's own Repr-Digest (RFC 9530) is a third source of a byte digest: recorded when it matches, refused when it differs", async () => {
   const { names, a, web } = await twoHosts();

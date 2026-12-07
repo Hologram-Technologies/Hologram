@@ -159,6 +159,25 @@ export const LINKED_CONTEXT = Object.freeze({
 });
 
 /**
+ * A binding of JSON data at a URL, described as a schema.org Dataset: generated from the record, never written by
+ * hand, so what a search engine or any schema.org reader is told is what the binding states. The data's own
+ * identifiers are its structural address in both forms; the one download is the URL the bytes came from, with the
+ * SHA-256 and size of those bytes. Null for a binding that is not of JSON at a URL: nothing is described as a dataset
+ * that was not read as data. schema.org asks a Dataset for a name and a description: they are the publisher's to give.
+ */
+export function datasetOf(binding, { name = null, description = null } = {}) {
+  const { subject, object } = binding ?? {};
+  if (!subject?.structure || typeof object?.url !== "string") return null;
+  return {
+    "@context": "https://schema.org/", "@type": "Dataset",
+    ...(name === null ? {} : { name }), ...(description === null ? {} : { description }),
+    url: object.url,
+    identifier: [`${ni(subject.structure.sha256)}?ct=application/json`, ...(subject.structure.kappa ? [subject.structure.kappa] : [])],
+    distribution: [{ "@type": "DataDownload", contentUrl: object.url, encodingFormat: "application/json", sha256: subject.sha256, contentSize: String(subject.size), identifier: subject.kappa }],
+  };
+}
+
+/**
  * The binding as JSON-LD: the record under LINKED_CONTEXT, with every node named so the graph has no blank node.
  * The binding and its subject are named by `ni:` URIs of their SHA-256 (RFC 6920), the object by the external name
  * itself (a `pkg:` Package URL or an `https:` URL, both registered schemes), and JSON's structural address by the
