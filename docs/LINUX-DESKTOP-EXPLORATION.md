@@ -339,6 +339,25 @@ What "making the most of the person's computer" needs in `hologram-hv`, none of 
   path or Git dependency); that waits at the owner's `crates-io` gate. Tauri's memory on Windows was not below
   Electron's in the first reading.
 
+## Shared with the Compute and Kubernetes brief (PR #147)
+
+Agreed between the two sessions on 2026-12-07, as proposals the owner may overturn.
+
+- `profile` owns a machine's bounds: processors, RAM and disk, per engine and device. It answers two questions:
+  the default for this device, and whether a requested machine type is admitted. It refuses by name: more
+  processors than the engine runs, RAM over the ceiling, a disk over the budget. The Kubernetes brief's `fleet`
+  kernel asks it for every machine a node pool would create and holds no bounds of its own.
+- `egress` owns a guest's network reach. Other words choose a source and then ask `egress` for the connection.
+  The names a cluster needs listed are container registries and their layer hosts, all on port 443.
+- One forwarding device in `hologram-hv` serves any guest port: SSH's 22 here, Kubernetes' 6443 there. A `forward`
+  word decides each port: off by default, bound to 127.0.0.1 only, turned on only from Hologram's own window. A
+  loopback port is reachable by every program on the computer and by web pages that guess it, so only a service
+  that authenticates its callers may be forwarded (SSH keys, the Kubernetes API's certificates); anything else is
+  refused by name, `machine.forward`.
+- L2 forbids the website calling the app over loopback. It does not forbid a guest's service offered to the
+  person's own tools.
+- One Debian 13 disk, built by `shell/machine/debian/root.sh`; a cluster node is a variant of it with no display.
+
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
