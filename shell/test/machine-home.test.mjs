@@ -1,5 +1,5 @@
 // The site's Linux machine as the home page makes it (machine-home.mjs), held to the two words that decide it
-// (HK-991 engine, HK-993 visit), with the real pinned net kernel and a machine that only records what was done to it.
+// (HK-1011 engine, HK-1012 visit), with the real pinned net kernel and a machine that only records what was done to it.
 // That the kernel agrees with each word's rule table on every request is kernels.test.mjs's; here it is the page's
 // side: it asks the words with this browser's labels, acts on each answer as it is, and does nothing a word did not
 // answer. A refusal is the kernel's own text, and nothing is fetched after one.

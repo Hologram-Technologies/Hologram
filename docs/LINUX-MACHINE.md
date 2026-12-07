@@ -13,8 +13,8 @@ Two words of the net kernel, proved by Lean's kernel and pinned by label like ev
 
 | Word | Asked with | Answers |
 |---|---|---|
-| `engine` (HK-991) | does this browser compile WebAssembly, start module workers, unpack gzip | `tab`, or the refusal `machine.engine` (HK-9911) |
-| `visit` (HK-993) | the engine's answer, is the tab shown, did the person open the machine | `awake`, `asleep`, `none` |
+| `engine` (HK-1011) | does this browser compile WebAssembly, start module workers, unpack gzip | `tab`, or the refusal `machine.engine` (HK-10111) |
+| `visit` (HK-1012) | the engine's answer, is the tab shown, did the person open the machine | `awake`, `asleep`, `none` |
 
 The page (`shell/machine-home.mjs`) asks them and acts on each answer as it is. The labels it asks with are facts the
 browser reports, read in JavaScript and unproved; what is proved is the answer for every combination of them.

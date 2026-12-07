@@ -68,23 +68,23 @@ statement = "A connection from a guest or a container is answered here when it i
 theorems = ["HolospaceReachProofs.reachInv001Holds", "HolospaceReachProofs.reachInv002Holds", "HolospaceReachProofs.reachInv003Holds", "HolospaceReachProofs.reachInv004Holds", "HolospaceReachProofs.reachInv005Holds", "HolospaceReachProofs.reachInv006Holds", "HolospaceReachProofs.reachInv007Holds", "HolospaceReachProofs.reachInv008Holds", "HolospaceReachProofs.reachInv009Holds", "HolospaceReachProofs.reachInv010Holds"]
 
 [[id]]
-id = "HK-991"
+id = "HK-1011"
 level = "build"
 suite = "holospace"
 statement = "The Linux machine runs on the tab's emulator only in a browser that compiles WebAssembly, starts module workers and unpacks gzip; in any other the answer is machine.engine and nothing is fetched or run in its place"
 theorems = ["HolospaceEngineProofs.engineInv001Holds", "HolospaceEngineProofs.engineInv002Holds", "HolospaceEngineProofs.engineInv003Holds", "HolospaceEngineProofs.engineInv004Holds", "HolospaceEngineProofs.engineInv005Holds"]
 
 [[id]]
-id = "HK-9911"
+id = "HK-10111"
 level = "build"
 suite = "holospace"
 statement = "A browser with no engine for the machine is refused by name: machine.engine"
 theorems = ["HolospaceEngineProofs.engineInv001Holds", "HolospaceEngineProofs.engineInv002Holds", "HolospaceEngineProofs.engineInv003Holds", "HolospaceEngineProofs.engineInv004Holds", "HolospaceEngineProofs.engineInv005Holds"]
 failure = "machine.engine"
-negative = "HK-991"
+negative = "HK-1011"
 
 [[id]]
-id = "HK-993"
+id = "HK-1012"
 level = "build"
 suite = "holospace"
 statement = "A visit opens on the machine asleep, with nothing of it fetched; it runs only once the person opens it, with an engine, in a shown tab; a hidden tab's machine never runs, and without an engine there is none"

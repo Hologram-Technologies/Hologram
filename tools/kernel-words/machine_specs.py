@@ -16,8 +16,8 @@ def spec(word, hk, title, purpose, fields, outcomes, rules, otherwise, owhy, pro
 
 REFUSED_ENGINE = "machine.engine"
 
-# HK-991 engine
-spec("engine", "HK-991", "Which engine runs the Linux machine",
+# HK-1011 engine
+spec("engine", "HK-1011", "Which engine runs the Linux machine",
  "decide, before any part of a machine is fetched, which engine runs it in this browser: the tab's emulator, or none",
  [("wasm", ["yes", "no"], "whether this browser compiles WebAssembly (the emulator is a WebAssembly module)"),
   ("worker", ["yes", "no"], "whether this browser starts module workers (the machine runs in one, never on the page's thread)"),
@@ -32,10 +32,10 @@ spec("engine", "HK-991", "Which engine runs the Linux machine",
   ("always", [("wasm", "no")], REFUSED_ENGINE, "without WebAssembly the answer is always the named refusal")],
  [("yes yes yes", "tab"), ("no yes yes", REFUSED_ENGINE), ("yes no yes", REFUSED_ENGINE), ("yes yes no", REFUSED_ENGINE)],
  "The Linux machine runs on the tab's emulator only in a browser that compiles WebAssembly, starts module workers and unpacks gzip; in any other the answer is machine.engine and nothing is fetched or run in its place",
- [("HK-9911", REFUSED_ENGINE, "A browser with no engine for the machine is refused by name: machine.engine")])
+ [("HK-10111", REFUSED_ENGINE, "A browser with no engine for the machine is refused by name: machine.engine")])
 
-# HK-993 visit
-spec("visit", "HK-993", "What a visit opens on",
+# HK-1012 visit
+spec("visit", "HK-1012", "What a visit opens on",
  "decide, when the site is opened, when the person opens the machine, and whenever the tab is hidden or shown, whether the machine runs, waits asleep, or is not there",
  [("engine", ["tab", "none"], "the engine word's answer: the tab's emulator, or the named refusal"),
   ("visible", ["yes", "no"], "whether the tab is the one shown"),
