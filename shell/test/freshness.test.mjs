@@ -1,7 +1,7 @@
 // freshness.mjs: the freshness rule carried over from VerdantUI's observer, and what a part may say of itself.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { freshness, freshnessState, spanOf, standing } from "../freshness.mjs";
+import { HOLD_MAXIMUM, freshness, freshnessState, holdAfter, spanOf, standing } from "../freshness.mjs";
 
 test("freshness falls with age, reads 512 at the source's span, and never reaches zero", () => {
   assert.deepEqual([0, 30, 60, 120, 180, 6000].map((age) => freshness(age, 60)), [1024, 768, 512, 288, 64, 64]);
@@ -24,4 +24,13 @@ test("a part says how its last asking ended and how old what it shows is; an una
   assert.equal(standing({ first: t - 900000, answered: t - 20000, changed: t - 20000, failed: t - 60000 }, t, live).state, "fresh");
   assert.equal(standing({ first: t - 7200000, answered: t - 7200000, changed: null, failed: null }, t, {}).text, "Answered 2 h ago");
   assert.equal(standing({ first: t - 7200000, answered: t - 7200000, changed: null, failed: null }, t, live).state, "stale");
+});
+
+test("a source that did not answer is left alone longer each time, never over a quarter of an hour, and says when it is asked again", () => {
+  const mid = () => 0.5;
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 40].map((n) => holdAfter(n, 60000, mid)), [0, 60000, 120000, 240000, 480000, HOLD_MAXIMUM, HOLD_MAXIMUM]);
+  assert.deepEqual([holdAfter(1, 60000, () => 0), holdAfter(1, 60000, () => 1), holdAfter(-1), holdAfter(2, 0)], [45000, 75000, 0, 0]);
+  const t = 1_000_000, seen = { first: t - 900000, answered: t - 600000, changed: t - 600000, failed: t - 60000 };
+  assert.equal(standing({ ...seen, due: t + 240000 }, t, { live: true }).text, "Not reached 1 min ago; showing what answered 10 min ago; asking again in 4 min");
+  assert.equal(standing({ ...seen, due: t + 30000 }, t, { live: true }).text, "Not reached 1 min ago; showing what answered 10 min ago");
 });

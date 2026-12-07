@@ -202,7 +202,42 @@ export const SOURCES = Object.freeze([
     reads: (url) => url.host === "publish.twitter.com" && url.pathname === "/oembed",
     read: (value) => feed("X", [{ title: clip(plain(/<p[^>]*>([^]*?)<\/p>/.exec(text(value.html))?.[1] ?? ""), 280), summary: text(value.author_name), url: text(value.url) }]),
   },
+  {
+    // The internet's own directory: what the name system holds under a domain, asked over HTTPS (DNS over HTTPS,
+    // RFC 8484, in the JSON form a public resolver answers a page with). Each record says how long it may be kept.
+    // "Signed" is the resolver's word that it checked the zone's signatures (DNSSEC); nothing here checks them.
+    id: "dns", type: "Thing", title: "Name system (DNS)", place: "lead", hosts: ["dns.google"], images: [],
+    reads: (url) => url.host === "dns.google" && url.pathname === "/resolve",
+    read: (value) => {
+      const asked = rec(arr(value.Question)[0]), kind = RECORDS[asked.type] ?? "", name = text(asked.name).replace(/\.$/, "");
+      return { ...feed(`${kind} records of ${name}`.trim(), arr(value.Answer).map((answer) => {
+        const type = RECORDS[rec(answer).type] ?? `type ${text(rec(answer).type)}`, link = /^dnslink=(\/ip[fn]s\/\S+)$/.exec(text(rec(answer).data))?.[1];
+        return {
+          title: clip(HOSTED.has(type) ? text(rec(answer).data).replace(/\.$/, "") : text(rec(answer).data), 200),
+          summary: [link ? "DNSLink: content named by its own address" : `${type} record`, Number.isInteger(rec(answer).TTL) ? `may be kept ${rec(answer).TTL} s` : "", value.AD === true ? "signed, the resolver says" : ""].filter(Boolean).join(" · "),
+        };
+      })) };
+    },
+  },
 ]);
+
+/** The record types asked for, by the numbers the name system gives them (IANA's DNS parameters). */
+const RECORDS = { 1: "A", 2: "NS", 5: "CNAME", 15: "MX", 16: "TXT", 28: "AAAA" };
+const HOSTED = new Set(["NS", "CNAME", "MX"]);
+/** What is asked of a domain, and where each answer goes on its page. */
+const ASKED = [["A", "lead"], ["AAAA", "lead"], ["NS", "side"], ["MX", "side"], ["TXT", "main"]];
+/** A domain as typed: labels of letters, digits and hyphens, at least two, the last one letters; 253 characters at most. */
+const DOMAIN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+/**
+ * The names a domain typed alone is asked by: its addresses, name servers, mail servers and text records, and the
+ * text record under _dnslink (DNSLink), or null for anything that is not a domain.
+ */
+export function domainNames(typed) {
+  const domain = typeof typed === "string" ? typed.trim().toLowerCase().replace(/\.$/, "") : "";
+  if (!DOMAIN.test(domain)) return null;
+  const name = (host, type) => `https://dns.google/resolve?name=${q(host)}&type=${type}`;
+  return [...ASKED.map(([type, place]) => ({ name: name(domain, type), place, source: "dns" })), { name: name(`_dnslink.${domain}`, "TXT"), place: "main", source: "dns" }];
+}
 
 /** The properties a thing's facts are asked by, in Wikidata's own identifiers: what it is, when, where, by whom. */
 const FACTS = ["P31", "P279", "P361", "P569", "P570", "P19", "P106", "P27", "P17", "P571", "P50", "P577", "P1082", "P2046", "P856"];

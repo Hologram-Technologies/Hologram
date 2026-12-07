@@ -14,9 +14,9 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
-import { embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
+import { domainNames, embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
 import { observer } from "./observe.mjs";
-import { standing } from "./freshness.mjs";
+import { holdAfter, standing } from "./freshness.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -267,8 +267,12 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
     if (document.visibilityState === "visible") {
       await Promise.allSettled(record.parts.map(async (part, index) => {
         if (!sourceOf(part.name)?.live) return;
+        // A source that did not answer is left alone for longer each time, and asked again when that time has passed.
+        const one = seen[index];
+        if (one.due > Date.now()) return;
         let result;
-        try { result = await ask(part.name, "live", { fresh: true }); } catch (error) { seen[index].failed = Date.now(); throw error; }
+        try { result = await ask(part.name, "live", { fresh: true }); } catch (error) { one.failed = Date.now(); one.failures = (one.failures ?? 0) + 1; one.due = one.failed + holdAfter(one.failures, LIVE); throw error; }
+        one.failures = 0; one.due = null;
         if (mine !== front) return;
         heard(index, result.kappa);
         if (result.kappa === blocks[index].kappa) return;
@@ -407,6 +411,8 @@ function enter(text) {
   // A video on YouTube or a post on X is asked by the name its site answers a page by (oEmbed), and opens as a page.
   if (tokens.length === 1 && embedName(tokens[0])) return compose([{ name: embedName(tokens[0]), place: "lead" }], "");
   if (tokens.length === 1 && isName(tokens[0])) return bind(tokens[0]);
+  // A domain typed alone is asked of the name system itself: what the internet's own directory holds under it.
+  if (tokens.length === 1 && domainNames(tokens[0])) return compose(domainNames(tokens[0]), tokens[0].toLowerCase());
   if (tokens.every(isName)) return compose(tokens.map((name) => ({ name })));
   return compose(searchNames(text), text.trim().replace(/\s+/g, " "));
 }

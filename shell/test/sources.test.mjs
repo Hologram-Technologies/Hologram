@@ -1,9 +1,10 @@
 // The open sources (shell/sources.mjs): what a word is asked by, how each answer reads as a feed, and that the page's
 // policy admits exactly their hosts.
+import { PLACES } from "../views.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, embedName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, domainNames, embedName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
 import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
@@ -148,4 +149,23 @@ test("a word's meaning is read from Wiktionary's definitions, one line a part of
 test("a blog post reads as a feed item, with none of its markup", () => {
   const read = translate(name("blogs"), { posts: [{ title: "Harbor &amp; <i>light</i> &#8211; &#x2014;", site_name: "A blog", date: "2026-11-02T14:09:45+00:00", URL: "https://a.example/harbor" }, { site_name: "No title" }] });
   assert.deepEqual(read.items, [{ title: "Harbor & light – —", summary: "A blog", date_published: "2026-11-02T14:09:45+00:00", url: "https://a.example/harbor" }]);
+});
+
+test("a domain typed alone is asked of the name system over HTTPS; its records read as feeds that say how long each may be kept", () => {
+  const asked = domainNames(" Example.COM. ");
+  assert.deepEqual(asked.map((part) => part.name.replace("https://dns.google/resolve?name=", "")), ["example.com&type=A", "example.com&type=AAAA", "example.com&type=NS", "example.com&type=MX", "example.com&type=TXT", "_dnslink.example.com&type=TXT"]);
+  for (const part of asked) assert.equal(sourceOf(part.name)?.id, "dns");
+  // A word, an address, a single label, a label that starts with a hyphen and a name too long are no domain.
+  for (const no of ["harbor", "https://example.com", "localhost", "-a.com", "a b.com", "exa_mple.com", `${"a".repeat(64)}.com`, "1.2.3.4", null]) assert.equal(domainNames(no), null, String(no));
+  const mail = translate(asked[3].name, { Status: 0, AD: true, Question: [{ name: "example.com.", type: 15 }], Answer: [{ name: "example.com.", type: 15, TTL: 300, data: "10 mail.example.com." }, { type: 99, data: "odd" }, { type: 15 }] });
+  assert.equal(mail.title, "MX records of example.com");
+  assert.deepEqual(mail.items, [{ title: "10 mail.example.com", summary: "MX record · may be kept 300 s · signed, the resolver says" }, { title: "odd", summary: "type 99 record · signed, the resolver says" }]);
+  const link = translate(asked[5].name, { Status: 0, AD: false, Question: [{ name: "_dnslink.example.com.", type: 16 }], Answer: [{ type: 16, TTL: 60, data: "dnslink=/ipfs/bafybeiexample" }] });
+  assert.deepEqual(link.items, [{ title: "dnslink=/ipfs/bafybeiexample", summary: "DNSLink: content named by its own address · may be kept 60 s" }]);
+  // A name the name system does not hold answers with no records: a feed of nothing, not an error.
+  assert.deepEqual(translate(asked[0].name, { Status: 3, Question: [{ name: "nope.example.", type: 1 }] }).items, []);
+});
+
+test("every place a source or a domain's asking names is a place a page has", () => {
+  for (const place of [...SOURCES.map((source) => source.place), ...domainNames("example.com").map((part) => part.place)]) assert.ok(PLACES.includes(place), place);
 });
