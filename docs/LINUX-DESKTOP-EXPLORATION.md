@@ -433,10 +433,21 @@ the box. What limits the tab's picture is the guest, not the drawing: its screen
 frames a second is 8 GB a second, which is about what one processor core can copy. So at these sizes a frame must
 never be copied whole and never be drawn by the guest's processor alone.
 
-1. **One WebGPU drawing path on both engines.** The tab uses the browser's WebGPU. The app uses `wgpu`, the Rust
-   implementation of the same interface, on a native surface over Direct3D 12, Metal or Vulkan, with the same
-   shader. This replaces "processor copy first" in the section above: at 4K and beyond the copy is the cost.
-   Without WebGPU the tab falls back to the 2D canvas, as today, and says so.
+1. **One WebGPU drawing path on both engines** (corrected with the Tauri session, 2026-12-07). The tab uses the
+   browser's WebGPU, as today. In the app there are three shapes, tried in this order and chosen by measurement:
+   - *The page draws, unchanged.* On Windows and macOS the app's web view has WebGPU itself, so
+     `shell/machine-display.mjs` can draw in the app as it does in the tab, with no second drawing path. Its cost
+     is carrying changed rectangles from the monitor to the page. Measure that first.
+   - *`wgpu` beneath a transparent web view.* `wgpu` (the Rust implementation of WebGPU) draws on the window
+     itself with the same shader, and the page leaves a hole where the screen goes. Hologram's own menus and
+     notices can still draw over the machine's screen. It needs web-view transparency: present on Windows and
+     macOS, on Linux only with a compositing window manager. Linux needs this path regardless, because its web
+     view has no WebGPU.
+   - *A child surface at a fixed rectangle,* only where transparency fails. A surface placed above the web view
+     cannot be drawn over by the page, so the rule that the page never overlaps it becomes a word in the
+     machine-surface model.
+   A surface simply placed above the web view, as first written here, is wrong: Hologram's own controls could
+   never overlap the screen. Without WebGPU the tab falls back to the 2D canvas, as today, and says so.
 2. **No whole-frame copies.** The guest's screen memory is shared with the monitor, not sent. Only changed
    rectangles are uploaded to the graphics card. Typing or moving a window changes a small part of the screen,
    so most frames are kilobytes even at 8K.
@@ -454,7 +465,9 @@ never be copied whole and never be drawn by the guest's processor alone.
    words in the machine-surface model, refused by name (`machine.surface`), within the 12-rule limit.
 
 **Budgets proposed, for the owner to confirm, to be met by measurement.** Added delay from guest frame to glass:
-under 8 ms in the app, under 16 ms in the tab. Pointer: no added delay (host-drawn). Idle desktop: no frames
+under 8 ms in the app, under 16 ms in the tab. Both are measured
+between the same two moments, the guest finishing a frame and that frame being presented, as PR #154 does for
+page load. Pointer: no added delay (host-drawn). Idle desktop: no frames
 sent. Smooth motion: the display's rate at 4K with the guest graphics device; 8K at 60 Hz is a target, not a
 promise, until a card is measured doing it.
 
