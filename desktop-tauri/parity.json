@@ -46,6 +46,9 @@
   "browser_act": {
    "capability": "browser.live-tab"
   },
+  "browser_data": {
+   "capability": "browser.live-tab"
+  },
   "machine_list": {
    "capability": "machine"
   },

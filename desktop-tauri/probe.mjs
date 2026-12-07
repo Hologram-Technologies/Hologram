@@ -45,7 +45,10 @@ if (browse) {
   if (!(b.refs > 0)) { console.error(`the Browser opened ${b.url ?? browse} but Q read no element to act on`); process.exit(1); }
   if (b.refused !== "browser.refuse") { console.error(`the Browser was not refused a file: page (${b.refused})`); process.exit(1); }
   if (b.clicked !== true) { console.error(`Q's click on e1 was not done: ${b.clicked}`); process.exit(1); }
-  console.log(`the Browser opened ${b.url}, "${b.title}": ${b.lines} lines, ${b.refs} refs; a file: page refused; Q clicked e1`);
+  // The tab's own data (browser_data): read-only, marked untrusted, with the κ of what was returned.
+  const d = b.data ?? {};
+  if (d.error || d.untrusted !== true || !/^blake3:[0-9a-f]{64}$/.test(d.kappa ?? "") || typeof d.title !== "string" || !String(d.url ?? "").startsWith("http")) { console.error(`the tab's data was not read as untrusted with its κ: ${JSON.stringify(d)}`); process.exit(1); }
+  console.log(`the Browser opened ${b.url}, "${b.title}": ${b.lines} lines, ${b.refs} refs; a file: page refused; Q clicked e1; its data read as untrusted, ${b.data.kappa}`);
 }
 // The machine's commands (src/machine.rs): reached from the page, the backend named for this computer, and a machine
 // with no base refused by name.

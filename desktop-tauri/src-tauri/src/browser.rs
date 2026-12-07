@@ -30,10 +30,12 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webv
 
 /// The page agent, a function expression the core calls with one request.
 const AGENT: &str = include_str!("browser_agent.js");
+/// The reader of a tab's structured data (browser_data): read-only, returns a JSON string.
+pub(crate) const DATA: &str = include_str!("browser_data.js");
 
 /// The commands, as build.rs names them to Tauri and capabilities/hologram.json allows them.
 pub const COMMANDS: &[&str] = &[
-    "browser_open", "browser_navigate", "browser_show", "browser_hide", "browser_back", "browser_forward", "browser_reload", "browser_close", "browser_snapshot", "browser_act",
+    "browser_open", "browser_navigate", "browser_show", "browser_hide", "browser_back", "browser_forward", "browser_reload", "browser_close", "browser_snapshot", "browser_act", "browser_data",
 ];
 
 /// A tab's own profile: every tab shares it, and nothing of Hologram's own page is in it.
@@ -123,9 +125,14 @@ fn tell<R: Runtime>(app: &AppHandle<R>, body: Value) {
 
 /// Runs the page agent in a tab and reads back its answer (a JSON string the script returns).
 async fn agent<R: Runtime>(webview: &Webview<R>, request: Value) -> Done {
+    evaluate(webview, format!("{AGENT}({request})")).await
+}
+
+/// Runs a script in a tab's page and reads back its value, itself a JSON string.
+async fn evaluate<R: Runtime>(webview: &Webview<R>, script: String) -> Done {
     let (sent, said) = mpsc::sync_channel::<String>(1);
     webview
-        .eval_with_callback(format!("{AGENT}({request})"), move |answer| {
+        .eval_with_callback(script, move |answer| {
             let _ = sent.try_send(answer);
         })
         .map_err(|e| fail("hands.error", e.to_string()))?;
@@ -349,6 +356,57 @@ pub async fn browser_act<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bod
     }
 }
 
+/// The most a tab's data may be once read (browser_data.js keeps within 1 MiB of JSON-LD plus its bounded tags).
+const DATA_LIMIT: usize = 2 * 1024 * 1024;
+
+/// JSON with every object's keys in order and no spaces: the bytes a κ of a value is taken over.
+pub fn canonical(value: &Value) -> String {
+    match value {
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let fields: Vec<String> = keys.iter().map(|k| format!("{}:{}", Value::String((*k).clone()), canonical(&map[*k]))).collect();
+            format!("{{{}}}", fields.join(","))
+        }
+        Value::Array(items) => format!("[{}]", items.iter().map(canonical).collect::<Vec<_>>().join(",")),
+        other => other.to_string(),
+    }
+}
+
+/// What browser_data returns for a tab at `url` whose page gave `data`: the data marked as untrusted text read from a
+/// rendered page, with its κ (BLAKE3 over `canonical(data)`), so a caller binds exactly what it was given.
+pub fn data_answer(url: &str, data: Value) -> Done {
+    let Value::Object(_) = data else { return Err(fail("hands.error", "the page's data is not an object")) };
+    let bytes = canonical(&data);
+    if bytes.len() > DATA_LIMIT {
+        return Err(fail("browser.data", format!("the page's data is {} bytes, over {DATA_LIMIT}", bytes.len())));
+    }
+    Ok(json!({
+        "untrusted": true,
+        "evidence": "read from a rendered page",
+        "url": url,
+        "kappa": format!("blake3:{}", blake3::hash(bytes.as_bytes()).to_hex()),
+        "data": data,
+    }))
+}
+
+/// A tab's own structured data, read-only: its JSON-LD blocks, feed links and preview tags (browser_data.js). The
+/// address is the engine's, not the page's word. No script of the page is called; on Windows the reader runs in an
+/// isolated world. The answer is text from an untrusted page, and says so.
+#[tauri::command]
+pub async fn browser_data<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    guarded!(webview, app);
+    let tabs = app.state::<Tabs>();
+    let id = id_of(&body)?;
+    let shown = tab(&app, &tabs, &id)?;
+    let url = shown.url().map(|u| u.to_string()).unwrap_or_default();
+    #[cfg(windows)]
+    let data = crate::cdp::read_data(&shown).await?;
+    #[cfg(not(windows))]
+    let data = evaluate(&shown, DATA.to_string()).await?;
+    data_answer(&url, data)
+}
+
 /// The bridge Hologram's page calls, the same calls as Electron's (desktop/preload.cjs), defined only on Hologram's
 /// own origin. `__HOME__` is that origin.
 const BRIDGE: &str = r#"(() => {
@@ -362,7 +420,7 @@ const BRIDGE: &str = r#"(() => {
   Object.defineProperty(window, "hologramBrowser", { value: Object.freeze({
     open: ask("open"), navigate: ask("navigate"), show: ask("show"), hide: ask("hide"),
     back: ask("back"), forward: ask("forward"), reload: ask("reload"), close: ask("close"),
-    snapshot: ask("snapshot"), act: ask("act"),
+    snapshot: ask("snapshot"), act: ask("act"), data: ask("data"),
     onEvent: (listener) => { heard.add(listener); return () => heard.delete(listener); },
   }) });
 })()"#;
@@ -381,6 +439,28 @@ pub(crate) fn origin_literal(home: &Url) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tab_s_data_is_marked_untrusted_with_the_k_of_its_canonical_bytes() {
+        let data = json!({ "title": "A", "og": { "og:title": ["A"] }, "jsonld": [], "feeds": [], "truncated": false });
+        assert_eq!(canonical(&data), r#"{"feeds":[],"jsonld":[],"og":{"og:title":["A"]},"title":"A","truncated":false}"#);
+        let answer = data_answer("https://example.org/", data.clone()).unwrap();
+        assert_eq!(answer["untrusted"], json!(true));
+        assert_eq!(answer["evidence"], json!("read from a rendered page"));
+        assert_eq!(answer["url"], json!("https://example.org/"));
+        assert_eq!(answer["kappa"], json!(format!("blake3:{}", blake3::hash(canonical(&data).as_bytes()).to_hex())));
+        assert_eq!(answer["data"], data);
+        // The same data with its keys in another order has the same κ.
+        let reordered: Value = serde_json::from_str(r#"{"truncated":false,"feeds":[],"title":"A","jsonld":[],"og":{"og:title":["A"]}}"#).unwrap();
+        assert_eq!(data_answer("https://example.org/", reordered).unwrap()["kappa"], answer["kappa"]);
+    }
+
+    #[test]
+    fn a_tab_s_data_over_the_bound_or_not_an_object_is_refused() {
+        let big = json!({ "jsonld": ["x".repeat(DATA_LIMIT)] });
+        assert_eq!(data_answer("https://example.org/", big).unwrap_err().code, "browser.data");
+        assert_eq!(data_answer("https://example.org/", json!("text")).unwrap_err().code, "hands.error");
+    }
 
     fn url(s: &str) -> Url {
         s.parse().unwrap()

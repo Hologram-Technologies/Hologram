@@ -178,3 +178,18 @@ pub async fn act<R: Runtime>(webview: &Webview<R>, refs: &HashMap<String, i64>, 
         other => Err(fail("snapshot.act", format!("no verb {other}"))),
     }
 }
+
+/// A tab's structured data (browser_data), read by browser_data.js in an isolated world of the tab's main frame: the
+/// page's own script shares the DOM but not this world's globals, so it cannot change what the reader's calls return.
+pub async fn read_data<R: Runtime>(webview: &Webview<R>) -> Result<Value, Failure> {
+    let tree = call(webview, "Page.getFrameTree", json!({})).await?;
+    let frame = tree.pointer("/frameTree/frame/id").and_then(Value::as_str).ok_or_else(|| fail("hands.error", "no main frame"))?.to_string();
+    let world = call(webview, "Page.createIsolatedWorld", json!({ "frameId": frame, "worldName": "hologram-data", "grantUniveralAccess": false })).await?;
+    let context = world.get("executionContextId").and_then(Value::as_i64).ok_or_else(|| fail("hands.error", "no isolated world"))?;
+    let read = call(webview, "Runtime.evaluate", json!({ "expression": crate::browser::DATA, "contextId": context, "returnByValue": true })).await?;
+    if let Some(thrown) = read.get("exceptionDetails") {
+        return Err(fail("hands.error", format!("the reader failed: {}", thrown.pointer("/exception/description").and_then(Value::as_str).unwrap_or("an exception"))));
+    }
+    let text = read.pointer("/result/value").and_then(Value::as_str).ok_or_else(|| fail("hands.error", "the reader gave no text"))?;
+    serde_json::from_str(text).map_err(|e| fail("hands.error", e.to_string()))
+}
