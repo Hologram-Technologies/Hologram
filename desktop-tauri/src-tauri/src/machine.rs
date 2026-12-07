@@ -1,0 +1,614 @@
+// Step 2d: Hologram's Linux machine on the host's own hypervisor, as the core's `machine` commands (hologram-compute's
+// hologram-hv, pinned by commit in Cargo.toml). The core decides nothing here: each call names the window making it,
+// and hologram-hv puts it to its proved policy (model/src/Policy.lex.tex there): only Hologram's own window is granted
+// the machine (`machine.grant`), a sleeping machine answers every call (files directly, run and type after a wake),
+// a call is turned away only while the machine wakes or sleeps (`machine.busy`), and a screen size, an input event or
+// a port outside what the machine offers is refused (`machine.call`). Anything else that fails is `machine.failed`.
+//
+// A machine is named by the page (`id`) and kept by κ: its base (kernel, initrd, disk) is a κ in the store, each sleep
+// is a κ, and the core records the last one with the backend that made it, so the next start wakes it instead of
+// booting, and a machine slept by one backend is never offered to another. The screen is read by one caller per
+// machine, this plugin (hologram-hv keeps one record of the tiles shown per display): `machine_look` hands the page the
+// changed tiles as bytes, and a new viewer asks for the whole screen first.
+//
+// Where hologram-hv has no engine yet (anything but Linux on x86-64 today; Windows through WHP is hologram-compute
+// PR 202), every call is refused as `machine.failed` with that reason, never answered by a stand-in.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager, Runtime, Webview};
+
+use crate::browser::{fail, Failure};
+use crate::Home;
+
+/// The commands, for build.rs and capabilities/machine.json.
+#[allow(dead_code)]
+pub const COMMANDS: &[&str] = &[
+    "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
+    "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
+    "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward",
+];
+
+type Done = Result<Value, Failure>;
+
+/// The backend that sleeps and wakes machines here: a snapshot carries its name, and wakes only on the same one.
+const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else { "none" };
+
+/// What the core keeps of a machine between starts: its base κ, its last sleep's κ, and the backend that slept it.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+pub struct Record {
+    pub base: String,
+    #[serde(default)]
+    pub snapshot: Option<String>,
+    #[serde(default)]
+    pub backend: Option<String>,
+}
+
+/// The machines: their records (kept in machines.json in the app's data folder) and the live handles.
+#[derive(Default)]
+pub struct Machines {
+    records: Mutex<HashMap<String, Record>>,
+    live: Mutex<HashMap<String, Arc<Mutex<engine::Handle>>>>,
+}
+
+/// The snapshot to wake from: the one the page names, else the record's own when this backend made it.
+pub fn wake_from(record: &Record, asked: Option<&str>, backend: &str) -> Result<Option<String>, Failure> {
+    if let Some(asked) = asked {
+        if record.snapshot.as_deref() == Some(asked) && record.backend.as_deref().is_some_and(|b| b != backend) {
+            return Err(fail("machine.failed", format!("{asked} was slept by {}, and this computer wakes with {backend}", record.backend.as_deref().unwrap_or("?"))));
+        }
+        return Ok(Some(asked.to_string()));
+    }
+    Ok(match (&record.snapshot, &record.backend) {
+        (Some(s), Some(b)) if b == backend => Some(s.clone()),
+        _ => None,
+    })
+}
+
+fn folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Failure> {
+    let dir = app.path().app_data_dir().map_err(|e| fail("machine.failed", format!("no data folder: {e}")))?.join("machines");
+    std::fs::create_dir_all(dir.join("store")).map_err(|e| fail("machine.failed", format!("{}: {e}", dir.display())))?;
+    Ok(dir)
+}
+
+fn load_records<R: Runtime>(app: &AppHandle<R>, machines: &Machines) -> Result<(), Failure> {
+    let mut records = machines.records.lock().unwrap();
+    if records.is_empty() {
+        if let Ok(bytes) = std::fs::read(folder(app)?.join("machines.json")) {
+            *records = serde_json::from_slice(&bytes).unwrap_or_default();
+        }
+    }
+    Ok(())
+}
+
+fn save_records<R: Runtime>(app: &AppHandle<R>, machines: &Machines) -> Result<(), Failure> {
+    let path = folder(app)?.join("machines.json");
+    let bytes = serde_json::to_vec_pretty(&*machines.records.lock().unwrap()).map_err(|e| fail("machine.failed", e.to_string()))?;
+    std::fs::write(&path, bytes).map_err(|e| fail("machine.failed", format!("{}: {e}", path.display())))
+}
+
+/// Whether the caller is Hologram's own window: the model, not this function, decides what that means for the call.
+fn own<R: Runtime>(webview: &Webview<R>) -> bool {
+    let home = webview.state::<Home>();
+    webview.label() == "main" && webview.url().is_ok_and(|here| crate::same_origin(&here, &home.0))
+}
+
+fn text<'a>(body: &'a Value, key: &str) -> Option<&'a str> {
+    body.get(key).and_then(Value::as_str)
+}
+
+fn number(body: &Value, key: &str) -> Option<u64> {
+    body.get(key).and_then(Value::as_u64)
+}
+
+fn id_of(body: &Value) -> Result<String, Failure> {
+    match text(body, "id") {
+        Some(id) if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') => Ok(id.to_string()),
+        _ => Err(fail("machine.call", "a machine is named by an id of letters, digits, - and _")),
+    }
+}
+
+/// The page's bytes: text, or an array of numbers 0..255.
+fn bytes_of(body: &Value, key: &str) -> Result<Vec<u8>, Failure> {
+    match body.get(key) {
+        Some(Value::String(s)) => Ok(s.as_bytes().to_vec()),
+        Some(Value::Array(a)) => a.iter().map(|v| v.as_u64().filter(|n| *n < 256).map(|n| n as u8)).collect::<Option<Vec<u8>>>().ok_or_else(|| fail("machine.call", format!("{key} holds a number outside 0..255"))),
+        _ => Err(fail("machine.call", format!("no {key}"))),
+    }
+}
+
+/// The live handle of `id`, made from its record (or the base the page names) the first time it is asked for.
+fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value) -> Result<(String, Arc<Mutex<engine::Handle>>), Failure> {
+    let machines = app.state::<Machines>();
+    load_records(app, &machines)?;
+    let id = id_of(body)?;
+    if let Some(h) = machines.live.lock().unwrap().get(&id) {
+        return Ok((id, h.clone()));
+    }
+    let record = {
+        let mut records = machines.records.lock().unwrap();
+        let record = records.entry(id.clone()).or_default();
+        if let Some(base) = text(body, "base") {
+            if record.base != base {
+                *record = Record { base: base.to_string(), snapshot: None, backend: None };
+            }
+        }
+        if record.base.is_empty() {
+            records.remove(&id);
+            return Err(fail("machine.call", format!("machine {id} has no base: name its base κ")));
+        }
+        record.clone()
+    };
+    let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND)?;
+    let dir = folder(app)?;
+    let size = match (number(body, "width"), number(body, "height")) {
+        (Some(w), Some(h)) => Some((w as u32, h as u32)),
+        _ => None,
+    };
+    let made = engine::Handle::new(engine::Settings {
+        store: dir.join("store"),
+        scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
+        base: record.base.clone(),
+        snapshot,
+        memory_mib: number(body, "memory").unwrap_or(2048),
+        vcpus: number(body, "vcpus").unwrap_or(4) as u32,
+        display: size,
+    })?;
+    let h = Arc::new(Mutex::new(made));
+    machines.live.lock().unwrap().insert(id.clone(), h.clone());
+    save_records(app, &machines)?;
+    Ok((id, h))
+}
+
+/// Runs `work` on the machine `body` names, off the page's thread (a wake or a sleep takes seconds).
+async fn with<R: Runtime, T: Send + 'static>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
+    body: Value,
+    work: impl FnOnce(&mut engine::Handle, bool, &Value) -> Result<T, Failure> + Send + 'static,
+) -> Result<(String, T), Failure> {
+    let own = own(&webview);
+    let (id, h) = handle(&app, &body)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut m = h.lock().unwrap();
+        work(&mut m, own, &body).map(|t| (id, t))
+    })
+    .await
+    .map_err(|e| fail("machine.failed", e.to_string()))?
+}
+
+fn remember<R: Runtime>(app: &AppHandle<R>, id: &str, snapshot: &str) -> Result<(), Failure> {
+    let machines = app.state::<Machines>();
+    if let Some(r) = machines.records.lock().unwrap().get_mut(id) {
+        r.snapshot = Some(snapshot.to_string());
+        r.backend = Some(BACKEND.to_string());
+    }
+    save_records(app, &machines)
+}
+
+#[tauri::command]
+pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, _body: Value) -> Done {
+    let machines = app.state::<Machines>();
+    load_records(&app, &machines)?;
+    let records = machines.records.lock().unwrap().clone();
+    Ok(json!({ "backend": BACKEND, "available": engine::available(), "machines": records }))
+}
+
+#[tauri::command]
+pub async fn machine_state<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, _, _| Ok(m.state())).await.map(|(_, s)| Value::String(s))
+}
+
+#[tauri::command]
+pub async fn machine_wake<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, _| m.wake(own)).await.map(|(_, w)| w)
+}
+
+#[tauri::command]
+pub async fn machine_sleep<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    let (id, slept) = with(app.clone(), webview, body, |m, own, _| m.sleep(own)).await?;
+    if let Some(label) = slept.get("snapshot").and_then(Value::as_str) {
+        remember(&app, &id, label)?;
+    }
+    Ok(slept)
+}
+
+#[tauri::command]
+pub async fn machine_stop<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, _| m.stop(own)).await.map(|_| Value::Bool(true))
+}
+
+#[tauri::command]
+pub async fn machine_run<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| {
+        let command = text(b, "command").ok_or_else(|| fail("machine.call", "no command"))?.to_string();
+        let cwd = text(b, "cwd").unwrap_or("").to_string();
+        m.run(own, &command, &cwd, number(b, "timeout_ms").unwrap_or(60_000))
+    })
+    .await
+    .map(|(_, o)| o)
+}
+
+#[tauri::command]
+pub async fn machine_type<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| m.type_keys(own, &bytes_of(b, "text")?)).await.map(|_| Value::Bool(true))
+}
+
+#[tauri::command]
+pub async fn machine_console<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, _| m.console(own)).await.map(|(_, c)| Value::String(String::from_utf8_lossy(&c).into_owned()))
+}
+
+#[tauri::command]
+pub async fn machine_files<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| m.list_files(own, text(b, "path").unwrap_or(""))).await.map(|(_, e)| e)
+}
+
+#[tauri::command]
+pub async fn machine_read<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Result<tauri::ipc::Response, Failure> {
+    let (_, bytes) = with(app, webview, body, |m, own, b| {
+        let path = text(b, "path").ok_or_else(|| fail("machine.call", "no path"))?.to_string();
+        m.read_file(own, &path)?.ok_or_else(|| fail("machine.call", format!("/workspace/{path} is not there")))
+    })
+    .await?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn machine_write<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| {
+        let path = text(b, "path").ok_or_else(|| fail("machine.call", "no path"))?.to_string();
+        m.write_file(own, &path, &bytes_of(b, "data")?)
+    })
+    .await
+    .map(|_| Value::Bool(true))
+}
+
+#[tauri::command]
+pub async fn machine_remove<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| m.remove_file(own, text(b, "path").ok_or_else(|| fail("machine.call", "no path"))?)).await.map(|(_, r)| Value::Bool(r))
+}
+
+/// The changed tiles since this plugin last looked (`whole`: the whole screen), as bytes: a header of little-endian
+/// u32s (width, height, format, rectangles, pointer visible, pointer x, pointer y, hot x, hot y), the frame count and
+/// the pointer image's count as u64s, each rectangle as four u32s (x, y, w, h), then their pixels in rectangle order,
+/// rows top to bottom, 4 bytes a pixel.
+#[tauri::command]
+pub async fn machine_look<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Result<tauri::ipc::Response, Failure> {
+    let (_, bytes) = with(app, webview, body, |m, own, b| m.look(own, b.get("whole").and_then(Value::as_bool).unwrap_or(false))).await?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn machine_pointer<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Result<tauri::ipc::Response, Failure> {
+    let (_, bytes) = with(app, webview, body, |m, own, _| m.pointer_image(own)).await?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn machine_screen<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| {
+        let (w, h) = (number(b, "width").unwrap_or(0), number(b, "height").unwrap_or(0));
+        m.screen(own, u32::try_from(w).unwrap_or(0), u32::try_from(h).unwrap_or(0))
+    })
+    .await
+    .map(|_| Value::Bool(true))
+}
+
+/// One event: `{kind: "key"|"button", code, down}`, `{kind: "move", x, y}` (0..32767 across the screen), or
+/// `{kind: "wheel", dx, dy}` (120ths of a notch). The model bounds each.
+#[tauri::command]
+pub async fn machine_input<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| m.input(own, b)).await.map(|_| Value::Bool(true))
+}
+
+#[tauri::command]
+pub async fn machine_forward<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| {
+        let port = |k: &str| number(b, k).and_then(|n| u16::try_from(n).ok());
+        m.forward(own, port("guest").ok_or_else(|| fail("machine.call", "no guest port"))?, port("host").unwrap_or(0))
+    })
+    .await
+    .map(|(_, p)| json!(p))
+}
+
+#[tauri::command]
+pub async fn machine_unforward<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, b| {
+        m.unforward(own, number(b, "host").and_then(|n| u16::try_from(n).ok()).ok_or_else(|| fail("machine.call", "no host port"))?)
+    })
+    .await
+    .map(|(_, r)| Value::Bool(r))
+}
+
+/// What a machine is made from.
+pub struct Settings {
+    pub store: PathBuf,
+    pub scratch: PathBuf,
+    pub base: String,
+    pub snapshot: Option<String>,
+    pub memory_mib: u64,
+    pub vcpus: u32,
+    pub display: Option<(u32, u32)>,
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod engine {
+    use std::time::Duration;
+
+    use hologram_hv::kvm::native::NativeMachine;
+    use hologram_hv::machine::Config;
+    use hologram_hv::policy::State;
+    use hologram_hv::{Input, Machine, MachineError, Snapshot, Window};
+    use serde_json::{json, Value};
+
+    use super::{fail, Failure, Settings};
+
+    fn failed(e: MachineError) -> Failure {
+        fail(e.code(), e.to_string())
+    }
+
+    fn window(own: bool) -> Window {
+        if own { Window::Own } else { Window::Other }
+    }
+
+    fn label(s: &str) -> Result<Snapshot, Failure> {
+        Snapshot::from_bytes(s.as_bytes()).map_err(|_| fail("machine.call", format!("{s} is not a κ")))
+    }
+
+    pub fn available() -> bool {
+        hologram_hv::kvm::KvmMachine::available()
+    }
+
+    pub struct Handle(NativeMachine);
+
+    impl Handle {
+        pub fn new(s: Settings) -> Result<Self, Failure> {
+            if !available() {
+                return Err(fail("machine.failed", "this computer's hypervisor (KVM) cannot be opened"));
+            }
+            let base = hologram_hv::kvm::load_base(&s.store, &label(&s.base)?).map_err(failed)?;
+            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, display: s.display, ..Config::default() };
+            Ok(Self(match s.snapshot {
+                Some(snap) => NativeMachine::from_snapshot(cfg, base, label(&snap)?),
+                None => NativeMachine::new(cfg, base),
+            }))
+        }
+
+        pub fn state(&self) -> String {
+            match self.0.state() {
+                State::Asleep => "asleep",
+                State::Waking => "waking",
+                State::Awake => "awake",
+                State::Sleeping => "sleeping",
+            }
+            .to_string()
+        }
+
+        pub fn wake(&mut self, own: bool) -> Result<Value, Failure> {
+            let w = self.0.wake(window(own), None).map_err(failed)?;
+            Ok(json!({ "restored": w.restored, "ms": w.ms }))
+        }
+
+        pub fn sleep(&mut self, own: bool) -> Result<Value, Failure> {
+            let s = self.0.sleep(window(own)).map_err(failed)?;
+            Ok(json!({ "snapshot": s.label.as_str(), "ms": s.ms, "bytes_written": s.stats.bytes_written, "pages_hashed": s.stats.pages_hashed }))
+        }
+
+        pub fn stop(&mut self, own: bool) -> Result<(), Failure> {
+            self.0.stop(window(own)).map_err(failed)
+        }
+
+        pub fn run(&mut self, own: bool, command: &str, cwd: &str, timeout_ms: u64) -> Result<Value, Failure> {
+            let o = self.0.run(window(own), command, cwd, Duration::from_millis(timeout_ms)).map_err(failed)?;
+            Ok(json!({ "stdout": String::from_utf8_lossy(&o.stdout), "stderr": String::from_utf8_lossy(&o.stderr), "code": o.exit_code }))
+        }
+
+        pub fn type_keys(&mut self, own: bool, bytes: &[u8]) -> Result<(), Failure> {
+            self.0.type_keys(window(own), bytes).map_err(failed)
+        }
+
+        pub fn console(&mut self, own: bool) -> Result<Vec<u8>, Failure> {
+            self.0.console(window(own)).map_err(failed)
+        }
+
+        pub fn list_files(&mut self, own: bool, path: &str) -> Result<Value, Failure> {
+            let entries = self.0.list_files(window(own), path).map_err(failed)?;
+            Ok(match entries {
+                Some(es) => Value::Array(es.into_iter().map(|e| json!({ "name": e.name, "dir": e.dir, "bytes": e.bytes })).collect()),
+                None => Value::Null,
+            })
+        }
+
+        pub fn read_file(&mut self, own: bool, path: &str) -> Result<Option<Vec<u8>>, Failure> {
+            self.0.read_file(window(own), path).map_err(failed)
+        }
+
+        pub fn write_file(&mut self, own: bool, path: &str, data: &[u8]) -> Result<(), Failure> {
+            self.0.write_file(window(own), path, data).map_err(failed)
+        }
+
+        pub fn remove_file(&mut self, own: bool, path: &str) -> Result<bool, Failure> {
+            self.0.remove_file(window(own), path).map_err(failed)
+        }
+
+        pub fn look(&mut self, own: bool, whole: bool) -> Result<Vec<u8>, Failure> {
+            let f = self.0.look(window(own), whole).map_err(failed)?;
+            let mut out = Vec::with_capacity(52 + f.rects.len() * 16 + f.pixels.len());
+            let p = f.pointer;
+            for n in [f.width, f.height, f.format, f.rects.len() as u32, u32::from(p.visible), p.x, p.y, p.hot_x, p.hot_y] {
+                out.extend_from_slice(&n.to_le_bytes());
+            }
+            out.extend_from_slice(&f.frames.to_le_bytes());
+            out.extend_from_slice(&p.image.to_le_bytes());
+            for r in &f.rects {
+                for n in [r.x, r.y, r.w, r.h] {
+                    out.extend_from_slice(&n.to_le_bytes());
+                }
+            }
+            out.extend_from_slice(&f.pixels);
+            Ok(out)
+        }
+
+        pub fn pointer_image(&mut self, own: bool) -> Result<Vec<u8>, Failure> {
+            self.0.pointer_image(window(own)).map_err(failed)
+        }
+
+        pub fn screen(&mut self, own: bool, width: u32, height: u32) -> Result<(), Failure> {
+            self.0.screen(window(own), width, height).map_err(failed)
+        }
+
+        pub fn input(&mut self, own: bool, b: &Value) -> Result<(), Failure> {
+            let n = |k: &str| b.get(k).and_then(Value::as_i64);
+            let u16_of = |k: &str| n(k).and_then(|v| u16::try_from(v).ok());
+            let down = b.get("down").and_then(Value::as_bool).unwrap_or(false);
+            let input = match b.get("kind").and_then(Value::as_str) {
+                Some("key") => u16_of("code").map(|code| Input::Key { code, down }),
+                Some("button") => u16_of("code").map(|code| Input::Button { code, down }),
+                Some("move") => u16_of("x").zip(u16_of("y")).map(|(x, y)| Input::Move { x, y }),
+                Some("wheel") => Some(Input::Wheel { dx: n("dx").and_then(|v| i32::try_from(v).ok()).unwrap_or(0), dy: n("dy").and_then(|v| i32::try_from(v).ok()).unwrap_or(0) }),
+                _ => None,
+            }
+            .ok_or_else(|| fail("machine.call", "an input event is a key, button, move or wheel with its numbers"))?;
+            self.0.input(window(own), input).map_err(failed)
+        }
+
+        pub fn forward(&mut self, own: bool, guest: u16, host: u16) -> Result<u16, Failure> {
+            self.0.forward(window(own), guest, host).map_err(failed)
+        }
+
+        pub fn unforward(&mut self, own: bool, host: u16) -> Result<bool, Failure> {
+            self.0.unforward(window(own), host).map_err(failed)
+        }
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+mod engine {
+    use serde_json::Value;
+
+    use super::{fail, Failure, Settings};
+
+    const WHY: &str = "hologram-hv has no engine on this computer yet: it runs on Linux with KVM (x86-64); Windows through its Hypervisor Platform is hologram-compute PR 202";
+
+    pub fn available() -> bool {
+        false
+    }
+
+    pub enum Handle {}
+
+    impl Handle {
+        pub fn new(_: Settings) -> Result<Self, Failure> {
+            Err(fail("machine.failed", WHY))
+        }
+        pub fn state(&self) -> String {
+            match *self {}
+        }
+        pub fn wake(&mut self, _: bool) -> Result<Value, Failure> {
+            match *self {}
+        }
+        pub fn sleep(&mut self, _: bool) -> Result<Value, Failure> {
+            match *self {}
+        }
+        pub fn stop(&mut self, _: bool) -> Result<(), Failure> {
+            match *self {}
+        }
+        pub fn run(&mut self, _: bool, _: &str, _: &str, _: u64) -> Result<Value, Failure> {
+            match *self {}
+        }
+        pub fn type_keys(&mut self, _: bool, _: &[u8]) -> Result<(), Failure> {
+            match *self {}
+        }
+        pub fn console(&mut self, _: bool) -> Result<Vec<u8>, Failure> {
+            match *self {}
+        }
+        pub fn list_files(&mut self, _: bool, _: &str) -> Result<Value, Failure> {
+            match *self {}
+        }
+        pub fn read_file(&mut self, _: bool, _: &str) -> Result<Option<Vec<u8>>, Failure> {
+            match *self {}
+        }
+        pub fn write_file(&mut self, _: bool, _: &str, _: &[u8]) -> Result<(), Failure> {
+            match *self {}
+        }
+        pub fn remove_file(&mut self, _: bool, _: &str) -> Result<bool, Failure> {
+            match *self {}
+        }
+        pub fn look(&mut self, _: bool, _: bool) -> Result<Vec<u8>, Failure> {
+            match *self {}
+        }
+        pub fn pointer_image(&mut self, _: bool) -> Result<Vec<u8>, Failure> {
+            match *self {}
+        }
+        pub fn screen(&mut self, _: bool, _: u32, _: u32) -> Result<(), Failure> {
+            match *self {}
+        }
+        pub fn input(&mut self, _: bool, _: &Value) -> Result<(), Failure> {
+            match *self {}
+        }
+        pub fn forward(&mut self, _: bool, _: u16, _: u16) -> Result<u16, Failure> {
+            match *self {}
+        }
+        pub fn unforward(&mut self, _: bool, _: u16) -> Result<bool, Failure> {
+            match *self {}
+        }
+    }
+}
+
+/// The bridge for Hologram's own origin.
+pub fn bridge(home: &tauri::Url) -> String {
+    BRIDGE.replace("__HOME__", &crate::browser::origin_literal(home))
+}
+
+/// `window.hologramMachine`, on Hologram's own page only: each method calls the command of its name.
+pub const BRIDGE: &str = r#"(() => {
+  if (location.origin !== __HOME__ || !window.__TAURI_INTERNALS__) return;
+  const call = (name) => (body = {}) => window.__TAURI_INTERNALS__.invoke("machine_" + name, { body });
+  const names = ["list", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
+  Object.defineProperty(window, "hologramMachine", { value: Object.freeze(Object.fromEntries(names.map((n) => [n, call(n)]))) });
+})();"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
+        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string) }
+    }
+
+    #[test]
+    fn a_machine_wakes_from_its_own_backend_s_sleep_only() {
+        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), None, "kvm").unwrap(), Some("s".to_string()));
+        assert_eq!(wake_from(&record(Some("s"), Some("whp")), None, "kvm").unwrap(), None);
+        assert_eq!(wake_from(&record(None, None), None, "kvm").unwrap(), None);
+        assert_eq!(wake_from(&record(Some("s"), Some("whp")), Some("s"), "kvm").unwrap_err().code, "machine.failed");
+        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), Some("t"), "kvm").unwrap(), Some("t".to_string()));
+    }
+
+    #[test]
+    fn ids_are_plain_names() {
+        assert!(id_of(&json!({ "id": "debian-1" })).is_ok());
+        for bad in [json!({}), json!({ "id": "" }), json!({ "id": "../x" }), json!({ "id": "a b" })] {
+            assert_eq!(id_of(&bad).unwrap_err().code, "machine.call");
+        }
+    }
+
+    #[test]
+    fn bytes_are_text_or_numbers_under_256() {
+        assert_eq!(bytes_of(&json!({ "d": "hi" }), "d").unwrap(), b"hi");
+        assert_eq!(bytes_of(&json!({ "d": [1, 255] }), "d").unwrap(), vec![1, 255]);
+        assert!(bytes_of(&json!({ "d": [256] }), "d").is_err());
+    }
+
+    #[test]
+    fn every_command_is_listed() {
+        let source = include_str!("machine.rs");
+        for name in COMMANDS {
+            assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
+        }
+        assert_eq!(COMMANDS.len(), 18);
+    }
+}

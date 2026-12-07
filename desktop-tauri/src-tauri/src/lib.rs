@@ -35,6 +35,8 @@ mod browser_model;
 #[cfg(windows)]
 mod cdp;
 mod links;
+#[cfg(desktop)]
+mod machine;
 mod release;
 mod window_model;
 
@@ -147,7 +149,17 @@ const PROBE: &str = r#"(() => {
     if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
     const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker };
     const url = __BROWSE__;
-    if (booted && url) browse(url).then((browser) => said({ ...answer, browser })); else said(answer);
+    // The machine's commands reach the page, and a machine named with no base is refused by name.
+    const machine = async () => {
+      const m = window.hologramMachine;
+      if (!m) return { error: "no machine bridge" };
+      try {
+        const list = await m.list();
+        const refused = await m.wake({ id: "probe" }).then(() => false, (e) => e.code);
+        return { backend: list.backend, available: list.available, refused };
+      } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
+    };
+    machine().then((m) => (booted && url ? browse(url).then((browser) => ({ ...answer, machine: m, browser })) : { ...answer, machine: m })).then(said);
   };
   look();
 })()"#;
@@ -188,6 +200,7 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_link(app, None)))
         .manage(browser::Tabs::default())
+        .manage(machine::Machines::default())
         .invoke_handler(tauri::generate_handler![
             browser::browser_open,
             browser::browser_navigate,
@@ -198,7 +211,25 @@ pub fn run() {
             browser::browser_reload,
             browser::browser_close,
             browser::browser_snapshot,
-            browser::browser_act
+            browser::browser_act,
+            machine::machine_list,
+            machine::machine_state,
+            machine::machine_wake,
+            machine::machine_sleep,
+            machine::machine_stop,
+            machine::machine_run,
+            machine::machine_type,
+            machine::machine_console,
+            machine::machine_files,
+            machine::machine_read,
+            machine::machine_write,
+            machine::machine_remove,
+            machine::machine_look,
+            machine::machine_pointer,
+            machine::machine_screen,
+            machine::machine_input,
+            machine::machine_forward,
+            machine::machine_unforward
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())
@@ -229,7 +260,7 @@ pub fn run() {
             let probing = probe.clone();
             let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home));
+            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,

@@ -75,10 +75,10 @@ test("everything the desktop app adds has a form in the tab or a refusal by name
 });
 
 test("planted defects: a command, a capability, a plugin and a Tauri-only module, each unlisted, are caught", () => {
-  const planted = { ...surface, commands: [...surface.commands, "machine_wake"], capabilities: ["hologram"], plugins: [...surface.plugins, "sql"] };
+  const planted = { ...surface, commands: [...surface.commands, "machine_unlisted"], capabilities: ["hologram"], plugins: [...surface.plugins, "sql"] };
   const withModule = { modules: { ...shell.modules, "native-only.mjs": "const t = window.__TAURI_INTERNALS__;" } };
   const gaps = parityGaps(list, planted, withModule);
-  assert.ok(gaps.some((g) => g.startsWith("command machine_wake")), gaps.join("\n"));
+  assert.ok(gaps.some((g) => g.startsWith("command machine_unlisted")), gaps.join("\n"));
   assert.ok(gaps.some((g) => g.startsWith("capability hologram")));
   assert.ok(gaps.some((g) => g.startsWith("plugin sql")));
   assert.ok(gaps.some((g) => g.startsWith("native-only.mjs")));

@@ -47,4 +47,12 @@ if (browse) {
   if (b.clicked !== true) { console.error(`Q's click on e1 was not done: ${b.clicked}`); process.exit(1); }
   console.log(`the Browser opened ${b.url}, "${b.title}": ${b.lines} lines, ${b.refs} refs; a file: page refused; Q clicked e1`);
 }
+// The machine's commands (src/machine.rs): reached from the page, the backend named for this computer, and a machine
+// with no base refused by name.
+const m = answer.machine;
+if (!m || m.error) { console.error(`the machine: ${m?.error ?? "no answer"}`); process.exit(1); }
+const backend = process.platform === "linux" && process.arch === "x64" ? "kvm" : "none";
+if (m.backend !== backend) { console.error(`the machine's backend is ${m.backend}, not ${backend}`); process.exit(1); }
+if (m.refused !== "machine.call") { console.error(`a machine with no base was not refused as machine.call (${m.refused})`); process.exit(1); }
+console.log(`the machine: backend ${m.backend}, hypervisor ${m.available ? "present" : "absent"}; a machine with no base refused`);
 process.exit(0);

@@ -138,7 +138,7 @@ The list is `desktop-tauri/parity.json`. Two tests hold it:
 | A web link to another origin, or a new window, opens in the person's own browser | the tab is the person's browser (`window.open`) | yes | yes | yes |
 | Hologram's page may use the microphone | `getUserMedia`, the browser asks; refused as `voice.microphone` where a browser gives a page none | yes | yes | refused by name |
 | Hologram's page may read the clipboard | `navigator.clipboard.readText`, the browser asks | yes | yes | yes |
-| The native machine (step 2d, not built yet) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
+| The native machine (step 2d: `src/machine.rs` over hologram-hv; Linux with KVM today) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
 | Commands the page can invoke in the core | none: no capability names the page, and `withGlobalTauri` is off | - | - | - |
 | The `opener` plugin | the core's own; the page cannot reach it | - | - | - |
 
@@ -146,4 +146,4 @@ Planted defects, each caught by the node test: an unlisted command (`machine_wak
 
 Found while writing the test: in a browser that gives a page no microphone, `openMicrophone` failed with an unnamed `TypeError`. Now it refuses as `voice.microphone`.
 
-When step 2d lands, the `machine` plugin's commands go under `commands` with the tab form above. `machine-native.mjs` (#143) is already listed as a host module, with its fallback to the emulator.
+Step 2d's commands are under `commands`, each held to the `machine` entry and its tab form above, and granted by `capabilities/machine.json` to Hologram's own page alone. The core decides nothing about them: every call names its window and hologram-hv's proved policy answers it (`machine.grant`, `machine.busy`, `machine.call`, `machine.failed`). A machine is kept by κ: the core records its base, its last sleep and the backend that slept it, wakes it from that sleep on the next start, and never offers one backend's sleep to another. `machine_look` returns the changed 64-pixel tiles as bytes, the plugin being the one caller of `look` for a machine. hologram-hv is pinned by commit; its engine runs on Linux with KVM today, Windows through WHP joins with hologram-compute PR 202, and elsewhere each call is refused as `machine.failed` with the reason. Still to come: the page's viewer over `machine_look` and `machine_input`, the base fetched by κ instead of imported with `hv`, and the app's own numbers.

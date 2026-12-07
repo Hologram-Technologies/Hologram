@@ -34,6 +34,13 @@ serde_json = "=1.0.156"
 # The Browser's refusals, as the page reads them (src/browser.rs `Failure`).
 serde = { version = "=1.0.229", features = ["derive"] }
 
+# Hologram's Linux machine on the host's hypervisor (src/machine.rs, step 2d): hologram-compute's hologram-hv, pinned by
+# commit (PR 200's merge: look by changed tiles, input, screen, forward). Its KVM engine is Linux on x86-64 only; Windows
+# through WHP joins when hologram-compute PR 202 lands, and macOS has no engine yet. Elsewhere the commands refuse by
+# name.
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "601e3835dfe145ca1514b1e8173adb01bc1e64ab" }
+
 # A second start brings the window forward: the desktop's only, a phone's OS keeps one instance itself.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "=2.5.5", features = ["deep-link"] }
