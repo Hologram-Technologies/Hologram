@@ -395,6 +395,15 @@ CI refuses a commit that lowers any level, removes a vector, or raises the bound
 
 These are requests, not agreements. The LexLean session was explicit: language, specification and target changes are the maintainer's to accept, and no session can agree them on the maintainer's behalf. The LexLean coordinating session has the list (relayed 2026-12-07, with its corrections applied below) and will send nothing to the maintainer until the owner tells it to himself (decision K8). When he does, each request goes with the unit that needs it and a failing example. Do not build on one before it is accepted and released; R6 forbids shipping against an unmerged branch.
 
+**How the requests are held and sent (settled with the LexLean session, 2026-12-07).**
+- **No proposal now.** Phase 1 asks nothing of LexLean. Each proposal goes later, with a working Phase 1 result and one failing example. That costs the maintainer least and matches LexLean's queue: nothing on the C target can start before PRs 688, 689, 696 and 701 merge.
+- **Three groups, not many asks.** A, C for kernels (M0, M4, M5, M10, M11, the export half of M3, and M12, M13, M22 to M25). B, memory (M1, M2, M8, the rest of M3, M17 to M21). C, certificates and scale (M7, M14 to M16), which LexLean already runs.
+- **A is more than a second language table.** Compiler flags, printed widths and symbol naming could sit in a language table and target descriptor; constant tables, byte views and a C-callable export are compiler and specification changes. Either way the maintainer decides. (The LexLean session's reading of the design, not checked against 696 and 701.)
+- **B is a language design question.** PR 688 gives loop state only, by design. Send B as a problem statement with a failing example and measurements, and let the maintainer shape the answer. Do not write it as a specified feature.
+- **One channel, one file.** Sessions ask the LexLean coordinating session, never the maintainer. Needs go in `side-session-notes\kernel-lexlean-needs.md`, which that session owns, under its rule: "no failing example, no request". It passes things to the maintainer only when the owner tells it so himself.
+- **Reuse.** Almost nothing is reusable yet, because it is unmerged; read as reference, do not depend on it: CoreSpec (PR 709, draft), the C refinement lemmas for wrapping and narrowing at C widths (PR 710, draft, `compiler/c-refines/`, the closest thing to M12), a shared `Word64` arithmetic module (uncommitted, in the notes), and the proof rules in `lexlean-insights.md`. One of those rules matters at once: proofs about quotient, remainder, signed multiply and bit operations wait on issue 699, so check that the bit operations a checksum needs are provable today before designing its theorems around them.
+- **No shorter route exists around B for stateful code.** The quickest honest path is to widen Phase 1 (step 1e), not to rush A and B.
+
 Ordered by the phase that first needs them. Items (a) to (j) are the LexLean session's own list; the phase mapping and the profile are this brief's.
 
 | Request | What | First needed | Without it |
@@ -484,13 +493,15 @@ A phase ends when its exit test passes with both machines still passing F1 to F3
 6. Build the real-time loop of 6.8 with no model in it yet: recompile one upstream module on the host and get it answering in a running guest three ways (reload, live patch, snapshot resume), timing each.
 
 **1b. Module 1: `crc16`** (65 lines, pure, two exported symbols).
-1. Model-first: `crc16` as a LexLean word over a byte and a running value; a theorem that it is the CRC with polynomial 0x8005 as the module's header states it; a theorem that the bitwise form equals the table form.
+1. Build first, on the pinned prism-code, before anything else: LexLean's numbers are exact integers, so the word's state and input are naturals with stated bounds, not machine types, and what `rust-core` prints for them is not known. If the build fails on the pin, that failure is the first entry in `kernel-lexlean-needs.md`; do not take the project/2 migration otherwise. Then model-first: `crc16` as a LexLean word over a byte and a running value; a theorem that it is the CRC with polynomial 0x8005 as the module's header states it; a theorem that the bitwise form equals the table form.
 2. Project it (`c-core` if released, else `rust-core`; decision K2), build the replacement `crc16.ko` against the oracle's build tree, load it through Hologram's initrd by κ in place of the oracle's own.
 3. Exercise it. ext4 calls `crc16` only on file systems without `metadata_csum`, and the pinned root may never call it (`VERIFY`). So the runs include a second ext4 image formatted without `metadata_csum`, mounted, written and checked with `e2fsck`. A planted defect must fail that run. Without that, the unit is not exercised and has not passed.
 4. Real time: edit the model's polynomial and time each stage until the reloaded module answers in a running guest (R1 to R4).
 5. Measure the cost against the oracle's module on a 256 MB buffer, and report it even if it is bad. The bitwise form will be slower than the table; that gap is the evidence for request M4.
 
 **1c. Module 2: `crc32c_generic`** (168 lines, a wrapper over built-in code, held by the mounted root). The same steps. It adds a real kernel interface (the crypto API's registration), so it measures the boundary, and because the root holds it, it is the first unit that must be swapped by live patch or snapshot resume.
+
+**1e. Widen, while A and B wait** (the LexLean session's advice): every pure, stateless leaf of the kernel as a model-first word on `rust-core` now, moved to C when the C target is released. In order of how public their specifications are: the other checksums and CRCs (`lib/crc32.c`, `lib/crc-ccitt.c`, `lib/crc-t10dif.c`, `lib/checksum.c`), then parsers and number formatting (`lib/kstrtox.c`, `lib/hexdump.c`), then string, sort and bit helpers (`lib/string.c`, `lib/sort.c`, `lib/bitmap.c` where stateless). Built-in ones go in through the build overlay of 6.6, which the oracle kernel has from the first day. Each follows the same loop. Stateful units stay "proved model, hand-written boundary" until the maintainer answers B.
 
 **1d. In parallel, with UORust as it is:** lift Hologram's Rust virtio devices (`crates/hologram-hv/src/virtio/`) and write the virtio protocol models of 6.7. This is hologram-compute's code and needs no C.
 
