@@ -98,3 +98,28 @@ What this means:
 - **Size is where Tauri wins, by about a hundred times on disk.**
 - **On Windows, memory is not lower in this reading.** WebView2 ran six processes against Electron's four. The brief's target (under half of Electron's idle memory) is not met here and stays open. It needs repeated runs and the same event on both sides, and macOS and Linux readings.
 - **The two start times measure different moments,** so they are not compared. Tauri's at its first painted frame is still to be measured.
+
+## Browser parity: the desktop app adds nothing a tab lacks
+
+The rule: the browser is the first-class path, and the desktop app is the same Hologram made faster, never a requirement. It is the same Hologram as https://gethologram.ai. Nothing in Hologram requires the app. Everything the app adds either works the same way in a plain browser tab or is refused there by name. No server is introduced.
+
+"Serverless", as the owner confirmed it on 2026-12-07: Hologram may rely on existing public infrastructure (package registries, CDNs, static hosting, DNS, public relays, peers). It may not need a server, cloud account or VPS that the person must rent or run, nor any service run by Hologram. The desktop app adds none of these: its page is the published static site, and its core talks to nothing but that page and the person's own browser.
+
+The list is `desktop-tauri/parity.json`. Two tests hold it:
+- `shell/test/tauri-parity.test.mjs` (node) reads the app as built: `tauri.conf.json`'s capabilities and `withGlobalTauri`, and `main.rs`'s commands and plugins. Everything that reaches the page must be listed with its tab form. No shell module may reach for Tauri unless the list names its fallback.
+- `shell/test/tauri-parity.browser.test.mjs` opens a plain page in Chromium, Firefox and WebKit with no Tauri present. It checks each tab form there. Where an engine lacks a form, the page must give the listed refusal by name.
+
+| What the app adds | In a plain tab | Chromium | Firefox | WebKit (Playwright, Windows) |
+|---|---|---|---|---|
+| A web link to another origin, or a new window, opens in the person's own browser | the tab is the person's browser (`window.open`) | yes | yes | yes |
+| Hologram's page may use the microphone | `getUserMedia`, the browser asks; refused as `voice.microphone` where a browser gives a page none | yes | yes | refused by name |
+| Hologram's page may read the clipboard | `navigator.clipboard.readText`, the browser asks | yes | yes | yes |
+| The native machine (step 2d, not built yet) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
+| Commands the page can invoke in the core | none: no capability names the page, and `withGlobalTauri` is off | - | - | - |
+| The `opener` plugin | the core's own; the page cannot reach it | - | - | - |
+
+Planted defects, each caught by the node test: an unlisted command (`machine_wake`), an unlisted capability, an unlisted plugin (`sql`), a shell module reaching for `__TAURI_INTERNALS__` without a fallback, and a tab form naming an export that does not exist.
+
+Found while writing the test: in a browser that gives a page no microphone, `openMicrophone` failed with an unnamed `TypeError`. Now it refuses as `voice.microphone`.
+
+When step 2d lands, the `machine` plugin's commands go under `commands` with the tab form above. `machine-native.mjs` (#143) is already listed as a host module, with its fallback to the emulator.
