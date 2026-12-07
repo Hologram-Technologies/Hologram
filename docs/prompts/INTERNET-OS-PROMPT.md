@@ -54,6 +54,8 @@ And on what it must not depend: "this will make Hologram a true internet native 
 
 **What "does not require AI to operate" means here.** Intelligence is something Hologram *runs*, never something it *needs*. Every decision Hologram makes (what a name is, where its bytes come from, whose signature counts, which part of the device runs it, what an agent may be offered) is a proved rule table: the same facts give the same answer on every device, with no model asked. A model is a workload like any other, fetched by name, held to its κ and run on the person's device; an agent is a user like any other, under the same words. So with no model downloaded, no agent connected and no AI service reachable, every function in this brief works. Section 7.0 holds a test for it and section 13 a line.
 
+And on its breadth: "it must also be compatible with every html webpage and online arifacat and media type, unifying it all togethers seamlkessly. as always we aim to abstarct all complexity and deliver simplcity". Section 5.11 maps this, limit 9 in section 3 says where it stops, and the rule it sets is simple: a web page, a document, an image, a film and a data file are names like any other, opened from the same box, and the person never chooses a viewer.
+
 The principle every track shares: "LexLean is the canonical model from which every Hologram experience is projected", and "compute once, prove once, look up forever by κ".
 
 **What "serverless" means** (the owner's rule, as relayed by the coordinating session on 2026-12-07): existing public infrastructure may be relied on (registries, CDNs, static hosting, DNS, public relays, peers). A server, cloud account or VPS the user must rent or run may not. A service Hologram itself runs may not. Asked whether a kappa-registry run by the UOR Foundation counts as existing public infrastructure, the owner's words: "Yes, it counts". This brief records that as the rule and still requires a fallback when that registry cannot be reached.
@@ -92,6 +94,7 @@ Each has its evidence in section 5 and its closest reachable form here.
 6. **A digest equality is never a theorem.** LexLean has no hash primitive, and a proof over real data would not check at size (the LexLean coordinator's answer, 2026-12-07). *Closest form:* the host hashes; the word decides on what the host found; the theorems are about the decision and the record's format; the equality is a test on every read, as guarantee 13 and PR #156 already have it.
 7. **κ has almost no standard spelling outside Hologram.** No IANA registry lists BLAKE3 (RFC 6920 names, HTTP digest fields), Subresource Integrity allows SHA-2 only, WebCrypto has no BLAKE3, and BLAKE3 has no RFC (section 5.2). *Closest form:* every κ that leaves Hologram travels with a SHA-256 of the same bytes beside it, as Prism's attestations already do (PrismPM ADR-015).
 8. **The semantic web's open world and LexLean's closed models cannot be merged.** Section 5.4 and 6.2 say what each gives up. *Closest form:* Hologram reads the open web's data as untrusted input through a proved parser and validator, and writes its own facts out as standard linked data. It does not reason over other people's graphs.
+9. **"Compatible with every HTML webpage and media type" stops at four walls.** (a) A page reads another site's page only with consent (limit 2), and a site may forbid being shown inside another (`X-Frame-Options`, `frame-ancestors`); most large sites do. (b) A live page is not a fixed thing: it differs by visitor, time and login, so its κ names one capture, never "the page". (c) Protected media (Encrypted Media Extensions) plays only in the site's own licensed player and cannot be kept by κ. (d) A browser plays only the formats it ships: there is no one video format all three engines play in every case, and proprietary document formats need a converter. *Closest form:* any page or file whose bytes Hologram can lawfully get is bound, kept and shown from its κ by the browser's own engine or an existing open-source viewer; a page that refuses a tab is reached through the app or opened as a plain link; protected media is linked, never captured; and every refusal says which wall it met.
 
 ## 4. What exists today, as read
 
@@ -409,6 +412,27 @@ The ideas that survive without a blockchain are the four in the table's first ro
 
 **What both studies add to the idea.** From Internet Computer: an answer, not only a file, should be checkable in the page, and a process is a name for code and state together. From BGI Labs: the graph of bindings is also the agent's memory, and self-change behind a proof is Hologram's distinctive strength. Neither changes the rule that nothing new is run.
 
+### 5.11 Web pages, online artifacts and media types
+
+The owner's words: "compatible with every html webpage and online arifacat and media type". The browser is already the most complete viewer ever built, so the reuse rule (6.6) decides almost everything here: Hologram adds a name and a check, and the browser or an existing viewer does the showing. All facts in this section are from memory and each is `VERIFY` before it is relied on.
+
+| Thing | Standard and steward | What it gives | Where it is weak | Hologram today | Verdict |
+|---|---|---|---|---|---|
+| What kind of bytes these are | IANA media types registry (RFC 6838); WHATWG MIME Sniffing for bytes with no or a wrong label | one public name per format, about two thousand of them | the label a server sends can be wrong; sniffing rules are browser behaviour | a `formatOf` word is coming to the runtime kernel from another session | adopt: the media type is a field of the binding, decided by that one word from the label and the first bytes; write no second detector |
+| A web page | HTML, CSS, DOM, Fetch (WHATWG, W3C) | the browser renders it natively | a page is many files and changes; cross-origin reads and framing need consent (limit 9) | the shell is itself a page; a sandboxed frame shows app content | adopt: show a page in a sandboxed frame from the κ store, never with Hologram's own origin or grants |
+| A page kept as one thing | WARC (ISO 28500) and WACZ (Webrecorder, an open specification); replayed in the tab by Webrecorder's open-source ReplayWeb.page, which works through a service worker with no server | a whole page, with every file it loaded, as one archive that replays offline | captures of logged-in pages hold private data; replay of heavy scripted sites is imperfect | none | adopt, by reuse: a capture is one blob with a κ and a `named` binding to its URL and time; the existing replayer shows it. Hologram writes no crawler and no replayer |
+| A page signed by its origin | Signed Exchanges and Web Bundles (IETF WPACK drafts) | bytes a third party can serve as if from the origin | Chromium only; the work has largely stopped | none | watch; do not build on it |
+| Capturing a page | Webrecorder's ArchiveWeb.page (extension) and Browsertrix (crawler), both open source | makes WACZ files | a tab cannot capture another origin's page by itself | none | bridge: captures are made by those tools, or by the app, and opened by κ; a tab captures only what consents |
+| Images, sound, film | PNG, JPEG, WebP, AVIF, SVG; Opus, AAC, FLAC; AV1, VP9, H.264; containers WebM and MP4; the WebCodecs and Media Source browser interfaces | native playback and decoding, with hardware where the device has it | codec support differs by browser and device; protected media is closed (limit 9) | media opens inside apps only | adopt: the browser's own elements play it from a κ; `runner` picks hardware decoding; an unsupported codec is refused by name, and an open-source decoder built for WebAssembly is fetched by κ only if a test shows the need |
+| Large media | HTTP range requests; the object κ's 256 KiB chunks (4.1) | play from the middle without the whole file | a range must still be held to a digest | chunked objects by κ | adopt: play from chunks, each checked on read |
+| Documents | PDF (ISO 32000) through Mozilla's open-source pdf.js; EPUB (W3C); Markdown, plain text, CSV, JSON | reading in the tab | office formats are large specifications | none as a viewer | adopt existing viewers, each pinned by κ and licence; office formats through an existing open-source converter run as a workload, in a later phase |
+| Machine-readable meaning in a page | JSON-LD, Microdata and RDFa inside HTML; schema.org (5.4); Open Graph | title, author, licence, what the thing is | optional and often wrong | none | bridge: read as untrusted input into the binding's description, through `conform`; never trusted as a fact |
+| An application on the web | Web App Manifest, service workers (W3C) | an installable app from a page | tied to its origin | Hologram is one | bridge: bound and shown like a page; it runs with its own origin's powers only as a plain link |
+
+**The unifying rule.** Every one of these is the same three steps the rest of the brief already has: a name (a URL), a check (a digest where the name carries one, otherwise the time of capture), a κ. Then one decision more, by one word: *what shows it*. That word takes the media type and the device's facts and answers with a viewer that already exists (the browser's own element, a pinned open-source viewer, the replayer, a workload) or a named refusal. It belongs with `formatOf` in the runtime kernel; agree its name and owner with that session before writing it, and do not add a second word that decides format.
+
+**Simplicity, as a rule for the screen.** One box. Whatever is pasted, the person sees the thing itself, and one line under it: what it is, where it came from, and why Hologram believes it. No viewer menu, no format setting, no "open with". Every complexity in this section is a row in a rule table, not a choice put to the person.
+
 ## 6. The unifying idea, argued
 
 ### 6.1 The candidates
@@ -583,6 +607,7 @@ Seamless means the person never has to know where a thing lives, which protocol 
 | No dead ends | every refusal is by name and says the next route or the missing grant; none is a blank page or a console error |
 | Unmodified software | software inside Hologram is the upstream release, byte for byte, and finds its registries through a face without a setting changed |
 | Invisible when it works | a name already bound opens with no network request and no prompt |
+| Any media type (*new*) | a page capture, an image, a film, a sound file, a PDF and a data file each open from the same box with no viewer chosen by the person; an unsupported format is refused by name and says what would open it |
 | No AI needed (*new*) | each phase's exit test passes with no model in the store, no agent connected and every model host blocked; no kernel word, face or page in this brief calls a model to reach an answer; an agent's suggestion is only ever a request, decided by the same word as a person's |
 
 ### 7.1 Lean
@@ -753,7 +778,8 @@ A host must be in the page's content-security policy before the page may ask it 
 6. Hologram itself by two routes: the release as a κ root in a registry and on a second static host.
 7. The meeting point: measure pairing over public relays against Hologram's relay, to the bar in decision D2. Measure Iroh's relays as a route for blobs.
 8. The app as the route for every origin that refuses a page, under the one grant.
-9. One test per operator: block npm, GitHub, Hugging Face, Cloudflare and the UOR registry in turn, and show what still opens.
+9. Open by media type (section 5.11): the media type as a field of the binding, decided by the runtime kernel's `formatOf`; the word that picks what shows it; the browser's own elements for pages, images, sound and film from the κ store in a sandboxed frame; pdf.js and Webrecorder's replayer pinned by κ for PDFs and page captures. No viewer is written.
+10. One test per operator: block npm, GitHub, Hugging Face, Cloudflare and the UOR registry in turn, and show what still opens.
 
 **Exit test.** On a second device, `names.html` opens the names of Phase 1 with their origins blocked, once from the first device and once from a registry; and with the registry blocked, from the first device. A binding signed by an unaccepted signer is refused by name. A guest installs a package with its own package manager and the network blocked, served by a face. With each single operator blocked in turn, a returning visitor's Hologram starts and opens something already bound. The pairing measurement is published with its verdict against the bar.
 
@@ -838,6 +864,7 @@ The work is done when:
 - an agent does the same over a standard protocol, under the same grants and the same refusals, and every tool it used has a κ;
 - every decision about a name, a route, a signer, a shape, a tool and a runner is a proved word with a named refusal, and none lives in JavaScript;
 - every binding exports to an in-toto statement and to JSON-LD that stock outside tools accept;
+- a page capture, an image, a film, a document and a data file open from that same box, shown by the browser or an existing viewer, and each wall in limit 9 is met with a named refusal;
 - all of the above holds with no model present and no agent connected: AI is a workload and a user of Hologram, never a part it needs to operate;
 - no step uses a server the user rents or a service Hologram runs, or the place where it does is listed with the owner's decision;
 - every figure in section 7 is filled for a phone and a workstation in three browsers, and every limit in section 3 is marked with what was found.
@@ -868,6 +895,7 @@ The work is done when:
 - The multicodec codes for a `did:key` of a P-256 or Ed25519 key.
 - PR #156, PR #148 and PR #150 beyond what their sessions and one reading reported; cite them at their merged text.
 - Standards statuses not re-checked on the web today, taken from memory: RFC numbers and dates for URI, HTTP/3, STUN, TURN; W3C dates for RDF 1.1, JSON-LD 1.1, SHACL, PROV, OWL 2, Web Annotation, Verifiable Credentials 2.0; browser quota figures.
+- Everything in section 5.11: written from memory on the owner's later request and not checked on the web. In particular ReplayWeb.page's serverless replay and its licence, the state of Signed Exchanges, each browser's codec support, and what the coming `formatOf` word decides and who owns it.
 - The Qortara checks were not run for this document: it was written without a checkout, as instructed.
 
 ## 16. Sources
