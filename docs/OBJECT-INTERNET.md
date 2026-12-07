@@ -21,6 +21,12 @@ Each claim below is marked: **built** (in this branch, tested), **proved** (a th
 5. Nothing is replaced: a URL stays a URL with a digest after it, existing hosts serve the bytes, existing
    vocabularies carry the meaning, and no server of Hologram's or the person's is needed.
 
+The owner's vision for Hologram, his words, 2026-12-07 (relayed by the coordinating session): "Hologram is
+self-verifying agentic operating system powered by existing internet infrastructure. Enabling to seamlessly, quickly
+and securely to run any existing open source software, natively in browser and without a need for a server, cloud or
+a VPS. It just works!" and "all anchored in k addressing and 100% serverless". This document is the naming and
+meaning part of that: how anything on the existing internet becomes a κ-addressed, self-verifying object.
+
 The owner's test for all of it, 2026-12-07: "we aim to abstract complexity and deliver simplicity. it just works."
 So the person sees one box, one name and one line that says whether it can be used. The addresses, the evidence and
 the linked data are there for whoever opens them, and are never needed to get the answer.
@@ -278,8 +284,9 @@ its answer is the table above.
 4. Whether to draft an RFC 6920 registration for BLAKE3 (the brief's Phase 3, item 8). Nothing is sent.
 5. Settlement on a ledger: in or out.
 6. A day as the time a name with no digest stays fresh.
-7. Whether the NANDA Index counts as existing public infrastructure under the rule that nothing depends on a service
-   Hologram or the person runs. Phase 2's NANDA profile assumes it does, as a client only.
+7. The NANDA Index as a dependency. The owner has confirmed that serverless allows existing public infrastructure
+   (nothing the user must rent or run, and no Hologram-run service), so a client of the Index fits the rule. Whether
+   this particular index is one to rely on is still his to say.
 8. The Phase 3 query face against the brief's non-goal ("a triple store, a reasoner or a SPARQL endpoint"). As
    written here it runs no endpoint and stores nothing new: it reads the bindings already on the device. Whether
    even that is wanted is his to say before Phase 3.
