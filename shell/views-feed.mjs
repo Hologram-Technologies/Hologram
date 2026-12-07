@@ -19,7 +19,6 @@ export const SUMMARY_MAXIMUM = 280;
 const ARTICLE = /^(?:Article|NewsArticle|BlogPosting|TechArticle|ScholarlyArticle|Report|SocialMediaPosting|LiveBlogPosting|[A-Za-z]*NewsArticle)$/;
 const IMAGE_ADDRESS = /^https:\/\/[^\s"'<>]+\.(?:png|jpe?g|gif|webp|avif)(?:\?[^\s"'<>]*)?$/i;
 
-/** The media type of bytes that are an image this shows (PNG, JPEG, GIF, WebP), by their first bytes, or null. SVG is left out: it can carry script. */
 export function imageType(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length < 12) return null;
   const at = (i, ...want) => want.every((b, k) => bytes[i + k] === b);
@@ -27,6 +26,8 @@ export function imageType(bytes) {
   if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
   if (at(0, 0x47, 0x49, 0x46, 0x38)) return "image/gif";
   if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  if (at(4, 0x66, 0x74, 0x79, 0x70) && at(8, 0x61, 0x76, 0x69) && (bytes[11] === 0x66 || bytes[11] === 0x73)) return "image/avif";
+  if (at(0, 0x42, 0x4d) && at(6, 0, 0, 0, 0)) return "image/bmp";
   return null;
 }
 
@@ -43,6 +44,10 @@ export function mediaType(bytes) {
   if (word(0, "RIFF") && word(8, "WAVE")) return { kind: "audio", type: "audio/wav" };
   if (word(0, "OggS")) return { kind: "audio", type: "audio/ogg" };
   if (word(0, "fLaC")) return { kind: "audio", type: "audio/flac" };
+  if (word(0, "FORM") && (word(8, "AIFF") || word(8, "AIFC"))) return { kind: "audio", type: "audio/aiff" };
+  if (bytes[0] === 0xff && (bytes[1] === 0xf1 || bytes[1] === 0xf9)) return { kind: "audio", type: "audio/aac" };
+  if (word(4, "ftyp") && ["avif", "avis", "heic", "heix", "mif1"].some((brand) => word(8, brand))) return null;
+  if (word(4, "ftyp") && word(8, "qt  ")) return { kind: "video", type: "video/quicktime" };
   if (word(4, "ftyp")) return word(8, "M4A ") || word(8, "M4B ") ? { kind: "audio", type: "audio/mp4" } : { kind: "video", type: "video/mp4" };
   if (at(0, 0x1a, 0x45, 0xdf, 0xa3)) return { kind: "video", type: "video/webm" };
   return null;

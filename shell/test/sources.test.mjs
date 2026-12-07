@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, embedName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
 import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
@@ -76,7 +76,7 @@ test("an answer that is not what the source gives reads as an empty feed or noth
   assert.equal(translate(name("wikipedia"), [1, 2]), null);
   assert.equal(translate("not an address", {}), null);
   for (const source of SOURCES.filter((one) => one.read)) for (const answer of [{}, { query: 1, collection: "x", docs: {}, hits: null, results: 3, items: "no", news: 5, mostread: [] }]) {
-    const at = source.search ? source.search("x") : source.today("2026-12-07");
+    const at = source.search ? source.search("x") : source.today ? source.today("2026-12-07") : embedName(source.id === "youtube" ? "https://youtu.be/abcdef12345" : "https://x.com/a/status/1");
     assert.deepEqual(translate(at, answer).items, [], source.id);
   }
 });
@@ -99,4 +99,19 @@ test("a thing's facts are asked of Wikidata by its entity, and a SPARQL result (
   // The standard, not the host, makes it a table: the same answer under any name reads the same.
   assert.deepEqual(viewsFor(dataOf(enc.encode(JSON.stringify(answer)))), [{ view: "table", type: "sparql" }]);
   assert.deepEqual(viewsFor(dataOf(enc.encode('{"head":{"vars":["a"]},"results":{}}'))), []);
+});
+
+test("a post on an open social network reads as a feed; a YouTube video or a post on X is asked by its oEmbed name", () => {
+  const posts = translate(name("bluesky"), { posts: [{ uri: "at://did:plc:x/app.bsky.feed.post/3abc", author: { handle: "a.bsky.social", displayName: "A" }, record: { text: "The <b>Moon</b> tonight", createdAt: "2026-12-07T00:00:00Z" }, likeCount: 2, embed: { images: [{ thumb: "https://cdn.bsky.app/img/t.jpg" }] } }] });
+  assert.deepEqual(posts.items, [{ title: "The Moon tonight", summary: "A · 2 likes", image: "https://cdn.bsky.app/img/t.jpg", date_published: "2026-12-07T00:00:00Z", url: "https://bsky.app/profile/a.bsky.social/post/3abc" }]);
+  const video = embedName("https://youtu.be/jNQXAC9IVRw");
+  assert.equal(video, "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fyoutu.be%2FjNQXAC9IVRw");
+  assert.equal(embedName("https://www.youtube.com/watch?v=jNQXAC9IVRw"), "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw");
+  assert.deepEqual(translate(video, { title: "Me at the zoo", author_name: "jawed", thumbnail_url: "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg", html: '<iframe src="https://www.youtube.com/embed/jNQXAC9IVRw?feature=oembed"></iframe>' }).items,
+    [{ title: "Me at the zoo", summary: "jawed", image: "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw" }]);
+  const post = embedName("https://x.com/jack/status/20");
+  assert.equal(sourceOf(post).id, "x");
+  assert.deepEqual(translate(post, { url: "https://x.com/jack/status/20", author_name: "jack", html: '<blockquote><p lang="en">just setting up my <a href="x">twttr</a></p>&mdash; jack</blockquote>' }).items, [{ title: "just setting up my twttr", summary: "jack", url: "https://x.com/jack/status/20" }]);
+  // Nothing else has such a name: Instagram answers a page nothing, and a profile or a search is not one address's thing.
+  for (const other of ["https://www.instagram.com/p/abc/", "https://x.com/jack", "https://www.youtube.com/results?search_query=moon", "http://youtu.be/jNQXAC9IVRw", "moon"]) assert.equal(embedName(other), null, other);
 });

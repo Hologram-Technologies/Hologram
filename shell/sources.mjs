@@ -14,6 +14,10 @@ const arr = (value) => Array.isArray(value) ? value : [];
 const text = (value) => typeof value === "string" ? value : typeof value === "number" ? String(value) : Array.isArray(value) ? value.filter((v) => typeof v === "string").join(", ") : "";
 const feed = (title, items) => ({ version: FEED, title, items: items.filter((item) => item && item.title) });
 const q = encodeURIComponent;
+const MARKS = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
+/** A post's words: any markup in it removed, the few entities a post has opened, space collapsed. */
+const plain = (value) => text(value).replace(/<[^>]*>/g, " ").replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (whole, name) => MARKS[name]).replace(/\s+/g, " ").trim();
+const clip = (words, most = 160) => words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words;
 
 /** The Wikidata entity a page is about, as the linked-data address the web already has for that thing. */
 const entity = (page) => { const id = text(rec(page.pageprops).wikibase_item) || text(page.wikibase_item); return /^Q[0-9]+$/.test(id) ? { _same: `http://www.wikidata.org/entity/${id}` } : {}; };
@@ -108,6 +112,37 @@ export const SOURCES = Object.freeze([
     id: "wikidata", type: "Thing", title: "Facts (Wikidata)", place: "side", hosts: ["query.wikidata.org"], images: [],
     reads: (url) => url.host === "query.wikidata.org" && url.pathname === "/sparql",
   },
+  {
+    // An open social network, asked the way its own protocol documents (AT Protocol): posts as of now, newest first.
+    // (Mastodon's tag timeline and PeerTube's shared index were confirmed to answer a page too; they are not here
+    // because names.html's policy must end within the page's first 1024 bytes, and their hosts do not fit.)
+    id: "bluesky", type: "SocialMediaPosting", title: "Bluesky", place: "side", hosts: ["api.bsky.app"], images: ["cdn.bsky.app"],
+    search: (word) => `https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${q(word)}&lang=en&limit=8`,
+    reads: (url) => url.host === "api.bsky.app" && url.pathname === "/xrpc/app.bsky.feed.searchPosts",
+    read: (value) => feed("Bluesky", arr(value.posts).map((post) => {
+      const author = rec(post.author), key = /\/app\.bsky\.feed\.post\/([A-Za-z0-9]+)$/.exec(text(post.uri))?.[1];
+      return {
+        title: clip(plain(rec(post.record).text)), summary: [text(author.displayName) || text(author.handle), `${text(post.likeCount) || "0"} likes`].filter(Boolean).join(" · "),
+        image: text(rec(arr(rec(post.embed).images)[0]).thumb), date_published: text(rec(post.record).createdAt),
+        url: key && text(author.handle) ? `https://bsky.app/profile/${q(text(author.handle))}/post/${key}` : "",
+      };
+    })),
+  },
+  {
+    // A YouTube video or a post on X is closed to a search from a page, but each answers oEmbed (the open standard for
+    // describing one address) for an address it is given: who made it, what it is called, and for a video its still.
+    id: "youtube", type: "VideoObject", title: "YouTube", place: "lead", hosts: ["www.youtube.com"], images: ["i.ytimg.com"],
+    reads: (url) => url.host === "www.youtube.com" && url.pathname === "/oembed",
+    read: (value) => {
+      const id = /\/embed\/([A-Za-z0-9_-]{6,})/.exec(text(value.html))?.[1];
+      return feed("YouTube", [{ title: text(value.title), summary: text(value.author_name), image: text(value.thumbnail_url), url: id ? `https://www.youtube.com/watch?v=${id}` : text(value.author_url) }]);
+    },
+  },
+  {
+    id: "x", type: "SocialMediaPosting", title: "X", place: "lead", hosts: ["publish.twitter.com"], images: [],
+    reads: (url) => url.host === "publish.twitter.com" && url.pathname === "/oembed",
+    read: (value) => feed("X", [{ title: clip(plain(/<p[^>]*>([^]*?)<\/p>/.exec(text(value.html))?.[1] ?? ""), 280), summary: text(value.author_name), url: text(value.url) }]),
+  },
 ]);
 
 /** The properties a thing's facts are asked by, in Wikidata's own identifiers: what it is, when, where, by whom. */
@@ -116,8 +151,24 @@ const FACTS = ["P31", "P279", "P361", "P569", "P570", "P19", "P106", "P27", "P17
 export function factsName(entity) {
   const id = /^http:\/\/www\.wikidata\.org\/entity\/(Q[0-9]+)$/.exec(entity ?? "")?.[1];
   if (!id) return null;
-  const query = `SELECT ?fact ?value WHERE { VALUES ?p { ${FACTS.map((property) => `wdt:${property}`).join(" ")} } wd:${id} ?p ?v . ?property wikibase:directClaim ?p ; rdfs:label ?fact . FILTER(LANG(?fact)="en") OPTIONAL { ?v rdfs:label ?l . FILTER(LANG(?l)="en") } BIND(COALESCE(?l, STR(?v)) AS ?value) } LIMIT 24`;
+  // Labels come from the endpoint's own label service: asked this way an answer takes a fraction of a second, where
+  // joining rdfs:label by hand was seen to take 18 s.
+  const query = `SELECT ?fact ?value WHERE { VALUES ?property { ${FACTS.map((property) => `wd:${property}`).join(" ")} } ?property wikibase:directClaim ?p . wd:${id} ?p ?v . SERVICE wikibase:label { bd:serviceParam wikibase:language "en". ?property rdfs:label ?fact . ?v rdfs:label ?value . } } LIMIT 24`;
   return `https://query.wikidata.org/sparql?format=json&query=${q(query).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
+}
+
+/**
+ * The oEmbed name of an address on a site that answers a page only that way, or null: a YouTube video, a post on X.
+ * Instagram answers a page nothing without an account, so its addresses have no such name.
+ */
+export function embedName(address) {
+  let url;
+  try { url = new URL(address); } catch { return null; }
+  if (url.protocol !== "https:") return null;
+  const host = url.host.replace(/^(www|m|mobile)\./, "");
+  if ((host === "youtube.com" && (url.pathname === "/watch" || /^\/(shorts|live)\//.test(url.pathname))) || host === "youtu.be") return `https://www.youtube.com/oembed?format=json&url=${q(url.href)}`;
+  if ((host === "x.com" || host === "twitter.com") && /^\/[^/]+\/status\/[0-9]+/.test(url.pathname)) return `https://publish.twitter.com/oembed?omit_script=1&dnt=1&url=${q(`https://twitter.com${url.pathname}`)}`;
+  return null;
 }
 
 const unique = (list) => [...new Set(list)];

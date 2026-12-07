@@ -273,7 +273,20 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpe
       const items = feed.items.filter((item) => !used.has(item));
       if (side) { const listing = el("ol", "p-latest"); for (const item of items.slice(0, 10)) listing.append(latest(item)); section.append(listing); }
       else for (const item of items.slice(0, part.place === "lead" ? 4 : 3)) section.append(story(item));
-    } else { if (sourceOf(part.name)) section.append(label(name)); section.append(viewElement(part.view, data, bytes)); }
+    } else {
+      if (sourceOf(part.name)) section.append(label(name));
+      const shownAs = viewElement(part.view, data, bytes);
+      // A fact's value is a thing too: it links to that thing's own page here (names.html#<its name>), so the web's
+      // graph of things is walked by clicking. Dates and addresses are left as they are.
+      if (sourceOf(part.name)?.id === "wikidata") for (const cell of shownAs.querySelectorAll("tbody td:nth-child(2)")) {
+        const value = cell.textContent.trim();
+        if (value === "" || /^[0-9-]/.test(value) || /^https?:/.test(value)) continue;
+        const door = el("a", "p-door", value);
+        door.href = `#${encodeURIComponent(value)}`;
+        cell.replaceChildren(door);
+      }
+      section.append(shownAs);
+    }
     // What stands behind the block: its name, the κ of the bytes shown, and whether they are the saved ones or newer.
     section.append(el("p", "p-src", `${part.name} · κ of the bytes ${kappa} · ${live ? "as of now" : "as saved"}`));
     const anchor = el("a", "", name);

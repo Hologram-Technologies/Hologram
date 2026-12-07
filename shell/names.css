@@ -123,6 +123,8 @@ body.page-mode main { display: none; }
 .p-rail .v-table thead { display: none; }
 .p-rail .v-table td { padding: 0.375rem 0.5rem 0.375rem 0; font-size: 0.8125rem; }
 .p-rail .v-table td:first-child { color: var(--muted-foreground); width: 40%; }
+.p .p-door { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 0.2em; }
+.p .p-door:hover { text-decoration-color: var(--brand); }
 .p-latest { list-style: none; margin: 0; padding: 0; }
 .p-item { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
 .p-item::before { content: none; }

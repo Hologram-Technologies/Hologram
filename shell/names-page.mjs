@@ -14,7 +14,7 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
-import { factsName, searchNames, todayNames } from "./sources.mjs";
+import { embedName, factsName, searchNames, todayNames } from "./sources.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -315,6 +315,8 @@ const today = () => { const now = new Date(); return `${now.getFullYear()}-${Str
 function enter(text) {
   const tokens = text.trim().split(/[\s,]+/).filter(Boolean);
   if (tokens.length === 0 || !opened) return;
+  // A video on YouTube or a post on X is asked by the name its site answers a page by (oEmbed), and opens as a page.
+  if (tokens.length === 1 && embedName(tokens[0])) return compose([{ name: embedName(tokens[0]), place: "lead" }], "");
   if (tokens.length === 1 && isName(tokens[0])) return bind(tokens[0]);
   if (tokens.every(isName)) return compose(tokens.map((name) => ({ name })));
   return compose(searchNames(text), text.trim().replace(/\s+/g, " "));
