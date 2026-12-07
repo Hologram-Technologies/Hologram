@@ -1,0 +1,6 @@
+# Built in CI (.github/workflows/projections.yml): LexLean exports, cases and build output.
+generated/
+cases.json
+cases.txt
+target/
+Cargo.lock

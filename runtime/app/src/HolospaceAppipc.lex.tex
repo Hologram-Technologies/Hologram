@@ -7,15 +7,15 @@
 \importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: appipcChannelDeclared, parameters: [], result: Nat, body: 0}
+definition{name: appipcChannelDeclared, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appipcChannelUndeclared, parameters: [], result: Nat, body: 1}
+definition{name: appipcChannelUndeclared, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appipcChannelNone, parameters: [], result: Nat, body: 2}
+definition{name: appipcChannelNone, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: appipcAnswerAllow, parameters: [], result: Nat, body: 0}
+definition{name: appipcAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appipcAnswerUndeclaredChannel, parameters: [], result: Nat, body: 4}
+definition{name: appipcAnswerUndeclaredChannel, parameters: [], result: Nat, body: 4, executable: true}
 
 structure{
   name: AppipcRequest,
@@ -33,14 +33,16 @@ definition{
   body: (match (prim index s i : (Option UInt8))
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appipcParseChannel,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appipcChannelNone)) else (ctor Option.none [Nat]))))
+  body: (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appipcChannelUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appipcChannelNone)) else (ctor Option.none [Nat])))),
+  executable: true
 }
 
 definition{
@@ -49,7 +51,8 @@ definition{
   result: Bytes,
   body: (match (prim slice s start count : (Option Bytes))
     | Option.none => 0x
-    | Option.some part => part)
+    | Option.some part => part),
+  executable: true
 }
 
 definition{
@@ -62,7 +65,8 @@ definition{
       | Option.none => i
       | Option.some d => (if (d =? 32) then i else (appipcFieldEnd s (i + 1) rest)))),
   axioms: [Quot.sound, propext],
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  executable: true
 }
 
 definition{
@@ -72,28 +76,33 @@ definition{
   body: (let e : Nat := (appipcFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appipcParseChannel (appipcSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppipcRequest])
     | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppipcRequest] (record AppipcRequest {channel := v1})) else (ctor Option.none [AppipcRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appipcRule1,
   parameters: [request : AppipcRequest],
   result: Bool,
-  body: ((project request channel) =? (appipcChannelDeclared))
+  body: ((project request channel) =? (appipcChannelDeclared)),
+  executable: true
 }
 
 definition{
   name: appipcJudge,
   parameters: [request : AppipcRequest],
   result: Nat,
-  body: (if (appipcRule1 request) then (appipcAnswerAllow) else (appipcAnswerUndeclaredChannel))
+  body: (if (appipcRule1 request) then (appipcAnswerAllow) else (appipcAnswerUndeclaredChannel)),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
 }
 
 definition{
   name: appipcEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (HolospaceAppReasons::appReasonEncode code)
+  body: (HolospaceAppReasons::appReasonEncode code),
+  executable: true
 }
 
 definition{
@@ -103,7 +112,9 @@ definition{
   body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appipcDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appipcEncodeAnswer (appipcJudge request)))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

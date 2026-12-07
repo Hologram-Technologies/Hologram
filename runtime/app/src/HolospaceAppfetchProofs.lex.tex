@@ -125,13 +125,7 @@ theorem{
   name: appfetchAgreesAllowHolds,
   parameters: [],
   statement: ((appfetchBreaksAgreesAllow) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonAllow,
-      HolospaceAppfetch::appfetchAnswerAllow,
-      appfetchBreaksAgreesAllow
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -146,13 +140,7 @@ theorem{
   name: appfetchAgreesUndeclaredOriginHolds,
   parameters: [],
   statement: ((appfetchBreaksAgreesUndeclaredOrigin) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonUndeclaredOrigin,
-      HolospaceAppfetch::appfetchAnswerUndeclaredOrigin,
-      appfetchBreaksAgreesUndeclaredOrigin
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 

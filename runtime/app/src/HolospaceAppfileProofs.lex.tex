@@ -182,13 +182,7 @@ theorem{
   name: appfileAgreesAllowHolds,
   parameters: [],
   statement: ((appfileBreaksAgreesAllow) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonAllow,
-      HolospaceAppfile::appfileAnswerAllow,
-      appfileBreaksAgreesAllow
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -203,13 +197,7 @@ theorem{
   name: appfileAgreesUndeclaredRootHolds,
   parameters: [],
   statement: ((appfileBreaksAgreesUndeclaredRoot) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonUndeclaredRoot,
-      HolospaceAppfile::appfileAnswerUndeclaredRoot,
-      appfileBreaksAgreesUndeclaredRoot
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -224,13 +212,7 @@ theorem{
   name: appfileAgreesPathEscapesRootHolds,
   parameters: [],
   statement: ((appfileBreaksAgreesPathEscapesRoot) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonPathEscapesRoot,
-      HolospaceAppfile::appfileAnswerPathEscapesRoot,
-      appfileBreaksAgreesPathEscapesRoot
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 

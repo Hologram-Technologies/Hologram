@@ -313,13 +313,7 @@ theorem{
   name: appapiAgreesNotSupportedHolds,
   parameters: [],
   statement: ((appapiBreaksAgreesNotSupported) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonNotSupported,
-      HolospaceAppapi::appapiAnswerNotSupported,
-      appapiBreaksAgreesNotSupported
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 

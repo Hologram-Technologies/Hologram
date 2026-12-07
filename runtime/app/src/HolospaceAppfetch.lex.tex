@@ -7,17 +7,17 @@
 \importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: appfetchOriginSelf, parameters: [], result: Nat, body: 0}
+definition{name: appfetchOriginSelf, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appfetchOriginDeclared, parameters: [], result: Nat, body: 1}
+definition{name: appfetchOriginDeclared, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appfetchOriginUndeclared, parameters: [], result: Nat, body: 2}
+definition{name: appfetchOriginUndeclared, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: appfetchOriginNone, parameters: [], result: Nat, body: 3}
+definition{name: appfetchOriginNone, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: appfetchAnswerAllow, parameters: [], result: Nat, body: 0}
+definition{name: appfetchAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appfetchAnswerUndeclaredOrigin, parameters: [], result: Nat, body: 3}
+definition{name: appfetchAnswerUndeclaredOrigin, parameters: [], result: Nat, body: 3, executable: true}
 
 structure{
   name: AppfetchRequest,
@@ -35,14 +35,16 @@ definition{
   body: (match (prim index s i : (Option UInt8))
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appfetchParseOrigin,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x73656c66 : Bool) then (ctor Option.some [Nat] (appfetchOriginSelf)) else (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appfetchOriginDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appfetchOriginUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appfetchOriginNone)) else (ctor Option.none [Nat])))))
+  body: (if (prim equal value 0x73656c66 : Bool) then (ctor Option.some [Nat] (appfetchOriginSelf)) else (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appfetchOriginDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appfetchOriginUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appfetchOriginNone)) else (ctor Option.none [Nat]))))),
+  executable: true
 }
 
 definition{
@@ -51,7 +53,8 @@ definition{
   result: Bytes,
   body: (match (prim slice s start count : (Option Bytes))
     | Option.none => 0x
-    | Option.some part => part)
+    | Option.some part => part),
+  executable: true
 }
 
 definition{
@@ -64,7 +67,8 @@ definition{
       | Option.none => i
       | Option.some d => (if (d =? 32) then i else (appfetchFieldEnd s (i + 1) rest)))),
   axioms: [Quot.sound, propext],
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  executable: true
 }
 
 definition{
@@ -74,28 +78,33 @@ definition{
   body: (let e : Nat := (appfetchFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appfetchParseOrigin (appfetchSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppfetchRequest])
     | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppfetchRequest] (record AppfetchRequest {origin := v1})) else (ctor Option.none [AppfetchRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appfetchRule1,
   parameters: [request : AppfetchRequest],
   result: Bool,
-  body: ((project request origin) =? (appfetchOriginDeclared))
+  body: ((project request origin) =? (appfetchOriginDeclared)),
+  executable: true
 }
 
 definition{
   name: appfetchJudge,
   parameters: [request : AppfetchRequest],
   result: Nat,
-  body: (if (appfetchRule1 request) then (appfetchAnswerAllow) else (appfetchAnswerUndeclaredOrigin))
+  body: (if (appfetchRule1 request) then (appfetchAnswerAllow) else (appfetchAnswerUndeclaredOrigin)),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
 }
 
 definition{
   name: appfetchEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (HolospaceAppReasons::appReasonEncode code)
+  body: (HolospaceAppReasons::appReasonEncode code),
+  executable: true
 }
 
 definition{
@@ -105,7 +114,9 @@ definition{
   body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appfetchDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appfetchEncodeAnswer (appfetchJudge request)))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

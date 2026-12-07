@@ -7,23 +7,23 @@
 \importmodule{HolospaceAppReasons}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: appwindowOriginSelf, parameters: [], result: Nat, body: 0}
+definition{name: appwindowOriginSelf, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appwindowOriginDeclared, parameters: [], result: Nat, body: 1}
+definition{name: appwindowOriginDeclared, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appwindowOriginUndeclared, parameters: [], result: Nat, body: 2}
+definition{name: appwindowOriginUndeclared, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: appwindowOriginNone, parameters: [], result: Nat, body: 3}
+definition{name: appwindowOriginNone, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: appwindowRoomYes, parameters: [], result: Nat, body: 0}
+definition{name: appwindowRoomYes, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appwindowRoomNo, parameters: [], result: Nat, body: 1}
+definition{name: appwindowRoomNo, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: appwindowAnswerAllow, parameters: [], result: Nat, body: 0}
+definition{name: appwindowAnswerAllow, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: appwindowAnswerUndeclaredOrigin, parameters: [], result: Nat, body: 3}
+definition{name: appwindowAnswerUndeclaredOrigin, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: appwindowAnswerTooManyWindows, parameters: [], result: Nat, body: 7}
+definition{name: appwindowAnswerTooManyWindows, parameters: [], result: Nat, body: 7, executable: true}
 
 structure{
   name: AppwindowRequest,
@@ -42,21 +42,24 @@ definition{
   body: (match (prim index s i : (Option UInt8))
     | Option.none => (ctor Option.none [Nat])
     | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appwindowParseOrigin,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x73656c66 : Bool) then (ctor Option.some [Nat] (appwindowOriginSelf)) else (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appwindowOriginDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appwindowOriginUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appwindowOriginNone)) else (ctor Option.none [Nat])))))
+  body: (if (prim equal value 0x73656c66 : Bool) then (ctor Option.some [Nat] (appwindowOriginSelf)) else (if (prim equal value 0x6465636c61726564 : Bool) then (ctor Option.some [Nat] (appwindowOriginDeclared)) else (if (prim equal value 0x756e6465636c61726564 : Bool) then (ctor Option.some [Nat] (appwindowOriginUndeclared)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (appwindowOriginNone)) else (ctor Option.none [Nat]))))),
+  executable: true
 }
 
 definition{
   name: appwindowParseRoom,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (appwindowRoomYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (appwindowRoomNo)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (appwindowRoomYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (appwindowRoomNo)) else (ctor Option.none [Nat]))),
+  executable: true
 }
 
 definition{
@@ -65,7 +68,8 @@ definition{
   result: Bytes,
   body: (match (prim slice s start count : (Option Bytes))
     | Option.none => 0x
-    | Option.some part => part)
+    | Option.some part => part),
+  executable: true
 }
 
 definition{
@@ -78,7 +82,8 @@ definition{
       | Option.none => i
       | Option.some d => (if (d =? 32) then i else (appwindowFieldEnd s (i + 1) rest)))),
   axioms: [Quot.sound, propext],
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  executable: true
 }
 
 definition{
@@ -88,7 +93,8 @@ definition{
   body: (let e : Nat := (appwindowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appwindowParseRoom (appwindowSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppwindowRequest])
     | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppwindowRequest] (record AppwindowRequest {origin := v1, room := v2})) else (ctor Option.none [AppwindowRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
@@ -98,42 +104,49 @@ definition{
   body: (let e : Nat := (appwindowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appwindowParseOrigin (appwindowSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppwindowRequest])
     | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (appwindowDecodeField2 s (e + 1) v1) else (ctor Option.none [AppwindowRequest])))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true
 }
 
 definition{
   name: appwindowRule1,
   parameters: [request : AppwindowRequest],
   result: Bool,
-  body: ((project request origin) =? (appwindowOriginUndeclared))
+  body: ((project request origin) =? (appwindowOriginUndeclared)),
+  executable: true
 }
 
 definition{
   name: appwindowRule2,
   parameters: [request : AppwindowRequest],
   result: Bool,
-  body: ((project request origin) =? (appwindowOriginNone))
+  body: ((project request origin) =? (appwindowOriginNone)),
+  executable: true
 }
 
 definition{
   name: appwindowRule3,
   parameters: [request : AppwindowRequest],
   result: Bool,
-  body: ((project request room) =? (appwindowRoomNo))
+  body: ((project request room) =? (appwindowRoomNo)),
+  executable: true
 }
 
 definition{
   name: appwindowJudge,
   parameters: [request : AppwindowRequest],
   result: Nat,
-  body: (if (appwindowRule1 request) then (appwindowAnswerUndeclaredOrigin) else (if (appwindowRule2 request) then (appwindowAnswerUndeclaredOrigin) else (if (appwindowRule3 request) then (appwindowAnswerTooManyWindows) else (appwindowAnswerAllow))))
+  body: (if (appwindowRule1 request) then (appwindowAnswerUndeclaredOrigin) else (if (appwindowRule2 request) then (appwindowAnswerUndeclaredOrigin) else (if (appwindowRule3 request) then (appwindowAnswerTooManyWindows) else (appwindowAnswerAllow)))),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
 }
 
 definition{
   name: appwindowEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (HolospaceAppReasons::appReasonEncode code)
+  body: (HolospaceAppReasons::appReasonEncode code),
+  executable: true
 }
 
 definition{
@@ -143,7 +156,9 @@ definition{
   body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appwindowDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appwindowEncodeAnswer (appwindowJudge request)))),
-  axioms: [Quot.sound, propext]
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}
