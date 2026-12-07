@@ -130,7 +130,7 @@ unlikely to change. The honest routes, in the order tried, each naming what it l
 | A mirror on static hosting, published by CI (decision K7) | GitHub Pages or any static host, which do answer browsers | next route |
 | The desktop app fetches natively | the registry itself | next route |
 | The person's router extension fetches | the registry itself | refused by name: `noroute` |
-| A kappa-registry anyone runs | that registry; it answers browsers by default | not required; never Hologram-run |
+| A kappa-registry run by the UOR Foundation or anyone else | that registry; it answers browsers by default. The owner counts a UOR-run one as existing public infrastructure (answer relayed 2026-12-07) | the other routes still serve what is already held; an image held nowhere else is refused by name: `noroute` |
 
 Docker Hub's anonymous limit applies per address, so a person pulling from a tab uses their own allowance, which
 is the correct party. The `pull` word (HK-994, built) already decides among mirror, registry and extension and
@@ -210,8 +210,9 @@ feature and tested.
 
 1. In kappa-registry, should a blob stored under its SHA-256 label be found by its BLAKE3 label, and the reverse?
    If not today, is that a change you want asked of its maintainer?
-2. May a kappa-registry run by the UOR Foundation or anyone else count as "existing public infrastructure", or is
-   it a Hologram-run service and so excluded?
+2. Answered. Asked whether a kappa-registry run by the UOR Foundation counts as "existing public infrastructure",
+   the owner said "Yes, it counts" (relayed by the coordinating session, 2026-12-07). So it is a permitted route.
+   Nothing may require it: every test in this document must also pass with it unreachable, from the other routes.
 3. Is the admission word's default "refuse privileged containers and host mounts", knowing some charts ask for
    them (CNI plugins, storage drivers)?
 4. Should snapshots of running workloads be shareable between people, or only between one person's devices? A
