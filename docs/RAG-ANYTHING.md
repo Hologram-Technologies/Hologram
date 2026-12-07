@@ -155,7 +155,7 @@ Taken from it, deterministic here:
 
 ### 4.5 Hologram, for speed
 
-Read at `Hologram-Technologies/hologram@d63cce2`; the report is in the notes (`hologram-speed.md`).
+Read at `Hologram-Technologies/hologram-compute@d63cce2`; the report is in the notes (`hologram-speed.md`).
 - Taken: `matmul_i8_pc_omajor` (`crates/hologram-compute/src/cpu/simd.rs:5009`), built to wasm32 SIMD128 from a crate pinned by git revision.
 - Kept as is: the BLAKE3 module (`shell/hash/`, the same `blake3` crate Hologram's `hologram-space` uses) and the memo pattern (`agent-memo.mjs`, after Hologram's `GraphMemo`).
 - Not taken:

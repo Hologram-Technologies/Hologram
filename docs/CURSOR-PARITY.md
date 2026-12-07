@@ -152,7 +152,7 @@ What this plan takes:
 
 ### 4.5 Hologram, the engine
 
-Read 2026-11-30 at `Hologram-Technologies/hologram@d63cce2cd245a42eb500909e4fae847bdb637363` (file contents from a local checkout four commits behind, which differ only in emulator files); citations in `docs/cursor-parity-sources/hologram-notes.md`. All numbers below are Hologram's own published ones (`BENCHMARKS.md`), measured natively or under wasmtime, not in a browser.
+Read 2026-11-30 at `Hologram-Technologies/hologram-compute@d63cce2cd245a42eb500909e4fae847bdb637363` (file contents from a local checkout four commits behind, which differ only in emulator files); citations in `docs/cursor-parity-sources/hologram-notes.md`. All numbers below are Hologram's own published ones (`BENCHMARKS.md`), measured natively or under wasmtime, not in a browser.
 
 | Primitive | Where | Used here for | Gap to close here |
 |---|---|---|---|
@@ -602,7 +602,7 @@ Done since (2026-12-01, the rest of Phase 2):
 - wllama's compat build (@wllama/wllama-compat 4.0.0, MIT) pinned: wllama would fetch it from jsDelivr by itself when a browser lacks JSPI or relaxed SIMD; now it is given the pinned file where needed (WebKit) and has compat switched off elsewhere, so the engine never fetches anything. WebKit's Tab: 391 ms p50 (was 533) on one thread; threaded, both builds stall in Playwright's WebKit, so it stays on one.
 - The local model is handed to wllama as a file of the origin's private file system (OPFS), named by its label: Chrome could not read back a 353 MB Blob ("NotReadableError").
 - Web search for @Web (`agent-search.mjs`): Tavily and Exa, the two whose API answers a browser (preflight checked 2026-12-01; Brave's does not); the key sealed in the secret worker and sent only to that provider's host; results enter as untrusted content and taint the session; a local holospace searches nothing. The panel's @ menu offers "Web search" (the message, searched); AI settings take the provider and its key. Tested with the real vault over a stand-in network: the key went only to its host, and a key granted for one provider was refused for the other.
-- D20: the five upstream issues are open, Hologram-Technologies/hologram#169 to #173.
+- D20: the five upstream issues are open, Hologram-Technologies/hologram-compute#169 to #173.
 
 Phase 2 budgets now: Tab 150 ms met in Chrome on WebGPU (75 ms) and on four isolated threads (95 ms); not met in Firefox (its GPU path is wrong, its CPU 968 ms isolated) or WebKit (391 ms, one thread). Cold index 60 s met on Chrome's WebGPU (52 s); on a CPU it is not (Firefox's GPU embedder, 73 chunks/s, would take about two and a half minutes).
 
