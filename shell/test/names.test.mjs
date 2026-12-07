@@ -430,7 +430,8 @@ test("names.html admits exactly the hosts names.mjs fetches from, and nothing el
   const html = await readFile(at("../names.html"), "utf8");
   const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
   const directive = (name) => policy.split(";").map((d) => d.trim().split(/\s+/)).find((d) => d[0] === name)?.slice(1);
-  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS.map((host) => `https://${host}`)]);
+  // Hosts are written without a scheme: on an https page that admits https only, and it keeps the policy within the page's first 1024 bytes.
+  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS]);
   assert.deepEqual(directive("default-src"), ["'none'"]);
   assert.deepEqual(directive("form-action"), ["'none'"]);
   assert.deepEqual(directive("require-trusted-types-for"), ["'script'"]);

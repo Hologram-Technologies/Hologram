@@ -14,7 +14,7 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
-import { embedName, factsName, searchNames, todayNames } from "./sources.mjs";
+import { embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -165,6 +165,8 @@ async function addressThings(linked, element, state) {
   if (shown) shown.textContent = JSON.stringify(linked, null, 1);
 }
 
+/** How often, in milliseconds, a page in front asks its live sources again. */
+const LIVE = 60000;
 async function showFront(kappa, record, { started = performance.now(), aside = "", again = true, read = 0, replace = false } = {}) {
   const mine = ++front;
   // Every part's bytes are asked of the store at once: nothing here waits on the network. The store hashes what it
@@ -195,8 +197,25 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   keep(kappa, record.title || "My page");
   if (location.hash !== `#${PAGE_HASH}${kappa}`) history[replace ? "replaceState" : "pushState"](null, "", `#${PAGE_HASH}${kappa}`);
   at = location.hash;
+  // The web moves: while this page is the one in front and seen, the sources that carry posts as of now are asked
+  // again once a minute, and a part whose answer changed is shown anew. Each answer is bound and kept like any other.
+  const live = () => setTimeout(async () => {
+    if (mine !== front) return;
+    if (document.visibilityState === "visible") {
+      await Promise.allSettled(record.parts.map(async (part, index) => {
+        if (!sourceOf(part.name)?.live) return;
+        const result = await opened.names.bind(part.name, { fresh: true });
+        if (mine !== front || result.kappa === blocks[index].kappa) return;
+        blocks[index] = blockOf(part, await opened.store.getBlob(result.kappa), result.kappa, true);
+        state.streamed = (state.streamed ?? 0) + 1;
+        status = `Live: new posts arrived at ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date())}, each kept on this device under its κ. The saved page is unchanged, under ${kappa}.`;
+        paint();
+      }));
+    }
+    live();
+  }, LIVE);
   // Just read, a page has nothing newer to ask for.
-  if (!again) { state.refreshed = true; return; }
+  if (!again) { state.refreshed = true; live(); return; }
   // The refresh is not waited for: the page is there already.
   (async () => {
     await Promise.allSettled(record.parts.map(async (part, index) => {
@@ -218,6 +237,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
       : `Asked again at ${at}: ${state.reached} of ${state.movable} sources that can change answered, ${state.changed} with new content, shown as of now. The saved page is unchanged, under ${kappa}.${aside ? ` ${aside}` : ""}`;
     paint();
     state.refreshed = true;
+    live();
   })();
 }
 

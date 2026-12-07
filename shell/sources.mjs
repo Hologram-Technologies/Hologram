@@ -85,7 +85,7 @@ export const SOURCES = Object.freeze([
     })),
   },
   {
-    id: "hackernews", type: "DiscussionForumPosting", title: "Hacker News", place: "side", hosts: ["hn.algolia.com"], images: [],
+    id: "hackernews", type: "DiscussionForumPosting", title: "Hacker News", place: "side", live: true, hosts: ["hn.algolia.com"], images: [],
     search: (word) => `https://hn.algolia.com/api/v1/search?query=${q(word)}&tags=story&hitsPerPage=8`,
     today: () => "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=12",
     reads: (url) => url.host === "hn.algolia.com",
@@ -114,9 +114,7 @@ export const SOURCES = Object.freeze([
   },
   {
     // An open social network, asked the way its own protocol documents (AT Protocol): posts as of now, newest first.
-    // (Mastodon's tag timeline and PeerTube's shared index were confirmed to answer a page too; they are not here
-    // because names.html's policy must end within the page's first 1024 bytes, and their hosts do not fit.)
-    id: "bluesky", type: "SocialMediaPosting", title: "Bluesky", place: "side", hosts: ["api.bsky.app"], images: ["cdn.bsky.app"],
+    id: "bluesky", type: "SocialMediaPosting", title: "Bluesky", place: "side", live: true, hosts: ["api.bsky.app"], images: ["cdn.bsky.app"],
     search: (word) => `https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${q(word)}&lang=en&limit=8`,
     reads: (url) => url.host === "api.bsky.app" && url.pathname === "/xrpc/app.bsky.feed.searchPosts",
     read: (value) => feed("Bluesky", arr(value.posts).map((post) => {
@@ -127,6 +125,26 @@ export const SOURCES = Object.freeze([
         url: key && text(author.handle) ? `https://bsky.app/profile/${q(text(author.handle))}/post/${key}` : "",
       };
     })),
+  },
+  {
+    id: "mastodon", type: "SocialMediaPosting", title: "Mastodon", place: "side", list: true, live: true, hosts: ["mastodon.social"], images: ["files.mastodon.social"],
+    // Asked by the public timeline of a tag (ActivityPub's Mastodon): the word with what a tag cannot hold removed, so "tide pools" is the tag tidepools.
+    search: (word) => `https://mastodon.social/api/v1/timelines/tag/${q(word.replace(/[^\p{L}\p{N}_]/gu, "") || "_")}?limit=8`,
+    reads: (url) => url.host === "mastodon.social" && url.pathname.startsWith("/api/v1/timelines/tag/"),
+    read: (value) => feed("Mastodon", arr(value).map(rec).map((status) => ({
+      title: clip(plain(status.content)), summary: text(rec(status.account).acct), image: text(rec(arr(status.media_attachments)[0]).preview_url),
+      date_published: text(status.created_at), url: text(status.url),
+    }))),
+  },
+  {
+    // Video on the open web: PeerTube instances, asked of their shared index (Sepia Search). Listed, not played here.
+    id: "peertube", type: "VideoObject", title: "Video (PeerTube)", place: "main", hosts: ["sepiasearch.org"], images: ["sepiasearch.org"],
+    search: (word) => `https://sepiasearch.org/api/v1/search/videos?search=${q(word)}&count=6`,
+    reads: (url) => url.host === "sepiasearch.org" && url.pathname === "/api/v1/search/videos",
+    read: (value) => feed("Video (PeerTube)", arr(value.data).map((video) => ({
+      title: text(video.name), summary: [text(rec(video.channel).displayName), Number.isFinite(video.duration) ? `${Math.floor(video.duration / 60)}:${String(Math.floor(video.duration % 60)).padStart(2, "0")}` : ""].filter(Boolean).join(" · "),
+      image: text(video.thumbnailUrl), date_published: text(video.publishedAt), url: text(video.url),
+    }))),
   },
   {
     // A YouTube video or a post on X is closed to a search from a page, but each answers oEmbed (the open standard for
@@ -187,7 +205,7 @@ export function sourceOf(name) {
 /** A source's answer read as a JSON Feed value, or null when the name is no source's or the answer is not a record. */
 export function translate(name, value) {
   const source = sourceOf(name);
-  if (!source?.read || value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  if (!source?.read || value === null || typeof value !== "object" || (Array.isArray(value) && !source.list)) return null;
   try { return source.read(value); } catch { return null; }
 }
 

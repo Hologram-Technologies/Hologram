@@ -21,7 +21,8 @@ test("a word is asked of every source that searches, by an https address on one 
     assert.ok(SOURCE_HOSTS.includes(url.host), entry.name);
     assert.equal(sourceOf(entry.name).id, entry.source);
     assert.ok(enc.encode(entry.name).length <= NAME_MAXIMUM);
-    assert.ok(entry.name.includes("saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
+    // Mastodon is asked by tag: the word with what a tag cannot hold removed.
+    assert.ok(entry.name.includes(entry.source === "mastodon" ? "/tag/saturnringsmoons?" : "saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
     assert.ok(["lead", "main", "side"].includes(entry.place));
   }
   assert.deepEqual(todayNames("2026-12-07").map((entry) => entry.name)[0], "https://en.wikipedia.org/api/rest_v1/feed/featured/2026/12/07");
@@ -32,9 +33,10 @@ test("every source host is admitted by the names and by the page's policy, and n
   for (const host of SOURCE_IMAGE_HOSTS) assert.ok(IMAGE_HOSTS.includes(host), host);
   const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(readFileSync(new URL("../names.html", import.meta.url), "utf8"))[1];
   const directive = (key) => policy.split(";").map((part) => part.trim().split(/\s+/)).find((part) => part[0] === key).slice(1);
-  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS.map((host) => `https://${host}`)]);
+  // Hosts are written without a scheme: on an https page that admits https only, and it keeps the policy within the page's first 1024 bytes.
+  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS]);
   // Shown from the image hosts; archive.org is there only because Open Library passes a cover on to it.
-  assert.deepEqual(directive("img-src"), ["'self'", "blob:", ...IMAGE_HOSTS.map((host) => `https://${host}`), "https://archive.org", "https://*.us.archive.org"]);
+  assert.deepEqual(directive("img-src"), ["'self'", "blob:", ...IMAGE_HOSTS, "archive.org", "*.us.archive.org"]);
   const page = readFileSync(new URL("../names.html", import.meta.url), "utf8");
   for (const host of [...SOURCE_HOSTS, ...SOURCE_IMAGE_HOSTS]) assert.ok(page.includes(host), `the page says ${host} in its own text`);
 });
