@@ -1,0 +1,137 @@
+// Views of an object by what it says it is: the viewer's own rendering of content kept under a κ.
+//
+// A first try (the owner, 2026-12-07: "lets try it"). An object that carries schema.org data is offered the views
+// that fit its type, and the person picks one. Two views: a reader (an Article and its kin: title, author, date,
+// text) and a table (a Dataset, an ItemList, or any list of records). The view is computed here from the bytes the
+// store holds, so the publisher's layout and scripts are never run and an object kept before is viewed with no
+// network. Content that carries no structured data gets no view: nothing is guessed from its markup.
+//
+// Made from what exists: JSON.parse, and schema.org's own type names. What is read is JSON (a record, a list, or
+// JSON-LD) and the JSON-LD blocks of a page or any other text (<script type="application/ld+json">), found as text and never
+// parsed as a document, so this runs the same in a page and in Node and nothing of the page is executed.
+//
+// Written plainly, not as a projection of a LexLean model: the names kernel has no word for a view yet.
+
+const dec = new TextDecoder("utf-8", { fatal: false });
+
+/** The most bytes read for a view. */
+export const VIEW_MAXIMUM = 8 * 1024 * 1024;
+/** The most rows and columns a table shows; the rest are counted, never dropped silently. */
+export const ROWS_MAXIMUM = 500;
+export const COLUMNS_MAXIMUM = 24;
+
+/** schema.org types the reader fits: an Article and what schema.org lists under it, and the posts and reports like it. */
+const READER = new Set(["Article", "NewsArticle", "BlogPosting", "TechArticle", "ScholarlyArticle", "Report", "SocialMediaPosting", "AdvertiserContentArticle", "SatiricalArticle", "LiveBlogPosting", "APIReference", "OpinionNewsArticle", "ReportageNewsArticle", "AnalysisNewsArticle", "BackgroundNewsArticle", "ReviewNewsArticle", "AskPublicNewsArticle"]);
+/** schema.org types the table fits. */
+const TABLE = new Set(["Dataset", "ItemList", "DataCatalog", "BreadcrumbList", "OfferCatalog"]);
+
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const list = (value) => value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
+
+/** A node's schema.org types, without the vocabulary's address: "https://schema.org/Article" and "Article" are one. */
+export function typesOf(node) {
+  if (!isRecord(node)) return [];
+  return list(node["@type"]).filter((type) => typeof type === "string").map((type) => type.replace(/^https?:\/\/schema\.org\//, "").replace(/^(?:schema|sdo|sc):/, ""));
+}
+
+/** The JSON-LD blocks of an HTML text, each parsed; a block that is not JSON is left out. Nothing else of the page is read. */
+function blocksOf(text) {
+  const found = [];
+  const block = /<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script\s*>/gi;
+  for (let match = block.exec(text); match !== null; match = block.exec(text)) {
+    try { found.push(JSON.parse(match[1])); } catch { /* not JSON: not data this reads */ }
+  }
+  return found;
+}
+
+/**
+ * What the bytes carry as data: { value, nodes }. `value` is the JSON itself when the bytes are JSON, else null;
+ * `nodes` are the records found, a JSON-LD @graph opened into its members. Bytes that are neither JSON nor a page
+ * with JSON-LD carry nothing: { value: null, nodes: [] }.
+ */
+export function dataOf(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length > VIEW_MAXIMUM) return { value: null, nodes: [] };
+  const text = dec.decode(bytes).replace(/^﻿/, "");
+  const first = text.trimStart()[0];
+  let value = null, roots = [];
+  if (first === "{" || first === "[") { try { value = JSON.parse(text); roots = [value]; } catch { value = null; } }
+  // Any other text is searched for JSON-LD blocks only: a block states what it is, so finding one is not a guess.
+  if (value === null) roots = blocksOf(text);
+  const nodes = [];
+  const open = (root) => {
+    for (const node of list(root)) {
+      if (!isRecord(node)) continue;
+      if (Array.isArray(node["@graph"])) open(node["@graph"]); else nodes.push(node);
+    }
+  };
+  for (const root of roots) open(root);
+  return { value, nodes };
+}
+
+const records = (value) => Array.isArray(value) && value.length > 0 && value.every(isRecord);
+
+/**
+ * The views that fit: [{ view, type }], `type` being what the choice is kept under. A reader for a node of an
+ * article type; a table for a Dataset or ItemList node, and for JSON that is a list of records (type "records").
+ * Nothing fits content without structured data: the list is empty, and the page says so.
+ */
+export function viewsFor({ value, nodes }) {
+  const fit = [];
+  const article = nodes.find((node) => typesOf(node).some((type) => READER.has(type)));
+  if (article) fit.push({ view: "reader", type: typesOf(article).find((type) => READER.has(type)) });
+  const tabular = nodes.find((node) => typesOf(node).some((type) => TABLE.has(type)));
+  if (tabular) fit.push({ view: "table", type: typesOf(tabular).find((type) => TABLE.has(type)) });
+  else if (records(value)) fit.push({ view: "table", type: "records" });
+  return fit;
+}
+
+/** A value as the text a person reads: a string as it is, a named thing by its name, anything else as JSON. */
+function textOf(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(textOf).filter((part) => part !== "").join(", ");
+  if (typeof value.name === "string") return value.name;
+  if (typeof value["@value"] === "string") return value["@value"];
+  if (typeof value.url === "string") return value.url;
+  if (typeof value["@id"] === "string") return value["@id"];
+  return JSON.stringify(value);
+}
+
+/** The reader's four parts, from the first article node: { title, author, date, text }, each a string, "" when absent. */
+export function readerOf({ nodes }) {
+  const node = nodes.find((candidate) => typesOf(candidate).some((type) => READER.has(type)));
+  if (!node) return null;
+  return {
+    title: textOf(node.headline ?? node.name),
+    author: textOf(node.author ?? node.creator),
+    date: textOf(node.datePublished ?? node.dateCreated ?? node.dateModified),
+    text: textOf(node.articleBody ?? node.text ?? node.description ?? node.abstract),
+  };
+}
+
+/**
+ * The table: { title, columns, rows, more } with every cell a string. From a list of records, the records; from an
+ * ItemList, its elements (each one's `item` when it has one); from a Dataset, its distributions, since a Dataset's
+ * description names its downloads and not its rows. Columns are the members the rows have, in first-seen order;
+ * `more` counts the rows and columns left out by the limits.
+ */
+export function tableOf({ value, nodes }) {
+  const node = nodes.find((candidate) => typesOf(candidate).some((type) => TABLE.has(type)));
+  let title = "", source;
+  if (node) {
+    title = textOf(node.name ?? node.headline);
+    const types = typesOf(node);
+    source = types.includes("Dataset") || types.includes("DataCatalog") ? list(node.distribution ?? node.dataset) : list(node.itemListElement);
+    source = source.map((entry) => isRecord(entry) && isRecord(entry.item) ? { position: entry.position, ...entry.item } : isRecord(entry) ? entry : { item: entry });
+  } else if (records(value)) source = value;
+  else return null;
+  const columns = [];
+  for (const row of source.slice(0, ROWS_MAXIMUM)) for (const key of Object.keys(row)) if (!key.startsWith("@") && !columns.includes(key)) columns.push(key);
+  const shown = columns.slice(0, COLUMNS_MAXIMUM);
+  return {
+    title, columns: shown,
+    rows: source.slice(0, ROWS_MAXIMUM).map((row) => shown.map((key) => textOf(row[key]))),
+    more: { rows: Math.max(0, source.length - ROWS_MAXIMUM), columns: columns.length - shown.length },
+  };
+}

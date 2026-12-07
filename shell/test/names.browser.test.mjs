@@ -85,7 +85,14 @@ const DATA_HF = "https://huggingface.co/acme/model/resolve/main/facts.json";
 const DATA_CDN = "https://cdn.jsdelivr.net/gh/acme/model@1.0.0/facts.json";
 const dataHf = enc.encode('{"model_type":"gpt2","n_layer":12,"dropout":0.1,"name":"café"}');
 const dataCdn = enc.encode('{\n  "name": "café",\n  "dropout": 1e-1,\n  "n_layer": 12.0,\n  "model_type": "gpt2"\n}\n');
-const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn]]);
+// A page that says what it is (an article, as JSON-LD) and tries to run its own script, and a list of records.
+const ARTICLE = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/post.html";
+const article = enc.encode(`<!doctype html><html><head><script>window.publisherRan = true; document.title = "taken over";</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Same data, other bytes","author":{"@type":"Person","name":"Ada"},"datePublished":"2026-12-07","articleBody":"First paragraph.\\n\\nSecond paragraph."}</script>
+</head><body><h1>The publisher's layout</h1></body></html>`);
+const RECORDS = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/rows.json";
+const rows = enc.encode('[{"name":"alpha","n":1},{"name":"beta","n":2}]');
+const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -322,6 +329,42 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual([mirror.result.kappa, mirror.result.answer, mirror.binding.object.kind], [labelOf(dataHf), "fixed", "data"]);
       const other = await bind(page, `${DATA_HF}#data-sha256-${"0".repeat(64)}`);
       assert.equal(other.refused?.code, "name.mismatch", JSON.stringify(other));
+      // Views: an article offers the reader, and nothing is shown until the person picks. What is shown is the
+      // record's own title, author, date and text, placed as text: the page's script never ran here.
+      const viewOf = () => page.evaluate(() => ({
+        state: window.names.view, title: !document.getElementById("views-title").hidden, none: !document.getElementById("view-none").hidden,
+        buttons: [...document.querySelectorAll("#views button")].map((b) => b.textContent),
+        shown: document.getElementById("view").hidden ? null : { view: document.getElementById("view").dataset.view, text: document.getElementById("view").innerText, cells: [...document.querySelectorAll("#view th, #view td")].map((c) => c.textContent) },
+        ran: window.publisherRan ?? null, pageTitle: document.title,
+      }));
+      const post = await bind(page, ARTICLE);
+      assert.equal(post.refused, null, JSON.stringify(post));
+      let view = await viewOf();
+      assert.deepEqual([view.state.fit, view.buttons, view.shown, view.none], [[{ view: "reader", type: "Article" }], ["Reader (Article)", "No view"], null, false]);
+      await page.click('#views button[data-view="reader"]');
+      view = await viewOf();
+      assert.equal(view.shown.view, "reader");
+      for (const part of ["Same data, other bytes", "Ada · 2026-12-07", "First paragraph.", "Second paragraph."]) assert.ok(view.shown.text.includes(part), part);
+      assert.equal(view.shown.text.includes("publisher's layout"), false);
+      assert.deepEqual([view.ran, view.pageTitle], [null, "Names · Hologram"]);
+      // A list of records offers the table.
+      await bind(page, RECORDS);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown], [[{ view: "table", type: "records" }], null]);
+      await page.click('#views button[data-view="table"]');
+      assert.deepEqual((await viewOf()).shown.cells, ["name", "n", "alpha", "1", "beta", "2"]);
+      // The article again: from the store, no request, and the view chosen for its type is shown without asking.
+      const postAgain = await bind(page, ARTICLE);
+      view = await viewOf();
+      assert.deepEqual([postAgain.result.from, postAgain.result.requests, view.shown?.view], ["store", "0", "reader"]);
+      // "No view" is a choice too, kept for the type; and a record that says nothing of its type gets no view.
+      await page.click('#views button[data-view="none"]');
+      await bind(page, ARTICLE);
+      assert.equal((await viewOf()).shown, null);
+      await bind(page, DATA_HF);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.none, view.buttons], [[], true, []]);
+
       // A package is not JSON: no structural address, nothing claimed to be the same data.
       const plain = await bind(page, PACKAGE);
       assert.equal(await page.evaluate(() => document.getElementById("same-title").hidden), true);

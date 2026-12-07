@@ -11,6 +11,7 @@ import { bestBacking, openStore } from "./store.mjs";
 import { ready as hashReady } from "./hash.mjs";
 import { envelopeOf, linkedOf, openNames } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
+import { dataOf, readerOf, tableOf, viewsFor } from "./views.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -55,6 +56,73 @@ function showBinding(list, { binding, bindingKappa }) {
   item(list, "Size", `${binding.subject.size} bytes`);
   if (binding.evidence.at) item(list, "Bound at", binding.evidence.at);
   item(list, "Binding", bindingKappa);
+}
+
+// ---- Views: the viewer's own rendering of what was bound, by its schema.org type (views.mjs) ----
+// Computed here from the bytes the store holds under the κ. Every piece of text is placed as text: nothing of the
+// publisher's markup, layout or script is run. The choice is the viewer's, kept on this device for each type.
+const CHOICE = "hologram.names.view.";
+const chosen = (type) => { try { return localStorage.getItem(CHOICE + type); } catch { return null; } };
+const choose = (type, view) => { try { localStorage.setItem(CHOICE + type, view); } catch { /* shown, not kept */ } };
+const el = (tag, text) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; };
+
+function render(view, data) {
+  const into = $("view");
+  into.replaceChildren();
+  into.dataset.view = view;
+  if (view === "reader") {
+    const { title, author, date, text } = readerOf(data);
+    if (title) into.append(el("h3", title));
+    if (author || date) into.append(el("p", [author, date].filter(Boolean).join(" · ")));
+    for (const paragraph of text.split(/\n\s*\n/)) if (paragraph.trim()) into.append(el("p", paragraph.trim()));
+  } else {
+    const { title, columns, rows, more } = tableOf(data);
+    const table = el("table");
+    if (title) table.append(el("caption", title));
+    const head = el("tr");
+    for (const column of columns) head.append(el("th", column));
+    const body = el("tbody");
+    for (const row of rows) { const tr = el("tr"); for (const cell of row) tr.append(el("td", cell)); body.append(tr); }
+    const thead = el("thead"); thead.append(head);
+    table.append(thead, body);
+    into.append(table);
+    if (more.rows || more.columns) into.append(el("p", `Not shown: ${more.rows} more rows, ${more.columns} more columns.`));
+  }
+  into.hidden = false;
+}
+
+async function showViews(result) {
+  for (const id of ["views-title", "views", "view-none", "view"]) $(id).hidden = true;
+  $("views").replaceChildren();
+  window.names.view = { fit: [], shown: null };
+  const bytes = await opened.store.getBlob(result.kappa);
+  if (bytes === null || showing !== result) return;
+  const data = dataOf(bytes);
+  const fit = viewsFor(data);
+  window.names.view.fit = fit;
+  $("views-title").hidden = false;
+  if (fit.length === 0) { $("view-none").hidden = false; return; }
+  const pick = (entry, kept) => {
+    if (kept) choose(entry.type, entry.view);
+    render(entry.view, data);
+    window.names.view.shown = entry;
+  };
+  for (const entry of fit) {
+    const button = el("button", `${entry.view === "reader" ? "Reader" : "Table"} (${entry.type})`);
+    button.type = "button";
+    button.dataset.view = entry.view;
+    button.addEventListener("click", () => pick(entry, true));
+    $("views").append(button, " ");
+  }
+  const hide = el("button", "No view");
+  hide.type = "button";
+  hide.dataset.view = "none";
+  hide.addEventListener("click", () => { for (const entry of fit) choose(entry.type, "none"); $("view").hidden = true; window.names.view.shown = null; });
+  $("views").append(hide);
+  $("views").hidden = false;
+  // The view this person chose before for this type is shown again without asking.
+  const before = fit.find((entry) => chosen(entry.type) === entry.view);
+  if (before) pick(before, false);
 }
 
 let showing = null;
@@ -129,6 +197,7 @@ async function bind(text) {
     const result = await opened.names.bind(text);
     exported = result.binding ?? null;
     await show(result);
+    await showViews(result);
     say(await line(`status-${result.from}`), "good");
     // Set last: a reader that waits for the result finds the panel already filled.
     window.names.error = null;
