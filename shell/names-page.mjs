@@ -16,7 +16,7 @@ import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { FORMATS, VIEW_NAMES, furtherElement, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
 import { MORE, domainNames, editsName, embedName, factsName, moreName, ipfsName, searchNames, sourceOf, todayNames, unwrap, weatherName } from "./sources.mjs";
 import { fileOf } from "./ipfs.mjs";
-import { observer } from "./observe.mjs";
+import { record } from "./asked.mjs";
 import { holdAfter, standing } from "./freshness.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -41,9 +41,9 @@ showOffline();
 
 /** What the page holds, for the person's own inspection and for the tests: the names over the store, and the last result. */
 window.names = { ready: false, last: null, error: null };
-// The page as an observer: every asking of a source is recorded as it happens (observe.mjs), and nothing about the
+// A record of what this page asked: every asking of a source is recorded as it happens (asked.mjs), and nothing about the
 // asking changes for being watched. `window.names.observed()` is the record as OTLP/JSON.
-const watch = observer();
+const watch = record();
 window.names.observed = (trace = null) => watch.otlp(trace);
 const hostOfName = (name) => { try { return new URL(name).host; } catch { return ""; } };
 /** A name asked of the web through the names kernel, watched. `why` says what the asking was for. */

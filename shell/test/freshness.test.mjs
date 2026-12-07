@@ -1,4 +1,4 @@
-// freshness.mjs: the freshness rule carried over from VerdantUI's observer, and what a part may say of itself.
+// freshness.mjs: the freshness rule, following the one VerdantUI publishes, and what a part may say of itself.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HOLD_MAXIMUM, freshness, freshnessState, holdAfter, spanOf, standing } from "../freshness.mjs";

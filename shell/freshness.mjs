@@ -1,6 +1,6 @@
 // How fresh what a page shows is, and what it may honestly say about it.
 //
-// The rule is the one VerdantUI's observer uses for knowledge it has fetched (observerChronology.ts,
+// The rule follows the one VerdantUI publishes for knowledge it has fetched (observerChronology.ts,
 // computeKnowledgeFreshnessQ10), carried over as it is: freshness is a whole number from 0 to 1024 that falls with
 // the age of the last answer, measured against how long that kind of source usually stays the same. It reads 512
 // exactly when the answer is as old as that span, and never reaches zero: an old answer is still an answer.

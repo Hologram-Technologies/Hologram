@@ -1,12 +1,12 @@
-// The observer (observe.mjs): watching an asking changes nothing about it, and the record reads as OTLP/JSON.
+// The record of what a page asked (asked.mjs): watching an asking changes nothing about it, and the record reads as OTLP/JSON.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SPANS_MAXIMUM, observer, traceparent } from "../observe.mjs";
+import { SPANS_MAXIMUM, record, traceparent } from "../asked.mjs";
 
 const counted = () => { let n = 0; return (bytes) => (++n).toString(16).padStart(bytes * 2, "0"); };
 
 test("watching returns what the work returns and throws what it throws: observing changes nothing", async () => {
-  const watch = observer({ id: counted() });
+  const watch = record({ id: counted() });
   const answer = { kappa: "blake3:aa" };
   assert.equal(await watch.watch("ask a", async () => answer), answer);
   const failure = new TypeError("no");
@@ -18,7 +18,7 @@ test("watching returns what the work returns and throws what it throws: observin
 
 test("one trace is one page; ids are W3C Trace Context; the record is OTLP/JSON, bounded, and not changed through a copy", async () => {
   let clock = 1000;
-  const watch = observer({ now: () => clock, id: counted(), most: 3 });
+  const watch = record({ now: () => clock, id: counted(), most: 3 });
   const first = watch.trace;
   assert.match(first, /^[0-9a-f]{32}$/);
   await watch.watch("ask wikipedia", async () => { clock += 250; return { kappa: "blake3:aa", from: "network" }; }, { "server.address": "en.wikipedia.org", "http.request.method": "GET" }, (result) => ({ "hologram.kappa": result.kappa, n: 3, ok: true, empty: "" }));

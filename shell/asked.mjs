@@ -1,7 +1,7 @@
-// What a page asked of the web and what answered, kept as the web's own standard for such a record: OpenTelemetry
+// A record of what this page asked of the web and what answered, kept as the web's own standard for such a record: OpenTelemetry
 // spans, with W3C Trace Context ids, readable as OTLP/JSON.
 //
-// The page is an observer and only that. Watching an asking changes nothing about it: the same work runs and the same
+// The record is only read. Watching an asking changes nothing about it: the same work runs and the same
 // answer or failure comes back. Nothing here is sent anywhere: no trace header goes to a source (it would tell the
 // source it is watched, and would change the request), and the record stays in this page's memory, the newest
 // SPANS_MAXIMUM askings, until the page is closed.
@@ -15,11 +15,11 @@ const value = (v) => typeof v === "boolean" ? { boolValue: v } : Number.isIntege
 const nanos = (ms) => `${Math.round(ms)}000000`;
 
 /**
- * An observer. `watch(name, work, attributes, read)` runs `work` and returns what it returns (or throws what it
+ * A record of askings. `watch(name, work, attributes, read)` runs `work` and returns what it returns (or throws what it
  * throws), recording one span: when it began and ended, whether it answered, the attributes given, and what `read`
  * says of the answer. `begin()` starts a new trace: one trace is one page asked for.
  */
-export function observer({ now = () => Date.now(), id = random, most = SPANS_MAXIMUM } = {}) {
+export function record({ now = () => Date.now(), id = random, most = SPANS_MAXIMUM } = {}) {
   const spans = [];
   let trace = id(16);
   return {
@@ -46,7 +46,7 @@ export function observer({ now = () => Date.now(), id = random, most = SPANS_MAX
     otlp(traceId = null) {
       return { resourceSpans: [{
         resource: { attributes: [{ key: "service.name", value: { stringValue: "hologram.names" } }] },
-        scopeSpans: [{ scope: { name: "hologram.observe" }, spans: this.spans(traceId).filter((span) => span.end !== null).map((span) => ({
+        scopeSpans: [{ scope: { name: "hologram.asked" }, spans: this.spans(traceId).filter((span) => span.end !== null).map((span) => ({
           traceId: span.traceId, spanId: span.spanId, name: span.name, kind: 3,
           startTimeUnixNano: nanos(span.start), endTimeUnixNano: nanos(span.end),
           attributes: Object.entries(span.attributes).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([key, v]) => ({ key, value: value(v) })),
