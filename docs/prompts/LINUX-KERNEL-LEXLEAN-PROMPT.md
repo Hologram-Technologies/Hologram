@@ -412,6 +412,27 @@ Ordered by the phase that first needs them. Items (a) to (j) are the LexLean ses
 | M11 | A stated live tier for C. The swap-by-κ host rules exist as a design agreed with the Hologram session for Rust and ts-std, not built. For C there is no certified side to swap to, so this depends on M0 | Real-time projection, section 6.8 | Hologram defines the rule alone, in its own words |
 | M9 | A place for a second front end beside rustc's, or agreement that the C lifter lives outside LexLean as UORust does (item i) | Phase 2 | The lifter is its own repository; this is acceptable |
 
+**Further capabilities, relayed to the LexLean session on 2026-12-07 at the owner's request.** Its check of which already exist is pending; treat each as unconfirmed until it answers. The letter says which of three proposals it would join: A, a kernel profile on the C target; B, a memory effect on the imperative core; C, certificates and scale.
+
+| Request | What | Joins |
+|---|---|---|
+| M12 | Fixed-width bit and wrapping arithmetic as primitives on the core profiles (and, or, xor, not, shifts, rotates, wrapping add, subtract and multiply, truncation, zero and sign extension), with no overflow error path | A |
+| M13 | A C-callable export from `rust-core`: an unmangled given symbol, no unwinding, an object with no undefined symbols, so Phase 1 needs no hand-written shim | A |
+| M14 | Large constant data in a model (tables and byte strings of kilobytes to megabytes) checked in linear time and memory | C |
+| M15 | Scale of a project: tens of thousands of small modules, reuse by κ, incremental check and verify per declaration, a kept `serve` flat in memory at that size | C |
+| M16 | Vectors at volume: millions of recorded calls replayed against a definition, as a streamed set with a κ, and a fast way to run them | C |
+| M17 | Declared external functions with a stated contract, carried as an imported claim, for callees not yet modelled | B |
+| M18 | Obligations attached to a definition, one per possible fault, with a per-declaration verdict a tool can read (PR 692 may be this) | B |
+| M19 | Device memory: loads and stores that happen exactly once and in order, and named machine operations | B |
+| M20 | Layouts imported from the kernel's headers for one configuration as checked facts | B |
+| M21 | Pointer-width and 128-bit integers, and signed and unsigned conversions at every width | B |
+| M22 | A stack bound per export, stated and checked (the kernel's stack is 16 KB) | A |
+| M23 | No hidden runtime in emitted C, as a checked property of the profile | A |
+| M24 | One stable exported symbol per function and a map from each function's κ to its symbol and file, for live replacement | A |
+| M25 | Source positions from emitted C back to the model's declaration | A |
+| M26 | Licence: may LexLean's runtime items and projected code be distributed under GPL-2.0-only inside a kernel (decision K5 waits on it) | maintainer |
+| M27 | A pinnable release carrying the C target | maintainer |
+
 LexLean's stated direction that bears on this: only "the effects work". The imperative core (PR 688) gives loop state and is the natural home for M1; say so in the request.
 
 ## 8. Scale, as numbers
