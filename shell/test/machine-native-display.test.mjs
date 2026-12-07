@@ -145,3 +145,33 @@ test("a refused prepare is the refusal, and nothing wakes", async () => {
   await assert.rejects(startNativeMachine(bridge, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32) } }), (e) => e.code === "machine.failed");
   assert.equal(woke, false);
 });
+
+test("a first cold boot of a disk that needs its warm-up gets it once the desktop session is up, and the first sleep waits for it", async () => {
+  const { WARM_UPS } = await import("../machine-native-display.mjs");
+  const disk = Object.keys(WARM_UPS)[0];
+  const manifest = { base: "blake3:" + "1a".repeat(32), parts: { disk } };
+  const runs = [];
+  let session = 0;
+  const bridge = {
+    onConsole: () => () => {},
+    prepare: async () => ({}),
+    wake: async () => ({ restored: false, ms: 20000 }),
+    run: async ({ command }) => { runs.push(command); if (command.startsWith("ls /tmp/dbus-")) return { stdout: (session += 1) >= 2 ? "/tmp/dbus-abc\n" : "", stderr: "", code: 0 }; return { stdout: "1\n", stderr: "", code: 0 }; },
+    sleep: async () => { runs.push("sleep"); return { snapshot: "blake3:s" }; },
+  };
+  const m = await startNativeMachine(bridge, { id: "desktop", manifest });
+  await m.stop();
+  assert.deepEqual(await m.warmed, { ran: true, out: "1" });
+  assert.equal(runs.at(-1), "sleep", "the sleep comes after the warm-up");
+  assert.equal(runs.filter((c) => c === WARM_UPS[disk]).length, 1);
+});
+
+test("a wake from a sleep, or a disk with no warm-up, runs nothing", async () => {
+  const runs = [];
+  const bridge = { onConsole: () => () => {}, prepare: async () => ({}), wake: async () => ({ restored: true, ms: 300 }), run: async (b) => { runs.push(b); return { stdout: "" }; }, sleep: async () => ({}) };
+  const m = await startNativeMachine(bridge, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32), parts: { disk: "blake3:" + "ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb" } } });
+  assert.deepEqual(await m.warmed, { ran: false, why: "nothing to warm" });
+  const cold = await startNativeMachine({ ...bridge, wake: async () => ({ restored: false }) }, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32), parts: { disk: "blake3:" + "00".repeat(32) } } });
+  assert.equal((await cold.warmed).ran, false);
+  assert.equal(runs.length, 0);
+});
