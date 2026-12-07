@@ -713,6 +713,21 @@ $("export").addEventListener("click", async () => {
   link.click();
 });
 
+// Shown inside Hologram's own page (its Browser tab frames this page, same origin), a link to the web is handed to
+// that page, which opens it as a tab of its Browser. Alone in a browser tab nothing changes: a link is a link. The
+// message goes to this page's own origin only, so no other framer receives it; what opens is the framer's to decide.
+const framed = (() => { try { return window.parent !== window && window.parent.location.origin === location.origin; } catch { return false; } })();
+window.names.framed = framed;
+if (framed) document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  let url = null;
+  try { url = anchor ? new URL(anchor.href) : null; } catch { /* no address: left as it is */ }
+  if (!url || url.protocol !== "https:" || url.origin === location.origin) return;
+  event.preventDefault();
+  window.parent.postMessage({ type: "hologram.open", url: url.href }, location.origin);
+});
+
 // A link that names something after # is bound as if pasted (home.mjs sends gethologram.ai/#<name> here); one that
 // says #page=<κ> is a saved page's own address, so back and forward move between a page and the box.
 const linked = () => { let name = location.hash.slice(1); try { name = decodeURIComponent(name); } catch { /* as written */ } return name; };
