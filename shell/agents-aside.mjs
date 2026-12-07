@@ -24,6 +24,7 @@ import { addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs"
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
+import { myViewElement, useViewStyles, viewsOfAnswer, viewsOfBytes } from "./my-view.mjs";
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -395,12 +396,14 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const OPENED = new Set();
   function navigate(tab, url) {
     tab.url = url; tab.path = url; tab.title = new URL(url).host; OPENED.add(new URL(url).host.toLowerCase());
+    if (tab.mode === "mine") { tab.mode = null; tab.mine = null; } // a new address is shown as its site draws it
     // The page on screen stays until the next is drawn (as a browser keeps it), and says at once that it is going.
     const said = body.querySelector(".aside-path");
     if (said && tabs[active] === tab) { said.textContent = `Loading ${url}…`; said.classList.add("loading"); }
     draw();
   }
   async function webTab(tab) {
+    if (tab.url && tab.mode === "mine") return mineTab(tab);
     if (tab.url && liveOK(tab)) return liveTab(tab);
     const said = el("div", { class: "aside-path", role: "status" });
     const stage = el("div", { class: "aside-surface aside-web" });
@@ -444,7 +447,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // In Hologram's desktop app the page is the system's own engine (desktop-tauri/src-tauri/src/browser.rs), a webview of
   // its own placed over this area; in a browser with the router extension it is a frame here; else the reader view.
   const native = globalThis.hologramBrowser ?? null;
-  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension());
+  const liveOK = (tab) => tab.mode !== "reader" && tab.mode !== "mine" && Boolean(native || extension());
   const placeNative = () => {
     const tab = tabs[active];
     const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden;
@@ -505,9 +508,38 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     showFrame(tab);
     const said = el("div", { class: "aside-path live", role: "status" },
       el("span", { text: tab.live ? `live · ${tab.live.ms} ms` : "loading…" }), el("span", { class: "spacer" }),
+      el("button", { type: "button", class: "aside-mode", title: "This page's content in a view of your own: what it states of itself, read as text", text: "My view", on: { click: () => { tab.mode = "mine"; tab.mine = null; draw(); } } }),
       el("button", { type: "button", class: "aside-mode", title: "Read this page as Hologram draws it: Q can rewrite it for you", text: "Reader view", on: { click: () => { tab.mode = "reader"; draw(); } } }));
     if (frame) frame.title = tab.title ?? "Web page";
     return el("div", { class: "aside-preview aside-live-tab" }, said);
+  }
+  // ---- My view (my-view.mjs): the tab's content through the names track's views, in the tab's place. In the desktop
+  // app it is what browser_data read from the rendered tab (untrusted text, marked so); elsewhere the page's bytes. One
+  // click goes back to the page as its site draws it, which was kept, not reloaded.
+  async function mineTab(tab) {
+    useViewStyles();
+    showFrame(tab);
+    if (native) native.hide({}).catch(() => {});
+    const back = () => { tab.mode = null; tab.mine = null; draw(); };
+    const said = el("div", { class: "aside-path", role: "status" }, el("span", { text: "Reading the page…" }));
+    try {
+      if (!tab.mine || tab.mine.url !== tab.url) {
+        const from = performance.now();
+        if (native) {
+          const answer = await native.data({ id: tab.id });
+          tab.mine = { url: tab.url, kappa: answer.kappa, read: answer.url, ...viewsOfAnswer(answer), ms: performance.now() - from };
+        } else {
+          const got = await webFetch(tab.url, { extension: extension(), routerFetch });
+          tab.mine = { url: tab.url, kappa: labelOf(got.bytes), read: got.url, ...viewsOfBytes(got.bytes), ms: performance.now() - from };
+        }
+      }
+      const view = myViewElement(tab.mine, { url: tab.mine.read, kappa: tab.mine.kappa, chosen: tab.mine.chosen ?? null, onPick: (v) => { tab.mine.chosen = v; draw(); }, onBack: back });
+      return el("div", { class: "aside-preview aside-mine" }, view);
+    } catch (error) {
+      said.firstChild.textContent = `My view could not read this page: ${error?.message ?? error}`;
+      said.append(el("span", { class: "spacer" }), el("button", { type: "button", class: "aside-mode", text: "Original page", on: { click: back } }));
+      return el("div", { class: "aside-preview" }, said);
+    }
   }
   // What a page's in-frame script says: its address and title as it is shown, and the answers to Q's asks.
   const waiting = new Map(); let asks = 0;

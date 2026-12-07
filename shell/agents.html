@@ -210,6 +210,15 @@
   .aside-path.live .spacer { flex: 1; }
   .aside-mode { font: inherit; font-size: 0.75rem; color: var(--text-2); background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
   .aside-mode:hover { color: var(--text); background: var(--surface-2); }
+  /* My view (my-view.mjs): the names track's views (names.css), in this page's colours. */
+  .aside-mine { overflow: auto; --card: var(--surface); --border: var(--line); --muted-foreground: var(--muted); --primary: var(--accent); --primary-foreground: var(--bg); --brand: var(--accent); --radius: 6px; --font-display: inherit; --tracking-display: -0.01em; }
+  .my-view-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .my-view-bar button { font: inherit; font-size: 0.75rem; color: var(--text-2); background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
+  .my-view-bar button:hover { color: var(--text); background: var(--surface-2); }
+  .my-view-bar button[aria-pressed="true"] { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .my-view-evidence { margin-left: auto; color: var(--muted); font-size: 0.6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .my-view-body { max-width: 48rem; width: 100%; margin: 0 auto; padding: 1.5rem clamp(1rem, 3vw, 2rem) 3rem; font-size: 15px; line-height: 1.6; }
+  .my-view-none { color: var(--muted); }
   .aside-path.loading { background: linear-gradient(90deg, transparent, rgba(106, 168, 255, 0.18), transparent) 0 100% / 40% 1px no-repeat; animation: aside-load 1s linear infinite; }
   @keyframes aside-load { from { background-position: -40% 100%; } to { background-position: 140% 100%; } }
   .aside-web > main { max-width: 44rem; margin: 0 auto; }
