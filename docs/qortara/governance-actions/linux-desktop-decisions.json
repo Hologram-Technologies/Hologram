@@ -33,7 +33,7 @@
   },
   {
    "id": "L6",
-   "answer": "No signer is trusted for recorded machine steps; replay is the check. A step is taken only if its record's label is pinned in the model as an acceptance vector and CI replays it to the same label. Another party's record enters the same way, after replay here."
+   "answer": "Replay is the check for recorded machine steps; a signature is only evidence that a replay happened. A step is taken only if its record's label is pinned in the model as an acceptance vector and CI replays it to the same label, attesting the replay keylessly as it attests proofs. Another party's record enters the same way, after replay here."
   }
  ],
  "still_open": [
@@ -41,7 +41,9 @@
   "Ubuntu as a later catalogue entry: Canonical's terms, read by the owner.",
   "Budgets for the GNOME image, once phase 0 has measured it.",
   "Apple Silicon: an arm64 image of the same machine, or a stated refusal.",
-  "L5's gate: every embedded frame loads under the headers in three browsers before they are switched on."
+  "L5's gate: every embedded frame loads under the headers in three browsers before they are switched on.",
+  "Cloudflare: the response-header rule for L5 (the site is already served through Cloudflare).",
+  "The crates-io gate for hologram-hv (tag publish-hv-0.14.0), which the app's native machine depends on."
  ],
  "verification_note": "Neither the acceptance nor the host's authority was verified by the Qortara runtime. This record is a statement made in a session, not an approval through a governed process."
 }
