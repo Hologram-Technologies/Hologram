@@ -119,3 +119,29 @@ test("a refused wake keeps its name and leaves nothing listening", async () => {
   await assert.rejects(startNativeMachine(bridge, { id: "alpine" }), (e) => e.code === "machine.failed");
   assert.equal(listening, false);
 });
+
+test("given the release's manifest, the image is made ready first, its progress heard, and the machine wakes by the published base", async () => {
+  const calls = [];
+  let tell = null;
+  const manifest = { base: "blake3:" + "1a".repeat(32), parts: {}, files: {} };
+  const bridge = {
+    onConsole: () => () => {},
+    onProgress: (listener) => { tell = listener; return () => { tell = null; }; },
+    prepare: async (body) => { calls.push(["prepare", body]); tell?.({ stage: "disk", done: 5, total: 10 }); return { base: manifest.base, local: "blake3:" + "2b".repeat(32), fresh: true }; },
+    wake: async (body) => { calls.push(["wake", body]); return { restored: false, ms: 20000 }; },
+  };
+  const heard = [];
+  await startNativeMachine(bridge, { id: "desktop", manifest, onProgress: (said) => heard.push(said) });
+  assert.deepEqual(calls.map(([name]) => name), ["prepare", "wake"]);
+  assert.deepEqual(calls[0][1], { manifest });
+  assert.equal(calls[1][1].base, manifest.base, "the published κ; the core opens its own import of it");
+  assert.deepEqual(heard, [{ stage: "disk", done: 5, total: 10 }]);
+  assert.equal(tell, null, "the progress listener is let go");
+});
+
+test("a refused prepare is the refusal, and nothing wakes", async () => {
+  let woke = false;
+  const bridge = { onConsole: () => () => {}, prepare: async () => { throw Object.assign(new Error("the image's disk imports as blake3:…, not the manifest's"), { code: "machine.failed" }); }, wake: async () => { woke = true; return {}; } };
+  await assert.rejects(startNativeMachine(bridge, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32) } }), (e) => e.code === "machine.failed");
+  assert.equal(woke, false);
+});

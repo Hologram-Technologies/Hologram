@@ -108,7 +108,15 @@ export function screenFor(width, height) {
  * sleep when there is one, else boots; `stop()` puts it to sleep, kept by κ, so the next start wakes it.
  * Refusals keep their names (machine.grant, machine.busy, machine.call, machine.failed).
  */
-export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800 } = {}) {
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, manifest = null, onProgress = null } = {}) {
+  // The release's machine/native-base.json, when given: the core fetches and imports the published image once
+  // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
+  // once. The machine then wakes by the published base's κ.
+  if (manifest && typeof machine.prepare === "function") {
+    const off = onProgress ? machine.onProgress?.(onProgress) : null;
+    try { await machine.prepare({ manifest }); } finally { off?.(); }
+    base ??= manifest.base;
+  }
   const listeners = new Set();
   let printed = "";
   const unhear = machine.onConsole?.(id, (text) => {

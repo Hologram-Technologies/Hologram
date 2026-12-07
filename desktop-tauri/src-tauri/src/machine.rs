@@ -29,7 +29,7 @@ use crate::Home;
 pub const COMMANDS: &[&str] = &[
     "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
     "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
-    "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward",
+    "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
 ];
 
 type Done = Result<Value, Failure>;
@@ -144,6 +144,11 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     };
     let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND)?;
     let dir = folder(app)?;
+    // A base the release publishes is opened as the one this app's import made of it (machine_prepare).
+    #[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+    let opened = crate::machine_base::local_of(&dir, &record.base).unwrap_or_else(|| record.base.clone());
+    #[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
+    let opened = record.base.clone();
     let size = match (number(body, "width"), number(body, "height")) {
         (Some(w), Some(h)) => Some((w as u32, h as u32)),
         _ => None,
@@ -151,7 +156,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
-        base: record.base.clone(),
+        base: opened,
         snapshot,
         memory_mib: number(body, "memory").unwrap_or(2048),
         vcpus: number(body, "vcpus").unwrap_or(4) as u32,
@@ -212,6 +217,38 @@ pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, b
     let permitted = body.get("permitted").and_then(Value::as_bool).unwrap_or(false);
     let (word, why) = engine::engine(available, permitted);
     Ok(json!({ "backend": BACKEND, "available": available, "engine": word, "why": why, "machines": records }))
+}
+
+/// The published Linux image made ready once (src/machine_base.rs): `body.manifest` is the release's
+/// machine/native-base.json. Refused before any byte is fetched where this computer has no hypervisor to run it.
+#[tauri::command]
+pub async fn machine_prepare<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, body: Value) -> Done {
+    if !engine::available() {
+        let (_, why) = engine::engine(false, true);
+        return Err(fail("machine.failed", why.unwrap_or("no hypervisor here")));
+    }
+    prepare(app, body).await
+}
+
+#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+async fn prepare<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
+    let m = crate::machine_base::manifest(body.get("manifest").unwrap_or(&Value::Null))?;
+    let dir = folder(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let say = |progress: Value| {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.eval(&format!("window.__hologramMachineProgress?.({progress})"));
+            }
+        };
+        crate::machine_base::prepare(&dir, &m, &say)
+    })
+    .await
+    .map_err(|e| fail("machine.failed", e.to_string()))?
+}
+
+#[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
+async fn prepare<R: Runtime>(_app: AppHandle<R>, _body: Value) -> Done {
+    Err(fail("machine.failed", "hologram-hv has no engine on this computer"))
 }
 
 #[tauri::command]
@@ -627,7 +664,7 @@ pub fn bridge(home: &tauri::Url) -> String {
 pub const BRIDGE: &str = r#"(() => {
   if (location.origin !== __HOME__ || !window.__TAURI_INTERNALS__) return;
   const call = (name) => (body = {}) => window.__TAURI_INTERNALS__.invoke("machine_" + name, { body });
-  const names = ["list", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
+  const names = ["list", "prepare", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
   // The console as it is written, by machine: the core calls __hologramMachineHeard(id, text).
   const heard = new Map();
   Object.defineProperty(window, "__hologramMachineHeard", { value: (id, text) => { for (const listener of heard.get(id) ?? []) listener(text); } });
@@ -636,7 +673,11 @@ pub const BRIDGE: &str = r#"(() => {
     heard.get(id).add(listener);
     return () => heard.get(id)?.delete(listener);
   };
-  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole }) });
+  // The image's first fetch, as it goes: the core calls __hologramMachineProgress({ stage, done, total }).
+  const progress = new Set();
+  Object.defineProperty(window, "__hologramMachineProgress", { value: (said) => { for (const listener of progress) listener(said); } });
+  const onProgress = (listener) => { progress.add(listener); return () => progress.delete(listener); };
+  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole, onProgress }) });
 })();"#;
 
 #[cfg(test)]
@@ -677,6 +718,6 @@ mod tests {
         for name in COMMANDS {
             assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
         }
-        assert_eq!(COMMANDS.len(), 18);
+        assert_eq!(COMMANDS.len(), 19);
     }
 }
