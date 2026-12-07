@@ -306,3 +306,19 @@ Vite React in WebKit, closed as not met, passes on Linux: install 11.4 s, server
 ## Phase 3 progress (2026-12-05)
 
 The starter suite in three engines (`shell/test/starters.browser.test.mjs`, under project.html's page policy; one Windows desktop): 34 of 57 pass. All five servers (Express, Fastify, Hono, Koa, NestJS) pass in all three; the Vite family passes in Chromium and Firefox but for Preact; SvelteKit in all three; React Router in Firefox and WebKit. Not yet in any engine: Astro, Nuxt, Next.js, Qwik, Angular, and Vite Preact; in WebKit on Windows also Vite vanilla, Svelte, Solid and Lit, whose builds go through esbuild-wasm, which aborts there as above. Prisma with SQLite, the twentieth, is not yet in the suite.
+
+### Phase 3: the passing starters in WebKit (2026-12-07)
+
+The seven starters that pass in Chromium and Firefox (14 of 14 after #139), each run alone in Playwright 1.56.1's WebKit on Windows (`STARTERS_WITNESS=1 STARTER=<name> BROWSERS=webkit node test/starters.browser.test.mjs`, main at `75463389`): 4 of 7 pass. Times are the test's own: `npm install`, then to `server-ready`, then the first page.
+
+| Starter | WebKit on Windows | Install | To server-ready | First page | Cause when it fails |
+| --- | --- | --- | --- | --- | --- |
+| Express | pass | 8.4 s | 0.5 s | 30 ms | |
+| NestJS | pass | 12.6 s | 1.3 s | 31 ms | |
+| Vite React | pass | 16.2 s | 1.0 s | 37 ms (`/src/App.jsx` 641 ms) | |
+| Qwik | pass | 27.8 s | 5.9 s | 1.8 s | |
+| Astro | fail (33 s) | | | | Astro's compiler, Go built to wasm, rejects while it starts (`UnhandledRejection` from wasm frames), so `transform` is undefined: `UnknownCompilerError`, the page is a 500. On the first run the page itself crashed. |
+| React Router | fail (95 s) | 31.8 s | | | esbuild-wasm's Go runtime aborts while Vite loads `vite.config.js`: `fatal error: freeIndex is not valid`, then `unexpected signal during runtime execution`. On the first run the same abort surfaced as Vite's `fetchModule` transport timing out after 60 s, a 500. The 2026-12-05 run passed it: the abort is intermittent. |
+| Next.js | fail (timeout, 600 s) | 22.0 s | 2.9 s | none | This WebKit has no `ReadableByteStreamController`: Next compiles `/` (4.9 s) and its renderer rejects with `TypeError: ReadableByteStreamController is not implemented`, the response never ends, and the page later crashes. |
+
+Two causes are the Go-on-wasm runtime in Playwright's WebKit for Windows (Astro's compiler and esbuild-wasm), the abort recorded under Phase 2, which passes on Linux. Next.js's is a missing web platform class in this WebKit build, to be checked in Safari on macOS and in WebKit on Linux before anything in holonode is changed. None is fixed here.
