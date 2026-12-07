@@ -246,25 +246,25 @@ pub fn run() {
                         _ => PermissionResponse::Deny,
                     }
                 })
-                // For the desktop benchmark only (bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, it is
-                // written once, when the main frame has finished loading, the moment Electron's did-finish-load marks.
-                .on_page_load(|_webview, payload| {
-                    if payload.event() == tauri::webview::PageLoadEvent::Finished {
-                        if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
-                            if !std::path::Path::new(&path).exists() {
-                                let _ = std::fs::write(path, "loaded");
-                            }
-                        }
-                    }
-                })
                 .on_new_window(move |url, _features| {
                     if judge(Some(&url), &opening, Kind::NewWindow, None) == Answer::OpenElsewhere {
                         let _ = elsewhere.opener().open_url(url.as_str(), None::<&str>);
                     }
                     tauri::webview::NewWindowResponse::Deny
                 })
+                // One hook: Tauri keeps only the last on_page_load given. When the main frame has finished loading,
+                // the benchmark's marker is written (bench/native/desktop.mjs: HOLOGRAM_BENCH names a file, written
+                // once, the moment Electron's did-finish-load marks), and the exit test's script runs when probing.
                 .on_page_load(move |webview, payload| {
-                    if probing.is_some() && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                    if !matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                        return;
+                    }
+                    if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
+                        if !std::path::Path::new(&path).exists() {
+                            let _ = std::fs::write(path, "loaded");
+                        }
+                    }
+                    if probing.is_some() {
                         let _ = webview.eval(&probe_script);
                     }
                 })
