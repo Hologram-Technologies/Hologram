@@ -16,9 +16,13 @@ And the objective beneath it: "fully compatible with the entire existing Linux, 
 ecosystem ... all anchored in k addressing and 100% serverless. delivering: Sovereign Cloud experience for users
 and agents alike."
 
-The coordinating session's reading, which is its own and not the owner's: public infrastructure that already
-exists (registries, mirrors, content networks, static hosting, peers) may be relied on; a server, cloud or rented
-machine the person must run, and any service Hologram runs, may not. "Natively in browser" keeps the tab a
+**What "serverless" means, confirmed by the owner.** The coordinating session asked the owner "Is that reading of
+'serverless' right?" and relayed the answer: "Yes, that's right". This session did not hear it directly. The
+rule: public infrastructure that already exists (registries, mirrors, content networks, static hosting, DNS,
+public relays, peers) may be relied on; a server, cloud account or rented machine the person must run, and any
+service Hologram runs, may not.
+
+Still the coordinating session's reading, not confirmed by the owner: "natively in browser" keeps the tab a
 first-class path, not a fallback to the app.
 
 **Where this document falls short of the vision, stated first.** The vision says "quickly" and "in browser"
@@ -619,8 +623,9 @@ What changes in the design as a result.
    memory 700 MB, monitor 25 MB. The owner confirms them.
 4. Apple Silicon: an arm64 image of the same machine, or a stated refusal.
 5. Cloudflare: the response-header rule for L5, and the token permission the hand-over lists for `/mcp`.
-6. Publishing `hologram-hv` to crates.io (tag `publish-hv-0.14.0`): the run failed with HTTP 403. The app's
-   native machine cannot start until the owner fixes the publishing permission.
+6. Publishing `hologram-hv` to crates.io (tag `publish-hv-0.14.0`): an earlier run failed with HTTP 403; the
+   publish now waits at the `crates-io` gate for the owner's approval. The app's native machine cannot start
+   before it.
 7. The vision against decision L1. "Natively in browser" and "quickly" cannot both be met today for existing
    Linux software: the tab is 100 to 500 times slower. The owner chooses: keep app first with the tab as the
    instant, lighter way in (this document); or commission an exploration of running open source software as
