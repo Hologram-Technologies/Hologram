@@ -74,6 +74,9 @@ test("a node's command is the node image's own, and the token is letters and dig
   assert.notEqual(token, newToken());
   assert.deepEqual(nodeCommand(c, 5, token), { link: { seat: 5 }, command: `holo-node 5 server ${token}` });
   assert.deepEqual(nodeCommand(c, 1, token), { link: { seat: 1 }, command: `holo-node 1 agent 5 ${token}` });
+  // A node of a named pool is started with the pool's name, which the node image makes its label.
+  const p = await grow(fleet, withPool(c, { name: "work", min: 0, max: 3 }), { id: "m3", owner: "ada", image, pool: "work" }, { quota: "admit" });
+  assert.equal(nodeCommand(p, 2, token).command, `holo-node 2 agent 5 ${token} work`);
   for (const bad of ["", "short", "a".repeat(23), "a".repeat(129), `${"a".repeat(24)}; rm -rf /`, `${"a".repeat(24)} x`, "$(id)".padEnd(30, "a"), null, undefined, 7]) {
     assert.throws(() => nodeCommand(c, 1, bad), (e) => e.code === "cluster.token", String(bad));
   }

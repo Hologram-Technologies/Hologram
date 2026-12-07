@@ -48,6 +48,12 @@ ln -s /etc/rancher/k3s/k3s.yaml "$r/root/.kube/config"
 install -m 0755 "$here/k3s.initd" "$r/etc/init.d/k3s"
 install -m 0644 "$here/k3s.confd" "$r/etc/conf.d/k3s"
 install -m 0755 "$here/holo-node" "$r/usr/local/bin/holo-node"
+# The autoscaler, when <k3s files> carries it: upstream's cluster-autoscaler binary (by hash, SHA256SUMS.autoscaler)
+# and holo-scale, its provider, built from ./holo-scale (cargo build --release --target x86_64-unknown-linux-musl).
+if [ -f "$files/cluster-autoscaler" ] && [ -f "$files/holo-scale" ]; then
+  ( cd "$files" && sha256sum -c "$here/SHA256SUMS.autoscaler" )
+  install -m 0755 "$files/cluster-autoscaler" "$files/holo-scale" "$here/holo-autoscaler" "$r/usr/local/bin/"
+fi
 # The kernel's modules, without the hardware a virtual machine never has.
 mkdir -p "$r/lib/modules" "$out/mods"
 tar -xf "$mods" -C "$out/mods" "./usr/lib/modules/$rel"

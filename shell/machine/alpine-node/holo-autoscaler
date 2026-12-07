@@ -1,0 +1,17 @@
+#!/bin/sh
+# holo-autoscaler '<pools as JSON>' [cluster-autoscaler flags...]
+#
+# On the cluster's server: start upstream's Cluster Autoscaler (its binary, unmodified, by hash) against holo-scale,
+# the provider that keeps each pool's wanted size and tells the host. Neither starts or stops a machine: the host
+# reads holo-scale's lines from the console, asks the fleet kernel's `scale` word, and acts only on a yes.
+# The pools are the cluster record's, as [{"id": "work", "min": 1, "max": 3}]. Further arguments go to the
+# autoscaler as they are (its timers, for one).
+set -eu
+pools=$1; shift
+mkdir -p /etc/holo-scale
+printf '%s\n' "$pools" > /etc/holo-scale/pools.json
+printf 'address: "127.0.0.1:8086"\n' > /etc/holo-scale/cloud-config.yaml
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+nohup /usr/local/bin/holo-scale /etc/holo-scale/pools.json 127.0.0.1:8086 /dev/console > /var/log/holo-scale.log 2>&1 &
+nohup /usr/local/bin/cluster-autoscaler --cloud-provider=externalgrpc --cloud-config=/etc/holo-scale/cloud-config.yaml \
+  --kubeconfig="$KUBECONFIG" --leader-elect=false "$@" > /var/log/cluster-autoscaler.log 2>&1 &

@@ -24182,7 +24182,8 @@ function nodeCommand(cluster, seat, token) {
   const node = nodesOf(cluster).find((n) => n.seat === seat) ?? refuse28("cluster.node", `no node holds seat ${seat}`);
   if (!TOKEN.test(token ?? "")) refuse28("cluster.token", "a cluster's token is 24 to 128 letters and digits");
   const server = serverOf(cluster) ?? refuse28("cluster.server", "a cluster has its server before any other node");
-  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}`;
+  const pool = (node.pool ?? "default") === "default" ? "" : ` ${poolOf(cluster, node.pool).name}`;
+  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
   return { link: { seat: node.seat }, command };
 }
 var refuse28, SHA256, TOKEN, text, DEFAULT_POOL, poolsOf, poolOf, nodesOf, serverOf;

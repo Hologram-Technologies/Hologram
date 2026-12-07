@@ -1,6 +1,6 @@
 #!/bin/sh
 # holo-node <seat> server <token>
-# holo-node <seat> agent <server seat> <token>
+# holo-node <seat> agent <server seat> <token> [pool]
 #
 # Make this machine node <seat> of a cluster whose nodes share one link (hologram-hv's --link/--seat). The seat is
 # the machine's place on the link: address 52:54:00:4c:4b:<seat> and 10.0.3.<seat>, on a second interface (link0)
@@ -26,7 +26,9 @@ case "$role" in
     token=$3
     printf 'K3S_ROLE="server"\nK3S_ARGS="%s %s --advertise-address %s --token %s"\n' "$lean" "$common" "$ip" "$token" > /etc/conf.d/k3s ;;
   agent)
-    server=$3; token=$4
+    server=$3; token=$4; pool=${5:-}
+    # A node of a pool carries the pool's name as a label, which is how the autoscaler's provider knows its nodes.
+    case "$pool" in '') ;; *[!a-z0-9-]*) echo "holo-node: a pool's name is lower-case letters, digits and hyphens" >&2; exit 2;; *) common="$common --node-label hologram.pool=$pool";; esac
     printf 'K3S_ROLE="agent"\nK3S_URL="https://10.0.3.%s:6443"\nK3S_TOKEN="%s"\nK3S_ARGS="%s"\n' "$server" "$token" "$common" > /etc/conf.d/k3s ;;
   *) echo "holo-node: role must be server or agent" >&2; exit 2 ;;
 esac

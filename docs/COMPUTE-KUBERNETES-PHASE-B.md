@@ -7,7 +7,7 @@ number here was read from a run on real machines; nothing is estimated.
 | Exit test of Phase B | Result |
 |---|---|
 | Three nodes Ready; one killed; its Pods rescheduled; the times stated | **passed**: three nodes Ready in 25.8 s; a killed node's Pods running on the others 57.5 s later; a replacement node Ready in 11.5 s |
-| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **in part**: the decision (`scale`) and node pools are built and tested; the upstream Cluster Autoscaler is not yet wired to them, so nothing was scaled on real machines |
+| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **in part**: the decision (`scale`), node pools and the wiring to the upstream Cluster Autoscaler are built; the run on real machines has not been made, so nothing was scaled |
 | A volume's data survives its Pod moving nodes | **not built**: the engine has no second disk yet |
 | An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **in part**: the tools, their classes and both halves pass over a stand-in driver; no host offers real machines to the tools yet |
 
@@ -96,6 +96,15 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
   `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
   cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests
   go through. A person removing a lost node still uses `leave`.
+- The autoscaler's wiring, in `shell/machine/alpine-node/`. The autoscaler is upstream's Cluster Autoscaler
+  v1.37.0, its binary unmodified and admitted by SHA-256 (`SHA256SUMS.autoscaler`); the build adds it only when
+  the file is given. It speaks to a provider over gRPC (its `externalgrpc` provider). `holo-scale` is that
+  provider: a small Rust program on the server node that knows each pool's bounds, finds a pool's nodes by their
+  `hologram.pool` label, keeps the size each pool should have, and writes one line to the console for each change
+  the autoscaler asks for. It starts and stops nothing. The host reads the line, calls `grow` or `shrink`, and
+  only on the kernel's yes starts or stops a machine. `holo-autoscaler` starts the two; `holo-node` labels a
+  node with its pool. No service of Hologram's and no model is in this loop: it is the person's device, upstream's
+  autoscaler and the kernel's word.
 - `shell/cluster.mjs`: the cluster record, `join` (asks the word first), `leave` (a lost node's seat is free for
   its replacement), and the node's start command. The cluster's token is a secret and is never in the record.
 - `shell/agent-machines.mjs`: seven tools as rows with effect classes, offered only where the host can run a
@@ -106,11 +115,11 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
 
 ## Not done
 
-- **The autoscaler itself.** The owner said yes to autoscaling and node pools for one person's own machines
-  (2026-12-07). The decision and the pools are built. Not built: the upstream Cluster Autoscaler running in the
-  cluster and reaching them. It speaks to a provider over gRPC (its `externalgrpc` provider); that provider is a
-  small program still to write, which keeps the size each pool should have, and the host reads that size through
-  the machine's agent and calls `grow` and `shrink`. So the exit test was not run.
+- **The autoscaler's run.** The owner said yes to autoscaling and node pools for one person's own machines
+  (2026-12-07). Built: the decision, the pools, and the wiring below. Not done: the exit test on real machines.
+  The node image with the autoscaler was built and boots; the run of three machines was held because the
+  development PC was short of disk, so no time is stated and nothing here claims the autoscaler has scaled a
+  cluster. The provider compiles and the host's side passes its tests; neither has met the autoscaler yet.
 - **Spot, in full.** A spot pool is taken back first under memory pressure, by the `scale` word. That its machines
   are never kept as a snapshot is not built.
 - **A rolling upgrade.** Not built. The server's state is on its one disk, so the server cannot be replaced by a
