@@ -23,6 +23,7 @@ The three honesty levels (R2):
 | `APP-01` | `build` | The app answers every request with the request itself | `App.answers_with_the_request` |
 | `UI-01` | `build` | Every role Q may start a helper in reads or writes the workspace, and none reaches the network | `HelperRoles.no_helper_reaches_the_network` |
 | `UI-02` | `build` | The words of Q's desk hold recovery text for each of the eleven refusals the roster, hold and budget words give | `AgentDesk.every_refusal_has_its_words` |
+| `UI-03` | `build` | Hologram's own window shows only Hologram's pages, sends only web links to the person's browser, and gives a device only to Hologram's page, only the microphone or reading the clipboard | `HologramWindow.a_new_window_is_never_shown_here`, `HologramWindow.a_page_from_elsewhere_gets_no_device`, `HologramWindow.no_page_without_an_origin_gets_a_device`, `HologramWindow.hologram_s_page_gets_no_other_device`, `HologramWindow.a_page_from_elsewhere_is_never_shown_here`, `HologramWindow.only_a_web_link_leaves_for_the_person_s_browser` |
 
 ## Cited authorities
 

@@ -1,0 +1,153 @@
+\begin{lexlean}{HologramWindow}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Scheme,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: web, fields: []}, {name: other, fields: []}]
+}
+
+inductive{
+  name: Origin,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: hologram, fields: []}, {name: elsewhere, fields: []}, {name: none, fields: []}]
+}
+
+inductive{
+  name: Kind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: navigate, fields: []}, {name: newWindow, fields: []}, {name: permission, fields: []}]
+}
+
+inductive{
+  name: Device,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: microphone, fields: []}, {name: clipboardRead, fields: []}, {name: other, fields: []}]
+}
+
+inductive{
+  name: Answer,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: show, fields: []}, {name: openElsewhere, fields: []}, {name: refuse, fields: []}, {name: allow, fields: []}, {name: deny, fields: []}]
+}
+
+structure{
+  name: WindowRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: scheme, type: Scheme},
+    {name: origin, type: Origin},
+    {name: kind, type: Kind},
+    {name: device, type: Device}
+  ]
+}
+
+definition{
+  name: elsewhereOrRefuse,
+  parameters: [scheme : Scheme],
+  result: Answer,
+  body: (match scheme
+    | Scheme.web => (ctor Answer.openElsewhere)
+    | Scheme.other => (ctor Answer.refuse)),
+  executable: true
+}
+
+definition{
+  name: deviceAnswer,
+  parameters: [device : Device],
+  result: Answer,
+  body: (match device
+    | Device.microphone => (ctor Answer.allow)
+    | Device.clipboardRead => (ctor Answer.allow)
+    | Device.other => (ctor Answer.deny)),
+  executable: true
+}
+
+definition{
+  name: windowJudge,
+  parameters: [request : WindowRequest],
+  result: Answer,
+  body: (match (project request kind)
+    | Kind.navigate => (match (project request origin)
+      | Origin.hologram => (ctor Answer.show)
+      | Origin.elsewhere => (elsewhereOrRefuse (project request scheme))
+      | Origin.none => (ctor Answer.refuse))
+    | Kind.newWindow => (elsewhereOrRefuse (project request scheme))
+    | Kind.permission => (match (project request origin)
+      | Origin.hologram => (deviceAnswer (project request device))
+      | Origin.elsewhere => (ctor Answer.deny)
+      | Origin.none => (ctor Answer.deny))),
+  executable: true,
+  production: {effects: [], targets: [rust-core, rust-std]}
+}
+
+theorem{
+  name: a_new_window_is_never_shown_here,
+  parameters: [s : Scheme, o : Origin, d : Device],
+  statement: ((windowJudge (record WindowRequest {scheme := s, origin := o, kind := (ctor Kind.newWindow), device := d})) = (elsewhereOrRefuse s)),
+  proof: simplify{
+    definitions: [windowJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: a_page_from_elsewhere_gets_no_device,
+  parameters: [s : Scheme, d : Device],
+  statement: ((windowJudge (record WindowRequest {scheme := s, origin := (ctor Origin.elsewhere), kind := (ctor Kind.permission), device := d})) = (ctor Answer.deny)),
+  proof: simplify{
+    definitions: [windowJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: no_page_without_an_origin_gets_a_device,
+  parameters: [s : Scheme, d : Device],
+  statement: ((windowJudge (record WindowRequest {scheme := s, origin := (ctor Origin.none), kind := (ctor Kind.permission), device := d})) = (ctor Answer.deny)),
+  proof: simplify{
+    definitions: [windowJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: hologram_s_page_gets_no_other_device,
+  parameters: [s : Scheme],
+  statement: ((windowJudge (record WindowRequest {scheme := s, origin := (ctor Origin.hologram), kind := (ctor Kind.permission), device := (ctor Device.other)})) = (ctor Answer.deny)),
+  proof: simplify{
+    definitions: [deviceAnswer, windowJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: a_page_from_elsewhere_is_never_shown_here,
+  parameters: [s : Scheme, d : Device],
+  statement: ((windowJudge (record WindowRequest {scheme := s, origin := (ctor Origin.elsewhere), kind := (ctor Kind.navigate), device := d})) = (elsewhereOrRefuse s)),
+  proof: simplify{
+    definitions: [windowJudge]
+  },
+  axioms: [propext]
+}
+
+theorem{
+  name: only_a_web_link_leaves_for_the_person_s_browser,
+  parameters: [],
+  statement: ((elsewhereOrRefuse (ctor Scheme.other)) = (ctor Answer.refuse)),
+  proof: simplify{
+    definitions: [elsewhereOrRefuse]
+  },
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}
