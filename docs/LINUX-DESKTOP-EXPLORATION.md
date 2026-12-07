@@ -4,6 +4,30 @@
 request, or taken today on the live site (one Windows desktop, Chromium 156, read-only). "Unmeasured" means a target
 with no number behind it yet. Code was read at `origin/main` 1d5f8b7e; the engine at hologram-compute 629be88.
 
+## The vision this serves
+
+The owner's words, 2026-12-07:
+
+> Hologram is self-verifying agentic operating system powered by existing internet infrastructure. Enabling to
+> seamlessly, quickly and securely to run any existing open source software, natively in browser and without a
+> need for a server, cloud or a VPS. It just works!
+
+And the objective beneath it: "fully compatible with the entire existing Linux, CNCF, Kubernetes and OCI
+ecosystem ... all anchored in k addressing and 100% serverless. delivering: Sovereign Cloud experience for users
+and agents alike."
+
+The coordinating session's reading, which is its own and not the owner's: public infrastructure that already
+exists (registries, mirrors, content networks, static hosting, peers) may be relied on; a server, cloud or rented
+machine the person must run, and any service Hologram runs, may not. "Natively in browser" keeps the tab a
+first-class path, not a fallback to the app.
+
+**Where this document falls short of the vision, stated first.** The vision says "quickly" and "in browser"
+together. The evidence here says a browser tab runs existing Linux software 100 to 500 times slower than the
+same computer runs it natively, because a browser gives a page no access to the processor's virtualisation. This
+document's answer (decision L1, app first) reaches "quickly" by leaving the browser. That is a real gap between
+the vision and the recommendation, and it is the owner's to resolve; see "What existing software costs in the
+tab" and open item 7.
+
 ## Recommendation
 
 Revised the same day, after the owner showed what they expect: a full Ubuntu GNOME desktop in a window, as Hyper-V
@@ -522,6 +546,41 @@ GNOME logged refusals that a headless start causes (no display manager, no input
 settings write that needs a look. Nothing was measured on Windows without WSL, on macOS, on a phone or in Safari.
 The build scripts and logs are in `/root/phase0` inside WSL on the owner's computer, not in any repository.
 
+## What existing software costs in the tab, and where the app is needed
+
+All tab numbers are measured (this document's "What exists today", the engine's own records, or the live site on
+Chromium 156). Native numbers are phase 0's.
+
+| | In a browser tab today | In the app (native) |
+|---|---|---|
+| How Linux runs | An x86-64 emulator in WebAssembly, one processor, no vector instructions past SSE2 | The computer's own processors through KVM |
+| Speed against the same computer | 100 to 500 times slower; 217 times on the measured workload; 54 million instructions a second at best | Native |
+| Open a shell | Alpine: 8.6 s on a first visit, 1.5 s on a second; a command echoes in 0.3 s | 0.2 s wake, 5.5 s cold boot |
+| A loop of 30,000 shell steps | More than 30 s | Well under a second |
+| Screen | 1024x768 by default; 1920x1080 refused | The display's own pixels (designed, not built) |
+| Network | TCP only | Full, behind `egress` |
+| GNOME desktop | Not usable at this speed | About 6 s to start, 560 MB idle |
+| Containers, Kubernetes | Not feasible on one emulated processor | Kernel features all present; not yet run |
+| Install needed | None | The app, once |
+
+What follows from it.
+
+- **What the tab does well today:** a real shell and command-line software at once, with nothing installed, on
+  any device with a browser, including phones. For light tools (editors, interpreters, version control, small
+  builds) it works; it is slow, not broken.
+- **What needs the app today:** a graphical desktop, anything heavy on the processor (compilers on large code,
+  databases under load), more than one processor, containers and clusters, and screens beyond 1024x768.
+- **Why the gap exists:** no browser lets a page use hardware virtualisation, and none has announced it. This is
+  a limit of browsers, not of Hologram's engine, and tuning the emulator narrows it by small factors, not by a
+  hundred.
+- **The one route that makes the tab fast, unexamined here:** run software as WebAssembly directly instead of
+  emulating a processor that then runs it. Programs rebuilt for WebAssembly run within a small factor of native
+  in every browser. It is a different promise ("open source software rebuilt and verified by label", not
+  "unmodified binaries"), it does not cover a kernel or Kubernetes, and how much of the ecosystem rebuilds
+  cleanly is unknown. If "natively in browser" and "quickly" must both hold, this is where the work is, and it
+  deserves its own exploration.
+- **What stays true on both:** the same disk by the same label, the same words deciding, nothing run by Hologram.
+
 ## Checked against the owner's objective (2026-12-07)
 
 The objective, in the owner's words: "fully compatible with the entire existing Linux, CNCF, Kubernetes and OCI
@@ -562,3 +621,7 @@ What changes in the design as a result.
 5. Cloudflare: the response-header rule for L5, and the token permission the hand-over lists for `/mcp`.
 6. Publishing `hologram-hv` to crates.io (tag `publish-hv-0.14.0`): the run failed with HTTP 403. The app's
    native machine cannot start until the owner fixes the publishing permission.
+7. The vision against decision L1. "Natively in browser" and "quickly" cannot both be met today for existing
+   Linux software: the tab is 100 to 500 times slower. The owner chooses: keep app first with the tab as the
+   instant, lighter way in (this document); or commission an exploration of running open source software as
+   WebAssembly directly, so the tab is fast for programs while the machine stays in the app.
