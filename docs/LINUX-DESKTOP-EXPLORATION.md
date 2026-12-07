@@ -632,6 +632,74 @@ What changes in the design as a result.
   Kubernetes with its conformance subset; a second distribution booted unmodified; a snapshot woken on a second
   computer. The Compute and Kubernetes session owns the middle two; the first and last belong to the machine.
 
+## The route to real Linux as the face
+
+Written 2026-12-07 for the owner's aim, as relayed by the coordinator: every visitor of gethologram.ai gets a real Linux machine and desktop as the face, lean and fast, using the computer's own hardware. This section is a proposal from this session. The Tauri session was sent the same facts and has not yet answered, so its parts are marked.
+
+### What holds today, and what does not
+
+- In the app, the pieces now exist: `hologram-hv` has a screen, a keyboard, a pointer and forwarded ports (hologram-compute PR #200, unmerged). GNOME 48 runs on it at 1920x1080 and 3840x2160, 35–46 frames a second while a window moves, a frame in the host 3 ms (1080p) or 10–11 ms (4K) after the guest finishes it.
+- In the tab, the real desktop as the face missed its bars (the build session's measurements on PR #160): 8 s to the pointer's first answer, 0.2–1.0 s settled, 12–14 s to a drawn desktop on WebKit, 2.4–4.9 GB of browser memory.
+- So "real Linux as the face for every user" cannot be switched on in the tab today. It can be true in the app soon, and in the tab for devices that pass a bar.
+- "As fast as a local Linux" does not hold anywhere yet: the guest draws in software. It needs the guest on the computer's GPU.
+- 7680x4320 does not work yet on `hologram-hv`.
+
+### The levers
+
+| Lever | Gain | Owner | Cost |
+|---|---|---|---|
+| Draw the pointer in the page or app, not in the guest | Pointer answers at the display's rate; measured on `hologram-hv`: pointer motion changes no frame pixel | Tab: build session. App: Tauri (proposed) | Small. The cursor image and position are already reported apart |
+| Resume every visitor from one shared κ snapshot of a drawn desktop | Removes boot and session start. On `hologram-hv`: 1.7–2.1 s to a command, 5.7 s to the first frame, against 34–44 s cold. Tab: estimated, not measured | Build session (tab), this session (app) | Medium. The snapshot must hold no secret and no identity; first visit downloads its hot pages |
+| A lighter session than GNOME or Xfce in the tab | Estimated: memory and first-draw time down by half or more. Not measured | Build session | Small to try. Looks less like the Linux people know |
+| Changed regions only, drawn with WebGPU | Idle and typing cost drop to what changed. GNOME flushes the whole screen each frame, so the host must compare tiles itself | This session (`hologram-hv`), build session (tab) | Medium |
+| The guest on the computer's GPU (virtio-gpu Venus) | The only lever that reaches local speed and 4K/8K smoothly | Unowned. App only | Large |
+| The emulator's own speed and memory (JIT branch `perf/x64-jit-tailcall`) | Decides whether the tab can carry a desktop at all | **Unowned** | Large |
+| Worker threads once the machine's page is isolated | More than one guest processor in the tab | Unowned (needs the emulator); isolation is PR #164's | Large |
+| The machine's shape follows the device (cores, memory, GPU) | Nobody is handed a machine their device cannot carry | The face word, below | Small |
+| Linux windows as page windows through a display-protocol bridge | Hologram's menus and Linux windows mix freely | Nobody; not needed for the first three phases | Large. Recommend not starting it |
+
+**The emulator's performance has no owning session.** It is the largest unowned item, and it decides the tab.
+
+### Which face a visitor gets: one proved word
+
+`face(engine, cores, memory, gpu, cached)` answers `real` or `drawn`, with a named refusal for each reason: `face.engine` (tab emulator without the bar met on this device class), `face.memory`, `face.cores`, `face.cold` (no cached snapshot and a slow link). A `drawn` answer always leaves Linux one click away.
+
+Proposed bars for `real`, to be confirmed by the owner:
+
+- First visit: desktop drawn within 10 s. Return visit: within 3 s.
+- Pointer answers within one display frame. A typed key shows within 100 ms in the tab, 50 ms in the app.
+- The tab's memory stays under 1 GB.
+- In the app: a frame in the window within 16 ms of the guest finishing it (8 ms is met at 1920x1080 only).
+
+### The app path (Tauri's part is proposed, not agreed)
+
+The machine plugin provides what PR #200 exposes: `look`, `pointer_image`, `input`, `screen`, `forward`. Pixels go from Rust to a wgpu surface beneath the transparent webview, never through webview messages (a 4K frame is 33 MB). Hologram's own menus stay in the webview above it.
+
+Moving between tab and app: the two engines' snapshots are not the same format today, so a running session cannot cross. What can cross now is the disk's changed blocks and `/workspace`, by κ: the person keeps files and installed software and gets a fresh boot. Crossing with programs still open needs one snapshot format for both engines.
+
+### What becomes of the drawn desktop
+
+- Becomes Linux programs: files, terminal, text editing, settings of the machine.
+- Stays a Hologram surface beside or above Linux: identity and sign-in, the κ address and verification, sharing, the app catalogue, agents.
+- Goes, where `real` is the face: the drawn window manager, dock and wallpaper.
+- A native surface placed over the page would hide Hologram's menus (Tauri's finding). Linux is drawn beneath the webview, never above it.
+
+### Phases, each with an exit test
+
+1. **Days. The app shows real Linux; the tab's Linux opens fast.** App: Tauri draws `hologram-hv`'s screen at 1920x1080 with a host-drawn pointer. Tab: the "Linux Desktop" icon resumes a shared snapshot of a drawn, lighter desktop, pointer drawn in the page. Exit: in the app, GNOME is the face within 6 s of a wake and a window drags at 30 frames a second or more; in the tab, the icon shows a desktop within 10 s first and 3 s after, on Chrome on a recent laptop.
+2. **The face word decides.** Devices that pass get real Linux as the face in the tab; the rest get the drawn face with Linux a click away. Tile comparison and WebGPU drawing land. Exit: the word is proved and projected, and every refusal is reachable in a test.
+3. **Local speed in the app.** The guest draws on the computer's GPU; 3840x2160 meets 16 ms; 7680x4320 works. Exit: a window drags at the display's rate at 3840x2160.
+4. **The tab catches up, if someone owns the emulator.** JIT, threads under isolation, one snapshot format so a session crosses between tab and app.
+
+### Only the owner can decide
+
+- Whether "for every user" may mean real Linux as the face in the app and on devices that pass the bar, with the drawn face elsewhere. The measurements allow nothing stronger today.
+- Who owns the emulator's performance.
+- The bars above.
+- A lighter desktop in the tab than GNOME, or the same desktop everywhere and fewer devices passing.
+- Whether GPU pass-through for the app is worth its cost now.
+- Still open from before: whether the machine documents move to holo-linux, and which kernel the machines boot.
+
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
