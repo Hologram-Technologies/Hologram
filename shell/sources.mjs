@@ -16,7 +16,7 @@ const feed = (title, items) => ({ version: FEED, title, items: items.filter((ite
 const q = encodeURIComponent;
 const MARKS = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
 /** A post's words: any markup in it removed, the few entities a post has opened, space collapsed. */
-const plain = (value) => text(value).replace(/<[^>]*>/g, " ").replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (whole, name) => MARKS[name]).replace(/\s+/g, " ").trim();
+const plain = (value) => text(value).replace(/<[^>]*>/g, " ").replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (whole, name) => MARKS[name]).replace(/\s+/g, " ").replace(/ ([.,;:!?)])/g, "$1").trim();
 const clip = (words, most = 160) => words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words;
 
 /** The Wikidata entity a page is about, as the linked-data address the web already has for that thing. */
@@ -53,6 +53,17 @@ export const SOURCES = Object.freeze([
       value.image ? { title: text(rec(value.image).title).replace(/^File:/, "").replace(/\.[A-Za-z0-9]+$/, ""), summary: text(rec(rec(value.image).description).text), image: text(rec(rec(value.image).thumbnail).source), url: text(rec(value.image).file_page) } : null,
       ...arr(rec(value.mostread).articles).slice(0, 8).map(wikiPage),
     ]),
+  },
+  {
+    // What the word means: Wiktionary's definitions of it in English, one line for each part of speech. A word it has
+    // no entry for (most phrases) is answered "not found", and the page says the source was left out.
+    id: "wiktionary", type: "DefinedTerm", title: "Meaning (Wiktionary)", place: "side", hosts: ["en.wiktionary.org"], images: [],
+    search: (word) => `https://en.wiktionary.org/api/rest_v1/page/definition/${q(word.trim().replace(/ /g, "_"))}`,
+    reads: (url) => url.host === "en.wiktionary.org" && url.pathname.startsWith("/api/rest_v1/page/definition/"),
+    read: (value) => feed("Meaning (Wiktionary)", arr(value.en).map(rec).map((sense) => {
+      const meaning = arr(sense.definitions).map((one) => plain(rec(one).definition)).find(Boolean);
+      return meaning ? { title: clip(`${text(sense.partOfSpeech) || "Meaning"}: ${meaning}`, 220) } : null;
+    })),
   },
   {
     id: "nasa", type: "ImageObject", title: "NASA images", place: "main", hosts: ["images-api.nasa.gov"], images: ["images-assets.nasa.gov"],

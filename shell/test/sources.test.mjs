@@ -21,8 +21,8 @@ test("a word is asked of every source that searches, by an https address on one 
     assert.ok(SOURCE_HOSTS.includes(url.host), entry.name);
     assert.equal(sourceOf(entry.name).id, entry.source);
     assert.ok(enc.encode(entry.name).length <= NAME_MAXIMUM);
-    // Mastodon is asked by tag: the word with what a tag cannot hold removed.
-    assert.ok(entry.name.includes(entry.source === "mastodon" ? "/tag/saturnringsmoons?" : "saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
+    // Mastodon is asked by tag: the word with what a tag cannot hold removed. Wiktionary names an entry with underscores for spaces.
+    assert.ok(entry.name.includes(entry.source === "mastodon" ? "/tag/saturnringsmoons?" : entry.source === "wiktionary" ? "/saturn_rings_%26_moons" : "saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
     assert.ok(["lead", "main", "side"].includes(entry.place));
   }
   assert.deepEqual(todayNames("2026-12-07").map((entry) => entry.name)[0], "https://en.wikipedia.org/api/rest_v1/feed/featured/2026/12/07");
@@ -137,4 +137,10 @@ test("sound is carried as a JSON Feed attachment and read as the item's sound; a
   // An attachment that is not sound, or not at an https address, is no sound.
   const other = feedOf({ value: { version: "https://jsonfeed.org/version/1.1", items: [{ title: "x", attachments: [{ url: "https://e.org/a.pdf", mime_type: "application/pdf" }, { url: "http://e.org/a.mp3", mime_type: "audio/mpeg" }] }] }, nodes: [], text: null });
   assert.equal(other.items[0].sound, undefined);
+});
+
+test("a word's meaning is read from Wiktionary's definitions, one line a part of speech, with none of its markup", () => {
+  assert.equal(name("wiktionary", "tide pool"), "https://en.wiktionary.org/api/rest_v1/page/definition/tide_pool");
+  const read = translate(name("wiktionary"), { en: [{ partOfSpeech: "Proper noun", definitions: [{ definition: "" }, { definition: "<span>The</span> Earth&#39;s <a href=\"/wiki/satellite\">satellite</a>." }] }, { partOfSpeech: "Verb", definitions: [{ definition: "To <b>wander</b>." }] }, { partOfSpeech: "Noun", definitions: [] }], fr: [{ partOfSpeech: "Nom", definitions: [{ definition: "x" }] }] });
+  assert.deepEqual(read.items, [{ title: "Proper noun: The Earth's satellite." }, { title: "Verb: To wander." }]);
 });

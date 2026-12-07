@@ -250,6 +250,8 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpe
   const checked = el("button", "", "Checked");
   checked.type = "button";
   checked.addEventListener("click", () => { page.classList.toggle("p-checked"); checked.setAttribute("aria-pressed", String(page.classList.contains("p-checked"))); });
+  // A page with a source that carries posts as of now says so: it is asked again while it is in front.
+  if (blocks.some((block) => sourceOf(block.part.name)?.live)) { const live = el("span", "p-live", "Live"); live.title = "Sources that change are asked again each minute while this page is in front"; tools.prepend(live); }
   tools.append(checked);
   if (onEdit) { const edit = el("button", "", "Edit"); edit.type = "button"; edit.addEventListener("click", onEdit); tools.append(edit); }
   bar.append(nav);

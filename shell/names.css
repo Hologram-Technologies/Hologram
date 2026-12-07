@@ -154,3 +154,9 @@ body.page-mode main { display: none; }
 .p-item .p-cover { float: left; width: 44px; height: 44px; margin: 2px 10px 6px 0; object-fit: cover; border-radius: 3px; }
 .p-item .p-by { margin: 2px 0 0; font-size: 12px; opacity: .7; }
 .p-sound { display: block; clear: both; width: 100%; height: 32px; margin-top: 6px; }
+
+/* The mark of a page whose sources move: a small dot that breathes, still for those who ask for less motion. */
+.p-live { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.p-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e5484d; animation: p-breathe 2s ease-in-out infinite; }
+@keyframes p-breathe { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .p-live::before { animation: none; } }
