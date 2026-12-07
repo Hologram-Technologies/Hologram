@@ -385,7 +385,8 @@ times slower than hand-written Rust on a numeric workload, so it belongs in the 
   pinned code.
 - **What stays hand-written, and why.** The KVM loop, the disk and network devices, the page store and the screen
   copy. They are measured instead of proved: boot 0.78 s, wake 0.11 s, monitor 3.9 MB, binary 1.23 MB today.
-- **The screen.** A native surface inside the app's window. The monitor copies only the regions of the
+- **The screen (superseded in part by the next section: WebGPU drawing, not a processor copy).** A native surface
+  inside the app's window. The monitor copies only the regions of the
   framebuffer that changed, on the processor first, and that is measured against a 120 Hz display before any
   graphics-card work. Routing frames through the web view would add a copy and an encode per frame.
 - **The same face in the tab.** `look` and `input` also get a tab form, backed by the emulator's display, so a
@@ -408,6 +409,66 @@ times slower than hand-written Rust on a numeric workload, so it belongs in the 
 
 Size budget proposed for the app with the machine linked: under 6 MB installed, from 3.4 MB today plus the
 1.23 MB monitor and the judge. It is a proposal until the linked build is measured.
+
+## The screen: every pixel the display has, with the least delay
+
+The owner's direction on 2026-12-07: use the person's own hardware for the highest resolution and lowest delay,
+WebGPU where available, and a picture of 8K, retina quality. Nothing in this section is built or measured unless
+it says so.
+
+**What "retina" means here.** Sharpness is not a filter. It is one guest pixel for every physical pixel of the
+person's display, so nothing is scaled. The guest's screen is set to the window's size in physical pixels (its
+size times the display's pixel ratio), and GNOME is told the matching scale (2 on a retina display) so text and
+controls keep their physical size and gain the detail. The ceiling is 7680x4320 (8K). A person sees 8K only on an
+8K display; on any other display the best possible picture is that display's own pixels, and that is what they
+get.
+
+**What exists today (verified in `shell/machine-display.mjs`).** The tab already draws with WebGPU and falls back
+to a 2D canvas when there is no adapter or the device is lost. Only the rows that changed are sent. The canvas is
+sized in physical pixels up to 8192 across, and a shader keeps text sharp when the guest's screen is smaller than
+the box. What limits the tab's picture is the guest, not the drawing: its screen is 1024x768 by default and
+1920x1080 is refused. `hologram-hv` has no display device at all.
+
+**The arithmetic that shapes the design.** One 4K frame is 33 MB and one 8K frame is 133 MB. Sixty whole 8K
+frames a second is 8 GB a second, which is about what one processor core can copy. So at these sizes a frame must
+never be copied whole and never be drawn by the guest's processor alone.
+
+1. **One WebGPU drawing path on both engines.** The tab uses the browser's WebGPU. The app uses `wgpu`, the Rust
+   implementation of the same interface, on a native surface over Direct3D 12, Metal or Vulkan, with the same
+   shader. This replaces "processor copy first" in the section above: at 4K and beyond the copy is the cost.
+   Without WebGPU the tab falls back to the 2D canvas, as today, and says so.
+2. **No whole-frame copies.** The guest's screen memory is shared with the monitor, not sent. Only changed
+   rectangles are uploaded to the graphics card. Typing or moving a window changes a small part of the screen,
+   so most frames are kilobytes even at 8K.
+3. **The guest draws on the graphics card too.** In phase 0 GNOME drew 1920x1080 on the processor. That will not
+   hold at 4K or 8K for moving content. The guest needs a graphics device (virtio-gpu: a virtual graphics card)
+   whose drawing commands run on the person's real card. This is the largest piece of new work in the design and
+   the one with the least evidence; until it exists, large screens are sharp but motion on them is not smooth.
+4. **Delay, part by part.** Keys and pointer moves go to the guest when they happen, not once a frame. The
+   pointer is drawn by the host over the picture, so it moves with the hand even when the guest is busy. Frames
+   are shown at the display's own rate (60, 120 or 144 Hz) and the newest frame replaces a waiting one instead of
+   queuing behind it. In the app nothing passes through the web view.
+5. **Resizing.** The guest's screen follows the window, including a move to a display with a different pixel
+   ratio. GNOME's own screen-size change is used, so programs redraw at the new size and are not stretched.
+6. **Decided by the model.** The size ceiling, the scale and the refusal of a size the device cannot hold are
+   words in the machine-surface model, refused by name (`machine.surface`), within the 12-rule limit.
+
+**Budgets proposed, for the owner to confirm, to be met by measurement.** Added delay from guest frame to glass:
+under 8 ms in the app, under 16 ms in the tab. Pointer: no added delay (host-drawn). Idle desktop: no frames
+sent. Smooth motion: the display's rate at 4K with the guest graphics device; 8K at 60 Hz is a target, not a
+promise, until a card is measured doing it.
+
+**Honest limits.** The tab's emulated processor cannot draw a 4K GNOME desktop at speed whatever the drawing
+path; the tab's gain is sharper text at the sizes it can hold. Browser WebGPU is absent on some devices (older
+phones, some Linux browsers), where the 2D fallback applies. On Windows through WSL2 the guest's graphics device
+needs a path to Direct3D that has not been examined. 8K also needs about 400 MB of graphics memory for the
+picture alone.
+
+**Order.** (a) A display device in `hologram-hv` with shared screen memory and changed rectangles, drawn by
+`wgpu`, at the display's physical pixels: sharp at any size, measured at 1080p, 4K and 8K. (b) Host-drawn pointer
+and input at event time, with delay measured by a camera or a photodiode. (c) The guest graphics device for
+smooth motion at 4K and above. (d) In the tab, raise the guest's screen to the box's physical pixels as far as
+the engine holds 30 frames a second, and no further.
 
 ## Phase 0, measured (2026-12-07)
 
