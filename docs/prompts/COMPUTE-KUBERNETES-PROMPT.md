@@ -272,11 +272,17 @@ Hold every snapshot to its label on read, as the store does today. A snapshot th
 
 ### 6.8 The words
 
-The words live in a new on-demand kernel, `fleet` (decision K10): it decides machines, pools and clusters. Each is registered through `tools/kernel-words` with an ID, a scenario, theorems, vectors and a planted defect. The model is the authority once written.
+**One owner per decision** (the coordinating session's ruling of 2026-12-07; a proposal the owner may overturn when reading). The machine is the foundation and Kubernetes builds on it, so the Linux desktop work (PR #148, `docs/LINUX-DESKTOP-EXPLORATION.md`) owns the machine's vocabulary, and this brief uses it:
+- a machine's bounds are `profile`'s. This brief's earlier `shape` is that word;
+- a guest's network reach is `egress`'s. This brief's earlier use of `reach` for a guest is that word. The net kernel's existing `reach` (HK-87) keeps its own meaning, between a person's devices;
+- the forwarded port in `hologram-hv` is specified once, in PR #148, for any port. Kubernetes needs one thing of it: the API server's port (6443 in the guest) offered on loopback, decided by `expose`;
+- where both works decided the same thing, PR #148's entry is the record: app first (its L1) and cross-origin isolation with `require-corp` (its L5).
+
+The words this brief adds live in a new on-demand kernel, `fleet` (decision K10): it decides pools and clusters, and nothing about one machine. Each is registered through `tools/kernel-words` with an ID, a scenario, theorems, vectors and a planted defect. The model is the authority once written.
 
 | Word | Decides | Refusals, each by name |
 |---|---|---|
-| `shape` | Whether a machine type (processors, RAM, disk) may be created on this engine | more processors than the engine runs; RAM over the engine's ceiling; a disk over the storage budget |
+| `profile` (PR #148's word) | The bounds of a machine: processors, RAM and disk on this engine and device. `fleet` does not model it again; it asks it for every machine a pool would create | as PR #148 registers them: more processors than the engine runs; RAM over the ceiling; a disk over the budget |
 | `quota` | Whether one more machine fits the tab's and the device's budget | memory, storage, machine count |
 | `pool` | A node pool's next state: create, resize, upgrade, delete; one node at a time during an upgrade; never below a minimum that would strand Pods | size outside its bounds; a version skew upstream forbids (`kubelet` newer than the API server); an upgrade while another runs |
 | `scale` | Whether Kubernetes' request to add or remove a machine in a pool is carried out | outside the pool's bounds; over quota; a removal that would strand Pods upstream did not drain |
@@ -284,7 +290,7 @@ The words live in a new on-demand kernel, `fleet` (decision K10): it decides mac
 | `join` | Whether a machine may join a cluster: its image κ is the pool's, its window holds the grant | a foreign image; a machine from another holospace |
 | `attach` | Whether a disk may be attached to a node | a disk in use elsewhere; not the person's |
 | `pull` | Where an image may be fetched from: mirror, registry, extension, or refused | an unlisted registry; no route |
-| `reach` (exists, HK-87) | Where a guest may connect | a public host not granted; private and loopback ranges |
+| `egress` (PR #148's word) | Where a guest may connect: names and ports. `pull` chooses the source of an image and then asks `egress` for the connection | as PR #148 registers them: an unlisted name; private and loopback ranges |
 | `engine` (exists in `hologram-hv`'s model) | Tab or native | native without a hypervisor or the person's leave |
 | `expose` | Whether a Service or the API is offered outside the cluster, and to whom | any window but Hologram's own; another device not the person's |
 
@@ -345,7 +351,7 @@ The owner's words: "make sure it aligns with prism and lexlean specs." This sect
 - No `sorry`, no undeclared axiom, no placeholder, no flag (R4).
 
 **Two kinds of word, each written the repository's way.**
-- **Rule tables**: `shape`, `quota`, `join`, `attach`, `pull`, `expose`. Each starts as `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`): fields, values, outcomes, ordered rules, the default, and the guarantees. `kgen.py` renders the model and its proofs; `add_word.py` adds the route, vectors, `ids.toml` row and scenario; `cover_word.py` keeps the vectors to a covering set (LexLean reads at most 1,024 nesting levels); `check.py` holds the rendering byte for byte.
+- **Rule tables**: `quota`, `join`, `attach`, `pull`, `expose`. Each starts as `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`): fields, values, outcomes, ordered rules, the default, and the guarantees. `kgen.py` renders the model and its proofs; `add_word.py` adds the route, vectors, `ids.toml` row and scenario; `cover_word.py` keeps the vectors to a covering set (LexLean reads at most 1,024 nesting levels); `check.py` holds the rendering byte for byte.
 - **State machines**: `pool`, `scale`, `reclaim`. Their guarantees are about a sequence of acts, so each is an invariant: one theorem for the initial state and one per action, as `hold` and `budget` are in the agent kernel (`holospace/kernel-machine/1`).
 - Test boundaries in every ordered table (zero, the greatest, one either side of a threshold), so an earlier rule never shadows a later one.
 - The shell's tests hold the built kernel to a reference written again by hand, over every request where the space is finite.
@@ -364,7 +370,7 @@ The owner's words: "make sure it aligns with prism and lexlean specs." This sect
 
 **One source per decision (R1).**
 - `hologram-hv`'s model already decides the engine, the window grant, a call's answer per state and native egress. Those are not modelled again here. The page asks them through the plugin, as PR #143 does.
-- Where the tab and the native engine need the same rule (a guest's reach, `reach` here and `hvEgress4`/`hvEgress6` there), agree with hologram-hv's owners on one model with two projections. Until then, a test holds the two equal on every request and the difference is listed as an open claim.
+- Where the tab and the native engine need the same rule (a guest's reach: `egress` in PR #148, `hvEgress4`/`hvEgress6` natively), that agreement is PR #148's to reach with hologram-hv's owners on one model with two projections. Until then, a test holds the two equal on every request and the difference is listed as an open claim.
 
 **Certified projections.** The fleet words are production roots (`executable: true`, `production: {targets: [rust-core]}`), projected by `lexlean production build` and never edited, as `hologram-hv-policy` carries its words and as the `app` words are being re-pinned (PR #144, `native/projections/`). The tab runs the kernel's guest; the desktop core links the certified crate. A differential gate holds the two equal on every vector.
 
@@ -387,9 +393,9 @@ The owner's words: "make the most of Hologram native Tauri to deliver local mach
 | A local machine has | In the app | State |
 |---|---|---|
 | The processor's own speed | `hologram-hv` on the computer's hypervisor: cold boot 0.78 s, wake 0.11 s, workloads at QEMU's speed | built for KVM on Linux and in WSL2 |
-| Several processors, RAM over 4 GiB | the hypervisor's, chosen in the machine type | built natively; `shape` admits it |
+| Several processors, RAM over 4 GiB | the hypervisor's, chosen in the machine type | built natively; `profile` admits it |
 | Real sockets | a guest's pulls leave through the policy proxy: listed names, ports 80 and 443, no private address. No CORS limit, so any listed registry works | built (`hvEgress4`, `hvEgress6`, `hvListed`) |
-| Your own tools | the cluster's API and SSH on a loopback port, so the person's own `kubectl`, `ssh` and editors work unmodified (K5) | new: `hologram-hv` has no port forward yet; the Linux desktop work needs the same device |
+| Your own tools | the cluster's API and SSH on a loopback port, so the person's own `kubectl`, `ssh` and editors work unmodified (K5) | new: `hologram-hv` has no port forward yet; the device is specified in PR #148 |
 | A disk | the κ store on the file system (`hologram-store`), overlays per machine, no browser quota | built |
 | It keeps running | the cluster runs while the app is open, with the window closed to the tray | new; a decision (K13) |
 | It opens offline | the shell bundled and checked by κ; machines and images from the local store | the bundle is step 2a of the Tauri brief, not yet there |
@@ -460,8 +466,8 @@ The owner's words: "make the most of lexlean and prism sdk to deliver this capab
  +--------------------------------------------------------------------------+
  | console (surfaces from LexLean models)      terminal: kubectl in a machine|
  |        |  asks                                     |                      |
- |  fleet kernel (words: shape quota pool scale reclaim join attach pull)    |
- |  net kernel (reach serve flow)      lifecycle kernel      app words/grant |
+ |  fleet kernel (words: quota pool scale reclaim join attach pull expose)   |
+ |  machine words (profile egress engine lifecycle)   net kernel   app grant |
  |        |  allows                                                          |
  |  host: cluster record (κ) -- store (OPFS, κ) -- image mirror / fetch      |
  |        |                                                                  |
@@ -504,7 +510,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 ### Phase 1: one node, one Pod
 
-- Files: `shell/machine/debian/root.sh` (a `node` variant), `shell/machine/build-x64.mjs`, `shell/machine/base.json`, `shell/machine-worker.mjs` (port forward), `shell/cluster.mjs` (new: the cluster record), the first words (`shape`, `quota`, `pull`), tests.
+- Files: `shell/machine/debian/root.sh` (a `node` variant), `shell/machine/build-x64.mjs`, `shell/machine/base.json`, `shell/machine-worker.mjs` (port forward), `shell/cluster.mjs` (new: the cluster record), the first words (`quota`, `pull`, with PR #148's `profile` and `egress`), tests.
 - One machine runs the control plane and `kubelet`. It is booted once in CI and published by κ.
 - The build's log of that boot (kernel messages, the distribution starting, the node becoming Ready) is published beside the snapshot, so anyone can read the real boot that the resume stands for.
 - **Exit test:** on the native engine, the cluster boots from cold in front of the test, kernel to node Ready, with nothing resumed. In the tab, the same cold boot completes, however long it takes, and its time is recorded. Then: a fresh browser opens a link, resumes the cluster, and `kubectl apply -f` of an unmodified manifest (a Deployment of one replica of a small public image, and a Service) brings the Pod to Running; `kubectl logs` and `kubectl exec` answer; a request to the Service through the port forward returns the container's page. The image is pulled through the page, not pre-seeded, in one run and from the κ store in the next. Closing and reopening restores the same Pods from the snapshot. Planted defects: a registry the `pull` word does not list is refused by name; a snapshot with one altered piece is refused.
@@ -579,7 +585,7 @@ How measurement is done: Playwright's Chromium, Firefox and WebKit, as the exist
 ### 9.2 The isolation model
 
 - **The tab is the outer wall.** A guest is bytes in a worker's WebAssembly memory. It has no file, socket or device of the person's.
-- **No ambient network.** A guest's only way out is the page, which answers HTTP and nothing else. Each connection is decided by `reach` and `pull`. Private, loopback and link-local addresses are never reached.
+- **No ambient network.** A guest's only way out is the page, which answers HTTP and nothing else. Each connection is decided by `egress`, and each image source by `pull`. Private, loopback and link-local addresses are never reached.
 - **One grant.** Only Hologram's own window may create or command machines (`hv_grant`, the `app` words). Deny scopes take precedence, as in PR #145.
 - **Cross-origin isolation.** With it, the page gets shared memory and worker threads, and is cut off from cross-origin windows. It is required for parallel processors and is otherwise optional. Without it, everything in Phases 1 to 4 must still work on one thread.
 - **κ on every read.** Every piece, pack, layer, snapshot and kernel is taken only if it is its label.
@@ -594,9 +600,9 @@ Names follow decision K10 and are final once registered in `fleet/model/ids.toml
 |---|---|---|
 | A snapshot, pack or layer altered in storage or in flight | re-hash on read; containerd's own digest check | `machine.altered` (exists) |
 | A page other than Hologram's commanding machines | the grant | `machine.grant` (exists) |
-| A guest reaching the person's own network | `reach`; the NAT answers only what the page allows | `net.reach` |
+| A guest reaching the person's own network | `egress`; the NAT answers only what the page allows | PR #148's refusal for `egress` |
 | A guest pulling from an unlisted registry, or sending the person's cookies | `pull`; fetch without credentials (`router-extension.mjs`) | `fleet.pull` |
-| A machine type that exhausts the tab | `shape`, `quota` | `fleet.shape`, `fleet.quota` |
+| A machine type that exhausts the tab | `profile`, `quota` | PR #148's refusal for `profile`; `fleet.quota` |
 | A node joining a cluster it does not belong to | `join` | `fleet.join` |
 | A foreign machine on a cluster's switch | the switch admits only machines the cluster record names | `fleet.switch` |
 | A peer device that is not the person's | the net kernel's `peer` | `net.peer` (exists) |
@@ -611,7 +617,7 @@ Names follow decision K10 and are final once registered in `fleet/model/ids.toml
 ## 10. Limits and risks, with what would falsify the plan
 
 1. **Emulated processor speed.** Evidence: 25 to 54 million instructions a second in Chromium; 217 to 500 times slower than native (4.2). This brief's estimate, not a measurement: an idle k3s server uses a few percent of a modern core, which is a few hundred million instructions a second, about ten times the emulator's whole output. **Falsifier:** Phase 0 shows the chosen distribution's idle work per guest second exceeds the engine's instructions per guest second at every clock rate the owner accepts. Then control-plane option A is out in the tab, and the plan stands or falls on option B or on the native engine.
-2. **One processor.** A machine type with several processors needs the engine's SMP work, and parallel processors need cross-origin isolation and are first offered on x86 hosts only (the SMP plan). **Falsifier:** none for the plan; until then, `shape` refuses more than one processor in the tab by name.
+2. **One processor.** A machine type with several processors needs the engine's SMP work, and parallel processors need cross-origin isolation and are first offered on x86 hosts only (the SMP plan). **Falsifier:** none for the plan; until then, `profile` refuses more than one processor in the tab by name.
 3. **Memory per tab.** 4 GiB per machine at most, and a browser's own limit per tab below what several machines want. k3s states about 2 GB for a server (`VERIFY`). **Falsifier:** fewer than three machines of the smallest working size fit in a desktop tab in two of the three browsers. Then nodes spread across tabs or devices, or 6.1's option B is taken, and the console says so.
 4. **No hardware virtualisation in a browser.** There is no route around it. The native engine is the answer where speed matters.
 5. **No raw sockets.** A guest's traffic is HTTP through the page. No UDP leaves a machine, and no inbound connection arrives from the internet. Services are reached from the page, from the person's other devices over the net kernel, and not from the public internet. **Falsifier:** the chosen network plugin needs a protocol the switch cannot carry.
@@ -654,7 +660,7 @@ On 2026-12-07 the owner was given ten questions and answered: "proceed with opti
 | K7 | Who publishes the image mirror, and what it carries | **Hologram's CI, to this repository's own κ store, mirrored into kappa-registry. It carries the distribution's own system images and a few small demonstration images, each pinned by digest with its licence and source recorded.** Everything else is pulled direct or through the extension | No credential, no new host, and licences that allow redistribution are kept, as `machine/catalog.mjs` already requires a source and a licence |
 | K8 | May one cluster span the person's devices? | **Yes, the same Prism ID only**, as the last step of Phase 2 | The net kernel already joins a person's devices; another person's device is a different trust question |
 | K10 | The name | **"Machines" and "Clusters"** as the two things a person sees in Hologram; the kernel is **`fleet`**; refusals are `fleet.*`. The word "compute" stays hologram-compute's | Plain names for what they are, and no collision with the engine's repository. Cheap to change before Phase 1 registers its IDs |
-| K11 | Cross-origin isolation for gethologram.ai | **Adopt it, with `require-corp`, keeping the single-threaded path working everywhere.** Record it as a governance action first. Nothing in Phases 1 to 4 may require it | `require-corp` is the one value all three engines accept (the SMP plan). It unlocks parallel processors later without stranding a browser now |
+| K11 | Cross-origin isolation for gethologram.ai | **As PR #148 decided it (its L5):** headers from Cloudflare, `require-corp`, the single-threaded path kept. Nothing in Phases 1 to 4 here may require it | One record for one decision; this brief adds only that its first four phases must not depend on it |
 
 Still proposals, not among the ten:
 
@@ -669,9 +675,9 @@ Still proposals, not among the ten:
 Messages were sent to the first three on 2026-12-07 with what this brief assumes of each. Their replies, if any, are not in this brief; ask again before relying on an assumption.
 
 - **"Linux desktop"** (PR #148, `docs/LINUX-DESKTOP-EXPLORATION.md`). The two works share one machine and must not model it twice:
-  - its `engine`, `profile`, `lifecycle`, `egress` and `step` words are the authority for what they decide; `fleet` adds only what a cluster needs. `shape` admits a machine type a person asked for; `profile` picks one from the device. Agree which word owns the bounds, and hold the other to it;
+  - its `engine`, `profile`, `lifecycle`, `egress` and `step` words own what they decide (the ruling in 6.8). `fleet` adds only pools and clusters;
   - its decisions apply here: app first (L1); no loopback door from the site (L2); one Debian 13 disk, of which the node image is a variant built by the same `root.sh` (L3); WSL2 first on Windows (L4); isolation by Cloudflare headers with `require-corp` (L5, the same as K11); recorded steps checked by replay (L6);
-  - both need a forwarded loopback port in `hologram-hv` (its SSH, this brief's API). Build one device;
+  - the forwarded port is its device to specify; this brief relies on it for the API server's port;
   - it needs a display device and this work does not, so neither blocks the other.
 - **"Linux kernel in LexLean"** (session name `kernel-lexlean`). Ask what it models of the guest kernel and whether any of it (cgroups, namespaces, netfilter, the features `kubelet` needs) can state, as a checked fact, that a node image's kernel has what upstream requires. If so, `join` takes that fact from its model instead of a test.
 - **"Hologram"**, the coordinating session. It holds the owner's decisions across these works, the rename, and the order in which PRs #143, #144, #145, #147 and #148 land.
