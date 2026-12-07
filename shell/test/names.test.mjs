@@ -507,6 +507,21 @@ test("structure: the address agrees with the published one of @uor-foundation/uo
   assert.equal(await address('{"msg":"Thank you"}'), "8839aafda444d2c36d1b3f27d84ef287f6261975b1b6ddc9972054854b6920c1");
 });
 
+test("structure: the published vectors hold, on both hash axes, and a refused text is refused by its name", async () => {
+  // shell/test/specs/structure-vectors.json is what another track runs to check it computes the same address.
+  const { profile, vectors, refused: none } = await json("./specs/structure-vectors.json");
+  assert.equal(profile, PROFILE);
+  for (const v of vectors) {
+    const bytes = structureBytes(enc.encode(v.text));
+    assert.equal(dec.decode(bytes), v.canonical, v.text);
+    assert.equal((await structureOf(enc.encode(v.text))).sha256, v.sha256, v.text);
+    assert.equal(sha("sha256", bytes), v.sha256);
+    // The same canonical bytes under BLAKE3: the form uor-addr's own label takes.
+    assert.equal(labelOf(bytes), `blake3:${v.blake3}`, v.text);
+  }
+  for (const v of none) await assert.rejects(structureOf(enc.encode(v.text)), { code: v.code, reason: v.reason }, v.text);
+});
+
 test("structure: what is not JSON is invalid, what the profile cannot vouch for is unsupported, and neither gets an address", async () => {
   // V4 and the paper's invalid input: nothing, cut-off text, text after the value, a byte order mark, a member written twice.
   assert.equal(await refused(""), "structure.invalid/value");
