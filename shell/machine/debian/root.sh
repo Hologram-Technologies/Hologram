@@ -19,6 +19,12 @@
 # HTTPS: the page ends the guest's TLS with certificates from the holospace's own authority (machine-net.mjs, HTTPS.md);
 # /usr/local/sbin/holospace-trust (net/) trusts it, run by the page at resume, as it sets the clock.
 #   sudo SPLASH=1 sh machine/debian/root.sh <out-folder>
+#   sudo VARIANT=node K3S_FILES=<folder> sh machine/debian/root.sh <out-folder>
+#
+# The node variant is the base with what a Kubernetes node and its first tools need, each unmodified: upstream k3s
+# and its air-gap images (machine/debian/node/install.sh, which takes them from K3S_FILES and uses each only with
+# the SHA-256 pinned in node/SHA256SUMS), and Debian's own Podman with crun and netavark. k3s is installed and not
+# started. node/05-containers.network keeps systemd-networkd off the interfaces containers make.
 #
 # SPLASH=1 adds Debian's plymouth with Hologram's own theme (shell/plymouth/hologram, the files the website's
 # splash plays, or the folder SPLASH_THEME names) as its default, and the bochs DRM driver in the initrd, so
@@ -44,7 +50,13 @@ case "$variant" in
   desktop) size=${DISK_SIZE:-fit}
     slim="--dpkgopt=path-exclude=/usr/share/doc/* --dpkgopt=path-include=/usr/share/doc/*/copyright --dpkgopt=path-exclude=/usr/share/man/* --dpkgopt=path-exclude=/usr/share/info/* --dpkgopt=path-exclude=/usr/share/locale/* --dpkgopt=path-include=/usr/share/locale/en* --dpkgopt=path-include=/usr/share/locale/locale.alias"
     extra=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,xfwm4,xfce4-panel,xfce4-terminal,dbus-x11,fonts-dejavu-core,adwaita-icon-theme,firefox-esr ;;
-  *) echo "VARIANT is base or desktop"; exit 64 ;;
+  # The node's disk holds k3s (82 MB), its image archive (182 MB) and, once k3s has imported it, the images unpacked:
+  # 1.3 GB in use with k3s's optional add-ons off, 1.8 GB with them on (measured). 2040 MiB is the most that every
+  # tool here reads (Node reads a file whole only under 2 GiB), and with 1280 MiB of RAM it is under the emulator's
+  # 4 GiB. A node that runs k3s's add-ons and workloads of any size takes DISK_SIZE.
+  node) size=${DISK_SIZE:-2040M}; extra=,podman,crun,netavark,aardvark-dns,catatonit,nftables,iptables,zstd
+    [ -n "${K3S_FILES:-}" ] || { echo "VARIANT=node: K3S_FILES names the folder that holds k3s and its images (node/SHA256SUMS)"; exit 64; } ;;
+  *) echo "VARIANT is base, desktop or node"; exit 64 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
 splash=${SPLASH:-}
@@ -72,7 +84,7 @@ mmdebstrap --variant=minbase --architectures=amd64 ${slim:-} \
   --customize-hook='install -m 644 "'"$here"'/net/resolv.conf" "$1/etc/resolv.conf" && install -D -m 644 "'"$here"'/net/10-holospace.network" "$1/etc/systemd/network/10-holospace.network" && chroot "$1" systemctl enable systemd-networkd.service' \
   --customize-hook='install -D -m 755 "'"$here"'/net/holospace-trust" "$1/usr/local/sbin/holospace-trust"' \
   --customize-hook='[ "'"$variant"'" != desktop ] || { install -D -m 644 "'"$here"'/desktop/10-holospace.conf" "$1/etc/X11/xorg.conf.d/10-holospace.conf" && install -m 644 "'"$here"'/desktop/xinitrc" "$1/root/.xinitrc" && install -D -m 644 "'"$here"'/desktop/policies.json" "$1/etc/firefox/policies/policies.json"; }' \
-  --customize-hook='chroot "$1" passwd -d root' \
+  --customize-hook='[ "'"$variant"'" != node ] || sh "'"$here"'/node/install.sh" "$1" "'"${K3S_FILES:-}"'"'   --customize-hook='chroot "$1" passwd -d root' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='[ -z "'"$splash"'" ] || sh "'"$here"'/splash/install.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" update-initramfs -u -k all' \
   --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && cp "$1"/boot/initrd.img-* "'"$out"'/initrd.img"' \
