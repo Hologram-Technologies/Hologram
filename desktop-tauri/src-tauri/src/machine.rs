@@ -98,6 +98,9 @@ pub struct Machines {
 #[derive(Default)]
 pub struct Watch {
     stop: AtomicBool,
+    /// Held while a look is taken and sent, and by `end`: once `end` returns, this watch takes and sends nothing more,
+    /// so an unwatch followed at once by a watch never has the old one's look arrive after the new one's whole screen.
+    gate: Mutex<()>,
     taken: Mutex<bool>,
     ready: Condvar,
 }
@@ -119,6 +122,7 @@ impl Watch {
     }
 
     fn end(&self) {
+        let _gate = self.gate.lock().unwrap();
         self.stop.store(true, Ordering::Relaxed);
         self.ready.notify_all();
     }
@@ -428,7 +432,8 @@ pub async fn machine_look<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
 /// The screen pushed to the page: each time the guest finishes a frame, the changed tiles, as the bytes `machine_look`
 /// gives, sent raw over `on_look` (a Tauri channel, no JSON), the first time the whole screen. The next is sent only
 /// once the page says it has taken this one (`machine_watched`), so tiles that change meanwhile arrive together as the
-/// newest. One watch per machine: a new one ends the last; `machine_unwatch`, a sleep or a stop ends it, and so does a
+/// newest. Every watch starts with the whole screen, and a watch that has ended sends nothing more (`Watch::gate`), so a
+/// page that needs the whole screen again unwatches and watches. One watch per machine: a new one ends the last; `machine_unwatch`, a sleep or a stop ends it, and so does a
 /// page that has gone. A sleeping machine is never woken by its watch.
 #[tauri::command]
 pub async fn machine_watch<R: Runtime>(
@@ -459,15 +464,20 @@ pub async fn machine_watch<R: Runtime>(
                 if !whole && !frames.wait(Duration::from_millis(100)) {
                     continue;
                 }
+                let _gate = watch.gate.lock().unwrap();
+                if watch.stop.load(Ordering::Relaxed) {
+                    break None;
+                }
                 match h.lock().unwrap().look_if_running(own, whole) {
-                    Ok(Some(bytes)) if whole || bytes.len() >= 16 && bytes[12..16] != [0, 0, 0, 0] => break Some(bytes),
+                    Ok(Some(bytes)) if whole || bytes.len() >= 16 && bytes[12..16] != [0, 0, 0, 0] => {
+                        break Some(on_look.send(tauri::ipc::InvokeResponseBody::Raw(bytes)).is_ok());
+                    }
                     Ok(_) => continue,
                     Err(_) => break None,
                 }
             };
-            let Some(bytes) = sent else { break };
             whole = false;
-            if on_look.send(tauri::ipc::InvokeResponseBody::Raw(bytes)).is_err() {
+            if sent != Some(true) {
                 break;
             }
         }
