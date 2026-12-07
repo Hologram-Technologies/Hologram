@@ -4,7 +4,7 @@ import { PLACES } from "../views.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, domainNames, embedName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, domainNames, embedName, weatherName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
 import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
@@ -22,8 +22,8 @@ test("a word is asked of every source that searches, by an https address on one 
     assert.ok(SOURCE_HOSTS.includes(url.host), entry.name);
     assert.equal(sourceOf(entry.name).id, entry.source);
     assert.ok(enc.encode(entry.name).length <= NAME_MAXIMUM);
-    // Mastodon is asked by tag: the word with what a tag cannot hold removed. Wiktionary names an entry with underscores for spaces.
-    assert.ok(entry.name.includes(entry.source === "mastodon" ? "/tag/saturnringsmoons?" : entry.source === "wiktionary" ? "/saturn_rings_%26_moons" : "saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
+    // Mastodon and DEV are asked by tag: the word with what a tag cannot hold removed. Wiktionary names an entry with underscores for spaces.
+    assert.ok(entry.name.includes(entry.source === "mastodon" ? "/tag/saturnringsmoons?" : entry.source === "dev" ? "tag=saturnringsmoons&" : entry.source === "wiktionary" ? "/saturn_rings_%26_moons" : "saturn%20rings%20%26%20moons"), "the word is carried as written, encoded");
     assert.ok(["lead", "main", "side"].includes(entry.place));
   }
   assert.deepEqual(todayNames("2026-12-07").map((entry) => entry.name)[0], "https://en.wikipedia.org/api/rest_v1/feed/featured/2026/12/07");
@@ -168,4 +168,34 @@ test("a domain typed alone is asked of the name system over HTTPS; its records r
 
 test("every place a source or a domain's asking names is a place a page has", () => {
   for (const place of [...SOURCES.map((source) => source.place), ...domainNames("example.com").map((part) => part.place)]) assert.ok(PLACES.includes(place), place);
+});
+
+test("questions, published works and developer posts read as feeds; a work is the same thing as its DOI wherever it is named", () => {
+  const name = (id) => searchNames("coral reef").find((entry) => entry.source === id).name;
+  const asked = translate(name("questions"), { items: [{ title: "Why is &quot;x&quot; slow?", link: "https://stackoverflow.com/questions/1/x", creation_date: 1724854501, answer_count: 2, is_answered: true, tags: ["r", "ggplot2", "terra", "more"] }, { link: "https://stackoverflow.com/questions/2" }] });
+  assert.deepEqual(asked.items, [{ title: 'Why is "x" slow?', summary: "2 answers · answered · r, ggplot2, terra", date_published: "2024-08-28T14:15:01.000Z", url: "https://stackoverflow.com/questions/1/x" }]);
+  const works = translate(name("crossref"), { message: { items: [{ DOI: "10.3755/jcrs.20.61", title: ["Coral Reef Research"], author: [{ family: "Tsuchiya" }, { family: "Other" }], issued: { "date-parts": [[2018]] }, "container-title": ["A Journal"] }, { DOI: "not a doi", title: ["Untidy"] }] } });
+  assert.deepEqual(works.items, [{ title: "Coral Reef Research", summary: "Tsuchiya and others · A Journal · 2018", url: "https://doi.org/10.3755/jcrs.20.61", _same: "https://doi.org/10.3755/jcrs.20.61" }, { title: "Untidy", summary: "", url: "" }]);
+  const posts = translate(name("dev"), [{ title: "A post", description: "About it.", published_timestamp: "2026-12-07T20:49:01Z", url: "https://dev.to/a/post" }, { title: "Elsewhere", url: "https://example.com/x" }]);
+  assert.deepEqual(posts.items, [{ title: "A post", summary: "About it.", date_published: "2026-12-07T20:49:01Z", url: "https://dev.to/a/post" }, { title: "Elsewhere", summary: "", date_published: "", url: "" }]);
+});
+
+test("the weather is asked only for a town the word names: 50,000 people or more, and the word as typed", () => {
+  const place = (word) => searchNames(word).find((entry) => entry.source === "places").name;
+  const lisbon = { results: [{ name: "Lisbon", latitude: 38.72509, longitude: -9.1498, population: 517802, country: "Portugal", admin1: "Lisbon District" }] };
+  assert.deepEqual(translate(place("lisbon"), lisbon).items, [{ title: "Lisbon, Lisbon District, Portugal", summary: "517,802 people · 38.73°N 9.15°W" }]);
+  const weather = weatherName(place(" LISBON "), lisbon);
+  assert.equal(weather, "https://api.open-meteo.com/v1/forecast?latitude=38.73&longitude=-9.15&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto");
+  assert.equal(sourceOf(weather).id, "weather");
+  // A village, a town under another name than the word, a place with no position, no answer, and another source's name.
+  const village = { results: [{ name: "Bach", latitude: 44.35, longitude: 1.67, population: 160 }] };
+  for (const [word, value] of [["bach", village], ["harbor", lisbon], ["lisbon", { results: [{ name: "Lisbon", population: 517802 }] }], ["lisbon", {}]]) {
+    assert.equal(weatherName(place(word), value), null, word);
+    assert.deepEqual(translate(place(word), value).items, []);
+  }
+  assert.equal(weatherName("https://en.wikipedia.org/w/api.php?name=lisbon", lisbon), null);
+  // An accent the typed word leaves out does not hide the town.
+  assert.ok(weatherName(place("zurich"), { results: [{ name: "Zürich", latitude: 47.37, longitude: 8.55, population: 341730 }] }));
+  const read = translate(weather, { timezone: "Europe/Lisbon", current: { time: "2026-12-07T21:45", temperature_2m: 12.7, apparent_temperature: 10.8, weather_code: 0, wind_speed_10m: 8.1 }, daily: { time: ["2026-12-07", "2026-12-08"], weather_code: [0, 61], temperature_2m_max: [16.6, 17.3], temperature_2m_min: [9.2, 10.4] } });
+  assert.deepEqual(read.items, [{ title: "13 °C, clear sky", summary: "feels like 11 °C · wind 8 km/h · as of 21:45 there" }, { title: "9 to 17 °C, clear sky", summary: "Monday 7 December" }, { title: "10 to 17 °C, light rain", summary: "Tuesday 8 December" }]);
 });

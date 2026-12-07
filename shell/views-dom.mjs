@@ -252,7 +252,8 @@ function latest(item) {
   if (player && shown(item.image)) { const cover = picture(item.image, ""); if (cover) { cover.className = "p-cover"; node.append(cover); } }
   if (time && !player) node.append(el("span", "p-time", time));
   node.append(headline(item, "h3"));
-  if (player && item.summary) node.append(el("p", "p-by", item.summary));
+  // A line with nowhere to lead (the weather, a place, a record) says the rest of what it has here.
+  if ((player || !item.link) && item.summary) node.append(el("p", "p-by", item.summary));
   if (player) node.append(player);
   return node;
 }

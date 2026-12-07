@@ -204,6 +204,58 @@ export const SOURCES = Object.freeze([
     read: (value) => feed("X", [{ title: clip(plain(/<p[^>]*>([^]*?)<\/p>/.exec(text(value.html))?.[1] ?? ""), 280), summary: text(value.author_name), url: text(value.url) }]),
   },
   {
+    // Questions people asked and answered, from Stack Overflow by the Stack Exchange API (300 askings a day an address, no key).
+    id: "questions", type: "Question", title: "Questions (Stack Overflow)", place: "side", hosts: ["api.stackexchange.com"], images: [],
+    search: (word) => `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${q(word)}&site=stackoverflow&pagesize=5`,
+    reads: (url) => url.host === "api.stackexchange.com" && url.pathname === "/2.3/search/advanced",
+    read: (value) => feed("Questions (Stack Overflow)", arr(value.items).map(rec).map((asked) => ({
+      title: clip(plain(asked.title), 200), summary: [`${text(asked.answer_count) || "0"} answers`, asked.is_answered === true ? "answered" : "", arr(asked.tags).slice(0, 3).join(", ")].filter(Boolean).join(" · "),
+      date_published: Number.isInteger(asked.creation_date) ? new Date(asked.creation_date * 1000).toISOString() : "", url: text(asked.link),
+    }))),
+  },
+  {
+    // The scholarly record by its registry of DOIs: works as their publishers registered them (Crossref's REST API).
+    id: "crossref", type: "ScholarlyArticle", title: "Published works (Crossref)", place: "side", hosts: ["api.crossref.org"], images: [],
+    search: (word) => `https://api.crossref.org/works?query=${q(word)}&rows=5&select=DOI,title,author,issued,container-title`,
+    reads: (url) => url.host === "api.crossref.org" && url.pathname === "/works",
+    read: (value) => feed("Published works (Crossref)", arr(rec(value.message).items).map(rec).map((work) => {
+      const authors = arr(work.author).map((one) => text(rec(one).family)).filter(Boolean), year = arr(arr(rec(work.issued)["date-parts"])[0])[0];
+      const doi = /^10\.[0-9]{4,9}\/\S+$/.test(text(work.DOI)) ? `https://doi.org/${text(work.DOI)}` : "";
+      return { title: clip(plain(arr(work.title)[0]), 200), summary: [authors.length > 1 ? `${authors[0]} and others` : authors[0] ?? "", plain(arr(work["container-title"])[0]), Number.isInteger(year) ? String(year) : ""].filter(Boolean).join(" · "), url: doi, ...(doi ? { _same: doi } : {}) };
+    })),
+  },
+  {
+    // What developers write, by tag (the DEV community's public API): the word with what a tag cannot hold removed.
+    id: "dev", type: "Article", title: "Developer posts (DEV)", place: "side", list: true, hosts: ["dev.to"], images: [],
+    search: (word) => `https://dev.to/api/articles?tag=${q(word.toLowerCase().replace(/[^a-z0-9]/g, "") || "_")}&per_page=5`,
+    reads: (url) => url.host === "dev.to" && url.pathname === "/api/articles",
+    read: (value) => feed("Developer posts (DEV)", arr(value).map(rec).map((post) => ({ title: clip(plain(post.title), 200), summary: clip(plain(post.description)), date_published: text(post.published_timestamp), url: /^https:\/\/dev\.to\//.test(text(post.url)) ? text(post.url) : "" }))),
+  },
+  {
+    // A place by its name (Open-Meteo's geocoding, from GeoNames): only a town of 50,000 people or more whose name
+    // is the word as typed is taken for the place meant, so that a word that happens to name a village is not.
+    id: "places", type: "Place", title: "Place", place: "side", hosts: ["geocoding-api.open-meteo.com"], images: [],
+    search: (word) => `https://geocoding-api.open-meteo.com/v1/search?name=${q(word)}&count=1&language=en&format=json`,
+    reads: (url) => url.host === "geocoding-api.open-meteo.com" && url.pathname === "/v1/search",
+    read: (value, url) => {
+      const town = townOf(value, url?.searchParams.get("name") ?? "");
+      return feed("Place", town ? [{ title: [town.name, town.admin1, town.country].map(text).filter((part, at, all) => part && all.indexOf(part) === at).join(", "), summary: [`${town.population.toLocaleString("en")} people`, `${Math.abs(town.latitude).toFixed(2)}°${town.latitude < 0 ? "S" : "N"} ${Math.abs(town.longitude).toFixed(2)}°${town.longitude < 0 ? "W" : "E"}`].join(" · ") }] : []);
+    },
+  },
+  {
+    // The weather there as of now and for three days (Open-Meteo, from national weather services' open models).
+    id: "weather", type: "WeatherForecast", title: "Weather (Open-Meteo)", place: "side", hosts: ["api.open-meteo.com"], images: [],
+    reads: (url) => url.host === "api.open-meteo.com" && url.pathname === "/v1/forecast",
+    read: (value) => {
+      const now = rec(value.current), daily = rec(value.daily), degrees = (n) => typeof n === "number" ? `${Math.round(n)} °C` : "";
+      const sky = (code) => SKY[code] ?? "";
+      return feed("Weather (Open-Meteo)", [
+        { title: [degrees(now.temperature_2m), sky(now.weather_code)].filter(Boolean).join(", "), summary: [typeof now.apparent_temperature === "number" ? `feels like ${degrees(now.apparent_temperature)}` : "", typeof now.wind_speed_10m === "number" ? `wind ${Math.round(now.wind_speed_10m)} km/h` : "", text(value.timezone) ? `as of ${text(now.time).slice(11, 16)} there` : ""].filter(Boolean).join(" · ") },
+        ...arr(daily.time).slice(0, 3).map((day, at) => ({ title: [typeof arr(daily.temperature_2m_min)[at] === "number" && typeof arr(daily.temperature_2m_max)[at] === "number" ? `${Math.round(daily.temperature_2m_min[at])} to ${degrees(daily.temperature_2m_max[at])}` : "", sky(arr(daily.weather_code)[at])].filter(Boolean).join(", "), summary: /^\d{4}-\d{2}-\d{2}$/.test(text(day)) ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`)) : "" })),
+      ]);
+    },
+  },
+  {
     // The internet's own directory: what the name system holds under a domain, asked over HTTPS (DNS over HTTPS,
     // RFC 8484, in the JSON form a public resolver answers a page with). Each record says how long it may be kept.
     // "Signed" is the resolver's word that it checked the zone's signatures (DNSSEC); nothing here checks them.
@@ -257,6 +309,22 @@ export function unwrap(name, bytes) {
   if (node?.kind === "folder") return { value: feed(`A folder of ${node.entries.length}`, node.entries.map((entry) => ({ title: clip(entry.name, 200), summary: entry.size === null ? "" : `${entry.size} bytes, with what it links to`, url: ipfsName(`/ipfs/${entry.cid}`) ?? "" }))) };
   if (node?.kind === "file") return { file: node, value: feed(block.cid, [{ title: `A file${node.size === null ? "" : ` of ${node.size} bytes`} in ${node.blocks} blocks`, summary: "Its blocks are fetched and put together when it is opened by its own address." }]) };
   return { value: feed(block.cid, [{ title: `${node ? `A ${node.kind}` : "A block that is no file or folder"}: not read here`, summary: "Only a file, or a folder in one block, is read." }]) };
+}
+
+/** The sky in words, by the World Meteorological Organization's weather codes (code table 4677, as Open-Meteo gives them). */
+const SKY = { 0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "freezing fog", 51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 56: "freezing drizzle", 57: "freezing drizzle", 61: "light rain", 63: "rain", 65: "heavy rain", 66: "freezing rain", 67: "freezing rain", 71: "light snow", 73: "snow", 75: "heavy snow", 77: "snow grains", 80: "light showers", 81: "showers", 82: "violent showers", 85: "snow showers", 86: "heavy snow showers", 95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with hail" };
+/** The town a geocoding answer names, when it is the word as typed and 50,000 people or more live there; or null. */
+function townOf(value, word) {
+  const town = rec(arr(rec(value).results)[0]);
+  const named = (name) => text(name).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  return typeof town.latitude === "number" && typeof town.longitude === "number" && Math.abs(town.latitude) <= 90 && Math.abs(town.longitude) <= 180 && Number.isInteger(town.population) && town.population >= 50000 && named(town.name) !== "" && named(town.name) === named(word) ? town : null;
+}
+/** The name the weather of the town a geocoding answer names is asked by (`name` is the name that answer came under), or null. */
+export function weatherName(name, value) {
+  let url;
+  try { url = new URL(name); } catch { return null; }
+  const town = sourceOf(name)?.id === "places" ? townOf(value, url.searchParams.get("name") ?? "") : null;
+  return town ? `https://api.open-meteo.com/v1/forecast?latitude=${town.latitude.toFixed(2)}&longitude=${town.longitude.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto` : null;
 }
 
 /** The record types asked for, by the numbers the name system gives them (IANA's DNS parameters). */
@@ -322,7 +390,7 @@ export function sourceOf(name) {
 export function translate(name, value) {
   const source = sourceOf(name);
   if (!source?.read || value === null || typeof value !== "object" || (Array.isArray(value) && !source.list)) return null;
-  try { return source.read(value); } catch { return null; }
+  try { return source.read(value, new URL(name)); } catch { return null; }
 }
 
 /** The names a word is asked by, each with the place its source takes on a page: [{ name, place, source }]. */

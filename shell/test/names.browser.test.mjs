@@ -478,7 +478,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const worded = await page.evaluate(() => window.names.page);
       assert.deepEqual([mineFront.mode, mineFront.title, mineFront.hash, worded.record.title], [true, WORD, `#page=${worded.kappa}`, WORD]);
       assert.deepEqual(worded.record.parts.map((part) => [part.name, part.kappa, part.view, part.place]), [[asks.wikipedia, labelOf(wikiAnswer), "feed", "lead"], [asks.hackernews, labelOf(newsAnswer), "feed", "side"]]);
-      for (const part of ["Tide pool", "A pool left by the tide.", "The rise and fall of the sea.", "Tide pools at night", "Second story", "2 of 14 sources answered", "images-api.nasa.gov"]) assert.ok(mineFront.text.includes(part), part);
+      for (const part of ["Tide pool", "A pool left by the tide.", "The rise and fall of the sea.", "Tide pools at night", "Second story", "2 of 18 sources answered", "images-api.nasa.gov"]) assert.ok(mineFront.text.includes(part), part);
       // Besides the sources, only the picture an answer names, from an admitted image host, when the browser loads it.
       assert.deepEqual(web.asked.slice(askedAt).filter((address) => address !== "https://upload.wikimedia.org/tide.jpg").sort(), Object.values(asks).sort(), "each source asked once, and nothing else");
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#front .p-block a")].map((a) => a.href)), ["https://en.wikipedia.org/wiki/Tide_pool", "https://en.wikipedia.org/wiki/Tide", "https://example.org/night", "https://news.ycombinator.com/item?id=42"]);
