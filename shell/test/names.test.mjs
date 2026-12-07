@@ -645,6 +645,10 @@ test("linked data: a binding is an RDF statement with PROV evidence; every node 
   // A package's object is its Package URL.
   const pkg = await linkedOf((await names.bind("pkg:npm/left-pad@1.3.0")).binding);
   assert.equal(pkg.object.id, "pkg:npm/left-pad@1.3.0");
+  // schema.org's own terms where it has them: none is coined for a digest, a size, a package's name or its version.
+  assert.deepEqual([pkg.subject.type, pkg.object.type, linked.object.type], ["sdo:MediaObject", "sdo:SoftwareApplication", "sdo:CreativeWork"]);
+  assert.equal(LINKED_CONTEXT.sdo, "https://schema.org/");
+  assert.deepEqual([LINKED_CONTEXT.sha256, LINKED_CONTEXT.size["@id"], LINKED_CONTEXT.package, LINKED_CONTEXT.version, LINKED_CONTEXT.name, LINKED_CONTEXT.url["@id"]], ["sdo:sha256", "sdo:contentSize", "sdo:name", "sdo:softwareVersion", "sdo:identifier", "sdo:url"]);
   assert.equal(pkg.evidence.checks[0].id, `${pkg.id}#check-1`);
 });
 

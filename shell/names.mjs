@@ -122,7 +122,10 @@ export const ni = (sha256) => `ni:///sha-256;${base64(Uint8Array.from(sha256.mat
  * The context that reads a binding as RDF (JSON-LD 1.1). A binding is a statement about a subject, with a predicate,
  * an object and the evidence for it: RDF's own reified statement, with W3C PROV for how it came to be known. The
  * context is laid over the record; the record, its canonical bytes and its κ do not change. It is carried inline, so
- * reading a binding as linked data fetches nothing.
+ * reading a binding as linked data fetches nothing. Where schema.org already has the term it is used and none is
+ * coined: a subject is a MediaObject with schema.org's own `sha256` and `contentSize`, a package a SoftwareApplication
+ * with `name`, `softwareVersion` and `identifier`, a URL a CreativeWork with `url`. What schema.org has no word for
+ * (κ, the relation, the word's answer) falls to this vocabulary.
  */
 export const LINKED_CONTEXT = Object.freeze({
   "@version": 1.1,
@@ -141,8 +144,9 @@ export const LINKED_CONTEXT = Object.freeze({
   source: { "@id": "prov:used", "@type": "@id" },
   url: { "@id": "sdo:url", "@type": "@id" },
   size: { "@id": "sdo:contentSize", "@type": "xsd:integer" },
+  sha256: "sdo:sha256",
   name: "sdo:identifier",
-  version: "sdo:version",
+  version: "sdo:softwareVersion",
   package: "sdo:name",
 });
 
@@ -157,11 +161,11 @@ export const LINKED_CONTEXT = Object.freeze({
 export async function linkedOf(binding) {
   const { bytes, kappa } = bindingBytes(binding);
   const id = ni(await sha256Of(bytes));
-  const subject = { id: ni(binding.subject.sha256), ...binding.subject };
+  const subject = { id: ni(binding.subject.sha256), type: "sdo:MediaObject", ...binding.subject };
   if (subject.structure) subject.structure = { id: `${ni(subject.structure.sha256)}?ct=application/json`, ...subject.structure };
   return {
     "@context": LINKED_CONTEXT, id, type: "rdf:Statement", kappa, ...binding, subject,
-    object: { id: binding.object.name, ...binding.object },
+    object: { id: binding.object.name, type: binding.object.kind === "package" ? "sdo:SoftwareApplication" : "sdo:CreativeWork", ...binding.object },
     evidence: { id: `${id}#evidence`, type: "prov:Activity", ...binding.evidence, checks: binding.evidence.checks.map((check, i) => ({ id: `${id}#check-${i + 1}`, ...check })) },
   };
 }

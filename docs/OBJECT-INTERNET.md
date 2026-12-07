@@ -122,6 +122,10 @@ reuses a named standard, and each decision is a LexLean word.
 3. **`trust`: who signed.** Bindings signed by the person's device key, and CI-published ones as Sigstore bundles,
    verified in the page offline. This is what turns "authentic" from "the bytes match" into "and the owner says so",
    and makes `same`'s `owner` fact something the device checks rather than something the caller states.
+   schema.org is the schema library throughout (the owner's direction, 2026-12-07): a published object is described
+   in its types (`Dataset`, `DataDownload`, `SoftwareSourceCode`, `Person`, `Organization`), so search engines and
+   every existing schema.org consumer read it unchanged. A `conform` shape (item 5) is written against a schema.org
+   type, not a new one.
 4. **The NANDA profile.** An AgentFacts document is JSON. Resolved through the NANDA Index over HTTPS, it is bound
    like any name: κ, structural address, binding, `ready`. An agent's card, an MCP tool definition and an A2A card
    each get a κ, so a changed one is noticed and asked about again (the brief's `offer`). Hologram writes no index and
@@ -168,7 +172,8 @@ names lead to the same data?" and "what was this derived from?" with the answers
 | Unicode form | the engine's own `normalize("NFC")` | nothing |
 | hashes | WebCrypto SHA-256; the store's BLAKE3 | nothing |
 | structural address | the method of arXiv 2610.24916; uor-addr's SHA-256 axis as the reference | an exact JSON reader (about 70 lines) |
-| statements and provenance | RDF, PROV-O, schema.org, JSON-LD 1.1 | one context |
+| statements and provenance | RDF, PROV-O, JSON-LD 1.1 | one context |
+| types and properties | schema.org: `MediaObject` (`sha256`, `contentSize`), `SoftwareApplication` (`name`, `softwareVersion`, `identifier`), `CreativeWork` (`url`) | nothing; a term is coined only where schema.org has none (κ, the relation, a word's answer) |
 | digest URIs | RFC 6920 `ni:` | one line |
 | attestation | in-toto v1, DSSE | nothing new |
 | judgements | LexLean, prism-code, Lean's kernel | two rule tables |
