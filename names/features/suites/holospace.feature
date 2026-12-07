@@ -67,3 +67,17 @@ Feature: holospace
     When a name request meets the rule that answers form
     Then the answer is exactly: form
     And prism-code build replays an acceptance vector answered with that text
+
+  @HK-1011 @build
+  Scenario: What a binding names is ready to be used only when its bytes were hashed again on this device and are what it names, its name is fixed by a digest or was fetched lately, and the person granted it and has not revoked it; otherwise it is refused as unauthentic, unauthorized or stale, in that order.
+    Given the model in app/src/HolospaceReadyProofs.lex.tex
+    When prism-code check proves its 12 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with ready are answered by the names kernel, by HolospaceReady
+
+  @HK-1010 @build
+  Scenario: Bytes are called the data a reference names only when the reference is the owner's, the bytes were read exactly as JSON and the structural address computed on this device equals it; another address is a mismatch, and with no reference of the owner's nothing is verified either way.
+    Given the model in app/src/HolospaceSameProofs.lex.tex
+    When prism-code check proves its 12 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with same are answered by the names kernel, by HolospaceSame

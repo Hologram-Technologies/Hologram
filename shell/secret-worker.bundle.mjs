@@ -9469,6 +9469,8 @@ var WORDS = Object.freeze({
   bind: "bind",
   kind: "kind",
   name: "name",
+  ready: "ready",
+  same: "same",
   voice: "voice",
   turn: "turn",
   relay: "relay",

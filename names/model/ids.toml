@@ -106,3 +106,17 @@ statement = "A pasted text that is not a label, an npm package URL or an https U
 theorems = ["HolospaceNameProofs.nameUnsoundIsNeverLabelHolds", "HolospaceNameProofs.nameUnsoundIsNeverPackageHolds", "HolospaceNameProofs.nameUnsoundIsNeverPinnedHolds", "HolospaceNameProofs.nameUnsoundIsNeverUrlHolds", "HolospaceNameProofs.nameUnreadFragmentIsFormHolds", "HolospaceNameProofs.nameUnreadSchemeIsFormHolds", "HolospaceNameProofs.nameDigestIsNeverDroppedHolds"]
 failure = "form"
 negative = "HK-1008"
+
+[[id]]
+id = "HK-1011"
+level = "build"
+suite = "holospace"
+statement = "What a binding names is ready to be used only when its bytes were hashed again on this device and are what it names, its name is fixed by a digest or was fetched lately, and the person granted it and has not revoked it; otherwise it is refused as unauthentic, unauthorized or stale, in that order."
+theorems = ["HolospaceReadyProofs.readyInv001Holds", "HolospaceReadyProofs.readyInv002Holds", "HolospaceReadyProofs.readyInv003Holds", "HolospaceReadyProofs.readyInv004Holds", "HolospaceReadyProofs.readyInv005Holds", "HolospaceReadyProofs.readyInv006Holds", "HolospaceReadyProofs.readyInv007Holds", "HolospaceReadyProofs.readyInv008Holds", "HolospaceReadyProofs.readyInv009Holds", "HolospaceReadyProofs.readyInv010Holds", "HolospaceReadyProofs.readyInv011Holds", "HolospaceReadyProofs.readyInv012Holds"]
+
+[[id]]
+id = "HK-1010"
+level = "build"
+suite = "holospace"
+statement = "Bytes are called the data a reference names only when the reference is the owner's, the bytes were read exactly as JSON and the structural address computed on this device equals it; another address is a mismatch, and with no reference of the owner's nothing is verified either way."
+theorems = ["HolospaceSameProofs.sameInv001Holds", "HolospaceSameProofs.sameInv002Holds", "HolospaceSameProofs.sameInv003Holds", "HolospaceSameProofs.sameInv004Holds", "HolospaceSameProofs.sameInv005Holds", "HolospaceSameProofs.sameInv006Holds", "HolospaceSameProofs.sameInv007Holds", "HolospaceSameProofs.sameInv008Holds", "HolospaceSameProofs.sameInv009Holds", "HolospaceSameProofs.sameInv010Holds", "HolospaceSameProofs.sameInv011Holds", "HolospaceSameProofs.sameInv012Holds"]

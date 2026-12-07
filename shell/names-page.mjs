@@ -9,7 +9,7 @@
 import { onDemandOf, openKernels } from "./kernel.mjs";
 import { bestBacking, openStore } from "./store.mjs";
 import { ready as hashReady } from "./hash.mjs";
-import { envelopeOf, openNames } from "./names.mjs";
+import { envelopeOf, linkedOf, openNames } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -36,6 +36,13 @@ showOffline();
 window.names = { ready: false, last: null, error: null };
 
 const GRADES = { recomputed: "recomputed on this device" };
+// The ready word's answer and the three facts it was given, in the page's words. The word decides; this only says it.
+const READY = { ready: "Ready to use", stale: "Stale: fetch it again before use", unauthentic: "Not authentic: the bytes are not what the binding names", unauthorized: "Not authorized: no grant, or the binding was revoked" };
+const FACTS = {
+  authentic: { recomputed: "authentic (hashed again here)", differs: "not authentic (the bytes differ)", unchecked: "not checked" },
+  current: { fixed: "current (the name carries a digest)", fresh: "current (fetched lately)", stale: "not current (fetched over a day ago)", unknown: "not current (no time stated)" },
+  authorized: { granted: "authorized (you asked)", ungranted: "not authorized", revoked: "revoked" },
+};
 let exported = null;
 
 function showBinding(list, { binding, bindingKappa }) {
@@ -43,6 +50,7 @@ function showBinding(list, { binding, bindingKappa }) {
   item(list, "Bound as", binding.evidence.answer);
   for (const check of binding.evidence.checks) item(list, check.from === "name" ? `The name's ${check.algorithm}` : `Integrity from ${check.from} (${check.algorithm})`, check.digest);
   item(list, "SHA-256, kept beside the label", binding.subject.sha256);
+  if (binding.subject.structure) item(list, "Structural address (the data, whatever its bytes)", `sha256:${binding.subject.structure.sha256}`);
   item(list, "Size", `${binding.subject.size} bytes`);
   if (binding.evidence.at) item(list, "Bound at", binding.evidence.at);
   item(list, "Binding", bindingKappa);
@@ -58,11 +66,24 @@ function show(result) {
   if (result.binding) {
     showBinding($("facts"), result);
     $("reason").textContent = `${GRADES[result.binding.evidence.grade] ?? result.binding.evidence.grade}: the bytes were hashed here, and the names kernel's bind word answered ${result.binding.evidence.answer}.`;
+    const ready = result.ready;
+    $("ready").hidden = !ready;
+    if (ready) {
+      $("ready").dataset.answer = ready.answer;
+      $("ready").dataset.state = ready.answer === "ready" ? "good" : "bad";
+      $("ready").textContent = `${READY[ready.answer] ?? ready.answer}: ${["authentic", "current", "authorized"].map((fact) => FACTS[fact][ready[fact]] ?? ready[fact]).join(", ")}.`;
+    }
+    $("same-title").hidden = !(result.same?.length > 0);
+    $("same").replaceChildren();
+    for (const other of result.same ?? []) { const li = item($("same"), other.binding.object.name, other.binding.subject.kappa); li.dataset.kappa = other.binding.subject.kappa; }
     $("warning").hidden = result.answer !== "movable";
     $("warning").textContent = result.answer === "movable" ? "This name can change: it carries no digest, so it is bound as movable, to the bytes it led to at that time." : "";
   } else {
     item($("facts"), "Label", result.kappa);
     item($("facts"), "Size", `${result.size} bytes`);
+    $("ready").hidden = true;
+    $("same-title").hidden = true;
+    $("same").replaceChildren();
     $("reason").textContent = "Already a label: the store holds these bytes and hashed them again on the way out.";
     $("warning").hidden = true;
     for (const bound of result.bindings) { const li = document.createElement("li"); const inner = document.createElement("ul"); showBinding(inner, bound); li.append(inner); $("bindings").append(li); }
@@ -71,6 +92,9 @@ function show(result) {
   item($("facts"), "From", result.from === "store" ? "this device's store" : "the network");
   item($("facts"), "Network requests for this name", String(result.requests));
   $("export-row").hidden = !result.binding;
+  $("linked").hidden = !result.binding;
+  $("linked-text").textContent = "";
+  if (result.binding) linkedOf(result.binding).then((linked) => { window.names.linked = linked; if (window.names.last === result) $("linked-text").textContent = JSON.stringify(linked, null, 1); });
   $("export-link").hidden = true;
 }
 

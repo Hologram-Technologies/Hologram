@@ -134,11 +134,13 @@
    "words": [
     "bind",
     "kind",
-    "name"
+    "name",
+    "ready",
+    "same"
    ],
-   "blake3": "blake3:426600b484ba7e94cf245a6e4f92fee414fbf1ea37f425607359f693e0877df1",
-   "sha256": "sha256:14ea5ab1ab249210495831e11aed2aaa139f76ed9dfe9b8e8ec691940a413a9d",
-   "vectors": 75,
+   "blake3": "blake3:24a8901ad280b201ba76fb0be3e953f29293ba6c83fa0d6418251a9874e2d19a",
+   "sha256": "sha256:ded7779e99eb4688a7da2b7b537a9d4522b74e79756fac77a4f3cf08746800d1",
+   "vectors": 102,
    "source": "https://gethologram.ai/names/app.holo"
   }
  ]

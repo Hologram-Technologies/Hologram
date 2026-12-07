@@ -15,7 +15,8 @@ import { canonical } from "../agent-context.mjs";
 import { install as installer } from "../install.mjs";
 import { home } from "../home.mjs";
 import { FIELDS, GO, NAME_MAXIMUM, lineOf, namesKernel, partsOf } from "../names-kernel.mjs";
-import { BINDING_SCHEMA, HOSTS, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, envelopeOf, openNames, packageName, sound, statementOf } from "../names.mjs";
+import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, envelopeOf, linkedOf, ni, openNames, packageName, sound, statementOf, structured } from "../names.mjs";
+import { PROFILE, checkStructure, exactDecimal, readExact, structureBytes, structureOf } from "../structure.mjs";
 import { semverResolver } from "../semver.mjs";
 import { pae } from "../signatures.mjs";
 import { labelOf, memoryBacking, openStore } from "../store.mjs";
@@ -30,7 +31,7 @@ const kernel = namesKernel(kernels);
 
 // ---- The words, held to their tables ----
 
-for (const word of ["bind", "kind"]) {
+for (const word of ["bind", "kind", "ready", "same"]) {
   const spec = await json(`./specs/${word}.json`);
   const requests = everyRequest(spec);
 
@@ -459,6 +460,194 @@ const WITNESS = [
   { name: "https://cdn.jsdelivr.net/gh/jquery/jquery@3.7.1/dist/jquery.min.js#sha256-fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a", answer: "fixed", sha256: "fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a", blake3: "cc103bc54a327913e3f5fbbb66c42078b0b4378911ba2efdc291c87cd0112e58" },
   { name: "https://huggingface.co/openai-community/gpt2/resolve/main/config.json", answer: "movable", sha256: "0daed7749b4f02b8f76240d5444551d7b08712dab4d0adb8239c56ba823bb7b4" },
 ];
+// ---- The structural address: the same data in other bytes (arXiv 2610.24916, Algorithm 1; the Object Internet's V1 to V4) ----
+
+const address = async (text) => (await structureOf(enc.encode(text))).sha256;
+const refused = async (text) => { try { await structureOf(enc.encode(text)); return null; } catch (error) { return `${error.code}/${error.reason}`; } };
+
+test("structure: one address for the same data however it is written, and another for other data", async () => {
+  const one = await address('{"a":1}');
+  // V1: a number is its value, not its spelling. Spacing and member order are not data either.
+  for (const text of ['{"a":1.0}', '{"a":1e0}', '{"a":10E-1}', ' {\n "a" : 1\n}\n']) assert.equal(await address(text), one, text);
+  assert.equal(await address('{"b":[1,2],"a":"x"}'), await address('{"a":"x","b":[1,2]}'));
+  // V2: NFC and NFD of one text are one string, in a value and in a member name.
+  assert.equal(await address('{"a":"\\u00e9"}'), await address('{"a":"e\\u0301"}'));
+  assert.equal(await address('{"\\u00e9":1}'), await address('{"e\\u0301":1}'));
+  assert.equal(await address('{"a":-0}'), await address('{"a":0}'));
+  // V3: other data is another address. An array's order and a value's type are data.
+  for (const text of ['{"a":2}', '{"a":"1"}', '{"a":[1]}', '{"A":1}', '{"a":1,"b":null}']) assert.notEqual(await address(text), one, text);
+  assert.notEqual(await address("[1,2]"), await address("[2,1]"));
+  // The address is the SHA-256 of the RFC 8785 text of the NFC-normalised value, and nothing else.
+  assert.equal(dec.decode(structureBytes(enc.encode('{"b":1.50,"__proto__":true,"a":1E2,"c":"e\\u0301"}'))), '{"__proto__":true,"a":100,"b":1.5,"c":"é"}');
+  assert.equal(one, sha("sha256", enc.encode('{"a":1}')));
+});
+
+test("structure: the address agrees with the published one of @uor-foundation/uor-addr on its SHA-256 axis", async () => {
+  // jsonAddressWithHash(bytes, "sha256") of uor-addr 0.4.0, and the Object Internet's own example. Taken outside this repository.
+  assert.equal(await address('{"msg":"Thank you"}'), "8839aafda444d2c36d1b3f27d84ef287f6261975b1b6ddc9972054854b6920c1");
+});
+
+test("structure: what is not JSON is invalid, what the profile cannot vouch for is unsupported, and neither gets an address", async () => {
+  // V4 and the paper's invalid input: nothing, cut-off text, text after the value, a byte order mark, a member written twice.
+  assert.equal(await refused(""), "structure.invalid/value");
+  assert.equal(await refused('{"a":1'), "structure.invalid/object");
+  assert.equal(await refused('{"a":1} x'), "structure.invalid/trailing");
+  assert.equal(await refused('{"a":01}'), "structure.invalid/object");
+  assert.equal(await refused('{"a":1,}'), "structure.invalid/member");
+  assert.equal(await refused("{'a':1}"), "structure.invalid/member");
+  assert.equal(await refused('﻿{"a":1}'), "structure.invalid/value");
+  assert.equal(await refused('{"a":1,"a":1}'), "structure.invalid/duplicate");
+  assert.equal(await refused('{"\\u00e9":1,"e\\u0301":2}'), "structure.invalid/duplicate", "two names that are one after NFC");
+  await assert.rejects(structureOf(Uint8Array.of(0x7b, 0x22, 0xff, 0x22, 0x3a, 0x31, 0x7d)), { code: "structure.invalid", reason: "utf8" });
+  // The paper's NUMBER_PRECISION_LOSS: a number a double does not hold exactly would be written back as another number.
+  for (const text of ['{"a":0.10000000000000000001}', '{"a":9007199254740993}', '{"a":1e400}', '{"a":1e-400}']) assert.equal(await refused(text), "structure.unsupported/number", text);
+  for (const text of ['{"a":0.1}', '{"a":9007199254740992}', '{"a":1.7976931348623157e308}', '{"a":5e-324}', '{"a":100000000000000000000}']) assert.equal(await refused(text), null, text);
+  assert.equal(await refused('{"a":"\\ud800"}'), "structure.unsupported/surrogate");
+  assert.equal(await refused("[".repeat(300) + "]".repeat(300)), "structure.unsupported/depth");
+  // JSON.parse reads every one of the refused numbers and the doubled name without a word: that is why the reader is here.
+  assert.equal(JSON.parse('{"a":9007199254740993}').a, 9007199254740992);
+  assert.deepEqual(JSON.parse('{"a":1,"a":2}'), { a: 2 });
+});
+
+test("structure: a number's exact value is read off its text, and a member named __proto__ is a member", () => {
+  for (const [token, exact] of [["1", "1e0"], ["1.0", "1e0"], ["100", "1e2"], ["1e2", "1e2"], ["0.001", "1e-3"], ["-12.50", "-125e-1"], ["0", "0"], ["-0.0", "0"], ["0e99", "0"], ["1.5E+3", "15e2"]]) assert.equal(exactDecimal(token), exact, token);
+  const read = readExact('{"__proto__":{"x":1},"constructor":2}');
+  assert.deepEqual(Object.keys(read), ["__proto__", "constructor"]);
+  assert.equal(Object.getPrototypeOf(read), null);
+});
+
+test("structure: bytes are held to a reference with the paper's five answers", async () => {
+  const reference = await structureOf(enc.encode('{"a":1,"b":"x"}'));
+  assert.deepEqual(reference, { profile: PROFILE, sha256: reference.sha256 });
+  assert.equal(await checkStructure(enc.encode('{ "b":"x", "a":1.0 }'), reference), "match");
+  assert.equal(await checkStructure(enc.encode('{"a":2,"b":"x"}'), reference), "mismatch");
+  assert.equal(await checkStructure(enc.encode('{"a":1'), reference), "invalid");
+  assert.equal(await checkStructure(enc.encode('{"a":1e400}'), reference), "unsupported");
+  assert.equal(await checkStructure(enc.encode('{"a":1}'), null), "unverifiable");
+  assert.equal(await checkStructure(enc.encode('{"a":1}'), { profile: "another/profile", sha256: reference.sha256 }), "unverifiable");
+});
+
+// ---- Same data, different bytes, through the names ----
+
+const CONFIG_A = "https://huggingface.co/acme/model/resolve/main/config.json";
+const CONFIG_B = "https://cdn.jsdelivr.net/gh/acme/model@1.0.0/config.json";
+async function twoHosts() {
+  const w = await world();
+  w.a = enc.encode('{"model_type":"gpt2","n_layer":12,"dropout":0.1,"name":"caf\\u00e9"}');
+  w.b = enc.encode('{\n  "name": "cafe\\u0301",\n  "dropout": 1e-1,\n  "n_layer": 12.0,\n  "model_type": "gpt2"\n}\n');
+  w.web.pages.set(CONFIG_A, () => new Response(w.a));
+  w.web.pages.set(CONFIG_B, () => new Response(w.b));
+  return w;
+}
+
+test("same data, different bytes: two hosts publish one record in other bytes; each has its own κ and both have one structural address", async () => {
+  const { names, a, b } = await twoHosts();
+  const first = await names.bind(CONFIG_A);
+  assert.deepEqual(first.same, []);
+  const second = await names.bind(CONFIG_B);
+  assert.notEqual(first.kappa, second.kappa);
+  assert.notEqual(first.binding.subject.sha256, second.binding.subject.sha256);
+  assert.deepEqual(first.binding.subject.structure, second.binding.subject.structure);
+  assert.deepEqual(first.binding.subject, { kappa: labelOf(a), kind: "blob", size: a.length, sha256: sha("sha256", a), structure: { profile: PROFILE, sha256: (await structureOf(b)).sha256 } });
+  // The second name is shown the first, and the first, read again from the store, the second.
+  assert.deepEqual(second.same.map((entry) => entry.binding.object.name), [CONFIG_A]);
+  assert.deepEqual((await names.bind(CONFIG_A)).same.map((entry) => entry.binding.object.name), [CONFIG_B]);
+  assert.equal((await names.sameData(first.binding.subject.structure.sha256)).length, 2);
+  await assert.rejects(names.sameData("nonsense"), { code: "name.form" });
+});
+
+test("same data: a subject that is not JSON has no structural address, and its binding is the record it was", async () => {
+  const { names, web } = await world();
+  const result = await names.bind("pkg:npm/left-pad@1.3.0");
+  assert.equal("structure" in result.binding.subject, false);
+  assert.deepEqual(Object.keys(result.binding.subject), ["kappa", "kind", "size", "sha256"]);
+  assert.equal(await structured(web.tarball), null);
+  assert.equal(await structured(enc.encode("export default 42;\n")), null);
+  assert.equal(await structured(enc.encode('{"a":1,"a":2}')), null, "JSON the profile refuses gets no address, and is still bound by its κ");
+  assert.deepEqual(await structured(enc.encode(' [1]')), await structureOf(enc.encode("[1]")));
+});
+
+test("same: a bound name's bytes are held to a published address, and only the owner's reference settles it", async () => {
+  const { names, a, b, web } = await twoHosts();
+  await names.bind(CONFIG_A);
+  const reference = await structureOf(b);
+  assert.deepEqual(await names.hold(CONFIG_A, reference, { from: "owner" }), { answer: "match", reference: "owner", read: "exact", address: "equal" });
+  assert.equal((await names.hold(CONFIG_A, reference)).answer, "unverifiable", "a reference that came with the copy");
+  assert.equal((await names.hold(CONFIG_A, null, { from: "owner" })).answer, "unverifiable");
+  assert.equal((await names.hold(CONFIG_A, await structureOf(enc.encode('{"other":true}')), { from: "owner" })).answer, "mismatch");
+  await names.bind("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js");
+  assert.equal((await names.hold("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js", reference, { from: "owner" })).answer, "invalid");
+  web.pages.set("https://cdn.jsdelivr.net/npm/big@1.0.0/n.json", () => new Response('{"n":9007199254740993}'));
+  await names.bind("https://cdn.jsdelivr.net/npm/big@1.0.0/n.json");
+  assert.equal((await names.hold("https://cdn.jsdelivr.net/npm/big@1.0.0/n.json", reference, { from: "owner" })).answer, "unsupported");
+  await assert.rejects(names.hold("https://cdn.jsdelivr.net/npm/none@1.0.0/x.json", reference), { code: "name.absent" });
+  assert.equal(a.length > 0, true);
+});
+
+// ---- Ready: current, authentic, authorized ----
+
+test("ready: a fixed name is ready; a movable one is ready while fresh and stale after; a revoked one is unauthorized", async () => {
+  const { names, store, backing } = await world();
+  const fixed = await names.bind("pkg:npm/left-pad@1.3.0");
+  assert.deepEqual(fixed.ready, { answer: "ready", authentic: "recomputed", current: "fixed", authorized: "granted" });
+  const movable = await names.bind("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js");
+  assert.deepEqual(movable.ready, { answer: "ready", authentic: "recomputed", current: "fresh", authorized: "granted" });
+  // The same store a day and a second later: nothing changed but the time.
+  const later = openNames({ store: openStore(backing, kernels), kernels, fetch: async () => { throw new TypeError("offline"); }, now: () => new Date(Date.parse("2026-12-07T12:00:00.000Z") + FRESH_FOR + 1000).toISOString() });
+  const read = await later.bind("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js");
+  assert.deepEqual([read.from, read.requests, read.ready.answer, read.ready.current], ["store", 0, "stale", "stale"]);
+  assert.equal((await later.bind("pkg:npm/left-pad@1.3.0")).ready.answer, "ready", "a fixed name does not go stale");
+  // A clock set before the binding was made is not called fresh.
+  const earlier = openNames({ store, kernels, fetch: async () => { throw new TypeError("offline"); }, now: () => "2026-12-06T00:00:00.000Z" });
+  assert.equal((await earlier.readiness(movable.binding, { bytes: await store.getBlob(movable.kappa) })).answer, "stale");
+  // Other bytes under the binding, no bytes, and no grant.
+  assert.equal((await names.readiness(fixed.binding, { bytes: enc.encode("other") })).answer, "unauthentic");
+  assert.equal((await names.readiness(fixed.binding)).answer, "unauthentic");
+  assert.equal((await names.readiness(fixed.binding, { bytes: await store.getBlob(fixed.kappa), grant: "ungranted" })).answer, "unauthorized");
+  // Revoked: the record and the bytes stay, and the word answers unauthorized from then on.
+  assert.equal(await names.revoke("pkg:npm/left-pad@1.3.0"), fixed.bindingKappa);
+  const after = await names.bind("pkg:npm/left-pad@1.3.0");
+  assert.deepEqual([after.from, after.ready.answer, after.ready.authorized], ["store", "unauthorized", "revoked"]);
+  assert.equal((await names.bind("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js")).ready.answer, "ready", "revoking one binding revokes no other");
+  await assert.rejects(names.revoke("pkg:npm/never-bound@1.0.0"), { code: "name.absent" });
+});
+
+// ---- Linked data: the binding as RDF, under a context laid over the record ----
+
+test("linked data: a binding is an RDF statement with PROV evidence; every node is named by a registered URI scheme, and the record is untouched", async () => {
+  const { names } = await twoHosts();
+  const { binding, bindingKappa } = await names.bind(CONFIG_A);
+  const before = canonical(binding);
+  const linked = await linkedOf(binding);
+  assert.equal(canonical(binding), before);
+  assert.equal(linked["@context"], LINKED_CONTEXT);
+  assert.equal(linked.kappa, bindingKappa);
+  assert.equal(linked.type, "rdf:Statement");
+  // RFC 6920: ni:///sha-256; and the digest in base64url without padding.
+  assert.equal(ni("0".repeat(64)), `ni:///sha-256;${"A".repeat(43)}`);
+  assert.equal(ni(sha("sha256", enc.encode("Hello World!"))), "ni:///sha-256;f4OxZX_x_FO5LcGBSKHWXfwtSx-j1ncoSt3SABJtkGk");
+  assert.equal(linked.id, ni(sha("sha256", bindingBytes(binding).bytes)));
+  assert.equal(linked.subject.id, ni(binding.subject.sha256));
+  assert.equal(linked.subject.structure.id, `${ni(binding.subject.structure.sha256)}?ct=application/json`);
+  assert.equal(linked.object.id, CONFIG_A);
+  assert.equal(linked.evidence.id, `${linked.id}#evidence`);
+  // No blank node: every object in the document carries an id.
+  const nodes = [];
+  (function walk(value, key) { if (Array.isArray(value)) value.forEach((v) => walk(v, key)); else if (value && typeof value === "object" && key !== "@context") { nodes.push(value); for (const [k, v] of Object.entries(value)) walk(v, k); } })(linked, "");
+  for (const node of nodes) assert.match(node.id, /^(ni:\/\/\/sha-256;[A-Za-z0-9_-]{43}(#[a-z0-9-]+|\?ct=application\/json)?|https:\/\/\S+|pkg:npm\/\S+)$/);
+  // Stripped of what the context added, it is the record again.
+  const strip = (value) => Array.isArray(value) ? value.map(strip) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([k]) => k !== "id" && k !== "type" && k !== "@context").map(([k, v]) => [k, strip(v)])) : value;
+  const { kappa: _kappa, ...record } = strip(linked);
+  assert.deepEqual(record, binding);
+  // Every term the record uses is defined: by the context, or by its vocabulary.
+  assert.equal(LINKED_CONTEXT["@vocab"], `${PREDICATE_TYPE}#`);
+  for (const term of ["subject", "relation", "object", "evidence"]) assert.match(LINKED_CONTEXT[term]["@id"], /^(rdf|prov):/);
+  // A package's object is its Package URL.
+  const pkg = await linkedOf((await names.bind("pkg:npm/left-pad@1.3.0")).binding);
+  assert.equal(pkg.object.id, "pkg:npm/left-pad@1.3.0");
+  assert.equal(pkg.evidence.checks[0].id, `${pkg.id}#check-1`);
+});
+
 test("the real registry, CDN and model hub: each name is bound to the digests taken outside Hologram, and a wrong digest is refused", { skip: process.env.NAMES_WITNESS === "1" ? false : "set NAMES_WITNESS=1 to ask the real hosts" }, async () => {
   const names = openNames({ store: openStore(memoryBacking(), kernels), kernels });
   for (const witness of WITNESS) {

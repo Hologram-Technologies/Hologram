@@ -72,6 +72,8 @@ export const SPECS = {
   reach: "./specs/reach.json",
   bind: "./specs/bind.json",
   kind: "./specs/kind.json",
+  ready: "./specs/ready.json",
+  same: "./specs/same.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

@@ -14,10 +14,12 @@
 export const FIELDS = Object.freeze({
   bind: ["kind", "host", "digest", "kappa", "grant"],
   kind: ["scheme", "body", "fragment"],
+  ready: ["authentic", "current", "authorized"],
+  same: ["reference", "read", "address"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is not "go ahead". */
-export const GO = Object.freeze({ bind: ["fixed", "movable"], kind: ["label", "package", "pinned", "url"] });
+export const GO = Object.freeze({ bind: ["fixed", "movable"], kind: ["label", "package", "pinned", "url"], ready: ["ready"], same: ["match"] });
 
 /** The longest name the kernel reads, in bytes (names/app/src/HolospaceName.lex.tex, nameMaximum). */
 export const NAME_MAXIMUM = 1024;

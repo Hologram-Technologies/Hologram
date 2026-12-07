@@ -46,3 +46,24 @@ defect = "A name longer than the kernel reads is read anyway"
 file = "app/src/HolospaceName.lex.tex"
 find = "(if ((nameMaximum) <? (Foundation.Bytes::byteLength value)) then 0x666f726d else"
 replace = "(if ((nameMaximum) <? 0) then 0x666f726d else"
+
+[[defect]]
+guarantee = "HK-1010"
+defect = "An address that came with a copy, not from its owner, is taken as proof the copy is the owner's data"
+file = "app/src/HolospaceSame.lex.tex"
+find = "(if (sameRule2 request) then (sameAnswerUnverifiable)"
+replace = "(if (sameRule2 request) then (sameAnswerMatch)"
+
+[[defect]]
+guarantee = "HK-1011"
+defect = "A binding the person revoked is still used"
+file = "app/src/HolospaceReady.lex.tex"
+find = "(if (readyRule3 request) then (readyAnswerUnauthorized)"
+replace = "(if (readyRule3 request) then (readyAnswerReady)"
+
+[[defect]]
+guarantee = "HK-1011"
+defect = "A name with no digest, fetched long ago, is used as if current"
+file = "app/src/HolospaceReady.lex.tex"
+find = "(if (readyRule5 request) then (readyAnswerStale)"
+replace = "(if (readyRule5 request) then (readyAnswerReady)"

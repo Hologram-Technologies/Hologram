@@ -8,7 +8,7 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["bind", "kind", "name"]
+WORDS = ["bind", "kind", "name", "ready", "same"]
 # `name` is written by hand (names/app/src/HolospaceName.lex.tex): it scans a pasted name's bytes into the facts of
 # `kind`, has `kind`'s proved judge decide, and cuts the parts out. shell/test/specs/name.json lists its theorems,
 # its refusal and its examples, as the agent kernel's hand-written words are listed (README.md).

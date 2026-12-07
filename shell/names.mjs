@@ -17,6 +17,7 @@ import { labelOf } from "./store.mjs";
 import { canonical } from "./agent-context.mjs";
 import { REGISTRY, integrityOf } from "./install.mjs";
 import { namesKernel } from "./names-kernel.mjs";
+import { PROFILE, structureOf } from "./structure.mjs";
 
 export const BINDING_SCHEMA = "holospace/binding/1";
 export const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
@@ -26,7 +27,13 @@ export const PAYLOAD_TYPE = "application/vnd.in-toto+json";
 export const HOSTS = Object.freeze(["registry.npmjs.org", "cdn.jsdelivr.net", "huggingface.co"]);
 /** The most bytes one name may lead to here: a binding's subject is one blob. */
 export const BYTES_MAXIMUM = 64 * 1024 * 1024;
+/** The largest subject read as JSON for a structural address. */
+export const STRUCTURE_MAXIMUM = 8 * 1024 * 1024;
+/** How long a name with no digest is called fresh after it was fetched. The host's number; what follows from it is the ready word's. */
+export const FRESH_FOR = 24 * 60 * 60 * 1000;
 const BOUND = "names/bound";
+const REVOKED = "names/revoked";
+const STRUCTURES = "names/structure";
 const TARBALLS = "npm/tarball";
 
 const enc = new TextEncoder();
@@ -68,14 +75,26 @@ export function bindingBytes(binding) {
  * name can come to mean other bytes; a fixed one carries none, so the same name bound on two devices is one record
  * with one κ.
  */
-export function makeBinding({ kappa, size, sha256, name, parts, answer, checks = [], source = null, at = null }) {
+export function makeBinding({ kappa, size, sha256, name, parts, answer, checks = [], source = null, at = null, structure = null }) {
   const object = { name, kind: parts.kind };
   if (parts.kind === "package") Object.assign(object, { package: parts.package, version: parts.version });
   if (parts.kind === "pinned" || parts.kind === "url") Object.assign(object, { url: parts.url, host: parts.host });
   const evidence = { grade: "recomputed", word: "bind", answer, checks };
   if (source !== null) evidence.source = source;
   if (answer === "movable") evidence.at = at;
-  return { schema: BINDING_SCHEMA, subject: { kappa, kind: "blob", size, sha256 }, relation: "named", object, evidence };
+  const subject = { kappa, kind: "blob", size, sha256 };
+  // JSON has a second address, of the data and not of the bytes (structure.mjs). It is kept beside the κ and the
+  // SHA-256, names its profile, and is absent from a subject that is not JSON: such a binding is the record it was.
+  if (structure !== null) subject.structure = { profile: structure.profile, sha256: structure.sha256 };
+  return { schema: BINDING_SCHEMA, subject, relation: "named", object, evidence };
+}
+
+/** The structural address of bytes that are JSON this device reads exactly, else null: most subjects are not JSON. */
+export async function structured(bytes) {
+  if (bytes.length > STRUCTURE_MAXIMUM) return null;
+  const first = bytes.find((b) => b !== 0x20 && b !== 0x0a && b !== 0x0d && b !== 0x09);
+  if (first !== 0x7b && first !== 0x5b) return null;
+  try { return await structureOf(bytes); } catch (error) { if (String(error?.code).startsWith("structure.")) return null; throw error; }
 }
 
 /** Standard base64 of bytes, as DSSE writes a payload. */
@@ -93,6 +112,57 @@ export function statementOf(binding) {
     subject: [{ name: binding.object.name, digest: { sha256: binding.subject.sha256, blake3: binding.subject.kappa.slice(7) } }],
     predicateType: PREDICATE_TYPE,
     predicate: { binding: kappa, record: binding },
+  };
+}
+
+/** A SHA-256 as a Named Information URI (RFC 6920): a registered scheme the open web already reads a digest in. */
+export const ni = (sha256) => `ni:///sha-256;${base64(Uint8Array.from(sha256.match(/../g), (pair) => parseInt(pair, 16))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+
+/**
+ * The context that reads a binding as RDF (JSON-LD 1.1). A binding is a statement about a subject, with a predicate,
+ * an object and the evidence for it: RDF's own reified statement, with W3C PROV for how it came to be known. The
+ * context is laid over the record; the record, its canonical bytes and its κ do not change. It is carried inline, so
+ * reading a binding as linked data fetches nothing.
+ */
+export const LINKED_CONTEXT = Object.freeze({
+  "@version": 1.1,
+  "@vocab": `${PREDICATE_TYPE}#`,
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+  prov: "http://www.w3.org/ns/prov#",
+  sdo: "https://schema.org/",
+  xsd: "http://www.w3.org/2001/XMLSchema#",
+  id: "@id",
+  type: "@type",
+  subject: { "@id": "rdf:subject" },
+  relation: { "@id": "rdf:predicate", "@type": "@vocab" },
+  object: { "@id": "rdf:object" },
+  evidence: { "@id": "prov:wasGeneratedBy" },
+  at: { "@id": "prov:endedAtTime", "@type": "xsd:dateTime" },
+  source: { "@id": "prov:used", "@type": "@id" },
+  url: { "@id": "sdo:url", "@type": "@id" },
+  size: { "@id": "sdo:contentSize", "@type": "xsd:integer" },
+  name: "sdo:identifier",
+  version: "sdo:version",
+  package: "sdo:name",
+});
+
+/**
+ * The binding as JSON-LD: the record under LINKED_CONTEXT, with every node named so the graph has no blank node.
+ * The binding and its subject are named by `ni:` URIs of their SHA-256 (RFC 6920), the object by the external name
+ * itself (a `pkg:` Package URL or an `https:` URL, both registered schemes), and JSON's structural address by the
+ * `ni:` URI of its canonical text with RFC 6920's `ct` (so it is never the node of a subject whose bytes happen to be
+ * canonical already), and two bindings of the same data written in other bytes meet at that one node. Each κ
+ * stays what it is, a `kappa` beside the URI: `blake3:` is not a registered scheme, and is not passed off as one.
+ */
+export async function linkedOf(binding) {
+  const { bytes, kappa } = bindingBytes(binding);
+  const id = ni(await sha256Of(bytes));
+  const subject = { id: ni(binding.subject.sha256), ...binding.subject };
+  if (subject.structure) subject.structure = { id: `${ni(subject.structure.sha256)}?ct=application/json`, ...subject.structure };
+  return {
+    "@context": LINKED_CONTEXT, id, type: "rdf:Statement", kappa, ...binding, subject,
+    object: { id: binding.object.name, ...binding.object },
+    evidence: { id: `${id}#evidence`, type: "prov:Activity", ...binding.evidence, checks: binding.evidence.checks.map((check, i) => ({ id: `${id}#check-${i + 1}`, ...check })) },
   };
 }
 
@@ -115,11 +185,15 @@ export async function envelopeOf(binding, { signer = null } = {}) {
  * Bindings over a store. `kernels` are the opened kernels (kernel.mjs), `fetch` how a host is asked, `hosts` the hosts
  * the page admits, `now` the clock a movable binding is stamped by. Gives:
  *   bind(text, { grant })   read the name, fetch and hash what it leads to, ask `bind`, keep the bytes and the binding.
- *                           Gives { kappa, binding, bindingKappa, answer, from, requests } ; `from` is "store" when the
+ *                           Gives { kappa, binding, bindingKappa, answer, from, requests, ready, same } ; `from` is "store" when the
  *                           name was bound before (nothing is fetched then, so `requests` is 0), else "network".
  *                           A label gives { kappa, size, bindings }: it is already a κ, shown with what is bound to it.
  *   lookUp(text)            the binding a name was given here, or null: { binding, bindingKappa }.
  *   bindingsOf(label)       every binding whose subject is that κ.
+ *   sameData(sha256)        every binding of JSON with that structural address: the same data, in other bytes or the same.
+ *   readiness(binding)      what the ready word answers for it now, with the facts it was given.
+ *   revoke(text)            take a binding back: ready answers unauthorized for it from then on.
+ *   hold(text, reference)   hold a bound name's bytes to a structural address published for them (the same word).
  *   bindTarball(entry)      what install.mjs calls once a tarball is held to the registry's integrity and kept.
  * Every refusal carries a code: name.form, name.host, name.mismatch, name.absent, name.integrity, name.ask (the
  * kernel's answers), and name.fetch, name.size, name.registry (what could not be read at all).
@@ -139,6 +213,7 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
     await store.putBlob(bytes);
     await store.setTag(BOUND, tagOf(binding.object.name), kappa);
     await store.setTag(subjects(binding.subject.kappa), kappa.slice(7), kappa);
+    if (binding.subject.structure?.profile === PROFILE) await store.setTag(`${STRUCTURES}/${binding.subject.structure.sha256}`, kappa.slice(7), kappa);
     return kappa;
   }
 
@@ -162,6 +237,57 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
     return found.filter((entry) => entry?.binding.subject.kappa === label);
   }
 
+  /** Every binding whose subject is JSON with that structural address: the same data, in whatever bytes each name led to. */
+  async function sameData(sha256) {
+    if (!/^[0-9a-f]{64}$/.test(sha256 ?? "")) refuse("name.form", `${sha256} is not a structural address`);
+    let tags = [];
+    try { tags = await store.tagsOf(`${STRUCTURES}/${sha256}`); } catch (error) { if (error?.code !== "store.list") throw error; }
+    const found = await Promise.all(tags.sort().map((tag) => bindingAt(`blake3:${tag}`)));
+    return found.filter((entry) => entry?.binding.subject.structure?.sha256 === sha256);
+  }
+  /** The other names bound here to the same data in other bytes. */
+  const others = async (binding) => binding.subject.structure
+    ? (await sameData(binding.subject.structure.sha256)).filter((entry) => entry.binding.subject.kappa !== binding.subject.kappa)
+    : [];
+
+  /**
+   * Whether what a binding names is ready to be used now, as the ready word answers: ready, stale, unauthentic or
+   * unauthorized. The facts are gathered here: the bytes in hand are hashed again by both rules the binding states,
+   * a movable binding's time is held to FRESH_FOR, and the person's grant and any revocation are read.
+   */
+  async function readiness(binding, { bytes = null, grant = "granted" } = {}) {
+    const authentic = bytes === null ? "unchecked" : labelOf(bytes) === binding.subject.kappa && await sha256Of(bytes) === binding.subject.sha256 ? "recomputed" : "differs";
+    const age = Date.parse(now()) - Date.parse(binding.evidence.at ?? "");
+    const current = binding.evidence.answer === "fixed" ? "fixed" : Number.isFinite(age) ? (age >= 0 && age < FRESH_FOR ? "fresh" : "stale") : "unknown";
+    const authorized = await store.getTag(REVOKED, tagOf(binding.object.name)) === bindingBytes(binding).kappa ? "revoked" : grant;
+    const facts = { authentic, current, authorized };
+    return { answer: await kernel.ask("ready", facts), ...facts };
+  }
+
+  /** Take back a binding made here. Its record and bytes stay, since a κ is not unsaid; the ready word answers unauthorized for it from then on. */
+  async function revoke(text) {
+    const before = await lookUp(String(text).trim());
+    if (before === null) refuse("name.absent", `${text} is not bound here`);
+    await store.setTag(REVOKED, tagOf(before.binding.object.name), before.bindingKappa);
+    return before.bindingKappa;
+  }
+
+  /**
+   * Hold the bytes a bound name led to, to a structural address published for that data: the paper's check, answered
+   * by the same word. `from` is where the reference came from, "owner" or "copy"; only the caller knows, and it is
+   * a fact like the others. Gives { answer, reference, read, address }.
+   */
+  async function hold(text, reference, { from = "copy" } = {}) {
+    const before = await lookUp(String(text).trim());
+    const bytes = before ? await store.getBlob(before.binding.subject.kappa) : null;
+    if (bytes === null) refuse("name.absent", `${text} is not bound here`);
+    const usable = reference?.profile === PROFILE && /^[0-9a-f]{64}$/.test(reference?.sha256 ?? "");
+    const facts = { reference: usable ? (from === "owner" ? "owner" : "copy") : "none", read: "exact", address: "none" };
+    try { facts.address = (await structureOf(bytes)).sha256 === reference?.sha256 ? "equal" : "differs"; }
+    catch (error) { if (error?.code === "structure.invalid") facts.read = "invalid"; else if (error?.code === "structure.unsupported") facts.read = "unsupported"; else throw error; }
+    return { answer: await kernel.ask("same", facts), ...facts };
+  }
+
   /** One request to an admitted host, counted. Anything but an answer is name.fetch; an answer from elsewhere is name.host. */
   async function get(url, counter) {
     counter.requests += 1;
@@ -181,10 +307,10 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
   /** Ask `bind`, and only on fixed or movable keep the bytes and the binding. */
   async function settle({ name, parts, facts, bytes, kappa, checks, source, counter }) {
     const answer = await kernel.demand("bind", facts);
-    const binding = makeBinding({ kappa, size: bytes.length, sha256: await sha256Of(bytes), name, parts, answer, checks, source, at: answer === "movable" ? now() : null });
+    const binding = makeBinding({ kappa, size: bytes.length, sha256: await sha256Of(bytes), name, parts, answer, checks, source, at: answer === "movable" ? now() : null, structure: await structured(bytes) });
     await store.putBlob(bytes);
     const bindingKappa = await keep(binding);
-    return { kappa, binding, bindingKappa, answer, from: "network", requests: counter.requests };
+    return { kappa, binding, bindingKappa, answer, from: "network", requests: counter.requests, ready: await readiness(binding, { bytes, grant: facts.grant }), same: await others(binding) };
   }
 
   async function bind(text, { grant = "granted", fresh = false } = {}) {
@@ -205,7 +331,7 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
     const before = await lookUp(name);
     if (before && !(fresh && before.binding.evidence.answer === "movable")) {
       const bytes = await store.getBlob(before.binding.subject.kappa);
-      if (bytes !== null) return { kappa: before.binding.subject.kappa, ...before, answer: before.binding.evidence.answer, from: "store", requests: 0 };
+      if (bytes !== null) return { kappa: before.binding.subject.kappa, ...before, answer: before.binding.evidence.answer, from: "store", requests: 0, ready: await readiness(before.binding, { bytes, grant }), same: await others(before.binding) };
     }
 
     if (parts.kind === "package") {
@@ -266,5 +392,5 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
     return { answer, bindingKappa: await keep(binding) };
   }
 
-  return Object.freeze({ bind, lookUp, bindingsOf, bindTarball, read: kernel.read, kernel });
+  return Object.freeze({ bind, lookUp, bindingsOf, sameData, readiness, revoke, hold, bindTarball, read: kernel.read, kernel });
 }

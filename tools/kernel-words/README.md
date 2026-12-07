@@ -95,3 +95,9 @@ The LexLean review of 2026-12-06 led to the following, as ruled by the coordinat
 - **One encoder.** Every word answers through `HolospaceAppReasons::appReasonEncode`, so the wire names are written once.
 - **What the minimal grant reaches.** It is listed under each ID as the theorems whose conditions lie within the minimal facts.
 - **Exact axioms.** The agreement theorems declare `axioms: []`, which is what Lean's kernel observes for them. prism-code 0.11.14 accepts fewer axioms than declared ("proved, on fewer axioms than declared"), but SPEC 0.4.3's policy is exact.
+
+Two more words were added for the unified design (`docs/OBJECT-INTERNET.md`). `same` (HK-1010) is the five-answer
+check of arXiv 2610.24916, Algorithm 1: whether bytes are the data a published structural address names. `ready`
+(HK-1011) is the Object Internet's DataFacts triad: whether a binding is authentic, current and authorized now. Both
+are rule tables in `names_specs.py`, rendered by `kgen.py` and proved by Lean's kernel like `bind` and `kind`. The
+structural address itself is computed by `shell/structure.mjs`; the words are told what it found.

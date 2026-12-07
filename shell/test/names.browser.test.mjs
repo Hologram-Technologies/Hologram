@@ -80,7 +80,12 @@ const isOdd = packageOf("is-odd", "3.0.1", "module.exports = (n) => n % 2 === 1;
 const file = enc.encode("export default 42;\n");
 const CDN = "https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js";
 const HF = "https://huggingface.co/acme/model/resolve/main/config.json";
-const answers = new Map([[CDN, file], [HF, file]]);
+// One record, published by two hosts in other bytes: other member order, spacing, number spelling and Unicode form.
+const DATA_HF = "https://huggingface.co/acme/model/resolve/main/facts.json";
+const DATA_CDN = "https://cdn.jsdelivr.net/gh/acme/model@1.0.0/facts.json";
+const dataHf = enc.encode('{"model_type":"gpt2","n_layer":12,"dropout":0.1,"name":"café"}');
+const dataCdn = enc.encode('{\n  "name": "café",\n  "dropout": 1e-1,\n  "n_layer": 12.0,\n  "model_type": "gpt2"\n}\n');
+const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -155,7 +160,7 @@ const shown = (page) => page.evaluate(() => {
 const labels = (page) => page.evaluate(async () => (await window.names.store.labels()).length);
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
-  test(`${name}: names.html, the eight steps: bind, bind again, offline, mismatch, a bare URL, a host not admitted, export, and an installed package`, { timeout: 300_000 }, async () => {
+  test(`${name}: names.html, the nine steps: bind, bind again, offline, mismatch, a bare URL, a host not admitted, export, an installed package, and the same data in other bytes`, { timeout: 300_000 }, async () => {
     const { browser, page, errors, web } = await browse(name);
     try {
       const PACKAGE = "pkg:npm/left-pad@1.3.0";
@@ -270,6 +275,49 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(already.refused, null, JSON.stringify(already));
       assert.deepEqual([already.result.kappa, already.result.answer, already.result.from, already.result.requests], [labelOf(isOdd.tarball), "fixed", "store", "0"]);
       assert.deepEqual(web.asked, [], "the installed package was bound already: nothing was asked");
+
+      // Step 9: the same data in other bytes. Two hosts, two κ, one structural address; each is shown the other.
+      // The ready word's answer is on the page, and so is the binding as linked data.
+      const one = await bind(page, DATA_HF);
+      assert.equal(one.refused, null, JSON.stringify(one));
+      const two = await bind(page, DATA_CDN);
+      assert.equal(two.refused, null, JSON.stringify(two));
+      assert.deepEqual([one.result.kappa, two.result.kappa], [labelOf(dataHf), labelOf(dataCdn)]);
+      assert.notEqual(one.result.kappa, two.result.kappa);
+      const structure = sha("sha256", enc.encode('{"dropout":0.1,"model_type":"gpt2","n_layer":12,"name":"café"}'));
+      assert.deepEqual(one.binding.subject.structure, { profile: "holospace/structure/1", sha256: structure });
+      assert.deepEqual(two.binding.subject.structure, one.binding.subject.structure);
+      assert.ok(two.result.facts.includes(`sha256:${structure}`), "the structural address is shown");
+      const more = await page.evaluate(() => ({
+        same: [...document.querySelectorAll("#same li")].map((li) => [li.textContent, li.dataset.kappa]),
+        sameTitle: !document.getElementById("same-title").hidden,
+        ready: { ...document.getElementById("ready").dataset, text: document.getElementById("ready").textContent, hidden: document.getElementById("ready").hidden },
+        word: window.names.last.ready,
+      }));
+      assert.equal(more.sameTitle, true);
+      assert.equal(more.same.length, 1);
+      assert.ok(more.same[0][0].includes(DATA_HF));
+      assert.equal(more.same[0][1], labelOf(dataHf));
+      assert.deepEqual(more.word, { answer: "ready", authentic: "recomputed", current: "fresh", authorized: "granted" });
+      assert.deepEqual([more.ready.answer, more.ready.hidden], ["ready", false]);
+      assert.match(more.ready.text, /^Ready to use: authentic .*current .*authorized/);
+      await page.waitForFunction(() => document.getElementById("linked-text").textContent.length > 0, null, { timeout: 30_000 });
+      const linked = JSON.parse(await page.evaluate(() => document.getElementById("linked-text").textContent));
+      assert.equal(linked.type, "rdf:Statement");
+      assert.equal(linked.kappa, two.result.binding);
+      assert.equal(linked.object.id, DATA_CDN);
+      assert.match(linked.subject.id, /^ni:\/\/\/sha-256;[A-Za-z0-9_-]{43}$/);
+      assert.equal(linked.subject.structure.id, `ni:///sha-256;${Buffer.from(structure, "hex").toString("base64url")}?ct=application/json`);
+      // Held to the address its owner published, by the same word; revoked, the ready word says so on the page.
+      const held = await page.evaluate(([text, sha256]) => window.names.names.hold(text, { profile: "holospace/structure/1", sha256 }, { from: "owner" }), [DATA_CDN, structure]);
+      assert.equal(held.answer, "match");
+      await page.evaluate((text) => window.names.names.revoke(text), DATA_CDN);
+      const revoked = await bind(page, DATA_CDN);
+      assert.deepEqual([revoked.result.from, await page.evaluate(() => document.getElementById("ready").dataset.answer)], ["store", "unauthorized"]);
+      // A package is not JSON: no structural address, nothing claimed to be the same data.
+      const plain = await bind(page, PACKAGE);
+      assert.equal(await page.evaluate(() => document.getElementById("same-title").hidden), true);
+      assert.equal("structure" in plain.binding.subject, false);
 
       assert.deepEqual(errors, []);
     } finally { down = false; await restore(server); await browser.close(); }
