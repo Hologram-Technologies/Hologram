@@ -22,3 +22,11 @@ Feature: app
     When prism-code check has Lean's kernel prove AgentDesk.every_refusal_has_its_words
     Then the six roster refusals, the two hold refusals and the three budget refusals each have words a person reads
     And the shell's test q-desk-kernel holds those words to the refusals the agent kernel's words give
+
+  @UI-03 @build
+  Scenario: Hologram's own window shows only Hologram's pages, sends only web links to the person's browser, and gives a device only to Hologram's page, only the microphone or reading the clipboard
+    Given the model in app/src/HologramWindow.lex.tex
+    When prism-code check has Lean's kernel prove its six theorems
+    Then a page from elsewhere, or a new window, is never shown in Hologram's window, and only a web link leaves for the person's browser
+    And no page but Hologram's is given a device, and Hologram's page only the microphone or reading the clipboard
+    And the desktop core (desktop-tauri) decides with this judge as LexLean's certified Rust, never a copy of it
