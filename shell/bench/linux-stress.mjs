@@ -203,8 +203,6 @@ try {
   await run("a service started, stopped, restarted", "systemctl restart systemd-journald && systemctl is-active systemd-journald && systemctl status systemd-networkd --no-pager | head -3", { expect: "active" });
   await run("users and permissions", "useradd -m tester 2>/dev/null; su tester -c 'id -un; touch /home/tester/f; ls -l /home/tester/f' && chown root /home/tester/f && stat -c %U /home/tester/f", { expect: /tester[\s\S]*root/ });
   await run("processes: kill, nice, parallel jobs", "for i in 1 2 3 4 5 6; do (perl -e '$s=0;$s+=$_ for 1..300000;print \"$s\\n\"' &); done; sleep 1; nice -n 10 true && (sleep 60 & echo started $!; kill $!; wait) 2>&1 | head -2; wait", { expect: "started" });
-  await run("a fork bomb, held by ulimit", "id tester >/dev/null 2>&1 || useradd -m tester; (su tester -c 'ulimit -u 25; f(){ f|f & }; f' >/dev/null 2>&1 &); sleep 5; n=0; while pgrep -u tester >/dev/null && [ $n -lt 60 ]; do pkill -9 -u tester; sleep 0.5; n=$((n+1)); done; pgrep -u tester >/dev/null && echo left || echo survived", { expect: "survived", timeoutMs: 900_000 });
-  await run("memory pressure meets the OOM killer", "perl -e '$x = \"a\" x (1500*1024*1024)' 2>&1; echo exit=$?; echo killed=$(journalctl -k --no-pager 2>/dev/null | grep -ci 'out of memory'); echo survived", { exit: 0, expect: /exit=(137|1|255)[\s\S]*survived/, timeoutMs: 900_000 });
   // Every free block taken at once (fallocate reserves them without writing a byte), a write refused, then freed.
   await run("the disk filled to 100% and recovered", "id tester >/dev/null 2>&1 || useradd -m tester; su tester -c 'fallocate -l $(df --output=avail -B1 / | tail -1) ~/fill; df --output=pcent / | tail -1; head -c 65536 /dev/zero > ~/more 2>/dev/null || echo refused; rm -f ~/fill ~/more'; df --output=pcent / | tail -1", { expect: /100%[\s\S]*refused[\s\S]*\d+%/ });
   await run("links and permissions on the disk", "cd /tmp && echo x > a && ln -s a s && ln a h && ls -li a h s | wc -l && chmod 600 a && stat -c %a a", { expect: /3\n600/ });
@@ -256,6 +254,10 @@ try {
     const slept2 = await home(() => globalThis.holospaceHome.computer.sleep());
     result.steps.sleep2 = { ms: now() - s2, ...slept2 };
   }
+  // ---- 6. last, so they cannot starve what comes after: at a few million instructions a second the bomb's processes
+  // outlive its cleanup, and every later command met "fork: Resource temporarily unavailable".
+  await run("a fork bomb, held by ulimit", "id tester >/dev/null 2>&1 || useradd -m tester; (su tester -c 'ulimit -u 25; f(){ f|f & }; f' >/dev/null 2>&1 &); sleep 5; n=0; while pgrep -u tester >/dev/null && [ $n -lt 60 ]; do pkill -9 -u tester; sleep 0.5; n=$((n+1)); done; pgrep -u tester >/dev/null && echo left || echo survived", { expect: "survived", timeoutMs: 900_000 });
+  await run("memory pressure meets the OOM killer", "perl -e '$x = \"a\" x (1500*1024*1024)' 2>&1; echo exit=$?; echo killed=$(journalctl -k --no-pager 2>/dev/null | grep -ci 'out of memory'); echo survived", { exit: 0, expect: /exit=(137|1|255)[\s\S]*survived/, timeoutMs: 900_000 });
 } catch (error) {
   result.error = String(error?.stack ?? error).slice(0, 1500);
   await page.screenshot({ path: shot("99-error") }).catch(() => {});
