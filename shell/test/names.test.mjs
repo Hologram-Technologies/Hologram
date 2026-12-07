@@ -583,7 +583,8 @@ test("same data, different bytes: two hosts publish one record in other bytes; e
   assert.notEqual(first.kappa, second.kappa);
   assert.notEqual(first.binding.subject.sha256, second.binding.subject.sha256);
   assert.deepEqual(first.binding.subject.structure, second.binding.subject.structure);
-  assert.deepEqual(first.binding.subject, { kappa: labelOf(a), kind: "blob", size: a.length, sha256: sha("sha256", a), structure: { profile: PROFILE, sha256: (await structureOf(b)).sha256 } });
+  assert.deepEqual(first.binding.subject, { kappa: labelOf(a), kind: "blob", size: a.length, sha256: sha("sha256", a), structure: { profile: PROFILE, sha256: (await structureOf(b)).sha256, kappa: labelOf(structureBytes(b)) } });
+  assert.deepEqual((await names.sameData(first.binding.subject.structure.kappa)).map((entry) => entry.binding.object.name).sort(), [CONFIG_A, CONFIG_B].sort(), "asked by the data's κ, the same two");
   // The second name is shown the first, and the first, read again from the store, the second.
   assert.deepEqual(second.same.map((entry) => entry.binding.object.name), [CONFIG_A]);
   assert.deepEqual((await names.bind(CONFIG_A)).same.map((entry) => entry.binding.object.name), [CONFIG_B]);
@@ -599,7 +600,7 @@ test("same data: a subject that is not JSON has no structural address, and its b
   assert.equal(await structured(web.tarball), null);
   assert.equal(await structured(enc.encode("export default 42;\n")), null);
   assert.equal(await structured(enc.encode('{"a":1,"a":2}')), null, "JSON the profile refuses gets no address, and is still bound by its κ");
-  assert.deepEqual(await structured(enc.encode(' [1]')), await structureOf(enc.encode("[1]")));
+  assert.deepEqual(await structured(enc.encode(' [1]')), { ...await structureOf(enc.encode("[1]")), kappa: labelOf(enc.encode("[1]")) });
 });
 
 test("same: a bound name's bytes are held to a published address, and only the owner's reference settles it", async () => {

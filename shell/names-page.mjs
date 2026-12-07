@@ -47,6 +47,7 @@ function showBinding(list, { binding, bindingKappa }) {
   for (const check of binding.evidence.checks) item(list, check.from === "name" ? `The name's ${check.algorithm}` : `Integrity from ${check.from} (${check.algorithm})`, check.digest);
   item(list, "SHA-256, kept beside the label", binding.subject.sha256);
   if (binding.subject.structure) item(list, "Structural address (the data, whatever its bytes)", `sha256:${binding.subject.structure.sha256}`);
+  if (binding.subject.structure?.kappa) item(list, "The data's own label (κ of its canonical text)", binding.subject.structure.kappa);
   item(list, "Size", `${binding.subject.size} bytes`);
   if (binding.evidence.at) item(list, "Bound at", binding.evidence.at);
   item(list, "Binding", bindingKappa);

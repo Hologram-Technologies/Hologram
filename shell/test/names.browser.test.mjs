@@ -285,7 +285,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual([one.result.kappa, two.result.kappa], [labelOf(dataHf), labelOf(dataCdn)]);
       assert.notEqual(one.result.kappa, two.result.kappa);
       const structure = sha("sha256", enc.encode('{"dropout":0.1,"model_type":"gpt2","n_layer":12,"name":"café"}'));
-      assert.deepEqual(one.binding.subject.structure, { profile: "holospace/structure/1", sha256: structure });
+      assert.deepEqual(one.binding.subject.structure, { profile: "holospace/structure/1", sha256: structure, kappa: labelOf(enc.encode('{"dropout":0.1,"model_type":"gpt2","n_layer":12,"name":"café"}')) });
       assert.deepEqual(two.binding.subject.structure, one.binding.subject.structure);
       assert.ok(two.result.facts.includes(`sha256:${structure}`), "the structural address is shown");
       const more = await page.evaluate(() => ({

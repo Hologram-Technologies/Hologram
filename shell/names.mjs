@@ -17,7 +17,7 @@ import { labelOf } from "./store.mjs";
 import { canonical } from "./agent-context.mjs";
 import { REGISTRY, integrityOf } from "./install.mjs";
 import { namesKernel } from "./names-kernel.mjs";
-import { PROFILE, structureOf } from "./structure.mjs";
+import { PROFILE, structureBytes, structureOf } from "./structure.mjs";
 
 export const BINDING_SCHEMA = "holospace/binding/1";
 export const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
@@ -85,7 +85,9 @@ export function makeBinding({ kappa, size, sha256, name, parts, answer, checks =
   const subject = { kappa, kind: "blob", size, sha256 };
   // JSON has a second address, of the data and not of the bytes (structure.mjs). It is kept beside the κ and the
   // SHA-256, names its profile, and is absent from a subject that is not JSON: such a binding is the record it was.
-  if (structure !== null) subject.structure = { profile: structure.profile, sha256: structure.sha256 };
+  // Its `kappa` is the store's own rule applied to the canonical text: the label that text has as an object, and the
+  // label @uor-foundation/uor-addr gives the JSON. So the data has a κ by the one rule there is, and the bytes keep theirs.
+  if (structure !== null) subject.structure = { profile: structure.profile, sha256: structure.sha256, ...(structure.kappa ? { kappa: structure.kappa } : {}) };
   return { schema: BINDING_SCHEMA, subject, relation: "named", object, evidence };
 }
 
@@ -94,7 +96,7 @@ export async function structured(bytes) {
   if (bytes.length > STRUCTURE_MAXIMUM) return null;
   const first = bytes.find((b) => b !== 0x20 && b !== 0x0a && b !== 0x0d && b !== 0x09);
   if (first !== 0x7b && first !== 0x5b) return null;
-  try { return await structureOf(bytes); } catch (error) { if (String(error?.code).startsWith("structure.")) return null; throw error; }
+  try { const text = structureBytes(bytes); return { profile: PROFILE, sha256: await sha256Of(text), kappa: labelOf(text) }; } catch (error) { if (String(error?.code).startsWith("structure.")) return null; throw error; }
 }
 
 /** Standard base64 of bytes, as DSSE writes a payload. */
@@ -217,7 +219,10 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
     await store.putBlob(bytes);
     await store.setTag(BOUND, tagOf(binding.object.name), kappa);
     await store.setTag(subjects(binding.subject.kappa), kappa.slice(7), kappa);
-    if (binding.subject.structure?.profile === PROFILE) await store.setTag(`${STRUCTURES}/${binding.subject.structure.sha256}`, kappa.slice(7), kappa);
+    if (binding.subject.structure?.profile === PROFILE) {
+      await store.setTag(`${STRUCTURES}/${binding.subject.structure.sha256}`, kappa.slice(7), kappa);
+      if (binding.subject.structure.kappa) await store.setTag(`${STRUCTURES}/${binding.subject.structure.kappa.slice(7)}`, kappa.slice(7), kappa);
+    }
     return kappa;
   }
 
@@ -242,12 +247,14 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
   }
 
   /** Every binding whose subject is JSON with that structural address: the same data, in whatever bytes each name led to. */
-  async function sameData(sha256) {
-    if (!/^[0-9a-f]{64}$/.test(sha256 ?? "")) refuse("name.form", `${sha256} is not a structural address`);
+  async function sameData(address) {
+    // Asked by either form of the one address: the SHA-256 of the canonical text, or that text's κ (`blake3:`).
+    const [field, digest] = /^blake3:[0-9a-f]{64}$/.test(address ?? "") ? ["kappa", address.slice(7)] : ["sha256", address];
+    if (!/^[0-9a-f]{64}$/.test(digest ?? "")) refuse("name.form", `${address} is not a structural address`);
     let tags = [];
-    try { tags = await store.tagsOf(`${STRUCTURES}/${sha256}`); } catch (error) { if (error?.code !== "store.list") throw error; }
+    try { tags = await store.tagsOf(`${STRUCTURES}/${digest}`); } catch (error) { if (error?.code !== "store.list") throw error; }
     const found = await Promise.all(tags.sort().map((tag) => bindingAt(`blake3:${tag}`)));
-    return found.filter((entry) => entry?.binding.subject.structure?.sha256 === sha256);
+    return found.filter((entry) => entry?.binding.subject.structure?.[field] === address);
   }
   /** The other names bound here to the same data in other bytes. */
   const others = async (binding) => binding.subject.structure

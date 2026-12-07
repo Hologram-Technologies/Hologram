@@ -1,7 +1,8 @@
 # The structural address: what the code does
 
 This describes `shell/structure.mjs` and how `shell/names.mjs` uses it, as built in PR #167. It is a statement of
-code, with vectors another track can run. It decides nothing about what κ should be; section 6 says what is open.
+code, with vectors another track can run. Section 6 states the two decisions the owner asked for on 2026-12-07
+("proceed with optimal solution") and why each is the one taken.
 
 ## 1. Two addresses, and when each applies
 
@@ -9,13 +10,17 @@ code, with vectors another track can run. It decides nothing about what κ shoul
 |---|---|---|
 | Names | these exact bytes | the data, whatever bytes it was written in |
 | Computed as | BLAKE3 of the bytes as given | SHA-256 of the canonical text (section 2) |
-| Written | `blake3:<64 hex>` | `{ "profile": "holospace/structure/1", "sha256": "<64 hex>" }` |
+| Written | `blake3:<64 hex>` | `{ "profile": "holospace/structure/1", "sha256": "<64 hex>", "kappa": "blake3:<64 hex>" }` |
 | Applies to | everything: every blob in the store | only bytes that are JSON the profile reads |
 | Where it lives | `subject.kappa` of a binding; the store's key | `subject.structure` of a binding, beside κ and `sha256` |
 
 κ is the store's key and the name of the object in Hologram. The structural address is a third field of a binding's
-subject. Two serializations of one record have two κ and one structural address. Nothing in the code treats the
-structural address as κ.
+subject. Two serializations of one record have two κ and one structural address.
+
+The structural address is written in two digests of the one canonical text: `sha256`, which the web's existing tools
+read, and `kappa`, the BLAKE3 label of that text. That `kappa` is not a second rule. It is the store's one rule, κ is
+BLAKE3 of bytes, applied to the canonical text: put that text in the store and this is its key. `names.sameData`
+answers to either form.
 
 ## 2. The canonical form
 
@@ -83,19 +88,35 @@ writes its label as `blake3:<64 hex>`. Run here on 2026-12-07 (`kappa.jsonAddres
   This module refuses it.
 - **Agreement on refusals:** a duplicate member name, empty input and cut-off text are refused by both.
 
-Which hash is published: a binding carries the SHA-256 of the canonical text, because SHA-256 is what the web's
-existing tools read. The BLAKE3 of the same text is not stored; it is `labelOf(structureBytes(bytes))` with the
-existing exports, and the vectors pin it.
+Which hash is published: both. A binding carries the SHA-256 of the canonical text and its BLAKE3 label
+(`subject.structure.kappa`), so a label uor-addr computed for JSON whose numbers are in shortest form finds the
+binding here. The vectors pin both.
 
 kappa-registry's own label form was not read for this document; what is compared is the label uor-addr produces.
 
-## 6. Open
+## 6. Decided, and what stays open
 
-- Whether an object's κ should be the BLAKE3 of its canonical text rather than of its bytes as given. Today it is of
-  the bytes as given, everywhere in the store, and this code does not change that.
-- Which of the two number rules is the standard's intent. Until that is settled, an address computed here and one
-  computed by uor-addr 0.4.0 agree only for JSON whose numbers are written in their shortest form.
+**κ stays the hash of the bytes as given; the data gets its κ by the same rule.** Three reasons, each a fact:
+
+1. Only a hash of the bytes received can check the bytes received. A store, a cache or a mirror that is handed bytes
+   and a label must be able to hash and compare without parsing. A label of the canonical text cannot do that.
+2. Most objects have no canonical text: a tarball, a wasm module, an image, a holo. One rule that covers every object
+   is simpler than one rule for JSON and another for the rest, and every label already issued stays true.
+3. Nothing is lost. The canonical text is itself bytes, so it has a κ by the same rule, and the binding records it
+   (`subject.structure.kappa`). "The object addressed by its attributes" is that label; "these exact bytes" is the
+   other; the binding is the signed statement that joins them.
+
+**A number is its value, not its spelling, and a number a double cannot hold is refused.** RFC 8785, which both this
+module and uor-addr cite, writes a number as ECMAScript does (section 3.2.2.3), so `1`, `1.0` and `1e0` are all
+written `1`; and it requires I-JSON numbers (RFC 7493), which are doubles. uor-addr 0.4.0 departs from the standard
+it names on both points. This module does not follow it there. Until uor-addr changes, its label and this module's
+agree for JSON whose numbers are written in shortest form, and differ otherwise.
+
+Still open:
+
+- Reporting the two number cases to uor-addr. It is a public post, so it waits for the owner's word.
 - The profile name `holospace/structure/1`.
+- kappa-registry's own label form, not read first-hand.
 
 ## 7. Vectors
 
