@@ -421,26 +421,26 @@ Ordered by the phase that first needs them. Items (a) to (j) are the LexLean ses
 | M11 | A stated live tier for C. The swap-by-κ host rules exist as a design agreed with the Hologram session for Rust and ts-std, not built. For C there is no certified side to swap to, so this depends on M0 | Real-time projection, section 6.8 | Hologram defines the rule alone, in its own words |
 | M9 | A place for a second front end beside rustc's, or agreement that the C lifter lives outside LexLean as UORust does (item i) | Phase 2 | The lifter is its own repository; this is acceptable |
 
-**Further capabilities, relayed to the LexLean session on 2026-12-07 at the owner's request.** Its check of which already exist is pending; treat each as unconfirmed until it answers. The letter says which of three proposals it would join: A, a kernel profile on the C target; B, a memory effect on the imperative core; C, certificates and scale.
+**Further capabilities, relayed to the LexLean session on 2026-12-07 at the owner's request.** Its classification is in the last column (checked by it on `release/v0.5`'s SPEC.md and PRs 692 and 710; the rest from its notes; "unknown" means no evidence either way). Its condition, which binds the executing session: this list is a map, not a set of requests. Nothing here goes into `kernel-lexlean-needs.md` until the work actually hits it and has a failing example. M12 and M13 are the two Phase 1 meets first; test them on `crc16` and record what happens. The letter says which of three proposals it would join: A, a kernel profile on the C target; B, a memory effect on the imperative core; C, certificates and scale.
 
-| Request | What | Joins |
-|---|---|---|
-| M12 | Fixed-width bit and wrapping arithmetic as primitives on the core profiles (and, or, xor, not, shifts, rotates, wrapping add, subtract and multiply, truncation, zero and sign extension), with no overflow error path | A |
-| M13 | A C-callable export from `rust-core`: an unmangled given symbol, no unwinding, an object with no undefined symbols, so Phase 1 needs no hand-written shim | A |
-| M14 | Large constant data in a model (tables and byte strings of kilobytes to megabytes) checked in linear time and memory | C |
-| M15 | Scale of a project: tens of thousands of small modules, reuse by κ, incremental check and verify per declaration, a kept `serve` flat in memory at that size | C |
-| M16 | Vectors at volume: millions of recorded calls replayed against a definition, as a streamed set with a κ, and a fast way to run them | C |
-| M17 | Declared external functions with a stated contract, carried as an imported claim, for callees not yet modelled | B |
-| M18 | Obligations attached to a definition, one per possible fault, with a per-declaration verdict a tool can read (PR 692 may be this) | B |
-| M19 | Device memory: loads and stores that happen exactly once and in order, and named machine operations | B |
-| M20 | Layouts imported from the kernel's headers for one configuration as checked facts | B |
-| M21 | Pointer-width and 128-bit integers, and signed and unsigned conversions at every width | B |
-| M22 | A stack bound per export, stated and checked (the kernel's stack is 16 KB) | A |
-| M23 | No hidden runtime in emitted C, as a checked property of the profile | A |
-| M24 | One stable exported symbol per function and a map from each function's κ to its symbol and file, for live replacement | A |
-| M25 | Source positions from emitted C back to the model's declaration | A |
-| M26 | Licence: may LexLean's runtime items and projected code be distributed under GPL-2.0-only inside a kernel (decision K5 waits on it) | maintainer |
-| M27 | A pinnable release carrying the C target | maintainer |
+| Request | What | Joins | Today, per the LexLean session |
+|---|---|---|---|
+| M12 | Fixed-width bit and wrapping arithmetic as primitives on the core profiles (and, or, xor, not, shifts, rotates, wrapping add, subtract and multiply, truncation, zero and sign extension), with no overflow error path | A | Exists in part: language 1.2 has fixed-width types and `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shift_left`, `shift_right` (SPEC §17.11, §17.12). Arithmetic is checked by design, so wrapping and rotates are written with masks and shifts. Wrapping as a primitive: missing |
+| M13 | A C-callable export from `rust-core`: an unmangled given symbol, no unwinding, an object with no undefined symbols, so Phase 1 needs no hand-written shim | A | Missing. Whether a `rust-core` object has no undefined symbols: unknown |
+| M14 | Large constant data in a model (tables and byte strings of kilobytes to megabytes) checked in linear time and memory | C | Missing in general; issue 694 is the known failure |
+| M15 | Scale of a project: tens of thousands of small modules, reuse by κ, incremental check and verify per declaration, a kept `serve` flat in memory at that size | C | Unknown beyond 166 declarations. PR 692 (open) re-checks per declaration: 8 ms against 8,374 ms on MNIST |
+| M16 | Vectors at volume: millions of recorded calls replayed against a definition, as a streamed set with a κ, and a fast way to run them | C | Missing as stated; a seeded differential corpus exists for one target |
+| M17 | Declared external functions with a stated contract, carried as an imported claim, for callees not yet modelled | B | Unknown |
+| M18 | Obligations attached to a definition, one per possible fault, with a per-declaration verdict a tool can read (PR 692 may be this) | B | Partly, by PR 692 (draft): it lists declarations and proof kinds, states no verdict and makes no fault-site theorems. Checked arithmetic already makes faults explicit errors |
+| M19 | Device memory: loads and stores that happen exactly once and in order, and named machine operations | B | Missing; inside B |
+| M20 | Layouts imported from the kernel's headers for one configuration as checked facts | B | Missing; inside B |
+| M21 | Pointer-width and 128-bit integers, and signed and unsigned conversions at every width | B | Missing; inside B. `checked_convert`, `to_int` and `to_nat` exist |
+| M22 | A stack bound per export, stated and checked (the kernel's stack is 16 KB) | A | Missing; an open question in the C target's design |
+| M23 | No hidden runtime in emitted C, as a checked property of the profile | A | Stated and tested for `c-core` in draft PR 696; as a checked property in the specification: unknown |
+| M24 | One stable exported symbol per function and a map from each function's κ to its symbol and file, for live replacement | A | Missing; exports are `<pkg>_<root>` |
+| M25 | Source positions from emitted C back to the model's declaration | A | Unknown |
+| M26 | Licence: may LexLean's runtime items and projected code be distributed under GPL-2.0-only inside a kernel (decision K5 waits on it) | maintainer | LexLean's repository is Apache-2.0. A legal question for the owner and the maintainer; the LexLean session gives no view |
+| M27 | A pinnable release carrying the C target | maintainer | Issue 695 is the open ask; a release is the maintainer's decision |
 
 LexLean's stated direction that bears on this: only "the effects work". The imperative core (PR 688) gives loop state and is the natural home for M1; say so in the request.
 
