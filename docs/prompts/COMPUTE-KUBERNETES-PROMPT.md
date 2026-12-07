@@ -38,6 +38,10 @@ Later the same day: "make the most of Hologram native Tauri to deliver local mac
 
 So the desktop app is not a fallback. It is where the experience is as fast as a local machine, and the tab is the same thing by the same κ wherever there is only a browser (sections 6.12 and 6.13).
 
+And, on approving the direction: "this will deliver seamless, fast and secure sovereign cloud experience to every Hologram user or agent."
+
+That sentence names what the whole work is for. A sovereign cloud is one whose machines, data and keys are the person's or the agent's own: on their devices, readable by no provider, billed by no one, and not able to be switched off by anyone else. Section 6.14 turns it into tests, and says where it stops.
+
 The experience the owner pasted is Google's Compute Engine with its Kubernetes service:
 - Linux virtual machines whose type, processor count, memory and disk a person chooses, regular or Spot (cheaper machines the platform may take back).
 - A cluster whose nodes are those machines. Each node carries a Linux system, `kubelet`, a container runtime, network and storage drivers, and monitoring and logging agents.
@@ -459,6 +463,45 @@ The owner's words: "make the most of lexlean and prism sdk to deliver this capab
 - A step is run once: where execution is deterministic, (machine κ, command) gives (output, machine κ'), and a recorded step may stand in for running it, as the Linux desktop exploration's `step` word decides (its decision L6: replay is the check, CI attests it). Installing the distribution into the node image is the first such step. Use that word; do not model a second one.
 - A proof is checked once: prism-code's proof store and the keyless attestations of the Tauri brief (6.8) carry over unchanged.
 
+### 6.14 A sovereign cloud, for every person and every agent
+
+The owner's words: "seamless, fast and secure sovereign cloud experience to every Hologram user or agent."
+
+**Sovereign, as tests.** Each line is checked, not claimed.
+
+| Property | What holds it | Test |
+|---|---|---|
+| The machines run on the person's own devices | the tab's workers; `hologram-hv` in the app | with the network off after first load, a cluster reopens and schedules a Pod from an image in the store |
+| The data never leaves unless the person sends it | the κ store in the browser or on disk; no upload path exists | the page's network log during a full session shows only fetches of public, κ-named objects and what `egress` allowed |
+| The keys are the person's | Prism ID; the holospace's certificate authority is a non-exportable key (`shell/machine-ca.mjs`); cluster secrets sit in the person's sealed snapshots | no key or token appears in any request; a published cluster image holds none |
+| No one else can switch it off | no account, no licence check, no hosted control plane | the same test with the network off; and the pinned site files served from another origin open the same cluster by its κ |
+| It can leave | a cluster is a record of labels in an open layout (OCI manifests of κ blobs); manifests are upstream Kubernetes' own | the cluster's workloads, exported with `kubectl get -o yaml`, apply unchanged to a k3s outside Hologram |
+| It can be checked | every decision names its word and κ; every byte is taken only if it is its label; holos verify before they run | a planted altered piece, kernel or image layer is refused by name |
+| No one can read the traffic between the person's devices | the net kernel's session; the relay sees only sealed signalling | the relay's log in the two-device test holds no plaintext, as `shell/test/share.browser.test.mjs` already shows |
+
+**Where sovereignty stops, said plainly.**
+- The first load comes from a host (GitHub Pages behind Cloudflare today). After it, the pinned files are in the browser, and the desktop app will carry them (the Tauri brief, step 2a).
+- The default relay is Hologram's (`relay.gethologram.ai`). It sees sealed text only, the person may name another, or turn it off (`shell/relay.mjs`).
+- A public container image comes from its registry or the mirror, which learn that an image was fetched. The store keeps it after that.
+- The browser and the operating system are the person's to trust. Hologram cannot check them.
+- A cluster on one device is as available as that device. There is no second site unless the person adds a second device (K8).
+
+**Every agent, the same cloud.** An agent is a user with the same rights and the same limits, never a side door.
+- **How it arrives.** As `docs/AGENTS-MCP.md` decided: an agent runs its own Hologram runtime by one command, with the UOR MCP core in front, on loopback only, under its own Prism ID. There is no hosted endpoint. `VERIFY` what of that is built; the document says Phase 0.
+- **What it can do.** Everything the console can, as tools over the same API: create a machine, form a cluster, apply a manifest, read Pods and events, scale a pool, sleep and wake. Each tool is a typed request the MCP core turns into a question for a word before anything happens. The tools are generated from the fleet model (`prism-code generate`), not written by hand, and are listed in the MCP catalogue beside the machine tools.
+- **Under whose authority.** In its own runtime, the agent's own account and quota. In a person's holospace, only by that person's delegation or their yes, with a scope, an effect class and an expiry, decided by the agent kernel's `delegate`, `tool` and `budget` words (`shell/kernels/kernel.json`). A cluster command is a write and is never covered by a read delegation.
+- **What it gets back.** Refusals by name with their registered sentence, so an agent can act on one; every answer with its word and κ; and the same machine-readable state the console draws.
+- **Q.** Hologram's own agent uses the same tools, with no private path.
+- **Never a credential.** An agent enters no registry password and no token, in a guest or anywhere else (section 11).
+
+**Seamless, as tests.**
+- One link opens a cluster; no install, no sign-up, no configuration file.
+- The tab and the app show the same cluster by the same κ, and a hand-over is one action.
+- A person who knows `kubectl` needs to learn nothing; a person who does not can do everything from the console.
+- An agent given the same link, or the same tool call, gets the same cluster.
+
+Exit tests for this section are folded into the phases: the offline test and the planted alterations in Phase 1, the two-device relay test in Phase 2, the export test in Phase 3, and an agent driving the whole of Phase 4's journey through its tools, with one delegated and one refused case.
+
 ## 7. Architecture
 
 ```
@@ -544,7 +587,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 - Files: `ui/app/src/*Surface.lex.tex` (new surfaces: machines, a machine, clusters, a cluster, a pool, workloads), their hosts, tests. Surfaces are LexLean data drawn by `shell/surface-render.mjs`, as Hologram's others are.
 - The console shows machines, their type, engine and speed; clusters, pools and nodes; workloads and events read from the real API; budgets used and left; and for every refusal, its name and sentence. It offers a terminal with `kubectl` beside it. Everything the console does, `kubectl` or a word can do without it.
-- **Exit test:** a person with no prior knowledge creates a machine, a three-node cluster and a workload from the console alone, in each browser; every action in the console is the same request a test makes; the accessibility tree is checked; a keyboard-only run passes.
+- **Exit test:** an agent, through its tools alone, makes the same journey, with one command allowed by a delegation and one refused by name for lack of it (6.14). A person with no prior knowledge creates a machine, a three-node cluster and a workload from the console alone, in each browser; every action in the console is the same request a test makes; the accessibility tree is checked; a keyboard-only run passes.
 - **Proves:** the experience in section 1, end to end.
 - **Leaves out:** conformance, clusters across people.
 
@@ -695,6 +738,7 @@ The work is done when:
 - a person opens a link and, in the tab, creates machines, forms a real Kubernetes cluster from them, deploys with unmodified `kubectl` and manifests, and sees Pods scheduled, scaled, rolled and rescheduled;
 - the cluster reopens from its κ within the budget;
 - every platform decision is a proved word with a named refusal, and no decision lives in JavaScript;
+- every test of sovereignty in 6.14 passes, and an agent can do all of it through its tools under the same grant;
 - the same cluster runs on the native engine at hardware speed and passes upstream's conformance suite there;
 - every number in section 9 is filled for three browsers and the native engine, and every limit in section 10 is marked with what was found.
 
@@ -715,6 +759,8 @@ The work is done when:
 - The next free `HK-` numbers, and whether `kgen.py` can render every rule-table word proposed here without change.
 - That LexLean issue 694 and the 0.5 `to_int` rule still stand at the LexLean the repository pins when this is executed.
 - That Cluster Autoscaler's external provider and Cluster API's types can be used unchanged.
+- How much of `docs/AGENTS-MCP.md` is built, and whether machine tools are in the MCP catalogue on `main` (the Linux desktop exploration says they are not).
+- That the pinned site files open a cluster when served from another origin.
 - What `npx prism-code@latest init` writes today, and whether the repository's pinned prism-code reads it. It was not run: this session was told not to install or build.
 - The native budgets in 6.12. None is measured for a cluster; the machine figures are `hologram-hv`'s own.
 - That an arm64 node image is feasible for macOS, and how the Tauri core reaches an engine inside WSL2.
