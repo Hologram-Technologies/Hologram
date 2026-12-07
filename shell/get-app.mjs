@@ -2,8 +2,8 @@
 // The files are the newest release's, under names that do not change: each desktop release puts copies of its
 // installers in the release desktop-latest (.github/workflows/desktop.yml), so the site never names a version.
 // Inside the desktop app itself the button is not shown.
-const RELEASE = "https://github.com/Hologram-Technologies/holospace/releases/download/desktop-latest/";
-export const RELEASE_PAGE = "https://github.com/Hologram-Technologies/holospace/releases/tag/desktop-latest";
+const RELEASE = "https://github.com/Hologram-Technologies/Hologram/releases/download/desktop-latest/";
+export const RELEASE_PAGE = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 
 /**
  * The installer for a system: `platform` and `arch` as the browser says them (navigator.userAgentData, else the user

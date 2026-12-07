@@ -589,7 +589,7 @@ Every byte is re-hashed on arrival, as `pullObject` does.
 **Signed with no secret key.** CI signs keylessly through GitHub Actions' OIDC identity, as `pages.yml` already signs the kernels' provenance (`actions/attest-build-provenance`; a verdict uses `actions/attest` with this predicate). There is no key to hold, rotate or leak.
 
 **Verified in the tab.** `shell/signatures.mjs` already verifies a keyless bundle with WebCrypto and nothing fetched: the certificate chain to the pinned Sigstore root, Rekor inclusion and the signed time. The one policy added is the signer's identity, pinned in this repository:
-- certificate SAN `https://github.com/Hologram-Technologies/holospace/.github/workflows/certify.yml@refs/heads/main`;
+- certificate SAN `https://github.com/Hologram-Technologies/Hologram/.github/workflows/certify.yml@refs/heads/main`;
 - issuer `https://token.actions.githubusercontent.com`.
 
 **How a reader takes a claim:**

@@ -13,7 +13,7 @@ test("the title is the kind and the first sentence, kept short", () => {
 
 test("the issue is filled in on this project's GitHub, labelled for its kind", () => {
   const url = new URL(issueAddress({ kind: "problem", text: "The calendar opens off screen.", facts: [["Browser", "Chrome 156"]] }));
-  assert.equal(url.origin + url.pathname, "https://github.com/Hologram-Technologies/holospace/issues/new");
+  assert.equal(url.origin + url.pathname, "https://github.com/Hologram-Technologies/Hologram/issues/new");
   assert.equal(url.searchParams.get("labels"), "bug");
   assert.match(url.searchParams.get("body"), /The calendar opens off screen\.[\s\S]*- Browser: Chrome 156/);
   assert.ok(!new URL(issueAddress({ kind: "idea", text: "x" })).searchParams.get("body").includes("This computer"), "no facts unless asked");

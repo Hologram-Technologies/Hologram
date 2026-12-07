@@ -19,7 +19,7 @@ A returning visit to the shell opened and checked the whole kernel before anythi
 
 ## Current state: one LexLean app, published (2026-11-20)
 
-The kernels are one hand-maintained LexLean app, started from the Prism SDK's `decision-app` starter (prism-code 0.10.1) and published from a Prism template instance: https://github.com/Hologram-Technologies/holospace, page https://hologram-technologies.github.io/holospace/. Everything below this section describes the earlier per-kernel builds and is kept as history.
+The kernels are one hand-maintained LexLean app, started from the Prism SDK's `decision-app` starter (prism-code 0.10.1) and published from a Prism template instance: https://github.com/Hologram-Technologies/Hologram, page https://hologram-technologies.github.io/Hologram/. Everything below this section describes the earlier per-kernel builds and is kept as history.
 
 One request is a kernel word followed by that kernel's fields; `Holospace::dispatch` routes on the word.
 
@@ -66,7 +66,7 @@ Limits:
 The last two rows were proved differently from the first four.
 capability-gate: `prism_prove` checked the rules with the Lean kernel (4.32.1) in process, 16 of 16, axioms `Quot.sound`, `propext`. This checks the rules as the rule judge reads them, not the rendered LexLean model. 48 of 48 acceptance vectors pass through the judge (tested).
 capability-gate, published: the template's gate refused the 16-guarantee build, because prism-code generates one Rust test per guarantee and the template lets non-Prism code only shrink. The published app therefore carries four guarantees, proved on the hosted verifier from the rendered model: never allow without a grant, never relayed without a grant, denied always answers deny, and a network request through an extension or a node never answers allow. The rules are unchanged. The other twelve statements hold for the same rules (checked in process, above) but are not theorems of the published holo.
-Built by GitHub Actions in `Hologram-Technologies/holospace-prism`, replacing the launch verdict app there; gate, page and page checks pass at `a96fc13`. prism-code checked the live holo against `spec.json` at `d40e9e1`: `blake3:c2e9bee6bd638f9c1c5114a9cc1d5839534f115eb6ad2a8cd7851fa3e438feab`. Page: https://hologram-technologies.github.io/holospace-prism/.
+Built by GitHub Actions in `Hologram-Technologies/holospace-prism`, replacing the launch verdict app there; gate, page and page checks pass at `a96fc13`. prism-code checked the live holo against `spec.json` at `d40e9e1`: `blake3:c2e9bee6bd638f9c1c5114a9cc1d5839534f115eb6ad2a8cd7851fa3e438feab`. Page: https://hologram-technologies.github.io/Hologram-prism/.
 Two tooling faults found: prism-code's generated tests exceed the template's ceiling above about six guarantees, and replacing an app leaves the previous app's ids, feature and spec behind, which fails the honesty gate until removed by hand.
 The launch verdict no longer has a published holo; its kernel is in `kernels/launch-verdict/`.
 provisioning-identity: hand-written LexLean in `kernels/provisioning-identity/src/`, verified through the LexLean gateway (task 223, state "verified"). The gateway returned no attestation id. It is a bare model file, not a full Prism project, and has no judge or vectors.

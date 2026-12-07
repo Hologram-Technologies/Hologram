@@ -66,7 +66,7 @@ await fillMirror(await h.toolchain({ fetchBytes: mirrored, kernelFetch: async (u
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    const repository = "Hologram-Technologies/holospace";
+    const repository = "Hologram-Technologies/Hologram";
     if (pathname === `/__gh/api/repos/${repository}/commits/main`) { response.setHeader("content-type", "text/plain"); return response.end(HEAD); }
     if (pathname === `/__gh/api/repos/${repository}/git/trees/${HEAD}`) { response.setHeader("content-type", "application/json"); return response.end(JSON.stringify({ sha: HEAD, truncated: false, tree: TREE })); }
     if (pathname.startsWith(`/__gh/raw/${repository}/${HEAD}/`)) {
@@ -216,7 +216,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       t.diagnostic(`${name}: Hologram itself opened from the site the first time: ${first.files} files at ${first.commit.slice(0, 7)} in ${first.ms} ms (read by label ${first.fetchMs} ms; ${first.fetched} distinct)`);
       // Where a site publishes no index, the model is read from its repository, each file held to its git id and kept
       // under it: read a second time, nothing is fetched.
-      const fromRepository = () => page.evaluate(async () => { const home = globalThis.holospaceHome; const { readRepository } = await import("./github.mjs"); const read = await readRepository("Hologram-Technologies/holospace", { ref: "main", store: home.h.store, keep: (path) => path.startsWith("ui/"), api: home.selfFrom.api, raw: home.selfFrom.raw }); return { files: read.files.length, fetched: read.fetched, fromStore: read.fromStore, commit: read.commit }; });
+      const fromRepository = () => page.evaluate(async () => { const home = globalThis.holospaceHome; const { readRepository } = await import("./github.mjs"); const read = await readRepository("Hologram-Technologies/Hologram", { ref: "main", store: home.h.store, keep: (path) => path.startsWith("ui/"), api: home.selfFrom.api, raw: home.selfFrom.raw }); return { files: read.files.length, fetched: read.fetched, fromStore: read.fromStore, commit: read.commit }; });
       const once = await fromRepository(), again = await fromRepository();
       assert.ok(once.commit === HEAD && once.files > 0 && once.fetched > 0 && once.fetched + once.fromStore === once.files, `from the repository: ${JSON.stringify(once)}`);
       assert.ok(again.fetched === 0 && again.fromStore === again.files, `read again: ${JSON.stringify(again)}`);

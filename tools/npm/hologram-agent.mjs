@@ -34,7 +34,7 @@ const pkg = {
   engines: { node: ">=20" },
   dependencies: { playwright: PLAYWRIGHT },
   homepage: "https://gethologram.ai/llms.txt",
-  repository: { type: "git", url: "git+https://github.com/Hologram-Technologies/holospace.git", directory: "shell/mcp-bridge" },
+  repository: { type: "git", url: "git+https://github.com/Hologram-Technologies/Hologram.git", directory: "shell/mcp-bridge" },
   keywords: ["mcp", "model-context-protocol", "agent", "hologram", "prism", "lexlean"],
 };
 pkg.files = [...files, "README.md"];

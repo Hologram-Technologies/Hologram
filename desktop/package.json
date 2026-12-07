@@ -83,7 +83,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/Hologram-Technologies/holospace/releases/download/desktop-latest"
+        "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/desktop-latest"
       }
     ],
     "protocols": [

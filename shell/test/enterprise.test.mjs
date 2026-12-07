@@ -74,7 +74,7 @@ test("no change of one character of the sealed text opens to a different request
 test("the issue GitHub opens holds the sealed text and nothing readable", async () => {
   const sealed = await seal(requestText({ organisation: "Acme", name: "Ada", contact: "secret@acme.example", needs: "x" }));
   const url = new URL(issueAddress(sealed));
-  assert.equal(url.origin + url.pathname, "https://github.com/Hologram-Technologies/holospace/issues/new");
+  assert.equal(url.origin + url.pathname, "https://github.com/Hologram-Technologies/Hologram/issues/new");
   assert.ok(url.searchParams.get("body").includes(sealed));
   assert.ok(!url.href.includes("secret"), "the request's contents never appear");
   assert.ok(url.href.length < 8000, "short enough for GitHub to open");

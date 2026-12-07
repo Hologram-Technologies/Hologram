@@ -1,7 +1,7 @@
 # Hologram
 
-[![pages](https://github.com/Hologram-Technologies/holospace/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/holospace/actions/workflows/pages.yml)
-[![shell test](https://github.com/Hologram-Technologies/holospace/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/holospace/actions/workflows/shell-test.yml)
+[![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
+[![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
 AI editors write code and hope the tests catch what is wrong. Cursor, the one this project measures itself against, also passes every request through its own servers ([docs/CURSOR-PARITY.md](docs/CURSOR-PARITY.md), section 2).
 
@@ -11,7 +11,7 @@ To see it, open [the published page](https://gethologram.ai/space.html) and choo
 
 Status: early, and not a product yet. What is proved, tested, measured and not done is kept apart [below](#status).
 
-On the name: the product is Hologram and its IDE is Holo Build. This repository is still named `holospace`, and the code, the page and the older documents say Holospace. The repository will be renamed. The site is published at https://gethologram.ai/, which does not change with the repository's name; its GitHub Pages address, https://hologram-technologies.github.io/holospace/, redirects there.
+On the name: the product is Hologram and its IDE is Holo Build. This repository was named `holospace` until 2026-12-07 and is now `Hologram`; the old address redirects here. The code, the page and the older documents still say Holospace. The site is published at https://gethologram.ai/, which does not change with the repository's name; its GitHub Pages address, https://hologram-technologies.github.io/Hologram/, redirects there.
 
 [Try it](#try-it) · [Why it is different](#why-it-is-different) · [How it fits together](#how-it-fits-together) · [Check and build](#check-and-build-this-repository) · [Measured](#measured) · [Status](#status) · [Where things are](#where-things-are) · [Security and governance](#security-and-governance) · [Licence](#licence)
 
@@ -37,7 +37,7 @@ It writes the template and prints the next commands. Run on 2026-12-03 with pris
 
 ## Why it is different
 
-**The agent writes the model, not the code.** In a Prism project, an agent may write only the model: the files the project's build reads. What is derived from the model, builds and generated clients under `.prism/`, is written only by the pinned toolchain. This is a rule of the agent kernel (`HK-71`), proved by Lean's kernel, and asked before every write an agent makes. An open pull request ([#38](https://github.com/Hologram-Technologies/holospace/pull/38)) narrows the rule to LexLean modules alone; it has not landed.
+**The agent writes the model, not the code.** In a Prism project, an agent may write only the model: the files the project's build reads. What is derived from the model, builds and generated clients under `.prism/`, is written only by the pinned toolchain. This is a rule of the agent kernel (`HK-71`), proved by Lean's kernel, and asked before every write an agent makes. An open pull request ([#38](https://github.com/Hologram-Technologies/Hologram/pull/38)) narrows the rule to LexLean modules alone; it has not landed.
 
 **Code is derived.** From a verified app, the toolchain in the tab generates typed clients in JavaScript with TypeScript declarations, Rust and Python. Each calls the one program the model was built and proved into; none restates its logic. Turning a model itself into certified Rust exists in LexLean but needs native Lean, so it does not run in the tab: the owner decided it will run in GitHub Actions on the person's own repository, with the tab replaying the result. Neither is wired yet. Until then the editor labels every file under `.prism/` "not projected", and a generated client "bindings". LexLean has no Java or TypeScript target. See [docs/CURSOR-PARITY.md](docs/CURSOR-PARITY.md), section 15.
 

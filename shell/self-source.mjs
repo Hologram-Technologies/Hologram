@@ -8,7 +8,7 @@
 
 /** The repository, for a site that publishes no index (a build without self.mjs): read from GitHub instead (github.mjs). */
 export const SELF = Object.freeze({
-  repository: "Hologram-Technologies/holospace", ref: "main", name: "hologram",
+  repository: "Hologram-Technologies/Hologram", ref: "main", name: "hologram",
   // The root kernel's files and every LexLean project of the repository. The shell's own code and its built files
   // (97 MB) are not the model, and are not read.
   folders: Object.freeze(["app", "ui", "agent", "work", "runtime", "voice", "net", "model", "features", "plugins"]),

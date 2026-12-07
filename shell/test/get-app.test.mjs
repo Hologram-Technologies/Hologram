@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { appLink, nextStep, RELEASE_PAGE } from "../get-app.mjs";
 
-const file = (name) => `https://github.com/Hologram-Technologies/holospace/releases/download/desktop-latest/${name}`;
+const file = (name) => `https://github.com/Hologram-Technologies/Hologram/releases/download/desktop-latest/${name}`;
 
 test("each desktop system gets its installer; a phone or a Chromebook the release page", () => {
   assert.equal(appLink({ platform: "Windows", arch: "x86" }).href, file("Hologram-win-x64.exe"));

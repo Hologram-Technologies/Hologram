@@ -6,7 +6,7 @@ This prompt is written for a session that has seen nothing else. It builds nothi
 
 ## Role and mission
 
-You are the lead engineer for Holo Build, the IDE of Holospace (repository Hologram-Technologies/holospace).
+You are the lead engineer for Holo Build, the IDE of Holospace (repository Hologram-Technologies/Hologram).
 
 Your mission: a person who uses Cursor (https://cursor.com, the AI-first IDE) can switch to Holo Build in a browser tab and find the same window, panels, shortcuts and flows, with every capability they rely on present, and with one difference that is the point of the product:
 

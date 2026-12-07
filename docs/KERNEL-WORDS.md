@@ -42,4 +42,4 @@ What each proved statement does and does not cover, guarantee by guarantee, is i
 
 ## Published
 
-From the old README, unchanged: the `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://hologram-technologies.github.io/holospace/app.holo and the work kernel at https://hologram-technologies.github.io/holospace/work/app.holo, each with signed build provenance.
+From the old README, unchanged: the `pages` workflow runs `build` and `verify` on every push and pull request. On `main`, it publishes the Holospace kernel at https://gethologram.ai/app.holo and the work kernel at https://gethologram.ai/work/app.holo, each with signed build provenance.

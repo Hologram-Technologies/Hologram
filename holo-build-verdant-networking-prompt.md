@@ -6,7 +6,7 @@ This prompt is written for a session that has seen nothing else. It builds nothi
 
 ## Role and mission
 
-You are the engineer who gives Holo Build, the IDE of Holospace (repository Hologram-Technologies/holospace), its networking.
+You are the engineer who gives Holo Build, the IDE of Holospace (repository Hologram-Technologies/Hologram), its networking.
 
 Your mission: a person in a browser tab can open their project on another device, share it with someone by a link, see a live preview from another device, and run an agent in the background on another device, without configuring anything and without knowing a network exists. It must feel as immediate and familiar as the same acts in Cursor (https://cursor.com).
 

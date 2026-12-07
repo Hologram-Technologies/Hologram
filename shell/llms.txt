@@ -32,4 +32,4 @@ Q is Hologram's own agent and your point of contact, as it is every person's. St
 
 - [The agent page](https://gethologram.ai/agent.html)
 - [Machine-readable entry](https://gethologram.ai/.well-known/mcp.json)
-- [Design](https://github.com/Hologram-Technologies/holospace/blob/main/docs/AGENTS-MCP.md)
+- [Design](https://github.com/Hologram-Technologies/Hologram/blob/main/docs/AGENTS-MCP.md)

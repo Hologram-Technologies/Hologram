@@ -310,7 +310,7 @@ jobs:
       - name: The site's address
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
-        run: echo "SITE=${BASE_URL:-https://hologram-technologies.github.io/holospace}" >> "$GITHUB_ENV"
+        run: echo "SITE=${BASE_URL:-https://hologram-technologies.github.io/Hologram}" >> "$GITHUB_ENV"
       # The frame, the bundles and the precache list: seconds, and built every run.
       - name: The shell's frame, bundles and precache list
         working-directory: shell

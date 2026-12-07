@@ -5,7 +5,7 @@
 // boot verification). Never a name, an account, a file or an address. The person presses Submit on GitHub, so the
 // feedback is theirs and public there; nothing goes to a server of ours.
 
-export const REPOSITORY = "Hologram-Technologies/holospace";
+export const REPOSITORY = "Hologram-Technologies/Hologram";
 export const KINDS = Object.freeze({
   idea: { label: "💡 Idea", tag: "enhancement" },
   problem: { label: "🐞 Problem", tag: "bug" },

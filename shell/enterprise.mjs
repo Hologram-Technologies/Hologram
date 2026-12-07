@@ -9,7 +9,7 @@
 
 /** The Hologram team's public key for enterprise requests. Its private half never enters this repository. */
 export const TEAM_KEY = Object.freeze({ kty: "EC", crv: "P-256", x: "6r6sqr62ar56nbmQTF85GTN-3fueh4U2dw_KnWdWYts", y: "N0fLwdTnlGG7cHJoyWkD_RCI69bJUjsrXRwLnk6LAPI" });
-export const REPOSITORY = "Hologram-Technologies/holospace";
+export const REPOSITORY = "Hologram-Technologies/Hologram";
 const PREFIX = "hologram-sealed:1:";
 const INFO = new TextEncoder().encode("hologram/enterprise-request/1");
 const subtle = globalThis.crypto.subtle;
