@@ -55,8 +55,7 @@ app.whenReady().then(() => {
   win.once("ready-to-show", () => win.show());
   // For the desktop benchmark only (bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, it is written once,
   // when Hologram's main frame has finished loading, the same moment the Tauri app marks. Nothing else reads it.
-  if (process.env.HOLOGRAM_BENCH) win.webContents.once("did-finish-load", () => require("node:fs").writeFileSync(process.env.HOLOGRAM_BENCH, "loaded
-"));
+  if (process.env.HOLOGRAM_BENCH) win.webContents.once("did-finish-load", () => require("node:fs").writeFileSync(process.env.HOLOGRAM_BENCH, "loaded"));
   win.on("closed", () => { win = null; });
   win.loadURL(pending ?? `${ORIGIN}${HOME}`);
   // Kept current in the background: a release is downloaded while the app is used, and installed when it quits;

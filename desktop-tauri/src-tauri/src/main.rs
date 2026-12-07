@@ -125,8 +125,7 @@ fn main() {
                     if payload.event() == tauri::webview::PageLoadEvent::Finished {
                         if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
                             if !std::path::Path::new(&path).exists() {
-                                let _ = std::fs::write(path, "loaded
-");
+                                let _ = std::fs::write(path, "loaded");
                             }
                         }
                     }
