@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'none'; connect-src 'self' https://ipfs.filebase.io https://gateway.pinata.cloud; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Linux desktop</title>
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./machine-windows.css">
+</head>
+<body class="machine-window">
+<p id="state" role="status" data-state="wait">Asking the kernel for this browser.</p>
+<p id="offer" hidden>The machine's own desktop: Alpine Linux with Xfce, on a 1024 by 768 screen. It is a second machine with 1 GiB of memory, run by this tab's emulator, so it is far slower than a desktop on your processor. It needs about 2 GB of this device's memory, a keyboard and a pointer, and it has not run to a usable desktop in Safari. Nothing checks this device for that yet. <button id="start" type="button">Start the desktop</button></p>
+<div id="mount" hidden><canvas id="screen" aria-label="The machine's screen" tabindex="0"></canvas></div>
+<p id="foot" hidden><button id="full" type="button">Full screen</button> <span id="label"></span></p>
+<script type="module" src="./screen.mjs"></script>
+</body>
+</html>

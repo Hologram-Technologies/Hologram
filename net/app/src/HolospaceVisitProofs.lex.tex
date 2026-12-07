@@ -1,0 +1,201 @@
+\begin{lexlean}{HolospaceVisitProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceVisit}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: visitBreaksInv001,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 2) && ((project request visible) <? 2)) && ((project request asked) <? 2)) && ((project request engine) =? (HolospaceVisit::visitEngineNone))) && ((HolospaceVisit::visitJudge request) =? (HolospaceVisit::visitAnswerAwake)))
+}
+
+theorem{
+  name: visitInv001Holds,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  statement: ((visitBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVisit::visitAnswerAsleep,
+      HolospaceVisit::visitAnswerAwake,
+      HolospaceVisit::visitAnswerNone,
+      HolospaceVisit::visitAskedNo,
+      HolospaceVisit::visitAskedYes,
+      HolospaceVisit::visitEngineNone,
+      HolospaceVisit::visitEngineTab,
+      HolospaceVisit::visitJudge,
+      HolospaceVisit::visitRule1,
+      HolospaceVisit::visitRule2,
+      HolospaceVisit::visitRule3,
+      HolospaceVisit::visitVisibleNo,
+      HolospaceVisit::visitVisibleYes,
+      visitBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitBreaksInv002,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 2) && ((project request visible) <? 2)) && ((project request asked) <? 2)) && ((project request engine) =? (HolospaceVisit::visitEngineNone))) && ((HolospaceVisit::visitJudge request) =? (HolospaceVisit::visitAnswerAsleep)))
+}
+
+theorem{
+  name: visitInv002Holds,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  statement: ((visitBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVisit::visitAnswerAsleep,
+      HolospaceVisit::visitAnswerAwake,
+      HolospaceVisit::visitAnswerNone,
+      HolospaceVisit::visitAskedNo,
+      HolospaceVisit::visitAskedYes,
+      HolospaceVisit::visitEngineNone,
+      HolospaceVisit::visitEngineTab,
+      HolospaceVisit::visitJudge,
+      HolospaceVisit::visitRule1,
+      HolospaceVisit::visitRule2,
+      HolospaceVisit::visitRule3,
+      HolospaceVisit::visitVisibleNo,
+      HolospaceVisit::visitVisibleYes,
+      visitBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitBreaksInv003,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 2) && ((project request visible) <? 2)) && ((project request asked) <? 2)) && ((project request asked) =? (HolospaceVisit::visitAskedNo))) && ((HolospaceVisit::visitJudge request) =? (HolospaceVisit::visitAnswerAwake)))
+}
+
+theorem{
+  name: visitInv003Holds,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  statement: ((visitBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVisit::visitAnswerAsleep,
+      HolospaceVisit::visitAnswerAwake,
+      HolospaceVisit::visitAnswerNone,
+      HolospaceVisit::visitAskedNo,
+      HolospaceVisit::visitAskedYes,
+      HolospaceVisit::visitEngineNone,
+      HolospaceVisit::visitEngineTab,
+      HolospaceVisit::visitJudge,
+      HolospaceVisit::visitRule1,
+      HolospaceVisit::visitRule2,
+      HolospaceVisit::visitRule3,
+      HolospaceVisit::visitVisibleNo,
+      HolospaceVisit::visitVisibleYes,
+      visitBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitBreaksInv004,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  result: Bool,
+  body: ((((((project request engine) <? 2) && ((project request visible) <? 2)) && ((project request asked) <? 2)) && ((project request visible) =? (HolospaceVisit::visitVisibleNo))) && ((HolospaceVisit::visitJudge request) =? (HolospaceVisit::visitAnswerAwake)))
+}
+
+theorem{
+  name: visitInv004Holds,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  statement: ((visitBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVisit::visitAnswerAsleep,
+      HolospaceVisit::visitAnswerAwake,
+      HolospaceVisit::visitAnswerNone,
+      HolospaceVisit::visitAskedNo,
+      HolospaceVisit::visitAskedYes,
+      HolospaceVisit::visitEngineNone,
+      HolospaceVisit::visitEngineTab,
+      HolospaceVisit::visitJudge,
+      HolospaceVisit::visitRule1,
+      HolospaceVisit::visitRule2,
+      HolospaceVisit::visitRule3,
+      HolospaceVisit::visitVisibleNo,
+      HolospaceVisit::visitVisibleYes,
+      visitBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitBreaksInv005,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  result: Bool,
+  body: ((((((((project request engine) <? 2) && ((project request visible) <? 2)) && ((project request asked) <? 2)) && ((project request engine) =? (HolospaceVisit::visitEngineTab))) && ((project request visible) =? (HolospaceVisit::visitVisibleYes))) && ((project request asked) =? (HolospaceVisit::visitAskedYes))) && (not ((HolospaceVisit::visitJudge request) =? (HolospaceVisit::visitAnswerAwake))))
+}
+
+theorem{
+  name: visitInv005Holds,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  statement: ((visitBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVisit::visitAnswerAsleep,
+      HolospaceVisit::visitAnswerAwake,
+      HolospaceVisit::visitAnswerNone,
+      HolospaceVisit::visitAskedNo,
+      HolospaceVisit::visitAskedYes,
+      HolospaceVisit::visitEngineNone,
+      HolospaceVisit::visitEngineTab,
+      HolospaceVisit::visitJudge,
+      HolospaceVisit::visitRule1,
+      HolospaceVisit::visitRule2,
+      HolospaceVisit::visitRule3,
+      HolospaceVisit::visitVisibleNo,
+      HolospaceVisit::visitVisibleYes,
+      visitBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitBreaksInv006,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  result: Bool,
+  body: (((((((project request engine) <? 2) && ((project request visible) <? 2)) && ((project request asked) <? 2)) && ((project request engine) =? (HolospaceVisit::visitEngineTab))) && ((project request asked) =? (HolospaceVisit::visitAskedNo))) && (not ((HolospaceVisit::visitJudge request) =? (HolospaceVisit::visitAnswerAsleep))))
+}
+
+theorem{
+  name: visitInv006Holds,
+  parameters: [request : HolospaceVisit::VisitRequest],
+  statement: ((visitBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceVisit::visitAnswerAsleep,
+      HolospaceVisit::visitAnswerAwake,
+      HolospaceVisit::visitAnswerNone,
+      HolospaceVisit::visitAskedNo,
+      HolospaceVisit::visitAskedYes,
+      HolospaceVisit::visitEngineNone,
+      HolospaceVisit::visitEngineTab,
+      HolospaceVisit::visitJudge,
+      HolospaceVisit::visitRule1,
+      HolospaceVisit::visitRule2,
+      HolospaceVisit::visitRule3,
+      HolospaceVisit::visitVisibleNo,
+      HolospaceVisit::visitVisibleYes,
+      visitBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

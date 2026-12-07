@@ -1,7 +1,7 @@
 [application]
 name = "holospace-net-kernel"
 version = "0.1.0"
-description = "The Holospace net kernel: the decisions about what crosses between two tabs (sessions, paths, answers, the frames of a stream), loaded when first asked."
+description = "The Holospace net kernel: the decisions about what crosses between two tabs (sessions, paths, answers, the frames of a stream) and about the Linux machine a visit gets (its engine, its form, whether it runs), loaded when first asked."
 
 [model]
 source = "app/src"

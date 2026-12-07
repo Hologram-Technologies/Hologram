@@ -1,0 +1,6 @@
+{
+  "comment": "The machine a visit to the site opens on (machine-home.mjs), each form by the BLAKE3 label of its record in the published catalog that machine/sources.json's release names. A new release changes the catalog's label, and test/machine-home.test.mjs then fails until these are pinned again from it. shell: Alpine Linux 3.24 at its prompt. desktop: the same Alpine with Xfce, 1 GiB of guest memory, a 1024 by 768 screen.",
+  "catalog": "blake3:4c897b82fe2ebd293efa82064e7e694b872f94d99bd90ff2f6a6dd1af1547ba1",
+  "shell": { "id": "alpine", "machine": "blake3:10b6b59078f21e1ef06c14ebc15133871d01ac19019e4f0eceb957eee1cb29e9" },
+  "desktop": { "id": "alpine-desktop", "machine": "blake3:d1f6d43545556bfbadb6c9201400c9ad26bd7faf5d0709c98f84d78640d70253" }
+}

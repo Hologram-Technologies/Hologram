@@ -8,7 +8,7 @@ const fresh = () => DEFAULT_ITEMS.map((i) => ({ ...i }));
 
 test("a first desktop shows every app but Q (the orb in the corner), a folder to start with, and the Trash", () => {
   const on = childrenOf(fresh(), null);
-  assert.deepEqual(on.filter((i) => i.kind === "app").map((i) => i.app), APPS.map((a) => a.id).filter((id) => id !== "assistant"));
+  assert.deepEqual(on.filter((i) => i.kind === "app").map((i) => i.app), APPS.filter((a) => a.id !== "assistant" && a.desk !== false).map((a) => a.id));
   assert.ok(!normalise([{ id: "assistant", kind: "app", app: "assistant", name: "Q", parent: null }]).some((i) => i.app === "assistant"), "a kept Q icon is let go");
   assert.ok(on.some((i) => i.kind === "folder"));
   assert.equal(on.at(-1).id, TRASH);
@@ -20,14 +20,15 @@ test("icons fill the grid column by column from the top left, and keep a cell th
   const cells = layout(items, 4);
   assert.deepEqual(cells.get("editor"), [0, 0]);
   assert.deepEqual(cells.get("console"), [0, 2]);
-  assert.deepEqual(cells.get("start"), [0, 3]);
-  assert.deepEqual(cells.get(TRASH), [1, 0]);
+  assert.deepEqual(cells.get("screen"), [0, 3]);
+  assert.deepEqual(cells.get("start"), [1, 0]);
+  assert.deepEqual(cells.get(TRASH), [1, 1]);
   const moved = moveTo(items, "editor", null, [5, 2]);
   assert.deepEqual(layout(moved, 4).get("editor"), [5, 2]);
   // Without a cell of its own, an icon fills the first free one (the desktop pins each to where it is shown).
   assert.deepEqual(layout(moved, 4).get("projects"), [0, 0]);
   // A cell taken goes to the next free one down the column.
-  assert.deepEqual(freeCell(layout(items, 4), [0, 0], 4, "trash"), [1, 0]);
+  assert.deepEqual(freeCell(layout(items, 4), [0, 0], 4, "trash"), [1, 1]);
   assert.deepEqual(freeCell(layout(items, 4), [0, 0], 4, "editor"), [0, 0]);
 });
 
@@ -92,5 +93,5 @@ test("icons stay in their cells when another leaves the desktop", async () => {
   const before = fresh();
   const after = pin(moveTo(before, "editor", "start"), layout(before, 4));
   assert.deepEqual(layout(after, 4).get("projects"), [0, 1]);
-  assert.deepEqual(layout(after, 4).get(TRASH), [1, 0]);
+  assert.deepEqual(layout(after, 4).get(TRASH), [1, 1]);
 });

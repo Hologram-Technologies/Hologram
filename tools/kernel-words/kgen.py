@@ -19,7 +19,8 @@ class K:
         self.req = cap(self.p) + "Request"
         self.fields = spec["fields"]
     def c(self, field, value): return f"{self.p}{cap(field)}{cap(value)}"
-    def a(self, outcome): return f"{self.p}Answer{cap(outcome)}"
+    # An answer may be a dotted name (a registered refusal, "machine.profile"): its definition's name drops the dots.
+    def a(self, outcome): return f"{self.p}Answer{cap(outcome).replace('.', '')}"
     def cond(self, w, q=""):
         return f"((project request {w['field']}) =? ({q}{self.c(w['field'], w['value'])}))"
     def conj(self, parts):

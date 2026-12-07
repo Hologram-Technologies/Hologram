@@ -178,6 +178,26 @@ function boot() {
   };
   const brand = navigator.userAgentData?.brands?.find((b) => !/Not.?A.?Brand|Chromium/i.test(b.brand));
   write("", `Booting Hologram in ${brand ? `${brand.brand} ${brand.version}` : "this browser"} at ${location.host || "a local file"}.`);
+  // The site's Linux machine (machine-home.mjs), made now, behind the splash: two kernel words decide whether this
+  // browser has one and whether it runs yet. It waits asleep, nothing of it fetched, until the person opens its
+  // console, its files or its desktop; then it is fetched by label and resumed in a worker. Nothing here waits on it:
+  // the module is imported apart from this one, and the splash, the checks and the greeter go on as they did.
+  let linuxPhase = "starting";
+  import("./machine-home.mjs").then(({ startHomeMachine }) => {
+    const machine = startHomeMachine();
+    globalThis.hologramMachine = machine;
+    const said = new Set();
+    machine.on((state) => {
+      linuxPhase = state.phase;
+      if (said.has(state.phase)) return;
+      said.add(state.phase);
+      if (state.phase === "fetching") write("ok", `Linux machine: engine ${state.engine}, visit ${state.visit}. Fetching ${String(state.machine ?? "it").slice(0, 19)}… by label.`);
+      else if (state.phase === "awake") write("ok", `Resumed the Linux machine; its shell answered ${state.timings.shellMs} ms after it was asked for.`);
+      else if (state.phase === "asleep") write("info", "Linux machine: asleep until it is asked for.");
+      else if (state.phase === "refused") write("info", `No Linux machine in this browser: ${state.refusal.code}.`);
+      else if (state.phase === "failed") write("fail", `Linux machine: ${state.refusal.code}: ${state.refusal.message}`);
+    });
+  }).catch((error) => { linuxPhase = "failed"; write("fail", `Linux machine: ${error?.message ?? error}`); });
 
   const toggle = (show = details.hidden) => {
     details.hidden = !show;
@@ -381,6 +401,7 @@ function boot() {
         ["Boot steps", `${tally.ok} OK${tally.fail ? `, ${tally.fail} failed` : ""}${tally.info ? `, ${tally.info} notes` : ""}`, tally.fail ? "fail" : "ok"],
         ["Started in", tally.greeter ? `${(tally.greeter / 1000).toFixed(2)} s` : "starting"],
         ["Verification", proof.text ?? "Waiting", proof.state === "ok" ? "ok" : proof.state === "fail" ? "fail" : ""],
+        ["Linux machine", { awake: "Running", paused: "Paused", asleep: "Asleep", refused: globalThis.hologramMachine?.state.refusal?.code ?? "Refused", failed: "Failed" }[linuxPhase] ?? "Starting", linuxPhase === "failed" ? "fail" : linuxPhase === "awake" ? "ok" : ""],
         ["Account", login.state().signedIn ? login.state().account.name : "Guest"],
         ["Browser", brandName],
         ["Processors", String(navigator.hardwareConcurrency || 1)],

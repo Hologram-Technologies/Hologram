@@ -121,11 +121,13 @@
     "carry",
     "serve",
     "flow",
-    "reach"
+    "reach",
+    "engine",
+    "visit"
    ],
-   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
-   "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
-   "vectors": 81,
+   "blake3": "blake3:60152dfbe0d3072258d2ea30de9e72285a9ab5cfb4743373fa08a0dc1ee173aa",
+   "sha256": "sha256:63b675113acfe517df12b9959523f8d5e140514fa993cb91c22667213fdc7377",
+   "vectors": 105,
    "source": "https://hologram-technologies.github.io/holospace/net/app.holo"
   }
  ]

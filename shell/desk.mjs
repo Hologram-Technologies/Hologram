@@ -15,6 +15,7 @@ export const DEFAULT_ITEMS = Object.freeze([
   { id: "editor", kind: "app", app: "editor", name: "Code Editor", parent: null },
   { id: "projects", kind: "app", app: "projects", name: "Projects", parent: null },
   { id: "console", kind: "app", app: "console", name: "System Console", parent: null },
+  { id: "screen", kind: "app", app: "screen", name: "Linux Desktop", parent: null },
   { id: "start", kind: "folder", name: "Getting Started", parent: null },
   { id: "about", kind: "action", action: "about", name: "About Hologram", parent: "start" },
   { id: "pricing", kind: "action", action: "pricing", name: "Pricing", parent: "start" },
@@ -25,7 +26,7 @@ export const DEFAULT_ITEMS = Object.freeze([
 ].map((item) => Object.freeze(item)));
 
 /** The icon each kind of item shows: an app's own glyph, or the folder, Trash, or action glyph. */
-export const GLYPHS = Object.freeze({ assistant: "#i-spark", editor: "#i-code", projects: "#i-folder", console: "#i-terminal", about: "#i-info", pricing: "#i-tag", feedback: "#i-chat", wallpaper: "#i-image", "boot-log": "#i-terminal" });
+export const GLYPHS = Object.freeze({ assistant: "#i-spark", editor: "#i-code", projects: "#i-folder", console: "#i-terminal", screen: "#i-screen", kernel: "#i-terminal", about: "#i-info", pricing: "#i-tag", feedback: "#i-chat", wallpaper: "#i-image", "boot-log": "#i-terminal" });
 
 const clean = (name) => String(name ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 64);
 

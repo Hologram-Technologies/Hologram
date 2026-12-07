@@ -22,8 +22,11 @@ test("new windows open centred, each a little below and right of the last, insid
 });
 
 test("every app opens a page of this site, and the desktop names them in the dock's order", () => {
-  assert.deepEqual(APPS.map((a) => a.id), ["assistant", "editor", "projects", "console"]);
+  assert.deepEqual(APPS.map((a) => a.id), ["assistant", "editor", "projects", "console", "screen", "kernel"]);
   for (const app of APPS) assert.match(app.url, /^\.\/[a-z]+\.html(#new)?$/);
+  // The machine's three windows are the machine's own pages; the kernel console is in the menu, not an icon.
+  assert.deepEqual(["projects", "console", "screen"].map((id) => appOf(id).url), ["./files.html", "./linux.html", "./screen.html"]);
+  assert.deepEqual(APPS.filter((a) => a.desk === false).map((a) => a.id), ["kernel"]);
   assert.equal(appOf("nope"), null);
 });
 
@@ -75,9 +78,12 @@ test("a link of this site opens its app's window; anything else is not the deskt
   const origin = "https://gethologram.ai";
   assert.equal(appForLink("./space.html#new", `${origin}/agents.html`), "editor");
   assert.equal(appForLink(`${origin}/space.html#new=abc`, origin), "editor");
-  assert.equal(appForLink(`${origin}/space.html`, origin), "projects");
+  assert.equal(appForLink(`${origin}/space.html`, origin), "editor");
+  assert.equal(appForLink(`${origin}/files.html`, origin), "projects");
+  assert.equal(appForLink("./linux.html", origin), "console");
+  assert.equal(appForLink("./screen.html", origin), "screen");
   assert.equal(appForLink("/agents.html", origin), "assistant");
-  assert.equal(appForLink("./console.html", origin), "console");
+  assert.equal(appForLink("./console.html", origin), "kernel");
   assert.equal(appForLink("https://github.com/x", origin), null);
   assert.equal(appForLink(`${origin}/`, origin), null);
 });

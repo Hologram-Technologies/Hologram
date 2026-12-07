@@ -207,16 +207,19 @@ let busyUntil = 0;
 let queued = false;
 const beat = new MessageChannel();
 beat.port1.onmessage = () => { queued = false; pump(); };
+// Paused (the page asked: its tab is hidden, and the visit word answered asleep): no slice runs and no timer is set
+// until it is unpaused. The machine's state is kept as it is; nothing is typed to it meanwhile that it would not see.
+let paused = false;
 function soon() {
   if (timer !== null) clearTimeout(timer);
   timer = null;
-  if (queued || !machine) return;
+  if (queued || !machine || paused) return;
   queued = true;
   beat.port2.postMessage(0);
 }
 function pump() {
   timer = null;
-  if (!machine) return;
+  if (!machine || paused) return;
   // Idle, ahead of the page's clock, and nothing calls for it: rest until the page's clock gets there.
   // A guest with work runs at full speed, whatever its clock says.
   const early = !wasIdle || performance.now() < busyUntil ? 0 : ahead();
@@ -448,6 +451,21 @@ const handlers = {
     soon();
     return true;
   },
+  /** Stop running the guest until unpause: no slice, no timer. What it holds is kept. */
+  pause() {
+    paused = true;
+    stop();
+    return true;
+  },
+  /** Run again from where it was paused; its clock is anchored anew, so the pause is not caught up as lost time. */
+  unpause() {
+    if (!paused) return false;
+    paused = false;
+    if (machine) { anchorClock(); busyUntil = performance.now() + QUIET_MS; soon(); }
+    return true;
+  },
+  /** How the machine has been run so far: milliseconds inside the emulator, slices, and whether it is paused. */
+  runStatus() { return { ...runStats, paused }; },
   /** Take the machine's whole state, stop it, and hand the bytes to the shell to keep. */
   suspend() {
     if (!machine) refuse("machine.not-running", "the machine is not running");

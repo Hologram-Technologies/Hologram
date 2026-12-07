@@ -14,7 +14,7 @@ const workflow = readFileSync(join(shell, "..", ".github", "workflows", "pages.y
 const copied = new Set([...workflow.matchAll(/cp -r ([^\n]*?) _site\/\S*/g)].flatMap((m) => m[1].split(/\s+/)));
 // ide-voice.mjs is an entry of its own: the home (agents.mjs) loads it at the first press, by an address its bundle
 // does not carry, so no import names it there.
-const ENTRIES = ["index.html", "console.html", "space.html", "project.html", "api.mjs", "sdk.mjs", "project.mjs", "ide-voice.mjs"];
+const ENTRIES = ["index.html", "console.html", "space.html", "project.html", "linux.html", "files.html", "screen.html", "api.mjs", "sdk.mjs", "project.mjs", "ide-voice.mjs"];
 
 function importsOf(file) {
   const text = readFileSync(join(shell, file), "utf8");

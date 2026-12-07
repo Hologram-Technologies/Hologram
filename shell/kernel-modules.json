@@ -850,7 +850,7 @@
   {
    "name": "net",
    "holo": "kernels/holospace-net-kernel.holo",
-   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
+   "blake3": "blake3:60152dfbe0d3072258d2ea30de9e72285a9ab5cfb4743373fa08a0dc1ee173aa",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -874,6 +874,16 @@
      "linked": "blake3:4caa8bc19a9fd2bcddb13c8c72f3dcc8ecaefc1d0ffebd3eaafd145b94e7638e"
     },
     {
+     "name": "HolospaceEngine",
+     "kappa": "blake3:6260420f4577838628d5ad0111c4509fc64304a097db02a2131f36478a51ffda",
+     "linked": "blake3:8ca0978917d786e9ef778928a7c7c87e4c5e11c2da3bfc236282c958385068fd"
+    },
+    {
+     "name": "HolospaceEngineProofs",
+     "kappa": "blake3:461cbdd60b6ada91c41c4ac1756870db5a58e06dc362e79baa4d626a99b2c7e9",
+     "linked": "blake3:0016fb57c844d244c83ee2d2fee6d3472df58d7d132a667a9d9db999381e7999"
+    },
+    {
      "name": "HolospaceFlow",
      "kappa": "blake3:68e9482d027a6a13d983cc4cbdb94d31ba3443d945c41486d08d5cf47cb2f27f",
      "linked": "blake3:6cbb6beea34eb1ee13820b81726cffb213328a7504fab60fc83113739fe5be87"
@@ -885,8 +895,8 @@
     },
     {
      "name": "HolospaceNet",
-     "kappa": "blake3:ac1bc999f18083919cf8201247311bfb458f124098cfb0211ec33828d0833363",
-     "linked": "blake3:f857fdf51557a6f0517d29ead5a0b589ffe7e912289a15785234c4068c6542e5"
+     "kappa": "blake3:e50b7a3282788ce332e7d0ca3fe68908106f5e66e37e48626d13e76e2c200ebb",
+     "linked": "blake3:7f4e3be1a8c940c1b5007963c4e6f8b771ea4bb32312179d1173ecef97c8bff8"
     },
     {
      "name": "HolospacePeer",
@@ -917,6 +927,16 @@
      "name": "HolospaceServeProofs",
      "kappa": "blake3:1435114efd6d2f92b49503b14743a1bf83c51952d4a9630e61189081883fa33f",
      "linked": "blake3:ffb40d5f4f89953449eacf42d1b3f6220b77995247a451c8ce803bb45ab00052"
+    },
+    {
+     "name": "HolospaceVisit",
+     "kappa": "blake3:d44aa0811e0541148c63fbdfd5faebb82d51a9410b79a966151711c3f17545ce",
+     "linked": "blake3:5e39374400dd09f6212c74da3d93e5098d1c1e5d59493d327c41e747c6330f6c"
+    },
+    {
+     "name": "HolospaceVisitProofs",
+     "kappa": "blake3:7316b66b330fe5994a68a8b559572da015df92cab787f9aca0f64c326a98c94e",
+     "linked": "blake3:3800edb06fb0575a944f2d364dd6cbcad00d44efc496f6acc9b04f6c1a46ca38"
     }
    ]
   }

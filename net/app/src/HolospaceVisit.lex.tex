@@ -1,0 +1,166 @@
+\begin{lexlean}{HolospaceVisit}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: visitEngineTab, parameters: [], result: Nat, body: 0}
+
+definition{name: visitEngineNone, parameters: [], result: Nat, body: 1}
+
+definition{name: visitVisibleYes, parameters: [], result: Nat, body: 0}
+
+definition{name: visitVisibleNo, parameters: [], result: Nat, body: 1}
+
+definition{name: visitAskedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: visitAskedYes, parameters: [], result: Nat, body: 1}
+
+definition{name: visitAnswerAwake, parameters: [], result: Nat, body: 0}
+
+definition{name: visitAnswerAsleep, parameters: [], result: Nat, body: 1}
+
+definition{name: visitAnswerNone, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: VisitRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: engine, type: Nat},
+    {name: visible, type: Nat},
+    {name: asked, type: Nat}
+  ]
+}
+
+definition{
+  name: visitByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitParseEngine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x746162 : Bool) then (ctor Option.some [Nat] (visitEngineTab)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (visitEngineNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: visitParseVisible,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (visitVisibleYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (visitVisibleNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: visitParseAsked,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (visitAskedNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (visitAskedYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: visitSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: visitFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (visitByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (visitFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: visitDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option VisitRequest),
+  body: (let e : Nat := (visitFieldEnd s start (Foundation.Bytes::byteLength s)); (match (visitParseAsked (visitSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [VisitRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [VisitRequest] (record VisitRequest {engine := v1, visible := v2, asked := v3})) else (ctor Option.none [VisitRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option VisitRequest),
+  body: (let e : Nat := (visitFieldEnd s start (Foundation.Bytes::byteLength s)); (match (visitParseVisible (visitSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [VisitRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (visitDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [VisitRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option VisitRequest),
+  body: (let e : Nat := (visitFieldEnd s start (Foundation.Bytes::byteLength s)); (match (visitParseEngine (visitSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [VisitRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (visitDecodeField2 s (e + 1) v1) else (ctor Option.none [VisitRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: visitRule1,
+  parameters: [request : VisitRequest],
+  result: Bool,
+  body: ((project request engine) =? (visitEngineNone))
+}
+
+definition{
+  name: visitRule2,
+  parameters: [request : VisitRequest],
+  result: Bool,
+  body: ((project request asked) =? (visitAskedNo))
+}
+
+definition{
+  name: visitRule3,
+  parameters: [request : VisitRequest],
+  result: Bool,
+  body: ((project request visible) =? (visitVisibleNo))
+}
+
+definition{
+  name: visitJudge,
+  parameters: [request : VisitRequest],
+  result: Nat,
+  body: (if (visitRule1 request) then (visitAnswerNone) else (if (visitRule2 request) then (visitAnswerAsleep) else (if (visitRule3 request) then (visitAnswerAsleep) else (visitAnswerAwake))))
+}
+
+definition{
+  name: visitEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (visitAnswerAwake)) then 0x6177616b65 else (if (code =? (visitAnswerAsleep)) then 0x61736c656570 else (if (code =? (visitAnswerNone)) then 0x6e6f6e65 else 0x696e76616c6964)))
+}
+
+definition{
+  name: visitDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (visitDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (visitEncodeAnswer (visitJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -60,14 +60,19 @@ export function snapAt(px, py, view, edge = 18, corner = 90) {
 export const APPS = Object.freeze([
   { id: "assistant", title: "Q", url: "./agents.html", icon: "#i-spark" }, // Q's own window: the whole conversation and its agents
   { id: "editor", title: "Code Editor", url: "./space.html#new", icon: "#i-code" },
-  { id: "projects", title: "Projects", url: "./space.html", icon: "#i-folder" },
-  { id: "console", title: "System Console", url: "./console.html", icon: "#i-terminal" },
+  // The site's Linux machine (machine-home.mjs) is what these three show: its /workspace, its shell, its own desktop.
+  { id: "projects", title: "Projects", url: "./files.html", icon: "#i-folder" },
+  { id: "console", title: "System Console", url: "./linux.html", icon: "#i-terminal" },
+  { id: "screen", title: "Linux Desktop", url: "./screen.html", icon: "#i-screen" },
+  // The kernel console (open a .holo, the registry, the kernels' own machines): in the Applications menu, not an icon.
+  { id: "kernel", title: "Kernel Console", url: "./console.html", icon: "#i-terminal", desk: false },
 ]);
 export const appOf = (id) => APPS.find((app) => app.id === id) ?? null;
 
 /**
- * Which app a link of this site opens in: Q's window for agents.html, the Code Editor for space.html with a
- * project or #new, Projects for space.html with nothing named, the System Console for console.html. Null for a link
+ * Which app a link of this site opens in: Q's window for agents.html, the Code Editor for space.html (a project,
+ * #new, or its list of recent projects), Projects for files.html, the System Console for linux.html, the Linux
+ * Desktop for screen.html, the Kernel Console for console.html. Null for a link
  * that leaves this site, or for this site's root (the desktop itself).
  */
 export function appForLink(href, origin) {
@@ -76,8 +81,11 @@ export function appForLink(href, origin) {
   if (url.origin !== base.origin) return null;
   const page = url.pathname.split("/").pop();
   if (page === "agents.html") return "assistant";
-  if (page === "space.html") return url.hash && url.hash !== "#" ? "editor" : "projects";
-  if (page === "console.html") return "console";
+  if (page === "space.html") return "editor";
+  if (page === "files.html") return "projects";
+  if (page === "linux.html") return "console";
+  if (page === "screen.html") return "screen";
+  if (page === "console.html") return "kernel";
   return null;
 }
 

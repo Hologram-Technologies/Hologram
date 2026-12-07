@@ -1,0 +1,150 @@
+\begin{lexlean}{HolospaceEngine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: engineWasmYes, parameters: [], result: Nat, body: 0}
+
+definition{name: engineWasmNo, parameters: [], result: Nat, body: 1}
+
+definition{name: engineWorkerYes, parameters: [], result: Nat, body: 0}
+
+definition{name: engineWorkerNo, parameters: [], result: Nat, body: 1}
+
+definition{name: engineUnpackYes, parameters: [], result: Nat, body: 0}
+
+definition{name: engineUnpackNo, parameters: [], result: Nat, body: 1}
+
+definition{name: engineAnswerTab, parameters: [], result: Nat, body: 0}
+
+definition{name: engineAnswerMachineengine, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: EngineRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: wasm, type: Nat},
+    {name: worker, type: Nat},
+    {name: unpack, type: Nat}
+  ]
+}
+
+definition{
+  name: engineByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineParseWasm,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (engineWasmYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (engineWasmNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: engineParseWorker,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (engineWorkerYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (engineWorkerNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: engineParseUnpack,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (engineUnpackYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (engineUnpackNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: engineSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: engineFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (engineByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (engineFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: engineDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option EngineRequest),
+  body: (let e : Nat := (engineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (engineParseUnpack (engineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EngineRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [EngineRequest] (record EngineRequest {wasm := v1, worker := v2, unpack := v3})) else (ctor Option.none [EngineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option EngineRequest),
+  body: (let e : Nat := (engineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (engineParseWorker (engineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EngineRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (engineDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [EngineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option EngineRequest),
+  body: (let e : Nat := (engineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (engineParseWasm (engineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [EngineRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (engineDecodeField2 s (e + 1) v1) else (ctor Option.none [EngineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineRule1,
+  parameters: [request : EngineRequest],
+  result: Bool,
+  body: ((((project request wasm) =? (engineWasmYes)) && ((project request worker) =? (engineWorkerYes))) && ((project request unpack) =? (engineUnpackYes)))
+}
+
+definition{
+  name: engineJudge,
+  parameters: [request : EngineRequest],
+  result: Nat,
+  body: (if (engineRule1 request) then (engineAnswerTab) else (engineAnswerMachineengine))
+}
+
+definition{
+  name: engineEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (engineAnswerTab)) then 0x746162 else (if (code =? (engineAnswerMachineengine)) then 0x6d616368696e652e656e67696e65 else 0x696e76616c6964))
+}
+
+definition{
+  name: engineDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (engineDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (engineEncodeAnswer (engineJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -39,3 +39,24 @@ Feature: holospace
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with reach are answered by the net kernel, by HolospaceReach
+
+  @HK-991 @build
+  Scenario: The Linux machine runs on the tab's emulator only in a browser that compiles WebAssembly, starts module workers and unpacks gzip; in any other the answer is machine.engine and nothing is fetched or run in its place
+    Given the model in app/src/HolospaceEngineProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with engine are answered by the net kernel, by HolospaceEngine
+
+  @HK-9911 @build @rejects
+  Scenario: A browser with no engine for the machine is refused by name: machine.engine
+    Given the model in app/src/HolospaceEngine.lex.tex
+    When a engine request meets the rule that answers machine.engine
+    Then the answer is exactly: machine.engine
+    And prism-code build replays an acceptance vector answered with that text
+
+  @HK-993 @build
+  Scenario: A visit opens on the machine asleep, with nothing of it fetched; it runs only once the person opens it, with an engine, in a shown tab; a hidden tab's machine never runs, and without an engine there is none
+    Given the model in app/src/HolospaceVisitProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with visit are answered by the net kernel, by HolospaceVisit

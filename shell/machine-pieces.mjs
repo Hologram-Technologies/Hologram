@@ -17,6 +17,9 @@
 // its whole pack where the server ignores ranges. Disk blocks are fetched only when the guest reads
 // them. Every pack is kept in the Cache API under its address; being named by its content, it never
 // changes, so a later visit, or another version of the machine sharing it, does not fetch it again.
+// The pieces fetched on the spot are kept too, each run of them under its pack's address and its place in it, and
+// a later visit has them before the machine runs (up to KEEP_AHEAD bytes of them): it does not stand still for them
+// again. A kept piece is taken as any other is, only if it is what its name names (the emulator checks).
 
 const SIZE = 4096;
 // How many pieces a piece asked for early brings with it: the warm pack's, then a cold pack's.
@@ -25,6 +28,8 @@ const AHEAD_WARM = 128;
 const AHEAD_COLD = 64;
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 const CACHE = "holospace-machine-pieces";
+// How much of what earlier visits fetched on the spot a visit loads before the machine runs.
+const KEEP_AHEAD = 16 * 1024 * 1024;
 
 /**
  * `named`: the record's `named` part. `from`: the folder serving each object under the 64 hex of its label, or
@@ -64,7 +69,10 @@ export function machinePieces(named, from, fetched = {}) {
       let failed = null;
       for (let attempt = 0; attempt < 6 * places.length; attempt++) {
         failed = null;
-        response = await fetch(url(label, attempt)).catch((error) => { failed = error; return null; });
+        // no-store: the pack is kept in the Cache API below, and a fetch that writes the browser's HTTP cache holds
+        // that entry's lock while this thread is stalled in piece()'s synchronous request for the same address:
+        // Chromium then waits out its 20 s cache lock before answering the piece (measured: a 20 s stall at the prompt).
+        response = await fetch(url(label, attempt), { cache: "no-store" }).catch((error) => { failed = error; return null; });
         if (response?.ok || (response && !retry(response.status))) break;
         if ((attempt + 1) % places.length !== 0) continue;
         const after = Number(response?.headers.get("retry-after"));
@@ -128,6 +136,7 @@ export function machinePieces(named, from, fetched = {}) {
         offset += SIZE;
       }
     }
+    await kept();
     return hotList.filter((l) => pages.has(l));
   }
 
@@ -167,15 +176,48 @@ export function machinePieces(named, from, fetched = {}) {
       const bytes = new Uint8Array(x.response);
       stats.demandedBytes += bytes.length;
       ahead.forEach((l, i) => { if (!have.has(l) && (i + 1) * SIZE <= bytes.length) have.set(l, bytes.subarray(i * SIZE, (i + 1) * SIZE)); });
+      keepRun(w.pack, w.offset, bytes.subarray(0, Math.floor(bytes.length / SIZE) * SIZE));
       return have.get(label);
     }
     if (x.status === 200) {
       const all = new Uint8Array(x.response);
       stats.demandedBytes += all.length;
       packs.set(w.pack, all);
+      keepRun(w.pack, w.offset, all.subarray(w.offset, w.offset + ahead.length * SIZE));
       return all.subarray(w.offset, w.offset + w.size);
     }
     return undefined;
+  }
+
+  // A run of pieces fetched on the spot, kept for the next visit: its pack's address, with where in the pack it starts.
+  const runAt = (pack, offset) => `${url(pack)}?run=${offset}`;
+  function keepRun(pack, offset, bytes) {
+    if (typeof caches === "undefined" || bytes.length === 0) return;
+    const copy = bytes.slice();
+    caches.open(CACHE).then((cache) => cache.put(runAt(pack, offset), new Response(copy))).catch(() => {});
+  }
+  /** The runs earlier visits kept, into `have`, before the machine runs. Called by hot(), once the packs' members are known. */
+  async function kept() {
+    const cache = typeof caches !== "undefined" ? await caches.open(CACHE).catch(() => null) : null;
+    if (!cache) return;
+    const mine = new Map([...inPack.keys()].map((pack) => [url(pack), pack]));
+    let loaded = 0;
+    for (const request of await cache.keys().catch(() => [])) {
+      const at = new URL(request.url);
+      const offset = Number(at.searchParams.get("run"));
+      const pack = at.searchParams.has("run") ? mine.get(at.origin + at.pathname) : undefined;
+      if (!pack || !Number.isInteger(offset) || offset % SIZE !== 0 || loaded >= KEEP_AHEAD) continue;
+      const hit = await cache.match(request).catch(() => null);
+      if (!hit) continue;
+      const bytes = new Uint8Array(await hit.arrayBuffer());
+      const members = inPack.get(pack);
+      for (let i = 0; (i + 1) * SIZE <= bytes.length; i += 1) {
+        const l = members[offset / SIZE + i];
+        if (l && !have.has(l)) have.set(l, bytes.subarray(i * SIZE, (i + 1) * SIZE));
+      }
+      loaded += bytes.length;
+      stats.keptBytes = loaded;
+    }
   }
 
   /**

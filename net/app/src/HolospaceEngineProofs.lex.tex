@@ -1,0 +1,154 @@
+\begin{lexlean}{HolospaceEngineProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceEngine}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: engineBreaksInv001,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  result: Bool,
+  body: ((((((project request wasm) <? 2) && ((project request worker) <? 2)) && ((project request unpack) <? 2)) && ((project request wasm) =? (HolospaceEngine::engineWasmNo))) && ((HolospaceEngine::engineJudge request) =? (HolospaceEngine::engineAnswerTab)))
+}
+
+theorem{
+  name: engineInv001Holds,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  statement: ((engineBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEngine::engineAnswerMachineengine,
+      HolospaceEngine::engineAnswerTab,
+      HolospaceEngine::engineJudge,
+      HolospaceEngine::engineRule1,
+      HolospaceEngine::engineUnpackNo,
+      HolospaceEngine::engineUnpackYes,
+      HolospaceEngine::engineWasmNo,
+      HolospaceEngine::engineWasmYes,
+      HolospaceEngine::engineWorkerNo,
+      HolospaceEngine::engineWorkerYes,
+      engineBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineBreaksInv002,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  result: Bool,
+  body: ((((((project request wasm) <? 2) && ((project request worker) <? 2)) && ((project request unpack) <? 2)) && ((project request worker) =? (HolospaceEngine::engineWorkerNo))) && ((HolospaceEngine::engineJudge request) =? (HolospaceEngine::engineAnswerTab)))
+}
+
+theorem{
+  name: engineInv002Holds,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  statement: ((engineBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEngine::engineAnswerMachineengine,
+      HolospaceEngine::engineAnswerTab,
+      HolospaceEngine::engineJudge,
+      HolospaceEngine::engineRule1,
+      HolospaceEngine::engineUnpackNo,
+      HolospaceEngine::engineUnpackYes,
+      HolospaceEngine::engineWasmNo,
+      HolospaceEngine::engineWasmYes,
+      HolospaceEngine::engineWorkerNo,
+      HolospaceEngine::engineWorkerYes,
+      engineBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineBreaksInv003,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  result: Bool,
+  body: ((((((project request wasm) <? 2) && ((project request worker) <? 2)) && ((project request unpack) <? 2)) && ((project request unpack) =? (HolospaceEngine::engineUnpackNo))) && ((HolospaceEngine::engineJudge request) =? (HolospaceEngine::engineAnswerTab)))
+}
+
+theorem{
+  name: engineInv003Holds,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  statement: ((engineBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEngine::engineAnswerMachineengine,
+      HolospaceEngine::engineAnswerTab,
+      HolospaceEngine::engineJudge,
+      HolospaceEngine::engineRule1,
+      HolospaceEngine::engineUnpackNo,
+      HolospaceEngine::engineUnpackYes,
+      HolospaceEngine::engineWasmNo,
+      HolospaceEngine::engineWasmYes,
+      HolospaceEngine::engineWorkerNo,
+      HolospaceEngine::engineWorkerYes,
+      engineBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineBreaksInv004,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  result: Bool,
+  body: ((((((((project request wasm) <? 2) && ((project request worker) <? 2)) && ((project request unpack) <? 2)) && ((project request wasm) =? (HolospaceEngine::engineWasmYes))) && ((project request worker) =? (HolospaceEngine::engineWorkerYes))) && ((project request unpack) =? (HolospaceEngine::engineUnpackYes))) && (not ((HolospaceEngine::engineJudge request) =? (HolospaceEngine::engineAnswerTab))))
+}
+
+theorem{
+  name: engineInv004Holds,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  statement: ((engineBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEngine::engineAnswerMachineengine,
+      HolospaceEngine::engineAnswerTab,
+      HolospaceEngine::engineJudge,
+      HolospaceEngine::engineRule1,
+      HolospaceEngine::engineUnpackNo,
+      HolospaceEngine::engineUnpackYes,
+      HolospaceEngine::engineWasmNo,
+      HolospaceEngine::engineWasmYes,
+      HolospaceEngine::engineWorkerNo,
+      HolospaceEngine::engineWorkerYes,
+      engineBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: engineBreaksInv005,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  result: Bool,
+  body: ((((((project request wasm) <? 2) && ((project request worker) <? 2)) && ((project request unpack) <? 2)) && ((project request wasm) =? (HolospaceEngine::engineWasmNo))) && (not ((HolospaceEngine::engineJudge request) =? (HolospaceEngine::engineAnswerMachineengine))))
+}
+
+theorem{
+  name: engineInv005Holds,
+  parameters: [request : HolospaceEngine::EngineRequest],
+  statement: ((engineBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceEngine::engineAnswerMachineengine,
+      HolospaceEngine::engineAnswerTab,
+      HolospaceEngine::engineJudge,
+      HolospaceEngine::engineRule1,
+      HolospaceEngine::engineUnpackNo,
+      HolospaceEngine::engineUnpackYes,
+      HolospaceEngine::engineWasmNo,
+      HolospaceEngine::engineWasmYes,
+      HolospaceEngine::engineWorkerNo,
+      HolospaceEngine::engineWorkerYes,
+      engineBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

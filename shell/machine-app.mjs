@@ -97,10 +97,21 @@ async function defaultFetch(url) {
  * tried again after Retry-After, else 1 s doubling, for six rounds. A public gateway that throttles then costs a
  * wait, not the machine.
  */
-export function fetchAcross(places, { rounds = 6 } = {}) {
+export function fetchAcross(places, { rounds = 6, kept = globalThis.caches } = {}) {
   const retry = (status) => status === 0 || status === 404 || status === 429 || status >= 500;
   return async (url) => {
     const hex = new URL(url).pathname.split("/").pop();
+    // What a visit fetched by label, the next one has: kept in the Cache API beside the machine's packs
+    // (machine-pieces.mjs), under the first place's address, and taken from there only if it is still its label's
+    // bytes. A browser's HTTP cache is not relied on: measured, a return visit asked the places for all of it again.
+    const keep = kept ? await kept.open("holospace-machine-pieces").catch(() => null) : null;
+    const keptAt = new URL(hex, places[0]).href;
+    const held = keep ? await keep.match(keptAt).catch(() => null) : null;
+    if (held) {
+      const bytes = new Uint8Array(await held.arrayBuffer());
+      if (labelOf(bytes) === `blake3:${hex}`) return bytes;
+      await keep.delete(keptAt).catch(() => {});
+    }
     let last = "no place";
     for (let round = 0; round < rounds; round++) {
       let after = 0;
@@ -109,7 +120,10 @@ export function fetchAcross(places, { rounds = 6 } = {}) {
         const response = await fetch(at, { cache: "force-cache" }).catch(() => null);
         if (response?.ok) {
           const bytes = new Uint8Array(await response.arrayBuffer());
-          if (labelOf(bytes) === `blake3:${hex}`) return bytes;
+          if (labelOf(bytes) === `blake3:${hex}`) {
+            if (keep) await keep.put(keptAt, new Response(bytes)).catch(() => {});
+            return bytes;
+          }
           last = `${at} served other bytes`;
           continue;
         }
@@ -308,6 +322,10 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       frame: ({ full = false } = {}) => call("frame", { full }),
       send: (events) => call("inputs", { events }),
     },
+    /** Pause the guest (no slice runs, nothing is lost) and run it again; `runStatus()` says how much it has run. */
+    pause: () => call("pause"),
+    unpause: () => call("unpause"),
+    runStatus: () => call("runStatus"),
     stop: () => { process.terminate(); URL.revokeObjectURL(moduleUrl); },
   };
 }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'none'; connect-src 'self' https://ipfs.filebase.io https://gateway.pinata.cloud; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Files</title>
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./machine-windows.css">
+</head>
+<body class="machine-window">
+<p id="state" role="status" data-state="wait">Asking the kernel for this browser.</p>
+<nav id="path" aria-label="Folder"></nav>
+<div id="panes">
+  <ul id="list" aria-label="Files in this folder"></ul>
+  <section id="file" hidden>
+    <h2 id="file-name"></h2>
+    <textarea id="file-text" spellcheck="false" aria-label="The file's text"></textarea>
+    <p><button id="file-save" type="button">Save</button> <button id="file-delete" type="button">Delete</button> <output id="file-note"></output></p>
+  </section>
+</div>
+<form id="new"><label for="new-name">New file in this folder</label> <input id="new-name" autocomplete="off" spellcheck="false" placeholder="notes.txt"> <button type="submit">Create</button></form>
+<p id="foot">The machine's <code>/workspace</code>. <a href="./space.html">Editor projects</a></p>
+<script type="module" src="./files.mjs"></script>
+</body>
+</html>

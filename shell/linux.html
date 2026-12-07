@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; frame-src 'none'; connect-src 'self' https://ipfs.filebase.io https://gateway.pinata.cloud; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Linux</title>
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./vendor/xterm/xterm.css">
+<link rel="stylesheet" href="./machine-windows.css">
+</head>
+<body class="machine-window">
+<p id="state" role="status" data-state="wait">Asking the kernel for this browser.</p>
+<div id="term" aria-label="The machine's console" tabindex="0"></div>
+<p id="foot"><span id="label"></span> <a href="./console.html" target="_blank" rel="noopener">Kernel console</a></p>
+<script type="module" src="./linux.mjs"></script>
+</body>
+</html>

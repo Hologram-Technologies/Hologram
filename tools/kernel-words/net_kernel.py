@@ -8,13 +8,13 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["peer", "carry", "serve", "flow", "reach"]
+WORDS = ["peer", "carry", "serve", "flow", "reach", "engine", "visit"]
 PREFIX = "PrismHolospaceNetKernel"
 INVALID = "0x696e76616c6964"
 TITLE = "Holospace net kernel"
 DESC = ("decide what crosses between two tabs of a holospace: whether a session with another tab is opened, by which path a "
         "frame travels (direct, through a relay labelled relayed, or nowhere), what a request over a session is given, "
-        "whether an arriving frame of a self-verifying stream is used, and where a connection from a guest or a container goes, one request and one answer each. The other kernels "
+        "whether an arriving frame of a self-verifying stream is used, where a connection from a guest or a container goes, and which engine runs the Linux machine, which form of it a device is given and what a visit opens on, one request and one answer each. The other kernels "
         "decide the rest.")
 
 def router(ks):
@@ -23,7 +23,12 @@ def router(ks):
         route = f"(if (prim equal word {hexb(k.p)} : Bool) then ({k.mod}::{k.p}Dispatch rest) else {route})"
     first = ks[0]
     vec = []
-    for k in ks: vec += covering(k)
+    for k in ks:
+        own = covering(k)
+        # R5: every registered refusal answers at least one vector with exactly its text.
+        for f in k.s.get("failures", []):
+            assert any(a == f["answer"] for _, a in own), f"{k.p}: no vector is answered {f['answer']!r}"
+        vec += own
     assert len(vec) < 1024, f"{len(vec)} vectors nest deeper than LexLean reads"
     items = "".join(f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := 0x{q.encode().hex()}, response := {hexb(a)}}}) " for q, a in vec)
     vectors = items + "(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(vec)
@@ -78,7 +83,7 @@ def main(repo):
     p = net / "prism.toml"
     s = p.read_text(encoding="utf-8")
     s = re.sub(r'^name = ".*"$', 'name = "holospace-net-kernel"', s, count=1, flags=re.M)
-    s = re.sub(r'^description = ".*"$', 'description = "The Holospace net kernel: the decisions about what crosses between two tabs (sessions, paths, answers, the frames of a stream), loaded when first asked."', s, count=1, flags=re.M)
+    s = re.sub(r'^description = ".*"$', 'description = "The Holospace net kernel: the decisions about what crosses between two tabs (sessions, paths, answers, the frames of a stream) and about the Linux machine a visit gets (its engine, its form, whether it runs), loaded when first asked."', s, count=1, flags=re.M)
     p.write_bytes(s.encode("utf-8"))
     for name in ["index.html", "app.js"]:
         p = net / "app" / "view" / name
@@ -92,6 +97,8 @@ def main(repo):
         n = len(k.s["properties"])
         names = ", ".join(f'"{k.mod}Proofs.{k.p}Inv{i:03d}Holds"' for i in range(1, n + 1))
         rows.append(f'[[id]]\nid = "{k.hk}"\nlevel = "build"\nsuite = "holospace"\nstatement = "{k.statement}"\ntheorems = [{names}]\n')
+        for f in k.s.get("failures", []):
+            rows.append(f'[[id]]\nid = "{f["id"]}"\nlevel = "build"\nsuite = "holospace"\nstatement = "{f["statement"]}"\ntheorems = [{names}]\nfailure = "{f["answer"]}"\nnegative = "{k.hk}"\n')
     p.write_bytes((s + "\n".join(rows)).encode("utf-8"))
 
     feat = ("Feature: holospace\n\n"
@@ -105,6 +112,10 @@ def main(repo):
                  f"    When prism-code check proves its {n} theorems with Lean's kernel\n"
                  "    Then model/ids.toml names each of them for this claim, and none is unproved\n"
                  f"    And requests that begin with {k.p} are answered by the net kernel, by {k.mod}\n")
+        for f in k.s.get("failures", []):
+            feat += (f"\n  @{f['id']} @build @rejects\n  Scenario: {f['statement']}\n    Given the model in app/src/{k.mod}.lex.tex\n"
+                     f"    When a {k.p} request meets the rule that answers {f['answer']}\n    Then the answer is exactly: {f['answer']}\n"
+                     "    And prism-code build replays an acceptance vector answered with that text\n")
     (net / "features" / "suites" / "holospace.feature").write_bytes(feat.encode("utf-8"))
     print("net kernel:", words, "|", count, "vectors")
 
