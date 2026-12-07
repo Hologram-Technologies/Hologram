@@ -661,6 +661,11 @@ async function bind(text) {
     leaveFront();
     // Inside Hologram's Browser, an address this page may not read, or could not, is the site's own to show: it is
     // handed to the framing page, which opens the site itself. The refusal is still shown here, as it is.
+    // First the app is asked to read it, when the address is on a host the app's list names: its bytes come back
+    // with their κ, are checked against it here, and are shown by the same rule as any other bytes.
+    const read = await throughApp(text);
+    if (mine !== asked) return;
+    if (read) { asked--; await bind(read); if (window.names.error === null) say("Read by the app, not by this page. Kept on this device under its κ.", "good"); return; }
     if (handOff(text)) { say("This page does not read that address. Opened as the site itself.", "good"); window.names.last = null; window.names.error = { code: error?.code ?? null, message: String(error?.message ?? error) }; await showRefusal(error); return; }
     await showRefusal(error);
     say(await line("status-refused"), "bad");
@@ -731,6 +736,44 @@ function handOff(address) {
   window.parent.postMessage({ type: "hologram.open", url: url.href }, location.origin);
   return true;
 }
+// ---- Through the app: a page on a host the app's list names, read by the app's core for this page ----
+// The framing page (Hologram's own, in the app) passes the asking to the core, which fetches only hosts named in
+// web-hosts.json: no cookies, no sign-in. This page reads the same list, so it asks for nothing the core would refuse,
+// and in a plain browser tab, where no one answers, nothing is asked at all. What comes back is bytes and their κ;
+// the bytes are hashed here and kept only when they are the bytes that κ names.
+const APP_WAIT = 20000;
+let appHosts = null, appAsked = 0;
+async function appNames(host) {
+  if (appHosts === null) {
+    try { const answer = await fetch("web-hosts.json"); const list = answer.ok ? await answer.json() : []; appHosts = Array.isArray(list) ? list.map((entry) => String(entry?.host ?? "").toLowerCase()).filter(Boolean) : []; }
+    catch { appHosts = []; }
+  }
+  return appHosts.some((named) => host === named || host.endsWith(`.${named}`));
+}
+/** The κ of a page read through the app and kept here, or null: not framed, not a plain https address, a host not named, a refusal, or bytes that are not what their κ names. */
+async function throughApp(address) {
+  let url = null;
+  try { url = new URL(String(address).trim()); } catch { return null; }
+  if (!framed || url.protocol !== "https:" || url.hash || !(await appNames(url.hostname.toLowerCase()))) return null;
+  const ask = ++appAsked;
+  try {
+    return await watch.watch(`app ${url.hostname}`, () => new Promise((answer, refuse) => {
+      const stop = () => { clearTimeout(late); removeEventListener("message", heard); };
+      const late = setTimeout(() => { stop(); refuse(Object.assign(new Error("the app did not answer"), { code: "web.unreadable" })); }, APP_WAIT);
+      const heard = async (event) => {
+        if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "hologram.read.answer" || event.data.ask !== ask) return;
+        stop();
+        if (event.data.error || !(event.data.bytes instanceof ArrayBuffer)) { refuse(Object.assign(new Error(String(event.data.error?.message ?? "the app sent no bytes")), { code: String(event.data.error?.code ?? "web.failed") })); return; }
+        const bytes = new Uint8Array(event.data.bytes);
+        if (labelOf(bytes) !== event.data.kappa) { refuse(Object.assign(new Error("the bytes are not the bytes their κ names"), { code: "web.kappa" })); return; }
+        try { await opened.store.putBlob(bytes); answer({ kappa: event.data.kappa, from: "app", answer: "movable" }); } catch (error) { refuse(error); }
+      };
+      addEventListener("message", heard);
+      window.parent.postMessage({ type: "hologram.read", ask, url: url.href }, location.origin);
+    }), { "http.request.method": "GET", "url.full": url.href, "server.address": url.hostname, "hologram.why": "app" }, (result) => ({ "hologram.kappa": result.kappa, "hologram.from": "app", "hologram.answer": "movable" })).then((result) => result.kappa);
+  } catch { return null; }
+}
+
 if (framed) document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
