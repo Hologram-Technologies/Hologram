@@ -332,14 +332,16 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, onOpe
     const fits = data !== null;
     const feed = feeds[index];
     const name = feed?.title || sourceOf(part.name)?.title || hostOf(part.name) || part.name;
+    // Where the part says how fresh it is (filled by the page that knows when its source last answered).
+    const stand = el("p", "p-stand");
     if (!fits) section.append(label(name), el("p", "p-kicker", note || "Not kept on this device."));
     else if (feed) {
-      section.append(label(name));
+      section.append(label(name), stand);
       const items = feed.items.filter((item) => !used.has(item));
       if (side) { const listing = el("ol", "p-latest"); for (const item of items.slice(0, 10)) listing.append(latest(item)); section.append(listing); }
-      else for (const item of items.slice(0, part.place === "lead" ? 4 : 3)) section.append(story(item));
+      else for (const item of items.slice(0, part.place === "lead" ? 2 : 3)) section.append(story(item));
     } else {
-      if (sourceOf(part.name)) section.append(label(name));
+      if (sourceOf(part.name)) section.append(label(name), stand);
       const shownAs = viewElement(part.view, data, bytes);
       // A fact's value is a thing too: it links to that thing's own page here (names.html#<its name>), so the web's
       // graph of things is walked by clicking. Dates and addresses are left as they are.

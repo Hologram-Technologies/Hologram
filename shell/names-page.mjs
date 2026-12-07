@@ -16,6 +16,7 @@ import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
 import { embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
 import { observer } from "./observe.mjs";
+import { standing } from "./freshness.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -207,13 +208,34 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   if (mine !== front) return;
   const blocks = record.parts.map((part, index) => blockOf(part, held[index], part.kappa, false));
   const state = { kappa, refreshed: false, movable: 0, reached: 0, changed: 0 };
+  // What is known of each part's source: when the answer shown arrived, when an answer last differed, and when an
+  // asking last went unanswered (freshness.mjs). A page composed just now was answered just now.
+  const born = Date.now();
+  const seen = record.parts.map(() => read ? { first: born, answered: born, changed: born, failed: null } : { first: null, answered: null, changed: null, failed: null });
+  const heard = (index, kappaNow) => { const now = Date.now(), one = seen[index]; if (one.first === null) one.first = now; if (one.answered === null || kappaNow !== blocks[index].kappa) one.changed = now; one.answered = now; };
+  const stand = () => {
+    if (mine !== front) return;
+    for (const [index, part] of record.parts.entries()) {
+      const node = $("front").querySelector(`#p-${index + 1} .p-stand`);
+      if (!node) continue;
+      const said = standing(seen[index], Date.now(), sourceOf(part.name));
+      node.textContent = said.text;
+      node.dataset.state = said.state;
+    }
+  };
+  state.seen = seen;
+  // Calm: the page is not redrawn under a person who is listening to something on it or typing in its box.
+  const calm = () => ![...$("front").querySelectorAll("audio")].some((audio) => !audio.paused) && !(document.activeElement?.closest?.(".p-ask") && document.activeElement.value !== (record.title ?? ""));
+  let waiting = false;
   // One trace is one page: a page composed just now keeps the trace its sources were asked under.
   const trace = read ? watch.trace : watch.begin();
   state.trace = trace;
   window.names.front = state;
   let status = "";
-  const paint = () => {
+  const paint = (must = true) => {
     if (mine !== front) return;
+    if (!must && !calm()) { waiting = true; return; }
+    waiting = false;
     const checked = $("front").querySelector(".p-checked") !== null;
     const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, onOpen: follows, onFormat: (next) => { setFormat(next); paint(); }, format: formatNow(), status, kappa });
     state.format = formatNow();
@@ -222,8 +244,12 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
     element.append(observedElement(trace));
     if (checked) element.classList.add("p-checked");
     enterFront(element);
+    stand();
     window.names.view = { ...window.names.view, fit: [{ view: "page", type: "page" }], shown: { view: "page", type: "page" }, parts };
   };
+  // What each part says of itself ages as time passes; a redraw held back is made when the page is calm again.
+  const tick = () => setTimeout(() => { if (mine !== front) return; if (waiting) paint(false); else stand(); tick(); }, 15000);
+  tick();
   const ms = Math.round(performance.now() - started);
   status = read
     ? `${record.parts.length} of ${read} sources answered in ${ms} ms, each kept on this device under its κ. This page is saved under ${kappa}.${aside ? ` ${aside}` : ""}`
@@ -241,13 +267,17 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
     if (document.visibilityState === "visible") {
       await Promise.allSettled(record.parts.map(async (part, index) => {
         if (!sourceOf(part.name)?.live) return;
-        const result = await ask(part.name, "live", { fresh: true });
-        if (mine !== front || result.kappa === blocks[index].kappa) return;
+        let result;
+        try { result = await ask(part.name, "live", { fresh: true }); } catch (error) { seen[index].failed = Date.now(); throw error; }
+        if (mine !== front) return;
+        heard(index, result.kappa);
+        if (result.kappa === blocks[index].kappa) return;
         blocks[index] = blockOf(part, await opened.store.getBlob(result.kappa), result.kappa, true);
         state.streamed = (state.streamed ?? 0) + 1;
         status = `Live: new posts arrived at ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(new Date())}, each kept on this device under its κ. The saved page is unchanged, under ${kappa}.`;
-        paint();
+        paint(false);
       }));
+      stand();
     }
     live();
   }, LIVE);
@@ -259,8 +289,9 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
       let result = await ask(part.name, "open");
       const movable = result.answer === "movable";
       if (movable) state.movable++;
-      if (movable && result.from === "store") result = await ask(part.name, "again", { fresh: true });
+      if (movable && result.from === "store") { try { result = await ask(part.name, "again", { fresh: true }); } catch (error) { seen[index].failed = Date.now(); throw error; } }
       if (movable) state.reached++;
+      if (movable && mine === front) heard(index, result.kappa);
       // A name that fixes its bytes belongs here only with the κ the page was saved with.
       if (mine !== front || result.kappa === blocks[index].kappa || (!movable && result.kappa !== part.kappa)) return;
       blocks[index] = blockOf(part, await opened.store.getBlob(result.kappa), result.kappa, movable && result.kappa !== part.kappa);

@@ -192,3 +192,9 @@ body.page-mode main { display: none; }
 .p-heard .p-item { break-inside: avoid; }
 @media (max-width: 640px) { .p-drop-photo { width: 84px; height: 64px; } .p-formats button { padding: 4px 8px; } }
 .p-brick .p-head { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* What a part says of its own freshness: small, under its name; amber when its source could not be reached. */
+.p-stand { margin: -4px 0 8px; font-size: 11px; color: var(--muted-foreground); min-height: 0; }
+.p-stand:empty { display: none; }
+.p-stand[data-state="fresh"]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #e5484d; vertical-align: 1px; }
+.p-stand[data-state="unknown"] { color: #b7791f; }
