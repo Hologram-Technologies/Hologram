@@ -76,7 +76,7 @@ So the vision stands on three pillars, with one name space (κ) and one source o
 
 - New software where existing software will do (section 6.6).
 - A new identifier scheme for the internet. κ stays what it is. Other identifiers are bound to it, never replaced by it and never equated with it.
-- A triple store, a reasoner or a SPARQL endpoint in Hologram. Section 5.4 says why.
+- A triple store, a reasoner or a SPARQL endpoint in Hologram. Section 5.4 says why. (`docs/OBJECT-INTERNET.md` later proposes a read-only query over the binding graph on the device, with no endpoint; see the note at the head of section 9. Nothing is served to others in either text.)
 - A Hologram-run service of any kind: no resolver, no index, no gateway, no proxy for cross-origin reads.
 - Re-deciding what another track decides. OCI images are PR #156's, machines are PR #148's, clusters are PR #150's, the desktop app is `docs/TAURI-GPUI.md`'s. This brief gives them one shared record and one shared word for names, and cites them.
 - Standards work in public (registrations, drafts, comments to a standards body). Decision D7: drafts only; sending is the owner's.
@@ -734,6 +734,8 @@ The OCI case sits under `bind` and `locate` (the Kubernetes session has no objec
 Where a word's request space is finite, hold the host's dispatch equal to the word on every request, as `tools/kernel-words/app_specs.py` does.
 
 ## 9. The build plan: three phases
+
+> **Later text exists for the phases.** Phase 1 is built (PR #167). While building it, at the owner's direct request, its session wrote `docs/OBJECT-INTERNET.md` on that PR's branch, which revises this section after four sources the owner added on 2026-12-07 (the W3C Semantic Web, "The Object Internet" deck, Project NANDA, and arXiv 2610.24916) and the owner's direction that schema.org is the schema library. **Where that document and this section differ on the phases, that document is the later text.** Sections 0 to 8 and 10 to 16 of this brief stand. What it adds, in short: a third address beside κ and SHA-256, the *structural address* (the SHA-256 of a record's canonical JSON, so the same data in other bytes has one name), never called a κ; the words `same`, `ready` and `say` in `names/`; "augment the URL, never replace it" as the rule for joining the web; Phase 2 additions (publishing records as static files, NANDA AgentFacts bound like any name, the first `conform` shape against a schema.org type, the JSON reader and writer as a model); Phase 3 additions (derivation bindings, a read-only query over the binding graph on the device, generated outward forms, more formats one at a time). Three things in it are to be reconciled with this brief before Phase 2 starts: its query face against the non-goal in section 2 (no endpoint is run in either text; whether a SPARQL engine ships at all is undecided); whether the NANDA Index counts as existing public infrastructure under the owner's serverless rule, which is the owner's to say; and settlement on a ledger, which involves money and is the owner's. This session has not read the deck, the NANDA material or the paper; it has read only that document's account of them.
 
 The owner's words: "reflect on entire Hologram architectuire to explore the best way to leverage what we already have then create 3 Phase buuild plan to deliver this vision", and then: "making sure that Phase 1 delivers real implemntion that we can test in local browser making the most of existing Hologram tech stack".
 
