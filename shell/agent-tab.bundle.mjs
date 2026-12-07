@@ -13096,6 +13096,7 @@ var init_kernel = __esm({
       share: "share",
       join: "join",
       scale: "scale",
+      sleep: "sleep",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18776,7 +18777,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:5d011ab5beea92057f66ba4ac07624cf4385088a7ddf0295d5b85ecf64981a35") ? "blake3:5d011ab5beea92057f66ba4ac07624cf4385088a7ddf0295d5b85ecf64981a35" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:42682231301068017d5e305f3734b89edc97792fd9b84d5eac9e354a00cd4865") ? "blake3:42682231301068017d5e305f3734b89edc97792fd9b84d5eac9e354a00cd4865" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24138,9 +24139,10 @@ var init_fleet = __esm({
       workload: ["privileged", "host", "capabilities", "grant"],
       share: ["to", "holds", "origin", "grant"],
       join: ["owner", "image", "seat", "role", "cluster"],
-      scale: ["change", "bound", "quota", "node", "pool", "pressure"]
+      scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+      sleep: ["holder", "pool", "storage"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });

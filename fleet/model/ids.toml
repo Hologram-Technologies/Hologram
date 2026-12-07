@@ -87,3 +87,10 @@ level = "build"
 suite = "holospace"
 statement = "A pool of nodes changes by one only within the bounds the person set: it grows only while the budgets have room, and it gives up only a node that is named, is not the cluster's server and runs no workload, except that a spot node is taken back, workloads or not, when the device is short of memory."
 theorems = ["HolospaceScaleProofs.scaleInv001Holds", "HolospaceScaleProofs.scaleInv002Holds", "HolospaceScaleProofs.scaleInv003Holds", "HolospaceScaleProofs.scaleInv004Holds", "HolospaceScaleProofs.scaleInv005Holds", "HolospaceScaleProofs.scaleInv006Holds", "HolospaceScaleProofs.scaleInv007Holds", "HolospaceScaleProofs.scaleInv008Holds", "HolospaceScaleProofs.scaleInv009Holds", "HolospaceScaleProofs.scaleInv010Holds"]
+
+[[id]]
+id = "HK-999"
+level = "build"
+suite = "holospace"
+statement = "A machine's running state is kept only when the machine is the person's own, it is not a spot node, and the storage budget has room."
+theorems = ["HolospaceSleepProofs.sleepInv001Holds", "HolospaceSleepProofs.sleepInv002Holds", "HolospaceSleepProofs.sleepInv003Holds", "HolospaceSleepProofs.sleepInv004Holds", "HolospaceSleepProofs.sleepInv005Holds", "HolospaceSleepProofs.sleepInv006Holds", "HolospaceSleepProofs.sleepInv007Holds"]

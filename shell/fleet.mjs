@@ -18,10 +18,11 @@ export const FIELDS = Object.freeze({
   share: ["to", "holds", "origin", "grant"],
   join: ["owner", "image", "seat", "role", "cluster"],
   scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+  sleep: ["holder", "pool", "storage"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -217,6 +218,21 @@ export function joinLabels(machine, cluster) {
     seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
     role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
     cluster: typeof cluster?.server === "boolean" ? (cluster.server ? "formed" : "new") : "?",
+  };
+}
+
+/**
+ * sleep's labels, for a machine whose running state would be kept. `what` is { machine: { owner }, owner, pool,
+ * quota }: the machine and the person asking; the pool of the machine's node as { spot }, or null when it is no node;
+ * and the quota word's answer for the state's size ("admit" is room; anything else, or none given, is full).
+ */
+export function sleepLabels(what) {
+  const same = typeof what?.owner === "string" && what.owner.length > 0 && what?.machine?.owner === what.owner;
+  const pool = what?.pool;
+  return {
+    holder: same ? "same" : "other",
+    pool: pool === null || pool === undefined ? "none" : typeof pool.spot === "boolean" ? (pool.spot ? "spot" : "standard") : "?",
+    storage: what?.quota === "admit" ? "room" : "full",
   };
 }
 

@@ -60,3 +60,10 @@ Feature: holospace
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with scale are answered by the fleet kernel, by HolospaceScale
+
+  @HK-999 @build
+  Scenario: A machine's running state is kept only when the machine is the person's own, it is not a spot node, and the storage budget has room.
+    Given the model in app/src/HolospaceSleepProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with sleep are answered by the fleet kernel, by HolospaceSleep

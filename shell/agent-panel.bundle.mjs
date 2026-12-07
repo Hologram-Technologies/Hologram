@@ -10342,9 +10342,10 @@ var FIELDS3 = Object.freeze({
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
   join: ["owner", "image", "seat", "role", "cluster"],
-  scale: ["change", "bound", "quota", "node", "pool", "pressure"]
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+  sleep: ["holder", "pool", "storage"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"] });
 var DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
 var SEATS = 32;
 

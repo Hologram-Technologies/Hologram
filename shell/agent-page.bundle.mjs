@@ -14340,9 +14340,10 @@ var FIELDS3 = Object.freeze({
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
   join: ["owner", "image", "seat", "role", "cluster"],
-  scale: ["change", "bound", "quota", "node", "pool", "pressure"]
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+  sleep: ["holder", "pool", "storage"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"] });
 var WORD3 = /^[a-z]+$/;
 var refuse14 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });

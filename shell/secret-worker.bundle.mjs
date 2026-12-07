@@ -9474,6 +9474,7 @@ var WORDS = Object.freeze({
   share: "share",
   join: "join",
   scale: "scale",
+  sleep: "sleep",
   bind: "bind",
   kind: "kind",
   name: "name",

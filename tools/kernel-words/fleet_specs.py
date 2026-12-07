@@ -221,5 +221,27 @@ spec("scale", "HK-998", "Whether a pool of nodes grows or shrinks by one",
   ("shrink within room none standard none", "node"), ("shrink over room idle spot memory", "bound")],
  "A pool of nodes changes by one only within the bounds the person set: it grows only while the budgets have room, and it gives up only a node that is named, is not the cluster's server and runs no workload, except that a spot node is taken back, workloads or not, when the device is short of memory.")
 
+# HK-999 sleep
+spec("sleep", "HK-999", "Whether a machine's running state is kept",
+ "decide, before a machine's running state is written to the device so it can wake later, whether it may be kept",
+ [("holder", ["same", "other"], "whether the machine is the person's own"),
+  ("pool", ["none", "standard", "spot"], "the pool of the machine's node: none when it is no node; standard; or spot, whose nodes may be taken back"),
+  ("storage", ["room", "full"], "whether the storage budget has room for the state (the quota word's answer)")],
+ ["sleep", "owner", "spot", "quota"],
+ [([("holder", "other")], "owner", "only a person's own machine is kept"),
+  ([("pool", "spot")], "spot", "a spot node's running state is never kept: it comes back as a new node or not at all"),
+  ([("storage", "full")], "quota", "a state is kept only while the storage budget has room")],
+ "sleep", "the person's own machine, not a spot node, with room in the storage budget",
+ [("never", [("holder", "other")], "sleep", "no machine of another person is kept"),
+  ("never", [("pool", "spot")], "sleep", "no spot node's running state is kept"),
+  ("never", [("storage", "full")], "sleep", "nothing is kept past the storage budget"),
+  ("always", [("holder", "same"), ("pool", "none"), ("storage", "room")], "sleep", "a person's own machine is always kept while there is room"),
+  ("always", [("holder", "same"), ("pool", "standard"), ("storage", "room")], "sleep", "a standard node is always kept while there is room"),
+  ("always", [("holder", "other")], "owner", "another person's machine is refused as such, whatever else is wrong"),
+  ("always", [("holder", "same"), ("pool", "spot")], "spot", "a person's own spot node is refused as spot, whatever the budget")],
+ [("same none room", "sleep"), ("same standard room", "sleep"), ("same spot room", "spot"), ("same spot full", "spot"),
+  ("same standard full", "quota"), ("other none room", "owner"), ("other spot full", "owner")],
+ "A machine's running state is kept only when the machine is the person's own, it is not a spot node, and the storage budget has room.")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

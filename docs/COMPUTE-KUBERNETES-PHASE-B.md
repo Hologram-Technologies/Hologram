@@ -90,8 +90,10 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
   and as a node only when it has one.
 - Its eighth word, `scale` (HK-998): a pool of nodes changes by one only within the bounds the person set. It grows
   only while the budgets have room. It gives up only a node that is named, is not the server and runs no workload;
-  a spot node is also taken back, workloads or not, when the device is short of memory. With both words the kernel
-  has 61 of 61 theorems proved and 102 vectors.
+  a spot node is also taken back, workloads or not, when the device is short of memory.
+- Its ninth word, `sleep` (HK-999): a machine's running state is kept only when the machine is the person's own,
+  it is not a spot node, and the storage budget has room. `maySleep` in `shell/cluster.mjs` asks it. With the three
+  words the kernel has 68 of 68 theorems proved and 114 vectors.
 - Node pools in `shell/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
   `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
   cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests
@@ -120,8 +122,9 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
   The node image with the autoscaler was built and boots; the run of three machines was held because the
   development PC was short of disk, so no time is stated and nothing here claims the autoscaler has scaled a
   cluster. The provider compiles and the host's side passes its tests; neither has met the autoscaler yet.
-- **Spot, in full.** A spot pool is taken back first under memory pressure, by the `scale` word. That its machines
-  are never kept as a snapshot is not built.
+- **Spot, on real machines.** A spot pool is taken back first under memory pressure (`scale`) and its nodes'
+  running state is never kept (`sleep`): both are decisions, proved and tested. No host asks `sleep` before it
+  keeps a machine yet, because no host runs these machines yet; until one does, nothing enforces it.
 - **A rolling upgrade.** Not built. The server's state is on its one disk, so the server cannot be replaced by a
   machine from a new image until a cluster's state can live on a volume.
 - **Volumes.** The engine has no second disk, so there is no `attach` word and no volume test. It is one engine

@@ -41,5 +41,5 @@ driver. It shows pools but does not change them. It does not show Pods or apply 
 - **Conformance and the ecosystem tests** (Helm, a CNI, a CSI driver, an operator). Not run. They need a cluster on
   real machines for hours and a volume; the development PC was short of disk on the day.
 - **Speed.** No row of the budget table was measured for Phase C.
-- **Carried from Phase B:** the autoscaler's run on real machines, volumes, a rolling upgrade, Spot as never kept,
-  k3s on Alpine's own kernel, and real machines behind the agent's tools.
+- **Carried from Phase B:** the autoscaler's run on real machines, volumes, a rolling upgrade, a host that asks
+  `sleep` before it keeps a machine, k3s on Alpine's own kernel, and real machines behind the agent's tools.
