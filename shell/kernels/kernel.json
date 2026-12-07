@@ -127,6 +127,20 @@
    "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
    "vectors": 81,
    "source": "https://hologram-technologies.github.io/holospace/net/app.holo"
+  },
+  {
+   "name": "fleet",
+   "holo": "kernels/holospace-fleet-kernel.holo",
+   "words": [
+    "profile",
+    "outbound",
+    "quota",
+    "pull"
+   ],
+   "blake3": "blake3:bea8c1b991dc5a09514832c6446fd9b3cb60443f6c5ea218906269414b57d0c8",
+   "sha256": "sha256:98b717c9dad6164e4ce1aa0081d9e67f700d43afb50eacb853a3f924e12a175e",
+   "vectors": 45,
+   "source": "https://hologram-technologies.github.io/holospace/fleet/app.holo"
   }
  ]
 }
