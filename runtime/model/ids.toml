@@ -129,3 +129,10 @@ level = "build"
 suite = "holospace"
 statement = "Refuse by name each Electron feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock and native addons Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appapiInv001Holds, appapiInv002Holds, appapiInv003Holds, appapiInv004Holds, appapiInv005Holds, appapiInv006Holds, appapiInv007Holds, appapiInv008Holds."
 theorems = ["HolospaceAppapiProofs.appapiInv001Holds", "HolospaceAppapiProofs.appapiInv002Holds", "HolospaceAppapiProofs.appapiInv003Holds", "HolospaceAppapiProofs.appapiInv004Holds", "HolospaceAppapiProofs.appapiInv005Holds", "HolospaceAppapiProofs.appapiInv006Holds", "HolospaceAppapiProofs.appapiInv007Holds", "HolospaceAppapiProofs.appapiInv008Holds", "HolospaceAppapiProofs.appapiAgreesNotSupportedHolds"]
+
+[[id]]
+id = "HK-41"
+level = "build"
+suite = "holospace"
+statement = "A module file is read as an ES module only when it is .mjs, or .js under a package whose type is module; as JSON only when it is .json; and as CommonJS otherwise, as Node reads it"
+theorems = ["HolospaceFormatProofs.formatInv001Holds", "HolospaceFormatProofs.formatInv002Holds", "HolospaceFormatProofs.formatInv003Holds", "HolospaceFormatProofs.formatInv004Holds", "HolospaceFormatProofs.formatInv005Holds", "HolospaceFormatProofs.formatInv006Holds", "HolospaceFormatProofs.formatInv007Holds", "HolospaceFormatProofs.formatInv008Holds"]

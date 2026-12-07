@@ -13047,6 +13047,7 @@ var init_kernel = __esm({
       tree: "tree",
       install: "install",
       substitute: "substitute",
+      format: "format",
       egress: "egress",
       secret: "secret",
       model: "model",
@@ -18762,7 +18763,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:ad7929ca8b312b96bbbeb8bd5206810a83b3cf3acf89f6457a4b2f42155adcf6") ? "blake3:ad7929ca8b312b96bbbeb8bd5206810a83b3cf3acf89f6457a4b2f42155adcf6" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:a33e5f6b8d7d0dd10ed1eb409ce6835b4c0e8cbfb4d949d2a00deb08b3ab054f") ? "blake3:a33e5f6b8d7d0dd10ed1eb409ce6835b4c0e8cbfb4d949d2a00deb08b3ab054f" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);

@@ -1,6 +1,6 @@
 # Kernel words
 
-How the runtime kernel's rule-table words (HK-17 `blocking`, HK-18 `builtin`, HK-20 `resolve`, HK-21 `tree`, HK-22
+How the runtime kernel's rule-table words (HK-17 `blocking`, HK-18 `builtin`, HK-20 `resolve`, HK-41 `format`, HK-21 `tree`, HK-22
 `install`) are written. HK-19 `semver` is written by hand.
 
 A word starts as a rule table, `shell/test/specs/<word>.json` (schema `holospace/kernel-spec/1`): its fields and their

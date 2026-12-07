@@ -13,7 +13,7 @@ import { createVfs } from "../vfs.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 // The decision is the pinned runtime kernel's seven words (HK-984 to HK-990), asked once for every request they have.
 const answers = await appAnswers((word, line) => kernels[word].decide(line));
 const decideFull = decisionOf(answers);

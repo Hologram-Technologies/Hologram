@@ -36,6 +36,7 @@
     "tree",
     "install",
     "substitute",
+    "format",
     "appwindow",
     "appdialog",
     "appfile",
@@ -44,9 +45,9 @@
     "appipc",
     "appapi"
    ],
-   "blake3": "blake3:7cf99fe3d34f8d995f996bbe3d31ee3242e6560db749ffe70f4e9ea2d33ccb19",
-   "sha256": "sha256:95426757140d1f7846601d3e753322a3d45056e6161198728d826aa17834221e",
-   "vectors": 981,
+   "blake3": "blake3:7221ba1081d2f2a76e9ea266305a187478cdc92c48aa4731162ca4d12e289602",
+   "sha256": "sha256:67fd4c09e0a439174762adf36f805e2bb83c75fd1295f288f519aeaa560cb9e2",
+   "vectors": 993,
    "source": "https://gethologram.ai/runtime/app.holo"
   },
   {
