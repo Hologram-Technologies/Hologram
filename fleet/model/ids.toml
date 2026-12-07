@@ -94,3 +94,10 @@ level = "build"
 suite = "holospace"
 statement = "A machine's running state is kept only when the machine is the person's own, it is not a spot node, and the storage budget has room."
 theorems = ["HolospaceSleepProofs.sleepInv001Holds", "HolospaceSleepProofs.sleepInv002Holds", "HolospaceSleepProofs.sleepInv003Holds", "HolospaceSleepProofs.sleepInv004Holds", "HolospaceSleepProofs.sleepInv005Holds", "HolospaceSleepProofs.sleepInv006Holds", "HolospaceSleepProofs.sleepInv007Holds"]
+
+[[id]]
+id = "HK-1000"
+level = "build"
+suite = "holospace"
+statement = "A machine's size is chosen from the device: never more than the small size on a device with under 16 GB, few processors or short of memory, never more than the small size for a node, and the least for a node on a small or pressed device."
+theorems = ["HolospaceSizeProofs.sizeInv001Holds", "HolospaceSizeProofs.sizeInv002Holds", "HolospaceSizeProofs.sizeInv003Holds", "HolospaceSizeProofs.sizeInv004Holds", "HolospaceSizeProofs.sizeInv005Holds", "HolospaceSizeProofs.sizeInv006Holds", "HolospaceSizeProofs.sizeInv007Holds", "HolospaceSizeProofs.sizeInv008Holds", "HolospaceSizeProofs.sizeInv009Holds", "HolospaceSizeProofs.sizeInv010Holds", "HolospaceSizeProofs.sizeInv011Holds", "HolospaceSizeProofs.sizeInv012Holds", "HolospaceSizeProofs.sizeInv013Holds"]

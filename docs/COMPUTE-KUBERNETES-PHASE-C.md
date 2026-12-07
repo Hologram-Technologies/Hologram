@@ -29,6 +29,33 @@ server while other nodes remain. No machine runs in that test.
 Limits: the page is not linked from the desktop's menu, since nothing it offers works until the app gives a
 driver. It shows pools but does not change them. It does not show Pods or apply a manifest; the tools do.
 
+## Built: one image for the desktop and the node
+
+A node is a role a machine takes when asked, not a second image. Three pieces make that so for any Alpine image,
+the Linux desktop's included.
+
+- `shell/machine/alpine-node/needs.json`: the one list of what an image must carry to become a node: packages,
+  modules, sysctls, OpenRC services, five small files, an 8 GB sparse root disk. A test holds this folder's
+  measured build to the list, so the desktop's bake and the node image cannot drift apart.
+- `holo-kube start | stop | status`: on an image that carries the needs but not k3s (264 MB), make the machine a
+  one-node cluster when a person asks, and not before. It fetches upstream's k3s and its system images by name,
+  keeps each only when its SHA-256 is the one the image was baked with, makes the cluster's token once, readable by
+  root only, and hands over to `holo-node`. Tested in Linux against a local server: other bytes are refused and
+  nothing is kept; a second start fetches nothing. Not run on a real machine.
+- The fleet kernel's `size` word (HK-1000): the size a machine is given is chosen from the device. Four sizes
+  (1 processor and 1024 MiB, up to 4 and 4096 MiB). Proved: never more than the small size on a device with under
+  16 GB, with few processors or short of memory; never more than small for a node; the least for a node on a small
+  or pressed device. A fact the host did not read is taken on the small side. `cluster.create` and `cluster.add`
+  now ask it for every node. The sizes' numbers are the host's and unproved; the choice among them is the kernel's.
+
+What "any browser" means here, plainly: the Machines page opens and works in Chromium, Firefox and WebKit. A
+machine itself runs on the device's own hypervisor through Hologram's desktop app, so in a browser alone the page
+says there is no machine here. A browser also tells a page little about the device (memory is hidden or stops at
+8 GB), so the size is chosen well only where the app reads the device.
+
+Not measured: k3s on Alpine's own kernel with the nft backend; memory beside a running desktop; whether the sizes
+are the right ones on real devices.
+
 ## Not done
 
 - **The desktop app's side.** The app's machine plugin does not yet take several machines, the link between them

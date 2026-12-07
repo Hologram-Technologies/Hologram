@@ -119,8 +119,10 @@ the pool's wanted size as 0. Fixed in the source: `holo-node` gives each node th
   only while the budgets have room. It gives up only a node that is named, is not the server and runs no workload;
   a spot node is also taken back, workloads or not, when the device is short of memory.
 - Its ninth word, `sleep` (HK-999): a machine's running state is kept only when the machine is the person's own,
-  it is not a spot node, and the storage budget has room. `maySleep` in `shell/cluster.mjs` asks it. With the three
-  words the kernel has 68 of 68 theorems proved and 114 vectors.
+  it is not a spot node, and the storage budget has room. `maySleep` in `shell/cluster.mjs` asks it.
+- Its tenth word, `size` (HK-1000): the size a machine is given is chosen from the device, so no person picks
+  processors or memory (see Phase C's record). With the four words the kernel has 81 of 81 theorems proved and
+  135 vectors.
 - Node pools in `shell/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
   `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
   cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests

@@ -8,8 +8,11 @@
 // Nothing here runs a machine. `machines` is the host's driver, given by whoever can run one (Hologram's desktop
 // app, through its machine plugin); where there is none every tool answers `machines.none`. The driver is:
 //   list()                         -> [{ id, state, kind }]
-//   create({ kind: "node", seat }) -> { id, owner, image }   a machine from the pinned node image, on the cluster's
-//                                                           link at `seat`; `image` is the sha256 of its disk
+//   create({ kind: "node", seat, size }) -> { id, owner, image }   a machine from the pinned node image, on the
+//                                    cluster's link at `seat`; `image` is the sha256 of its disk; `size` is
+//                                    { name, processors, memoryMiB }, chosen by the `size` word from device()
+//   device()                       -> { memoryGiB, processors, pressure }   optional: what the device has; left
+//                                    out, a machine is given the least
 //   run(id, command, { stdin })    -> { status, out }       a command in the machine, through its agent
 //   remove(id)                     -> true
 //   node()                         -> { owner, image }      the person, and the pinned node image's sha256
@@ -18,7 +21,7 @@
 // Before a machine becomes a node the fleet kernel's `join` word is asked (cluster.mjs); before a manifest is applied
 // its `workload` word is asked of every container (fleet.mjs). A refusal is the kernel's, by name.
 import { clusterOf, freeSeat, join, leave, nodeCommand, serverOf } from "./cluster.mjs";
-import { workloadLabels } from "./fleet.mjs";
+import { sizeFor, workloadLabels } from "./fleet.mjs";
 
 const str = (description) => ({ type: "string", description });
 const obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
@@ -71,7 +74,9 @@ export function machineTools({ fleet, machines = null }) {
     const { owner, image } = await machines.node();
     // Asked before the machine exists, so a refusal makes nothing.
     await join(fleet, record, { id: `seat-${seat}`, owner, image, role, seat });
-    const made = await machines.create({ kind: "node", seat });
+    // The machine's size is the kernel's choice from the device, not the caller's.
+    const size = await sizeFor(fleet, typeof machines.device === "function" ? await machines.device() : {}, "node");
+    const made = await machines.create({ kind: "node", seat, size });
     const next = await join(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat });
     await machines.keep(next);
     const started = await machines.run(made.id, nodeCommand(next, seat, await machines.token()).command, {});

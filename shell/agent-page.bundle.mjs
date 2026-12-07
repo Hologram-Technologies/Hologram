@@ -14341,9 +14341,10 @@ var FIELDS3 = Object.freeze({
   share: ["to", "holds", "origin", "grant"],
   join: ["owner", "image", "seat", "role", "cluster"],
   scale: ["change", "bound", "quota", "node", "pool", "pressure"],
-  sleep: ["holder", "pool", "storage"]
+  sleep: ["holder", "pool", "storage"],
+  size: ["memory", "processors", "use", "pressure"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"] });
 var WORD3 = /^[a-z]+$/;
 var refuse14 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
@@ -14391,6 +14392,26 @@ function joinLabels(machine, cluster) {
     role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
     cluster: typeof cluster?.server === "boolean" ? cluster.server ? "formed" : "new" : "?"
   };
+}
+var SIZES = Object.freeze({
+  tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
+  small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
+  medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+  large: Object.freeze({ processors: 4, memoryMiB: 4096 })
+});
+function sizeLabels(what) {
+  const g = what?.memoryGiB, n = what?.processors;
+  const known = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  return {
+    memory: !known(g) || g < 8 ? "low" : g < 16 ? "mid" : g < 32 ? "high" : "top",
+    processors: !known(n) || n <= 2 ? "few" : n < 8 ? "some" : "many",
+    use: what?.use === "desktop" || what?.use === "node" || what?.use === "both" ? what.use : "?",
+    pressure: what?.pressure === true ? "memory" : "none"
+  };
+}
+async function sizeFor(fleet, device, use) {
+  const name = await fleet.demand("size", sizeLabels({ ...device, use }));
+  return Object.freeze({ name, ...SIZES[name] });
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -14504,7 +14525,8 @@ function machineTools({ fleet, machines = null }) {
     const seat = freeSeat(record) ?? 33;
     const { owner, image } = await machines.node();
     await join2(fleet, record, { id: `seat-${seat}`, owner, image, role, seat });
-    const made = await machines.create({ kind: "node", seat });
+    const size = await sizeFor(fleet, typeof machines.device === "function" ? await machines.device() : {}, "node");
+    const made = await machines.create({ kind: "node", seat, size });
     const next = await join2(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat });
     await machines.keep(next);
     const started = await machines.run(made.id, nodeCommand(next, seat, await machines.token()).command, {});
