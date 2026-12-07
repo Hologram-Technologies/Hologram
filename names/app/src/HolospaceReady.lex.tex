@@ -1,0 +1,197 @@
+\begin{lexlean}{HolospaceReady}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: readyAuthenticRecomputed, parameters: [], result: Nat, body: 0}
+
+definition{name: readyAuthenticDiffers, parameters: [], result: Nat, body: 1}
+
+definition{name: readyAuthenticUnchecked, parameters: [], result: Nat, body: 2}
+
+definition{name: readyCurrentFixed, parameters: [], result: Nat, body: 0}
+
+definition{name: readyCurrentFresh, parameters: [], result: Nat, body: 1}
+
+definition{name: readyCurrentStale, parameters: [], result: Nat, body: 2}
+
+definition{name: readyCurrentUnknown, parameters: [], result: Nat, body: 3}
+
+definition{name: readyAuthorizedGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: readyAuthorizedUngranted, parameters: [], result: Nat, body: 1}
+
+definition{name: readyAuthorizedRevoked, parameters: [], result: Nat, body: 2}
+
+definition{name: readyAnswerReady, parameters: [], result: Nat, body: 0}
+
+definition{name: readyAnswerStale, parameters: [], result: Nat, body: 1}
+
+definition{name: readyAnswerUnauthentic, parameters: [], result: Nat, body: 2}
+
+definition{name: readyAnswerUnauthorized, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: ReadyRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: authentic, type: Nat},
+    {name: current, type: Nat},
+    {name: authorized, type: Nat}
+  ]
+}
+
+definition{
+  name: readyByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyParseAuthentic,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7265636f6d7075746564 : Bool) then (ctor Option.some [Nat] (readyAuthenticRecomputed)) else (if (prim equal value 0x64696666657273 : Bool) then (ctor Option.some [Nat] (readyAuthenticDiffers)) else (if (prim equal value 0x756e636865636b6564 : Bool) then (ctor Option.some [Nat] (readyAuthenticUnchecked)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: readyParseCurrent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6669786564 : Bool) then (ctor Option.some [Nat] (readyCurrentFixed)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (readyCurrentFresh)) else (if (prim equal value 0x7374616c65 : Bool) then (ctor Option.some [Nat] (readyCurrentStale)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (readyCurrentUnknown)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: readyParseAuthorized,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (readyAuthorizedGranted)) else (if (prim equal value 0x756e6772616e746564 : Bool) then (ctor Option.some [Nat] (readyAuthorizedUngranted)) else (if (prim equal value 0x7265766f6b6564 : Bool) then (ctor Option.some [Nat] (readyAuthorizedRevoked)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: readySliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: readyFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (readyByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (readyFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: readyDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ReadyRequest),
+  body: (let e : Nat := (readyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readyParseAuthorized (readySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadyRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ReadyRequest] (record ReadyRequest {authentic := v1, current := v2, authorized := v3})) else (ctor Option.none [ReadyRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ReadyRequest),
+  body: (let e : Nat := (readyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readyParseCurrent (readySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadyRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (readyDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ReadyRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ReadyRequest),
+  body: (let e : Nat := (readyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readyParseAuthentic (readySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadyRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (readyDecodeField2 s (e + 1) v1) else (ctor Option.none [ReadyRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readyRule1,
+  parameters: [request : ReadyRequest],
+  result: Bool,
+  body: ((project request authentic) =? (readyAuthenticDiffers))
+}
+
+definition{
+  name: readyRule2,
+  parameters: [request : ReadyRequest],
+  result: Bool,
+  body: ((project request authentic) =? (readyAuthenticUnchecked))
+}
+
+definition{
+  name: readyRule3,
+  parameters: [request : ReadyRequest],
+  result: Bool,
+  body: ((project request authorized) =? (readyAuthorizedRevoked))
+}
+
+definition{
+  name: readyRule4,
+  parameters: [request : ReadyRequest],
+  result: Bool,
+  body: ((project request authorized) =? (readyAuthorizedUngranted))
+}
+
+definition{
+  name: readyRule5,
+  parameters: [request : ReadyRequest],
+  result: Bool,
+  body: ((project request current) =? (readyCurrentStale))
+}
+
+definition{
+  name: readyRule6,
+  parameters: [request : ReadyRequest],
+  result: Bool,
+  body: ((project request current) =? (readyCurrentUnknown))
+}
+
+definition{
+  name: readyJudge,
+  parameters: [request : ReadyRequest],
+  result: Nat,
+  body: (if (readyRule1 request) then (readyAnswerUnauthentic) else (if (readyRule2 request) then (readyAnswerUnauthentic) else (if (readyRule3 request) then (readyAnswerUnauthorized) else (if (readyRule4 request) then (readyAnswerUnauthorized) else (if (readyRule5 request) then (readyAnswerStale) else (if (readyRule6 request) then (readyAnswerStale) else (readyAnswerReady)))))))
+}
+
+definition{
+  name: readyEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (readyAnswerReady)) then 0x7265616479 else (if (code =? (readyAnswerStale)) then 0x7374616c65 else (if (code =? (readyAnswerUnauthentic)) then 0x756e61757468656e746963 else (if (code =? (readyAnswerUnauthorized)) then 0x756e617574686f72697a6564 else 0x696e76616c6964))))
+}
+
+definition{
+  name: readyDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (readyDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (readyEncodeAnswer (readyJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

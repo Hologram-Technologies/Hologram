@@ -1,0 +1,122 @@
+{
+ "schema": "holospace/structure-vectors/1",
+ "profile": "holospace/structure/1",
+ "about": "JSON text, its canonical text under the profile, the SHA-256 of that text (the structural address a binding carries) and the BLAKE3 of that text. uorAddr says whether @uor-foundation/uor-addr 0.4.0 gives the same two values (jsonAddressWithHash(bytes, 'sha256') and jsonAddress(bytes)), run on 2026-12-07.",
+ "vectors": [
+  {
+   "text": "{\"msg\":\"Thank you\"}",
+   "canonical": "{\"msg\":\"Thank you\"}",
+   "sha256": "8839aafda444d2c36d1b3f27d84ef287f6261975b1b6ddc9972054854b6920c1",
+   "blake3": "c55ed880e121c14b8cbf78bd98f6cd934f1153c530ffaa9ef026eab0e4feb0fe",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{\"a\":1}",
+   "canonical": "{\"a\":1}",
+   "sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862",
+   "blake3": "d59b6562d7c9b121bc9760873d787890ef4d429aad33a70b405baa0fa08a1f53",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{\"a\":1.0}",
+   "canonical": "{\"a\":1}",
+   "sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862",
+   "blake3": "d59b6562d7c9b121bc9760873d787890ef4d429aad33a70b405baa0fa08a1f53",
+   "uorAddr": "differs"
+  },
+  {
+   "text": "{\"a\":1e0}",
+   "canonical": "{\"a\":1}",
+   "sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862",
+   "blake3": "d59b6562d7c9b121bc9760873d787890ef4d429aad33a70b405baa0fa08a1f53",
+   "uorAddr": "differs"
+  },
+  {
+   "text": "{ \"b\":[1,2], \"a\":\"x\" }",
+   "canonical": "{\"a\":\"x\",\"b\":[1,2]}",
+   "sha256": "721ef82f2d6c0997bffb7a8ab3f40f8fb45b0b52ce2af3afa6b0f05efbdc317f",
+   "blake3": "8b6f3c8bc2104f3e49450175b47c4b9f2bbc9d127e683d66a5aa767995406579",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{\"a\":\"x\",\"b\":[1,2]}",
+   "canonical": "{\"a\":\"x\",\"b\":[1,2]}",
+   "sha256": "721ef82f2d6c0997bffb7a8ab3f40f8fb45b0b52ce2af3afa6b0f05efbdc317f",
+   "blake3": "8b6f3c8bc2104f3e49450175b47c4b9f2bbc9d127e683d66a5aa767995406579",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{\"a\":\"\u00e9\"}",
+   "canonical": "{\"a\":\"\u00e9\"}",
+   "sha256": "b3a092a6af48807fa9482b2ee140105575daa26d5b24b3c0e60a7e2dee6683b1",
+   "blake3": "73c22bfce375cb5f79542eefb6ddb2da99c31e04358533c8094247b06a886a82",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{\"a\":\"e\u0301\"}",
+   "canonical": "{\"a\":\"\u00e9\"}",
+   "sha256": "b3a092a6af48807fa9482b2ee140105575daa26d5b24b3c0e60a7e2dee6683b1",
+   "blake3": "73c22bfce375cb5f79542eefb6ddb2da99c31e04358533c8094247b06a886a82",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{\"a\":2}",
+   "canonical": "{\"a\":2}",
+   "sha256": "7e8059f495589fcd981232cc11d00b00da3802c01d688fa1cf1f6bed6e5bb33c",
+   "blake3": "5fda73cb9b78d27ae30f2d84d0e26372e383616ea1315611b8cf320e7d7c5653",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "[]",
+   "canonical": "[]",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "blake3": "d53d18c23212ea7b6300594bb89bce60218f6eff2b9d628b8cc42d3e79bbd5ab",
+   "uorAddr": "agrees"
+  },
+  {
+   "text": "{}",
+   "canonical": "{}",
+   "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "blake3": "6e46dd10defc9b56c29a6ec56b508c21f54c08192194e4df25bf36f0c9c3c279",
+   "uorAddr": "agrees"
+  }
+ ],
+ "uorAddrDiffers": [
+  {
+   "text": "{\"a\":1.0}",
+   "uorAddrSha256": "c29a44abc114a1d75486434c013102c9e736f526b4fd19658d9492b7b224de6d",
+   "uorAddrBlake3": "34e089e2abbb7395287dfd76042d03c06ec228db1bf62830f841595526c14174"
+  },
+  {
+   "text": "{\"a\":1e0}",
+   "uorAddrSha256": "c29a44abc114a1d75486434c013102c9e736f526b4fd19658d9492b7b224de6d",
+   "uorAddrBlake3": "34e089e2abbb7395287dfd76042d03c06ec228db1bf62830f841595526c14174"
+  }
+ ],
+ "refused": [
+  {
+   "text": "{\"a\":1,\"a\":2}",
+   "code": "structure.invalid",
+   "reason": "duplicate",
+   "uorAddr": "invalid-input"
+  },
+  {
+   "text": "{\"a\":1",
+   "code": "structure.invalid",
+   "reason": "object",
+   "uorAddr": "invalid-input"
+  },
+  {
+   "text": "",
+   "code": "structure.invalid",
+   "reason": "value",
+   "uorAddr": "invalid-input"
+  },
+  {
+   "text": "{\"a\":9007199254740993}",
+   "code": "structure.unsupported",
+   "reason": "number",
+   "uorAddr": "accepted: sha256 d509df67f639ccc7538a0e52d149de6b89e9a93e16d350095bb4478957f410ca"
+  }
+ ]
+}

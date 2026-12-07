@@ -8,9 +8,9 @@ name: desktop-tauri
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
   pull_request:
-    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
 permissions:
@@ -78,11 +78,11 @@ jobs:
         run: cargo test --release --locked
       - name: The installer
         run: ~/.tauri-cli/bin/cargo-tauri build --bundles ${{ matrix.bundles }} -- --locked
-      - name: The release opens and its script runs (the exit test)
+      - name: The release opens, its script runs, and its Browser reads a web page (the exit test)
         run: |
           bin=target/release/hologram-desktop
           if [ -f "$bin.exe" ]; then bin="$bin.exe"; fi
-          node ../probe.mjs "$bin" 120 | tee -a "$GITHUB_STEP_SUMMARY"
+          node ../probe.mjs "$bin" 180 https://example.com/ | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Its size
         run: |
           {

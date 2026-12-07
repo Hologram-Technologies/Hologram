@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hologram-browser",
+  "description": "Hologram's own page, the release it carries on its local origin, drives its Browser (src/browser.rs). No other webview has it: not a Browser tab, not the site.",
+  "local": true,
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "allow-browser-open",
+    "allow-browser-navigate",
+    "allow-browser-show",
+    "allow-browser-hide",
+    "allow-browser-back",
+    "allow-browser-forward",
+    "allow-browser-reload",
+    "allow-browser-close",
+    "allow-browser-snapshot",
+    "allow-browser-act"
+  ]
+}
