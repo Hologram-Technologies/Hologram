@@ -28,8 +28,10 @@ Work, in order:
 3. The node image: a `node` variant of `shell/machine/debian/root.sh`, pinned in `shell/machine/base.json`.
 4. `profile` and `egress`, built to PR #148's specification and no wider; a point where the specification is unclear goes back to #148 as a question, not a guess. Then the first `fleet` words (`quota`, `pull`). All stated as theorems and examples before any code, by `tools/kernel-words`.
 5. The API server reached from the page through the engine's port forward.
+6. Podman in the node image, as the first ecosystem test (see "Compatible with existing Kubernetes tools").
 
 Exit tests:
+- Podman runs a container and plays a Pod manifest on both engines, and its generated manifest runs on the cluster;
 - unmodified `kubectl get nodes` answers Ready and a Pod reaches Running, in the tab and natively, with the times stated;
 - a refused image pull and a machine type over quota each answer their typed refusal by name;
 - the measurement file is committed, including any budget missed.
@@ -83,6 +85,41 @@ Exit tests:
 
 Depends on: Phase B; Tauri Phase 2 steps 2a (bundled shell), 2b (one grant, PR #145) and 2d (the `machine` plugin);
 `hologram-hv` on crates.io, which waits on the owner at the `crates-io` gate.
+
+## Compatible with existing Kubernetes tools, apps and plugins
+
+The owner: "make it compatible with all existing Kubernetes tools, apps and plugins; can initially test with
+https://podman.io/; all 100% Hologram native".
+
+How it is delivered: nothing of Kubernetes or of the container stack is rewritten. The node is real Debian with the
+upstream kernel, the cluster is unmodified upstream k3s, containers are OCI images run by upstream runtimes. A tool
+that works against upstream Kubernetes on Linux x86-64 then works here for the same reason it works anywhere, and
+Hologram adds no adapter per tool.
+
+"All" cannot be proved, so it is held three ways, each a test:
+1. The upstream conformance suite (Phase C). It is what the ecosystem itself means by compatible.
+2. A named list run unmodified, each with its pass or its failure and cause stated: `kubectl` and a `kubectl`
+   plugin through krew, Helm, Kustomize, a CNI plugin, a CSI driver, an operator, an admission webhook, a Custom
+   Resource Definition, and Podman. The list grows; a tool that fails is listed, never dropped.
+3. A typed refusal, never a silent failure, for what a machine cannot give (below).
+
+**Podman first (Phase A).** Podman is the earliest and cheapest test, because it needs one machine and no cluster,
+and it exercises the same kernel features `kubelet` needs: namespaces, cgroups v2, overlay, netfilter.
+- Debian's own `podman` package is added to the node image by `shell/machine/debian/root.sh`; it is not in the
+  pinned image today. `VERIFY` its version and that rootful and rootless both start.
+- Tests, on both engines: run a container from an OCI image; `podman kube play` a Pod manifest and reach its port;
+  `podman generate kube` from a running Pod, and the output applied unchanged to the k3s cluster runs there.
+- Podman Desktop on the person's own computer reaches the machine's Podman socket over SSH through the forwarded
+  port. That is the desktop app only (a tab cannot listen), and it waits on the `forward` word (Phase B).
+
+What will not work, stated now and tested as refusals:
+- images built only for another processor (the machines are x86-64);
+- in the tab, anything that needs UDP out, more than one processor or more than 4 GiB in one machine;
+- anything that needs a device the machine has no model of (a GPU, a hardware security key);
+- a tool that must be reached from the public internet (Services are reached from the page, the person's devices
+  and loopback).
+
+Images come through the mirror and the `pull` and `egress` words, so a registry not on the list is refused by name.
 
 ## Who holds what
 
