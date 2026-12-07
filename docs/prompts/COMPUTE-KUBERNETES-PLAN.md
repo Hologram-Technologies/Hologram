@@ -14,7 +14,7 @@ person and agent, fast and secure.
 | Disk space on this computer (C: has 1.5 GB free) | no node image can be built or booted | owner: approve deletions, or name another disk. WSL's disk file cannot be compacted (already sparse) |
 | PR #147 merged | the brief is the specification | set to merge when green |
 | PR #148 merged | it specifies the `profile`, `egress` and `forward` words and decisions L1 to L6 | Linux desktop session, owner |
-| `profile` and `egress` registered and proved | PR #148 is documents only: no word is built, and no session owns building them | unowned: the coordinator names an owner, or Phase A builds them to #148's specification |
+| `profile` and `egress` registered and proved | PR #148 is documents only: no word is built, and no session owns building them | Phase A builds them, to #148's specification (owner's decision, 2026-12-07) |
 
 ## Phase A: one real node, measured on both engines
 
@@ -26,7 +26,7 @@ Work, in order:
    memory against the 4 GiB ceiling, and that bridge, veth, overlay and nf_tables load from the disk after boot.
 2. Choose control plane placement from those numbers (brief 6.5, decision K2). Record the numbers beside the choice.
 3. The node image: a `node` variant of `shell/machine/debian/root.sh`, pinned in `shell/machine/base.json`.
-4. The first `fleet` words (`quota`, `pull`), stated as theorems and examples before any code, by `tools/kernel-words`.
+4. `profile` and `egress`, built to PR #148's specification and no wider; a point where the specification is unclear goes back to #148 as a question, not a guess. Then the first `fleet` words (`quota`, `pull`). All stated as theorems and examples before any code, by `tools/kernel-words`.
 5. The API server reached from the page through the engine's port forward.
 
 Exit tests:
@@ -96,7 +96,7 @@ Depends on: Phase B; Tauri Phase 2 steps 2a (bundled shell), 2b (one grant, PR #
 ## Owner actions, in the order they block
 
 1. Free disk space on this computer, by approving deletions or naming another disk.
-2. Name who builds `profile`, `egress`, `forward` and the forwarding device.
+2. Name who builds `forward` and the forwarding device in `hologram-hv` (needed by Phase B; `profile` and `egress` are Phase A's).
 3. Approve the `crates-io` publish of `hologram-hv` (blocks the plugin, so Phase C natively).
 4. Rule on what a write grant covers for machines (blocks Phase B's agent tools).
 5. Read the brief's proposals K9, K12, K13 and K14.
