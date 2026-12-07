@@ -156,6 +156,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value) -> Result<(String, Arc<M
         memory_mib: number(body, "memory").unwrap_or(2048),
         vcpus: number(body, "vcpus").unwrap_or(4) as u32,
         display: size,
+        allow: body.get("allow").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default(),
     })?;
     let h = Arc::new(Mutex::new(made));
     machines.live.lock().unwrap().insert(id.clone(), h.clone());
@@ -339,6 +340,9 @@ pub struct Settings {
     pub memory_mib: u64,
     pub vcpus: u32,
     pub display: Option<(u32, u32)>,
+    /// The names the guest may reach (and their subdomains), as the page gives them when the machine is made; empty is
+    /// no network. hologram-hv's policy decides each connection against them (egressNeedsListing, privateRefused).
+    pub allow: Vec<String>,
 }
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -377,7 +381,7 @@ mod engine {
                 return Err(fail("machine.failed", "this computer's hypervisor (KVM) cannot be opened"));
             }
             let base = hologram_hv::kvm::load_base(&s.store, &label(&s.base)?).map_err(failed)?;
-            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, display: s.display, ..Config::default() };
+            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, display: s.display, allow: s.allow, ..Config::default() };
             Ok(Self(match s.snapshot {
                 Some(snap) => NativeMachine::from_snapshot(cfg, base, label(&snap)?),
                 None => NativeMachine::new(cfg, base),
