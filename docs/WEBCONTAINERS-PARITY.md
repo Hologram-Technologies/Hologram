@@ -309,7 +309,7 @@ The starter suite in three engines (`shell/test/starters.browser.test.mjs`, unde
 
 ### Phase 3: the passing starters in WebKit (2026-12-07)
 
-The seven starters that pass in Chromium and Firefox (14 of 14 after #139), each run alone in Playwright 1.56.1's WebKit on Windows (`STARTERS_WITNESS=1 STARTER=<name> BROWSERS=webkit node test/starters.browser.test.mjs`, main at `75463389`): 4 of 7 pass. Times are the test's own: `npm install`, then to `server-ready`, then the first page.
+The seven starters that pass in Chromium and Firefox (14 of 14 after #139), each run alone in Playwright 1.56.1's WebKit on Windows (`STARTERS_WITNESS=1 STARTER=<name> BROWSERS=webkit node test/starters.browser.test.mjs`, at #139's head `1b0868c2`, merged as `e0fde700`): 4 of 7 pass. Times are the test's own: `npm install`, then to `server-ready`, then the first page.
 
 | Starter | WebKit on Windows | Install | To server-ready | First page | Cause when it fails |
 | --- | --- | --- | --- | --- | --- |
