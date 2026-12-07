@@ -19,6 +19,16 @@ export function entryPlan({ bridge, later }) {
   return bridge && !later ? "linux" : "nothing";
 }
 
+/**
+ * The screen asked of the machine for a box of `width` by `height` CSS pixels at `ratio` device pixels each: every
+ * device pixel the box has, rounded down to a multiple of 8 each way (hologram-hv's screen does not come up at a size
+ * that is not), and never under 320 by 200.
+ */
+export function screenSize(width, height, ratio = 1) {
+  const whole = (n, least) => Math.max(least, Math.floor((Number(n) || 0) * ratio / 8) * 8);
+  return [whole(width, 320), whole(height, 200)];
+}
+
 /** One plain sentence for a refusal (the app names them: machine.grant, machine.busy, machine.call, machine.failed). */
 export function refusalWords(error) {
   const code = error?.code ?? "";
@@ -55,11 +65,19 @@ const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a b
 export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay }) {
   const state = { phase: "idle", reason: "" };
   let machine = null, view = null, resizing = 0;
-  const size = () => { const box = layer.getBoundingClientRect(); const ratio = globalThis.devicePixelRatio || 1; return [Math.round(box.width * ratio), Math.round(box.height * ratio)]; };
+  const ratio = () => globalThis.devicePixelRatio || 1;
+  const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
+  // The canvas is exactly the machine's screen: one device pixel for each of its pixels, so nothing is scaled or blurred.
+  // It sits on whole device pixels too: half a pixel off and every edge is smeared over two.
+  const fit = (canvas, [width, height]) => {
+    const box = layer.getBoundingClientRect(), r = ratio();
+    const edge = (room, used) => `${Math.max(0, Math.floor((room * r - used) / 2)) / r}px`;
+    Object.assign(canvas.style, { width: `${width / r}px`, height: `${height / r}px`, marginLeft: edge(box.width, width), marginTop: edge(box.height, height) });
+  };
   const hide = () => { layer.hidden = true; layer.replaceChildren(); };
   const resize = () => {
     clearTimeout(resizing);
-    resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); bridge.screen({ id: MACHINE, width, height }).catch(() => {}); } }, 150);
+    resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); const canvas = layer.querySelector("canvas"); if (canvas) fit(canvas, [width, height]); bridge.screen({ id: MACHINE, width, height }).catch(() => {}); } }, 150);
   };
   const note = (words, ...rest) => {
     const box = el("div", { className: "linux-note" });
@@ -81,6 +99,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
+      fit(canvas, [width, height]);
       layer.replaceChildren(canvas);
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();

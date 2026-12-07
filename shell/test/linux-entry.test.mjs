@@ -2,7 +2,7 @@
 // refusal says.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entryPlan, MACHINE, manifestHere, progressWords, refusalWords } from "../linux-entry.mjs";
+import { entryPlan, MACHINE, manifestHere, progressWords, refusalWords, screenSize } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -29,4 +29,11 @@ test("getting the image says how far it is, in megabytes, and that it happens on
   assert.equal(progressWords({ stage: "boot", done: 0, total: 0 }), "Getting Linux, this once");
   assert.equal(progressWords({ stage: "import", done: 0, total: 1 }), "Getting Linux ready. This happens once.");
   assert.equal(progressWords(), "Starting Linux");
+});
+
+test("the screen asked for is every device pixel of the box, in whole eights, so it comes up and is never scaled", () => {
+  assert.deepEqual(screenSize(1627, 1217, 1), [1624, 1216]);
+  assert.deepEqual(screenSize(1280, 720, 2), [2560, 1440]);
+  assert.deepEqual(screenSize(1280.5, 719.5, 1.5), [1920, 1072]);
+  assert.deepEqual(screenSize(10, 10, 1), [320, 200]);
 });
