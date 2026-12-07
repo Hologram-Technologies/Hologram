@@ -247,6 +247,59 @@ parentPort.on("message", (m) => {
 });
 `,
   },
+  "worker_threads: receiveMessageOnPort reads at once, after Atomics.wait in a worker, as Angular's compiler does": {
+    "main.js": `
+const { Worker, MessageChannel, receiveMessageOnPort } = require("worker_threads");
+// In one thread: messages wait on a port until read, in order, each as the structured clone copies it.
+const a = new MessageChannel();
+const cyc = { name: "cyc" }; cyc.self = cyc;
+const bytes = new Uint8Array([1, 2, 3]);
+a.port1.postMessage({ map: new Map([["k", [1, 2]]]), set: new Set(["s"]), when: new Date(0), re: /x+/g, big: 12n, bytes, view: new DataView(bytes.buffer, 1), nothing: undefined });
+a.port1.postMessage(cyc);
+a.port1.postMessage(new RangeError("out of range"));
+const one = receiveMessageOnPort(a.port2).message, two = receiveMessageOnPort(a.port2).message, three = receiveMessageOnPort(a.port2).message;
+console.log(one.map.get("k"), [...one.set], one.when.toISOString(), one.re.flags, one.big, [...one.bytes], one.view.byteLength, "nothing" in one, one.bytes === bytes);
+console.log(two.self === two, three instanceof RangeError, three.message, receiveMessageOnPort(a.port2));
+try { receiveMessageOnPort(null); } catch (e) { console.log("not a port:", e.code); }
+// Messages sent before anyone listens are given to the listener when it comes, in the order sent.
+const b = new MessageChannel();
+b.port1.postMessage("first"); b.port1.postMessage({ second: 2 });
+setTimeout(() => {
+  const seen = [];
+  b.port2.on("message", (m) => { seen.push(m); if (seen.length === 2) { console.log("late listener", JSON.stringify(seen)); b.port2.close(); next(); } });
+}, 20);
+// Across threads: the worker posts, waits on shared memory, and reads the answer the main thread wrote before notifying.
+function next() {
+  const { port1, port2 } = new MessageChannel();
+  const signal = new Int32Array(new SharedArrayBuffer(4));
+  port1.on("message", (options) => {
+    if (options === "end") { port1.close(); return; }
+    try { port1.postMessage({ transformed: { ...options, strict: true } }); } finally { Atomics.store(signal, 0, 1); Atomics.notify(signal, 0); }
+  });
+  const w = new Worker("./w.js", { workerData: { signal } });
+  w.postMessage({ port: port2 }, [port2]);
+  w.on("message", (m) => console.log("worker:", m));
+  w.on("exit", (code) => console.log("exit", code));
+}
+`,
+    "w.js": `
+const { parentPort, workerData, receiveMessageOnPort } = require("worker_threads");
+const { signal } = workerData;
+parentPort.once("message", ({ port }) => {
+  const results = [];
+  for (let i = 0; i < 3; i++) {
+    Atomics.store(signal, 0, 0);
+    port.postMessage({ target: "ES2022", i });
+    Atomics.wait(signal, 0, 0);
+    results.push(receiveMessageOnPort(port)?.message.transformed);
+  }
+  parentPort.postMessage(JSON.stringify({ results, then: receiveMessageOnPort(port) }));
+  port.postMessage("end");
+  port.close();
+  parentPort.close();
+});
+`,
+  },
   "timers: unref and ref, however often": { "main.js": `
 const quiet = setTimeout(() => console.log("never: unref'd"), 50);
 quiet.unref(); quiet.unref(); quiet.unref();
@@ -767,7 +820,7 @@ const codes = (fns) => fns.map((f) => { try { f(); return "ran"; } catch (e) { r
 dns.lookup("localhost", { family: 4 }, (e, address, family) => dns.lookup("example.com", async (e2) => {
   const all = await dns.promises.lookup("localhost", { all: true });
   console.log(JSON.stringify({ localhost: [e, address, family], elsewhere: e2.code, all: all.length,
-    refused: codes([() => new inspector.Session().connect(), () => wt.receiveMessageOnPort(null), () => v8.serialize({}), () => http2.connect("https://x"), () => http2.createServer()]),
+    refused: codes([() => new inspector.Session().connect(), () => wt.moveMessagePortToContext(), () => v8.serialize({}), () => http2.connect("https://x"), () => http2.createServer()]),
     main: wt.isMainThread, heap: typeof v8.getHeapStatistics().used_heap_size, h2: http2.constants.HTTP2_HEADER_STATUS, now: typeof perf.performance.now() }));
 }));`;
   const { out, code } = await ours({ "main.js": program }, ["main.js"]);
