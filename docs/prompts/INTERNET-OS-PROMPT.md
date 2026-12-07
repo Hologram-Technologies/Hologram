@@ -50,6 +50,10 @@ Added the same day: "hologram will make the most of user local machine capabilit
 
 And the sentence that names the whole: "bridging the full capabalities of user hardware device and the entire open internet infra seamlessly, quickly and securely". The bridge has two ends and one middle: the open internet on one side (sections 5.2 to 5.9), the person's device on the other (5.1), and a stable name between them, with a proved choice of route at one end and of runner at the other. *Seamlessly, quickly, securely* are section 7's three tests.
 
+And on what it must not depend: "this will make Hologram a true internet native compaute and intellegence operaing system that does not require AI to operate. it will be fast, lean and secure, seamlessly making the use of the internet exiting infrastructure and all open source softwrae, unified seamlessly in Hologram browser native serverless runtime".
+
+**What "does not require AI to operate" means here.** Intelligence is something Hologram *runs*, never something it *needs*. Every decision Hologram makes (what a name is, where its bytes come from, whose signature counts, which part of the device runs it, what an agent may be offered) is a proved rule table: the same facts give the same answer on every device, with no model asked. A model is a workload like any other, fetched by name, held to its κ and run on the person's device; an agent is a user like any other, under the same words. So with no model downloaded, no agent connected and no AI service reachable, every function in this brief works. Section 7.0 holds a test for it and section 13 a line.
+
 The principle every track shares: "LexLean is the canonical model from which every Hologram experience is projected", and "compute once, prove once, look up forever by κ".
 
 **What "serverless" means** (the owner's rule, as relayed by the coordinating session on 2026-12-07): existing public infrastructure may be relied on (registries, CDNs, static hosting, DNS, public relays, peers). A server, cloud account or VPS the user must rent or run may not. A service Hologram itself runs may not. Asked whether a kappa-registry run by the UOR Foundation counts as existing public infrastructure, the owner's words: "Yes, it counts". This brief records that as the rule and still requires a fallback when that registry cannot be reached.
@@ -579,6 +583,7 @@ Seamless means the person never has to know where a thing lives, which protocol 
 | No dead ends | every refusal is by name and says the next route or the missing grant; none is a blank page or a console error |
 | Unmodified software | software inside Hologram is the upstream release, byte for byte, and finds its registries through a face without a setting changed |
 | Invisible when it works | a name already bound opens with no network request and no prompt |
+| No AI needed (*new*) | each phase's exit test passes with no model in the store, no agent connected and every model host blocked; no kernel word, face or page in this brief calls a model to reach an answer; an agent's suggestion is only ever a request, decided by the same word as a person's |
 
 ### 7.1 Lean
 
@@ -833,6 +838,7 @@ The work is done when:
 - an agent does the same over a standard protocol, under the same grants and the same refusals, and every tool it used has a κ;
 - every decision about a name, a route, a signer, a shape, a tool and a runner is a proved word with a named refusal, and none lives in JavaScript;
 - every binding exports to an in-toto statement and to JSON-LD that stock outside tools accept;
+- all of the above holds with no model present and no agent connected: AI is a workload and a user of Hologram, never a part it needs to operate;
 - no step uses a server the user rents or a service Hologram runs, or the place where it does is listed with the owner's decision;
 - every figure in section 7 is filled for a phone and a workstation in three browsers, and every limit in section 3 is marked with what was found.
 
