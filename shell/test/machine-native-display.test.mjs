@@ -3,7 +3,7 @@
 // canvas's evdev tuples sent as the app's input events.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { eventsOf, nativeDisplay, patch, readLook } from "../machine-native-display.mjs";
+import { eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
 
 /** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
 function look({ width, height, frames = 1, tiles = [] }) {
@@ -72,4 +72,50 @@ test("evdev tuples become the app's input events, the tablet's axes one move, in
   await display.send([[0, 1, 30, 1], [0, 0, 0, 0]]);
   await display.send([[0, 0, 0, 0]]);
   assert.deepEqual(sent, [{ id: "debian", events: [{ kind: "key", code: 30, down: true }] }]);
+});
+
+test("the screen asked for is within what hologram-hv accepts, at most 3840 by 2160 for now", () => {
+  assert.deepEqual(screenFor(2560, 1440), [2560, 1440]);
+  assert.deepEqual(screenFor(7680, 4320), [3840, 2160]);
+  assert.deepEqual(screenFor(100, 50), [320, 200]);
+  assert.deepEqual(screenFor(undefined, NaN), [320, 200]);
+});
+
+test("a native machine gives startMachine's interface: woken, its console heard, its files, and put to sleep on stop", async () => {
+  const calls = [];
+  let hear = null;
+  const bridge = {
+    onConsole: (id, listener) => { hear = listener; return () => { hear = null; }; },
+    wake: async (body) => { calls.push(["wake", body]); return { restored: true, ms: 480 }; },
+    run: async (body) => { calls.push(["run", body]); return { stdout: "Linux\n", stderr: "", code: 0 }; },
+    read: async ({ path }) => { if (path === "gone") throw Object.assign(new Error("not there"), { code: "machine.call" }); return new Uint8Array([104, 105]).buffer; },
+    write: async (body) => calls.push(["write", body]),
+    type: async (body) => calls.push(["type", body]),
+    sleep: async (body) => { calls.push(["sleep", body]); return { snapshot: "blake3:x" }; },
+  };
+  const m = await startNativeMachine(bridge, { id: "alpine", base: "blake3:b", width: 5120, height: 2880, allow: ["dl-cdn.alpinelinux.org"] });
+  assert.deepEqual(calls[0], ["wake", { id: "alpine", base: "blake3:b", allow: ["dl-cdn.alpinelinux.org"], width: 3840, height: 2160 }]);
+  assert.equal(m.restored, true);
+  assert.deepEqual(await m.ready, { answered: true });
+  assert.equal(await m.run("uname"), "Linux\n");
+  const heard = [];
+  m.output((t) => heard.push(t));
+  hear("login: ");
+  const shown = [];
+  const t = m.terminal((x) => shown.push(x));
+  assert.deepEqual([heard, shown], [["login: "], ["login: "]]);
+  await t.write("root\n");
+  assert.deepEqual(new Uint8Array(await m.shared.read("hi.txt")), new Uint8Array([104, 105]));
+  assert.equal(await m.shared.read("gone"), undefined);
+  await m.shared.write("a", new Uint8Array([1, 2]));
+  await m.stop();
+  assert.equal(hear, null, "the console is no longer heard");
+  assert.deepEqual(calls.slice(2).map(([k, b]) => [k, b]), [["type", { id: "alpine", text: "root\n" }], ["write", { id: "alpine", path: "a", data: [1, 2] }], ["sleep", { id: "alpine" }]]);
+});
+
+test("a refused wake keeps its name and leaves nothing listening", async () => {
+  let listening = false;
+  const bridge = { onConsole: () => { listening = true; return () => { listening = false; }; }, wake: async () => { throw Object.assign(new Error("Windows Hypervisor Platform is off"), { code: "machine.failed" }); } };
+  await assert.rejects(startNativeMachine(bridge, { id: "alpine" }), (e) => e.code === "machine.failed");
+  assert.equal(listening, false);
 });

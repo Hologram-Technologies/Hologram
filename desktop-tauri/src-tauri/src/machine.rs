@@ -121,7 +121,7 @@ fn bytes_of(body: &Value, key: &str) -> Result<Vec<u8>, Failure> {
 }
 
 /// The live handle of `id`, made from its record (or the base the page names) the first time it is asked for.
-fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value) -> Result<(String, Arc<Mutex<engine::Handle>>), Failure> {
+fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(String, Arc<Mutex<engine::Handle>>), Failure> {
     let machines = app.state::<Machines>();
     load_records(app, &machines)?;
     let id = id_of(body)?;
@@ -158,6 +158,15 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value) -> Result<(String, Arc<M
         display: size,
         allow: body.get("allow").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default(),
     })?;
+    // The console as it is written, to Hologram's own page (`hologramMachine.onConsole`): asked through hologram-hv's
+    // listen, so the model grants it to Hologram's own window only, as every other call.
+    let (to, named) = (app.clone(), id.clone());
+    made.listen(own, Box::new(move |bytes: &[u8]| {
+        if let Some(main) = to.get_webview_window("main") {
+            let said = format!("window.__hologramMachineHeard?.({}, {})", json!(named), json!(String::from_utf8_lossy(bytes)));
+            let _ = main.eval(&said);
+        }
+    }))?;
     let h = Arc::new(Mutex::new(made));
     machines.live.lock().unwrap().insert(id.clone(), h.clone());
     save_records(app, &machines)?;
@@ -172,7 +181,7 @@ async fn with<R: Runtime, T: Send + 'static>(
     work: impl FnOnce(&mut engine::Handle, bool, &Value) -> Result<T, Failure> + Send + 'static,
 ) -> Result<(String, T), Failure> {
     let own = own(&webview);
-    let (id, h) = handle(&app, &body)?;
+    let (id, h) = handle(&app, &body, own)?;
     tauri::async_runtime::spawn_blocking(move || {
         let mut m = h.lock().unwrap();
         work(&mut m, own, &body).map(|t| (id, t))
@@ -191,11 +200,15 @@ fn remember<R: Runtime>(app: &AppHandle<R>, id: &str, snapshot: &str) -> Result<
 }
 
 #[tauri::command]
-pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, _body: Value) -> Done {
+pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, body: Value) -> Done {
     let machines = app.state::<Machines>();
     load_records(&app, &machines)?;
     let records = machines.records.lock().unwrap().clone();
-    Ok(json!({ "backend": BACKEND, "available": engine::available(), "machines": records }))
+    // Which engine carries a machine here: hologram-hv's proved word `hvEngine` (native only in the app, where a
+    // hypervisor is present and the person allowed it), asked with the page's `permitted`. The page decides nothing.
+    let available = engine::available();
+    let permitted = body.get("permitted").and_then(Value::as_bool).unwrap_or(false);
+    Ok(json!({ "backend": BACKEND, "available": available, "engine": engine::engine(available, permitted), "machines": records }))
 }
 
 #[tauri::command]
@@ -373,6 +386,13 @@ mod engine {
         hologram_hv::kvm::KvmMachine::available()
     }
 
+    pub fn engine(available: bool, permitted: bool) -> &'static str {
+        match hologram_hv::policy::engine(true, available, permitted) {
+            hologram_hv::policy::Engine::Native => "native",
+            hologram_hv::policy::Engine::Emulator => "emulator",
+        }
+    }
+
     pub struct Handle(NativeMachine);
 
     impl Handle {
@@ -423,6 +443,10 @@ mod engine {
 
         pub fn console(&mut self, own: bool) -> Result<Vec<u8>, Failure> {
             self.0.console(window(own)).map_err(failed)
+        }
+
+        pub fn listen(&self, own: bool, listener: hologram_hv::Listener) -> Result<u64, Failure> {
+            self.0.listen(window(own), listener).map_err(failed)
         }
 
         pub fn list_files(&mut self, own: bool, path: &str) -> Result<Value, Failure> {
@@ -508,6 +532,10 @@ mod engine {
         false
     }
 
+    pub fn engine(_: bool, _: bool) -> &'static str {
+        "none"
+    }
+
     pub enum Handle {}
 
     impl Handle {
@@ -533,6 +561,9 @@ mod engine {
             match *self {}
         }
         pub fn console(&mut self, _: bool) -> Result<Vec<u8>, Failure> {
+            match *self {}
+        }
+        pub fn listen(&self, _: bool, _: Box<dyn Fn(&[u8]) + Send + Sync>) -> Result<u64, Failure> {
             match *self {}
         }
         pub fn list_files(&mut self, _: bool, _: &str) -> Result<Value, Failure> {
@@ -578,7 +609,15 @@ pub const BRIDGE: &str = r#"(() => {
   if (location.origin !== __HOME__ || !window.__TAURI_INTERNALS__) return;
   const call = (name) => (body = {}) => window.__TAURI_INTERNALS__.invoke("machine_" + name, { body });
   const names = ["list", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
-  Object.defineProperty(window, "hologramMachine", { value: Object.freeze(Object.fromEntries(names.map((n) => [n, call(n)]))) });
+  // The console as it is written, by machine: the core calls __hologramMachineHeard(id, text).
+  const heard = new Map();
+  Object.defineProperty(window, "__hologramMachineHeard", { value: (id, text) => { for (const listener of heard.get(id) ?? []) listener(text); } });
+  const onConsole = (id, listener) => {
+    if (!heard.has(id)) heard.set(id, new Set());
+    heard.get(id).add(listener);
+    return () => heard.get(id)?.delete(listener);
+  };
+  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole }) });
 })();"#;
 
 #[cfg(test)]

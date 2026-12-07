@@ -92,3 +92,65 @@ export function nativeDisplay(machine, id) {
     },
   };
 }
+
+/** The screen asked of the machine, at device pixels: within what hologram-hv accepts (320..7680 by 200..4320), and at
+ * most 3840 by 2160 for now (7680 by 4320 does not work yet). */
+export function screenFor(width, height) {
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, Math.round(Number(n) || low)));
+  return [clamp(width, 320, 3840), clamp(height, 200, 2160)];
+}
+
+/**
+ * A machine on the app's native engine, with the interface startMachine (machine-app.mjs) gives for the tab's: for a
+ * page that, finding `window.hologramMachine`, starts the machine here instead of fetching the emulator. `machine` is
+ * the app's bridge; `id` names the machine, `base` its base κ in the app's store (needed the first time only), `allow`
+ * the names its guest may reach, `width` and `height` its screen at device pixels. It wakes from the machine's last
+ * sleep when there is one, else boots; `stop()` puts it to sleep, kept by κ, so the next start wakes it.
+ * Refusals keep their names (machine.grant, machine.busy, machine.call, machine.failed).
+ */
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800 } = {}) {
+  const listeners = new Set();
+  let printed = "";
+  const unhear = machine.onConsole?.(id, (text) => {
+    printed += text;
+    if (printed.length > 1 << 20) printed = printed.slice(-(1 << 19));
+    for (const listener of listeners) listener(text);
+  });
+  const [w, h] = screenFor(width, height);
+  let woke;
+  try {
+    woke = await machine.wake({ id, base, allow, width: w, height: h });
+  } catch (error) {
+    unhear?.();
+    throw error;
+  }
+  const missing = (error) => (error?.code === "machine.call" ? undefined : Promise.reject(error));
+  return {
+    native: true,
+    restored: woke.restored,
+    loadMs: woke.ms,
+    resumeMs: woke.ms,
+    hotBytes: null,
+    lazyStatus: async () => ({ native: true, restored: woke.restored }),
+    ready: Promise.resolve({ answered: true }),
+    shared: Object.freeze({
+      list: (path) => machine.files({ id, path }),
+      read: (path) => machine.read({ id, path }).then((bytes) => new Uint8Array(bytes), missing),
+      write: (path, bytes) => machine.write({ id, path, data: Array.from(new Uint8Array(bytes)) }),
+      remove: (path) => machine.remove({ id, path }),
+    }),
+    run: (command) => machine.run({ id, command }).then((out) => out.stdout + out.stderr),
+    output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
+    terminal: (listener) => {
+      listeners.add(listener);
+      listener(printed.slice(-65536));
+      return {
+        write: (text) => machine.type({ id, text: String(text) }),
+        resize: () => Promise.resolve(false),
+        close: () => listeners.delete(listener),
+      };
+    },
+    display: nativeDisplay(machine, id),
+    stop: () => { unhear?.(); return machine.sleep({ id }).catch(() => null); },
+  };
+}
