@@ -398,19 +398,52 @@ times slower than hand-written Rust on a numeric workload, so it belongs in the 
 Size budget proposed for the app with the machine linked: under 6 MB installed, from 3.4 MB today plus the
 1.23 MB monitor and the judge. It is a proposal until the linked build is measured.
 
-## Phase 0 status (2026-12-07)
+## Phase 0, measured (2026-12-07)
 
-Not measured yet. The GNOME variant of the Debian 13 root installed its packages in 131.7 s, then failed writing
-its archive because scratch space was in memory; the fix is made (scratch on disk). The rerun has not happened:
-the Windows computer's Linux subsystem stopped answering under memory pressure and needs a restart that would
-interrupt other work, which is the owner's call. No boot, wake, memory or snapshot number for GNOME exists.
+Debian 13 with GNOME Shell 48.7, built by a copy of `shell/machine/debian/root.sh` with one added variant, run
+under `hologram-hv` on KVM inside WSL2 on the owner's Windows computer. The guest had 4 processors and 3 GB of
+RAM. GNOME ran with no screen attached, drawing a 1920x1080 desktop in software, because `hologram-hv` has no
+display device yet. One run each unless stated; WSL itself was limited to 8 GB.
+
+| Measure | GNOME desktop | Console Debian, for comparison (`MEASURED.md`) |
+|---|---|---|
+| Build the disk from pinned packages | 5 min 12 s, 1002 packages, 2.9 GB | |
+| Import into a store | 2.3 s | |
+| Cold boot to a command running | 5.5 s (agent 1.16 s, login prompt 4.9 s) | 0.78 s |
+| Cold boot to "GNOME Shell started" | about 6 s (guest's own log) | |
+| Guest's own boot report | 0.92 s kernel + 2.0 s services | |
+| Wake from a named snapshot, warm cache | 0.19 s and 0.23 s to a command | 0.11 s |
+| Wake, operating-system cache dropped | 4.6 s | 0.74 to 0.91 s |
+| Read before a woken machine answers | 28 MB of pages | |
+| Monitor's own memory | 4.1 MB at boot, 18.6 MB after wake | 3.9 MB |
+| Guest memory in use, desktop idle | 560 MB of 3 GB; GNOME Shell itself 303 MB | |
+| First sleep (whole machine named) | 11.9 s, 975 MB written, manifest 10 MB | |
+| Later sleeps (only what changed) | 1.0 to 1.6 s, 45 to 85 MB each | |
+| 256 MB write with sync | 1.4 s cold boot; 3.0 to 4.5 s after wake | |
+
+What this shows.
+
+- The pictured desktop boots in about 6 s cold and comes back in a fifth of a second. Closing the window and
+  reopening it is faster than a local computer waking from sleep.
+- Memory is modest: a 3 GB guest is enough for the idle desktop, so a computer with 8 GB can run it.
+- The first sleep is slow (12 s, 975 MB) because every page is hashed once. It should happen once when the image
+  is published, not on the person's computer: ship the snapshot, not only the disk.
+- The 4.6 s wake with a cold cache is disk reading inside WSL. It is the number a person sees on first open after
+  a restart, so the pages needed to answer (28 MB) should be packed together and read first.
+- Disk writes with sync are slower after a wake than after a boot. Not explained yet.
+
+What it does not show. No picture was put on a screen, so frame rate, input delay and sharpness are unmeasured.
+GNOME logged refusals that a headless start causes (no display manager, no input-method service) and one failed
+settings write that needs a look. Nothing was measured on Windows without WSL, on macOS, on a phone or in Safari.
+The build scripts and logs are in `/root/phase0` inside WSL on the owner's computer, not in any repository.
 
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
    delegated (`shell/README.md` already notes it for the current machines).
 2. Ubuntu as a later catalogue entry: needs Canonical's terms read by the owner.
-3. Budgets for the GNOME image, once phase 0 has measured it.
+3. Budgets for the GNOME image, set from the phase 0 table: proposed cold boot 8 s, warm wake 0.5 s, idle guest
+   memory 700 MB, monitor 25 MB. The owner confirms them.
 4. Apple Silicon: an arm64 image of the same machine, or a stated refusal.
 5. Cloudflare: the response-header rule for L5, and the token permission the hand-over lists for `/mcp`.
 6. The `crates-io` gate for `hologram-hv` (tag `publish-hv-0.14.0`), which the app's native machine depends on.
