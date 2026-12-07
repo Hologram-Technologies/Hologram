@@ -13,7 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 # Hologram's int8 kernel (Apache-2.0 OR MIT), at the commit studied in docs/RAG-ANYTHING.md: exact integer sums, so
 # its scores are bit-identical on every target; no_std, single thread, no shared memory.
-hologram-compute = { git = "https://github.com/Hologram-Technologies/hologram", rev = "d63cce2cd245a42eb500909e4fae847bdb637363", default-features = false, features = ["cpu"] }
+hologram-compute = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "d63cce2cd245a42eb500909e4fae847bdb637363", default-features = false, features = ["cpu"] }
 dlmalloc = { version = "=0.2.8", features = ["global"] }
 
 [profile.release]

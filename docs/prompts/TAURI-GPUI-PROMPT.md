@@ -198,7 +198,7 @@ The ecosystem: `longbridge/gpui-kit` (formerly gpui-component, 0.12.0, claims wa
 - **Electron apps in a tab** (`shell/electron/`, `docs/ELECTRON.md`): unmodified, decided by the app words, opened by κ at `run.html#blake3:<hex>`. Measured launches: Chromium 183 ms in a sandboxed frame; preview origin 890 to 925 ms in Chromium, 353 to 433 ms in Firefox, 1,031 ms in WebKit.
 - **Window manager.** `shell/wm.mjs` (432 lines) draws apps as same-site iframes in windows, with snapping and layouts. Its `APPS` list is hand-written, and its windows have no grant.
 - **holonode** (`shell/node/`): Node 22 built-ins on the browser's JS engine, one worker per process.
-- **Rust already in the Hologram family** (repo Hologram-Technologies/hologram, read 2026-11-27, `side-session-notes/.../hologram-notes.md`):
+- **Rust already in the Hologram family** (repo Hologram-Technologies/hologram-compute, read 2026-11-27, `side-session-notes/.../hologram-notes.md`):
   - `hologram-space`: a no_std κ store contract, builds for wasm32.
   - `hologram-store`: backends redb, file and OPFS.
   - `hologram-runtime`: engines wasmtime (native) and wasmi (no_std, wasm32).
@@ -861,7 +861,7 @@ The work is done when:
 - Whether `lexlean production build` at LexLean 0.4.3 projects the app words (inferred yes by the LexLean coordinator, not checked).
 - Whether `encodeProgram` and `linkGuest` are public API of prism-code 0.11.14, and how much of `check` runs in the tab today (`shell/lean-kernel/`, `journey/prove-core.mjs`).
 - That none of the runtime kernel's roots is already marked `executable: true`: this brief found the marker only in `mcp/src/Hologram.lex.tex`.
-- The Rust crates of Hologram-Technologies/hologram as they are on main today.
+- The Rust crates of Hologram-Technologies/hologram-compute as they are on main today.
 - Every Tauri and GPUI fact in section 4 that is marked `VERIFY`. The Tauri wire format was read on the `dev` branch, not at a tag.
 - How Tauri's core delivers results and events back into the webview (eval of `runCallback` or otherwise).
 - `gpui_web`'s real bundle size and maturity; whether it runs more than its `hello_web` example.

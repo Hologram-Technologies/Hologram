@@ -17,7 +17,7 @@ const rustc = run("rustc", ["--version"]);
 await writeFile(new URL("./wasm.mjs", import.meta.url), [
   "// Written by vectors/build.mjs from vectors/src/lib.rs; do not edit. The bytes of vectors/vectors.wasm, as base64.",
   `// Built with ${rustc}, RUSTFLAGS="-C target-feature=+simd128", cargo build --release --target wasm32-unknown-unknown;`,
-  "// Hologram-Technologies/hologram at d63cce2cd245a42eb500909e4fae847bdb637363 (Apache-2.0 OR MIT).",
+  "// Hologram-Technologies/hologram-compute at d63cce2cd245a42eb500909e4fae847bdb637363 (Apache-2.0 OR MIT).",
   `export const LABEL = ${JSON.stringify(label)};`,
   `export const SIZE = ${wasm.length};`,
   `// The known answer: the best rows of the probe (vectors.mjs PROBE), by the JavaScript reference.`,

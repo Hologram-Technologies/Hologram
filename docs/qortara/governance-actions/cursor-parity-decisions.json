@@ -55,7 +55,7 @@
     },
     {
       "id": "D20",
-      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Contribute upstream and carry tested copies pinned by κ until merged. None of the five fixes has an issue or a pull request in Hologram-Technologies/hologram (all 140 checked at d63cce2, 2026-11-27); one issue each, with a failing test, is an owner action (opening issues is outward and is not done here). Holospace's own BLAKE3 piece loader (agent-pieces.mjs) covers browser piece fetch and hash-checked lazy weights meanwhile."
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with most optimal solutions for below: decisions D18 and D20 to D22, and verified speculation's shared-memory path' and Claude chose; the owner may reverse it. Contribute upstream and carry tested copies pinned by κ until merged. None of the five fixes has an issue or a pull request in Hologram-Technologies/hologram-compute (all 140 checked at d63cce2, 2026-11-27); one issue each, with a failing test, is an owner action (opening issues is outward and is not done here). Holospace's own BLAKE3 piece loader (agent-pieces.mjs) covers browser piece fetch and hash-checked lazy weights meanwhile."
     },
     {
       "id": "D21",
@@ -100,6 +100,6 @@
     "D11: ask VerdantUI's owners for a BLAKE3 label field beside the SHA-256 root in STCH and Verdant capsules (the wrapper stands in until then)."
   ],
   "done": [
-    "D20: the five upstream issues were opened on 2026-12-01 at the owner's word ('finish below ... the upstream Hologram issues'): Hologram-Technologies/hologram#169 (browser piece fetch), #170 (hash-checked lazy weights), #171 (OPFS pin and persisted index), #172 (wasmi fuel and memory limits), #173 (production signatures behind the crypto traits)."
+    "D20: the five upstream issues were opened on 2026-12-01 at the owner's word ('finish below ... the upstream Hologram issues'): Hologram-Technologies/hologram-compute#169 (browser piece fetch), #170 (hash-checked lazy weights), #171 (OPFS pin and persisted index), #172 (wasmi fuel and memory limits), #173 (production signatures behind the crypto traits)."
   ]
 }
