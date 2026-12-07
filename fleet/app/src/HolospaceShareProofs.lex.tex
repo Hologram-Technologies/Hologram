@@ -1,0 +1,207 @@
+\begin{lexlean}{HolospaceShareProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceShare}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: shareBreaksInv001,
+  parameters: [request : HolospaceShare::ShareRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 2) && ((project request holds) <? 2)) && ((project request origin) <? 2)) && ((project request grant) <? 2)) && ((project request to) =? (HolospaceShare::shareToOther))) && ((project request holds) =? (HolospaceShare::shareHoldsMemory))) && ((project request origin) =? (HolospaceShare::shareOriginUsed))) && ((HolospaceShare::shareJudge request) =? (HolospaceShare::shareAnswerShare)))
+}
+
+theorem{
+  name: shareInv001Holds,
+  parameters: [request : HolospaceShare::ShareRequest],
+  statement: ((shareBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceShare::shareAnswerGrant,
+      HolospaceShare::shareAnswerPrivate,
+      HolospaceShare::shareAnswerShare,
+      HolospaceShare::shareGrantNo,
+      HolospaceShare::shareGrantYes,
+      HolospaceShare::shareHoldsMemory,
+      HolospaceShare::shareHoldsRecipe,
+      HolospaceShare::shareJudge,
+      HolospaceShare::shareOriginClean,
+      HolospaceShare::shareOriginUsed,
+      HolospaceShare::shareRule1,
+      HolospaceShare::shareRule2,
+      HolospaceShare::shareToOther,
+      HolospaceShare::shareToSelf,
+      shareBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: shareBreaksInv002,
+  parameters: [request : HolospaceShare::ShareRequest],
+  result: Bool,
+  body: ((((((((project request to) <? 2) && ((project request holds) <? 2)) && ((project request origin) <? 2)) && ((project request grant) <? 2)) && ((project request to) =? (HolospaceShare::shareToOther))) && ((project request grant) =? (HolospaceShare::shareGrantNo))) && ((HolospaceShare::shareJudge request) =? (HolospaceShare::shareAnswerShare)))
+}
+
+theorem{
+  name: shareInv002Holds,
+  parameters: [request : HolospaceShare::ShareRequest],
+  statement: ((shareBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceShare::shareAnswerGrant,
+      HolospaceShare::shareAnswerPrivate,
+      HolospaceShare::shareAnswerShare,
+      HolospaceShare::shareGrantNo,
+      HolospaceShare::shareGrantYes,
+      HolospaceShare::shareHoldsMemory,
+      HolospaceShare::shareHoldsRecipe,
+      HolospaceShare::shareJudge,
+      HolospaceShare::shareOriginClean,
+      HolospaceShare::shareOriginUsed,
+      HolospaceShare::shareRule1,
+      HolospaceShare::shareRule2,
+      HolospaceShare::shareToOther,
+      HolospaceShare::shareToSelf,
+      shareBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: shareBreaksInv003,
+  parameters: [request : HolospaceShare::ShareRequest],
+  result: Bool,
+  body: (((((((project request to) <? 2) && ((project request holds) <? 2)) && ((project request origin) <? 2)) && ((project request grant) <? 2)) && ((project request to) =? (HolospaceShare::shareToSelf))) && (not ((HolospaceShare::shareJudge request) =? (HolospaceShare::shareAnswerShare))))
+}
+
+theorem{
+  name: shareInv003Holds,
+  parameters: [request : HolospaceShare::ShareRequest],
+  statement: ((shareBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceShare::shareAnswerGrant,
+      HolospaceShare::shareAnswerPrivate,
+      HolospaceShare::shareAnswerShare,
+      HolospaceShare::shareGrantNo,
+      HolospaceShare::shareGrantYes,
+      HolospaceShare::shareHoldsMemory,
+      HolospaceShare::shareHoldsRecipe,
+      HolospaceShare::shareJudge,
+      HolospaceShare::shareOriginClean,
+      HolospaceShare::shareOriginUsed,
+      HolospaceShare::shareRule1,
+      HolospaceShare::shareRule2,
+      HolospaceShare::shareToOther,
+      HolospaceShare::shareToSelf,
+      shareBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: shareBreaksInv004,
+  parameters: [request : HolospaceShare::ShareRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 2) && ((project request holds) <? 2)) && ((project request origin) <? 2)) && ((project request grant) <? 2)) && ((project request to) =? (HolospaceShare::shareToOther))) && ((project request holds) =? (HolospaceShare::shareHoldsRecipe))) && ((project request grant) =? (HolospaceShare::shareGrantYes))) && (not ((HolospaceShare::shareJudge request) =? (HolospaceShare::shareAnswerShare))))
+}
+
+theorem{
+  name: shareInv004Holds,
+  parameters: [request : HolospaceShare::ShareRequest],
+  statement: ((shareBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceShare::shareAnswerGrant,
+      HolospaceShare::shareAnswerPrivate,
+      HolospaceShare::shareAnswerShare,
+      HolospaceShare::shareGrantNo,
+      HolospaceShare::shareGrantYes,
+      HolospaceShare::shareHoldsMemory,
+      HolospaceShare::shareHoldsRecipe,
+      HolospaceShare::shareJudge,
+      HolospaceShare::shareOriginClean,
+      HolospaceShare::shareOriginUsed,
+      HolospaceShare::shareRule1,
+      HolospaceShare::shareRule2,
+      HolospaceShare::shareToOther,
+      HolospaceShare::shareToSelf,
+      shareBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: shareBreaksInv005,
+  parameters: [request : HolospaceShare::ShareRequest],
+  result: Bool,
+  body: ((((((((((project request to) <? 2) && ((project request holds) <? 2)) && ((project request origin) <? 2)) && ((project request grant) <? 2)) && ((project request to) =? (HolospaceShare::shareToOther))) && ((project request holds) =? (HolospaceShare::shareHoldsMemory))) && ((project request origin) =? (HolospaceShare::shareOriginClean))) && ((project request grant) =? (HolospaceShare::shareGrantYes))) && (not ((HolospaceShare::shareJudge request) =? (HolospaceShare::shareAnswerShare))))
+}
+
+theorem{
+  name: shareInv005Holds,
+  parameters: [request : HolospaceShare::ShareRequest],
+  statement: ((shareBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceShare::shareAnswerGrant,
+      HolospaceShare::shareAnswerPrivate,
+      HolospaceShare::shareAnswerShare,
+      HolospaceShare::shareGrantNo,
+      HolospaceShare::shareGrantYes,
+      HolospaceShare::shareHoldsMemory,
+      HolospaceShare::shareHoldsRecipe,
+      HolospaceShare::shareJudge,
+      HolospaceShare::shareOriginClean,
+      HolospaceShare::shareOriginUsed,
+      HolospaceShare::shareRule1,
+      HolospaceShare::shareRule2,
+      HolospaceShare::shareToOther,
+      HolospaceShare::shareToSelf,
+      shareBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: shareBreaksInv006,
+  parameters: [request : HolospaceShare::ShareRequest],
+  result: Bool,
+  body: (((((((((project request to) <? 2) && ((project request holds) <? 2)) && ((project request origin) <? 2)) && ((project request grant) <? 2)) && ((project request to) =? (HolospaceShare::shareToOther))) && ((project request holds) =? (HolospaceShare::shareHoldsMemory))) && ((project request origin) =? (HolospaceShare::shareOriginUsed))) && (not ((HolospaceShare::shareJudge request) =? (HolospaceShare::shareAnswerPrivate))))
+}
+
+theorem{
+  name: shareInv006Holds,
+  parameters: [request : HolospaceShare::ShareRequest],
+  statement: ((shareBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceShare::shareAnswerGrant,
+      HolospaceShare::shareAnswerPrivate,
+      HolospaceShare::shareAnswerShare,
+      HolospaceShare::shareGrantNo,
+      HolospaceShare::shareGrantYes,
+      HolospaceShare::shareHoldsMemory,
+      HolospaceShare::shareHoldsRecipe,
+      HolospaceShare::shareJudge,
+      HolospaceShare::shareOriginClean,
+      HolospaceShare::shareOriginUsed,
+      HolospaceShare::shareRule1,
+      HolospaceShare::shareRule2,
+      HolospaceShare::shareToOther,
+      HolospaceShare::shareToSelf,
+      shareBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

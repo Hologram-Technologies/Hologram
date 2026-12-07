@@ -83,3 +83,13 @@ The LexLean review of 2026-12-06 led to the following, as ruled by the coordinat
 - **One encoder.** Every word answers through `HolospaceAppReasons::appReasonEncode`, so the wire names are written once.
 - **What the minimal grant reaches.** It is listed under each ID as the theorems whose conditions lie within the minimal facts.
 - **Exact axioms.** The agreement theorems declare `axioms: []`, which is what Lean's kernel observes for them. prism-code 0.11.14 accepts fewer axioms than declared ("proved, on fewer axioms than declared"), but SPEC 0.4.3's policy is exact.
+
+## The fleet kernel: machines and clusters
+
+`fleet/` (made by `npx prism-code@latest init`, trimmed as `voice/` is) holds six rule-table words, HK-991 to HK-996: `profile` (a machine's bounds), `outbound` (where a guest may connect), `quota` (whether one more machine fits), `pull` (where a container image comes from), `workload` (what a container may ask of its node) and `share` (who may hold a workload's recipe or snapshot). `fleet_specs.py` writes their specs after checking every guarantee on every request, and `fleet_kernel.py` assembles the kernel; `check.py --kernel fleet` holds the rendered modules.
+
+`profile` and `outbound` are specified in `docs/LINUX-DESKTOP-EXPLORATION.md`. `outbound` is that document's `egress`: the agent kernel's HK-23 already holds the word `egress`, and the shell routes on one flat list of words.
+
+The labels are the host's: `shell/fleet.mjs` computes each from numbers, addresses and image references, in JavaScript, unproved; `shell/test/fleet.test.mjs` holds them to a reference written again by hand.
+
+Planted defects, 2026-12-07: six, in `fleet/model/brief.toml`. `npx prism-code@0.11.14 defects` in `fleet/` caught all six, each by `contract.theorem-unproved`, `proof.rejected` and at least one acceptance vector.

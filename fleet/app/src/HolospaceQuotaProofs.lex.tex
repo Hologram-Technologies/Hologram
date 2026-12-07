@@ -1,0 +1,141 @@
+\begin{lexlean}{HolospaceQuotaProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceQuota}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: quotaBreaksInv001,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  result: Bool,
+  body: ((((((project request machines) <? 2) && ((project request memory) <? 2)) && ((project request storage) <? 2)) && ((project request machines) =? (HolospaceQuota::quotaMachinesFull))) && ((HolospaceQuota::quotaJudge request) =? (HolospaceQuota::quotaAnswerAdmit)))
+}
+
+theorem{
+  name: quotaInv001Holds,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  statement: ((quotaBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQuota::quotaAnswerAdmit,
+      HolospaceQuota::quotaAnswerMachines,
+      HolospaceQuota::quotaAnswerMemory,
+      HolospaceQuota::quotaAnswerStorage,
+      HolospaceQuota::quotaJudge,
+      HolospaceQuota::quotaMachinesFull,
+      HolospaceQuota::quotaMachinesRoom,
+      HolospaceQuota::quotaMemoryFull,
+      HolospaceQuota::quotaMemoryRoom,
+      HolospaceQuota::quotaRule1,
+      HolospaceQuota::quotaRule2,
+      HolospaceQuota::quotaRule3,
+      HolospaceQuota::quotaStorageFull,
+      HolospaceQuota::quotaStorageRoom,
+      quotaBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: quotaBreaksInv002,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  result: Bool,
+  body: ((((((project request machines) <? 2) && ((project request memory) <? 2)) && ((project request storage) <? 2)) && ((project request memory) =? (HolospaceQuota::quotaMemoryFull))) && ((HolospaceQuota::quotaJudge request) =? (HolospaceQuota::quotaAnswerAdmit)))
+}
+
+theorem{
+  name: quotaInv002Holds,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  statement: ((quotaBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQuota::quotaAnswerAdmit,
+      HolospaceQuota::quotaAnswerMachines,
+      HolospaceQuota::quotaAnswerMemory,
+      HolospaceQuota::quotaAnswerStorage,
+      HolospaceQuota::quotaJudge,
+      HolospaceQuota::quotaMachinesFull,
+      HolospaceQuota::quotaMachinesRoom,
+      HolospaceQuota::quotaMemoryFull,
+      HolospaceQuota::quotaMemoryRoom,
+      HolospaceQuota::quotaRule1,
+      HolospaceQuota::quotaRule2,
+      HolospaceQuota::quotaRule3,
+      HolospaceQuota::quotaStorageFull,
+      HolospaceQuota::quotaStorageRoom,
+      quotaBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: quotaBreaksInv003,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  result: Bool,
+  body: ((((((project request machines) <? 2) && ((project request memory) <? 2)) && ((project request storage) <? 2)) && ((project request storage) =? (HolospaceQuota::quotaStorageFull))) && ((HolospaceQuota::quotaJudge request) =? (HolospaceQuota::quotaAnswerAdmit)))
+}
+
+theorem{
+  name: quotaInv003Holds,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  statement: ((quotaBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQuota::quotaAnswerAdmit,
+      HolospaceQuota::quotaAnswerMachines,
+      HolospaceQuota::quotaAnswerMemory,
+      HolospaceQuota::quotaAnswerStorage,
+      HolospaceQuota::quotaJudge,
+      HolospaceQuota::quotaMachinesFull,
+      HolospaceQuota::quotaMachinesRoom,
+      HolospaceQuota::quotaMemoryFull,
+      HolospaceQuota::quotaMemoryRoom,
+      HolospaceQuota::quotaRule1,
+      HolospaceQuota::quotaRule2,
+      HolospaceQuota::quotaRule3,
+      HolospaceQuota::quotaStorageFull,
+      HolospaceQuota::quotaStorageRoom,
+      quotaBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: quotaBreaksInv004,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  result: Bool,
+  body: ((((((((project request machines) <? 2) && ((project request memory) <? 2)) && ((project request storage) <? 2)) && ((project request machines) =? (HolospaceQuota::quotaMachinesRoom))) && ((project request memory) =? (HolospaceQuota::quotaMemoryRoom))) && ((project request storage) =? (HolospaceQuota::quotaStorageRoom))) && (not ((HolospaceQuota::quotaJudge request) =? (HolospaceQuota::quotaAnswerAdmit))))
+}
+
+theorem{
+  name: quotaInv004Holds,
+  parameters: [request : HolospaceQuota::QuotaRequest],
+  statement: ((quotaBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQuota::quotaAnswerAdmit,
+      HolospaceQuota::quotaAnswerMachines,
+      HolospaceQuota::quotaAnswerMemory,
+      HolospaceQuota::quotaAnswerStorage,
+      HolospaceQuota::quotaJudge,
+      HolospaceQuota::quotaMachinesFull,
+      HolospaceQuota::quotaMachinesRoom,
+      HolospaceQuota::quotaMemoryFull,
+      HolospaceQuota::quotaMemoryRoom,
+      HolospaceQuota::quotaRule1,
+      HolospaceQuota::quotaRule2,
+      HolospaceQuota::quotaRule3,
+      HolospaceQuota::quotaStorageFull,
+      HolospaceQuota::quotaStorageRoom,
+      quotaBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

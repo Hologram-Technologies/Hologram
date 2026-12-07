@@ -1,0 +1,12 @@
+# What k3s starts with on a Hologram node (k3s.service reads this as /etc/default/k3s).
+#
+# The lean profile: the API server, scheduler, controller manager, kubelet, kube-proxy, flannel and CoreDNS, and
+# nothing a single node does not need. Off by default, each turned on by removing it from this line:
+#   traefik, servicelb    the ingress controller and its load balancer
+#   metrics-server        `kubectl top`
+#   local-storage         the default StorageClass (PersistentVolumes on the node's disk)
+#   the Helm controller, the cloud controller, the network policy controller
+# flannel's backend is host-gw: one node has no other node to tunnel to, so no VXLAN device is made.
+# Measured (docs/COMPUTE-KUBERNETES-PHASE-A.md): about 0.65 GB in use and a tenth of one processor idle, against
+# 1.2 GB with everything on. K3S_ARGS= (empty) is upstream's default set.
+K3S_ARGS="--disable traefik,servicelb,metrics-server,local-storage --disable-helm-controller --disable-cloud-controller --disable-network-policy --flannel-backend=host-gw"
