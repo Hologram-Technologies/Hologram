@@ -42,7 +42,7 @@ A unit is canonical when all four hold:
 1. **Source.** The bytes that run are built from the projection of the unit's model, with no hand edit, and the build records the model's κ, the projection's κ and the toolchain's versions.
 2. **Oracle only.** The upstream C for that unit is not compiled into the running kernel. It is compiled only into the oracle.
 3. **One model.** The same model, by κ, gives the same projection bytes on every machine (reproducible), and there is one model per unit.
-4. **Register.** The unit's row in the frontier register (section 6.9) says which level it has reached: `embedded`, `lifted`, `bridged` or `model-first`, and the row may only move forward.
+4. **Register.** The unit's row in the frontier register (section 6.10) says which level it has reached: `embedded`, `lifted`, `bridged` or `model-first`, and the row may only move forward.
 
 The kernel as a whole is "canonical to N%" where N is the share of executed kernel code bytes (the `.text` of the image plus loaded modules) that come from canonical units. That number is reported at every phase exit. "The kernel is canonical" without a percentage is not a permitted sentence until N is 100.
 
@@ -64,9 +64,9 @@ Linux does not promise that one kernel build serves every distribution's own ker
 - **C2, the kernel's own tests.** `tools/testing/selftests` (kselftest) for the subsystems in the configuration, and the Linux Test Project's `syscalls` suite, are run on the oracle and on the kernel under test. The result vectors (pass, fail, skip, per test) must be equal. No absolute pass rate is claimed; the oracle's own failures are part of the vector.
 - **C3, packages.** For a named set of packages (first: coreutils, glibc, util-linux, Python, Perl, systemd, e2fsprogs), the distribution's own test run (Debian's autopkgtest, Alpine's `check()`), gives the same result on both kernels.
 - **C4, generated programs.** Programs generated from syzkaller's system-call descriptions run on both kernels in lockstep and give the same results and the same observable effects.
-- **C5, distributions' own kernels.** A distribution's own kernel binary still boots unmodified on Hologram's machine. This is true today for Debian and Alpine and must stay true; a replaced module is loaded into that unmodified kernel (section 6.6).
+- **C5, distributions' own kernels.** A distribution's own kernel binary still boots unmodified on Hologram's machine. This is true today for Debian and Alpine and must stay true.
 
-Architectures and configurations: x86-64 first, because it is the only architecture both Hologram engines run. Two configurations: Debian's own (`6.12.118+deb13-amd64`, for module replacement) and a Hologram configuration (section 6.3, for built-in code). aarch64 and RISC-V follow only after x86-64 finishes Phase 3; the tab emulator has cores for both.
+Architectures and configurations: x86-64 first, because it is the only architecture both Hologram engines run. One source and one configuration: the original kernel from `torvalds/linux` at a pinned tag, with Hologram's configuration (section 6.3). aarch64 and RISC-V follow only after x86-64 finishes Phase 3; the tab emulator has cores for both.
 
 "All distributions and all applications" as a universal statement cannot be tested and is not claimed. What is claimed is C1 to C5 for a named, growing list.
 
@@ -229,7 +229,7 @@ Right shape, and the way Rust entered the kernel. As usually stated it has two h
 **D. Chosen: C, with three things only Hologram has.**
 
 1. **The lockstep oracle.** Hologram's tab machine is deterministic and names all state by κ. So the unmodified kernel is not just a reference to read; it is an executable specification that can be replayed. Any run can be repeated exactly with one unit swapped, and every call into that unit can be recorded with its inputs and outputs. That gives each unit an unlimited supply of real test vectors and a pass/fail comparison of the whole machine's observable behaviour. No general kernel project has this, because none controls the machine.
-2. **The module as the unit.** Hologram already builds the initrd and chooses the 17 modules the guest loads. Replacing one `.ko` in an unmodified distribution kernel needs no change to the distribution and no kernel build. So the first canonical unit can run inside real Debian within weeks, and C5 holds by construction.
+2. **The module as the unit.** Hologram already builds the initrd and chooses the 17 modules the guest loads. Replacing one `.ko` needs no change to the distribution and no rebuild of the rest of the kernel. So the first canonical unit can run under an unmodified Debian userland within weeks (in the oracle kernel built from `torvalds/linux`, section 6.3).
 3. **Both sides of the wire.** The guest's virtio drivers and Hologram's virtio devices are the two ends of one protocol. Hologram's ends are Rust it owns (`crates/hologram-hv/src/virtio/`, about 1,750 lines), which UORust can lift today with no C front end. One LexLean model of each virtio protocol can then be the source of both the device (projected to Rust) and, later, the driver (projected to C). The contract is proved once and held on both sides.
 
 And UORust's design for the lift itself: embed everything, lift what can be lifted, prove the bridge, never refuse silently, ratchet forward.
@@ -269,13 +269,17 @@ Build this first; everything else leans on it.
 
 The trace format, the normalisation and the comparison are decisions, so they are LexLean words in holo-linux's model, proved where finite and vector-tested otherwise.
 
-### 6.3 Input: which kernel, which configuration
+### 6.3 Input: the original Linux kernel, which version, which configuration
 
-- **Source.** Debian's source package for the pinned `6.12.118+deb13` kernel (upstream 6.12.y plus Debian's patches), fetched from snapshot.debian.org and used only with its pinned SHA-256. This is the code that produced the pinned binary, so the oracle can be rebuilt and compared with what Debian ships.
-- **Configuration one, Debian's own.** Used only for replacing modules inside Debian's unmodified kernel (Phases 1 to 3). Building a module against Debian's `linux-headers` package gives the right `vermagic` and symbol versions.
-- **Configuration two, Hologram's.** A minimal configuration for the devices of section 4.1, derived from Debian's with `make localmodconfig`-style pruning to what the machine loads and what F1 to F3 and C1 to C4 need. One processor and no kernel preemption for the lockstep build (`CONFIG_SMP=n`, `CONFIG_PREEMPT_NONE=y`); the same with `CONFIG_SMP=y` for the native engine. It is recorded as a file by κ, and every option that differs from Debian's is listed with its reason. This is the configuration whose built-in code is replaced after Phase 3 (stage A).
-- **Toolchain.** One pinned clang and LLVM version for both the oracle and every projection (the kernel builds with `LLVM=1`), recorded by version and by the κ of its binaries. The kernel build is made reproducible as the kernel's own documentation describes (fixed build timestamp, user and host), so that the oracle image has one κ.
-- **The Alpine kernel (6.18)** is not lifted. Alpine's userland is a C1 target on the lifted kernel, and its own kernel keeps booting under C5.
+The owner's instruction, 2026-12-07: "make sure to use original Linux kernel for this https://github.com/torvalds/linux". This replaces the first draft's choice of Debian's patched source, and it overrides any sentence elsewhere in this brief that speaks of replacing modules "inside Debian's unmodified kernel" or building against Debian's headers: read those as "inside the oracle kernel built from `torvalds/linux`".
+
+- **Source.** `torvalds/linux` at one release tag, pinned by its commit hash and used only with it. Default: `v6.12` (commit `adc218676eef25575469234709c2d87185ca223a`), the long-term release the pinned Debian kernel descends from and the one measured in section 4.5. `torvalds/linux` holds mainline releases only; the 6.12.y fix releases that Debian tracks (6.12.118) live in the separate stable tree, so a kernel built from the tag lacks those fixes. The newest mainline release is the alternative (7.3 at the time of writing; `v7.4-rc6` is the newest tag). Decision K13.
+- **The oracle.** The kernel built from that tag, unpatched, with the configuration below and the pinned toolchain. It boots the unmodified Debian 13 and Alpine 3.24 root file systems on both engines. Its image and each of its modules has a κ. Every unit is replaced in this kernel and compared with this kernel.
+- **The configuration.** One Hologram configuration for the devices of section 4.1, starting from the upstream `x86_64_defconfig` plus `kvm_guest.config`, with the 17 units of section 4.1 built as modules (as Debian builds them) so that each can be swapped on its own, and with what F1 to F3 and C1 to C4 need (systemd's requirements, cgroups v2, namespaces, the file systems and network features the distributions' userlands use). Two variants: one processor and no kernel preemption for lockstep (`CONFIG_SMP=n`, `CONFIG_PREEMPT_NONE=y`), and `CONFIG_SMP=y` for the native engine. It is recorded as a file by κ, with every option that differs from the upstream defaults listed with its reason. The configuration's decisions (which options, why) are LexLean words (6.9).
+- **Toolchain.** One pinned clang and LLVM version for the oracle and for every projection (the kernel builds with `LLVM=1`), recorded by version and by the κ of its binaries. The build is made reproducible as the kernel's own documentation describes (fixed build timestamp, user and host), so the oracle image has one κ.
+- **Distributions' own kernels.** Debian's and Alpine's kernel binaries keep booting unmodified on Hologram's machine (C5). They are no longer where units are replaced: a module built from the upstream tag does not match their symbol versions. Their userlands are the C1 targets on the oracle and on the kernel under test.
+- **What this simplifies.** No dependence on Debian's headers, module signing or `CONFIG_MODVERSIONS`; the build overlay of 6.6 for built-in code is available from the first day; the oracle is reproducible from one public commit.
+- **What it costs.** The first units run in a kernel Hologram built, not in the kernel a distribution shipped. The distribution's userland is still unmodified.
 
 ### 6.4 The lift, hard case by hard case
 
@@ -319,11 +323,10 @@ Rules:
 
 ### 6.6 Replacing a unit
 
-**A module, in a distribution's unmodified kernel (Phases 1 to 3).**
-- The projected C (or a `rust-core` object, if the C target has not merged; decision K2) is compiled against Debian's `linux-headers` for `6.12.118+deb13-amd64` and linked with a boundary file into a `.ko` with the same name, exported symbols and symbol versions as the module it replaces.
+**A module, in the oracle kernel (Phases 1 to 3).**
+- The projected code (C, or a `rust-core` object if the C target has not been released; decision K2) is compiled against the oracle's own build tree and linked with a boundary file into a `.ko` with the same name and exported symbols as the module it replaces.
 - The boundary file is the unproved part: `module_init`, `EXPORT_SYMBOL`, `MODULE_LICENSE("GPL")`, and, until request M4, a loop that hands bytes from a kernel pointer to the projected word. It is generated from a table in the model where possible, counted in lines per unit, and must shrink phase by phase. A boundary that contains a decision is a defect.
-- Hologram's initrd builder (`boot::MODULES` in `hologram-hv`, and the matching step for the tab machine) takes the replacement by κ in place of the disk's own module. No distribution file changes. The engine word that picks a module is a LexLean word in holo-linux's model: a replaced module is used only when its κ is in the register at level 4.
-- `VERIFY` before starting: that Debian's kernel loads an unsigned module when Secure Boot lockdown is off (expected), that `CONFIG_MODVERSIONS` is on and the headers package is in the pinned snapshot archive, and that a module built with the pinned clang loads into a kernel Debian built with gcc (if not, build modules with Debian's gcc and record it).
+- Hologram's initrd builder (`boot::MODULES` in `hologram-hv`, and the matching step for the tab machine) takes the replacement by κ in place of the oracle's module. No distribution file changes. The word that picks a module is a LexLean word in holo-linux's model: a replaced module is used only when its κ is in the register at level 4.
 
 **Built-in code, in a kernel Hologram builds (after Phase 3).**
 - Configuration two is built from the pinned source with the kernel's own build system, with one change: for each unit at level 4, the object file comes from the projection instead of the upstream `.c`. The mechanism is a build-system overlay that maps a source path to a projected file by κ; it does not patch upstream files.
@@ -367,7 +370,19 @@ The owner's rule for every Hologram experience is that it is a live projection o
 
 **What blocks it today**, beyond section 7's requests: `c-core`'s printer picks struct layouts and exports only `<pkg>_<root>`, so its output cannot match an existing kernel interface (M2, M3, M5); `serve` does not yet return C, re-render only changed functions, or send only changed files (M10); and there is no certified C (M0).
 
-### 6.9 The register and the ratchet
+### 6.9 Making the most of LexLean
+
+The owner's instruction: "make the most of lexlean to deliver this". Beyond the units themselves, everything that is decided is a LexLean word, proved and pinned by κ, so the project is itself a Prism app made with `prism-code`:
+- the kernel's configuration: each option's value and reason, and theorems over it (the 17 units are modules; no driver outside section 4.1 is enabled; what Kubernetes or systemd require is present, so another model can take that fact by κ instead of from a test);
+- the machine: devices, memory map, boot protocol and the virtio protocols (holo-linux and 6.7);
+- the oracle: the trace format, the normalisation, the comparison verdict;
+- the register: levels, the ratchet rule, the closed list of residue reasons;
+- the engine's choices: which unit is loaded (oracle's or the model's), live or certified, by κ;
+- the lifter's own core, in UORust's way: the embedding datatype and evaluator are LexLean modules, and the lifter's functions are themselves lifted and certified over time;
+- each unit's specification as theorems, wherever a public specification exists.
+Use the LexLean tools the session has (`mcp__lexlean__*` for the lexicon, checking and building, and the `prism` skill) for every model, and LexLean's released targets only. Where LexLean cannot yet express something, say so in the register and file it under section 7; do not write the decision in another language instead.
+
+### 6.10 The register and the ratchet
 
 One `frontier.toml` per unit, as UORust keeps, in the repository the owner names (decision K1):
 
@@ -440,8 +455,8 @@ A phase ends when its exit test passes with both machines still passing F1 to F3
 ### Phase 1: the loop, on two real modules (start now; needs nothing new from LexLean)
 
 **1a. The oracle and the counts (days to two weeks). No kernel code is replaced.**
-1. Settle the `VERIFY` items of 6.6, 6.8 and 4.1. Record Debian's exact source package and Alpine's exact kernel release.
-2. Rebuild the pinned Debian kernel from its source package and compare with the shipped binary; record whether it reproduces and, if not, exactly what differs.
+1. Settle the `VERIFY` items of 6.8 and 4.1 that still apply. Pin the `torvalds/linux` tag by commit (K13), the toolchain, and the configuration of 6.3 as a model.
+2. Build the oracle kernel and its modules from that commit in CI, twice, and show the two builds have the same κ. Boot the unmodified Debian and Alpine roots on it on both engines (F1 to F3).
 3. Build the lockstep harness of 6.2 on the native build of the tab emulator: baseline run, candidate run, trace, normalisation, call recording, instruction coverage.
 4. Prove the oracle is an oracle: run the baseline twice and get equal traces; swap `crc16.ko` for a rebuild of itself from the same source and get an equal trace; swap it for one with a changed table entry on a file system that uses it and get a different trace.
 5. Count, for the 17 modules and for configuration two: object files, lines, functions, inline-assembly sites, indirect calls, which symbols are modules and which are built in on Debian's kernel, and which functions execute during F1 and F2.
@@ -449,7 +464,7 @@ A phase ends when its exit test passes with both machines still passing F1 to F3
 
 **1b. Module 1: `crc16`** (65 lines, pure, two exported symbols).
 1. Model-first: `crc16` as a LexLean word over a byte and a running value; a theorem that it is the CRC with polynomial 0x8005 as the module's header states it; a theorem that the bitwise form equals the table form.
-2. Project it (`c-core` if released, else `rust-core`; decision K2), build the replacement `crc16.ko` against Debian's headers, load it through Hologram's initrd by κ.
+2. Project it (`c-core` if released, else `rust-core`; decision K2), build the replacement `crc16.ko` against the oracle's build tree, load it through Hologram's initrd by κ in place of the oracle's own.
 3. Exercise it. ext4 calls `crc16` only on file systems without `metadata_csum`, and the pinned root may never call it (`VERIFY`). So the runs include a second ext4 image formatted without `metadata_csum`, mounted, written and checked with `e2fsck`. A planted defect must fail that run. Without that, the unit is not exercised and has not passed.
 4. Real time: edit the model's polynomial and time each stage until the reloaded module answers in a running guest (R1 to R4).
 5. Measure the cost against the oracle's module on a 256 MB buffer, and report it even if it is bad. The bitwise form will be slower than the table; that gap is the evidence for request M4.
@@ -458,7 +473,7 @@ A phase ends when its exit test passes with both machines still passing F1 to F3
 
 **1d. In parallel, with UORust as it is:** lift Hologram's Rust virtio devices (`crates/hologram-hv/src/virtio/`) and write the virtio protocol models of 6.7. This is hologram-compute's code and needs no C.
 
-Exit test: the four oracle runs of 1a give the stated results, and the lockstep falsifier of section 5 is settled; Debian boots on both engines with both replaced modules (F1 to F3) and C5 holds; both units are lockstep-agreed with stated coverage and are at levels 4 and 5 in the register; R1 to R4 pass, or the stage that failed is named with its time; the boundary's line count and the speed ratio are published; every `E` in section 8 that 1a can measure is an `M`. Canonical share: a few hundred bytes of a kernel of tens of megabytes, stated as that.
+Exit test: the four oracle runs of 1a give the stated results, and the lockstep falsifier of section 5 is settled; Debian's and Alpine's userlands boot on both engines on the oracle kernel with both replaced modules (F1 to F3) and C5 holds; both units are lockstep-agreed with stated coverage and are at levels 4 and 5 in the register; R1 to R4 pass, or the stage that failed is named with its time; the boundary's line count and the speed ratio are published; every `E` in section 8 that 1a can measure is an `M`. Canonical share: a few hundred bytes of a kernel of tens of megabytes, stated as that.
 
 ### Phase 2: the lifter, and every function without shared state in the 17 modules (one to three months; M0 and M4 help, none is required)
 
@@ -537,6 +552,7 @@ The end state is the owner's: no upstream C compiled into what runs, the kernel 
 | K9 | Does following Debian's stable kernel updates matter (re-lift on each), or is one pinned version enough for the first year? | One pinned version |
 | K11 | May a live, uncertified kernel unit run anywhere but a person's own disposable machine (section 6.8)? | No |
 | K12 | Is the kernel's model a part of Hologram's one model (one project, one κ for the whole), or its own model that Hologram's names by κ? This decides where it lives (K1) and what licence the whole carries (K4) | Its own model, named by κ, until K4 is answered |
+| K13 | Which `torvalds/linux` tag: `v6.12` (long-term, what Debian's kernel descends from, without the later 6.12.y fixes, which are not in that repository) or the newest mainline release? | `v6.12` |
 | K10 | Should UORust's maintainers be asked to host the C front end, or is it a separate tool? | Ask first; separate if declined |
 
 ## 13. Coordination
