@@ -5,7 +5,7 @@
 // that address is on a host this page shows images from (IMAGE_HOSTS, the same hosts names.html's policy lists); an
 // object whose own bytes are an image is shown from those bytes, the ones the store holds under its κ.
 import { TEXT_MAXIMUM, feedOf, galleryOf, readerOf, tableOf } from "./views.mjs";
-import { SOURCE_IMAGE_HOSTS, sourceOf } from "./sources.mjs";
+import { SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, sourceOf } from "./sources.mjs";
 
 /** The hosts an image is shown from. names.html's img-src lists the same; anything else is named, not loaded. */
 export const IMAGE_HOSTS = Object.freeze(["cdn.jsdelivr.net", "huggingface.co", "cdn-thumbnails.huggingface.co", ...SOURCE_IMAGE_HOSTS]);
@@ -208,11 +208,30 @@ function story(item) {
   return node;
 }
 
+/**
+ * The device's own player for an item's sound, or null. Only from a host names.html's media-src lists; nothing is
+ * fetched until the person presses play.
+ */
+function listen(item) {
+  if (!item.sound || !SOURCE_MEDIA_HOSTS.includes(hostOf(item.sound))) return null;
+  const audio = el("audio", "p-sound");
+  audio.controls = true;
+  audio.preload = "none";
+  audio.src = item.sound;
+  // One sound at a time: starting one stops the others on the page.
+  audio.addEventListener("play", () => { for (const other of document.querySelectorAll("audio.p-sound")) if (other !== audio) other.pause(); });
+  return audio;
+}
+
 function latest(item) {
   const node = el("li", "p-item");
   const time = ago(item.time);
-  if (time) node.append(el("span", "p-time", time));
+  const player = listen(item);
+  if (player && shown(item.image)) { const cover = picture(item.image, ""); if (cover) { cover.className = "p-cover"; node.append(cover); } }
+  if (time && !player) node.append(el("span", "p-time", time));
   node.append(headline(item, "h3"));
+  if (player && item.summary) node.append(el("p", "p-by", item.summary));
+  if (player) node.append(player);
   return node;
 }
 

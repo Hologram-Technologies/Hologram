@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, embedName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, SOURCE_MEDIA_HOSTS, embedName, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
 import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
@@ -37,6 +37,9 @@ test("every source host is admitted by the names and by the page's policy, and n
   assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS]);
   // Shown from the image hosts; archive.org is there only because Open Library passes a cover on to it.
   assert.deepEqual(directive("img-src"), ["'self'", "blob:", ...IMAGE_HOSTS, "archive.org", "*.us.archive.org"]);
+  // Sound is played from what the store holds (blob:) and from the hosts a source's sound is on, and no other.
+  assert.deepEqual(directive("media-src"), ["blob:", ...SOURCE_MEDIA_HOSTS]);
+  assert.deepEqual(SOURCE_MEDIA_HOSTS, ["upload.wikimedia.org", "audio-ssl.itunes.apple.com"]);
   const page = readFileSync(new URL("../names.html", import.meta.url), "utf8");
   for (const host of [...SOURCE_HOSTS, ...SOURCE_IMAGE_HOSTS]) assert.ok(page.includes(host), `the page says ${host} in its own text`);
 });
@@ -116,4 +119,22 @@ test("a post on an open social network reads as a feed; a YouTube video or a pos
   assert.deepEqual(translate(post, { url: "https://x.com/jack/status/20", author_name: "jack", html: '<blockquote><p lang="en">just setting up my <a href="x">twttr</a></p>&mdash; jack</blockquote>' }).items, [{ title: "just setting up my twttr", summary: "jack", url: "https://x.com/jack/status/20" }]);
   // Nothing else has such a name: Instagram answers a page nothing, and a profile or a search is not one address's thing.
   for (const other of ["https://www.instagram.com/p/abc/", "https://x.com/jack", "https://www.youtube.com/results?search_query=moon", "http://youtu.be/jNQXAC9IVRw", "moon"]) assert.equal(embedName(other), null, other);
+});
+
+test("sound is carried as a JSON Feed attachment and read as the item's sound; a file no player plays is only listed", () => {
+  const songs = translate(name("music"), { results: [{ trackName: "Air", artistName: "A", collectionName: "B", artworkUrl100: "https://is1-ssl.mzstatic.com/a.jpg", releaseDate: "2010-09-02T12:00:00Z", trackViewUrl: "https://music.apple.com/us/album/1", previewUrl: "https://audio-ssl.itunes.apple.com/p.m4a" }, { trackName: "No preview" }] });
+  assert.deepEqual(songs.items[0], { title: "Air", summary: "A · B", image: "https://is1-ssl.mzstatic.com/a.jpg", date_published: "2010-09-02T12:00:00Z", url: "https://music.apple.com/us/album/1", attachments: [{ url: "https://audio-ssl.itunes.apple.com/p.m4a", mime_type: "audio/mp4" }] });
+  assert.equal(songs.items[1].attachments, undefined);
+  assert.equal(sourceOf(name("commons-sound")).id, "commons-sound");
+  assert.equal(sourceOf(name("commons")).id, "commons");
+  const files = translate(name("commons-sound"), { query: { pages: [
+    { index: 1, title: "File:Air on the G string.ogg", imageinfo: [{ url: "https://upload.wikimedia.org/a.ogg", mime: "application/ogg", descriptionurl: "https://commons.wikimedia.org/wiki/File:A.ogg" }] },
+    { index: 2, title: "File:Tune.mid", imageinfo: [{ url: "https://upload.wikimedia.org/t.mid", mime: "audio/midi", descriptionurl: "https://commons.wikimedia.org/wiki/File:T.mid" }] },
+  ] } });
+  assert.deepEqual(files.items, [{ title: "Air on the G string", url: "https://commons.wikimedia.org/wiki/File:A.ogg", attachments: [{ url: "https://upload.wikimedia.org/a.ogg", mime_type: "audio/ogg" }] }, { title: "Tune", url: "https://commons.wikimedia.org/wiki/File:T.mid" }]);
+  const read = feedOf({ value: songs, nodes: [], text: null });
+  assert.deepEqual([read.items[0].sound, read.items[0].soundType, read.items[1].sound], ["https://audio-ssl.itunes.apple.com/p.m4a", "audio/mp4", undefined]);
+  // An attachment that is not sound, or not at an https address, is no sound.
+  const other = feedOf({ value: { version: "https://jsonfeed.org/version/1.1", items: [{ title: "x", attachments: [{ url: "https://e.org/a.pdf", mime_type: "application/pdf" }, { url: "http://e.org/a.mp3", mime_type: "audio/mpeg" }] }] }, nodes: [], text: null });
+  assert.equal(other.items[0].sound, undefined);
 });

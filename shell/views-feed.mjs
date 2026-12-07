@@ -102,6 +102,10 @@ export const imageAddress = (value) => typeof value === "string" ? https(value) 
  * The feed these bytes carry: { title, items, more }, each item { title, summary, image, time, source, link } with
  * every member a string ("" when absent); or null when they carry none. `data` is views.mjs's dataOf of the bytes.
  */
+const sound = (attachments) => {
+  const one = (Array.isArray(attachments) ? attachments : []).find((entry) => isRecord(entry) && typeof entry.mime_type === "string" && entry.mime_type.startsWith("audio/") && https(entry.url));
+  return one ? { sound: https(one.url), soundType: one.mime_type } : {};
+};
 export function feedOf({ value, nodes, text }) {
   if (isRecord(value) && typeof value.version === "string" && value.version.startsWith("https://jsonfeed.org/version/") && Array.isArray(value.items)) {
     const source = typeof value.title === "string" ? value.title : "";
@@ -113,6 +117,8 @@ export function feedOf({ value, nodes, text }) {
         image: https(item.image) || https(item.banner_image) || firstImage(typeof item.content_html === "string" ? item.content_html : ""),
         time: typeof item.date_published === "string" ? item.date_published : typeof item.date_modified === "string" ? item.date_modified : "",
         source, link: https(item.url) || https(item.external_url),
+        // Sound the item carries: its first attachment (JSON Feed 1.1) whose type is audio, at an https address.
+        ...sound(item.attachments),
         // The thing's own identifier on the web, when the feed states one (the `_same` extension member).
         ...(typeof item._same === "string" && /^https?:\/\/[^\s"'<>]+$/.test(item._same) ? { same: item._same } : {}),
       })),

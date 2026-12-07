@@ -75,6 +75,17 @@ export const SOURCES = Object.freeze([
     }))),
   },
   {
+    // Recordings anyone may play in full: Wikimedia Commons' sound files, each carried as a JSON Feed attachment.
+    id: "commons-sound", type: "AudioObject", title: "Sound (Wikimedia Commons)", place: "side", hosts: ["commons.wikimedia.org"], images: [], media: ["upload.wikimedia.org"],
+    search: (word) => `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(`${word} filetype:audio`)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url%7Cmime&format=json&formatversion=2&origin=*`,
+    reads: (url) => url.host === "commons.wikimedia.org" && url.pathname === "/w/api.php" && (url.searchParams.get("gsrsearch") ?? "").endsWith(" filetype:audio"),
+    read: (value) => feed("Sound (Wikimedia Commons)", arr(rec(value.query).pages).slice().sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((page) => {
+      const info = rec(arr(page.imageinfo)[0]), mime = text(info.mime) === "application/ogg" ? "audio/ogg" : text(info.mime);
+      // A file a browser's own player does not play (MIDI) is listed, not played.
+      return { title: text(page.title).replace(/^File:/, "").replace(/\.[A-Za-z0-9]+$/, "").replace(/_/g, " "), url: text(info.descriptionurl), ...(/^audio\/(?!midi|x-midi)/.test(mime) && text(info.url) ? { attachments: [{ url: text(info.url), mime_type: mime }] } : {}) };
+    })),
+  },
+  {
     // Free images and their file pages. (The Internet Archive's search was tried and left out: it took 15 to 24 s an answer.)
     id: "commons", type: "ImageObject", title: "Wikimedia Commons", place: "main", hosts: ["commons.wikimedia.org"], images: ["upload.wikimedia.org"],
     search: (word) => `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(`${word} filetype:bitmap`)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&formatversion=2&origin=*`,
@@ -147,6 +158,17 @@ export const SOURCES = Object.freeze([
     }))),
   },
   {
+    // Published music, asked of the iTunes Search API: each song with its cover, its page, and the half-minute
+    // preview its publisher offers, played by the device's own player. The whole song is at its page, not here.
+    id: "music", type: "MusicRecording", title: "Music", place: "side", hosts: ["itunes.apple.com"], images: ["is1-ssl.mzstatic.com"], media: ["audio-ssl.itunes.apple.com"],
+    search: (word) => `https://itunes.apple.com/search?term=${q(word)}&media=music&entity=song&limit=5`,
+    reads: (url) => url.host === "itunes.apple.com" && url.pathname === "/search",
+    read: (value) => feed("Music", arr(value.results).map(rec).map((song) => ({
+      title: text(song.trackName), summary: [text(song.artistName), text(song.collectionName)].filter(Boolean).join(" · "), image: text(song.artworkUrl100),
+      date_published: text(song.releaseDate), url: text(song.trackViewUrl), ...(text(song.previewUrl) ? { attachments: [{ url: text(song.previewUrl), mime_type: "audio/mp4" }] } : {}),
+    }))),
+  },
+  {
     // A YouTube video or a post on X is closed to a search from a page, but each answers oEmbed (the open standard for
     // describing one address) for an address it is given: who made it, what it is called, and for a video its still.
     id: "youtube", type: "VideoObject", title: "YouTube", place: "lead", hosts: ["www.youtube.com"], images: ["i.ytimg.com"],
@@ -193,6 +215,8 @@ const unique = (list) => [...new Set(list)];
 /** Every host a source is fetched from, and every host a source's images are shown from. */
 export const SOURCE_HOSTS = Object.freeze(unique(SOURCES.flatMap((source) => source.hosts)));
 export const SOURCE_IMAGE_HOSTS = Object.freeze(unique(SOURCES.flatMap((source) => source.images)));
+/** Every host a source's sound is played from, by the device's own player. */
+export const SOURCE_MEDIA_HOSTS = Object.freeze(unique(SOURCES.flatMap((source) => source.media ?? [])));
 
 /** The source whose address this is, or null. */
 export function sourceOf(name) {
