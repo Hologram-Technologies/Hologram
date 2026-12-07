@@ -35,7 +35,7 @@ pub const COMMANDS: &[&str] = &[
 type Done = Result<Value, Failure>;
 
 /// The backend that sleeps and wakes machines here: a snapshot carries its name, and wakes only on the same one.
-const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else if cfg!(windows) { "whp" } else { "none" };
+const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else if cfg!(all(windows, target_arch = "x86_64")) { "whp" } else { "none" };
 
 /// What the core keeps of a machine between starts: its base κ, its last sleep's κ, and the backend that slept it.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -361,7 +361,7 @@ pub struct Settings {
     pub allow: Vec<String>,
 }
 
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod engine {
     use std::time::Duration;
 
@@ -539,7 +539,7 @@ mod engine {
     }
 }
 
-#[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
+#[cfg(not(all(any(target_os = "linux", windows), target_arch = "x86_64")))]
 mod engine {
     use serde_json::Value;
 
