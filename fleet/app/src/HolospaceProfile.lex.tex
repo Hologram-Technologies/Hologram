@@ -1,0 +1,199 @@
+\begin{lexlean}{HolospaceProfile}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: profileEngineTab, parameters: [], result: Nat, body: 0}
+
+definition{name: profileEngineNative, parameters: [], result: Nat, body: 1}
+
+definition{name: profileProcessorsOne, parameters: [], result: Nat, body: 0}
+
+definition{name: profileProcessorsMore, parameters: [], result: Nat, body: 1}
+
+definition{name: profileProcessorsOver, parameters: [], result: Nat, body: 2}
+
+definition{name: profileMemoryWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: profileMemoryOver, parameters: [], result: Nat, body: 1}
+
+definition{name: profileDiskWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: profileDiskOver, parameters: [], result: Nat, body: 1}
+
+definition{name: profileAnswerAdmit, parameters: [], result: Nat, body: 0}
+
+definition{name: profileAnswerProcessors, parameters: [], result: Nat, body: 1}
+
+definition{name: profileAnswerMemory, parameters: [], result: Nat, body: 2}
+
+definition{name: profileAnswerDisk, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: ProfileRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: engine, type: Nat},
+    {name: processors, type: Nat},
+    {name: memory, type: Nat},
+    {name: disk, type: Nat}
+  ]
+}
+
+definition{
+  name: profileByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileParseEngine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x746162 : Bool) then (ctor Option.some [Nat] (profileEngineTab)) else (if (prim equal value 0x6e6174697665 : Bool) then (ctor Option.some [Nat] (profileEngineNative)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: profileParseProcessors,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f6e65 : Bool) then (ctor Option.some [Nat] (profileProcessorsOne)) else (if (prim equal value 0x6d6f7265 : Bool) then (ctor Option.some [Nat] (profileProcessorsMore)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (profileProcessorsOver)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: profileParseMemory,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (profileMemoryWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (profileMemoryOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: profileParseDisk,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (profileDiskWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (profileDiskOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: profileSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: profileFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (profileByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (profileFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: profileDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ProfileRequest),
+  body: (let e : Nat := (profileFieldEnd s start (Foundation.Bytes::byteLength s)); (match (profileParseDisk (profileSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProfileRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ProfileRequest] (record ProfileRequest {engine := v1, processors := v2, memory := v3, disk := v4})) else (ctor Option.none [ProfileRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ProfileRequest),
+  body: (let e : Nat := (profileFieldEnd s start (Foundation.Bytes::byteLength s)); (match (profileParseMemory (profileSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProfileRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (profileDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ProfileRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ProfileRequest),
+  body: (let e : Nat := (profileFieldEnd s start (Foundation.Bytes::byteLength s)); (match (profileParseProcessors (profileSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProfileRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (profileDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ProfileRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ProfileRequest),
+  body: (let e : Nat := (profileFieldEnd s start (Foundation.Bytes::byteLength s)); (match (profileParseEngine (profileSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ProfileRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (profileDecodeField2 s (e + 1) v1) else (ctor Option.none [ProfileRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: profileRule1,
+  parameters: [request : ProfileRequest],
+  result: Bool,
+  body: ((project request processors) =? (profileProcessorsOver))
+}
+
+definition{
+  name: profileRule2,
+  parameters: [request : ProfileRequest],
+  result: Bool,
+  body: (((project request engine) =? (profileEngineTab)) && ((project request processors) =? (profileProcessorsMore)))
+}
+
+definition{
+  name: profileRule3,
+  parameters: [request : ProfileRequest],
+  result: Bool,
+  body: ((project request memory) =? (profileMemoryOver))
+}
+
+definition{
+  name: profileRule4,
+  parameters: [request : ProfileRequest],
+  result: Bool,
+  body: ((project request disk) =? (profileDiskOver))
+}
+
+definition{
+  name: profileJudge,
+  parameters: [request : ProfileRequest],
+  result: Nat,
+  body: (if (profileRule1 request) then (profileAnswerProcessors) else (if (profileRule2 request) then (profileAnswerProcessors) else (if (profileRule3 request) then (profileAnswerMemory) else (if (profileRule4 request) then (profileAnswerDisk) else (profileAnswerAdmit)))))
+}
+
+definition{
+  name: profileEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (profileAnswerAdmit)) then 0x61646d6974 else (if (code =? (profileAnswerProcessors)) then 0x70726f636573736f7273 else (if (code =? (profileAnswerMemory)) then 0x6d656d6f7279 else (if (code =? (profileAnswerDisk)) then 0x6469736b else 0x696e76616c6964))))
+}
+
+definition{
+  name: profileDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (profileDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (profileEncodeAnswer (profileJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

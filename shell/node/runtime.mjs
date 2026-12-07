@@ -454,7 +454,9 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   let mainModule = null;
   // The lexer that finds imports is made ready first: an ES module, and a CommonJS one's dynamic import(), need it.
   handles += 1;
-  lexerReady().then(() => { handles -= 1; }, (error) => { handles -= 1; throw error; }).then(() => guard(() => {
+  // A lexer that cannot start is the process's failure, said on stderr with exit 1: the program does not run, and the
+  // process does not end as if it had run to its end (it once did, with 0 and nothing said).
+  lexerReady().then(() => { handles -= 1; return true; }, (error) => { handles -= 1; fatal(error); return false; }).then((ready) => ready && guard(() => {
     const [first, ...rest] = argv;
     if (first === "-v" || first === "--version") { write(1, `${version}\n`); end(0); return; }
     if (first === "-e" || first === "--eval" || first === "-p" || first === "--print") {

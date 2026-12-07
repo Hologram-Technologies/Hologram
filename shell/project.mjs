@@ -10,6 +10,7 @@
 // default); with no zone, it says what the server answers.
 import { WebContainer } from "./api.mjs";
 import { decodeProject, PROTOCOL, UI_THEMES, UI_VIEWS } from "./sdk.mjs";
+import { scriptURL } from "./trusted-types.mjs";
 
 const params = new URLSearchParams(location.search);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -218,7 +219,22 @@ const begin = () => {
   else if (fragment) take(decodeProject(fragment));
   else if (window.opener && window.opener !== window) window.opener.postMessage({ protocol: PROTOCOL, type: "hello" }, "*");
 };
-if (params.get("clickToLoad") === "1") {
-  const load = el("div", { className: "load" }, el("button", { textContent: "Run this project", onclick: () => { load.remove(); waiting = false; begin(); } }));
-  body.append(load);
-} else begin();
+// A page whose URL carries its project is cross-origin isolated by the site's service worker (sw.js): on a first
+// visit no worker controls it yet, so the worker is installed and the page loaded again, once. Where that cannot be
+// (no service worker, or it did not take), the project runs as before, and what needs shared memory is refused by name.
+async function isolate() {
+  if (globalThis.crossOriginIsolated || !("serviceWorker" in navigator) || params.get("embed") === "1" || !(github || fragment)) return;
+  const once = `holospace-isolate ${location.href}`;
+  try { if (sessionStorage.getItem(once)) return; } catch { return; }
+  try { await navigator.serviceWorker.register(scriptURL("./sw.js")); await navigator.serviceWorker.ready; } catch { return; }
+  try { sessionStorage.setItem(once, "1"); } catch { return; }
+  status.textContent = "isolating this page";
+  location.reload();
+  await new Promise(() => {});
+}
+isolate().finally(() => {
+  if (params.get("clickToLoad") === "1") {
+    const load = el("div", { className: "load" }, el("button", { textContent: "Run this project", onclick: () => { load.remove(); waiting = false; begin(); } }));
+    body.append(load);
+  } else begin();
+});
