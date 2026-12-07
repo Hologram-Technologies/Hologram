@@ -179,7 +179,7 @@ const PROBE: &str = r#"(() => {
       try {
         const list = await m.list();
         const refused = await m.wake({ id: "probe" }).then(() => false, (e) => e.code);
-        return { backend: list.backend, available: list.available, engine: list.engine, console: typeof m.onConsole, refused };
+        return { backend: list.backend, available: list.available, engine: list.engine, why: list.why, console: typeof m.onConsole, refused };
       } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
     };
     machine().then((m) => (booted && url ? browse(url).then((browser) => ({ ...answer, machine: m, browser })) : { ...answer, machine: m })).then(said);

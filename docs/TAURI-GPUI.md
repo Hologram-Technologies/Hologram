@@ -138,7 +138,7 @@ The list is `desktop-tauri/parity.json`. Two tests hold it:
 | A web link to another origin, or a new window, opens in the person's own browser | the tab is the person's browser (`window.open`) | yes | yes | yes |
 | Hologram's page may use the microphone | `getUserMedia`, the browser asks; refused as `voice.microphone` where a browser gives a page none | yes | yes | refused by name |
 | Hologram's page may read the clipboard | `navigator.clipboard.readText`, the browser asks | yes | yes | yes |
-| The native machine (step 2d: `src/machine.rs` over hologram-hv; Linux with KVM today) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
+| The native machine (step 2d: `src/machine.rs` over hologram-hv; Linux with KVM today) | the app offers no emulator (the owner, 2026-12-07): where the native engine cannot start, `machine_list` answers engine "none" with the reason and the page shows the named refusal. The tab's emulator (`machine-app.mjs` `startMachine`) stays in the browser for now, much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
 | Commands the page can invoke in the core | none: no capability names the page, and `withGlobalTauri` is off | - | - | - |
 | The `opener` plugin | the core's own; the page cannot reach it | - | - | - |
 

@@ -206,9 +206,12 @@ pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, b
     let records = machines.records.lock().unwrap().clone();
     // Which engine carries a machine here: hologram-hv's proved word `hvEngine` (native only in the app, where a
     // hypervisor is present and the person allowed it), asked with the page's `permitted`. The page decides nothing.
+    // The app offers no emulator (the owner, 2026-12-07): where the word is not native, the answer is "none" with the
+    // refusal's reason, never a way to the emulated machine.
     let available = engine::available();
     let permitted = body.get("permitted").and_then(Value::as_bool).unwrap_or(false);
-    Ok(json!({ "backend": BACKEND, "available": available, "engine": engine::engine(available, permitted), "machines": records }))
+    let (word, why) = engine::engine(available, permitted);
+    Ok(json!({ "backend": BACKEND, "available": available, "engine": word, "why": why, "machines": records }))
 }
 
 #[tauri::command]
@@ -386,10 +389,12 @@ mod engine {
         hologram_hv::kvm::KvmMachine::available()
     }
 
-    pub fn engine(available: bool, permitted: bool) -> &'static str {
+    /// hologram-hv's word, with its Emulator answered as a refusal: the app leads no one to the emulated machine.
+    pub fn engine(available: bool, permitted: bool) -> (&'static str, Option<&'static str>) {
         match hologram_hv::policy::engine(true, available, permitted) {
-            hologram_hv::policy::Engine::Native => "native",
-            hologram_hv::policy::Engine::Emulator => "emulator",
+            hologram_hv::policy::Engine::Native => ("native", None),
+            hologram_hv::policy::Engine::Emulator if !available => ("none", Some("no hypervisor here: /dev/kvm is missing or not open to this user (the kvm group)")),
+            hologram_hv::policy::Engine::Emulator => ("none", Some("the person has not allowed the machine")),
         }
     }
 
@@ -532,8 +537,8 @@ mod engine {
         false
     }
 
-    pub fn engine(_: bool, _: bool) -> &'static str {
-        "none"
+    pub fn engine(_: bool, _: bool) -> (&'static str, Option<&'static str>) {
+        ("none", Some(WHY))
     }
 
     pub enum Handle {}
