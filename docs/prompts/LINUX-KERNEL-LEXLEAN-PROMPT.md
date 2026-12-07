@@ -2,6 +2,8 @@
 
 Written 2026-12-07, and revised the same day after the owner's further direction (sections 1, 6.8 and 9), against Hologram `origin/main` at `1d5f8b7e`, hologram-compute `origin/main` at `784404f`, holo-linux `origin/main` at `6a25f22`, UORust `main` at `f4332bf0`, LexLean `release/v0.5` as described by its coordinating session, and Linux `v6.12` read from `torvalds/linux`. This brief is for a later session to execute. It is not an implementation, and nothing in it has been built.
 
+**Where this work lives.** The owner's instruction, 2026-12-07: "publish all Hologram native Linux work here https://github.com/Hologram-Technologies/holo-linux". holo-linux is the home of this brief and of everything built from it: the models, the register, the configuration, the harness's words and the verification record. Code that belongs to another repository's crates (the emulator and `hologram-hv` in hologram-compute) changes there and is recorded here. holo-linux is public and licensed MIT OR Apache-2.0, which makes the licence rule of section 11 bind from the first commit.
+
 Terms used here:
 - **Model**: LexLean source (`*.lex.tex`), checked by Lean's kernel.
 - **Projection**: code produced from a model by a tool and never edited by hand.
@@ -566,14 +568,14 @@ The end state is the owner's: no upstream C compiled into what runs, the kernel 
 - Use PrismPM only through `prism-code`. Certification runs in GitHub Actions on the owning repository, and the tab verifies labels.
 - Merge only when every check is green. Re-run a flaky check; never merge past a red one. Do not merge your own PR unless the owner says so.
 - Branch first; never commit to `main`. End commits with the attribution line the session is given and PR descriptions with the Claude Code line.
-- **Licence, as a rule of work, not advice.** The kernel is GPL-2.0-only. Until the owner answers K4 and K5: commit no kernel source, no IR or embedding made from kernel source, and no lifted model of kernel code to a repository under another licence (Hologram's repositories are MIT or Apache-2.0); keep every such file in a repository whose licence the owner has set for that purpose; carry upstream's SPDX line and copyright notices on every derived file; publish the corresponding source for any kernel or module binary that is published; mark replaced modules `MODULE_LICENSE("GPL")`. Model-first units written from public specifications (a CRC polynomial, the virtio specification) are recorded separately with their source of knowledge, because their status may differ; that is the owner's and counsel's call, not the session's.
+- **Licence, as a rule of work, not advice.** The kernel is GPL-2.0-only. Until the owner answers K4 and K5: commit no kernel source, no IR or embedding made from kernel source, and no lifted model of kernel code to holo-linux or any other repository under another licence (holo-linux is public, MIT OR Apache-2.0); such files stay in CI artefacts and local runs until the owner says where they go and under what licence; carry upstream's SPDX line and copyright notices on every derived file; publish the corresponding source for any kernel or module binary that is published; mark replaced modules `MODULE_LICENSE("GPL")`. Model-first units written from public specifications (a CRC polynomial, the virtio specification) are recorded separately with their source of knowledge, because their status may differ; that is the owner's and counsel's call, not the session's.
 - Write "Hologram". Do not hard-code the repository's address; it is being renamed.
 
 ## 12. Decisions for the owner
 
 | ID | Question | Default if unanswered |
 |---|---|---|
-| K1 | Where does this live: a new repository for the lifted kernel, with holo-linux holding the machine-side words, or all in holo-linux? | A new repository; nothing is created until answered |
+| K1 | Where does this live? **Answered 2026-12-07: holo-linux**, for all of Hologram's native Linux work | Answered |
 | K2 | Phase 1's projection: wait for LexLean's C target to be released, or ship a `rust-core` object behind a C shim now? | `rust-core` now, re-projected to C when released |
 | K3 | Try the source route (CompCert4Lean's C semantics) as a second lifter for the subset it accepts? | No; LLVM IR only |
 | K4 | Licence of the lifted models, embeddings and register. They are made mechanically from GPL-2.0-only code. May they be published, and under what licence? Needs counsel | Treat as GPL-2.0-only, in a GPL-2.0-only repository, until answered |
@@ -591,7 +593,7 @@ The end state is the owner's: no upstream C compiled into what runs, the kernel 
 
 - **LexLean** coordinating session: every request of section 7 goes through it; it posts to the maintainer. Ask it before assuming any language feature. Its plan and merge order are in the sessions' shared notes (`lexlean-plan.md`).
 - **hologram-compute**: owns the emulator, `hologram-hv`, the lockstep harness's engine side and the Rust virtio devices. Changes there follow that repository's rules and V&V suites.
-- **holo-linux**: owns the machine's proved words; new machine-side decisions (module choice, trace normalisation) are words there.
+- **holo-linux**: the home of this work (the owner's decision), as well as of the machine's proved words. Every PR of this track opens there unless it changes another repository's crate.
 - **UORust**: the design this brief borrows. Read `LANES.md` and `CONFORMANCE.md` (UE-17 to UE-19) before writing the lifter.
 - **Related briefs written the same day**: `docs/LINUX-DESKTOP-EXPLORATION.md` (PR #148: one machine by label, two engines) and `docs/prompts/COMPUTE-KUBERNETES-PROMPT.md` (PR #147). This brief changes nothing in either; a canonical kernel unit reaches their machines as one more piece fetched by κ.
 
