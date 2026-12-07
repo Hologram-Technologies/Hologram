@@ -27,6 +27,7 @@ on:
       - "fleet/**"
       - "names/**"
       - "voice/**"
+      - "observer/**"
       - "model/**"
       - "features/**"
       - "tools/**"
@@ -88,7 +89,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.prism/kappa
-          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('app/**', 'model/**', 'features/**', 'prism.toml', 'work/**', 'runtime/**', 'agent/**', 'voice/**', 'net/**', 'fleet/**', 'names/**', 'home/**') }}
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('app/**', 'model/**', 'features/**', 'prism.toml', 'work/**', 'runtime/**', 'agent/**', 'voice/**', 'net/**', 'fleet/**', 'names/**', 'home/**', 'observer/**') }}
           restore-keys: prism-proofs-${{ env.TOOLS }}-
       # build checks the model and proves every theorem, then writes the holo and replays its vectors;
       # verify proves again and requires the holo to be the build of the model as committed.
@@ -251,10 +252,19 @@ jobs:
       - name: Verify the surface-kit plugin
         working-directory: plugins/surface-kit
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The observer's model, in observer/ (made by npx prism-code init): what the one observer may be asked, that asking
+      # changes nothing a participant experiences, and that its record is bounded (OBS-01 to OBS-04). The shell's
+      # observer (shell/observer.mjs) is held to it by shell/test/observer.test.mjs.
+      - name: Build the observer's model
+        working-directory: observer
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the observer's model
+        working-directory: observer
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md fleet/CONFORMANCE.md names/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md fleet/CONFORMANCE.md names/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md observer/CONFORMANCE.md
       # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
       # failed a gate is never kept. A pull request's are kept for that pull request alone (GitHub scopes a cache to
       # its branch); main's are what every later run starts from.

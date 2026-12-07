@@ -1,0 +1,145 @@
+\begin{lexlean}{Observer}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Production system model}
+\begin{semanticmodule}
+structure{
+  name: World,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: experience, type: Nat}, {name: recorded, type: Nat}]
+}
+
+definition{
+  name: capacity,
+  parameters: [],
+  result: Nat,
+  body: 256
+}
+
+definition{
+  name: observe,
+  parameters: [world : World],
+  result: World,
+  body: (record World {experience := (project world experience), recorded := (if ((project world recorded) <? (capacity)) then ((project world recorded) + 1) else (capacity))})
+}
+
+definition{
+  name: breaksPurity,
+  parameters: [world : World],
+  result: Bool,
+  body: (not ((project (observe world) experience) =? (project world experience)))
+}
+
+theorem{
+  name: observing_never_changes_what_a_participant_experiences,
+  parameters: [world : World],
+  statement: ((breaksPurity world) = false),
+  proof: linear_arithmetic{
+    definitions: [breaksPurity, capacity, observe]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksBound,
+  parameters: [world : World],
+  result: Bool,
+  body: (((project world recorded) <=? (capacity)) && (not ((project (observe world) recorded) <=? (capacity))))
+}
+
+theorem{
+  name: the_record_stays_within_its_bound,
+  parameters: [world : World],
+  statement: ((breaksBound world) = false),
+  proof: linear_arithmetic{
+    definitions: [breaksBound, capacity, observe]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: verbRefused,
+  parameters: [],
+  result: Nat,
+  body: 0
+}
+
+definition{
+  name: verbPerceive,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: verbJourney,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: verbOf,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if ((1 <=? code) && (code <=? 2)) then code else (verbRefused))
+}
+
+definition{
+  name: breaksReadOnly,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (((code =? 0) || (3 <=? code)) && (not ((verbOf code) =? (verbRefused))))
+}
+
+theorem{
+  name: any_other_verb_is_refused,
+  parameters: [code : Nat],
+  statement: ((breaksReadOnly code) = false),
+  proof: linear_arithmetic{
+    definitions: [breaksReadOnly, verbOf, verbRefused]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBytes,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: kindStructure,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: sameKappa,
+  parameters: [kindA : Nat, valueA : Nat, kindB : Nat, valueB : Nat],
+  result: Bool,
+  body: ((kindA =? kindB) && (valueA =? valueB))
+}
+
+definition{
+  name: breaksKinds,
+  parameters: [kindA : Nat, valueA : Nat, kindB : Nat, valueB : Nat],
+  result: Bool,
+  body: ((not (kindA =? kindB)) && (sameKappa kindA valueA kindB valueB))
+}
+
+theorem{
+  name: addresses_of_different_kinds_are_never_the_same,
+  parameters: [kindA : Nat, valueA : Nat, kindB : Nat, valueB : Nat],
+  statement: ((breaksKinds kindA valueA kindB valueB) = false),
+  proof: linear_arithmetic{
+    definitions: [breaksKinds, sameKappa]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

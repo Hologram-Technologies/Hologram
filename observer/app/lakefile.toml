@@ -1,0 +1,6 @@
+name = "PrismHologramObserver"
+version = "0.1.0"
+defaultTargets = ["PrismHologramObserver"]
+
+[[lean_lib]]
+name = "PrismHologramObserver"

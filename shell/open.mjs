@@ -115,8 +115,9 @@ export async function inspect(bytes, { receipt = null, replayer = defaultReplaye
 /**
  * Open a holo from bytes. Returns the facts, the kernel's verdict and, only
  * when the verdict is "verified", a handle that answers requests.
+ * An `observer`, when given, is told what was opened and how it was judged.
  */
-export async function openApp(bytes, kernels, { inspector = inspect, receipt = null, replayer = defaultReplayer(), signing = {} } = {}) {
+export async function openApp(bytes, kernels, { inspector = inspect, receipt = null, replayer = defaultReplayer(), signing = {}, observer = null } = {}) {
   const { facts, app, replay, failedVectors = null, attestations = 0, signatures = [], error, receipt: used = null } = await inspector(bytes, { receipt, replayer, signing });
   const kind = kindOf(bytes);
   const verdict = await kernels.launchVerdict.decide(`${facts.seal} ${facts.members} ${facts.provenance} ${facts.vectors} ${facts.signature}`);
@@ -124,7 +125,7 @@ export async function openApp(bytes, kernels, { inspector = inspect, receipt = n
   // never as `dispatch`: a lone request has no meaning for it.
   const stateful = app?.world?.session === true;
   const run = verdict === "verified" && app !== null;
-  return Object.freeze({
+  const opened = Object.freeze({
     facts, verdict, replay, kind, stateful,
     // The indices of the acceptance vectors that failed, when the replay said which (diagnostics.mjs places them).
     failedVectors,
@@ -154,6 +155,10 @@ export async function openApp(bytes, kernels, { inspector = inspect, receipt = n
     dispatch: run && !stateful ? (request) => app.dispatch(request) : null,
     open: run && stateful ? () => app.open() : null,
   });
+  // Told to the observer after the answer is made and after this call has returned, as plain data: it can neither
+  // change the answer nor delay it (observer.mjs). The subject is the κ of the bytes as given, kind blake3-bytes.
+  if (observer) setTimeout(() => { try { observer.saw({ verb: "open", subject: { kind: "blake3-bytes", value: `blake3:${blake3Hex(bytes)}` }, verdict, archive: kind, facts }); } catch { /* observing changes nothing */ } }, 0);
+  return opened;
 }
 
 /** The code that says why a signature fact blocks: the first refused bundle's, or signature.unjudged. */

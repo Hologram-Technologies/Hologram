@@ -39,6 +39,7 @@
 // Proved: the kernel's rules. Tested, not proved: that this code does what an answer says.
 import { loadKernels, onDemandOf, openKernels, pinnedCount, sha256 } from "./kernel.mjs";
 import { buildOf, fetchByName, kindOf, nameOf, openApp } from "./open.mjs";
+import { root as observer } from "./observer.mjs";
 import { ARCHITECTURES, createHost, identityOf, lifeOf, ownStorageOf } from "./host.mjs";
 import { bestBacking, labelOf, memoryBacking, openStore } from "./store.mjs";
 import { STEPS_MAXIMUM, asBytes, asText, roomIn, sessionAt, stepOf } from "./session.mjs";
@@ -332,7 +333,7 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
       const label = labelOf(bytes);
       // The receipt is read from the store while the reader reads the bytes; it is weighed only after that.
       const reading = receipts.read(label).catch(() => ({ receipt: null, status: "absent" }));
-      opened = await openApp(bytes, kernels, { receipt: reading.then((read) => read.receipt), signing: given });
+      opened = await openApp(bytes, kernels, { receipt: reading.then((read) => read.receipt), signing: given, observer });
       const held = await reading;
       if (opened.replayedFrom === "receipt") receiptStatus = "used";
       else {
@@ -342,7 +343,7 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         receiptStatus = written ? "written" : held.status === "refused" ? "refused" : "absent";
       }
     } else {
-      opened = await openApp(bytes, kernels, { signing: given });
+      opened = await openApp(bytes, kernels, { signing: given, observer });
       if (wanted) receiptStatus = "unavailable";
     }
     // Where in the model's source each refusal applies (diagnostics.mjs): read from the holo only when something failed.
