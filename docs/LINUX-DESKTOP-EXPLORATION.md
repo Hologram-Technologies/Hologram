@@ -360,8 +360,8 @@ Agreed between the two sessions on 2026-12-07, as proposals the owner may overtu
 
 ## The app's machine binary: lean, fast, secure, decided by the model
 
-Proposed to the desktop app (Tauri) session on 2026-12-07; its answers are not in yet, so the four items marked
-"asked" are proposals, not agreements.
+Agreed with the desktop app (Tauri) session on 2026-12-07, as proposals the owner may overturn. Nothing in this
+section is built.
 
 The rule that keeps the binary small and fast: **the model decides, hand-written Rust moves bytes.** A decision is
 a short question with a named answer (may this call run, may this address be reached). A hot path is code that
@@ -385,15 +385,26 @@ times slower than hand-written Rust on a numeric workload, so it belongs in the 
   pinned code.
 - **What stays hand-written, and why.** The KVM loop, the disk and network devices, the page store and the screen
   copy. They are measured instead of proved: boot 0.78 s, wake 0.11 s, monitor 3.9 MB, binary 1.23 MB today.
-- **The screen, asked.** A native surface inside the app's window that the monitor's framebuffer is copied to
-  directly, with a graphics-card path second. Routing frames through the web view would add a copy and an encode
-  per frame, which is the cost the app exists to avoid.
-- **Permissions generated, asked.** The app's capability file (which window may call which command) is generated
-  from the model's grant word, so it cannot drift from the proof.
-- **The machine window in the window model, asked.** The window judge in progress (`HologramWindow.lex.tex`)
-  gains the machine window as a kind, so "only Hologram's own window may turn forwarding on" is a theorem.
-- **Order, asked.** The app's local page and command bridge first, then the machine commands; both wait on
-  `hologram-hv` reaching crates.io (still open, item 6).
+- **The screen.** A native surface inside the app's window. The monitor copies only the regions of the
+  framebuffer that changed, on the processor first, and that is measured against a 120 Hz display before any
+  graphics-card work. Routing frames through the web view would add a copy and an encode per frame.
+- **The same face in the tab.** `look` and `input` also get a tab form, backed by the emulator's display, so a
+  page sees one display interface on both engines. Every new command is listed in `desktop-tauri/parity.json`
+  (PR #152), or that test fails.
+- **A machine id on every command.** `look`, `input` and `forward` each name the machine they act on, as the
+  other machine commands will; the Kubernetes brief needs more than one machine per window.
+- **Permissions generated.** The app's capability file (which window may call which command) will be generated
+  from the certified words, the grant word together with the app's own, so only Hologram's own window holds the
+  machine commands and the file cannot drift from the proof.
+- **A model of its own for the machine surface.** Not the window model: `HologramWindow.lex.tex` judges only the
+  top-level web view (navigation, new windows, devices). Screen bounds, input capture and never drawing over
+  Hologram's own trusted controls go in a machine-surface model beside the grant word.
+- **Twelve rules per word.** LexLean 0.4.3 proves a rule-table judge of at most 12 rules; 13 fail in Lean even
+  when `prism-code check` passes (reproduced by the Tauri session in Lean 4.32.2). Each policy word stays at 12
+  rules or fewer, or is split.
+- **Order.** The app's local page and command bridge first (decided by PR #145's grant), then the machine
+  commands. The machine commands are blocked: publishing `hologram-hv` to crates.io failed with HTTP 403, which
+  only the owner can fix (still open, item 6).
 
 Size budget proposed for the app with the machine linked: under 6 MB installed, from 3.4 MB today plus the
 1.23 MB monitor and the judge. It is a proposal until the linked build is measured.
@@ -446,4 +457,5 @@ The build scripts and logs are in `/root/phase0` inside WSL on the owner's compu
    memory 700 MB, monitor 25 MB. The owner confirms them.
 4. Apple Silicon: an arm64 image of the same machine, or a stated refusal.
 5. Cloudflare: the response-header rule for L5, and the token permission the hand-over lists for `/mcp`.
-6. The `crates-io` gate for `hologram-hv` (tag `publish-hv-0.14.0`), which the app's native machine depends on.
+6. Publishing `hologram-hv` to crates.io (tag `publish-hv-0.14.0`): the run failed with HTTP 403. The app's
+   native machine cannot start until the owner fixes the publishing permission.
