@@ -80,7 +80,8 @@ async function once(name, binary) {
   const child = spawn(binary, [], { env: { ...process.env, HOLOGRAM_BENCH: marker }, stdio: "ignore", detached: platform() !== "win32" });
   try {
     while (!existsSync(marker)) {
-      if (performance.now() - started > LIMIT_MS) throw new Error(`${name}: not loaded within ${LIMIT_MS} ms`);
+      // A start that fails is stopped too, so a run left open cannot hold the app's single instance for the next.
+      if (performance.now() - started > LIMIT_MS) { stop(child, [...new Set([...tree(child.pid), ...webkitProcesses().filter((id) => !before.has(id))])]); throw new Error(`${name}: not loaded within ${LIMIT_MS} ms`); }
       if (child.exitCode !== null) throw new Error(`${name}: exited ${child.exitCode} before loading`);
       await sleep(5);
     }
