@@ -5,6 +5,14 @@
   "opener": {
    "reach": "core",
    "why": "the core opens a web link in the person's own browser; no capability gives the page this plugin"
+  },
+  "deep_link": {
+   "reach": "core",
+   "why": "the core opens a hologram: link from the person's system as a page of Hologram's origin (src/links.rs); no capability gives the page this plugin"
+  },
+  "single_instance": {
+   "reach": "core",
+   "why": "a second start brings Hologram's window forward; the page never reaches it"
   }
  },
  "commands": {

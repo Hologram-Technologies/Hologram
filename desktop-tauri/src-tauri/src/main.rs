@@ -31,6 +31,7 @@ mod browser;
 mod browser_model;
 #[cfg(windows)]
 mod cdp;
+mod links;
 mod release;
 mod window_model;
 
@@ -39,6 +40,7 @@ use release::Release;
 use std::sync::OnceLock;
 use tauri::http::{header, Response, StatusCode};
 use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 use window_model::{window_judge, Answer, Device, Kind, Origin, Scheme, WindowRequest};
 
@@ -147,6 +149,20 @@ const PROBE: &str = r#"(() => {
   look();
 })()"#;
 
+/// Opens what a hologram: link names in Hologram's window and brings the window forward, as Electron's app did for a link
+/// or a second start (desktop/main.cjs). A link to anything but a page of Hologram's origin opens nothing.
+fn open_link<R: tauri::Runtime>(app: &tauri::AppHandle<R>, link: Option<&str>) {
+    let Some(window) = app.get_webview_window("main") else { return };
+    if let (Some(link), Some(home)) = (link, app.try_state::<browser::Home>()) {
+        if let Some(page) = links::page_of(link, &home.0) {
+            let _ = window.navigate(page);
+        }
+    }
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dev = args.iter().any(|a| a == "--dev");
@@ -156,6 +172,10 @@ fn main() {
     let probe_script = PROBE.replace("__BROWSE__", &serde_json::to_string(&browse).unwrap());
 
     tauri::Builder::default()
+        // One Hologram at a time: a second start (from a hologram: link, or the person opening it again) brings this
+        // window forward instead. The link itself comes through the deep-link plugin's own event below.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_link(app, None)))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .manage(browser::Tabs::default())
         .invoke_handler(tauri::generate_handler![
@@ -214,25 +234,25 @@ fn main() {
                         _ => PermissionResponse::Deny,
                     }
                 })
-                // For the desktop benchmark only (bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, it is
-                // written once, when the main frame has finished loading, the moment Electron's did-finish-load marks.
-                .on_page_load(|_webview, payload| {
-                    if payload.event() == tauri::webview::PageLoadEvent::Finished {
-                        if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
-                            if !std::path::Path::new(&path).exists() {
-                                let _ = std::fs::write(path, "loaded");
-                            }
-                        }
-                    }
-                })
                 .on_new_window(move |url, _features| {
                     if judge(Some(&url), &opening, Kind::NewWindow, None) == Answer::OpenElsewhere {
                         let _ = elsewhere.opener().open_url(url.as_str(), None::<&str>);
                     }
                     tauri::webview::NewWindowResponse::Deny
                 })
+                // One hook: Tauri keeps only the last on_page_load given. When the main frame has finished loading,
+                // the benchmark's marker is written (bench/native/desktop.mjs: HOLOGRAM_BENCH names a file, written
+                // once, the moment Electron's did-finish-load marks), and the exit test's script runs when probing.
                 .on_page_load(move |webview, payload| {
-                    if probing.is_some() && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                    if !matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                        return;
+                    }
+                    if let Some(path) = std::env::var_os("HOLOGRAM_BENCH") {
+                        if !std::path::Path::new(&path).exists() {
+                            let _ = std::fs::write(path, "loaded");
+                        }
+                    }
+                    if probing.is_some() {
                         let _ = webview.eval(&probe_script);
                     }
                 })
@@ -242,6 +262,23 @@ fn main() {
                     }
                 })
                 .build()?;
+            // hologram: links. Windows and Linux learn the scheme from the app itself at start (macOS from its bundle);
+            // a development build leaves the person's installed app as the handler.
+            #[cfg(any(windows, target_os = "linux"))]
+            if !dev {
+                let _ = app.deep_link().register_all();
+            }
+            let linked = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                for url in event.urls() {
+                    open_link(&linked, Some(url.as_str()));
+                }
+            });
+            // Started by a link: open what it names once the window is there.
+            let first = app.deep_link().get_current().ok().flatten().and_then(|urls| urls.first().map(|u| u.to_string())).or_else(|| links::link_in(&args).map(str::to_string));
+            if first.is_some() {
+                open_link(app.handle(), first.as_deref());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

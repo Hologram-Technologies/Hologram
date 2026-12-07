@@ -13,6 +13,9 @@
       "capabilities": []
     }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["hologram"] } }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis", "dmg", "appimage"],
