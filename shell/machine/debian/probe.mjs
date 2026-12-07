@@ -53,7 +53,12 @@ const disk = new Uint8Array(await readFile(join(folder, "disk.img")));
 const cmdline = process.env.CMDLINE ?? `root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600 systemd.show_status=1`;
 console.log(`kernel ${kernel.length} bytes, initrd ${initrd.length}, disk ${disk.length}, RAM ${ram >> 20} MiB\ncmdline: ${cmdline}`);
 // The display variant takes the RAM size; its bochs display is unused on a serial console.
-const machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram);
+let machine;
+try { machine = emulator.X64Workspace.bootWithInitrdDisplay(kernel, initrd, disk, cmdline, ram); } catch (error) {
+  // The emulator aborts when the guest's RAM and its disk together are more than it can hold: said here,
+  // not left as a bare "unreachable". Measured with the pinned build: about 2.6 GB of RAM and disk together.
+  throw new Error(`the emulator did not boot ${ram >> 20} MiB of RAM with a ${disk.length >> 20} MiB disk (${(ram + disk.length) >> 20} MiB together; it held 2560 and not 2688): ${error?.message ?? error}`);
+}
 // Debian's kernel finds virtio-mmio devices only in ACPI (it ignores virtio_mmio.device=).
 if (typeof machine.describeDevicesInAcpi === "function") machine.describeDevicesInAcpi();
 else console.log("this emulator cannot describe its devices in ACPI: Debian's kernel will find no disk");
