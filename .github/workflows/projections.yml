@@ -226,8 +226,7 @@ jobs:
             const outputs = r.roots.flatMap((root) => root.outputs);
             const bad = outputs.filter((o) => !o.certification || !Array.isArray(o.certification.certificates) || o.certification.certificates.length === 0);
             if (outputs.length !== 1 || bad.length) { console.error(`${outputs.length} outputs, ${bad.length} not certified`); process.exit(1); }
-            require("fs").writeFileSync("/tmp/certified.txt", outputs[0].package.directory + "
-");
+            require("fs").writeFileSync("/tmp/certified.txt", outputs[0].package.directory);
             console.log("one output, certified");' "$bundle"
           diff -r "$bundle/$(cat /tmp/certified.txt)" desktop-tauri/src-tauri/generated/hologram_window_judge
           echo "desktop-tauri/src-tauri/generated/hologram_window_judge is LexLean's certified output"
