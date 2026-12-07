@@ -244,15 +244,46 @@ backed by the machine's real state.
   gigabytes for someone who came to read is the opposite of lean. Hence: every visitor has a machine; it runs when
   needed.
 
-## Open questions for the owner
+## Decisions
 
-1. Decided by the owner, 2026-12-07: app first. The pictured experience is the app's; gethologram.ai in a plain
-   tab shows the same machine in a lighter form with a button to continue natively.
-2. May the site talk to an installed Hologram helper on loopback, so that gethologram.ai in an ordinary browser
-   gets native speed without opening the app's own window? It is the one way to make the website itself fast, and
-   it means the page streams the screen from a local process.
-3. Which desktop is the default image: Debian with GNOME (closest to the pictures, largest), or Xfce (smaller,
-   already built)? And Ubuntu itself, or Debian?
-4. Windows first through WSL2 (works today, needs WSL2 installed) or wait for the in-process Windows back end?
-5. Cross-origin isolation for the tab: service-worker shim on GitHub Pages, or headers from Cloudflare?
-6. Who vouches for recorded machine steps: Hologram's CI alone, or anyone whose record replays?
+L1 was answered by the owner on 2026-12-07 ("Yes, app first"). L2 to L6 were chosen the same day under the owner's
+delegation ("proceed with optimal solutions to below; make sure it aligns with prism and lexlean spec"). They are
+recorded in `docs/qortara/governance-actions/linux-desktop-decisions.json` as proposals the owner directed, not as
+verified approvals, because `GOVERNANCE.md` leaves the approval process not established.
+
+| | Question | Decision | Why |
+|---|---|---|---|
+| L1 | Is the pictured experience the app's, with a lighter form in a plain tab? | Yes, app first | A tab cannot reach the processor's virtualisation |
+| L2 | May the site talk to an installed helper on loopback? | No. The site offers one link that opens the app on the same machine; the app's window shows the same site | `hologram-hv`'s model proves only Hologram's own window may call the machine (`otherWindowRefused`, `grantOwnWindowOnly`). A loopback door would weaken a proved guarantee to add a second path to what the app already gives. Revisit only with a measured need |
+| L3 | Which default image? | One Debian 13 disk for both engines. In the app it opens a GNOME session; in a tab it opens at the shell, with Xfce on request. Ubuntu is not offered until its redistribution rights are confirmed | Debian's image is already built byte for byte from a dated archive (`shell/machine/debian/root.sh`), so its label can be pinned (R6). One disk keeps one κ for hand-over; blocks are fetched only when read, so the tab never downloads GNOME. holo-linux already leaves out systems whose rights are unsettled (its PR #4) |
+| L4 | Windows through WSL2 first, or wait? | WSL2 first. Where it is absent the `engine` word answers the emulator, and the app says why by name. The in-process Windows back end follows as its own phase | It is the only native path measured on Windows today (`docs/hv/MEASURED.md`). A named answer of the word is not a stub (R4). To measure: the screen crosses from WSL2 to the app's window over a local socket |
+| L5 | Cross-origin isolation: shim or Cloudflare headers? | Headers from Cloudflare, site-wide, `require-corp`. No service-worker shim. The single-threaded path stays the baseline and isolation only accelerates | gethologram.ai already serves a Cloudflare Worker at `/mcp*` (`.github/workflows/mcp-server.yml`), so the zone can send headers. A shim reloads the first visit, fails in Firefox private windows and adds a second code path. `require-corp` because Safari lacks `credentialless`. Keeps D3 and D22 (isolation optional) and the `blocking` word (HK-17), which already prefers Atomics when isolated. Gate before switching on: every embedded frame, the editor's separately hosted site first, loads under the headers in three browsers |
+| L6 | Who vouches for recorded machine steps? | Nobody is trusted; replay is the check. A step is taken only if its record's label is pinned in the model as an acceptance vector, and CI replays it and fails on a different label. Another party's record enters the same way, after replay here. The app may replay a step natively to check it on the person's own computer | This is R2: a claim built and validated here stays distinct from an imported one, and an imported one is reproduced before it is used. It matches the shell's rule that who signed is shown, never required |
+
+### How this follows the Prism and LexLean rules
+
+The rules are `AGENTS.md`'s R1 to R6 and its required workflow.
+
+- One source per decision (R1). Each word lives in one model: `engine`, `lifecycle` and `egress` in `hologram-hv`'s
+  policy model (hologram-compute); `profile` and the display mode in holo-linux; `session`, `surface` and `step` in
+  this repository's Holospace kernel. The page, the app and the monitor hold no table of their own; tests hold
+  their code to the word's answers, as `desktop/browser-views.cjs` is held to its model.
+- Registered before built (R3). Each word starts as an ID in `model/ids.toml` and a scenario in `features/suites/`,
+  then LexLean definitions, theorems the ID names, and acceptance vectors. `prism-code check`, then `prism-code
+  build`. Nothing in this document is registered yet.
+- Nothing stubbed (R4). A device that cannot hold a machine, a host with no hypervisor, a guest window that would
+  cover trusted chrome, an unlisted step: each is an answer of its word, never a silent fallback or a flag.
+- Every refusal registered (R5), with a rejecting scenario and a replayed vector that is refused. Proposed codes:
+  `machine.engine`, `machine.profile`, `machine.egress`, `machine.surface`, `machine.step`, beside the existing
+  `machine.grant`, `machine.busy`, `machine.altered`.
+- Locked inputs (R6). The image, the emulator and each step record are named by label; Debian comes from its
+  archive of one date. No floating version reaches a shipped machine.
+- A gate counts only after a planted defect fails it. Each phase's exit test names one.
+
+## Still open
+
+1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
+   delegated (`shell/README.md` already notes it for the current machines).
+2. Ubuntu as a later catalogue entry: needs Canonical's terms read by the owner.
+3. Budgets for the GNOME image, once phase 0 has measured it.
+4. Apple Silicon: an arm64 image of the same machine, or a stated refusal.
