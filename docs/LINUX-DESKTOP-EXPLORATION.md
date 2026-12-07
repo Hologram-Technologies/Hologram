@@ -608,6 +608,15 @@ agents alike. it just works". So the machine is the foundation, and the desktop 
 | Disk, snapshot and identity are κ-addressed, resumable anywhere the blocks are held | Measured: the base, kernel, disk and every snapshot are BLAKE3 labels; wake needs 28 MB of pages; later snapshots are 45 to 85 MB of new blocks. | Resuming on a second computer was not tried. Snapshots made by `hologram-hv` and by the tab engine are different formats, so a machine does not move between app and tab; only its disk does. A snapshot taken on an AMD processor may not wake on Intel; unexamined. How a person's blocks reach their other devices without a Hologram service is not designed (their own storage, or device to device). |
 | Nothing depends on a Hologram-run service | The monitor, store and judge run on the person's computer. Phase 0 used no network at all after the packages were fetched. | First delivery of the image and the app comes from gethologram.ai (GitHub Pages behind Cloudflare); once the blocks are held, nothing more is needed, and any host can serve them because every block is checked by its label. Decision L5 puts required response headers at Cloudflare, which is a dependency for the tab only. Package updates and registries are third parties the person chooses through `egress`. |
 
+**Found since: the image breaks container networks.** The Compute and Kubernetes session ran real k3s on the
+native engine and found that `shell/machine/debian/net/10-holospace.network` matches `Type=ether`, which also
+matches every container's virtual interface, so the guest's network service pulls them off their bridge and no
+container reaches anything. The cause is confirmed in `origin/main`. With containers' interfaces left unmanaged,
+it reports all eight k3s system Pods settled in 113.8 s (PR #155; not re-run here). So the first row's "no
+cluster was run" is now answered for k3s, by that session, with a workaround. The fix, matching the machine's own
+interface by name, changes the disk's label, so the image must be rebuilt and repinned; it is handed to the build
+session.
+
 What changes in the design as a result.
 
 - **The machine first, the desktop second.** One image family from one build script: a base with no display
