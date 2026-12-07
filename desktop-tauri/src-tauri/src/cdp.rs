@@ -27,7 +27,7 @@ pub async fn call<R: Runtime>(webview: &Webview<R>, method: &str, params: Value)
                 unsafe {
                     let core = platform.controller().CoreWebView2()?;
                     let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |status, answer| {
-                        let _ = sent.try_send(status.ok().map(|_| answer).map_err(|e| e.message()));
+                        let _ = sent.try_send(status.map(|_| answer).map_err(|e| e.message()));
                         Ok(())
                     }));
                     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
