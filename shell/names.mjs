@@ -78,7 +78,7 @@ export function bindingBytes(binding) {
 export function makeBinding({ kappa, size, sha256, name, parts, answer, checks = [], source = null, at = null, structure = null }) {
   const object = { name, kind: parts.kind };
   if (parts.kind === "package") Object.assign(object, { package: parts.package, version: parts.version });
-  if (parts.kind === "pinned" || parts.kind === "url") Object.assign(object, { url: parts.url, host: parts.host });
+  if (parts.kind === "pinned" || parts.kind === "url" || parts.kind === "data") Object.assign(object, { url: parts.url, host: parts.host });
   const evidence = { grade: "recomputed", word: "bind", answer, checks };
   if (source !== null) evidence.source = source;
   if (answer === "movable") evidence.at = at;
@@ -89,6 +89,12 @@ export function makeBinding({ kappa, size, sha256, name, parts, answer, checks =
   // label @uor-foundation/uor-addr gives the JSON. So the data has a κ by the one rule there is, and the bytes keep theirs.
   if (structure !== null) subject.structure = { profile: structure.profile, sha256: structure.sha256, ...(structure.kappa ? { kappa: structure.kappa } : {}) };
   return { schema: BINDING_SCHEMA, subject, relation: "named", object, evidence };
+}
+
+/** The SHA-256 a Repr-Digest field states (RFC 9530: `sha-256=:<base64>:`), as hex, or null when it states none this reads. */
+export function reprDigest(field) {
+  const found = /(?:^|,)\s*sha-256=:([A-Za-z0-9+/]{43}=):(?:\s*(?:,|$))/.exec(String(field ?? ""));
+  return found ? hex(Uint8Array.from(atob(found[1]), (c) => c.charCodeAt(0))) : null;
 }
 
 /** The structural address of bytes that are JSON this device reads exactly, else null: most subjects are not JSON. */
@@ -151,6 +157,25 @@ export const LINKED_CONTEXT = Object.freeze({
   version: "sdo:softwareVersion",
   package: "sdo:name",
 });
+
+/**
+ * A binding of JSON data at a URL, described as a schema.org Dataset: generated from the record, never written by
+ * hand, so what a search engine or any schema.org reader is told is what the binding states. The data's own
+ * identifiers are its structural address in both forms; the one download is the URL the bytes came from, with the
+ * SHA-256 and size of those bytes. Null for a binding that is not of JSON at a URL: nothing is described as a dataset
+ * that was not read as data. schema.org asks a Dataset for a name and a description: they are the publisher's to give.
+ */
+export function datasetOf(binding, { name = null, description = null } = {}) {
+  const { subject, object } = binding ?? {};
+  if (!subject?.structure || typeof object?.url !== "string") return null;
+  return {
+    "@context": "https://schema.org/", "@type": "Dataset",
+    ...(name === null ? {} : { name }), ...(description === null ? {} : { description }),
+    url: object.url,
+    identifier: [`${ni(subject.structure.sha256)}?ct=application/json`, ...(subject.structure.kappa ? [subject.structure.kappa] : [])],
+    distribution: [{ "@type": "DataDownload", contentUrl: object.url, encodingFormat: "application/json", sha256: subject.sha256, contentSize: String(subject.size), identifier: subject.kappa }],
+  };
+}
 
 /**
  * The binding as JSON-LD: the record under LINKED_CONTEXT, with every node named so the graph has no blank node.
@@ -309,9 +334,12 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
     if (!response.ok) refuse("name.fetch", `${url} answered ${response.status}`, { url, status: response.status });
     return response;
   }
-  async function bytesOf(url, counter) {
-    const bytes = new Uint8Array(await (await get(url, counter)).arrayBuffer());
+  async function bytesOf(url, counter, said = null) {
+    const response = await get(url, counter);
+    const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.length > BYTES_MAXIMUM) refuse("name.size", `${url} is ${bytes.length} bytes; one name leads to at most ${BYTES_MAXIMUM} here`, { url });
+    // What the host itself says the bytes are: HTTP's Repr-Digest (RFC 9530), read when the host lets a page see it.
+    if (said) said.sha256 = reprDigest(response.headers?.get?.("repr-digest"));
     return bytes;
   }
 
@@ -376,14 +404,27 @@ export function openNames({ store, kernels, fetch: ask = (...args) => globalThis
 
     // A URL, with a digest after it or bare.
     if (admitted(parts.url) !== "admitted") await kernel.demand("bind", { kind: parts.kind, host: "other", digest: "none", kappa: "none", grant });
-    const bytes = await bytesOf(parts.url, counter);
+    const said = { sha256: null };
+    const bytes = await bytesOf(parts.url, counter, said);
     const kappa = labelOf(bytes);
     const checks = [];
     let digest = "none";
+    // A host that states a SHA-256 for what it sent is held to it: bytes that are not it are refused as a mismatch.
+    // One that matches is recorded as a check and no more: it says what was sent now, so a bare URL stays movable.
+    const sent = said.sha256 === null ? null : await sha256Of(bytes);
+    if (sent !== null && sent !== said.sha256) await kernel.demand("bind", { kind: parts.kind, host: "admitted", digest: "differs", kappa: "computed", grant });
+    if (sent !== null) checks.push({ algorithm: "sha256", digest: sent, from: parts.host });
     if (parts.kind === "pinned") {
       const mine = await sha256Of(bytes);
       digest = mine === parts.digest.hex ? "matched" : "differs";
       if (digest === "matched") checks.push({ algorithm: "sha256", digest: mine, from: "name" });
+    }
+    if (parts.kind === "data") {
+      // The name carries the digest of the data, not of the bytes: any serialization of that data is what it names.
+      // Bytes that are not JSON this profile reads have no such digest, so they are not what the name carries.
+      const mine = (await structured(bytes))?.sha256 ?? null;
+      digest = mine === parts.digest.hex ? "matched" : "differs";
+      if (digest === "matched") checks.push({ algorithm: "sha256", of: PROFILE, digest: mine, from: "name" });
     }
     return settle({ name, parts, facts: { kind: parts.kind, host: "admitted", digest, kappa: "computed", grant }, bytes, kappa, checks, source: null, counter });
   }

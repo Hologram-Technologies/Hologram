@@ -1,0 +1,257 @@
+// The views as HTML: what views.mjs read from an object, placed in the page as a designed document.
+//
+// Every piece is placed as text or as an attribute this module sets itself: no markup of the publisher's is ever
+// inserted, so none of its layout or script runs. An image is shown from the object's own image address only when
+// that address is on a host this page shows images from (IMAGE_HOSTS, the same hosts names.html's policy lists); an
+// object whose own bytes are an image is shown from those bytes, the ones the store holds under its κ.
+import { feedOf, galleryOf, readerOf, tableOf } from "./views.mjs";
+
+/** The hosts an image is shown from. names.html's img-src lists the same; anything else is named, not loaded. */
+export const IMAGE_HOSTS = Object.freeze(["cdn.jsdelivr.net", "huggingface.co", "cdn-thumbnails.huggingface.co"]);
+
+const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined && text !== "") node.textContent = text; return node; };
+const hostOf = (address) => { try { return new URL(address).host; } catch { return ""; } };
+
+/** An <img> for an address on a host images are shown from, else null. Never an address of another scheme or host. */
+function picture(address, alt = "") {
+  if (!address || !IMAGE_HOSTS.includes(hostOf(address)) || !address.startsWith("https://")) return null;
+  const img = el("img");
+  img.src = address;
+  img.alt = alt;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  return img;
+}
+
+/** A link out, to an https address only, opened apart from this page and told nothing of it. */
+function link(address, text) {
+  if (!address.startsWith("https://")) return el("span", "", text);
+  const a = el("a", "", text);
+  a.href = address;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+
+/** A time as a person reads it, when it is one the platform can read; else as it was written. */
+function when(text) {
+  const at = Date.parse(text);
+  if (!text || Number.isNaN(at)) return text;
+  try { return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(at)); } catch { return text; }
+}
+
+function reader(data) {
+  const { title, author, date, text, image } = readerOf(data);
+  const article = el("article", "v-reader");
+  const hero = picture(image, title);
+  if (hero) article.append(hero);
+  if (title) article.append(el("h1", "v-title", title));
+  const byline = [author, when(date)].filter(Boolean).join(" · ");
+  if (byline) article.append(el("p", "v-byline", byline));
+  for (const paragraph of text.split(/\n\s*\n/)) if (paragraph.trim()) article.append(el("p", "", paragraph.trim()));
+  return article;
+}
+
+function card(item, lead) {
+  const node = el("article", lead ? "v-card v-lead" : "v-card");
+  const img = picture(item.image, item.title);
+  if (img) node.append(img);
+  const body = el("div", "v-card-body");
+  const meta = [item.source, when(item.time)].filter(Boolean).join(" · ");
+  if (meta) body.append(el("p", "v-meta", meta));
+  const heading = el(lead ? "h2" : "h3", "v-headline");
+  heading.append(link(item.link, item.title || item.link || "Untitled"));
+  body.append(heading);
+  if (item.summary) body.append(el("p", "v-summary", item.summary));
+  node.append(body);
+  return node;
+}
+
+function feed(data) {
+  const { title, items, more } = feedOf(data);
+  const node = el("div", "v-feed");
+  if (title) node.append(el("h2", "v-feed-title", title));
+  if (items.length > 0) node.append(card(items[0], true));
+  const grid = el("div", "v-cards");
+  for (const item of items.slice(1)) grid.append(card(item, false));
+  node.append(grid);
+  if (more) node.append(el("p", "v-more", `Not shown: ${more} more items.`));
+  return node;
+}
+
+function gallery(data, bytes) {
+  const { images, more } = galleryOf(data);
+  const node = el("div", "v-gallery");
+  for (const image of images) {
+    const figure = el("figure");
+    let img = null;
+    if (image.address === "" && data.image && bytes) {
+      // The object itself: shown from the bytes the store holds, the ones its κ names.
+      img = el("img");
+      img.src = URL.createObjectURL(new Blob([bytes], { type: data.image }));
+      img.alt = "";
+    } else img = picture(image.address, image.caption);
+    figure.append(img ?? el("p", "v-unshown", `An image at ${hostOf(image.address) || "another address"}: not a host this page shows images from.`));
+    if (image.caption) figure.append(el("figcaption", "", image.caption));
+    node.append(figure);
+  }
+  if (more) node.append(el("p", "v-more", `Not shown: ${more} more images.`));
+  return node;
+}
+
+function table(data) {
+  const { title, columns, rows, more } = tableOf(data);
+  const wrap = el("div", "v-table");
+  const node = el("table");
+  if (title) node.append(el("caption", "", title));
+  const head = el("thead"), headRow = el("tr");
+  for (const column of columns) headRow.append(el("th", "", column));
+  head.append(headRow);
+  const body = el("tbody");
+  for (const row of rows) { const tr = el("tr"); for (const cell of row) tr.append(el("td", "", cell)); body.append(tr); }
+  node.append(head, body);
+  wrap.append(node);
+  if (more.rows || more.columns) wrap.append(el("p", "v-more", `Not shown: ${more.rows} more rows, ${more.columns} more columns.`));
+  return wrap;
+}
+
+/** The view of `data` as one element. `bytes` are the object's own, for a gallery of the object itself. */
+export function viewElement(view, data, bytes = null) {
+  return view === "reader" ? reader(data) : view === "feed" ? feed(data) : view === "gallery" ? gallery(data, bytes) : table(data);
+}
+
+/** What a view is called on a button. */
+export const VIEW_NAMES = Object.freeze({ feed: "Feed", reader: "Reader", gallery: "Gallery", table: "Table" });
+
+// ---- A page of one's own, as a front page: a top bar, a strip of image tiles, stories, and a rail of latest items ----
+// The structure is the familiar one of a news front page; nothing of any publisher's style or mark is used. It is
+// built from the parts' own data: feeds give the tiles, the stories and the rail's items; an article, a table or a
+// gallery is a block of its own.
+
+const shown = (address) => Boolean(address) && address.startsWith("https://") && IMAGE_HOSTS.includes(hostOf(address));
+
+/** A time as "23 min ago", "5 h ago", "3 d ago" when it is recent and readable; else as a date; else as written. */
+export function ago(text, now = Date.now()) {
+  const at = Date.parse(text);
+  if (!text || Number.isNaN(at)) return text ?? "";
+  const minutes = Math.round((now - at) / 60000);
+  if (minutes < 0) return when(text);
+  if (minutes < 60) return `${Math.max(1, minutes)} min ago`;
+  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`;
+  if (minutes < 60 * 24 * 7) return `${Math.round(minutes / 1440)} d ago`;
+  return when(text);
+}
+
+/** An image at a fixed shape, or a neutral block of the same shape when there is none to show: a card never collapses. */
+function frame(address, alt, className) {
+  const box = el("div", `p-frame ${className}`);
+  const img = picture(address, alt);
+  if (img) box.append(img); else box.classList.add("p-empty");
+  return box;
+}
+
+const headline = (item, tag) => { const node = el(tag, "p-head"); node.append(link(item.link, item.title || "Untitled")); return node; };
+const label = (text) => el("p", "p-label", text);
+
+function tile(item) {
+  const node = el("article", "p-tile");
+  node.append(frame(item.image, item.title, "p-wide"), headline(item, "h3"));
+  if (item.source) node.append(el("p", "p-kicker", item.source));
+  return node;
+}
+
+function story(item) {
+  const node = el("article", "p-story");
+  const text = el("div", "p-story-text");
+  text.append(headline(item, "h2"));
+  if (item.summary) text.append(el("p", "p-sum", item.summary));
+  const meta = [item.source, ago(item.time)].filter(Boolean).join(" · ");
+  if (meta) text.append(el("p", "p-kicker", meta));
+  const photo = el("div", "p-story-photo");
+  photo.append(frame(item.image, item.title, "p-photo"));
+  if (shown(item.image)) photo.append(el("p", "p-credit", hostOf(item.image)));
+  node.append(text, photo);
+  return node;
+}
+
+function latest(item) {
+  const node = el("li", "p-item");
+  const time = ago(item.time);
+  if (time) node.append(el("span", "p-time", time));
+  node.append(headline(item, "h3"));
+  return node;
+}
+
+/**
+ * The page as one element, from its record and what each part's bytes carry: `blocks` is, per part, { part, data,
+ * bytes } with data null for a part this device does not hold. Returns { element, parts } where parts says, per
+ * part, whether it was held and shown. `onEdit` and `status` fill the bar's control and the foot's line.
+ */
+export function pageElement(record, blocks, { onEdit = null, status = "" } = {}) {
+  const page = el("div", "p");
+  const bar = el("header", "p-bar");
+  bar.append(el("span", "p-word", record.title || "My page"));
+  const nav = el("nav", "p-nav");
+  const tools = el("span", "p-tools");
+  const checked = el("button", "", "Checked");
+  checked.type = "button";
+  checked.addEventListener("click", () => { page.classList.toggle("p-checked"); checked.setAttribute("aria-pressed", String(page.classList.contains("p-checked"))); });
+  tools.append(checked);
+  if (onEdit) { const edit = el("button", "", "Edit"); edit.type = "button"; edit.addEventListener("click", onEdit); tools.append(edit); }
+  bar.append(nav, tools);
+
+  const feeds = blocks.map((block) => block.data && block.part.view === "feed" ? feedOf(block.data) : null);
+  // The strip: the first four items that have an image this page shows, from the top parts first.
+  const order = [...blocks.keys()].sort((a, b) => (blocks[a].part.place === "lead" ? 0 : 1) - (blocks[b].part.place === "lead" ? 0 : 1));
+  const used = new Set();
+  const tiles = [];
+  for (const index of order) for (const item of feeds[index]?.items ?? []) if (tiles.length < 4 && shown(item.image)) { tiles.push(item); used.add(item); }
+  const strip = el("section", "p-strip");
+  if (tiles.length >= 2) for (const item of tiles) strip.append(tile(item)); else used.clear();
+
+  const main = el("div", "p-main"), rail = el("aside", "p-rail");
+  const parts = [];
+  blocks.forEach(({ part, data, bytes, kappa = part.kappa, live = false, note = "" }, index) => {
+    const section = el("section", "p-block");
+    section.id = `p-${index + 1}`;
+    section.dataset.kappa = kappa;
+    const side = part.place === "side";
+    const fits = data !== null;
+    const feed = feeds[index];
+    const name = feed?.title || hostOf(part.name) || part.name;
+    if (!fits) section.append(label(name), el("p", "p-kicker", note || "Not kept on this device."));
+    else if (feed) {
+      section.append(label(name));
+      const items = feed.items.filter((item) => !used.has(item));
+      if (side) { const listing = el("ol", "p-latest"); for (const item of items.slice(0, 10)) listing.append(latest(item)); section.append(listing); }
+      else for (const item of items.slice(0, part.place === "lead" ? 4 : 3)) section.append(story(item));
+    } else section.append(viewElement(part.view, data, bytes));
+    // What stands behind the block: its name, the κ of the bytes shown, and whether they are the saved ones or newer.
+    section.append(el("p", "p-src", `${part.name} · κ of the bytes ${kappa} · ${live ? "as of now" : "as saved"}`));
+    const anchor = el("a", "", name);
+    anchor.href = `#p-${index + 1}`;
+    anchor.addEventListener("click", (event) => { event.preventDefault(); section.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    nav.append(anchor);
+    (side ? rail : main).append(section);
+    parts.push({ kappa, held: bytes !== null && bytes !== undefined, shown: fits, place: part.place ?? "main" });
+  });
+  const cols = el("div", "p-cols");
+  cols.append(main, rail);
+  const foot = el("footer", "p-foot", status);
+  page.append(bar, strip, cols, foot);
+  return { element: page, parts };
+}
+
+/** A page-shaped placeholder shown while names are being read: the shapes of the content, nothing that moves it later. */
+export function pageSkeleton() {
+  const page = el("div", "p p-skel");
+  const strip = el("section", "p-strip");
+  for (let i = 0; i < 4; i++) { const t = el("div", "p-tile"); t.append(el("div", "p-frame p-wide p-empty"), el("div", "p-line"), el("div", "p-line p-short")); strip.append(t); }
+  const cols = el("div", "p-cols"), main = el("div", "p-main"), rail = el("aside", "p-rail");
+  for (let i = 0; i < 3; i++) { const s = el("div", "p-story"); const text = el("div", "p-story-text"); text.append(el("div", "p-line"), el("div", "p-line"), el("div", "p-line p-short")); s.append(text, el("div", "p-frame p-photo p-empty")); main.append(s); }
+  for (let i = 0; i < 6; i++) rail.append(el("div", "p-line"));
+  cols.append(main, rail);
+  page.append(el("header", "p-bar"), strip, cols);
+  return page;
+}
