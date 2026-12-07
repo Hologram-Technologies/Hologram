@@ -1,0 +1,11 @@
+[application]
+name = "holospace-fleet-kernel"
+version = "0.1.0"
+description = "The Holospace fleet kernel: what the machines and clusters of a holospace may do (the bounds of a machine, the connections of its guest, the budget for one more machine, where a container image comes from, what a container may ask of its node, who may hold a workload), loaded when a machine is first asked for."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

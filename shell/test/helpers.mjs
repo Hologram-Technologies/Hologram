@@ -72,6 +72,12 @@ export const SPECS = {
   reach: "./specs/reach.json",
   engine: "./specs/engine.json",
   visit: "./specs/visit.json",
+  profile: "./specs/profile.json",
+  outbound: "./specs/outbound.json",
+  quota: "./specs/quota.json",
+  pull: "./specs/pull.json",
+  workload: "./specs/workload.json",
+  share: "./specs/share.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

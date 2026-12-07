@@ -23,6 +23,20 @@ definition{name: appapiApiSingleInstance, parameters: [], result: Nat, body: 6, 
 
 definition{name: appapiApiNativeAddon, parameters: [], result: Nat, body: 7, executable: true}
 
+definition{name: appapiApiRemoteInvoke, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: appapiApiNativeCommand, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: appapiApiSidecar, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: appapiApiSql, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: appapiApiAutostart, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: appapiApiDeepLink, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: appapiApiPositioner, parameters: [], result: Nat, body: 14, executable: true}
+
 definition{name: appapiAnswerNotSupported, parameters: [], result: Nat, body: 8, executable: true}
 
 structure{
@@ -49,7 +63,7 @@ definition{
   name: appapiParseApi,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x73656e6453796e63 : Bool) then (ctor Option.some [Nat] (appapiApiSendSync)) else (if (prim equal value 0x70726f746f636f6c : Bool) then (ctor Option.some [Nat] (appapiApiProtocol)) else (if (prim equal value 0x6175746f55706461746572 : Bool) then (ctor Option.some [Nat] (appapiApiAutoUpdater)) else (if (prim equal value 0x74726179 : Bool) then (ctor Option.some [Nat] (appapiApiTray)) else (if (prim equal value 0x676c6f62616c53686f7274637574 : Bool) then (ctor Option.some [Nat] (appapiApiGlobalShortcut)) else (if (prim equal value 0x6d656e75 : Bool) then (ctor Option.some [Nat] (appapiApiMenu)) else (if (prim equal value 0x73696e676c65496e7374616e6365 : Bool) then (ctor Option.some [Nat] (appapiApiSingleInstance)) else (if (prim equal value 0x6e61746976654164646f6e : Bool) then (ctor Option.some [Nat] (appapiApiNativeAddon)) else (ctor Option.none [Nat]))))))))),
+  body: (if (prim equal value 0x73656e6453796e63 : Bool) then (ctor Option.some [Nat] (appapiApiSendSync)) else (if (prim equal value 0x70726f746f636f6c : Bool) then (ctor Option.some [Nat] (appapiApiProtocol)) else (if (prim equal value 0x6175746f55706461746572 : Bool) then (ctor Option.some [Nat] (appapiApiAutoUpdater)) else (if (prim equal value 0x74726179 : Bool) then (ctor Option.some [Nat] (appapiApiTray)) else (if (prim equal value 0x676c6f62616c53686f7274637574 : Bool) then (ctor Option.some [Nat] (appapiApiGlobalShortcut)) else (if (prim equal value 0x6d656e75 : Bool) then (ctor Option.some [Nat] (appapiApiMenu)) else (if (prim equal value 0x73696e676c65496e7374616e6365 : Bool) then (ctor Option.some [Nat] (appapiApiSingleInstance)) else (if (prim equal value 0x6e61746976654164646f6e : Bool) then (ctor Option.some [Nat] (appapiApiNativeAddon)) else (if (prim equal value 0x72656d6f7465496e766f6b65 : Bool) then (ctor Option.some [Nat] (appapiApiRemoteInvoke)) else (if (prim equal value 0x6e6174697665436f6d6d616e64 : Bool) then (ctor Option.some [Nat] (appapiApiNativeCommand)) else (if (prim equal value 0x73696465636172 : Bool) then (ctor Option.some [Nat] (appapiApiSidecar)) else (if (prim equal value 0x73716c : Bool) then (ctor Option.some [Nat] (appapiApiSql)) else (if (prim equal value 0x6175746f7374617274 : Bool) then (ctor Option.some [Nat] (appapiApiAutostart)) else (if (prim equal value 0x646565704c696e6b : Bool) then (ctor Option.some [Nat] (appapiApiDeepLink)) else (if (prim equal value 0x706f736974696f6e6572 : Bool) then (ctor Option.some [Nat] (appapiApiPositioner)) else (ctor Option.none [Nat])))))))))))))))),
   executable: true
 }
 

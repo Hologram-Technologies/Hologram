@@ -44,9 +44,9 @@
     "appipc",
     "appapi"
    ],
-   "blake3": "blake3:7cf99fe3d34f8d995f996bbe3d31ee3242e6560db749ffe70f4e9ea2d33ccb19",
-   "sha256": "sha256:95426757140d1f7846601d3e753322a3d45056e6161198728d826aa17834221e",
-   "vectors": 981,
+   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
+   "sha256": "sha256:64115e4737067f0039cd5910a95a4ad7afbb8f170f24ce1534fb20ae25b32530",
+   "vectors": 988,
    "source": "https://gethologram.ai/runtime/app.holo"
   },
   {
@@ -129,6 +129,22 @@
    "sha256": "sha256:63b675113acfe517df12b9959523f8d5e140514fa993cb91c22667213fdc7377",
    "vectors": 105,
    "source": "https://gethologram.ai/net/app.holo"
+  },
+  {
+   "name": "fleet",
+   "holo": "kernels/holospace-fleet-kernel.holo",
+   "words": [
+    "profile",
+    "outbound",
+    "quota",
+    "pull",
+    "workload",
+    "share"
+   ],
+   "blake3": "blake3:d0c4cc2b117fcf1a13d60e2a74850dd218898aa91abe1797b9dd248841057755",
+   "sha256": "sha256:b81c4cb7da9246d282afda82ae80c643dc67f6bb33f7488fe61db9589456693e",
+   "vectors": 70,
+   "source": "https://gethologram.ai/fleet/app.holo"
   }
  ]
 }

@@ -24,6 +24,9 @@
 //                                       debianDesktop): booted the same way, then X started from root's shell as a
 //                                       person would (its xinitrc: Xfce's panel, terminal and window manager) and
 //                                       Firefox ESR opened, and the snapshot taken once both have drawn
+//   DEBIAN_ROOT=<folder> node machine/build-x64.mjs --debian-node [--pin]
+//                                       Debian 13 as a Kubernetes node (base.json's debianNode, root.sh's VARIANT=node):
+//                                       booted the same way; k3s is installed and not started.
 //   DEBIAN_ROOT=<folder> node machine/build-x64.mjs --debian-splash [--pin]
 //                                       Debian 13 with plymouth (base.json's debianSplash, root.sh's SPLASH=1):
 //                                       booted with `splash`, and the snapshot taken once plymouthd draws its
@@ -705,7 +708,7 @@ export async function writeMachineRecord({ arch, module, wasm, packed, sha256: w
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pinning = process.argv.includes("--pin");
-  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian-desktop") ? "debianDesktop" : process.argv.includes("--debian-splash") ? "debianSplash" : process.argv.includes("--debian") ? "debian" : "x64";
+  const variant = process.argv.includes("--desktop") ? "x64desktop" : process.argv.includes("--debian-desktop") ? "debianDesktop" : process.argv.includes("--debian-splash") ? "debianSplash" : process.argv.includes("--debian-node") ? "debianNode" : process.argv.includes("--debian") ? "debian" : "x64";
   const base = JSON.parse(await readFile(at("./base.json"), "utf8"));
   const part = await buildX64(base, { pinning, variant });
   if (pinning) {

@@ -1,0 +1,313 @@
+\begin{lexlean}{HolospaceWorkloadProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceWorkload}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: workloadBreaksInv001,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: ((((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request privileged) =? (HolospaceWorkload::workloadPrivilegedYes))) && ((project request grant) =? (HolospaceWorkload::workloadGrantNone))) && ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit)))
+}
+
+theorem{
+  name: workloadInv001Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv002,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: ((((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request host) =? (HolospaceWorkload::workloadHostPath))) && ((project request grant) =? (HolospaceWorkload::workloadGrantNone))) && ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit)))
+}
+
+theorem{
+  name: workloadInv002Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv003,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: ((((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request host) =? (HolospaceWorkload::workloadHostNamespace))) && ((project request grant) =? (HolospaceWorkload::workloadGrantNone))) && ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit)))
+}
+
+theorem{
+  name: workloadInv003Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv004,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: ((((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request capabilities) =? (HolospaceWorkload::workloadCapabilitiesAdded))) && ((project request grant) =? (HolospaceWorkload::workloadGrantNone))) && ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit)))
+}
+
+theorem{
+  name: workloadInv004Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv005,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: (((((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request privileged) =? (HolospaceWorkload::workloadPrivilegedNo))) && ((project request host) =? (HolospaceWorkload::workloadHostNone))) && ((project request capabilities) =? (HolospaceWorkload::workloadCapabilitiesDefault))) && (not ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit))))
+}
+
+theorem{
+  name: workloadInv005Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv006,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: (((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request grant) =? (HolospaceWorkload::workloadGrantPerson))) && (not ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit))))
+}
+
+theorem{
+  name: workloadInv006Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv007,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: (((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request grant) =? (HolospaceWorkload::workloadGrantSystem))) && (not ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerAdmit))))
+}
+
+theorem{
+  name: workloadInv007Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: workloadBreaksInv008,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  result: Bool,
+  body: ((((((((project request privileged) <? 2) && ((project request host) <? 3)) && ((project request capabilities) <? 2)) && ((project request grant) <? 3)) && ((project request privileged) =? (HolospaceWorkload::workloadPrivilegedYes))) && ((project request grant) =? (HolospaceWorkload::workloadGrantNone))) && (not ((HolospaceWorkload::workloadJudge request) =? (HolospaceWorkload::workloadAnswerPrivileged))))
+}
+
+theorem{
+  name: workloadInv008Holds,
+  parameters: [request : HolospaceWorkload::WorkloadRequest],
+  statement: ((workloadBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceWorkload::workloadAnswerAdmit,
+      HolospaceWorkload::workloadAnswerCapabilities,
+      HolospaceWorkload::workloadAnswerHost,
+      HolospaceWorkload::workloadAnswerPrivileged,
+      HolospaceWorkload::workloadCapabilitiesAdded,
+      HolospaceWorkload::workloadCapabilitiesDefault,
+      HolospaceWorkload::workloadGrantNone,
+      HolospaceWorkload::workloadGrantPerson,
+      HolospaceWorkload::workloadGrantSystem,
+      HolospaceWorkload::workloadHostNamespace,
+      HolospaceWorkload::workloadHostNone,
+      HolospaceWorkload::workloadHostPath,
+      HolospaceWorkload::workloadJudge,
+      HolospaceWorkload::workloadPrivilegedNo,
+      HolospaceWorkload::workloadPrivilegedYes,
+      HolospaceWorkload::workloadRule1,
+      HolospaceWorkload::workloadRule2,
+      HolospaceWorkload::workloadRule3,
+      HolospaceWorkload::workloadRule4,
+      workloadBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
