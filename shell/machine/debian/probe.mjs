@@ -135,6 +135,18 @@ await ask("systemctl --failed --no-pager --plain; for u in $(systemctl --failed 
 await ask("systemd-analyze --no-pager; free -m; df -h /; cat /proc/cpuinfo | grep -m1 flags", "analyze");
 await save();
 
+// ASK_FILE=<file>: each line of it (a tag, a tab, a command) asked in turn at root's shell, with the instructions
+// and the seconds each took: how a root made for one purpose (the node variant's k3s) is measured on this core.
+if (process.env.ASK_FILE) {
+  for (const row of (await readFile(process.env.ASK_FILE, "utf8")).split(/\r?\n/).filter((l) => l && !l.startsWith("#"))) {
+    const [tag, line] = [row.slice(0, row.indexOf("\t")), row.slice(row.indexOf("\t") + 1)];
+    const [from, t] = [chunks, performance.now()];
+    await ask(line, tag);
+    console.log(`\n[probe: ${tag} took ${((chunks - from) * CHUNK / 1e9).toFixed(1)} billion instructions, ${Math.round((performance.now() - t) / 1000)} s]`);
+    await save();
+  }
+}
+
 // NET=1: Debian on the page's network: its address by DHCP, then apt from Debian's own archive over HTTP.
 if (process.env.NET) {
   await ask("networkctl --no-pager status eth0 2>/dev/null | grep -E 'State|Address|Gateway' ; ip -br addr", "addr");

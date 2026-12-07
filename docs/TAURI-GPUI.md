@@ -78,7 +78,7 @@ What this means:
 
 ## Still missing from step 1a
 
-- The Electron desktop app's installer size, cold start and memory on each OS.
+- (Measured: see "Step 2a: Tauri and Electron on each OS" below.)
 - The Electron app launch.
 - Hologram's Linux machine on each OS, in the tab and native.
 - Making κ_live itself in the tab (`encodeProgram` and `linkGuest`). The build log says only "nothing is compiled".
@@ -98,6 +98,30 @@ What this means:
 - **Size is where Tauri wins, by about a hundred times on disk.**
 - **On Windows, memory is not lower in this reading.** WebView2 ran six processes against Electron's four. The brief's target (under half of Electron's idle memory) is not met here and stays open. It needs repeated runs and the same event on both sides, and macOS and Linux readings.
 - **The two start times measure different moments,** so they are not compared. Tauri's at its first painted frame is still to be measured.
+
+## Step 2a: Tauri and Electron on each OS (section 9's desktop table)
+
+`desktop-bench.yml` (`bench/native/desktop.mjs`), run 47819066307 at commit `998888b4`, 2026-12-07, on GitHub's hosted runners. Each app was started 20 times, alternating the two, and both showed https://gethologram.ai/agents.html over the network.
+- **Start:** from spawning the app to the main frame having finished loading (Electron's `did-finish-load`, Tauri's `PageLoadEvent::Finished`), the same event on both sides.
+- **Memory:** taken 8 s later over the app's whole process tree. On Windows it is private working set. On Linux it is PSS, so shared pages count once. On macOS it is RSS, which counts a shared page twice, with WebKit's XPC processes counted as Tauri's.
+- **Installer:** the file `cargo tauri build` or electron-builder writes. **App:** what is installed.
+
+Medians, with p95 in brackets.
+
+| OS (runner) | Installer, Tauri / Electron | App on disk, Tauri / Electron | Start ms, Tauri / Electron | Memory MB, Tauri / Electron | Processes, Tauri / Electron |
+|---|---|---|---|---|---|
+| Windows (4 vCPU EPYC, 16 GB) | 1.2 MB / 113 MB | 3.4 MB / 327 MB | 386 (3,274) / 239 (1,080) | 105.5 (115.7) / 111.9 (116.1) | 7 / 4 |
+| macOS (3 vCPU M1, virtual, 7 GB) | 1.8 MB / 109 MB | 3.3 MB / 566 MB | 1,868 (3,171) / 1,005 (2,527) | 238 (261) / 449 (465) | 3 / 4 |
+| Linux (4 vCPU EPYC, 15.6 GB) | 78 MB / 99 MB | 4.6 MB / 282 MB | 768 (2,426) / 256 (449) | 416 (440) / 321 (329) | 3 / 7 |
+
+What this means, plainly:
+- **Size: Tauri wins everywhere.** The installer is about 90 times smaller on Windows and 60 times smaller on macOS. The installed app is 60 to 170 times smaller. Linux's AppImage is the exception at 78 MB, because it carries WebKitGTK's libraries. The binary itself is 4.6 MB.
+- **Start: Tauri is slower on all three OSes** in this measurement: 1.6 times on Windows, 1.9 times on macOS and 3 times on Linux. Electron starts its own Chromium, which is already loaded once spawned. Tauri starts the system's webview, whose processes start after the window. The page is fetched over the network on both sides, so the bundled release (step 2a, served by κ from the binary) may change Tauri's number. That is to be measured, not assumed.
+- **Memory: it depends on the OS.**
+  - On macOS, Tauri uses about half of Electron's. This meets the brief's target, though RSS over-counts both sides.
+  - On Windows the two are within 6% of each other, so the target (under half) is not met. WebView2 runs seven processes against Electron's four.
+  - On Linux, Tauri uses 30% more, because WebKitGTK's web process holds more than Chromium's renderer for this page. The target is not met.
+- **So "leaner" holds for disk and download on every OS, and for memory on macOS only. "Faster to start" does not hold yet on any OS.** Section 9's start and memory targets stay open on Windows and Linux. The next measurements are the same bench with the bundled release, and the first painted frame instead of the load event.
 
 ## Browser parity: the desktop app adds nothing a tab lacks
 

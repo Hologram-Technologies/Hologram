@@ -1145,5 +1145,23 @@
       "hot": 400000000
     },
     "snapshot": null
+  },
+  "debianNode": {
+    "comment": "Debian 13 as the debian machine is, as a Kubernetes node: machine/debian/root.sh with VARIANT=node adds upstream k3s v1.37.3+k3s1 and its air-gap images (each used only with the SHA-256 in machine/debian/node/SHA256SUMS), Debian's own Podman 5.4 with crun, netavark and catatonit, a network file that keeps systemd-networkd off the interfaces containers make, and k3s's unit, not enabled. The kernel and initrd are debian's own bytes; the disk is 2040 MiB. root.sh made these three files twice with the same bytes (2026-12-07). Measured in docs/COMPUTE-KUBERNETES-PHASE-A.md. It has no snapshot and no catalog entry yet: build-x64.mjs --debian-node --pin has not been run, so no holospace offers it.",
+    "emulatorOf": "debian",
+    "root": {
+      "vmlinuz": {
+        "sha256": "f080f76ab2012d27d408635dab803f4cda43f706639c8f98515702762df60b2d"
+      },
+      "initrd.img": {
+        "sha256": "0505be55428c42de2d37a6191be0154b153a82bc0ecf276010cb13a00ed24075"
+      },
+      "disk.img": {
+        "sha256": "073e62c66ac0b6612712fe81aad7a3f8af3d62137644b9ac9cc7e0c4449408d2"
+      }
+    },
+    "ram": 1342177280,
+    "cmdline": "root=/dev/vda rw console=ttyS0 random.trust_cpu=on pci=noacpi nmi_watchdog=0 init_on_free=1 systemd.default_device_timeout_sec=600 systemd.default_timeout_start_sec=600",
+    "snapshot": null
   }
 }

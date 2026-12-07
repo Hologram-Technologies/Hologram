@@ -18,7 +18,10 @@ const playwright = witness ? await import(pathToFileURL(moduleAt).href) : null;
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
 const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "project.html"), "utf8"))[0];
+// STARTERS_ISOLATED=1: every response cross-origin isolates the page (COOP and COEP), as gethologram.ai's project page.
+const isolated = Boolean(process.env.STARTERS_ISOLATED);
 const server = createServer(async (request, response) => {
+  if (isolated) { response.setHeader("cross-origin-opener-policy", "same-origin"); response.setHeader("cross-origin-embedder-policy", "require-corp"); }
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
     if (pathname === "/starter.html") { response.setHeader("content-type", types[".html"]); return response.end(`<!doctype html>${policy}<meta charset="utf-8"><title>starter</title>`); }
@@ -46,6 +49,11 @@ async function runStarter({ tree, run, paths }) {
     if (installCode !== 0) return { failed: `npm install ended with ${installCode}:\n${installOut.text().slice(-3000)}` };
     const installMs = performance.now() - t0;
     const ready = new Promise((r) => c.on("server-ready", (port) => r({ port })));
+    // A server may open its port and close it again before it listens for good (Angular's dev server checks the port
+    // is free so, and server-ready comes from that first open): refused, the page is asked for again when it reopens.
+    const opened = [];
+    c.on("port", (port, type) => { if (type === "open") opened.splice(0).forEach((r) => r(port)); });
+    const reopened = (ms) => new Promise((r) => { opened.push(r); setTimeout(() => r(null), ms); });
     t0 = performance.now();
     dev = await c.spawn(run[0], run.slice(1));
     const devOut = collect(dev);
@@ -57,7 +65,14 @@ async function runStarter({ tree, run, paths }) {
     for (const [path, source, flags] of paths) {
       t0 = performance.now();
       // As a browser asks for a page it navigates to: some servers (Qwik's) render only for an HTML request.
-      const response = await c.holospace.fetch(server.port, path, { headers: { accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" } });
+      const ask = () => c.holospace.fetch(server.port, path, { headers: { accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" } });
+      let response;
+      try { response = await ask(); } catch (error) {
+        if (!/ECONNREFUSED/.test(error.message)) throw error;
+        const next = reopened(240000);
+        // It may have reopened already, between the refusal and now.
+        try { response = await ask(); } catch (again) { if (!/ECONNREFUSED/.test(again.message) || (await next) === null) throw again; response = await ask(); }
+      }
       const body = await response.text();
       fetched.push({ path, status: response.status, matched: new RegExp(source, flags).test(body), head: body.slice(0, 1500), ms: performance.now() - t0 });
     }
@@ -76,6 +91,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         page.on("pageerror", (error) => errors.push(String(error)));
         await page.goto(`http://127.0.0.1:${server.address().port}/starter.html`);
         const paths = [[starter.path, starter.expect], ...(starter.then ?? [])].map(([p, re]) => [p, re.source, re.flags]);
+        if (isolated) assert.equal(await page.evaluate(() => globalThis.crossOriginIsolated), true, "the page is cross-origin isolated");
         const out = await page.evaluate(runStarter, { tree: treeOf(starter.files), run: starter.run, paths });
         assert.equal(out.failed, undefined, out.failed);
         for (const f of out.fetched) {

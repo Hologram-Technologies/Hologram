@@ -1,5 +1,5 @@
 """Holds kgen.py to the modules it wrote: each rendered word, rendered again from its spec, must be the module in
-app/src byte for byte, model and proofs. Exits 1 on any difference. Usage: python tools/kernel-words/check.py [--kernel runtime|agent|voice] (runtime by default)."""
+app/src byte for byte, model and proofs. Exits 1 on any difference. Usage: python tools/kernel-words/check.py [--kernel runtime|agent|voice|fleet] (runtime by default)."""
 import json, pathlib, sys
 from kgen import K
 
@@ -8,6 +8,7 @@ kernel = sys.argv[sys.argv.index("--kernel") + 1] if "--kernel" in sys.argv else
 src = here.parent.parent / kernel / "app" / "src"
 specs = here.parent.parent / "shell" / "test" / "specs"
 WORDS = {"runtime": ["blocking", "builtin", "resolve", "tree", "install", "substitute", "format", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi"],
+         "fleet": ["profile", "outbound", "quota", "pull"],
          "voice": ["voice", "turn", "relay", "place", "hear", "speak", "end", "manner"], "agent": ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "roster"]}[kernel]
 bad = 0
 for word in WORDS:

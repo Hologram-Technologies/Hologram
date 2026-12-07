@@ -36,13 +36,14 @@ export const KERNELS = Object.freeze([
   { name: "agent", dir: "agent", render: "agent_kernel.py", check: "agent" },
   { name: "voice", dir: "voice", render: "voice_kernel.py", check: "voice" },
   { name: "net", dir: "net", render: "net_kernel.py", check: null },
+  { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
 export const DERIVED = Object.freeze([
   "shell/kernels/*.holo", "shell/kernels/kernel.json", "shell/kernel-modules.json", "shell/*.bundle.mjs",
   "CONFORMANCE.md", "*/CONFORMANCE.md",
-  "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex",
+  "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex", "fleet/app/src/HolospaceFleet.lex.tex",
 ]);
 const derived = (path) => DERIVED.some((glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`).test(path));
 
