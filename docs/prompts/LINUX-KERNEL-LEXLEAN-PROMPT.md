@@ -1,6 +1,6 @@
 # Prompt: the Linux kernel as a LexLean model, canonical and fully functional, one unit at a time against real Linux
 
-Written 2026-12-07 against Hologram `origin/main` at `1d5f8b7e`, hologram-compute `origin/main` at `784404f`, holo-linux `origin/main` at `6a25f22`, UORust `main` at `f4332bf0`, LexLean `release/v0.5` as described by its coordinating session, and Linux `v6.12` read from `torvalds/linux`. This brief is for a later session to execute. It is not an implementation, and nothing in it has been built.
+Written 2026-12-07, and revised the same day after the owner's further direction (sections 1, 6.8 and 9), against Hologram `origin/main` at `1d5f8b7e`, hologram-compute `origin/main` at `784404f`, holo-linux `origin/main` at `6a25f22`, UORust `main` at `f4332bf0`, LexLean `release/v0.5` as described by its coordinating session, and Linux `v6.12` read from `torvalds/linux`. This brief is for a later session to execute. It is not an implementation, and nothing in it has been built.
 
 Terms used here:
 - **Model**: LexLean source (`*.lex.tex`), checked by Lean's kernel.
@@ -19,11 +19,17 @@ Terms used here:
 
 This is path D below (path C made cheap and checkable by Hologram's position). It is chosen because every other path either stops booting distributions for years (A, B) or has no way to say when a piece is right (plain C).
 
+The owner's vision, stated after the first draft of this brief, is larger than the kernel: Hologram itself is one canonical, formally verified LexLean model, projected in real time into any Linux experience or application, and the real Linux kernel is part of that model. This brief is the kernel's share of it. Section 6.9 says what "projected in real time" can mean for kernel code and what has to be tested before the words are used.
+
 What it does not give: the whole kernel, proved, for every distribution, in any near term. No project has verified more than about ten thousand lines of kernel; Linux is about forty million. Section 3 states the limits with numbers, and section 9 gives the order in which the rest follows.
 
 ## 1. Goal
 
 The owner's words: "study hologram native Linux virtual machine and its kernel. also study lexlean and its capabilities ... explore the most ingenious way to translate Linux kernel as lexlean model. it must be fully compatible with all downstream linux distros and applications. also study how below works and see if we can leverage similar approach to lift Linux kernel code from C to Lexlean https://github.com/UOR-Foundation/UORust. it must be canonical and fully functional. seek the quickest path towards that vision".
+
+The owner's words on 2026-12-07, after reading the first draft: "my vision for hologram to be a canonical lexlean model (formally verified) that can be projected into any Linux OS experience or application. the code will be projected in real time from canonical lexlean model ... this will also be the case for real Linux kernel, it will be a lexlean model".
+
+So the end state is not "Linux, with some verified parts". It is one model, Hologram's, of which the kernel is a part like any window or app: edited only as a model, and what runs is always its projection. Unit-by-unit replacement is the route there, not the destination; section 9 ends when no upstream C is compiled into what runs.
 
 Hologram's standing rule: "LexLean is the canonical model from which every Hologram experience is projected", and every decision is a proved word pinned by κ: "compute once, prove once, look up forever by κ".
 
@@ -36,7 +42,7 @@ A unit is canonical when all four hold:
 1. **Source.** The bytes that run are built from the projection of the unit's model, with no hand edit, and the build records the model's κ, the projection's κ and the toolchain's versions.
 2. **Oracle only.** The upstream C for that unit is not compiled into the running kernel. It is compiled only into the oracle.
 3. **One model.** The same model, by κ, gives the same projection bytes on every machine (reproducible), and there is one model per unit.
-4. **Register.** The unit's row in the frontier register (section 6.8) says which level it has reached: `embedded`, `lifted`, `bridged` or `model-first`, and the row may only move forward.
+4. **Register.** The unit's row in the frontier register (section 6.9) says which level it has reached: `embedded`, `lifted`, `bridged` or `model-first`, and the row may only move forward.
 
 The kernel as a whole is "canonical to N%" where N is the share of executed kernel code bytes (the `.text` of the image plus loaded modules) that come from canonical units. That number is reported at every phase exit. "The kernel is canonical" without a percentage is not a permitted sentence until N is 100.
 
@@ -60,7 +66,7 @@ Linux does not promise that one kernel build serves every distribution's own ker
 - **C4, generated programs.** Programs generated from syzkaller's system-call descriptions run on both kernels in lockstep and give the same results and the same observable effects.
 - **C5, distributions' own kernels.** A distribution's own kernel binary still boots unmodified on Hologram's machine. This is true today for Debian and Alpine and must stay true; a replaced module is loaded into that unmodified kernel (section 6.6).
 
-Architectures and configurations: x86-64 first, because it is the only architecture both Hologram engines run. Two configurations: Debian's own (`6.12.118+deb13-amd64`, for module replacement) and a Hologram configuration (section 6.3, for built-in code). aarch64 and RISC-V follow only after x86-64 reaches Phase 4; the tab emulator has cores for both.
+Architectures and configurations: x86-64 first, because it is the only architecture both Hologram engines run. Two configurations: Debian's own (`6.12.118+deb13-amd64`, for module replacement) and a Hologram configuration (section 6.3, for built-in code). aarch64 and RISC-V follow only after x86-64 finishes Phase 3; the tab emulator has cores for both.
 
 "All distributions and all applications" as a universal statement cannot be tested and is not claimed. What is claimed is C1 to C5 for a named, growing list.
 
@@ -83,7 +89,8 @@ Architectures and configurations: x86-64 first, because it is the only architect
 5. **"Compatible with every distribution's kernel" is not a property of one kernel.** A distribution's kernel is its own build. Compatibility here is C1 to C5: the userland contract, plus each distribution's own kernel still booting unmodified.
 6. **Many processors.** The tab machine has one processor and is deterministic; `hologram-hv` runs four and is not. Lockstep comparison is exact only on one processor. Claims about a unit on many processors are test evidence, stated as such, until LexLean has a model of concurrency (request M6). Verified concurrent kernels exist only at the size of CertiKOS.
 7. **The compiler stays outside the proof.** The projection is compiled by clang or gcc. No verified compiler builds Linux (`VERIFY`: no source found saying CompCert can; it rejects parts of the GNU C the kernel requires). Agreement of compiled code with the model is by lockstep, not proof.
-8. **Lean proves the model, not the glue.** The module's entry points, symbol exports and the byte-moving shim are unproved. They are held by tests and by planted defects, and counted.
+8. **"Projected in real time" is not yet true of kernel code, and "formally verified" is true only unit by unit.** Today LexLean's live lane gives new text for an edit in about 15 ms for TypeScript, and 13 to 16 ms for `c-core` on an unmerged test branch. That C is uncertified, is not shaped like kernel C, and still has to be compiled (seconds) and loaded. The certified lane lags by minutes, because certificates dominate. No one has loaded projected code into a running kernel. Section 6.9 gives the wording that is safe now and the tests that would make the stronger wording true.
+9. **Lean proves the model, not the glue.** The module's entry points, symbol exports and the byte-moving shim are unproved. They are held by tests and by planted defects, and counted.
 
 ## 4. Sources, as studied
 
@@ -127,7 +134,7 @@ No PCI on the native engine (`pci=off`), no CMOS clock, no USB, no sound, no GPU
 
 `crc32c_generic`, `crc16`, `mbcache`, `jbd2`, `ext4`, `virtio_mmio`, `virtio_blk`, `vsock`, `vmw_vsock_virtio_transport_common`, `vmw_vsock_virtio_transport`, `netfs`, `9pnet`, `9pnet_virtio`, `9p`, `failover`, `net_failover`, `virtio_net`.
 
-So the code that runs for Hologram's workloads is: the kernel's built-in core (boot, memory, scheduler, VFS, the TCP/IP stack, the serial driver, the virtio core), plus those 17 modules, plus whatever systemd and the workload reach. Nobody has measured which built-in functions actually execute; Phase 0 does (section 9).
+So the code that runs for Hologram's workloads is: the kernel's built-in core (boot, memory, scheduler, VFS, the TCP/IP stack, the serial driver, the virtio core), plus those 17 modules, plus whatever systemd and the workload reach. Nobody has measured which built-in functions actually execute; Phase 1a does (section 9).
 
 **Why this matters for the lift.** Hologram decides which modules the guest loads, controls every device the kernel talks to, can replay any run exactly on one processor, and names every byte by κ. No general kernel project has all four.
 
@@ -228,7 +235,7 @@ Right shape, and the way Rust entered the kernel. As usually stated it has two h
 And UORust's design for the lift itself: embed everything, lift what can be lifted, prove the bridge, never refuse silently, ratchet forward.
 
 **What would overturn the choice.**
-- Lockstep cannot be made exact for a swapped module on one processor (for example because module load addresses or timing leak into observable behaviour in ways that cannot be normalised). Then D loses its oracle and falls back to plain C with test suites. Phase 0 tests this first.
+- Lockstep cannot be made exact for a swapped module on one processor (for example because module load addresses or timing leak into observable behaviour in ways that cannot be normalised). Then D loses its oracle and falls back to plain C with test suites. Phase 1a tests this first.
 - LexLean's maintainer declines a memory effect (request M1). Then lifted kernel code cannot be projected at usable speed, and the model can be canonical only for pure units. The fallback is to keep `embedded` and `bridged` as the end state for stateful code: a checked model of real Linux that is not its source. That is a smaller claim and must be reported as such.
 - Phase 2 lifts under 20% of the functions of its target units after the planned work. Then the mechanical lift does not pay, and stateful units should be written model-first against the oracle, subsystem by subsystem (slower per line, but each is a real specification).
 - A projected unit cannot get within 1.1 times the oracle's speed after M1. Then replacement stops at units off the hot paths.
@@ -266,7 +273,7 @@ The trace format, the normalisation and the comparison are decisions, so they ar
 
 - **Source.** Debian's source package for the pinned `6.12.118+deb13` kernel (upstream 6.12.y plus Debian's patches), fetched from snapshot.debian.org and used only with its pinned SHA-256. This is the code that produced the pinned binary, so the oracle can be rebuilt and compared with what Debian ships.
 - **Configuration one, Debian's own.** Used only for replacing modules inside Debian's unmodified kernel (Phases 1 to 3). Building a module against Debian's `linux-headers` package gives the right `vermagic` and symbol versions.
-- **Configuration two, Hologram's.** A minimal configuration for the devices of section 4.1, derived from Debian's with `make localmodconfig`-style pruning to what the machine loads and what F1 to F3 and C1 to C4 need. One processor and no kernel preemption for the lockstep build (`CONFIG_SMP=n`, `CONFIG_PREEMPT_NONE=y`); the same with `CONFIG_SMP=y` for the native engine. It is recorded as a file by κ, and every option that differs from Debian's is listed with its reason. This is the configuration whose built-in code is replaced from Phase 4.
+- **Configuration two, Hologram's.** A minimal configuration for the devices of section 4.1, derived from Debian's with `make localmodconfig`-style pruning to what the machine loads and what F1 to F3 and C1 to C4 need. One processor and no kernel preemption for the lockstep build (`CONFIG_SMP=n`, `CONFIG_PREEMPT_NONE=y`); the same with `CONFIG_SMP=y` for the native engine. It is recorded as a file by κ, and every option that differs from Debian's is listed with its reason. This is the configuration whose built-in code is replaced after Phase 3 (stage A).
 - **Toolchain.** One pinned clang and LLVM version for both the oracle and every projection (the kernel builds with `LLVM=1`), recorded by version and by the κ of its binaries. The kernel build is made reproducible as the kernel's own documentation describes (fixed build timestamp, user and host), so that the oracle image has one κ.
 - **The Alpine kernel (6.18)** is not lifted. Alpine's userland is a C1 target on the lifted kernel, and its own kernel keeps booting under C5.
 
@@ -285,8 +292,8 @@ The lifter (working name `c2lex`; the name is the executing session's to choose)
 | **Function pointers and operation tables** (`file_operations`, `virtio_driver`) | In the evaluator: an address is a value, a call through it looks the function up. In lifted code: a closed set of callees per call site where the recorded calls and a static scan agree, turned into a tagged dispatch as LexLean already does for closures; otherwise residue. At the kernel boundary a table of C function pointers is needed (request M3) |
 | **Concurrency and locking** | Phase by phase. On the one-processor, non-preempting lockstep build, code between two points where interrupts are enabled is sequential, and spinlocks compile to nothing but interrupt masking. Lift that first and say so. Locks, atomics, RCU and per-processor data are named operations with stated contracts, not lifted bodies, until request M6. Many-processor behaviour is tested only |
 | **Interrupts** | The kernel as `step(state, event) -> (state, effects)`, LexLean's one existing shape for a running system: an event is a system call, an interrupt from one of the devices of 4.1, or an exception. On the lockstep build an interrupt arrives only at an instruction count, which the emulator records. Handlers are lifted as functions of the state at that point |
-| **Inline assembly and `.S` files** | Not C, and not lifted as C. Each is embedded as its machine instructions under the x86-64 machine model, which is the same semantics the emulator implements (Intel SDM, checked against QEMU). Phase 0 counts the sites in each unit. A unit's assembly is residue for levels 2 to 4 unless it is one of a short list of patterns (a port read or write, an MMIO access, a barrier, a single privileged instruction) that get a named operation |
-| **Per-architecture code** (`arch/x86`, 11.7 MB) | Last. It is where assembly, page tables and entry code live, and it is the part best described by the machine model. It stays at level 0 or 1 until Phase 5 |
+| **Inline assembly and `.S` files** | Not C, and not lifted as C. Each is embedded as its machine instructions under the x86-64 machine model, which is the same semantics the emulator implements (Intel SDM, checked against QEMU). Phase 1a counts the sites in each unit. A unit's assembly is residue for levels 2 to 4 unless it is one of a short list of patterns (a port read or write, an MMIO access, a barrier, a single privileged instruction) that get a named operation |
+| **Per-architecture code** (`arch/x86`, 11.7 MB) | Last. It is where assembly, page tables and entry code live, and it is the part best described by the machine model. It stays at level 0 or 1 until stage B |
 | **Drivers** | Only the drivers for the devices of 4.1. Everything else in `drivers/` is out of scope and is not compiled in configuration two |
 | **Macros that generate code** (`EXPORT_SYMBOL`, `module_init`, tracepoints, static keys, alternatives) | These are linker-section and patching contracts, not functions. Each is a named item of the module boundary (6.6) with a test. Runtime code patching (alternatives, static keys, ftrace) is switched off in configuration two where the kernel allows it; where it does not, the patched sites are listed and stay at level 0 |
 
@@ -318,7 +325,7 @@ Rules:
 - Hologram's initrd builder (`boot::MODULES` in `hologram-hv`, and the matching step for the tab machine) takes the replacement by κ in place of the disk's own module. No distribution file changes. The engine word that picks a module is a LexLean word in holo-linux's model: a replaced module is used only when its κ is in the register at level 4.
 - `VERIFY` before starting: that Debian's kernel loads an unsigned module when Secure Boot lockdown is off (expected), that `CONFIG_MODVERSIONS` is on and the headers package is in the pinned snapshot archive, and that a module built with the pinned clang loads into a kernel Debian built with gcc (if not, build modules with Debian's gcc and record it).
 
-**Built-in code, in a kernel Hologram builds (Phase 4 on).**
+**Built-in code, in a kernel Hologram builds (after Phase 3).**
 - Configuration two is built from the pinned source with the kernel's own build system, with one change: for each unit at level 4, the object file comes from the projection instead of the upstream `.c`. The mechanism is a build-system overlay that maps a source path to a projected file by κ; it does not patch upstream files.
 - The resulting image has a κ. It boots on both engines through the paths that exist (PVH entry on `hologram-hv`).
 - The oracle is the same build with no overlay. Its image κ is pinned.
@@ -331,7 +338,36 @@ For each device of 4.1, one LexLean model of the protocol (the queue discipline 
 - **Driver side, later.** The kernel's `virtio_ring.c`, `virtio_mmio.c` and the device drivers are held to the same model (Phase 3).
 - **The theorem that pays for it.** Device and driver, both as models, composed: every buffer the driver offers is returned exactly once, and no request is answered with another's data. That is a statement about Linux running on Hologram that neither project could make alone.
 
-### 6.8 The register and the ratchet
+### 6.8 Real-time projection of kernel code
+
+The owner's rule for every Hologram experience is that it is a live projection of its model: an edit to the model is what runs, within moments, and the certified build confirms it afterwards by κ. `docs/prompts/TAURI-GPUI-PROMPT.md` sets this out for windows and apps. For kernel code the same rule has four stages, each with its own clock. From the LexLean session, 2026-12-07 (gathered from its notes, not re-verified by it):
+
+| Stage | Today | Source |
+|---|---|---|
+| Model edit to new target text, live lane | 15 to 17 ms for ts-std in a tab (PR 688, open); 13.4 to 15.8 ms for `c-core` on an unmerged test branch; 3 to 5 ms for a save that changes nothing | LexLean's browser test results |
+| Running a model with no compile at all | prism-code 0.11.14's evaluator: one fixed 27,916-byte WebAssembly evaluator with the model attached as data; projection under 1 ms. Pure request and response only; held to the reference by a test, not a proof; runs in a tab, Node and the Tauri host. Inside a guest kernel: not established | LexLean session |
+| Compiling the changed unit | Rust, one function edited: 0.6 to 1 s in a development build, about 5 s in release. Kernel C: not measured; one kernel object file compiles in about a second (`E`) | `rust-build-speed.md` |
+| Loading into what runs | In a tab or the desktop app: under 1 ms. Into a running kernel: not done by anyone here | |
+| Certified build arriving | Minutes. Certificates take 56 of 58 CI minutes for one model and grow about n^1.4 per root. Nothing certifies C yet | LexLean session |
+
+**The design, to be tested, not assumed.**
+- **Live lane.** `serve` returns the changed unit's C with its κ. A build step on the host, outside the guest, compiles only that unit against the running kernel's headers. The guest loads it without a reboot: a module is unloaded and reloaded where nothing holds it; a function in a module that cannot be unloaded, or in built-in code, is replaced through the kernel's own live-patching (`CONFIG_LIVEPATCH`, which redirects calls to a function at run time; `VERIFY` that Debian's kernel has it enabled and that Hologram's configuration can).
+- **Where the live lane may run.** Only inside a machine a person opened to work on the model: a guest, isolated by the emulator or the hypervisor, whose state is a κ snapshot that can be thrown away. A live-lane unit is never published, never put in a shared image, and is marked "live, not certified" wherever its machine is shown. This is the Tauri brief's rule that live projections decide inside the sandbox only.
+- **Certified lane.** CI builds the unit, runs lockstep against the oracle (6.2) and, once LexLean certifies C, checks the certificates. The result arrives by κ. A published kernel or module contains only units that came this way.
+- **No-compile tier.** For pure words only, and only on the host side (the machine's own decisions, the device models). Kernel code is not interpreted inside the guest: nothing establishes that the evaluator can run there, and it would be far too slow for a hot path.
+- **κ makes the edit loop cheap.** A machine is resumed from a snapshot in about 0.1 s natively, so "edit the model, see the kernel run it" can also be: compile the unit, resume the snapshot taken just before that unit loads, load the new one. That needs no live-patching and is exact; use it wherever unloading is not possible.
+
+**Tests that would make "projected in real time" true of a unit.**
+- R1: from a model edit to the new code answering a call in a running guest, in under 5 s on the native engine, measured end to end, with each stage's time reported.
+- R2: the guest keeps running across the swap, with F2's workload in flight, and its results are unchanged where the edit does not change behaviour.
+- R3: a model edit that changes behaviour changes the guest's behaviour after the swap, and a planted wrong projection is caught by lockstep before the certified lane publishes it.
+- R4: the live unit's κ and the certified unit's κ are shown, and the machine says which one is running.
+
+**Wording until R1 to R4 pass for a unit** (the LexLean session's, adopted): "an edit to the model yields new C text in milliseconds (measured on a test branch, uncertified); compiling takes seconds; loading into a running kernel by module reload or livepatch is a design assumption to be tested; proof of the C output is future work."
+
+**What blocks it today**, beyond section 7's requests: `c-core`'s printer picks struct layouts and exports only `<pkg>_<root>`, so its output cannot match an existing kernel interface (M2, M3, M5); `serve` does not yet return C, re-render only changed functions, or send only changed files (M10); and there is no certified C (M0).
+
+### 6.9 The register and the ratchet
 
 One `frontier.toml` per unit, as UORust keeps, in the repository the owner names (decision K1):
 
@@ -354,21 +390,23 @@ Ordered by the phase that first needs them. Items (a) to (j) are the LexLean ses
 | M2 | Layout fixed by the model: packed structs, unions, bit fields (item b) | Phase 3 | Kernel interfaces, which are layouts, stay in the boundary |
 | M3 | Function pointers across an export, and a C-callable ABI with given symbol names; calls out to C and to named machine operations (items c and f) | Phase 3 | Operation tables and every call into the rest of the kernel stay in the boundary |
 | M5 | A kernel C profile: freestanding gnu11 as the kernel compiles it, no floating point, the kernel's code model and flags, wrapping arithmetic at C's widths, a stated stack bound (item g) | Phase 3 | Projected code cannot be compiled into the kernel under its own flags |
-| M7 | Certificates that scale: the renderer proved once per target (PR 654, D8), issue 694 fixed, per-declaration checking (item h) | Phase 2 for the embedding's size; Phase 4 for certification | Units are lockstep-agreed only; embeddings must be cut into many small modules |
+| M7 | Certificates that scale: the renderer proved once per target (PR 654, D8), issue 694 fixed, per-declaration checking (item h) | Phase 2 for the embedding's size; Phase 3 for certification | Units are lockstep-agreed only; embeddings must be cut into many small modules |
 | M8 | Non-tail loops and irreducible control without fuel, or a proved fuel bound (item d) | Phase 3 | More residue |
-| M6 | A model of asynchronous events and concurrency: interrupts in the step relation, atomics, locks (item e) | Phase 5 | Many-processor claims stay "tested" |
+| M6 | A model of asynchronous events and concurrency: interrupts in the step relation, atomics, locks (item e) | After Phase 3 | Many-processor claims stay "tested" |
+| M10 | `serve` returning the C projection per edit: per function, a κ per file, only the changed function re-rendered and only changed files sent (PR 689's stated next step; the wire change is CL-54, the maintainer's) | Real-time projection, section 6.8 | The host re-fetches and recompiles a whole unit per edit |
+| M11 | A stated live tier for C, as ts-std has: what a host may run before the certified build arrives, and the rule by which the certified one replaces it by κ | Real-time projection, section 6.8 | Hologram defines the rule alone, in its own words |
 | M9 | A place for a second front end beside rustc's, or agreement that the C lifter lives outside LexLean as UORust does (item i) | Phase 2 | The lifter is its own repository; this is acceptable |
 
 LexLean's stated direction that bears on this: only "the effects work". The imperative core (PR 688) gives loop state and is the natural home for M1; say so in the request.
 
 ## 8. Scale, as numbers
 
-Each is measured (`M`), read (`R`) or estimated (`E`) with its basis. Phase 0 replaces every `E`.
+Each is measured (`M`), read (`R`) or estimated (`E`) with its basis. Phase 1a replaces every `E` it can.
 
 | Quantity | Value | Basis |
 |---|---|---|
 | Linux source, whole tree | over 40 million lines | `R`, reported at 6.14 |
-| C compiled for configuration two | 1 to 2 million lines in 1,500 to 3,000 object files | `E`: a small virtual-machine configuration builds a few thousand objects at several hundred lines each. No published figure found. Phase 0 counts the objects of the real build |
+| C compiled for configuration two | 1 to 2 million lines in 1,500 to 3,000 object files | `E`: a small virtual-machine configuration builds a few thousand objects at several hundred lines each. No published figure found. Phase 1a counts the objects of the real build |
 | The 17 modules of 4.1 | about 110,000 lines | `E` from measured files and directory bytes: ext4 about 60,000, virtio_net 6,878, jbd2 about 9,000, netfs about 9,000, 9p and 9pnet about 10,000, vsock about 6,000, the rest under 10,000 |
 | Phase 1 unit (`crc16`) | 65 lines, 2 exported symbols | `M` |
 | Phase 3 units (virtio core, mmio, blk) | 6,447 lines | `M` (622 + 875 + 3,250 + 1,700) |
@@ -383,68 +421,79 @@ Each is measured (`M`), read (`R`) or estimated (`E`) with its basis. Phase 0 re
 | Lockstep run cost | the tab emulator runs about 20 to 54 million guest instructions a second in a browser; the Debian boot snapshot is 11.9 billion instructions | `M` (`base.json`, hologram-compute PR 182). Native Rust is faster; measure it. A full boot comparison is minutes; replaying recorded calls is seconds |
 | Prior art, for scale | seL4: 8,700 lines, 200,000 lines of proof, 12 to 25 person-years | `R` |
 
-## 9. Phases
+## 9. Three phases, built module by module
 
-Each phase leaves both machines passing F1 to F3. Each ends with its exit test, a planted defect per new gate, and the canonical percentage of section 1.1. Do not start a phase whose LexLean request is not released.
+The owner's instruction: "create 3 phases that we can start building this module by module. as we build, lets replace linux kernel code with lexlean to test it in real time".
 
-### Phase 0: the oracle and the counts (days to two weeks)
+So the plan is three phases over the 17 modules Hologram's machine loads (section 4.1), in an order that goes from no state to the most state. Every unit follows the same loop, and the loop is the product:
 
-No kernel code is replaced.
-1. Verify the `VERIFY` items of 6.6 and 4.1. Record Debian's exact source package and Alpine's exact kernel release.
+1. Register the unit's capability, scenario and refusals (AGENTS.md R3, R5).
+2. Record the unit's calls on the oracle (6.2).
+3. Write or lift its model; prove what is claimed for it (6.1, 6.5).
+4. Project it, compile it, and load it into a running guest in place of the kernel's own code: a module reload, a live patch, or a resume from the snapshot taken just before it loads (6.8).
+5. Watch the guest keep running on it (R1 to R4), then run lockstep against the oracle.
+6. Plant a defect in the model and see step 5 fail.
+7. Move the unit's row forward in the register; publish its share, its speed and its boundary's size.
+
+A phase ends when its exit test passes with both machines still passing F1 to F3. Do not start a unit whose LexLean request is not released; take the next unit that does not need it.
+
+### Phase 1: the loop, on two real modules (start now; needs nothing new from LexLean)
+
+**1a. The oracle and the counts (days to two weeks). No kernel code is replaced.**
+1. Settle the `VERIFY` items of 6.6, 6.8 and 4.1. Record Debian's exact source package and Alpine's exact kernel release.
 2. Rebuild the pinned Debian kernel from its source package and compare with the shipped binary; record whether it reproduces and, if not, exactly what differs.
 3. Build the lockstep harness of 6.2 on the native build of the tab emulator: baseline run, candidate run, trace, normalisation, call recording, instruction coverage.
 4. Prove the oracle is an oracle: run the baseline twice and get equal traces; swap `crc16.ko` for a rebuild of itself from the same source and get an equal trace; swap it for one with a changed table entry on a file system that uses it and get a different trace.
-5. Count, for configuration two and for the 17 modules: object files, lines, functions, inline-assembly sites, indirect calls, and which functions execute during F1 and F2.
-6. Write configuration two and boot it on both engines.
+5. Count, for the 17 modules and for configuration two: object files, lines, functions, inline-assembly sites, indirect calls, which symbols are modules and which are built in on Debian's kernel, and which functions execute during F1 and F2.
+6. Build the real-time loop of 6.8 with no model in it yet: recompile one upstream module on the host and get it answering in a running guest three ways (reload, live patch, snapshot resume), timing each.
 
-Exit test: the four runs of step 4 give the stated results; every `E` in section 8 that Phase 0 can measure is replaced by an `M`; the falsifier in section 5 about lockstep is settled one way or the other.
-
-### Phase 1: one real unit, canonical, inside unmodified Debian (weeks)
-
-Unit: `crc16` (65 lines, pure, loaded by Hologram's own initrd, a dependency of ext4). Needs no new LexLean feature.
-1. Register the capability, its scenario and its refusals first (AGENTS.md R3, R5).
-2. Model-first: `crc16` as a LexLean word over a byte and a running value; a theorem that it is the CRC with polynomial 0x8005 as the module's header states it; a theorem that the bitwise form equals the table form.
-3. Project it (`c-core` if released, else `rust-core`; decision K2), build the replacement `crc16.ko` against Debian's headers, load it through Hologram's initrd by κ.
-4. Exercise it. ext4 calls `crc16` only on file systems without `metadata_csum`, and the pinned root may never call it (`VERIFY`). So the lockstep runs include a second ext4 image formatted without `metadata_csum`, mounted, written and checked with `e2fsck`. A planted defect must fail that run. Without that, the phase is vacuous and has not passed.
+**1b. Module 1: `crc16`** (65 lines, pure, two exported symbols).
+1. Model-first: `crc16` as a LexLean word over a byte and a running value; a theorem that it is the CRC with polynomial 0x8005 as the module's header states it; a theorem that the bitwise form equals the table form.
+2. Project it (`c-core` if released, else `rust-core`; decision K2), build the replacement `crc16.ko` against Debian's headers, load it through Hologram's initrd by κ.
+3. Exercise it. ext4 calls `crc16` only on file systems without `metadata_csum`, and the pinned root may never call it (`VERIFY`). So the runs include a second ext4 image formatted without `metadata_csum`, mounted, written and checked with `e2fsck`. A planted defect must fail that run. Without that, the unit is not exercised and has not passed.
+4. Real time: edit the model's polynomial and time each stage until the reloaded module answers in a running guest (R1 to R4).
 5. Measure the cost against the oracle's module on a 256 MB buffer, and report it even if it is bad. The bitwise form will be slower than the table; that gap is the evidence for request M4.
-6. Then the checksum the root file system does use: `crc32c_generic` (168 lines, a wrapper over built-in code), by the same steps, to show a unit with a kernel interface (the crypto API's registration) and to measure its boundary.
 
-Exit test: Debian boots on both engines with the replaced modules (F1 to F3); lockstep-agreed with stated coverage; C5 holds; the register shows two units at level 4 and level 5; the boundary's line count and the speed ratio are published. Canonical share: a few hundred bytes of a kernel of tens of megabytes, stated as that.
+**1c. Module 2: `crc32c_generic`** (168 lines, a wrapper over built-in code, held by the mounted root). The same steps. It adds a real kernel interface (the crypto API's registration), so it measures the boundary, and because the root holds it, it is the first unit that must be swapped by live patch or snapshot resume.
 
-### Phase 2: the lifter, on code without shared state (one to three months)
+**1d. In parallel, with UORust as it is:** lift Hologram's Rust virtio devices (`crates/hologram-hv/src/virtio/`) and write the virtio protocol models of 6.7. This is hologram-compute's code and needs no C.
 
-1. `c2lex`: the IR reader with kind tables generated from the pinned LLVM's own definitions, the embedding datatype and the fuel evaluator as LexLean modules, the lowering to definitions, the obligations, the bridge, the verdict register. Reuse UORust's design and, where its licence and structure allow, its code; coordinate with its maintainers rather than fork silently.
-2. Target: functions with no shared state in the 17 modules and in `lib/` (`lib/crc32.c`, `lib/sort.c`, `lib/string.c`, parsers, checksum and bit helpers), about 100 to 300 functions.
-3. Every function is embedded and vector-agreed (level 1). Report the share lifted and bridged, and the residue by reason.
-4. Re-project the lifted ones and run them in the kernel in place of the originals (as modules where they are modules; otherwise wait for Phase 4).
-5. In parallel, and independent of C: lift Hologram's Rust virtio devices with UORust and write the virtio protocol models (6.7).
+Exit test: the four oracle runs of 1a give the stated results, and the lockstep falsifier of section 5 is settled; Debian boots on both engines with both replaced modules (F1 to F3) and C5 holds; both units are lockstep-agreed with stated coverage and are at levels 4 and 5 in the register; R1 to R4 pass, or the stage that failed is named with its time; the boundary's line count and the speed ratio are published; every `E` in section 8 that 1a can measure is an `M`. Canonical share: a few hundred bytes of a kernel of tens of megabytes, stated as that.
 
-Exit test: 100% of the target functions embedded and vector-agreed; the lifted share and bridged share reported against the 20% falsifier of section 5; a planted lifter bug (one wrong operator in the lowering) is caught by the bridge or by vectors; the device side of one virtio protocol is bridged to its model.
+### Phase 2: the lifter, and every function without shared state in the 17 modules (one to three months; M0 and M4 help, none is required)
 
-### Phase 3: the first stateful subsystem, at the machine's edge (three to nine months; needs M1, M2, M3, M5)
+The unit in this phase is a function, swapped by live patch inside its own unmodified module.
+1. `c2lex`: the IR reader with kind tables generated from the pinned LLVM's own definitions, the embedding datatype and the fuel evaluator as LexLean modules, the lowering to definitions, the obligations, the bridge, the verdict register. Reuse UORust's design and, where its licence and structure allow, its code; coordinate with its maintainers rather than fork silently (decision K10).
+2. Embed all 17 modules, every function, with nothing refused (level 1), and replay each module's recorded calls through the evaluator. This alone is a checked model of every module Hologram's machine loads.
+3. Module by module, in this order (smallest and least stateful first): `crc32c_generic` and `crc16` again, now lifted instead of hand-modelled, as the lifter's own check against Phase 1; then `failover`, `net_failover`, `mbcache`, `virtio_mmio`, `virtio_blk`, `9pnet_virtio`, the two vsock transports, `vsock`, `9pnet`, `9p`, `netfs`, `virtio_net`, `jbd2`, `ext4`. In each: lift every function that touches no shared memory (checksums, parsers, encoders, comparisons, bit and arithmetic helpers), bridge it, project it, and live-patch it into the running module (steps 4 to 7 of the loop).
+4. Publish, per module: functions embedded, lifted, bridged, canonical; residue by reason. The residue list is the exact work list for Phase 3 and the evidence for requests M1 to M3.
+5. Bridge the device side of one virtio protocol to its model (from 1d).
 
-Units: `virtio.c`, `virtio_ring.c`, `virtio_mmio.c`, `virtio_blk.c` (6,447 lines), on the one-processor lockstep build first.
+Exit test: 100% of the functions of the 17 modules embedded and vector-agreed; the lifted share reported against the 20% falsifier of section 5, counted over functions without shared state; at least one function in each of five different modules is canonical and running by live patch on both engines, with R1 to R4 passed for each; a planted lifter bug (one wrong operator in the lowering) is caught by the bridge or by vectors; F1 to F3 and C5 hold.
+
+### Phase 3: whole modules, until every module the machine loads is LexLean (three to eighteen months; needs M1, M2, M3, M5)
+
+The unit is a whole module again, now with state. On the one-processor lockstep build first, then four processors, tested.
 1. Memory, layouts, operation tables and the interrupt as an event, per 6.4.
-2. The driver side held to the protocol model of 6.7; the composition theorem.
-3. Replace the four modules in unmodified Debian; lockstep on boot, F2 and an I/O stress; then four processors, tested.
-4. Then `virtio_net`, `9pnet_virtio`, the vsock transport.
+2. Module by module, in dependency order, each replaced whole and loaded through the initrd by κ:
+   - `mbcache`, `failover`, `net_failover` (small, the first with locks and lists);
+   - `virtio_mmio`, then `virtio_blk` (the root disk), held to the protocol model of 6.7, with the composition theorem (device and driver together lose no buffer);
+   - `9pnet_virtio`, `9pnet`, `9p`, `netfs` (the shared workspace);
+   - `vsock` and its two transports (the guest agent's channel);
+   - `virtio_net`, with `failover` and `net_failover` (the network);
+   - `jbd2`, then `ext4` (about 70,000 lines together, the largest; expect the longest tail of residue, and publish it).
+3. For each: boot, F2, a stress run for its device, C2's selftests for its subsystem, the speed budget of section 8.
+4. If Debian builds `virtio` and `virtio_ring` as modules (`VERIFY` in 1a), they join after `virtio_mmio`; if they are built in, they wait for the stage after this phase.
 
-Exit test: the root disk is served through canonical drivers on both engines; F1 to F3 and C2's block-layer and virtio selftests equal to the oracle; within the speed budget on the 256 MB `dd`; the composition theorem proved. If M1 was declined, this phase ends at level 3 and says so.
+Exit test: all 17 modules of `boot::MODULES` are canonical; unmodified Debian and Alpine userlands boot and pass F1 to F3 with every loaded module projected from its model; C2 and C4 result vectors equal the oracle's for the file-system, block, network and virtio suites; each module within the speed budget; the composition theorem proved; R1 to R4 passed for each module. The sentence this earns: "every kernel module Hologram's machine loads is a projection of its LexLean model". If M1 was declined, the phase ends with every module at level 3 and whatever pure functions Phase 2 made canonical, and says so.
 
-### Phase 4: a kernel Hologram builds, and the file systems under it (nine to twenty-four months)
+### After the three phases: the built-in kernel
 
-1. The build overlay of 6.6 on configuration two. The oracle image's κ pinned.
-2. `mbcache`, `jbd2`, `ext4`, `netfs`, `9p`: about 90,000 lines, mostly stateful, heavy with locks. Expect a large residue; publish it.
-3. Built-in pure and near-pure code lifted in Phase 2 goes in through the overlay.
-4. C1 for the full distribution list, C2, C3 and C4 run on every merge.
+This is where "the real Linux kernel is a LexLean model" is finished, and it is years, not months.
+- **Stage A, a kernel Hologram builds.** Configuration two with the build overlay of 6.6, so any object file can come from a projection; the oracle image's κ pinned; the Phase 2 and 3 units go in as built-in code; C1 for the full distribution list, C2, C3 and C4 on every merge.
+- **Stage B, the core**, in order of how specification-like each part is and how little it depends on the machine: the system-call entry and dispatch tables; VFS, `/proc` and `/sys` (the interface of C2 to C4, where path B's models become level-5 specifications of real code); the block layer; the network stack; memory management; the scheduler; `arch/x86` and the assembly last, under the machine model. Many processors and preemption need M6. Then a second architecture.
 
-Exit test: the Hologram kernel, with every level-4 unit in place, passes F1 to F3 and C1 to C5; the canonical share is published and is honest about being a minority.
-
-### Phase 5 and after: the core (years)
-
-Order, by how much each is specification-like and how little it depends on the machine: the system-call entry and dispatch tables; VFS and `/proc`, `/sys` (the interface of C2 to C4, where path B's models become level-5 specifications of real code); the block layer; the network stack; memory management; the scheduler; `arch/x86` and the assembly last, under the machine model. Many processors and preemption need M6. Then a second architecture.
-
-There is no honest date for 100%. The measured rate of Phases 2 to 4 gives one; publish the rate and the projection at each exit.
+The end state is the owner's: no upstream C compiled into what runs, the kernel one part of Hologram's model, and every unit passing R1 to R4. There is no honest date for 100%. The measured rate of Phases 2 and 3 gives one; publish the rate and the projection at each exit.
 
 ## 10. Limits, risks, and what would falsify the plan
 
@@ -457,7 +506,7 @@ There is no honest date for 100%. The measured rate of Phases 2 to 4 gives one; 
 - **Speed.** A unit over budget is not made canonical. If no stateful unit meets the budget after M1, the plan's level 4 is limited to pure code.
 - **The embedding's semantics is trusted.** The evaluator is LLVM's reference read by a person. It is tested against the compiled code by vectors, and it is an imported authority, cited, not proved. A wrong evaluator rule makes every bridge proof about the wrong thing; the vectors are the guard.
 - **Disk and compute.** A kernel build tree is several gigabytes and the working machine has under 1 GB free on C:. All builds and lockstep runs happen in CI or on a machine with space. Lean's checker has reached 13 GB on one LexLean model.
-- **Falsifiers, gathered:** lockstep cannot be made exact (Phase 0); a replaced module cannot be loaded into Debian's kernel without changing Debian (Phase 0); the planted defect in Phase 1 is not caught; lift yield under 20% (Phase 2); M1 declined (Phase 3); no stateful unit within budget (Phase 3). Each has its fallback in section 5.
+- **Falsifiers, gathered:** lockstep cannot be made exact (Phase 1a); a replaced module cannot be loaded into Debian's kernel without changing Debian (Phase 1a); the planted defect in Phase 1 is not caught; lift yield under 20% (Phase 2); M1 declined (Phase 3); no stateful unit within budget (Phase 3). Each has its fallback in section 5.
 
 ## 11. Repository rules (binding)
 
@@ -486,6 +535,8 @@ There is no honest date for 100%. The measured rate of Phases 2 to 4 gives one; 
 | K7 | Is "bridged model of real Linux, not its source" an acceptable end state for stateful code if LexLean's maintainer declines the memory effect? | Yes, reported as the smaller claim |
 | K8 | Who asks LexLean's maintainer for M0 to M9, and in what order? | The LexLean coordinating session, M0 and M4 first |
 | K9 | Does following Debian's stable kernel updates matter (re-lift on each), or is one pinned version enough for the first year? | One pinned version |
+| K11 | May a live, uncertified kernel unit run anywhere but a person's own disposable machine (section 6.8)? | No |
+| K12 | Is the kernel's model a part of Hologram's one model (one project, one κ for the whole), or its own model that Hologram's names by κ? This decides where it lives (K1) and what licence the whole carries (K4) | Its own model, named by κ, until K4 is answered |
 | K10 | Should UORust's maintainers be asked to host the C front end, or is it a separate tool? | Ask first; separate if declined |
 
 ## 13. Coordination
@@ -509,6 +560,7 @@ For each phase: its exit test passes; both machines pass F1 to F3; every new gat
 - The count of x86-64 system calls (tool-counted), the Linux Test Project's current test count, the rate of 6.12.y stable patches, and the lines of Rust in the kernel.
 - CompCert4Lean (abstract only), Clift, VST, the CompCert proof size, AutoCorres's exact C subset, c2rust on kernel modules, and that no verified compiler builds Linux (no source found either way).
 - UORust's treatment of concurrency, atomics, inline assembly and drops; its licence and whether its code can be reused.
-- Whether module load addresses and timing can be normalised out of a lockstep trace. This is the first thing Phase 0 must settle.
+- Whether Debian's kernel has `CONFIG_LIVEPATCH`, whether a projected unit can be live-patched or reloaded in a running guest, and every time in section 6.8 for kernel C. The LexLean session's real-time figures were gathered from its notes by a helper and not re-verified by it.
+- Whether module load addresses and timing can be normalised out of a lockstep trace. This is the first thing Phase 1a must settle.
 - The LexLean session's answers were collected from its notes and repository by a helper and not re-verified line by line, as it stated. PR and issue states were read with `gh` on 2026-12-07 for 654, 682, 694, 695 and 699 only.
 - Whether a mechanical translation of GPL-2.0 code is a derived work in the owner's jurisdiction. No neutral citation was retrieved, and this brief gives none.
