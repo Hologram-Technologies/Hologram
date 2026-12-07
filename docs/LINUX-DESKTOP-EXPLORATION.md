@@ -522,6 +522,35 @@ GNOME logged refusals that a headless start causes (no display manager, no input
 settings write that needs a look. Nothing was measured on Windows without WSL, on macOS, on a phone or in Safari.
 The build scripts and logs are in `/root/phase0` inside WSL on the owner's computer, not in any repository.
 
+## Checked against the owner's objective (2026-12-07)
+
+The objective, in the owner's words: "fully compatible with the entire existing Linux, CNCF, Kubernetes and OCI
+ecosystem. users simply spin up hologram native Linux virtual machine that can power any existing downstream
+services. all anchored in k addressing and 100% serverless. delivering: Sovereign Cloud experience for users and
+agents alike. it just works". So the machine is the foundation, and the desktop is one face of it.
+
+| Point | Where this design stands | Short of the objective |
+|---|---|---|
+| Unmodified distributions, with containers and Kubernetes on top | Measured on the phase 0 guest (Debian's own 6.12 kernel, unmodified): cgroups v2 with cpu, memory, io and pids; all eight namespaces; overlay mount works; EROFS, bridge, veth, br_netfilter, nf_tables, iptables NAT, conntrack, IPVS, VXLAN, WireGuard, tun, BPF and seccomp all load or are built in. `/dev/kvm` is present inside the guest on this AMD computer, so a machine can run machines. | No container or cluster was actually run. The attempt to install a container runtime failed because the guest's network is closed by default: names resolve but connections are refused. That is the policy working, and it means nothing downloads until `egress` lists the distribution's package hosts and the registries. Only Debian was tried; "any distribution" needs a second one booted from its own published image. The tab engine is not part of this point: it has one processor and cannot carry a cluster. |
+| An agent gets the same machine, without a screen | Phase 0 ran exactly that: no display, commands in and out through `hv run`. The app's eleven commands are the same for a person and an agent, each with a machine id. | The screen and the agent's commands are not built in the app. The design must say plainly that a machine with no surface is the normal case and the surface is added on request, not the reverse. Recorded here as the rule. |
+| Disk, snapshot and identity are κ-addressed, resumable anywhere the blocks are held | Measured: the base, kernel, disk and every snapshot are BLAKE3 labels; wake needs 28 MB of pages; later snapshots are 45 to 85 MB of new blocks. | Resuming on a second computer was not tried. Snapshots made by `hologram-hv` and by the tab engine are different formats, so a machine does not move between app and tab; only its disk does. A snapshot taken on an AMD processor may not wake on Intel; unexamined. How a person's blocks reach their other devices without a Hologram service is not designed (their own storage, or device to device). |
+| Nothing depends on a Hologram-run service | The monitor, store and judge run on the person's computer. Phase 0 used no network at all after the packages were fetched. | First delivery of the image and the app comes from gethologram.ai (GitHub Pages behind Cloudflare); once the blocks are held, nothing more is needed, and any host can serve them because every block is checked by its label. Decision L5 puts required response headers at Cloudflare, which is a dependency for the tab only. Package updates and registries are third parties the person chooses through `egress`. |
+
+What changes in the design as a result.
+
+- **The machine first, the desktop second.** One image family from one build script: a base with no display
+  (agents, services, cluster nodes), and the GNOME desktop as that base plus packages. Phase 0's 2.9 GB disk is
+  the desktop; the base should be measured the same way.
+- **`egress` gets ready-made lists a person turns on by name**, each within the 12-rule limit: the distribution's
+  packages, container registries, and none. Default stays closed.
+- **`profile` admits nested virtualisation and the processor count a cluster needs** as named choices, refused by
+  name where the computer cannot provide them.
+- **`forward` is how a downstream service is reached** from the person's own tools: SSH and the Kubernetes API
+  first, as already agreed.
+- **Next measurements, in order:** a container run inside the guest with the registry list on; a single-node
+  Kubernetes with its conformance subset; a second distribution booted unmodified; a snapshot woken on a second
+  computer. The Compute and Kubernetes session owns the middle two; the first and last belong to the machine.
+
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
