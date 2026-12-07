@@ -1,0 +1,12 @@
+{
+ "schema": "hologram/ratchet/1",
+ "ceilings": {
+  ".github": 4,
+  "deploy": 72,
+  "desktop-tauri": 228,
+  "mcp": 3,
+  "native": 14,
+  "shell": 18599,
+  "tools": 224
+ }
+}

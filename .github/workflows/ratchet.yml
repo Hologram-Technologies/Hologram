@@ -1,0 +1,24 @@
+name: ratchet
+# The shrink-only ratchet (tools/ratchet.mjs, docs/RATCHET.md): counts the places hand-written code decides,
+# outside the models, and fails when an area is over its ceiling, when a ceiling is raised, or when an area
+# appears that has none. It first shows itself failing on a planted decision; if that check fails it reports nothing.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ratchet:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Hand-written deciding code is within its ceilings, and no ceiling is raised
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+        run: node tools/ratchet.mjs --base "$BASE"
