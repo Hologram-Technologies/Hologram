@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://cdn-thumbnails.huggingface.co https://upload.wikimedia.org https://thumb.wikimedia.org https://images-assets.nasa.gov https://covers.openlibrary.org https://archive.org https://*.us.archive.org; media-src blob:; connect-src 'self' https://registry.npmjs.org https://cdn.jsdelivr.net https://huggingface.co https://en.wikipedia.org https://images-api.nasa.gov https://openlibrary.org https://commons.wikimedia.org https://hn.algolia.com https://api.openalex.org https://api.github.com; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://cdn-thumbnails.huggingface.co https://upload.wikimedia.org https://thumb.wikimedia.org https://images-assets.nasa.gov https://covers.openlibrary.org https://archive.org https://*.us.archive.org; media-src blob:; connect-src 'self' https://registry.npmjs.org https://cdn.jsdelivr.net https://huggingface.co https://en.wikipedia.org https://images-api.nasa.gov https://openlibrary.org https://commons.wikimedia.org https://hn.algolia.com https://api.openalex.org https://api.github.com https://query.wikidata.org; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -20,7 +20,7 @@
     <input id="name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="moon">
     <button id="go" type="submit" disabled>Go</button> <button id="today" type="button">Today</button>
   </form>
-  <p id="asked-of">A word is sent, as typed, to these public services, which answer any page without a key or an account: en.wikipedia.org, images-api.nasa.gov, openlibrary.org, commons.wikimedia.org, hn.algolia.com, api.openalex.org, api.github.com. Their images come from upload.wikimedia.org, thumb.wikimedia.org, images-assets.nasa.gov and covers.openlibrary.org, which passes a cover on to archive.org. Today also asks huggingface.co. Nothing else is contacted, and what answers is kept on this device under its κ.</p>
+  <p id="asked-of">A word is sent, as typed, to these public services, which answer any page without a key or an account: en.wikipedia.org, images-api.nasa.gov, openlibrary.org, commons.wikimedia.org, hn.algolia.com, api.openalex.org, api.github.com. When the first answer names the thing it is about, that thing's facts are asked of query.wikidata.org. Their images come from upload.wikimedia.org, thumb.wikimedia.org, images-assets.nasa.gov and covers.openlibrary.org, which passes a cover on to archive.org. Today also asks huggingface.co. Nothing else is contacted, and what answers is kept on this device under its κ.</p>
   <p id="refusal" data-state="bad" hidden></p>
   <section id="result" hidden>
     <h2><output id="kappa"></output></h2>

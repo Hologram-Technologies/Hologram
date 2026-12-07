@@ -256,14 +256,14 @@ export function pageElement(record, blocks, { onEdit = null, onAsk = null, statu
     const side = part.place === "side";
     const fits = data !== null;
     const feed = feeds[index];
-    const name = feed?.title || hostOf(part.name) || part.name;
+    const name = feed?.title || sourceOf(part.name)?.title || hostOf(part.name) || part.name;
     if (!fits) section.append(label(name), el("p", "p-kicker", note || "Not kept on this device."));
     else if (feed) {
       section.append(label(name));
       const items = feed.items.filter((item) => !used.has(item));
       if (side) { const listing = el("ol", "p-latest"); for (const item of items.slice(0, 10)) listing.append(latest(item)); section.append(listing); }
       else for (const item of items.slice(0, part.place === "lead" ? 4 : 3)) section.append(story(item));
-    } else section.append(viewElement(part.view, data, bytes));
+    } else { if (sourceOf(part.name)) section.append(label(name)); section.append(viewElement(part.view, data, bytes)); }
     // What stands behind the block: its name, the κ of the bytes shown, and whether they are the saved ones or newer.
     section.append(el("p", "p-src", `${part.name} · κ of the bytes ${kappa} · ${live ? "as of now" : "as saved"}`));
     const anchor = el("a", "", name);

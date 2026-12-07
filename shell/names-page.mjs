@@ -14,7 +14,7 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
-import { searchNames, todayNames } from "./sources.mjs";
+import { factsName, searchNames, todayNames } from "./sources.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -224,14 +224,17 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
         const part = found[index];
         if (!part || parts.some((other) => other.kappa === part.kappa)) continue;
         // The first feed leads and the others go down the side as the latest; an article, a table or images fill the main column.
-        parts.push({ ...part, place: entry.place ?? (part.view === "feed" ? (feeds++ === 0 ? "lead" : "side") : "main") });
+        parts.push({ ...part, first: entry.first === true, place: entry.place ?? (part.view === "feed" ? (feeds++ === 0 ? "lead" : "side") : "main") });
       }
+      // What is known of the answer stands at the head of the side column.
+      parts.sort((a, b) => Number(b.first) - Number(a.first));
+      for (const part of parts) delete part.first;
       return parts;
     };
     // A source that has not answered in time is left out of this page. Its answer is still kept when it comes, so
     // the same word asked again finds it on this device.
     const late = (name) => new Promise((_, refuse) => setTimeout(() => refuse(new Error(`${name} did not answer in ${DEADLINE} ms`)), DEADLINE));
-    await Promise.all(entries.map(async (entry, index) => {
+    const read = async (entry, index) => {
       try {
         const reading = opened.names.bind(entry.name);
         reading.catch(() => {});
@@ -242,6 +245,9 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
         // A feed with nothing in it is left out: an empty section says nothing.
         if (!view || (view.view === "feed" && feedOf(dataOf(bytes, entry.name))?.items.length === 0)) left.push(entry.name);
         else found[index] = { kappa: result.kappa, name: result.binding.object.name, view: view.view, type: view.type, bytes };
+        // The thing the top answer is about, when the answer names it by its Wikidata entity: its facts are asked too.
+        const facts = entry.source === "wikipedia" && found[index] ? factsName(feedOf(dataOf(bytes, entry.name))?.items[0]?.same) : null;
+        if (facts) { entries.push({ name: facts, place: "side", first: true }); found.push(null); more.push(read(entries.at(-1), entries.length - 1)); }
       } catch { left.push(entry.name); }
       done++;
       // Shown as it arrives: the page is not held back by its slowest source.
@@ -249,7 +255,10 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
       if (mine !== front || parts.length === 0 || done === entries.length) return;
       const { element } = pageElement({ title, parts }, parts.map((part) => blockOf(part, part.bytes, part.kappa, true)), { onAsk: enter, status: `${done} of ${entries.length} sources have answered.` });
       enterFront(element);
-    }));
+    };
+    const more = [];
+    await Promise.all(entries.map(read));
+    await Promise.all(more);
     if (mine !== front) return;
     const parts = partsNow().map(({ bytes: _, ...part }) => part);
     const record = pageOf(parts, title);

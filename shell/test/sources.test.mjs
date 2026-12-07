@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
-import { dataOf, feedOf, viewsFor } from "../views.mjs";
+import { SOURCES, SOURCE_HOSTS, SOURCE_IMAGE_HOSTS, factsName, searchNames, sourceOf, todayNames, translate } from "../sources.mjs";
+import { dataOf, feedOf, tableOf, viewsFor } from "../views.mjs";
 import { IMAGE_HOSTS } from "../views-dom.mjs";
 import { HOSTS } from "../names.mjs";
 import { NAME_MAXIMUM } from "../names-kernel.mjs";
@@ -75,8 +75,28 @@ test("an answer that is not what the source gives reads as an empty feed or noth
   assert.equal(translate("https://example.com/w/api.php", { query: {} }), null);
   assert.equal(translate(name("wikipedia"), [1, 2]), null);
   assert.equal(translate("not an address", {}), null);
-  for (const source of SOURCES) for (const answer of [{}, { query: 1, collection: "x", docs: {}, hits: null, results: 3, items: "no", news: 5, mostread: [] }]) {
+  for (const source of SOURCES.filter((one) => one.read)) for (const answer of [{}, { query: 1, collection: "x", docs: {}, hits: null, results: 3, items: "no", news: 5, mostread: [] }]) {
     const at = source.search ? source.search("x") : source.today("2026-12-07");
     assert.deepEqual(translate(at, answer).items, [], source.id);
   }
+});
+
+test("a thing's facts are asked of Wikidata by its entity, and a SPARQL result (W3C) is a table", () => {
+  const name = factsName("http://www.wikidata.org/entity/Q7259");
+  const url = new URL(name);
+  assert.deepEqual([url.host, url.pathname, url.searchParams.get("format"), sourceOf(name).id], ["query.wikidata.org", "/sparql", "json", "wikidata"]);
+  assert.ok(url.searchParams.get("query").includes("wd:Q7259 ?p ?v"));
+  assert.ok(enc.encode(name).length <= NAME_MAXIMUM);
+  for (const other of ["https://www.wikidata.org/entity/Q1", "http://www.wikidata.org/entity/Q1 } DROP", "http://www.wikidata.org/entity/P31", "", undefined]) assert.equal(factsName(other), null, String(other));
+  const answer = { head: { vars: ["fact", "value"] }, results: { bindings: [
+    { fact: { type: "literal", value: "date of birth" }, value: { type: "literal", value: "1815-12-10T00:00:00Z" } },
+    { fact: { type: "literal", value: "occupation" }, value: { type: "literal", value: "<b>mathematician</b>" } },
+    { fact: { type: "literal", value: "official website" } },
+  ] } };
+  const data = dataOf(enc.encode(JSON.stringify(answer)), name);
+  assert.deepEqual(viewsFor(data), [{ view: "table", type: "sparql" }]);
+  assert.deepEqual(tableOf(data), { title: "", columns: ["fact", "value"], rows: [["date of birth", "1815-12-10"], ["occupation", "<b>mathematician</b>"], ["official website", ""]], more: { rows: 0, columns: 0 } });
+  // The standard, not the host, makes it a table: the same answer under any name reads the same.
+  assert.deepEqual(viewsFor(dataOf(enc.encode(JSON.stringify(answer)))), [{ view: "table", type: "sparql" }]);
+  assert.deepEqual(viewsFor(dataOf(enc.encode('{"head":{"vars":["a"]},"results":{}}'))), []);
 });

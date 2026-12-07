@@ -102,7 +102,23 @@ export const SOURCES = Object.freeze([
     reads: (url) => url.host === "api.github.com" && url.pathname === "/search/repositories",
     read: (value) => feed("GitHub", arr(value.items).map((repo) => ({ title: text(repo.full_name), summary: text(repo.description), date_published: text(repo.pushed_at), url: text(repo.html_url) }))),
   },
+  {
+    // The web's own linked data: statements about one entity, asked of Wikidata's SPARQL endpoint (a W3C standard),
+    // whose answer (SPARQL 1.1 JSON results) views.mjs shows as a table. Asked only for an entity an answer named.
+    id: "wikidata", type: "Thing", title: "Facts (Wikidata)", place: "side", hosts: ["query.wikidata.org"], images: [],
+    reads: (url) => url.host === "query.wikidata.org" && url.pathname === "/sparql",
+  },
 ]);
+
+/** The properties a thing's facts are asked by, in Wikidata's own identifiers: what it is, when, where, by whom. */
+const FACTS = ["P31", "P279", "P361", "P569", "P570", "P19", "P106", "P27", "P17", "P571", "P50", "P577", "P1082", "P2046", "P856"];
+/** The name the facts of a Wikidata entity (http://www.wikidata.org/entity/Q…) are asked by, or null for anything else. */
+export function factsName(entity) {
+  const id = /^http:\/\/www\.wikidata\.org\/entity\/(Q[0-9]+)$/.exec(entity ?? "")?.[1];
+  if (!id) return null;
+  const query = `SELECT ?fact ?value WHERE { VALUES ?p { ${FACTS.map((property) => `wdt:${property}`).join(" ")} } wd:${id} ?p ?v . ?property wikibase:directClaim ?p ; rdfs:label ?fact . FILTER(LANG(?fact)="en") OPTIONAL { ?v rdfs:label ?l . FILTER(LANG(?l)="en") } BIND(COALESCE(?l, STR(?v)) AS ?value) } LIMIT 24`;
+  return `https://query.wikidata.org/sparql?format=json&query=${q(query).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
+}
 
 const unique = (list) => [...new Set(list)];
 /** Every host a source is fetched from, and every host a source's images are shown from. */
@@ -120,7 +136,7 @@ export function sourceOf(name) {
 /** A source's answer read as a JSON Feed value, or null when the name is no source's or the answer is not a record. */
 export function translate(name, value) {
   const source = sourceOf(name);
-  if (!source || value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  if (!source?.read || value === null || typeof value !== "object" || Array.isArray(value)) return null;
   try { return source.read(value); } catch { return null; }
 }
 

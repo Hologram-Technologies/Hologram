@@ -106,6 +106,7 @@ export function viewsFor({ value, nodes, text = null, image = null, media = null
   if (article) fit.push({ view: "reader", type: typesOf(article).find((type) => READER.has(type)) });
   const tabular = nodes.find((node) => typesOf(node).some((type) => TABLE.has(type)));
   if (tabular) fit.push({ view: "table", type: typesOf(tabular).find((type) => TABLE.has(type)) });
+  if (!tabular && sparql(value)) fit.push({ view: "table", type: "sparql" });
   if (galleryOf({ value, nodes, image })) fit.push({ view: "gallery", type: image ? "image" : "images" });
   if (!tabular && records(value) && !fit.some((entry) => entry.view === "gallery")) fit.push({ view: "table", type: "records" });
   // Text that is nothing else is shown as the text it is.
@@ -145,6 +146,11 @@ export function readerOf({ nodes }) {
  * description names its downloads and not its rows. Columns are the members the rows have, in first-seen order;
  * `more` counts the rows and columns left out by the limits.
  */
+/** A SPARQL 1.1 query result in JSON (W3C): the variables asked for, and a binding of each per row. */
+const sparql = (value) => isRecord(value) && isRecord(value.head) && Array.isArray(value.head.vars) && value.head.vars.every((name) => typeof name === "string") && isRecord(value.results) && Array.isArray(value.results.bindings);
+/** A bound term as text: a literal or an address as written; a date written with midnight as its time, as the date. */
+const termText = (term) => !isRecord(term) || typeof term.value !== "string" ? "" : /^\d{4}-\d{2}-\d{2}T00:00:00Z$/.test(term.value) ? term.value.slice(0, 10) : term.value;
+
 export function tableOf({ value, nodes }) {
   const node = nodes.find((candidate) => typesOf(candidate).some((type) => TABLE.has(type)));
   let title = "", source;
@@ -154,6 +160,7 @@ export function tableOf({ value, nodes }) {
     source = types.includes("Dataset") || types.includes("DataCatalog") ? list(node.distribution ?? node.dataset) : list(node.itemListElement);
     source = source.map((entry) => isRecord(entry) && isRecord(entry.item) ? { position: entry.position, ...entry.item } : isRecord(entry) ? entry : { item: entry });
   } else if (records(value)) source = value;
+  else if (sparql(value)) source = value.results.bindings.filter(isRecord).map((binding) => Object.fromEntries(value.head.vars.map((name) => [name, termText(binding[name])])));
   else return null;
   const columns = [];
   for (const row of source.slice(0, ROWS_MAXIMUM)) for (const key of Object.keys(row)) if (!key.startsWith("@") && !columns.includes(key)) columns.push(key);
