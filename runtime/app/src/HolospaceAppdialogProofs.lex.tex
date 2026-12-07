@@ -98,13 +98,7 @@ theorem{
   name: appdialogAgreesAllowHolds,
   parameters: [],
   statement: ((appdialogBreaksAgreesAllow) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonAllow,
-      HolospaceAppdialog::appdialogAnswerAllow,
-      appdialogBreaksAgreesAllow
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -119,13 +113,7 @@ theorem{
   name: appdialogAgreesDialogsNotDeclaredHolds,
   parameters: [],
   statement: ((appdialogBreaksAgreesDialogsNotDeclared) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonDialogsNotDeclared,
-      HolospaceAppdialog::appdialogAnswerDialogsNotDeclared,
-      appdialogBreaksAgreesDialogsNotDeclared
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 

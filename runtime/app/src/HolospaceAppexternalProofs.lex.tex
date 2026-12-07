@@ -67,13 +67,7 @@ theorem{
   name: appexternalAgreesAllowHolds,
   parameters: [],
   statement: ((appexternalBreaksAgreesAllow) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonAllow,
-      HolospaceAppexternal::appexternalAnswerAllow,
-      appexternalBreaksAgreesAllow
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -88,13 +82,7 @@ theorem{
   name: appexternalAgreesExternalNotDeclaredHolds,
   parameters: [],
   statement: ((appexternalBreaksAgreesExternalNotDeclared) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonExternalNotDeclared,
-      HolospaceAppexternal::appexternalAnswerExternalNotDeclared,
-      appexternalBreaksAgreesExternalNotDeclared
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 

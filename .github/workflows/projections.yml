@@ -1,0 +1,169 @@
+# The runtime kernel's app words as certified Rust (docs/prompts/TAURI-GPUI-PROMPT.md, step 1b): LexLean at the
+# revision prism-code itself runs (0.4.3, tools/projections/targets.json) checks the model, projects each word's judge to
+# rust-core and rust-std and its dispatch to rust-std, and has Lean's kernel check every crate's certificates. The gate
+# then holds three answers equal on every request of every word: the rule table, the certified crates (natively, by
+# cargo test, and as WebAssembly), and the runtime kernel's guest built from the same model. The module and its BLAKE3
+# label are the run's artifact; pinning it is a commit of its own, held to that label.
+name: projections
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "runtime/app/**"
+      - "tools/projections/**"
+      - "tools/kernel-words/**"
+      - "native/projections/**"
+      - "shell/test/specs/app*.json"
+      - ".github/workflows/projections.yml"
+
+concurrency:
+  group: projections-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LEXLEAN_REV: fa271080652887976ae25d0aef84edc7472b0276 # v0.4.3, the LexLean prism-code 0.11.14 runs
+  ELAN_VERSION: v4.2.4
+  ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+  RUST_TOOLCHAIN: 1.97.1
+  CARGO_TERM_COLOR: never
+
+jobs:
+  certify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The rendered words are their specs'
+        run: python3 tools/kernel-words/check.py
+      - name: Rust, at the version the projected crates are built with
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+          rustc --version
+      - name: Restore lexlean at its pinned revision
+        id: lexlean
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.lexlean-bin
+          key: lexlean-${{ runner.os }}-${{ env.LEXLEAN_REV }}
+      - name: Build lexlean
+        if: steps.lexlean.outputs.cache-hit != 'true'
+        run: cargo install --git https://github.com/UOR-Foundation/LexLean --rev "$LEXLEAN_REV" --locked --root ~/.lexlean-bin lexlean
+      - name: Save lexlean
+        if: steps.lexlean.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.lexlean-bin
+          key: lexlean-${{ runner.os }}-${{ env.LEXLEAN_REV }}
+      - name: elan, checked against its SHA-256, and the Lean the kernel names
+        run: |
+          dir=$(mktemp -d)
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output "$dir/elan.tar.gz" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  $dir/elan.tar.gz" | sha256sum --check --strict -
+          tar -xzf "$dir/elan.tar.gz" -C "$dir"
+          "$dir/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat runtime/app/lean-toolchain)"
+      - name: This lexlean is the one the lock was made with
+        working-directory: runtime/app
+        run: |
+          export PATH="$HOME/.lexlean-bin/bin:$PATH"
+          lexlean --version
+          node -e 'const t=require("../../tools/projections/targets.json");process.stdout.write(t.lexlean.compiler_semantics_1_0)' > /tmp/pinned
+          lexlean --version | grep -qF "compiler-semantics $(cat /tmp/pinned)"
+          cp lexlean.lock /tmp/lexlean.lock
+          lexlean --color never lock
+          cmp lexlean.lock /tmp/lexlean.lock
+      - name: The targets are the pinned ones
+        run: |
+          export PATH="$HOME/.lexlean-bin/bin:$PATH"
+          lexlean production targets > /tmp/targets.json
+          node -e '
+            const got = Object.fromEntries(require("/tmp/targets.json").targets.map((t) => [t.id, t.digest]));
+            const want = require("./tools/projections/targets.json").targets;
+            for (const [id, digest] of Object.entries(want)) if (got[id] !== digest) { console.error(`${id}: ${got[id]}, pinned ${digest}`); process.exit(1); }'
+      # The build verifies the whole project with Lean itself, and its slowest module (the semver word's proofs) takes
+      # longer than the project's own per-process limit of 300 s. As mcp-core.yml does for its root, the build runs on a
+      # copy whose only change is that limit, locked again there; the sources, and so the model's identity, are the
+      # same, and the step above held the repository's own lock to this LexLean.
+      # The build runs on the app words alone (tools/projections/assemble.mjs): their modules, proofs, the shared
+      # reasons and Foundation, each byte for byte the repository's, so each root keeps its name and definition. Lean's
+      # verification of the whole runtime kernel exhausts the hosted runner's memory even one process at a time; what
+      # the gate below holds is that the crates equal the whole model's guest on every request.
+      - name: Check, then project (Lean's kernel checks every certificate)
+        env:
+          LEXLEAN_VERIFY_WIDTH: "1"
+          LEXLEAN_VERIFY_MEMORY_KIB: "12582912"
+        run: |
+          export PATH="$HOME/.lexlean-bin/bin:$PATH"
+          node tools/projections/assemble.mjs runtime/app /tmp/rt
+          cd /tmp/rt
+          lexlean --color never lock
+          lexlean --color never check | tee /tmp/check.txt
+          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock > /tmp/request.json
+          cat /tmp/request.json
+          lexlean --color never production build --request /tmp/request.json | tee /tmp/production.txt
+      - name: The crates, beside the gate
+        run: |
+          bundle=$(find /tmp/rt/.lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
+          test -n "$bundle"
+          # Every output of the build is certified: LexLean 0.4.3 records each in the bundle's result.json with the
+          # certificates Lean's kernel checked; a package no certified output names is not taken.
+          node -e '
+            const r = require(process.argv[1] + "/result.json");
+            const outputs = r.roots.flatMap((root) => root.outputs);
+            const bad = outputs.filter((o) => !o.certification || !Array.isArray(o.certification.certificates) || o.certification.certificates.length === 0);
+            if (outputs.length !== 21 || bad.length) { console.error(`${outputs.length} outputs, ${bad.length} not certified`); process.exit(1); }
+            require("fs").writeFileSync("/tmp/certified.txt", outputs.map((o) => o.package.directory).join("\n") + "\n");
+            console.log(`${outputs.length} outputs, each certified`);' "$bundle"
+          mkdir -p native/projections/generated
+          while read -r dir; do
+            target=$(basename "$(dirname "$dir")")
+            cp -r "$bundle/$dir" "native/projections/generated/${target}-$(basename "$dir")"
+          done < /tmp/certified.txt
+          ls native/projections/generated
+          test "$(ls native/projections/generated | wc -l)" -eq 21
+      - name: The gate, natively (every request of every word)
+        working-directory: native/projections
+        run: |
+          python3 ../../tools/projections/vectors.py ../.. cases.json
+          (cd gate-core && cargo test --release --offline)
+          (cd gate-std && cargo test --release --offline)
+      - name: The gate, as WebAssembly
+        working-directory: native/projections/wasm
+        run: cargo build --release --offline --target wasm32-unknown-unknown
+      - name: The runtime kernel's guest from this model
+        working-directory: runtime
+        run: npx -y prism-code@0.11.14 build
+      - name: Three witnesses, one answer
+        run: |
+          wasm=native/projections/wasm/target/wasm32-unknown-unknown/release/holospace_app_words.wasm
+          ls -l "$wasm"
+          node tools/projections/guest.mjs native/projections/cases.json --holo runtime/app/.prism/build/holospace-runtime-kernel.holo --wasm "$wasm"
+          mkdir -p out
+          cp "$wasm" out/holospace-app-words.wasm
+          cp /tmp/request.json out/request.json
+          node --input-type=module -e '
+            const { readFile, writeFile } = await import("node:fs/promises");
+            const { labelOf } = await import("./shell/store.mjs");
+            const bytes = new Uint8Array(await readFile("out/holospace-app-words.wasm"));
+            const pin = { wasm: "holospace-app-words.wasm", blake3: labelOf(bytes), bytes: bytes.length, lexlean: process.env.LEXLEAN_REV, source: process.env.GITHUB_SHA };
+            await writeFile("out/holospace-app-words.json", JSON.stringify(pin, null, 1) + "\n");
+            console.log(pin);'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: holospace-app-words
+          path: |
+            out/
+            native/projections/generated/*/provenance.json
+          if-no-files-found: error

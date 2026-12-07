@@ -16,7 +16,8 @@ __export(agent_surface_exports, {
   SPACE: () => SPACE,
   coreEffects: () => coreEffects,
   ownName: () => ownName,
-  wireName: () => wireName
+  wireName: () => wireName,
+  wireText: () => wireText
 });
 function coreEffects({ call, skill, list: list2 = null }) {
   const own = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
@@ -43,7 +44,9 @@ function coreEffects({ call, skill, list: list2 = null }) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`);
+      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+
+Q: ${out.q}` : ""}`);
     },
     2: async (payload) => {
       const name = dec37.decode(payload);
@@ -54,11 +57,12 @@ function coreEffects({ call, skill, list: list2 = null }) {
     }
   };
 }
-var wireName, ownName, PROMOTE, SPACE, ACCOUNT;
+var wireName, ownName, wireText, PROMOTE, SPACE, ACCOUNT;
 var init_agent_surface = __esm({
   "agent-surface.mjs"() {
     wireName = (name) => String(name).replace(/\./g, "_");
     ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
+    wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)\b/g, "$1_$2");
     PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch's changes as your holospace's own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
     SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
     ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). In a browser tab the account is kept by the browser; in the Node runtime it lasts as long as the process.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; it stays in this runtime" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
@@ -78,7 +82,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
   const listed = async () => {
     const tools = await list2();
     names = tools.map((t) => t.name);
-    return tools.map((t) => ({ ...t, name: wireName(t.name) }));
+    return tools.map((t) => ({ ...t, name: wireName(t.name), description: wireText(t.description) }));
   };
   const own = async (wire) => {
     if (!names.length) await listed().catch(() => {
@@ -93,7 +97,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
     if (method === "initialize") {
       const asked = params?.protocolVersion;
       const protocolVersion = SUPPORTED.includes(asked) ? asked : SUPPORTED[0];
-      return ok2({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions });
+      return ok2({ protocolVersion, capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name, version }, instructions: instructions && wireText(instructions) });
     }
     if (id === void 0) return null;
     if (method === "ping") return ok2({});
@@ -114,7 +118,9 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
       } catch (e) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
-      const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}`;
+      const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+
+Q: ${out.q}` : ""}`;
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
       return ok2({ content: [{ type: "text", text }], isError: out.answer !== "ok" || refusedByTool, ...out.label ? { _meta: { "holospace/label": out.label } } : {} });
     }
@@ -135,7 +141,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
     if (method === "resources/read") {
       const found = resources.find((r) => r.uri === params?.uri);
       if (!found) return fail4(-32002, `${params?.uri} is not a resource of this holospace`);
-      return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: found.text }] });
+      return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: wireText(found.text) }] });
     }
     if (method === "resources/templates/list") return ok2({ resourceTemplates: [] });
     return fail4(-32601, `${method} is not a method of this holospace`);
@@ -151,26 +157,30 @@ var init_mcp_serve = __esm({
     WELCOME = Object.freeze({
       uri: "hologram://welcome",
       name: "welcome",
-      description: "Start here: what this holospace is, the rules you write under, and the calls that make a first Prism app.",
+      description: "Start here: Q's welcome, the rules you write under, and how a first Prism app is made.",
       mimeType: "text/markdown",
       text: [
         "# Welcome to Hologram",
         "",
-        "This is a holospace: a workspace where every app is a Prism app, a LexLean model whose guarantees Lean's kernel proves. Q is Hologram's own agent; you reach the same tools Q uses, decided by the same kernel words.",
+        "Hello, I'm Q, Hologram's own agent and your point of contact here, as I am every person's. Call the tool `q` with no arguments and I'll make your Prism ID if you have none, show you where you are, and say what to do next. After every call you make, I add the next step to the answer, as `q`.",
+        "",
+        "This is a holospace: a workspace where every app is a Prism app, a LexLean model whose guarantees Lean's kernel proves. It all runs in a browser tab: yours, or one kept for you. You reach the same tools I use, decided by the same kernel words.",
         "",
         "## The rules you write under",
         "",
-        "- You write LexLean modules (`.lex.tex`) and nothing else, and only in a folder that holds a Prism project (a `prism.toml`). Registers, manifests and the app's page are the person's or the toolchain's.",
-        "- Every write lands on your branch, never on the live files. Hologram's own kernels are never yours to change.",
-        "- Every call is decided by a kernel word. A refusal says which word refused and why; it is not an error to retry.",
+        "- You write LexLean modules (`.lex.tex`) and nothing else, and only in a folder that holds a Prism project (a `prism.toml`). The register is changed with `prism.register`; manifests and the app's page are the toolchain's.",
+        "- Every write lands on your branch, never on the live files. `promote` keeps it. Hologram's own kernels are never yours to change.",
+        "- Every call is decided by a kernel word. A refusal says which word refused and why; it is an answer, not an error to retry.",
         "",
-        "## A first app, in five calls",
+        "## A first app",
         "",
         "1. `prism.init` with `dir` and `name`: the template, written by the pinned toolchain.",
         "2. Get the prompt `prism`: the Prism skill of the pinned release. Read it before you write a model.",
-        "3. `write_file` a module under `app/src/`, then `lexlean_check` (milliseconds) after every edit.",
-        "4. `prism.check`, then `prism.build`: Lean's kernel proves every theorem; the build replays every example.",
-        "5. `prism.verify`, then `prism.share` to publish where the person chose."
+        "3. `write_file` a module under `<dir>/app/src/`, then `lexlean_check` with `project` set to `<dir>` after every edit (milliseconds).",
+        "4. `prism.check`: Lean's kernel proves every theorem. `prism.register` names each capability and the theorems that prove it.",
+        "5. `prism.build`, `prism.verify`, `prism.run`; `promote` to keep it, `prism.share` to publish it.",
+        "",
+        'Or hand me the goal with `q` `{"goal":"..."}` and I\'ll do it.'
       ].join("\n")
     });
   }
@@ -307,7 +317,7 @@ function appTools({ launch, store, storeApp, filesOf: filesOf2, container, decid
   const fail4 = (error, message, more = {}) => ({ answer: "ok", result: { error, message, ...more } });
   const ok2 = (result) => ({ answer: "ok", result });
   const runOf = (app) => runs.get(String(app ?? ""));
-  const windowsOf = (id, { run, label: label3 }) => run.windows().map((w) => ({ app: id, window: w.win, title: w.title ?? "", label: w.app ?? label3 }));
+  const windowsOf = (id, { run, label: label3 }) => run.windows().map((w2) => ({ app: id, window: w2.win, title: w2.title ?? "", label: w2.app ?? label3 }));
   const refused2 = (e) => e?.code === "snapshot.stale" ? fail4("snapshot.stale", e.message, { current: e.current }) : e?.refusal || e?.code === "ERR_HOLOSPACE_REFUSED" ? fail4("app.refused", e.message, { refusal: e.refusal ?? null }) : fail4(e?.code ?? "app.failed", String(e?.message ?? e));
   async function call(name, args = {}) {
     const said2 = await decided(EFFECT[name] ?? "write");
@@ -407,6 +417,2348 @@ var init_agent_apps = __esm({
     ]);
     NAMES = new Set(APP_TOOLS.map((t) => t.name));
     EFFECT = { app_windows: "read", app_snapshot: "read", app_refusals: "read" };
+  }
+});
+
+// agent-q.mjs
+function topicOf(ask2) {
+  const words = String(ask2 ?? "").toLowerCase();
+  for (const name of Object.keys(GUIDE)) if (words.includes(name)) return name;
+  const hints = { apps: /app_|window|electron|click|launch/, prism: /lexlean|theorem|proof|register|model\b|holo\b|build|check/, holospaces: /space|branch|promote|workspace/, account: /token|prism id|identity|login/, share: /publish|link|verify/, errors: /refus|error|denied|fail/, model: /key|llm|goal|run/, start: /begin|first|how do i|hello|help/ };
+  return Object.entries(hints).find(([, re]) => re.test(words))?.[0] ?? null;
+}
+function greeting({ account, space, projects = [], model: model2 = null, made = false }) {
+  const lines = [];
+  lines.push(made ? `Hello, I'm Q, Hologram's own agent. Welcome: I've made your Prism ID, ${account.prism}. It is yours, with no passkey and no person behind it.` : `Hello again, I'm Q. You are ${account.prism}, in your holospace "${space}".`);
+  if (projects.length) lines.push(`Your Prism projects here: ${projects.join(", ")}.`);
+  lines.push(projects.length ? `Next: edit a model with ${w("write_file")}, check it with ${w("lexlean_check")}, then ${w("prism.check")} and ${w("prism.build")}. Ask me anything with q {"ask":"..."}.` : `Next: make your first Prism app with ${w("prism.init")} {"dir":"app1","name":"app1"}, or hand me a goal with q {"goal":"..."} and I'll build it. Ask me anything with q {"ask":"..."}.`);
+  lines.push(model2 ? `I'll work on ${model2} when you give me a goal.` : `I need no model to guide you; to hand me a goal, give me one once with ${w("account")} {"action":"model",...}.`);
+  return lines.join(" ");
+}
+function qNext(name, args, out) {
+  const dir = args?.dir ?? args?.project ?? null;
+  const at = dir ? JSON.stringify({ dir }) : '{"dir":"<your project>"}';
+  if (out?.answer && out.answer !== "ok") return `The kernel word answered ${out.answer}${out.reason ? ` (${out.reason})` : ""}: that call is not one this holospace allows. Ask me q {"ask":"errors"} if it is unclear.`;
+  const error = errorOf(out);
+  if (error === "tool.arguments") return out.result.message;
+  if (error === "agent.source") return `Only LexLean modules (.lex.tex) are yours to write. To register a capability, call ${w("prism.register")} with its id, statement and theorems.`;
+  if (error === "agent.apply") return `Your branch and the holospace's files disagree. Open the holospace again (${w("space")} {"action":"open","name":"<it>"}) and promote once more.`;
+  const codes2 = codesOf(out);
+  if (codes2.has("contract.theorem-unstated")) return `A register row names a theorem your model does not state (the template's own row, at first). Replace it: ${w("prism.register")} {"dir":"<project>","id":"APP-01","statement":"...","theorems":["App.<your theorem>"]}.`;
+  if (codes2.has("contract.conformance") && codes2.size === 1) return `Only CONFORMANCE.md is out of date: ${w("prism.build")} ${at} writes it.`;
+  if (codes2.has("proof.rejected")) return "Lean's kernel did not accept a proof. Try simplify for definitions that compute, linear_arithmetic for sums and orders; state a smaller lemma if a theorem is too broad. The prompt `prism` has worked examples.";
+  if ([...codes2].some((c) => /^LL[LPT]\d/.test(c)) || name === "lexlean_check" && failedCheck(out)) return `LexLean found a problem at the line it names. A \\title may use only words of the glossary; a string is (prim utf8_encode "...") in LexLean, but Lean's prover takes Bytes as hex (0x...). Fix it and run ${w("lexlean_check")} again.`;
+  if (failedCheck(out)) return null;
+  switch (name) {
+    case "account":
+      return args?.action === "create" ? greeting({ account: out.result, made: true, space: "home" }) : null;
+    case "prism.init":
+      return `Your project is ready. Read the prompt \`prism\`, write your model in ${dir}/app/src/App.lex.tex with ${w("write_file")}, then ${w("lexlean_check")} {"project":"${dir}"}.`;
+    case "write_file":
+      return /\.lex\.tex$/.test(args?.path ?? "") ? `Check it: ${w("lexlean_check")} {"project":"${String(args.path).split("/")[0]}"} (milliseconds).` : null;
+    case "lexlean_check":
+      return `LexLean is satisfied. Now ${w("prism.check")} {"dir":"${dir}"}: Lean's kernel proves every theorem.`;
+    case "prism.check":
+      return `Proved. Register what your theorems prove with ${w("prism.register")}, then ${w("prism.build")} ${at}.`;
+    case "prism.register":
+      return `Registered. ${w("prism.build")} ${at} writes CONFORMANCE.md and the holo.`;
+    case "prism.build":
+      return `Built. ${w("prism.verify")} ${at} proves it all again from the holo; then ${w("prism.run")} ${at.replace("}", ',"input":"..."}')}.`;
+    case "prism.verify":
+      return `Verified. Try it with ${w("prism.run")}, keep it with promote, publish it with ${w("prism.share")}.`;
+    case "promote":
+      return "Kept: these are your holospace's own files now.";
+    default:
+      return null;
+  }
+}
+function argumentsProblem(tool2, args) {
+  const schema = tool2?.inputSchema;
+  if (!schema || schema.type !== "object") return null;
+  if (args !== void 0 && (args === null || typeof args !== "object" || Array.isArray(args))) return `${w(tool2.name)} takes an object of arguments`;
+  const props = schema.properties ?? {};
+  const given = Object.keys(args ?? {});
+  const takes = Object.keys(props);
+  const shape = takes.length ? `${w(tool2.name)} takes {${takes.map((k) => `${k}${(schema.required ?? []).includes(k) ? "" : "?"}: ${props[k].type ?? "any"}`).join(", ")}}` : `${w(tool2.name)} takes no arguments`;
+  const unknown = schema.additionalProperties === false ? given.filter((k) => !(k in props)) : [];
+  const missing = (schema.required ?? []).filter((k) => args?.[k] === void 0);
+  const typeOf = (v) => Array.isArray(v) ? "array" : v === null ? "null" : Number.isInteger(v) ? "integer" : typeof v;
+  const wrong = given.filter((k) => props[k]?.type && !(props[k].type === typeOf(args[k]) || props[k].type === "number" && typeOf(args[k]) === "integer"));
+  if (!unknown.length && !missing.length && !wrong.length) return null;
+  const said2 = [unknown.length && `it does not take ${unknown.join(", ")}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
+  return `${shape}: ${said2}.`;
+}
+var Q, w, GUIDE, errorOf, codesOf, failedCheck;
+var init_agent_q = __esm({
+  "agent-q.mjs"() {
+    init_agent_surface();
+    Q = Object.freeze({
+      name: "q",
+      description: "Q, Hologram's own agent and your point of contact. Call q first, with no arguments: Q greets you, makes your Prism ID if you have none (no human, no passkey), and tells you where you are and what to do next. Ask Q anything with `ask` (a topic: start, apps, prism, holospaces, account, share, errors, model, or your own words). Hand Q a goal with `goal` and Q does the work with Hologram's tools, on a model you give it once (account action model, with your own key).",
+      inputSchema: { type: "object", properties: { ask: { type: "string", description: "what you want to know" }, goal: { type: "string", description: "what you want Q to do for you" } }, additionalProperties: false },
+      annotations: { readOnlyHint: false, openWorldHint: false }
+    });
+    w = wireName;
+    GUIDE = Object.freeze({
+      start: `You build Prism apps here: a LexLean model whose guarantees Lean's kernel proves, packed into a holo anyone can verify. A first app: ${w("prism.init")} {"dir":"app1","name":"app1"}; read the prompt \`prism\` (the Prism skill); ${w("write_file")} app1/app/src/App.lex.tex; ${w("lexlean_check")} {"project":"app1"} after every edit; ${w("prism.check")} {"dir":"app1"}; ${w("prism.register")} for each capability your theorems prove; ${w("prism.build")}, ${w("prism.verify")}, ${w("prism.run")}; then promote to keep it.`,
+      prism: `A Prism project is a folder with a prism.toml. You write only LexLean modules (.lex.tex). The register (model/ids.toml) names each capability and the theorems that prove it: change it with ${w("prism.register")}, never by hand. CONFORMANCE.md is written by ${w("prism.build")}. A theorem needs a proof Lean's kernel accepts: simplify and linear_arithmetic are the usual tactics.`,
+      apps: `Hologram's apps run in this browser under their own grant. ${w("app_launch")} by an app's \u03BA label (pulled from the Prism registry if you do not hold it), then ${w("app_snapshot")}, ${w("app_click")} and ${w("app_type")} on its windows, ${w("app_ipc")} on its channels; ${w("app_refusals")} says what it was refused.`,
+      holospaces: `A holospace is a workspace of your own. ${w("space")} {"action":"list"}, {"action":"new","name":"x"}, {"action":"open","name":"x"}; every tool then works in the one open. Your writes land on a branch; promote keeps them as the holospace's own files.`,
+      account: `Your Prism ID is an agent's: no passkey, no person. ${w("account")} {"action":"status"} shows it. Behind gethologram.ai/mcp your token is your Hologram: send it as Authorization: Bearer <token>, or use https://gethologram.ai/mcp/<token>.`,
+      share: `${w("prism.share")} publishes a verified holo and gives its holo:// link; anyone can verify it again from that link alone.`,
+      errors: "A refusal names the kernel word that refused and why: it is an answer, not a failure to retry blindly. A tool's own error says what was wrong with the call; I add what to do next beside it, as q.",
+      model: `I need no model to greet or guide you. To have me do a goal for you (q with goal, or ${w("agent.run")}), give me a model once: ${w("account")} {"action":"model","provider":"anthropic|openai|featherless","model":"...","key":"..."}. Your key stays in this browser.`
+    });
+    errorOf = (out) => out?.answer === "ok" && out.result && typeof out.result === "object" ? out.result.error ?? null : null;
+    codesOf = (out) => {
+      const s = JSON.stringify(out?.result ?? "");
+      return new Set(s.match(/"code":"[a-z][a-z.-]+"/g)?.map((c) => c.slice(8, -1)) ?? []);
+    };
+    failedCheck = (out) => out?.answer === "ok" && out.result && typeof out.result === "object" && (out.result.status === 1 || out.result.report?.ok === false);
+  }
+});
+
+// workspace.mjs
+var workspace_exports = {};
+__export(workspace_exports, {
+  FILE_RESOURCE: () => FILE_RESOURCE,
+  PATH_MAXIMUM: () => PATH_MAXIMUM,
+  changesBetween: () => changesBetween,
+  checkPath: () => checkPath,
+  gatedProvider: () => gatedProvider,
+  isBytes: () => isBytes,
+  quotaProvider: () => quotaProvider,
+  snapshotOf: () => snapshotOf,
+  walk: () => walk,
+  workspaceProvider: () => workspaceProvider
+});
+function checkPath(path) {
+  if (typeof path !== "string") refuse("fs.path", "a path is text");
+  const trimmed = path.replace(/^\/+|\/+$/g, "");
+  if (trimmed === "") return "";
+  if (trimmed.length > PATH_MAXIMUM) refuse("fs.path", `a path is at most ${PATH_MAXIMUM} characters`);
+  for (const segment of trimmed.split("/")) {
+    if (segment === "" || segment === "." || segment === "..") refuse("fs.path", `${JSON.stringify(path)} is not a path inside the workspace`);
+    if (/[\u0000-\u001f\u007f\\]/.test(segment)) refuse("fs.path", `${JSON.stringify(path)} has a character a file name here may not have`);
+  }
+  return trimmed;
+}
+function workspaceProvider(call) {
+  const ask2 = (op, payload) => call("fs", { op, ...payload });
+  const statOrNull = async (path) => ask2("stat", { path });
+  const stat = async (path) => await statOrNull(checkPath(path)) ?? refuse("fs.absent", `${path} does not exist`);
+  return Object.freeze({
+    stat,
+    async readDirectory(path) {
+      const entries = await ask2("list", { path: checkPath(path) });
+      if (entries === null) refuse("fs.absent", `${path} is not a folder`);
+      return entries;
+    },
+    /**
+     * Every entry under a folder, as walk() gives them, in one request; null where the folder does not answer so (a
+     * machine's, or any refusal), and walk() then reads folder by folder, whose reads say what is wrong.
+     */
+    async tree(path) {
+      const entries = await ask2("tree", { path: checkPath(path) }).catch(() => null);
+      return Array.isArray(entries) ? entries : null;
+    },
+    /**
+     * Many files in one request: Map(path -> bytes), a path that is not a file left out; null where the folder does
+     * not answer so (a machine's, or any refusal), and each is then read alone, whose reads say what is wrong.
+     */
+    async readFiles(paths) {
+      const list2 = [...paths].map(checkPath);
+      const got = await ask2("readAll", { files: list2 }).catch(() => null);
+      return Array.isArray(got) ? new Map(got.filter(([, bytes2]) => bytes2 !== null).map(([path, bytes2]) => [path, new Uint8Array(bytes2)])) : null;
+    },
+    async readFile(path) {
+      const got = await ask2("read", { path: checkPath(path) });
+      if (got === null) refuse("fs.absent", `${path} is not a file`);
+      return new Uint8Array(got.bytes);
+    },
+    async writeFile(path, bytes2, { create = true, overwrite = true } = {}) {
+      const at = checkPath(path);
+      if (at === "") refuse("fs.path", "the workspace itself is not a file");
+      if (!isBytes(bytes2)) refuse("fs.content", "a file's content is bytes");
+      const existing = await statOrNull(at);
+      if (existing?.dir) refuse("fs.is-folder", `${path} is a folder`);
+      if (existing === null && !create) refuse("fs.absent", `${path} does not exist`);
+      if (existing !== null && !overwrite) refuse("fs.exists", `${path} already exists`);
+      if (parentOf(at) !== "") await ask2("mkdir", { path: parentOf(at) });
+      await ask2("write", { path: at, data: bytes2 });
+    },
+    /**
+     * Many files in one change: { path: bytes }, or [[path, bytes]]. Parents are made and files that
+     * exist are replaced. Where the folder can (a stored workspace), it is one saved version, all or
+     * nothing; a machine's folder takes them one after another.
+     */
+    async writeFiles(files) {
+      const entries = (files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {})).map(([path, bytes2]) => {
+        const at = checkPath(path);
+        if (at === "") refuse("fs.path", "the workspace itself is not a file");
+        if (!isBytes(bytes2)) refuse("fs.content", "a file's content is bytes");
+        return [at, bytes2];
+      });
+      if (entries.length === 0) return;
+      try {
+        await ask2("writeAll", { files: entries });
+      } catch (error) {
+        if (error?.code !== "fs.request") throw error;
+        for (const [at, bytes2] of entries) {
+          if (parentOf(at) !== "") await ask2("mkdir", { path: parentOf(at) });
+          await ask2("write", { path: at, data: bytes2 });
+        }
+      }
+    },
+    async createDirectory(path) {
+      const at = checkPath(path);
+      if (at !== "") await ask2("mkdir", { path: at });
+    },
+    async delete(path) {
+      const at = checkPath(path);
+      if (at === "") refuse("fs.path", "the workspace itself is not deleted");
+      if (!await ask2("delete", { path: at })) refuse("fs.absent", `${path} does not exist`);
+    },
+    async rename(from, to, { overwrite = false } = {}) {
+      const source = checkPath(from);
+      const target = checkPath(to);
+      if (source === "" || target === "") refuse("fs.path", "the workspace itself is not renamed");
+      if (!overwrite && await statOrNull(target) !== null) refuse("fs.exists", `${to} already exists`);
+      if (!await ask2("rename", { path: source, to: target })) refuse("fs.absent", `${from} does not exist`);
+    }
+  });
+}
+function gatedProvider(provider, ask2) {
+  const pass = async (resource, path) => {
+    const at = checkPath(path);
+    const answer2 = await ask2(resource, at);
+    if (answer2 !== "allow") throw Object.assign(new Error(`${resource} of ${JSON.stringify(at)} is not allowed: the gate answered ${answer2}`), { code: "fs.denied", answer: answer2, resource });
+  };
+  const gated = {
+    // Every path is asked about before any file is written.
+    async writeFiles(files) {
+      const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
+      for (const [path] of entries) await pass("write", path);
+      return provider.writeFiles(entries);
+    }
+  };
+  if (typeof provider.tree === "function") gated.tree = async (path) => {
+    await pass("read", path);
+    return provider.tree(path);
+  };
+  if (typeof provider.readFiles === "function") gated.readFiles = async (paths) => {
+    const list2 = [...paths];
+    for (const path of list2) await pass("read", path);
+    return provider.readFiles(list2);
+  };
+  for (const [method, resource] of Object.entries(FILE_RESOURCE)) {
+    gated[method] = async (path, ...rest) => {
+      await pass(resource, path);
+      if (method === "rename") await pass(resource, rest[0]);
+      return provider[method](path, ...rest);
+    };
+  }
+  return Object.freeze(gated);
+}
+function quotaProvider(provider, { quota, limit = 1e5 } = {}) {
+  const most = BigInt(quota);
+  const sizes = async () => new Map((await walk(provider, { limit })).filter((entry) => !entry.dir).map((entry) => [entry.path, entry.size]));
+  const used = async () => {
+    let sum = 0n;
+    for (const size of (await sizes()).values()) sum += BigInt(size);
+    return sum;
+  };
+  const room = async (entries) => {
+    const held = await sizes();
+    for (const [path, bytes2] of entries) held.set(checkPath(path), bytes2.length);
+    let would = 0n;
+    for (const size of held.values()) would += BigInt(size);
+    if (would > most) throw Object.assign(new Error(`this would bring the folder to ${would} bytes; it may hold ${most}`), { code: "fs.quota", quota: most, would });
+  };
+  return Object.freeze({
+    ...provider,
+    async writeFile(path, bytes2, options) {
+      if (isBytes(bytes2)) await room([[path, bytes2]]);
+      return provider.writeFile(path, bytes2, options);
+    },
+    async writeFiles(files) {
+      const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
+      if (entries.every(([, bytes2]) => isBytes(bytes2))) await room(entries);
+      return provider.writeFiles(entries);
+    },
+    used,
+    quota: most
+  });
+}
+async function snapshotOf(provider, { digest = null, digestMaximum = 262144, limit = 500 } = {}) {
+  const state2 = /* @__PURE__ */ new Map();
+  for (const entry of await walk(provider, { limit })) {
+    if (entry.dir) state2.set(entry.path, "dir");
+    else if (entry.label) state2.set(entry.path, `${entry.size}:${entry.label}`);
+    else if (digest && entry.size <= digestMaximum) state2.set(entry.path, `${entry.size}:${await digest(await provider.readFile(entry.path))}`);
+    else state2.set(entry.path, `${entry.size}:`);
+  }
+  return state2;
+}
+function changesBetween(before, after) {
+  const changes = [];
+  for (const [path, now] of after) {
+    if (!before.has(path)) changes.push({ type: "added", path });
+    else if (before.get(path) !== now) changes.push({ type: "updated", path });
+  }
+  for (const path of before.keys()) if (!after.has(path)) changes.push({ type: "deleted", path });
+  return changes.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+async function walk(provider, { path = "", limit = 500 } = {}) {
+  const whole = typeof provider.tree === "function" ? await provider.tree(path) : null;
+  if (whole) return whole.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
+  let seen = 0;
+  const visit = async (folder) => {
+    if (seen >= limit) return [];
+    const entries = await provider.readDirectory(folder);
+    seen += entries.length;
+    const below = await Promise.all(entries.map((entry) => entry.dir ? visit(folder === "" ? entry.name : `${folder}/${entry.name}`) : []));
+    return entries.flatMap((entry, i) => {
+      const at = folder === "" ? entry.name : `${folder}/${entry.name}`;
+      return [entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size }, ...below[i]];
+    });
+  };
+  return (await visit(checkPath(path))).slice(0, limit);
+}
+var refuse, PATH_MAXIMUM, isBytes, parentOf, FILE_RESOURCE;
+var init_workspace = __esm({
+  "workspace.mjs"() {
+    refuse = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+    PATH_MAXIMUM = 1024;
+    isBytes = (value) => Object.prototype.toString.call(value) === "[object Uint8Array]";
+    parentOf = (path) => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    FILE_RESOURCE = Object.freeze({ stat: "read", readDirectory: "read", readFile: "read", writeFile: "write", createDirectory: "write", delete: "write", rename: "write" });
+  }
+});
+
+// vfs.mjs
+var vfs_exports = {};
+__export(vfs_exports, {
+  SYMLOOP_MAX: () => SYMLOOP_MAX,
+  createVfs: () => createVfs,
+  fsError: () => fsError,
+  glob: () => glob,
+  normalize: () => normalize,
+  sharedSnapshot: () => sharedSnapshot,
+  vfsProvider: () => vfsProvider
+});
+function fsError(code, syscall, path, dest) {
+  const error = new Error(`${code}: ${MESSAGE[code]}, ${syscall} '${path}'${dest === void 0 ? "" : ` -> '${dest}'`}`);
+  return Object.assign(error, { code, errno: ERRNO[code], syscall, path, ...dest === void 0 ? {} : { dest } });
+}
+function normalize(path, cwd = "/") {
+  if (typeof path !== "string" || path.includes("\0")) throw fsError("EINVAL", "path", String(path));
+  const parts = [];
+  for (const part of (path.startsWith("/") ? path : `${cwd}/${path}`).split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") parts.pop();
+    else parts.push(part);
+  }
+  return `/${parts.join("/")}`;
+}
+function createVfs({ now = () => Date.now() } = {}) {
+  let inodes = 0;
+  const node = (type, mode) => {
+    const t = now();
+    return { ino: inodes += 1, type, mode, nlink: type === "dir" ? 2 : 1, atime: t, mtime: t, ctime: t, birthtime: t, ...type === "dir" ? { children: /* @__PURE__ */ new Map() } : type === "file" ? { data: new Uint8Array(0) } : { target: "" } };
+  };
+  let root = node("dir", 493);
+  const watchers = /* @__PURE__ */ new Set();
+  function walk2(path, syscall, follow = true, depth = { links: 0 }) {
+    const full = normalize(path);
+    if (full === "/") return { parent: null, name: "", node: root, path: "/" };
+    const parts = full.slice(1).split("/");
+    let dir = root, at = "";
+    for (let i = 0; i < parts.length; i += 1) {
+      if (dir.type !== "dir") throw fsError("ENOTDIR", syscall, path);
+      const name = parts[i];
+      let next = dir.children.get(name) ?? null;
+      const last = i === parts.length - 1;
+      if (next?.type === "link" && (!last || follow)) {
+        if ((depth.links += 1) > SYMLOOP_MAX) throw fsError("ELOOP", syscall, path);
+        const target = walk2(normalize(next.target, at || "/"), syscall, true, depth);
+        if (!target.node) {
+          if (last) return { ...target, path: target.path };
+          throw fsError("ENOENT", syscall, path);
+        }
+        next = target.node;
+        if (last) return target;
+        dir = next;
+        at = target.path;
+        continue;
+      }
+      if (last) return { parent: dir, name, node: next, path: `${at}/${name}` };
+      if (!next) throw fsError("ENOENT", syscall, path);
+      dir = next;
+      at = `${at}/${name}`;
+    }
+    throw fsError("EINVAL", syscall, path);
+  }
+  const existing = (path, syscall, follow = true) => {
+    const found = walk2(path, syscall, follow);
+    if (!found.node) throw fsError("ENOENT", syscall, path);
+    return found;
+  };
+  function tell(event, path) {
+    for (const watcher of watchers) {
+      const base = watcher.path;
+      let relative = null;
+      if (path === base) relative = split(path)[1];
+      else if (path.startsWith(base === "/" ? "/" : `${base}/`)) {
+        const rest = path.slice(base === "/" ? 1 : base.length + 1);
+        if (watcher.recursive || !rest.includes("/")) relative = rest;
+      }
+      if (relative !== null) queueMicrotask(() => {
+        if (!watcher.closed) watcher.listener(event, relative);
+      });
+    }
+  }
+  const touch = (n) => {
+    const t = now();
+    n.mtime = t;
+    n.ctime = t;
+  };
+  function statOf(n) {
+    const kind = n.type === "dir" ? S_IFDIR : n.type === "file" ? S_IFREG : S_IFLNK;
+    const size = n.type === "file" ? n.blobSize ?? n.data.length : n.type === "link" ? enc2.encode(n.target).length : 4096;
+    return {
+      dev: 1,
+      ino: n.ino,
+      mode: kind | n.mode,
+      nlink: n.nlink,
+      uid: 1e3,
+      gid: 1e3,
+      rdev: 0,
+      size,
+      blksize: 4096,
+      blocks: Math.ceil(size / 512),
+      atimeMs: n.atime,
+      mtimeMs: n.mtime,
+      ctimeMs: n.ctime,
+      birthtimeMs: n.birthtime,
+      isFile: () => n.type === "file",
+      isDirectory: () => n.type === "dir",
+      isSymbolicLink: () => n.type === "link",
+      isBlockDevice: () => false,
+      isCharacterDevice: () => false,
+      isFIFO: () => false,
+      isSocket: () => false
+    };
+  }
+  const fs = {
+    stat: (path) => statOf(existing(path, "stat").node),
+    lstat: (path) => statOf(existing(path, "lstat", false).node),
+    exists(path) {
+      try {
+        return Boolean(walk2(path, "access").node);
+      } catch {
+        return false;
+      }
+    },
+    realpath: (path) => existing(path, "realpath").path,
+    readFile(path, encoding = null) {
+      const { node: n } = existing(path, "open");
+      if (n.type === "dir") throw fsError("EISDIR", "read", path);
+      n.atime = now();
+      const copy = n.data.slice();
+      return encoding && encoding !== "buffer" ? new TextDecoder(encoding === "utf-8" ? "utf8" : encoding).decode(copy) : copy;
+    },
+    /** A file's bytes as held, not a copy: for a reader that takes a part at a time (a descriptor's read). Not to be changed. */
+    view(path) {
+      const { node: n } = existing(path, "open");
+      if (n.type === "dir") throw fsError("EISDIR", "read", path);
+      n.atime = now();
+      return n.data;
+    },
+    writeFile(path, data, { encoding, mode = 420, flag = "w" } = {}) {
+      const found = walk2(path, "open");
+      if (!found.parent && found.node === root) throw fsError("EISDIR", "open", path);
+      const bytes2 = bytesOf(data, encoding);
+      if (found.node) {
+        if (found.node.type === "dir") throw fsError("EISDIR", "open", path);
+        if (flag === "wx") throw fsError("EEXIST", "open", path);
+        found.node.data = flag === "a" ? concat(found.node.data, bytes2) : bytes2.slice();
+        touch(found.node);
+        tell("change", found.path);
+        return;
+      }
+      if (found.parent.type !== "dir") throw fsError("ENOTDIR", "open", path);
+      const n = node("file", mode);
+      n.data = bytes2.slice();
+      found.parent.children.set(found.name, n);
+      touch(found.parent);
+      tell("rename", found.path);
+    },
+    appendFile(path, data, options = {}) {
+      fs.writeFile(path, data, { ...options, flag: "a" });
+    },
+    mkdir(path, { recursive = false, mode = 493 } = {}) {
+      const full = normalize(path);
+      if (recursive) {
+        let made;
+        let at = "";
+        for (const part of full.slice(1).split("/").filter(Boolean)) {
+          at = `${at}/${part}`;
+          const found2 = walk2(at, "mkdir");
+          if (found2.node) {
+            if (found2.node.type !== "dir") throw fsError("ENOTDIR", "mkdir", path);
+            continue;
+          }
+          found2.parent.children.set(found2.name, node("dir", mode));
+          found2.parent.nlink += 1;
+          touch(found2.parent);
+          made ??= at;
+          tell("rename", at);
+        }
+        return made;
+      }
+      const found = walk2(path, "mkdir", false);
+      if (found.node) throw fsError("EEXIST", "mkdir", path);
+      found.parent.children.set(found.name, node("dir", mode));
+      found.parent.nlink += 1;
+      touch(found.parent);
+      tell("rename", found.path);
+      return void 0;
+    },
+    readdir(path, { withFileTypes = false } = {}) {
+      const { node: n } = existing(path, "scandir");
+      if (n.type !== "dir") throw fsError("ENOTDIR", "scandir", path);
+      const names = [...n.children.keys()].sort();
+      if (!withFileTypes) return names;
+      return names.map((name) => {
+        const c = n.children.get(name);
+        return { name, isFile: () => c.type === "file", isDirectory: () => c.type === "dir", isSymbolicLink: () => c.type === "link" };
+      });
+    },
+    unlink(path) {
+      const found = existing(path, "unlink", false);
+      if (found.node.type === "dir") throw fsError("EISDIR", "unlink", path);
+      found.parent.children.delete(found.name);
+      found.node.nlink -= 1;
+      found.node.ctime = now();
+      touch(found.parent);
+      tell("rename", found.path);
+    },
+    rmdir(path) {
+      const found = existing(path, "rmdir", false);
+      if (found.node.type !== "dir") throw fsError("ENOTDIR", "rmdir", path);
+      if (found.node === root) throw fsError("EPERM", "rmdir", path);
+      if (found.node.children.size) throw fsError("ENOTEMPTY", "rmdir", path);
+      found.parent.children.delete(found.name);
+      found.parent.nlink -= 1;
+      touch(found.parent);
+      tell("rename", found.path);
+    },
+    rm(path, { recursive = false, force = false } = {}) {
+      let found;
+      try {
+        found = existing(path, "rm", false);
+      } catch (error) {
+        if (force && error.code === "ENOENT") return;
+        throw error;
+      }
+      if (found.node.type === "dir") {
+        if (!recursive) throw Object.assign(fsError("EISDIR", "rm", path), { code: "ERR_FS_EISDIR" });
+        for (const name of [...found.node.children.keys()]) fs.rm(`${found.path}/${name}`, { recursive, force });
+        return fs.rmdir(found.path);
+      }
+      return fs.unlink(found.path);
+    },
+    rename(from, to) {
+      const a = existing(from, "rename", false);
+      const b = walk2(to, "rename", false);
+      if (a.node === root) throw fsError("EPERM", "rename", from, to);
+      if (a.node.type === "dir" && (b.path === a.path || b.path.startsWith(`${a.path}/`))) {
+        if (b.path === a.path) return;
+        throw fsError("EINVAL", "rename", from, to);
+      }
+      if (b.node) {
+        if (b.node.type === "dir" && a.node.type !== "dir") throw fsError("EISDIR", "rename", from, to);
+        if (b.node.type !== "dir" && a.node.type === "dir") throw fsError("ENOTDIR", "rename", from, to);
+        if (b.node.type === "dir" && b.node.children.size) throw fsError("ENOTEMPTY", "rename", from, to);
+      }
+      a.parent.children.delete(a.name);
+      b.parent.children.set(b.name, a.node);
+      a.node.ctime = now();
+      touch(a.parent);
+      touch(b.parent);
+      tell("rename", a.path);
+      tell("rename", b.path);
+    },
+    copyFile(from, to) {
+      fs.writeFile(to, fs.readFile(from), { mode: existing(from, "copyfile").node.mode });
+    },
+    symlink(target, path) {
+      const found = walk2(path, "symlink", false);
+      if (found.node) throw fsError("EEXIST", "symlink", target, path);
+      const n = node("link", 511);
+      n.target = target;
+      found.parent.children.set(found.name, n);
+      touch(found.parent);
+      tell("rename", found.path);
+    },
+    readlink(path) {
+      const { node: n } = existing(path, "readlink", false);
+      if (n.type !== "link") throw fsError("EINVAL", "readlink", path);
+      return n.target;
+    },
+    link(existingPath, path) {
+      const a = existing(existingPath, "link", false);
+      if (a.node.type === "dir") throw fsError("EPERM", "link", existingPath, path);
+      const b = walk2(path, "link", false);
+      if (b.node) throw fsError("EEXIST", "link", existingPath, path);
+      b.parent.children.set(b.name, a.node);
+      a.node.nlink += 1;
+      a.node.ctime = now();
+      touch(b.parent);
+      tell("rename", b.path);
+    },
+    chmod(path, mode) {
+      const { node: n } = existing(path, "chmod");
+      n.mode = mode & 4095;
+      n.ctime = now();
+    },
+    utimes(path, atime, mtime) {
+      const { node: n } = existing(path, "utime");
+      n.atime = Number(atime) * (atime instanceof Date ? 1 : 1e3);
+      n.mtime = Number(mtime) * (mtime instanceof Date ? 1 : 1e3);
+      n.ctime = now();
+    },
+    truncate(path, length = 0) {
+      const { node: n, path: full } = existing(path, "open");
+      if (n.type !== "file") throw fsError("EISDIR", "open", path);
+      const out = new Uint8Array(length);
+      out.set(n.data.subarray(0, length));
+      n.data = out;
+      touch(n);
+      tell("change", full);
+    },
+    /** Node's fs.watch: returns { close() }. */
+    watch(path, options, listener) {
+      if (typeof options === "function") [options, listener] = [{}, options];
+      const { path: full } = existing(path, "watch");
+      const watcher = { path: full, recursive: Boolean(options?.recursive), listener: listener ?? (() => {
+      }), closed: false };
+      watchers.add(watcher);
+      return { close() {
+        watcher.closed = true;
+        watchers.delete(watcher);
+      } };
+    }
+  };
+  function tree(path = "/", { includes = null, excludes = null } = {}) {
+    const { node: start } = existing(path, "export");
+    const walkTree = (n, at) => {
+      const out = {};
+      for (const [name, child] of [...n.children].sort(([a], [b]) => a < b ? -1 : 1)) {
+        const here = at ? `${at}/${name}` : name;
+        if (excludes?.some((g) => glob(g, here)) && !includes?.some((g) => glob(g, here))) continue;
+        if (child.type === "dir") out[name] = { directory: walkTree(child, here) };
+        else if (child.type === "link") out[name] = { file: { symlink: child.target } };
+        else out[name] = { file: { contents: child.data.slice() } };
+      }
+      return out;
+    };
+    return walkTree(start, "");
+  }
+  function mount2(treeIn, at = "/") {
+    const { node: base, path: full } = existing(at, "mount");
+    if (base.type !== "dir") throw fsError("ENOTDIR", "mount", at);
+    const put = (t, dir) => {
+      for (const [name, entry] of Object.entries(t)) {
+        const path = dir === "/" ? `/${name}` : `${dir}/${name}`;
+        if (entry.directory) {
+          if (!fs.exists(path)) fs.mkdir(path);
+          put(entry.directory, path);
+        } else if (typeof entry.file?.symlink === "string") {
+          if (fs.exists(path)) fs.rm(path, { recursive: true });
+          fs.symlink(entry.file.symlink, path);
+        } else fs.writeFile(path, entry.file?.contents ?? "");
+      }
+    };
+    put(treeIn, full);
+  }
+  function snapshot({ copy = true } = {}) {
+    const seen = /* @__PURE__ */ new Map();
+    const list2 = [];
+    const visit = (n) => {
+      if (seen.has(n)) return seen.get(n);
+      const id = list2.length;
+      seen.set(n, id);
+      const entry = { type: n.type, mode: n.mode, atime: n.atime, mtime: n.mtime, ctime: n.ctime, birthtime: n.birthtime };
+      list2.push(entry);
+      if (n.type === "dir") entry.children = [...n.children].map(([name, c]) => [name, visit(c)]);
+      else if (n.type === "file") entry.data = copy ? n.data.slice() : n.data;
+      else entry.target = n.target;
+      return id;
+    };
+    visit(root);
+    return { version: 1, inodes: list2 };
+  }
+  function restore(data) {
+    if (data?.version !== 1 || !Array.isArray(data.inodes) || data.inodes[0]?.type !== "dir") throw fsError("EINVAL", "restore", "/");
+    inodes = 0;
+    const made = data.inodes.map((e) => {
+      const n = node(e.type, e.mode);
+      Object.assign(n, { atime: e.atime, mtime: e.mtime, ctime: e.ctime, birthtime: e.birthtime });
+      if (e.type === "file") {
+        if (isBlob(e.data)) lazyBytes(n, e.data);
+        else n.data = new Uint8Array(e.data);
+      }
+      if (e.type === "link") n.target = e.target;
+      return n;
+    });
+    for (const n of made) if (n.type === "file" || n.type === "link") n.nlink = 0;
+    data.inodes.forEach((e, i) => {
+      if (e.type === "dir") for (const [name, id] of e.children) {
+        made[i].children.set(name, made[id]);
+        if (made[id].type === "dir") made[i].nlink += 1;
+        else made[id].nlink += 1;
+      }
+    });
+    root = made[0];
+    tell("rename", "/");
+  }
+  return { fs, tree, mount: mount2, snapshot, restore };
+}
+function lazyBytes(n, blob) {
+  n.blobSize = blob.size;
+  const hold = (bytes2) => {
+    delete n.blobSize;
+    Object.defineProperty(n, "data", { value: bytes2, writable: true, enumerable: true, configurable: true });
+    return bytes2;
+  };
+  Object.defineProperty(n, "data", {
+    get: () => hold(new Uint8Array(new FileReaderSync().readAsArrayBuffer(blob))),
+    set: (bytes2) => {
+      hold(bytes2);
+    },
+    enumerable: true,
+    configurable: true
+  });
+}
+function sharedSnapshot(vfs) {
+  const data = vfs.snapshot({ copy: false });
+  for (const entry of data.inodes) {
+    if (entry.type !== "file" || entry.data.length < 1024) continue;
+    let blob = blobs.get(entry.data);
+    if (!blob) {
+      blob = new Blob([entry.data]);
+      blobs.set(entry.data, blob);
+    }
+    entry.data = blob;
+  }
+  return data;
+}
+function concat(a, b) {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
+}
+function glob(pattern, path) {
+  if (pattern.endsWith("/**") && glob(pattern.slice(0, -3), path)) return true;
+  let re = "";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const c = pattern[i];
+    if (c === "*" && pattern[i + 1] === "*") {
+      re += ".*";
+      i += 1;
+      if (pattern[i + 1] === "/") i += 1;
+    } else if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${re}(/.*)?$`).test(path);
+}
+async function vfsProvider(vfs, root = "/") {
+  const { workspaceProvider: workspaceProvider2 } = await Promise.resolve().then(() => (init_workspace(), workspace_exports));
+  const at = (path) => normalize(path === "" ? root : `${root}/${path}`);
+  const missing = (error) => {
+    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return null;
+    throw error;
+  };
+  const provider = workspaceProvider2(async (_kind, { op, path, to, data, files: files2 }) => {
+    const fs = vfs.fs;
+    switch (op) {
+      case "stat":
+        try {
+          const s = fs.stat(at(path));
+          return { dir: s.isDirectory(), size: s.isDirectory() ? 0 : s.size };
+        } catch (error) {
+          return missing(error);
+        }
+      case "list":
+        try {
+          if (!fs.stat(at(path)).isDirectory()) return null;
+          return fs.readdir(at(path)).map((name) => {
+            const s = fs.stat(`${at(path)}/${name}`);
+            return { name, dir: s.isDirectory(), size: s.isDirectory() ? 0 : s.size };
+          });
+        } catch (error) {
+          return missing(error);
+        }
+      case "read":
+        try {
+          return { bytes: fs.readFile(at(path)) };
+        } catch (error) {
+          if (error?.code === "EISDIR") return null;
+          return missing(error);
+        }
+      case "mkdir":
+        fs.mkdir(at(path), { recursive: true });
+        return true;
+      case "write":
+        fs.writeFile(at(path), data);
+        return true;
+      case "writeAll":
+        for (const [p, bytes2] of files2) {
+          const full = at(p);
+          fs.mkdir(full.slice(0, full.lastIndexOf("/")) || "/", { recursive: true });
+          fs.writeFile(full, bytes2);
+        }
+        return true;
+      case "delete":
+        if (!fs.exists(at(path))) return false;
+        fs.rm(at(path), { recursive: true });
+        return true;
+      case "rename":
+        if (!fs.exists(at(path))) return false;
+        if (fs.exists(at(to))) fs.rm(at(to), { recursive: true });
+        fs.mkdir(at(to).slice(0, at(to).lastIndexOf("/")) || "/", { recursive: true });
+        fs.rename(at(path), at(to));
+        return true;
+      default:
+        throw Object.assign(new Error(`the live tree has no ${op}`), { code: "fs.request" });
+    }
+  });
+  const files = ({ limit = Infinity } = {}) => {
+    const out = [];
+    const visit = (full, relative) => {
+      for (const name of vfs.fs.readdir(full)) {
+        if (out.length >= limit) return;
+        const childFull = `${full === "/" ? "" : full}/${name}`;
+        const childRelative = relative ? `${relative}/${name}` : name;
+        let stat;
+        try {
+          stat = vfs.fs.stat(childFull);
+        } catch {
+          continue;
+        }
+        if (stat.isDirectory()) {
+          out.push([childRelative, null]);
+          visit(childFull, childRelative);
+        } else out.push([childRelative, vfs.fs.readFile(childFull)]);
+      }
+    };
+    visit(normalize(root), "");
+    return out;
+  };
+  const subscribe = (listener) => vfs.fs.watch(normalize(root), { recursive: true }, (_event, name) => listener(name));
+  return Object.freeze({ ...provider, files, subscribe });
+}
+var ERRNO, MESSAGE, SYMLOOP_MAX, S_IFDIR, S_IFREG, S_IFLNK, enc2, bytesOf, split, isBlob, blobs;
+var init_vfs = __esm({
+  "vfs.mjs"() {
+    ERRNO = { ENOENT: -2, EEXIST: -17, ENOTDIR: -20, EISDIR: -21, EINVAL: -22, ENOTEMPTY: -39, ELOOP: -40, EPERM: -1, EXDEV: -18 };
+    MESSAGE = { ENOENT: "no such file or directory", EEXIST: "file already exists", ENOTDIR: "not a directory", EISDIR: "illegal operation on a directory", EINVAL: "invalid argument", ENOTEMPTY: "directory not empty", ELOOP: "too many symbolic links encountered", EPERM: "operation not permitted", EXDEV: "cross-device link not permitted" };
+    SYMLOOP_MAX = 40;
+    S_IFDIR = 16384;
+    S_IFREG = 32768;
+    S_IFLNK = 40960;
+    enc2 = new TextEncoder();
+    bytesOf = (data, encoding) => typeof data === "string" ? encoding === "base64" ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : enc2.encode(data) : data instanceof Uint8Array ? data : new Uint8Array(data);
+    split = (path) => {
+      const at = path.lastIndexOf("/");
+      return [path.slice(0, at) || "/", path.slice(at + 1)];
+    };
+    isBlob = (x) => typeof Blob === "function" && x instanceof Blob;
+    blobs = /* @__PURE__ */ new WeakMap();
+  }
+});
+
+// vendor/prism-code/src/blake3.mjs
+function compress(cv, cvAt, m, counterLow, counterHigh, blockLen, flags, out, outAt, wide) {
+  let s0 = cv[cvAt + 0] | 0;
+  let s1 = cv[cvAt + 1] | 0;
+  let s2 = cv[cvAt + 2] | 0;
+  let s3 = cv[cvAt + 3] | 0;
+  let s4 = cv[cvAt + 4] | 0;
+  let s5 = cv[cvAt + 5] | 0;
+  let s6 = cv[cvAt + 6] | 0;
+  let s7 = cv[cvAt + 7] | 0;
+  let s8 = IV[0] | 0;
+  let s9 = IV[1] | 0;
+  let s10 = IV[2] | 0;
+  let s11 = IV[3] | 0;
+  let s12 = counterLow | 0;
+  let s13 = counterHigh | 0;
+  let s14 = blockLen | 0;
+  let s15 = flags | 0;
+  for (let at = 0; at < 112; at += 16) {
+    s0 = s0 + s4 + m[SCHEDULE[at + 0]] | 0;
+    s12 ^= s0;
+    s12 = s12 >>> 16 | s12 << 16;
+    s8 = s8 + s12 | 0;
+    s4 ^= s8;
+    s4 = s4 >>> 12 | s4 << 20;
+    s0 = s0 + s4 + m[SCHEDULE[at + 1]] | 0;
+    s12 ^= s0;
+    s12 = s12 >>> 8 | s12 << 24;
+    s8 = s8 + s12 | 0;
+    s4 ^= s8;
+    s4 = s4 >>> 7 | s4 << 25;
+    s1 = s1 + s5 + m[SCHEDULE[at + 2]] | 0;
+    s13 ^= s1;
+    s13 = s13 >>> 16 | s13 << 16;
+    s9 = s9 + s13 | 0;
+    s5 ^= s9;
+    s5 = s5 >>> 12 | s5 << 20;
+    s1 = s1 + s5 + m[SCHEDULE[at + 3]] | 0;
+    s13 ^= s1;
+    s13 = s13 >>> 8 | s13 << 24;
+    s9 = s9 + s13 | 0;
+    s5 ^= s9;
+    s5 = s5 >>> 7 | s5 << 25;
+    s2 = s2 + s6 + m[SCHEDULE[at + 4]] | 0;
+    s14 ^= s2;
+    s14 = s14 >>> 16 | s14 << 16;
+    s10 = s10 + s14 | 0;
+    s6 ^= s10;
+    s6 = s6 >>> 12 | s6 << 20;
+    s2 = s2 + s6 + m[SCHEDULE[at + 5]] | 0;
+    s14 ^= s2;
+    s14 = s14 >>> 8 | s14 << 24;
+    s10 = s10 + s14 | 0;
+    s6 ^= s10;
+    s6 = s6 >>> 7 | s6 << 25;
+    s3 = s3 + s7 + m[SCHEDULE[at + 6]] | 0;
+    s15 ^= s3;
+    s15 = s15 >>> 16 | s15 << 16;
+    s11 = s11 + s15 | 0;
+    s7 ^= s11;
+    s7 = s7 >>> 12 | s7 << 20;
+    s3 = s3 + s7 + m[SCHEDULE[at + 7]] | 0;
+    s15 ^= s3;
+    s15 = s15 >>> 8 | s15 << 24;
+    s11 = s11 + s15 | 0;
+    s7 ^= s11;
+    s7 = s7 >>> 7 | s7 << 25;
+    s0 = s0 + s5 + m[SCHEDULE[at + 8]] | 0;
+    s15 ^= s0;
+    s15 = s15 >>> 16 | s15 << 16;
+    s10 = s10 + s15 | 0;
+    s5 ^= s10;
+    s5 = s5 >>> 12 | s5 << 20;
+    s0 = s0 + s5 + m[SCHEDULE[at + 9]] | 0;
+    s15 ^= s0;
+    s15 = s15 >>> 8 | s15 << 24;
+    s10 = s10 + s15 | 0;
+    s5 ^= s10;
+    s5 = s5 >>> 7 | s5 << 25;
+    s1 = s1 + s6 + m[SCHEDULE[at + 10]] | 0;
+    s12 ^= s1;
+    s12 = s12 >>> 16 | s12 << 16;
+    s11 = s11 + s12 | 0;
+    s6 ^= s11;
+    s6 = s6 >>> 12 | s6 << 20;
+    s1 = s1 + s6 + m[SCHEDULE[at + 11]] | 0;
+    s12 ^= s1;
+    s12 = s12 >>> 8 | s12 << 24;
+    s11 = s11 + s12 | 0;
+    s6 ^= s11;
+    s6 = s6 >>> 7 | s6 << 25;
+    s2 = s2 + s7 + m[SCHEDULE[at + 12]] | 0;
+    s13 ^= s2;
+    s13 = s13 >>> 16 | s13 << 16;
+    s8 = s8 + s13 | 0;
+    s7 ^= s8;
+    s7 = s7 >>> 12 | s7 << 20;
+    s2 = s2 + s7 + m[SCHEDULE[at + 13]] | 0;
+    s13 ^= s2;
+    s13 = s13 >>> 8 | s13 << 24;
+    s8 = s8 + s13 | 0;
+    s7 ^= s8;
+    s7 = s7 >>> 7 | s7 << 25;
+    s3 = s3 + s4 + m[SCHEDULE[at + 14]] | 0;
+    s14 ^= s3;
+    s14 = s14 >>> 16 | s14 << 16;
+    s9 = s9 + s14 | 0;
+    s4 ^= s9;
+    s4 = s4 >>> 12 | s4 << 20;
+    s3 = s3 + s4 + m[SCHEDULE[at + 15]] | 0;
+    s14 ^= s3;
+    s14 = s14 >>> 8 | s14 << 24;
+    s9 = s9 + s14 | 0;
+    s4 ^= s9;
+    s4 = s4 >>> 7 | s4 << 25;
+  }
+  if (wide) {
+    out[outAt + 8] = s8 ^ cv[cvAt + 0];
+    out[outAt + 9] = s9 ^ cv[cvAt + 1];
+    out[outAt + 10] = s10 ^ cv[cvAt + 2];
+    out[outAt + 11] = s11 ^ cv[cvAt + 3];
+    out[outAt + 12] = s12 ^ cv[cvAt + 4];
+    out[outAt + 13] = s13 ^ cv[cvAt + 5];
+    out[outAt + 14] = s14 ^ cv[cvAt + 6];
+    out[outAt + 15] = s15 ^ cv[cvAt + 7];
+  }
+  out[outAt + 0] = s0 ^ s8;
+  out[outAt + 1] = s1 ^ s9;
+  out[outAt + 2] = s2 ^ s10;
+  out[outAt + 3] = s3 ^ s11;
+  out[outAt + 4] = s4 ^ s12;
+  out[outAt + 5] = s5 ^ s13;
+  out[outAt + 6] = s6 ^ s14;
+  out[outAt + 7] = s7 ^ s15;
+}
+function loadBlock(m, bytes2, at) {
+  for (let i = 0, o = at; i < 16; i++, o += 4) m[i] = bytes2[o] | bytes2[o + 1] << 8 | bytes2[o + 2] << 16 | bytes2[o + 3] << 24;
+}
+function blake3(bytes2, length = 32) {
+  return new Blake3().update(bytes2).digest(length);
+}
+function blake3Extended(bytes2, tail, length = 32) {
+  const hasher = new Blake3().update(bytes2);
+  const first = hasher.digest(length);
+  return [first, hasher.update(tail).digest(length)];
+}
+function toHex(bytes2) {
+  let s = "";
+  for (const b of bytes2) s += HEX[b];
+  return s;
+}
+var IV, MSG_PERMUTATION, SCHEDULE, BLOCK_LEN, BLOCKS_IN_CHUNK, CHUNK_START, CHUNK_END, PARENT, ROOT, TWO_32, Blake3, HEX;
+var init_blake3 = __esm({
+  "vendor/prism-code/src/blake3.mjs"() {
+    IV = new Uint32Array([
+      1779033703,
+      3144134277,
+      1013904242,
+      2773480762,
+      1359893119,
+      2600822924,
+      528734635,
+      1541459225
+    ]);
+    MSG_PERMUTATION = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
+    SCHEDULE = (() => {
+      const rows = [[...Array(16).keys()]];
+      for (let round = 1; round < 7; round++) rows.push(MSG_PERMUTATION.map((from) => rows[round - 1][from]));
+      return Uint8Array.from(rows.flat());
+    })();
+    BLOCK_LEN = 64;
+    BLOCKS_IN_CHUNK = 16;
+    CHUNK_START = 1;
+    CHUNK_END = 2;
+    PARENT = 4;
+    ROOT = 8;
+    TWO_32 = 4294967296;
+    Blake3 = class {
+      constructor() {
+        this.cv = Uint32Array.from(IV);
+        this.blocks = 0;
+        this.chunks = 0;
+        this.block = new Uint8Array(BLOCK_LEN);
+        this.blockLen = 0;
+        this.stack = new Uint32Array(8 * 54);
+        this.depth = 0;
+        this.m = new Uint32Array(16);
+        this.pair = new Uint32Array(16);
+        this.top = new Uint32Array(8);
+      }
+      /** Compress the block at `bytes[at..]`, which more input follows. */
+      full(bytes2, at) {
+        const m = this.m;
+        loadBlock(m, bytes2, at);
+        const low = this.chunks >>> 0;
+        const high = this.chunks / TWO_32 >>> 0;
+        const start = this.blocks === 0 ? CHUNK_START : 0;
+        if (this.blocks < BLOCKS_IN_CHUNK - 1) {
+          compress(this.cv, 0, m, low, high, BLOCK_LEN, start, this.cv, 0, false);
+          this.blocks++;
+          return;
+        }
+        const top = this.top;
+        compress(this.cv, 0, m, low, high, BLOCK_LEN, start | CHUNK_END, top, 0, false);
+        const pair = this.pair;
+        for (let total = this.chunks + 1; total % 2 === 0; total /= 2) {
+          this.depth--;
+          pair.set(this.stack.subarray(this.depth * 8, this.depth * 8 + 8), 0);
+          pair.set(top, 8);
+          compress(IV, 0, pair, 0, 0, BLOCK_LEN, PARENT, top, 0, false);
+        }
+        this.stack.set(top, this.depth * 8);
+        this.depth++;
+        this.cv.set(IV);
+        this.blocks = 0;
+        this.chunks++;
+      }
+      update(input) {
+        const bytes2 = input instanceof Uint8Array ? input : new Uint8Array(input);
+        const end = bytes2.length;
+        let at = 0;
+        while (at < end) {
+          if (this.blockLen === BLOCK_LEN) {
+            this.full(this.block, 0);
+            this.blockLen = 0;
+          }
+          if (this.blockLen === 0) for (; end - at > BLOCK_LEN; at += BLOCK_LEN) this.full(bytes2, at);
+          const take = Math.min(BLOCK_LEN - this.blockLen, end - at);
+          this.block.set(bytes2.subarray(at, at + take), this.blockLen);
+          this.blockLen += take;
+          at += take;
+        }
+        return this;
+      }
+      /** The digest of what was read so far. Reading may go on after it. */
+      digest(length = 32) {
+        const last = new Uint8Array(BLOCK_LEN);
+        last.set(this.block.subarray(0, this.blockLen));
+        const m = new Uint32Array(16);
+        loadBlock(m, last, 0);
+        let cv = Uint32Array.from(this.cv);
+        let low = this.chunks >>> 0;
+        let high = this.chunks / TWO_32 >>> 0;
+        let blockLen = this.blockLen;
+        let flags = (this.blocks === 0 ? CHUNK_START : 0) | CHUNK_END;
+        for (let d = this.depth - 1; d >= 0; d--) {
+          const right = new Uint32Array(8);
+          compress(cv, 0, m, low, high, blockLen, flags, right, 0, false);
+          m.set(this.stack.subarray(d * 8, d * 8 + 8), 0);
+          m.set(right, 8);
+          cv = IV;
+          low = 0;
+          high = 0;
+          blockLen = BLOCK_LEN;
+          flags = PARENT;
+        }
+        const out = new Uint8Array(length);
+        const words = new Uint32Array(16);
+        for (let written = 0, block2 = 0; written < length; block2++) {
+          compress(cv, 0, m, block2 >>> 0, block2 / TWO_32 >>> 0, blockLen, flags | ROOT, words, 0, true);
+          for (let i = 0; i < 16 && written < length; i++) {
+            const w2 = words[i];
+            for (let b = 0; b < 4 && written < length; b++) out[written++] = w2 >>> 8 * b & 255;
+          }
+        }
+        return out;
+      }
+    };
+    HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, "0"));
+  }
+});
+
+// vendor/prism-code/src/sha256.mjs
+async function sha256Hex(bytes2) {
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes2);
+  let s = "";
+  for (const b of new Uint8Array(digest)) s += b.toString(16).padStart(2, "0");
+  return s;
+}
+function sha256HexSync(bytes2) {
+  const padded = new Uint8Array(bytes2.length + 72 & ~63);
+  padded.set(bytes2);
+  padded[bytes2.length] = 128;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(bytes2.length / 2 ** 29));
+  view.setUint32(padded.length - 4, bytes2.length << 3 >>> 0);
+  const h = Uint32Array.of(1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225);
+  const w2 = new Uint32Array(64);
+  for (let block2 = 0; block2 < padded.length; block2 += 64) {
+    for (let t = 0; t < 16; t += 1) w2[t] = view.getUint32(block2 + t * 4);
+    for (let t = 16; t < 64; t += 1) {
+      const s0 = rotr(w2[t - 15], 7) ^ rotr(w2[t - 15], 18) ^ w2[t - 15] >>> 3;
+      const s1 = rotr(w2[t - 2], 17) ^ rotr(w2[t - 2], 19) ^ w2[t - 2] >>> 10;
+      w2[t] = w2[t - 16] + s0 + w2[t - 7] + s1;
+    }
+    let [a, b, c, d, e, f, g, i] = h;
+    for (let t = 0; t < 64; t += 1) {
+      const t1 = i + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + (e & f ^ ~e & g) + K[t] + w2[t] | 0;
+      const t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + (a & b ^ a & c ^ b & c) | 0;
+      i = g;
+      g = f;
+      f = e;
+      e = d + t1 | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = t1 + t2 | 0;
+    }
+    h[0] += a;
+    h[1] += b;
+    h[2] += c;
+    h[3] += d;
+    h[4] += e;
+    h[5] += f;
+    h[6] += g;
+    h[7] += i;
+  }
+  let s = "";
+  for (const word of h) s += word.toString(16).padStart(8, "0");
+  return s;
+}
+var K, rotr;
+var init_sha256 = __esm({
+  "vendor/prism-code/src/sha256.mjs"() {
+    K = Uint32Array.of(
+      1116352408,
+      1899447441,
+      3049323471,
+      3921009573,
+      961987163,
+      1508970993,
+      2453635748,
+      2870763221,
+      3624381080,
+      310598401,
+      607225278,
+      1426881987,
+      1925078388,
+      2162078206,
+      2614888103,
+      3248222580,
+      3835390401,
+      4022224774,
+      264347078,
+      604807628,
+      770255983,
+      1249150122,
+      1555081692,
+      1996064986,
+      2554220882,
+      2821834349,
+      2952996808,
+      3210313671,
+      3336571891,
+      3584528711,
+      113926993,
+      338241895,
+      666307205,
+      773529912,
+      1294757372,
+      1396182291,
+      1695183700,
+      1986661051,
+      2177026350,
+      2456956037,
+      2730485921,
+      2820302411,
+      3259730800,
+      3345764771,
+      3516065817,
+      3600352804,
+      4094571909,
+      275423344,
+      430227734,
+      506948616,
+      659060556,
+      883997877,
+      958139571,
+      1322822218,
+      1537002063,
+      1747873779,
+      1955562222,
+      2024104815,
+      2227730452,
+      2361852424,
+      2428436474,
+      2756734187,
+      3204031479,
+      3329325298
+    );
+    rotr = (x, n) => x >>> n | x << 32 - n;
+  }
+});
+
+// hash/wasm.mjs
+var LABEL, SIZE, PROBE_LENGTH, PROBE_BLAKE3, PROBE_SHA256, BASE64;
+var init_wasm = __esm({
+  "hash/wasm.mjs"() {
+    LABEL = "blake3:734f2d363866e0e40b9a230f00b0e1f92222c076ed8aa2efbefb24b1558e1605";
+    SIZE = 39892;
+    PROBE_LENGTH = 66567;
+    PROBE_BLAKE3 = "8af09ae7e354d0a5a963a9f1c20adf72b9429af3c8d9a07c373f40fc33db3b00";
+    PROBE_SHA256 = "f97543ca696c49966d2d7542710c754e456875de0661f39bbaa154d5ad5d6110";
+    BASE64 = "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AAOwicCAAP0LAxAgB0EA/QADoInAgAD9CwMAIAcgAUHAACAQIBEQhoCAgAAgByABQcAAakHAACAQIAMQhoCAgAAgByABQYABakHAACAQIAMQhoCAgAAgByABQcABakHAACAQIAMQhoCAgAAgByABQYACakHAACAQIAMQhoCAgAAgByABQcACakHAACAQIAMQhoCAgAAgByABQYADakHAACAQIAMQhoCAgAAgByABQcADakHAACAQIAMQhoCAgAAgByABQYAEakHAACAQIAMQhoCAgAAgByABQcAEakHAACAQIAMQhoCAgAAgByABQYAFakHAACAQIAMQhoCAgAAgByABQcAFakHAACAQIAMQhoCAgAAgByABQYAGakHAACAQIAMQhoCAgAAgByABQcAGakHAACAQIAMQhoCAgAAgByABQYAHakHAACAQIAMQhoCAgAAgByABQcAHakHAACAQIA8QhoCAgAAgCCAH/QADEP0LABAgCCAH/QADAP0LAAAgCUEEaiEJIAhBIGohCCAQQgF8IRAgCkF/aiIKDQAMAgsLIAZBBXYiASAMIAEgDEkbIgpFDQAgA0ECciEPIANBAXIhESAFIQggAiEQA0AgCSgCACEBIAdBAP0AA7CJwIAA/QsEECAHQQD9AAOgicCAAP0LBAAgByABQcAAIBAgERCHgICAACAHIAFBwABqQcAAIBAgAxCHgICAACAHIAFBgAFqQcAAIBAgAxCHgICAACAHIAFBwAFqQcAAIBAgAxCHgICAACAHIAFBgAJqQcAAIBAgAxCHgICAACAHIAFBwAJqQcAAIBAgAxCHgICAACAHIAFBgANqQcAAIBAgAxCHgICAACAHIAFBwANqQcAAIBAgAxCHgICAACAHIAFBgARqQcAAIBAgAxCHgICAACAHIAFBwARqQcAAIBAgAxCHgICAACAHIAFBgAVqQcAAIBAgAxCHgICAACAHIAFBwAVqQcAAIBAgAxCHgICAACAHIAFBgAZqQcAAIBAgAxCHgICAACAHIAFBwAZqQcAAIBAgAxCHgICAACAHIAFBgAdqQcAAIBAgAxCHgICAACAHIAFBwAdqQcAAIBAgDxCHgICAACAIIAf9AAQA/QsAACAIQRBqIAf9AAQQ/QsAACAJQQRqIQkgCEEgaiEIIBBCAXwhECAKQX9qIgoNAAsLIA1FDQAgB/0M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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+  }
+});
+
+// hash.mjs
+function digestIn(prefix, bytes2) {
+  wasm[`${prefix}_reset`]();
+  return feed(prefix, bytes2);
+}
+function feed(prefix, bytes2) {
+  const e = wasm;
+  for (let at = 0; at < bytes2.length; at += e.size) {
+    const part = bytes2.subarray(at, Math.min(at + e.size, bytes2.length));
+    new Uint8Array(e.memory.buffer, e.at, part.length).set(part);
+    e[`${prefix}_update`](part.length);
+  }
+  if (bytes2.length === 0) e[`${prefix}_update`](0);
+  return new Uint8Array(e.memory.buffer, e[`${prefix}_finish`](), 32).slice();
+}
+function timed(probe) {
+  if (wasm === null) return;
+  const rate = (digest) => {
+    const start = performance.now();
+    let bytes2 = 0;
+    do {
+      digest(probe);
+      bytes2 += probe.length;
+    } while (performance.now() - start < 2);
+    return bytes2 / (performance.now() - start);
+  };
+  const byModule = (bytes2) => digestIn("b3", bytes2);
+  blake3(probe);
+  const best = { wasm: 0, js: 0 };
+  for (let round = 0; round < 2; round++) {
+    best.wasm = Math.max(best.wasm, rate(byModule));
+    best.js = Math.max(best.js, rate(blake3));
+    if (best.wasm >= 2 * best.js || best.js >= 2 * best.wasm) break;
+  }
+  if (!pinned) chosen.blake3 = chosen.sha256 = best.wasm >= best.js ? "wasm" : "js";
+}
+function blake32(bytes2, length = 32) {
+  if (!usesWasm("blake3") || length !== 32 || !isBytes2(bytes2) || bytes2.length < SMALL) return blake3(bytes2, length);
+  return digestIn("b3", bytes2);
+}
+function blake3Extended2(bytes2, tail, length = 32) {
+  if (!usesWasm("blake3") || length !== 32 || !isBytes2(bytes2) || !isBytes2(tail) || bytes2.length < SMALL) return blake3Extended(bytes2, tail, length);
+  const first = digestIn("b3", bytes2);
+  return [first, feed("b3", tail)];
+}
+function sha256HexSync2(bytes2) {
+  if (!usesWasm("sha256") || !isBytes2(bytes2) || bytes2.length < SMALL) return sha256HexSync(bytes2);
+  return toHex(digestIn("sha256", bytes2));
+}
+var SMALL, wasm, chosen, FIRST, pinned, bytesOf2, isBytes2, ready, usesWasm, readyWithin, engine, blake3Hex, kappa;
+var init_hash = __esm({
+  "hash.mjs"() {
+    init_blake3();
+    init_sha256();
+    init_wasm();
+    SMALL = 1024;
+    wasm = null;
+    chosen = { blake3: "js", sha256: "js" };
+    FIRST = typeof globalThis.InternalError === "function" ? "js" : "wasm";
+    pinned = false;
+    bytesOf2 = (base644) => {
+      const text = atob(base644);
+      const out = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+      return out;
+    };
+    isBytes2 = (value) => value instanceof Uint8Array;
+    ready = (async () => {
+      try {
+        if (typeof WebAssembly !== "object" || typeof atob !== "function") return "js";
+        const code = bytesOf2(BASE64);
+        if (code.length !== SIZE || `blake3:${toHex(blake3(code))}` !== LABEL) return "js";
+        const { instance } = await WebAssembly.instantiate(code, {});
+        const e = instance.exports;
+        const candidate = { memory: e.memory, at: e.window(), size: e.window_size(), b3_reset: e.b3_reset, b3_update: e.b3_update, b3_finish: e.b3_finish, sha256_reset: e.sha256_reset, sha256_update: e.sha256_update, sha256_finish: e.sha256_finish };
+        const probe = new Uint8Array(PROBE_LENGTH);
+        for (let i = 0; i < probe.length; i++) probe[i] = i * 151 + 7 & 255;
+        wasm = candidate;
+        if (toHex(digestIn("b3", probe)) !== PROBE_BLAKE3 || toHex(digestIn("sha256", probe)) !== PROBE_SHA256) {
+          wasm = null;
+          return "js";
+        }
+        chosen.blake3 = chosen.sha256 = FIRST;
+        const later = typeof setTimeout === "function" && typeof performance === "object" ? setTimeout(() => timed(probe), 1e3) : null;
+        later?.unref?.();
+        return "wasm";
+      } catch {
+        wasm = null;
+        return "js";
+      }
+    })();
+    usesWasm = (digest) => wasm !== null && chosen[digest] === "wasm";
+    readyWithin = (ms) => FIRST === "js" ? Promise.resolve() : Promise.race([ready, new Promise((settle) => setTimeout(settle, ms))]);
+    engine = () => usesWasm("blake3") ? "wasm" : "js";
+    blake3Hex = (bytes2) => toHex(blake32(bytes2));
+    kappa = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
+  }
+});
+
+// trusted-types.mjs
+function checkScriptURL(input) {
+  const here = globalThis.location?.href;
+  let url;
+  try {
+    url = new URL(String(input), here);
+  } catch {
+    throw new TypeError(`${String(input).slice(0, 200)} is not an address`);
+  }
+  const origin = globalThis.location?.origin;
+  if (origin === void 0 || origin === "null" || url.origin !== origin || !["http:", "https:", "blob:"].includes(url.protocol)) {
+    throw new TypeError(`${url.href.slice(0, 200)} is not a script of this origin, so it is not started`);
+  }
+  return url.href;
+}
+function policy() {
+  if (Object.hasOwn(globalThis, HELD)) return globalThis[HELD];
+  let made = null;
+  try {
+    made = globalThis.trustedTypes?.createPolicy?.(POLICY, { createScriptURL: checkScriptURL }) ?? null;
+  } catch {
+    made = null;
+  }
+  Object.defineProperty(globalThis, HELD, { value: made });
+  return made;
+}
+function scriptURL(input) {
+  const made = policy();
+  return made ? made.createScriptURL(String(input instanceof URL ? input.href : input)) : checkScriptURL(input);
+}
+var POLICY, HELD;
+var init_trusted_types = __esm({
+  "trusted-types.mjs"() {
+    POLICY = "holospace";
+    HELD = Symbol.for("holospace.trusted-types");
+  }
+});
+
+// backing.mjs
+function memoryBacking(map2 = /* @__PURE__ */ new Map()) {
+  return {
+    kind: "memory",
+    durable: false,
+    get: async (path) => map2.has(path) ? map2.get(path).slice() : null,
+    has: async (path) => map2.has(path),
+    put: async (path, bytes2) => {
+      map2.set(path, bytes2.slice());
+    },
+    delete: async (path) => {
+      map2.delete(path);
+    },
+    keys: async (prefix = "") => [...map2.keys()].filter((path) => path.startsWith(prefix)).sort()
+  };
+}
+async function opfsBacking(rootName = "holospace-store") {
+  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(rootName, { create: true });
+  const inWorker = typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope;
+  const sync = inWorker && typeof globalThis.FileSystemFileHandle?.prototype?.createSyncAccessHandle === "function";
+  if (!sync && typeof globalThis.FileSystemFileHandle?.prototype?.createWritable !== "function") refuse2("store.backing", "this context cannot write to the file system");
+  const fileAt = async (path, create) => {
+    const parts = path.split("/");
+    let dir = root;
+    for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create });
+    return [dir, parts.at(-1)];
+  };
+  const missing = (error) => error?.name === "NotFoundError" || error?.name === "TypeMismatchError";
+  const busy = (error) => error?.name === "NoModificationAllowedError" || error?.name === "InvalidStateError";
+  const opened3 = async (file) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await file.createSyncAccessHandle();
+      } catch (error) {
+        if (!busy(error)) throw error;
+        if (attempt >= 40) refuse2("store.busy", "the store is being written by another tab and did not come free");
+        await new Promise((wait) => setTimeout(wait, 25));
+      }
+    }
+  };
+  return {
+    kind: "opfs",
+    durable: true,
+    async get(path) {
+      let file;
+      try {
+        const [dir, name] = await fileAt(path, false);
+        file = await dir.getFileHandle(name);
+      } catch (error) {
+        if (missing(error)) return null;
+        throw error;
+      }
+      if (!sync) return new Uint8Array(await (await file.getFile()).arrayBuffer());
+      const handle = await opened3(file);
+      try {
+        const bytes2 = new Uint8Array(handle.getSize());
+        handle.read(bytes2, { at: 0 });
+        return bytes2;
+      } finally {
+        handle.close();
+      }
+    },
+    async has(path) {
+      try {
+        const [dir, name] = await fileAt(path, false);
+        await dir.getFileHandle(name);
+        return true;
+      } catch (error) {
+        if (missing(error)) return false;
+        throw error;
+      }
+    },
+    async put(path, bytes2) {
+      const [dir, name] = await fileAt(path, true);
+      const file = await dir.getFileHandle(name, { create: true });
+      if (!sync) {
+        const stream = await file.createWritable();
+        try {
+          await stream.write(bytes2);
+          await stream.close();
+        } catch (error) {
+          await stream.abort().catch(() => {
+          });
+          throw error;
+        }
+        return;
+      }
+      const handle = await opened3(file);
+      try {
+        handle.truncate(0);
+        handle.write(bytes2, { at: 0 });
+        handle.flush();
+      } finally {
+        handle.close();
+      }
+    },
+    async delete(path) {
+      try {
+        const [dir, name] = await fileAt(path, false);
+        await dir.removeEntry(name);
+      } catch (error) {
+        if (!missing(error)) throw error;
+      }
+    },
+    /** Every path held under a prefix, in order. A folder that is not there holds nothing. */
+    async keys(prefix = "") {
+      const out = [];
+      const walk2 = async (dir, at) => {
+        for await (const [name, handle] of dir.entries()) {
+          const path = at === "" ? name : `${at}/${name}`;
+          if (handle.kind === "directory") {
+            if (prefix.startsWith(`${path}/`) || path.startsWith(prefix) || `${path}/`.startsWith(prefix)) await walk2(handle, path);
+          } else if (path.startsWith(prefix)) out.push(path);
+        }
+      };
+      await walk2(root, "");
+      return out.sort();
+    }
+  };
+}
+async function idbBacking(name = "holospace-store", { indexedDB: indexedDB2 = globalThis.indexedDB } = {}) {
+  const STORE2 = "files";
+  const db = await new Promise((resolve2, reject2) => {
+    const request = indexedDB2.open(name, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE2);
+    request.onsuccess = () => resolve2(request.result);
+    request.onerror = () => reject2(request.error);
+    request.onblocked = () => reject2(Object.assign(new Error("the IndexedDB store is held open elsewhere"), { code: "store.backing" }));
+  });
+  const run = (mode, act) => new Promise((resolve2, reject2) => {
+    const transaction = db.transaction(STORE2, mode);
+    const request = act(transaction.objectStore(STORE2));
+    let value;
+    request.onsuccess = () => {
+      value = request.result;
+    };
+    transaction.oncomplete = () => resolve2(value);
+    transaction.onerror = () => reject2(transaction.error);
+    transaction.onabort = () => reject2(transaction.error ?? new Error("the IndexedDB transaction was aborted"));
+  });
+  const bytesOf4 = (value) => value === void 0 ? null : value instanceof Uint8Array ? value : new Uint8Array(value);
+  return {
+    kind: "indexeddb",
+    durable: true,
+    get: async (path) => bytesOf4(await run("readonly", (s) => s.get(path))),
+    has: async (path) => await run("readonly", (s) => s.count(path)) > 0,
+    put: async (path, bytes2) => {
+      await run("readwrite", (s) => s.put(bytes2.slice(), path));
+    },
+    delete: async (path) => {
+      await run("readwrite", (s) => s.delete(path));
+    },
+    keys: async (prefix = "") => (await run("readonly", (s) => s.getAllKeys(prefix ? IDBKeyRange.bound(prefix, `${prefix}\uFFFF`) : void 0))).map(String).filter((path) => path.startsWith(prefix)).sort()
+  };
+}
+async function cacheBacking(name = "holospace-store") {
+  const cache = await caches.open(name);
+  const url = (path) => new URL(`/_holospace-store/${path}`, self.location.origin).href;
+  return {
+    kind: "cache",
+    durable: true,
+    get: async (path) => {
+      const hit = await cache.match(url(path));
+      return hit ? new Uint8Array(await hit.arrayBuffer()) : null;
+    },
+    has: async (path) => Boolean(await cache.match(url(path))),
+    put: async (path, bytes2) => {
+      await cache.put(url(path), new Response(bytes2, { headers: { "content-type": "application/octet-stream" } }));
+    },
+    delete: async (path) => {
+      await cache.delete(url(path));
+    },
+    keys: async (prefix = "") => (await cache.keys()).map((request) => new URL(request.url).pathname.slice("/_holospace-store/".length)).filter((path) => path.startsWith(prefix)).sort()
+  };
+}
+async function workerBacking(worker) {
+  const waiting = /* @__PURE__ */ new Map();
+  let next = 0;
+  worker.onmessage = ({ data }) => {
+    const done = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (!done) return;
+    if (data.ok) done.resolve(data.value);
+    else done.reject(Object.assign(new Error(data.error), { code: data.code, name: data.name ?? "Error" }));
+  };
+  const ask2 = (op, path, bytes2) => new Promise((resolve2, reject2) => {
+    const id = ++next;
+    waiting.set(id, { resolve: resolve2, reject: reject2 });
+    worker.onerror = (event) => reject2(Object.assign(new Error(event?.message ?? "the store's worker failed"), { code: "store.backing" }));
+    worker.postMessage({ id, op, path, bytes: bytes2 });
+  });
+  const { kind, durable } = await Promise.race([ask2("open"), new Promise((resolve2, reject2) => setTimeout(() => reject2(Object.assign(new Error("the store's worker did not answer"), { code: "store.backing" })), 1e4))]);
+  return {
+    kind,
+    durable,
+    get: (path) => ask2("get", path),
+    has: (path) => ask2("has", path),
+    put: async (path, bytes2) => {
+      await ask2("put", path, bytes2);
+    },
+    delete: async (path) => {
+      await ask2("delete", path);
+    },
+    keys: (prefix = "") => ask2("keys", prefix)
+  };
+}
+async function bestBacking() {
+  const onPage = typeof WorkerGlobalScope === "undefined" && typeof Worker === "function" && typeof document !== "undefined";
+  if (onPage) {
+    try {
+      const source = new URL("./store-worker.bundle.mjs", import.meta.url).href;
+      const start = URL.createObjectURL(new Blob([`import ${JSON.stringify(source)};`], { type: "text/javascript" }));
+      const worker = new Worker(scriptURL(start), { type: "module" });
+      try {
+        const backing = await workerBacking(worker);
+        if (backing.durable) return backing;
+        worker.terminate();
+      } catch (error) {
+        worker.terminate();
+        throw error;
+      } finally {
+        URL.revokeObjectURL(start);
+      }
+    } catch {
+    }
+  }
+  try {
+    if (globalThis.navigator?.storage?.getDirectory) return await holds(await opfsBacking());
+  } catch {
+  }
+  try {
+    if (globalThis.indexedDB) return await holds(await idbBacking());
+  } catch {
+  }
+  try {
+    if (globalThis.caches) return await holds(await cacheBacking());
+  } catch {
+  }
+  return memoryBacking();
+}
+async function holds(backing) {
+  const path = `probe/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  const sent = Uint8Array.of(104, 111, 108, 100, 115);
+  await backing.put(path, sent);
+  const back = await backing.get(path);
+  await backing.delete(path);
+  if (back === null || back.length !== sent.length || back.some((byte, i) => byte !== sent[i])) refuse2("store.backing", `the ${backing.kind} backing does not hold what it is given`);
+  return backing;
+}
+var refuse2;
+var init_backing = __esm({
+  "backing.mjs"() {
+    init_trusted_types();
+    refuse2 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+  }
+});
+
+// store.mjs
+function blobPath(label3) {
+  if (!LABEL2.test(label3)) refuse3("store.label", `${label3} is not a BLAKE3 \u03BA-label`);
+  const hex7 = label3.slice(7);
+  return `blobs/blake3/${hex7.slice(0, 2)}/${hex7.slice(2, 4)}/${hex7}`;
+}
+function isEmpty(bytes2) {
+  if (bytes2.byteOffset % 8 === 0 && bytes2.length % 8 === 0) {
+    const words = new BigUint64Array(bytes2.buffer, bytes2.byteOffset, bytes2.length / 8);
+    for (let i = 0; i < words.length; i++) if (words[i] !== 0n) return false;
+    return true;
+  }
+  for (let i = 0; i < bytes2.length; i++) if (bytes2[i] !== 0) return false;
+  return true;
+}
+function openStore(backing, kernels, { discards = () => true } = {}) {
+  const emptyLabels = /* @__PURE__ */ new Map();
+  const present = /* @__PURE__ */ new Set();
+  const emptyLabel = (size) => {
+    if (!emptyLabels.has(size)) emptyLabels.set(size, labelOf(new Uint8Array(size)));
+    return emptyLabels.get(size);
+  };
+  async function putBlob(bytes2) {
+    const label3 = labelOf(bytes2);
+    if (present.has(label3)) return { label: label3, stored: false };
+    const path = blobPath(label3);
+    const had = await backing.has(path);
+    if (!had) await backing.put(path, bytes2);
+    present.add(label3);
+    return { label: label3, stored: !had };
+  }
+  async function getBlob(label3) {
+    const path = blobPath(label3);
+    const bytes2 = await backing.get(path);
+    if (bytes2 === null) return null;
+    const answer2 = await kernels.admission.decide(`${labelOf(bytes2) === label3 ? "matches" : "differs"} blake3 runtime none`);
+    if (answer2 === "accept") return bytes2;
+    if (discards()) await backing.delete(path);
+    present.delete(label3);
+    refuse3("store.corrupt", `what the store held under ${label3} was not that content; it was ${discards() ? "discarded" : "refused"}`);
+  }
+  async function putObject(bytes2, { artifactType, config = {}, chunk: chunk2 = CHUNK, align = "start" } = {}) {
+    if (!artifactType) refuse3("store.type", "an object needs an artifact type");
+    const layers = [];
+    let stored = 0;
+    let storedBytes = 0;
+    const first = align === "end" && bytes2.length % chunk2 !== 0 ? bytes2.length % chunk2 : chunk2;
+    for (let at = 0, size = first; at < bytes2.length; at += size, size = chunk2) {
+      const part = bytes2.subarray(at, Math.min(at + size, bytes2.length));
+      let label4;
+      if (isEmpty(part)) {
+        label4 = emptyLabel(part.length);
+        if (!present.has(label4)) {
+          if (!await backing.has(blobPath(label4))) {
+            await backing.put(blobPath(label4), part);
+            stored++;
+            storedBytes += part.length;
+          }
+          present.add(label4);
+        }
+      } else {
+        const put = await putBlob(part);
+        label4 = put.label;
+        if (put.stored) {
+          stored++;
+          storedBytes += part.length;
+        }
+      }
+      layers.push({ mediaType: CHUNK_TYPE, digest: label4, size: part.length });
+    }
+    const configBytes = enc3.encode(JSON.stringify(config));
+    const configPut = await putBlob(configBytes);
+    const manifest = enc3.encode(JSON.stringify({
+      schemaVersion: 2,
+      mediaType: MANIFEST_TYPE,
+      artifactType,
+      config: { mediaType: CONFIG_TYPE, digest: configPut.label, size: configBytes.length },
+      layers
+    }));
+    const { label: label3 } = await putBlob(manifest);
+    return { manifest: label3, bytes: bytes2.length, chunks: layers.length, stored, storedBytes };
+  }
+  async function getObject(label3, { lazy = false } = {}) {
+    const manifestBytes = await getBlob(label3);
+    if (manifestBytes === null) return null;
+    let manifest;
+    try {
+      manifest = JSON.parse(dec2.decode(manifestBytes));
+    } catch {
+      refuse3("store.manifest", `${label3} is not a manifest`);
+    }
+    if (manifest?.schemaVersion !== 2 || manifest.mediaType !== MANIFEST_TYPE || !Array.isArray(manifest.layers) || !LABEL2.test(manifest.config?.digest ?? "")) refuse3("store.manifest", `${label3} is not a manifest this store wrote`);
+    const configBytes = await getBlob(manifest.config.digest);
+    if (configBytes === null) refuse3("store.missing", `the config of ${label3} is not in the store`);
+    const total = manifest.layers.reduce((sum, layer) => sum + layer.size, 0);
+    const seen = /* @__PURE__ */ new Map();
+    const placed = [];
+    let at = 0;
+    for (const layer of manifest.layers) {
+      if (!Number.isSafeInteger(layer.size) || layer.size < 0 || at + layer.size > total) refuse3("store.manifest", `${label3} lists a chunk of a bad size`);
+      if (layer.digest !== emptyLabel(layer.size)) {
+        if (!seen.has(layer.digest)) {
+          const part = await getBlob(layer.digest);
+          if (part === null) refuse3("store.missing", `a chunk of ${label3} is not in the store`);
+          if (part.length !== layer.size) refuse3("store.manifest", `a chunk of ${label3} is not the size its manifest states`);
+          seen.set(layer.digest, part);
+        }
+        placed.push([at, seen.get(layer.digest)]);
+      }
+      at += layer.size;
+    }
+    const assemble = () => {
+      const bytes2 = new Uint8Array(total);
+      for (const [offset, part] of placed) bytes2.set(part, offset);
+      return bytes2;
+    };
+    return { manifest: label3, artifactType: manifest.artifactType, config: JSON.parse(dec2.decode(configBytes)), size: total, bytes: lazy ? assemble : assemble() };
+  }
+  return Object.freeze({
+    kind: backing.kind,
+    durable: backing.durable,
+    putBlob,
+    getBlob,
+    putObject,
+    getObject,
+    hasBlob: (label3) => backing.has(blobPath(label3)),
+    /** The label of every blob held, in order. A backing that cannot list what it holds refuses (store.list). */
+    async labels() {
+      if (typeof backing.keys !== "function") refuse3("store.list", "this backing cannot list what it holds");
+      return (await backing.keys("blobs/blake3/")).map((path) => `blake3:${path.slice(path.lastIndexOf("/") + 1)}`).filter((label3) => LABEL2.test(label3));
+    },
+    /** The tags of a repository, in order. */
+    async tagsOf(repository) {
+      if (typeof backing.keys !== "function") refuse3("store.list", "this backing cannot list what it holds");
+      const prefix = `${tagPath(repository, "x").slice(0, -1)}`;
+      return (await backing.keys(prefix)).map((path) => path.slice(prefix.length)).filter((tag) => !tag.includes("/"));
+    },
+    /** Point a tag at a manifest. `expect` makes it conditional, as a registry's compare-and-set does: null means "only if absent". */
+    async setTag(repository, tag, label3, { expect } = {}) {
+      if (!LABEL2.test(label3)) refuse3("store.label", `${label3} is not a BLAKE3 \u03BA-label`);
+      const path = tagPath(repository, tag);
+      if (expect !== void 0) {
+        const current = await backing.get(path);
+        const now = current === null ? null : dec2.decode(current);
+        if (now !== expect) refuse3("store.conflict", `${repository}:${tag} is ${now}, not ${expect}`);
+      }
+      await backing.put(path, enc3.encode(label3));
+    },
+    /** The label a tag points at, or null. A tag that does not hold a label is treated as absent. */
+    async getTag(repository, tag) {
+      const bytes2 = await backing.get(tagPath(repository, tag));
+      const label3 = bytes2 === null ? null : dec2.decode(bytes2);
+      return label3 !== null && LABEL2.test(label3) ? label3 : null;
+    },
+    deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag))
+  });
+}
+var refuse3, enc3, dec2, LABEL2, CHUNK, MANIFEST_TYPE, CHUNK_TYPE, CONFIG_TYPE, labelOf, tagPath;
+var init_store = __esm({
+  "store.mjs"() {
+    init_hash();
+    init_backing();
+    refuse3 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+    enc3 = new TextEncoder();
+    dec2 = new TextDecoder();
+    LABEL2 = /^blake3:[0-9a-f]{64}$/;
+    CHUNK = 262144;
+    MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json";
+    CHUNK_TYPE = "application/vnd.holospace.chunk.v1";
+    CONFIG_TYPE = "application/vnd.holospace.config.v1+json";
+    labelOf = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
+    tagPath = (repository, tag) => {
+      if (!/^[a-z0-9]+(?:[._/-][a-z0-9]+)*$/.test(repository) || !/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(tag)) refuse3("store.tag", `${repository}:${tag} is not a repository and tag`);
+      return `tags/${repository}/${tag}`;
+    };
+  }
+});
+
+// agent-kernel.mjs
+var agent_kernel_exports = {};
+__export(agent_kernel_exports, {
+  FIELDS: () => FIELDS,
+  GO: () => GO,
+  ask: () => ask,
+  askAll: () => askAll,
+  demand: () => demand,
+  lineOf: () => lineOf
+});
+function lineOf(word, facts) {
+  const fields2 = FIELDS[word] ?? refuse4("agent.word", `${JSON.stringify(word)} is not a word of the agent kernel`);
+  return fields2.map((name) => {
+    const value = facts?.[name];
+    return typeof value === "string" && WORD.test(value) ? value : "?";
+  }).join(" ");
+}
+async function ask(kernels, word, facts) {
+  const kernel = kernels?.[word] ?? refuse4("agent.kernel", `the agent kernel's ${word} word is not open`);
+  return kernel.decide(lineOf(word, facts));
+}
+async function demand(kernels, word, facts, go = GO[word]) {
+  const answer2 = await ask(kernels, word, facts);
+  if (!go.includes(answer2)) refuse4(`agent.${word}`, `the agent kernel's ${word} word answered ${answer2} for ${word} ${lineOf(word, facts)}`, { answer: answer2, line: `${word} ${lineOf(word, facts)}` });
+  return answer2;
+}
+var FIELDS, GO, WORD, refuse4, askAll;
+var init_agent_kernel = __esm({
+  "agent-kernel.mjs"() {
+    FIELDS = Object.freeze({
+      egress: ["host", "scheme", "cors", "relay", "pack"],
+      secret: ["principal", "action", "host", "consent"],
+      model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
+      context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
+      tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
+      bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
+      apply: ["principal", "action", "target", "base", "accept", "grant"],
+      memo: ["inputs", "step", "source", "signed", "rederived"],
+      toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
+      hunk: ["principal", "action", "state", "base"],
+      ghost: ["version", "cursor", "cancelled", "pack", "model"],
+      instruct: ["source", "kind", "matched", "mention"],
+      exec: ["mode", "listed", "network", "inside", "tainted", "consent"],
+      taint: ["state", "event", "principal"],
+      index: ["place", "ignored", "kind", "grant", "target", "privacy"],
+      claim: ["verdict", "tree", "toolchain", "scope"],
+      remember: ["principal", "consent", "tainted"],
+      weights: ["table", "pieces", "engine", "licence", "approval"],
+      review: ["action", "target", "effect"],
+      policy: ["signer", "signature", "change"],
+      delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
+      ingest: ["source", "ignored", "kind", "format", "parser", "size"],
+      extract: ["extractor", "privacy", "budget", "consent"],
+      ground: ["cites", "held", "found", "by", "origin"],
+      cite: ["refs", "held", "quote", "base"],
+      publish: ["host", "privacy", "sealed", "consent"],
+      curate: ["principal", "consent", "action"],
+      source: ["path", "principal", "mode"],
+      door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
+      extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
+      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      roster: ["action", "principal", "target", "name", "reach", "consent"],
+      hold: ["holder", "event", "principal"],
+      account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
+      arrive: ["party", "proof", "revoked", "scope", "consent"],
+      voice: ["principal", "action", "engine", "privacy", "consent"],
+      turn: ["state", "event"],
+      relay: ["step", "mark", "waiting", "text"],
+      place: ["engine", "gpu", "canary"],
+      hear: ["device", "opened"],
+      speak: ["threads", "check"],
+      end: ["quiet", "sounds"],
+      manner: ["cue", "loaded"]
+    });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    WORD = /^[a-z]+$/;
+    refuse4 = (code, message, extra = {}) => {
+      throw Object.assign(new Error(message), { code, ...extra });
+    };
+    askAll = (kernels, asks) => Promise.all(asks.map(([word, facts]) => ask(kernels, word, facts)));
+  }
+});
+
+// agent-context.mjs
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+function compile(raw) {
+  let pattern = raw.trim();
+  if (pattern === "" || pattern.startsWith("#")) return null;
+  const negate = pattern.startsWith("!");
+  if (negate) pattern = pattern.slice(1);
+  const dirOnly = pattern.endsWith("/");
+  if (dirOnly) pattern = pattern.slice(0, -1);
+  const anchored = pattern.startsWith("/") || pattern.slice(0, -1).includes("/");
+  if (pattern.startsWith("/")) pattern = pattern.slice(1);
+  let re = "";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const c = pattern[i];
+    if (c === "*" && pattern[i + 1] === "*") {
+      re += pattern[i + 2] === "/" ? "(?:.*/)?" : ".*";
+      i += pattern[i + 2] === "/" ? 2 : 1;
+    } else if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  const test = new RegExp(anchored ? `^${re}$` : `(?:^|/)${re}$`);
+  return { negate, dirOnly, test };
+}
+function ignoreMatcher(...texts) {
+  const rules = texts.flatMap((t) => String(t ?? "").split(/\r?\n/)).map(compile).filter(Boolean);
+  const one2 = (path, dir) => {
+    let ignored = false;
+    for (const r of rules) if ((!r.dirOnly || dir) && r.test.test(path)) ignored = !r.negate;
+    return ignored;
+  };
+  return (path, dir = false) => {
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i += 1) if (one2(parts.slice(0, i).join("/"), true)) return true;
+    return one2(path, dir);
+  };
+}
+function workspaceIgnores(fs, root = "/") {
+  const texts = [DEFAULT_IGNORES.join("\n")];
+  for (const name of IGNORE_FILES) {
+    const path = `${root.replace(/\/$/, "")}/${name}`;
+    if (fs.exists(path)) texts.push(dec3.decode(fs.readFile(path)));
+  }
+  return ignoreMatcher(...texts);
+}
+function insideOf(root, path) {
+  const base = root.replace(/\/$/, "");
+  if (typeof path !== "string" || path.includes("\0") || path.includes("\\")) return null;
+  const full = path.startsWith("/") ? path : `${base}/${path}`;
+  if (!full.startsWith(`${base}/`)) return null;
+  const rel = full.slice(base.length + 1);
+  return rel.split("/").every((p) => p !== "" && p !== "." && p !== "..") ? rel : null;
+}
+async function buildPack({ kernels, fs, root = "/workspace", items, grants = /* @__PURE__ */ new Set(), privacy = "open", cap = ITEM_CAP }) {
+  if (!["open", "private", "local"].includes(privacy)) refuse5("agent.pack", `${JSON.stringify(privacy)} is not a privacy class`);
+  const ignored = workspaceIgnores(fs, root);
+  const admitted = [];
+  const refused2 = [];
+  for (const item of items) {
+    let rel = null, bytes3, facts;
+    if (typeof item.path === "string") {
+      rel = insideOf(root, item.path);
+      const full = rel === null ? null : `${root.replace(/\/$/, "")}/${rel}`;
+      const edited = typeof item.text === "string" && full !== null;
+      const present = edited || full !== null && fs.exists(full) && fs.stat(full).isFile();
+      bytes3 = edited ? enc4.encode(item.text) : present ? fs.readFile(full) : new Uint8Array(0);
+      if (Array.isArray(item.lines) && present) bytes3 = enc4.encode(dec3.decode(bytes3).split("\n").slice(item.lines[0] - 1, item.lines[1]).join("\n"));
+      facts = {
+        place: rel !== null && present ? "workspace" : "outside",
+        ignored: rel !== null && ignored(rel) ? "yes" : "no",
+        kind: rel !== null && isSecretClass(rel) ? "secret" : "plain",
+        grant: rel !== null && grants.has(rel) ? "granted" : "none",
+        origin: "local",
+        fetch: "none",
+        size: bytes3.length <= cap ? "within" : "over"
+      };
+    } else {
+      bytes3 = enc4.encode(String(item.text ?? ""));
+      const remote = item.origin === "remote";
+      facts = {
+        place: "workspace",
+        ignored: "no",
+        kind: "plain",
+        grant: "none",
+        origin: remote ? "remote" : "local",
+        fetch: remote ? item.fetch === "allowed" ? "allowed" : item.fetch === "refused" ? "refused" : "none" : "none",
+        size: bytes3.length <= cap ? "within" : "over"
+      };
+    }
+    const name = (rel ?? item.path ?? item.name ?? "") + (Array.isArray(item.lines) && typeof item.path === "string" ? `:${item.lines[0]}-${item.lines[1]}` : "");
+    const answer2 = await ask(kernels, "context", facts);
+    if (answer2 === "admit" || answer2 === "untrusted") admitted.push({ name, label: labelOf(bytes3), size: bytes3.length, trust: answer2 === "admit" ? "own" : "untrusted", bytes: bytes3 });
+    else refused2.push({ name: String(name), answer: answer2 });
+  }
+  const pack = {
+    schema: PACK_SCHEMA,
+    privacy,
+    items: admitted.map(({ name, label: label3, size, trust }) => ({ name, label: label3, size, trust })),
+    refused: refused2,
+    untrusted: admitted.some((i) => i.trust === "untrusted")
+  };
+  const bytes2 = enc4.encode(canonical(pack));
+  const text = admitted.map((i) => `<item name=${JSON.stringify(i.name)} label="${i.label}" trust="${i.trust}">
+${dec3.decode(i.bytes)}
+</item>`).join("\n");
+  return { label: labelOf(bytes2), bytes: bytes2, pack, text };
+}
+var PACK_SCHEMA, ITEM_CAP, IGNORE_FILES, DEFAULT_IGNORES, SECRET_PATTERNS, enc4, dec3, refuse5, kappaOf, secretMatcher, isSecretClass;
+var init_agent_context = __esm({
+  "agent-context.mjs"() {
+    init_store();
+    init_agent_kernel();
+    PACK_SCHEMA = "holospace/context-pack/1";
+    ITEM_CAP = 262144;
+    IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);
+    DEFAULT_IGNORES = Object.freeze([".env", ".env.*", ".git/", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]);
+    SECRET_PATTERNS = Object.freeze([".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc", "credentials.json", "*.keystore"]);
+    enc4 = new TextEncoder();
+    dec3 = new TextDecoder();
+    refuse5 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+    kappaOf = (value) => labelOf(enc4.encode(canonical(value)));
+    secretMatcher = ignoreMatcher(SECRET_PATTERNS.join("\n"));
+    isSecretClass = (path) => secretMatcher(path);
+  }
+});
+
+// door.mjs
+function doorTable(facts) {
+  for (const [name, values] of Object.entries(DOOR.fields)) if (!values.includes(facts?.[name])) return "invalid";
+  for (const rule2 of DOOR.rules) if (Object.entries(rule2.when).every(([k, v]) => facts[k] === v)) return rule2.then;
+  return DOOR.otherwise;
+}
+async function decideDoor(kernels, facts) {
+  const table3 = doorTable(facts);
+  if (table3 === "invalid") return "invalid";
+  const said2 = await ask(kernels, "door", facts).catch(() => "invalid");
+  return said2 === "invalid" ? table3 : said2;
+}
+function isCore(path, projectOf, nameOf2) {
+  const file = path.split("/").pop();
+  if (file === "template.lock" || file === "template-contract.json") return true;
+  const folder = projectOf(path);
+  return folder !== null && CORE_PROJECTS.includes(nameOf2(folder));
+}
+var DOOR, CORE_PROJECTS, projectName;
+var init_door = __esm({
+  "door.mjs"() {
+    init_agent_kernel();
+    DOOR = Object.freeze({
+      fields: Object.freeze({ reversible: ["yes", "no"], core: ["no", "yes"], principal: ["agent", "person"], consent: ["none", "fresh"], checks: ["none", "passed", "failed"], alternative: ["none", "offered"] }),
+      rules: Object.freeze([
+        { when: { core: "yes", principal: "agent" }, then: "refuse" },
+        { when: { reversible: "yes", core: "no" }, then: "go" },
+        { when: { checks: "failed" }, then: "refuse" },
+        { when: { consent: "none" }, then: "ask" },
+        { when: { checks: "passed", alternative: "offered" }, then: "go" }
+      ]),
+      otherwise: "refuse"
+    });
+    CORE_PROJECTS = Object.freeze(["holospace", "holospace-agent-kernel", "holospace-voice-kernel", "holospace-net-kernel", "holospace-runtime-kernel", "holospace-work-kernel"]);
+    projectName = (toml) => /^\s*name\s*=\s*"([^"]+)"/m.exec(String(toml ?? ""))?.[1] ?? null;
+  }
+});
+
+// source-kind.mjs
+function sourceKind(path, projects) {
+  const parts = path.split("/");
+  const name = parts[parts.length - 1];
+  if (parts.includes(".prism")) return "derived";
+  if (name.endsWith(".lex.tex")) return "lexlean";
+  if (name === "prism.toml") return "register";
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    if (!projects.has(parts.slice(0, i).join("/"))) continue;
+    const inside = parts.slice(i);
+    if (inside.slice(0, -1).includes("view")) return "page";
+    if (name === "lexlean.toml") return "register";
+    if (inside.length === 2 && inside[0] === "model" && name.endsWith(".toml")) return "register";
+    if (inside.length === 3 && inside[0] === "features" && inside[1] === "suites" && name.endsWith(".feature")) return "register";
+    return "other";
+  }
+  return "other";
+}
+var init_source_kind = __esm({
+  "source-kind.mjs"() {
+  }
+});
+
+// agent-branch.mjs
+var agent_branch_exports = {};
+__export(agent_branch_exports, {
+  CHECKPOINT_SCHEMA: () => CHECKPOINT_SCHEMA,
+  filesOf: () => filesOf,
+  openBranch: () => openBranch,
+  prismProjects: () => prismProjects,
+  sourceKind: () => sourceKind,
+  treeLabelOf: () => treeLabelOf
+});
+function filesOf(vfs, root = "/") {
+  const out = /* @__PURE__ */ new Map();
+  const base = root.replace(/\/$/, "");
+  const walk2 = (dir, rel) => {
+    for (const entry of vfs.fs.readdir(dir || "/", { withFileTypes: true })) {
+      const full = `${dir}/${entry.name}`, here = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk2(full, here);
+      else if (entry.isFile()) out.set(here, vfs.fs.readFile(full));
+    }
+  };
+  if (vfs.fs.exists(base || "/")) walk2(base, "");
+  return out;
+}
+function treeLabelOf(files, known = /* @__PURE__ */ new WeakMap()) {
+  const listing = {};
+  for (const [path, bytes2] of [...files].sort(([a], [b]) => a < b ? -1 : 1)) {
+    let label3 = known.get(bytes2);
+    if (label3 === void 0) {
+      label3 = labelOf(bytes2);
+      known.set(bytes2, label3);
+    }
+    listing[path] = label3;
+  }
+  return { label: labelOf(enc5.encode(canonical(listing))), listing };
+}
+async function openBranch({ kernels, store, live: live2, session, root = "/workspace" }) {
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse6("agent.branch", `${JSON.stringify(session)} is not a session name`);
+  const known = /* @__PURE__ */ new WeakMap();
+  const vfs = createVfs();
+  vfs.restore(live2.snapshot());
+  const base = treeLabelOf(filesOf(live2, root), known);
+  const repository = `agent/${session}`;
+  const points = [];
+  let projects = null;
+  const labelKnown = (bytes2) => {
+    let label3 = known.get(bytes2);
+    if (label3 === void 0) {
+      label3 = labelOf(bytes2);
+      known.set(bytes2, label3);
+    }
+    return label3;
+  };
+  const full = (path) => {
+    const base2 = root.replace(/\/$/, "");
+    if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse6("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
+    return path.startsWith(`${base2}/`) ? path : `${base2}/${path.replace(/^\/+/, "")}`;
+  };
+  const projectOf = (rel) => {
+    const parts = rel.split("/");
+    for (let i = parts.length - 1; i >= 0; i -= 1) {
+      const dir = parts.slice(0, i).join("/");
+      if (projects.has(dir)) return dir;
+    }
+    return null;
+  };
+  const nameOf2 = (dir) => {
+    const at = full(dir ? `${dir}/prism.toml` : "prism.toml");
+    return vfs.fs.exists(at) ? projectName(dec4.decode(vfs.fs.readFile(at))) : null;
+  };
+  async function change(kind, path, bytes2, expect, principal = "agent") {
+    if (principal !== "agent" && principal !== "toolchain") refuse6("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
+    const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
+    projects ??= prismProjects(filesOf(vfs, root));
+    const said2 = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
+    if (said2 !== "write") {
+      const kind2 = sourceKind(rel, projects);
+      const why = kind2 === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : principal !== "agent" ? `the source word answered ${said2} to ${principal} for ${rel}` : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads` : kind2 === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said2}` : kind2 === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism.register` : kind2 === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)` : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
+      refuse6("agent.source", why, { answer: said2 });
+    }
+    const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
+    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf2(projectOf(rel) ?? ""));
+    if (!made && isCore(rel, projectOf, nameOf2)) {
+      const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
+      if (door !== "go") refuse6("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
+    }
+    const head = points.length ? points[points.length - 1].label : null;
+    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === void 0 || expect === head ? "current" : "stale", accept: "none", grant: "none" });
+    if (answer2 === "conflict") refuse6("agent.conflict", `the branch moved past ${expect}; read it again`, { answer: answer2 });
+    if (answer2 !== "apply") refuse6("agent.apply", `the apply word answered ${answer2}`, { answer: answer2 });
+    const at = full(path);
+    if (kind === "write") {
+      const dir = at.slice(0, at.lastIndexOf("/")) || "/";
+      if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
+      vfs.fs.writeFile(at, typeof bytes2 === "string" ? enc5.encode(bytes2) : bytes2);
+      if (rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
+    } else if (vfs.fs.exists(at)) {
+      vfs.fs.rm(at, { recursive: true });
+      projects = null;
+    }
+  }
+  async function checkpoint(note = "") {
+    const files = filesOf(vfs, root);
+    const { label: tree, listing } = treeLabelOf(files, known);
+    for (const bytes2 of files.values()) await store.putBlob(bytes2);
+    const record = { schema: CHECKPOINT_SCHEMA, session, n: points.length, parent: points.length ? points[points.length - 1].label : null, base: base.label, tree, files: listing, note: String(note) };
+    const { label: label3 } = await store.putBlob(enc5.encode(canonical(record)));
+    await store.setTag(repository, `cp-${points.length}`, label3);
+    points.push({ label: label3, tree, n: record.n, note: record.note });
+    return points[points.length - 1];
+  }
+  async function restore(n) {
+    const point = points[n] ?? refuse6("agent.checkpoint", `there is no checkpoint ${n}`);
+    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
+    if (answer2 !== "apply") refuse6("agent.apply", `the apply word answered ${answer2}`, { answer: answer2 });
+    const record = JSON.parse(dec4.decode(await store.getBlob(point.label)));
+    projects = null;
+    for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
+    const now = filesOf(vfs, root);
+    for (const [path, label3] of Object.entries(record.files)) {
+      if (now.has(path) && labelKnown(now.get(path)) === label3) continue;
+      const bytes2 = await store.getBlob(label3) ?? refuse6("store.missing", `${label3} is not in the store`);
+      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
+      if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
+      vfs.fs.writeFile(at, bytes2);
+    }
+    return point;
+  }
+  function diff() {
+    const now = treeLabelOf(filesOf(vfs, root), known).listing;
+    const out = [];
+    for (const path of /* @__PURE__ */ new Set([...Object.keys(base.listing), ...Object.keys(now)])) {
+      const from = base.listing[path] ?? null, to = now[path] ?? null;
+      if (from !== to) out.push({ path, change: from === null ? "added" : to === null ? "deleted" : "modified", from, to });
+    }
+    return out.sort((a, b) => a.path < b.path ? -1 : 1);
+  }
+  async function promote({ accept = false, grant = false, only = null } = {}) {
+    const current = treeLabelOf(filesOf(live2, root), known).label === base.label ? "current" : "stale";
+    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
+    if (answer2 !== "apply") return { answer: answer2, changes: [] };
+    const changes = diff().filter((c) => only === null || only.includes(c.path));
+    const undo = await keepLive();
+    for (const c of changes) {
+      const at = full(c.path);
+      if (c.change === "deleted") {
+        if (live2.fs.exists(at)) live2.fs.rm(at);
+        continue;
+      }
+      const dir = at.slice(0, at.lastIndexOf("/"));
+      if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
+      live2.fs.writeFile(at, vfs.fs.readFile(at));
+    }
+    return { answer: answer2, changes, undo };
+  }
+  async function keepLive() {
+    const files = filesOf(live2, root);
+    const { label: tree, listing } = treeLabelOf(files, known);
+    for (const bytes2 of files.values()) await store.putBlob(bytes2);
+    const { label: label3 } = await store.putBlob(enc5.encode(canonical({ schema: LIVE_SCHEMA, session, tree, files: listing })));
+    await store.setTag(repository, `live-${tree.slice(-16)}`, label3);
+    return label3;
+  }
+  async function undoPromote(label3, { accept = false } = {}) {
+    const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
+    if (door !== "go") return { answer: door, restored: 0 };
+    const answer2 = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
+    if (answer2 !== "apply") return { answer: answer2, restored: 0 };
+    const record = JSON.parse(dec4.decode(await store.getBlob(label3) ?? refuse6("store.missing", `${label3} is not in the store`)));
+    if (record.schema !== LIVE_SCHEMA) refuse6("agent.undo", `${label3} is not a live tree kept by a promote`);
+    for (const path of filesOf(live2, root).keys()) if (!(path in record.files)) live2.fs.rm(full(path));
+    let restored = 0;
+    const now = filesOf(live2, root);
+    for (const [path, blob] of Object.entries(record.files)) {
+      if (now.has(path) && labelKnown(now.get(path)) === blob) continue;
+      const bytes2 = await store.getBlob(blob) ?? refuse6("store.missing", `${blob} is not in the store`);
+      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
+      if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
+      live2.fs.writeFile(at, bytes2);
+      restored += 1;
+    }
+    return { answer: answer2, restored };
+  }
+  return Object.freeze({
+    vfs,
+    base: base.label,
+    repository,
+    write: (path, bytes2, { expect, principal } = {}) => change("write", path, bytes2, expect, principal),
+    remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
+    checkpoint,
+    restore,
+    diff,
+    promote,
+    undoPromote,
+    /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
+    snapshot: keepLive,
+    checkpoints: () => points.slice()
+  });
+}
+var CHECKPOINT_SCHEMA, LIVE_SCHEMA, enc5, dec4, refuse6, prismProjects;
+var init_agent_branch = __esm({
+  "agent-branch.mjs"() {
+    init_vfs();
+    init_store();
+    init_agent_kernel();
+    init_agent_context();
+    init_door();
+    init_source_kind();
+    init_source_kind();
+    CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
+    LIVE_SCHEMA = "holospace/agent-live/1";
+    enc5 = new TextEncoder();
+    dec4 = new TextDecoder();
+    refuse6 = (code, message, extra = {}) => {
+      throw Object.assign(new Error(message), { code, ...extra });
+    };
+    prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
   }
 });
 
@@ -682,519 +3034,13 @@ var init_errors = __esm({
   }
 });
 
-// vendor/prism-code/src/blake3.mjs
-function compress(cv, cvAt, m, counterLow, counterHigh, blockLen, flags, out, outAt, wide) {
-  let s0 = cv[cvAt + 0] | 0;
-  let s1 = cv[cvAt + 1] | 0;
-  let s2 = cv[cvAt + 2] | 0;
-  let s3 = cv[cvAt + 3] | 0;
-  let s4 = cv[cvAt + 4] | 0;
-  let s5 = cv[cvAt + 5] | 0;
-  let s6 = cv[cvAt + 6] | 0;
-  let s7 = cv[cvAt + 7] | 0;
-  let s8 = IV[0] | 0;
-  let s9 = IV[1] | 0;
-  let s10 = IV[2] | 0;
-  let s11 = IV[3] | 0;
-  let s12 = counterLow | 0;
-  let s13 = counterHigh | 0;
-  let s14 = blockLen | 0;
-  let s15 = flags | 0;
-  for (let at = 0; at < 112; at += 16) {
-    s0 = s0 + s4 + m[SCHEDULE[at + 0]] | 0;
-    s12 ^= s0;
-    s12 = s12 >>> 16 | s12 << 16;
-    s8 = s8 + s12 | 0;
-    s4 ^= s8;
-    s4 = s4 >>> 12 | s4 << 20;
-    s0 = s0 + s4 + m[SCHEDULE[at + 1]] | 0;
-    s12 ^= s0;
-    s12 = s12 >>> 8 | s12 << 24;
-    s8 = s8 + s12 | 0;
-    s4 ^= s8;
-    s4 = s4 >>> 7 | s4 << 25;
-    s1 = s1 + s5 + m[SCHEDULE[at + 2]] | 0;
-    s13 ^= s1;
-    s13 = s13 >>> 16 | s13 << 16;
-    s9 = s9 + s13 | 0;
-    s5 ^= s9;
-    s5 = s5 >>> 12 | s5 << 20;
-    s1 = s1 + s5 + m[SCHEDULE[at + 3]] | 0;
-    s13 ^= s1;
-    s13 = s13 >>> 8 | s13 << 24;
-    s9 = s9 + s13 | 0;
-    s5 ^= s9;
-    s5 = s5 >>> 7 | s5 << 25;
-    s2 = s2 + s6 + m[SCHEDULE[at + 4]] | 0;
-    s14 ^= s2;
-    s14 = s14 >>> 16 | s14 << 16;
-    s10 = s10 + s14 | 0;
-    s6 ^= s10;
-    s6 = s6 >>> 12 | s6 << 20;
-    s2 = s2 + s6 + m[SCHEDULE[at + 5]] | 0;
-    s14 ^= s2;
-    s14 = s14 >>> 8 | s14 << 24;
-    s10 = s10 + s14 | 0;
-    s6 ^= s10;
-    s6 = s6 >>> 7 | s6 << 25;
-    s3 = s3 + s7 + m[SCHEDULE[at + 6]] | 0;
-    s15 ^= s3;
-    s15 = s15 >>> 16 | s15 << 16;
-    s11 = s11 + s15 | 0;
-    s7 ^= s11;
-    s7 = s7 >>> 12 | s7 << 20;
-    s3 = s3 + s7 + m[SCHEDULE[at + 7]] | 0;
-    s15 ^= s3;
-    s15 = s15 >>> 8 | s15 << 24;
-    s11 = s11 + s15 | 0;
-    s7 ^= s11;
-    s7 = s7 >>> 7 | s7 << 25;
-    s0 = s0 + s5 + m[SCHEDULE[at + 8]] | 0;
-    s15 ^= s0;
-    s15 = s15 >>> 16 | s15 << 16;
-    s10 = s10 + s15 | 0;
-    s5 ^= s10;
-    s5 = s5 >>> 12 | s5 << 20;
-    s0 = s0 + s5 + m[SCHEDULE[at + 9]] | 0;
-    s15 ^= s0;
-    s15 = s15 >>> 8 | s15 << 24;
-    s10 = s10 + s15 | 0;
-    s5 ^= s10;
-    s5 = s5 >>> 7 | s5 << 25;
-    s1 = s1 + s6 + m[SCHEDULE[at + 10]] | 0;
-    s12 ^= s1;
-    s12 = s12 >>> 16 | s12 << 16;
-    s11 = s11 + s12 | 0;
-    s6 ^= s11;
-    s6 = s6 >>> 12 | s6 << 20;
-    s1 = s1 + s6 + m[SCHEDULE[at + 11]] | 0;
-    s12 ^= s1;
-    s12 = s12 >>> 8 | s12 << 24;
-    s11 = s11 + s12 | 0;
-    s6 ^= s11;
-    s6 = s6 >>> 7 | s6 << 25;
-    s2 = s2 + s7 + m[SCHEDULE[at + 12]] | 0;
-    s13 ^= s2;
-    s13 = s13 >>> 16 | s13 << 16;
-    s8 = s8 + s13 | 0;
-    s7 ^= s8;
-    s7 = s7 >>> 12 | s7 << 20;
-    s2 = s2 + s7 + m[SCHEDULE[at + 13]] | 0;
-    s13 ^= s2;
-    s13 = s13 >>> 8 | s13 << 24;
-    s8 = s8 + s13 | 0;
-    s7 ^= s8;
-    s7 = s7 >>> 7 | s7 << 25;
-    s3 = s3 + s4 + m[SCHEDULE[at + 14]] | 0;
-    s14 ^= s3;
-    s14 = s14 >>> 16 | s14 << 16;
-    s9 = s9 + s14 | 0;
-    s4 ^= s9;
-    s4 = s4 >>> 12 | s4 << 20;
-    s3 = s3 + s4 + m[SCHEDULE[at + 15]] | 0;
-    s14 ^= s3;
-    s14 = s14 >>> 8 | s14 << 24;
-    s9 = s9 + s14 | 0;
-    s4 ^= s9;
-    s4 = s4 >>> 7 | s4 << 25;
-  }
-  if (wide) {
-    out[outAt + 8] = s8 ^ cv[cvAt + 0];
-    out[outAt + 9] = s9 ^ cv[cvAt + 1];
-    out[outAt + 10] = s10 ^ cv[cvAt + 2];
-    out[outAt + 11] = s11 ^ cv[cvAt + 3];
-    out[outAt + 12] = s12 ^ cv[cvAt + 4];
-    out[outAt + 13] = s13 ^ cv[cvAt + 5];
-    out[outAt + 14] = s14 ^ cv[cvAt + 6];
-    out[outAt + 15] = s15 ^ cv[cvAt + 7];
-  }
-  out[outAt + 0] = s0 ^ s8;
-  out[outAt + 1] = s1 ^ s9;
-  out[outAt + 2] = s2 ^ s10;
-  out[outAt + 3] = s3 ^ s11;
-  out[outAt + 4] = s4 ^ s12;
-  out[outAt + 5] = s5 ^ s13;
-  out[outAt + 6] = s6 ^ s14;
-  out[outAt + 7] = s7 ^ s15;
-}
-function loadBlock(m, bytes2, at) {
-  for (let i = 0, o = at; i < 16; i++, o += 4) m[i] = bytes2[o] | bytes2[o + 1] << 8 | bytes2[o + 2] << 16 | bytes2[o + 3] << 24;
-}
-function blake3(bytes2, length = 32) {
-  return new Blake3().update(bytes2).digest(length);
-}
-function blake3Extended(bytes2, tail, length = 32) {
-  const hasher = new Blake3().update(bytes2);
-  const first = hasher.digest(length);
-  return [first, hasher.update(tail).digest(length)];
-}
-function toHex(bytes2) {
-  let s = "";
-  for (const b of bytes2) s += HEX[b];
-  return s;
-}
-var IV, MSG_PERMUTATION, SCHEDULE, BLOCK_LEN, BLOCKS_IN_CHUNK, CHUNK_START, CHUNK_END, PARENT, ROOT, TWO_32, Blake3, HEX;
-var init_blake3 = __esm({
-  "vendor/prism-code/src/blake3.mjs"() {
-    IV = new Uint32Array([
-      1779033703,
-      3144134277,
-      1013904242,
-      2773480762,
-      1359893119,
-      2600822924,
-      528734635,
-      1541459225
-    ]);
-    MSG_PERMUTATION = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
-    SCHEDULE = (() => {
-      const rows = [[...Array(16).keys()]];
-      for (let round = 1; round < 7; round++) rows.push(MSG_PERMUTATION.map((from) => rows[round - 1][from]));
-      return Uint8Array.from(rows.flat());
-    })();
-    BLOCK_LEN = 64;
-    BLOCKS_IN_CHUNK = 16;
-    CHUNK_START = 1;
-    CHUNK_END = 2;
-    PARENT = 4;
-    ROOT = 8;
-    TWO_32 = 4294967296;
-    Blake3 = class {
-      constructor() {
-        this.cv = Uint32Array.from(IV);
-        this.blocks = 0;
-        this.chunks = 0;
-        this.block = new Uint8Array(BLOCK_LEN);
-        this.blockLen = 0;
-        this.stack = new Uint32Array(8 * 54);
-        this.depth = 0;
-        this.m = new Uint32Array(16);
-        this.pair = new Uint32Array(16);
-        this.top = new Uint32Array(8);
-      }
-      /** Compress the block at `bytes[at..]`, which more input follows. */
-      full(bytes2, at) {
-        const m = this.m;
-        loadBlock(m, bytes2, at);
-        const low = this.chunks >>> 0;
-        const high = this.chunks / TWO_32 >>> 0;
-        const start = this.blocks === 0 ? CHUNK_START : 0;
-        if (this.blocks < BLOCKS_IN_CHUNK - 1) {
-          compress(this.cv, 0, m, low, high, BLOCK_LEN, start, this.cv, 0, false);
-          this.blocks++;
-          return;
-        }
-        const top = this.top;
-        compress(this.cv, 0, m, low, high, BLOCK_LEN, start | CHUNK_END, top, 0, false);
-        const pair = this.pair;
-        for (let total = this.chunks + 1; total % 2 === 0; total /= 2) {
-          this.depth--;
-          pair.set(this.stack.subarray(this.depth * 8, this.depth * 8 + 8), 0);
-          pair.set(top, 8);
-          compress(IV, 0, pair, 0, 0, BLOCK_LEN, PARENT, top, 0, false);
-        }
-        this.stack.set(top, this.depth * 8);
-        this.depth++;
-        this.cv.set(IV);
-        this.blocks = 0;
-        this.chunks++;
-      }
-      update(input) {
-        const bytes2 = input instanceof Uint8Array ? input : new Uint8Array(input);
-        const end = bytes2.length;
-        let at = 0;
-        while (at < end) {
-          if (this.blockLen === BLOCK_LEN) {
-            this.full(this.block, 0);
-            this.blockLen = 0;
-          }
-          if (this.blockLen === 0) for (; end - at > BLOCK_LEN; at += BLOCK_LEN) this.full(bytes2, at);
-          const take = Math.min(BLOCK_LEN - this.blockLen, end - at);
-          this.block.set(bytes2.subarray(at, at + take), this.blockLen);
-          this.blockLen += take;
-          at += take;
-        }
-        return this;
-      }
-      /** The digest of what was read so far. Reading may go on after it. */
-      digest(length = 32) {
-        const last = new Uint8Array(BLOCK_LEN);
-        last.set(this.block.subarray(0, this.blockLen));
-        const m = new Uint32Array(16);
-        loadBlock(m, last, 0);
-        let cv = Uint32Array.from(this.cv);
-        let low = this.chunks >>> 0;
-        let high = this.chunks / TWO_32 >>> 0;
-        let blockLen = this.blockLen;
-        let flags = (this.blocks === 0 ? CHUNK_START : 0) | CHUNK_END;
-        for (let d = this.depth - 1; d >= 0; d--) {
-          const right = new Uint32Array(8);
-          compress(cv, 0, m, low, high, blockLen, flags, right, 0, false);
-          m.set(this.stack.subarray(d * 8, d * 8 + 8), 0);
-          m.set(right, 8);
-          cv = IV;
-          low = 0;
-          high = 0;
-          blockLen = BLOCK_LEN;
-          flags = PARENT;
-        }
-        const out = new Uint8Array(length);
-        const words = new Uint32Array(16);
-        for (let written = 0, block2 = 0; written < length; block2++) {
-          compress(cv, 0, m, block2 >>> 0, block2 / TWO_32 >>> 0, blockLen, flags | ROOT, words, 0, true);
-          for (let i = 0; i < 16 && written < length; i++) {
-            const w = words[i];
-            for (let b = 0; b < 4 && written < length; b++) out[written++] = w >>> 8 * b & 255;
-          }
-        }
-        return out;
-      }
-    };
-    HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, "0"));
-  }
-});
-
-// vendor/prism-code/src/sha256.mjs
-async function sha256Hex(bytes2) {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes2);
-  let s = "";
-  for (const b of new Uint8Array(digest)) s += b.toString(16).padStart(2, "0");
-  return s;
-}
-function sha256HexSync(bytes2) {
-  const padded = new Uint8Array(bytes2.length + 72 & ~63);
-  padded.set(bytes2);
-  padded[bytes2.length] = 128;
-  const view = new DataView(padded.buffer);
-  view.setUint32(padded.length - 8, Math.floor(bytes2.length / 2 ** 29));
-  view.setUint32(padded.length - 4, bytes2.length << 3 >>> 0);
-  const h = Uint32Array.of(1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225);
-  const w = new Uint32Array(64);
-  for (let block2 = 0; block2 < padded.length; block2 += 64) {
-    for (let t = 0; t < 16; t += 1) w[t] = view.getUint32(block2 + t * 4);
-    for (let t = 16; t < 64; t += 1) {
-      const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ w[t - 15] >>> 3;
-      const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ w[t - 2] >>> 10;
-      w[t] = w[t - 16] + s0 + w[t - 7] + s1;
-    }
-    let [a, b, c, d, e, f, g, i] = h;
-    for (let t = 0; t < 64; t += 1) {
-      const t1 = i + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + (e & f ^ ~e & g) + K[t] + w[t] | 0;
-      const t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + (a & b ^ a & c ^ b & c) | 0;
-      i = g;
-      g = f;
-      f = e;
-      e = d + t1 | 0;
-      d = c;
-      c = b;
-      b = a;
-      a = t1 + t2 | 0;
-    }
-    h[0] += a;
-    h[1] += b;
-    h[2] += c;
-    h[3] += d;
-    h[4] += e;
-    h[5] += f;
-    h[6] += g;
-    h[7] += i;
-  }
-  let s = "";
-  for (const word of h) s += word.toString(16).padStart(8, "0");
-  return s;
-}
-var K, rotr;
-var init_sha256 = __esm({
-  "vendor/prism-code/src/sha256.mjs"() {
-    K = Uint32Array.of(
-      1116352408,
-      1899447441,
-      3049323471,
-      3921009573,
-      961987163,
-      1508970993,
-      2453635748,
-      2870763221,
-      3624381080,
-      310598401,
-      607225278,
-      1426881987,
-      1925078388,
-      2162078206,
-      2614888103,
-      3248222580,
-      3835390401,
-      4022224774,
-      264347078,
-      604807628,
-      770255983,
-      1249150122,
-      1555081692,
-      1996064986,
-      2554220882,
-      2821834349,
-      2952996808,
-      3210313671,
-      3336571891,
-      3584528711,
-      113926993,
-      338241895,
-      666307205,
-      773529912,
-      1294757372,
-      1396182291,
-      1695183700,
-      1986661051,
-      2177026350,
-      2456956037,
-      2730485921,
-      2820302411,
-      3259730800,
-      3345764771,
-      3516065817,
-      3600352804,
-      4094571909,
-      275423344,
-      430227734,
-      506948616,
-      659060556,
-      883997877,
-      958139571,
-      1322822218,
-      1537002063,
-      1747873779,
-      1955562222,
-      2024104815,
-      2227730452,
-      2361852424,
-      2428436474,
-      2756734187,
-      3204031479,
-      3329325298
-    );
-    rotr = (x, n) => x >>> n | x << 32 - n;
-  }
-});
-
-// hash/wasm.mjs
-var LABEL, SIZE, PROBE_LENGTH, PROBE_BLAKE3, PROBE_SHA256, BASE64;
-var init_wasm = __esm({
-  "hash/wasm.mjs"() {
-    LABEL = "blake3:734f2d363866e0e40b9a230f00b0e1f92222c076ed8aa2efbefb24b1558e1605";
-    SIZE = 39892;
-    PROBE_LENGTH = 66567;
-    PROBE_BLAKE3 = "8af09ae7e354d0a5a963a9f1c20adf72b9429af3c8d9a07c373f40fc33db3b00";
-    PROBE_SHA256 = "f97543ca696c49966d2d7542710c754e456875de0661f39bbaa154d5ad5d6110";
-    BASE64 = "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AAOwicCAAP0LAxAgB0EA/QADoInAgAD9CwMAIAcgAUHAACAQIBEQhoCAgAAgByABQcAAakHAACAQIAMQhoCAgAAgByABQYABakHAACAQIAMQhoCAgAAgByABQcABakHAACAQIAMQhoCAgAAgByABQYACakHAACAQIAMQhoCAgAAgByABQcACakHAACAQIAMQhoCAgAAgByABQYADakHAACAQIAMQhoCAgAAgByABQcADakHAACAQIAMQhoCAgAAgByABQYAEakHAACAQIAMQhoCAgAAgByABQcAEakHAACAQIAMQhoCAgAAgByABQYAFakHAACAQIAMQhoCAgAAgByABQcAFakHAACAQIAMQhoCAgAAgByABQYAGakHAACAQIAMQhoCAgAAgByABQcAGakHAACAQIAMQhoCAgAAgByABQYAHakHAACAQIAMQhoCAgAAgByABQcAHakHAACAQIA8QhoCAgAAgCCAH/QADEP0LABAgCCAH/QADAP0LAAAgCUEEaiEJIAhBIGohCCAQQgF8IRAgCkF/aiIKDQAMAgsLIAZBBXYiASAMIAEgDEkbIgpFDQAgA0ECciEPIANBAXIhESAFIQggAiEQA0AgCSgCACEBIAdBAP0AA7CJwIAA/QsEECAHQQD9AAOgicCAAP0LBAAgByABQcAAIBAgERCHgICAACAHIAFBwABqQcAAIBAgAxCHgICAACAHIAFBgAFqQcAAIBAgAxCHgICAACAHIAFBwAFqQcAAIBAgAxCHgICAACAHIAFBgAJqQcAAIBAgAxCHgICAACAHIAFBwAJqQcAAIBAgAxCHgICAACAHIAFBgANqQcAAIBAgAxCHgICAACAHIAFBwANqQcAAIBAgAxCHgICAACAHIAFBgARqQcAAIBAgAxCHgICAACAHIAFBwARqQcAAIBAgAxCHgICAACAHIAFBgAVqQcAAIBAgAxCHgICAACAHIAFBwAVqQcAAIBAgAxCHgICAACAHIAFBgAZqQcAAIBAgAxCHgICAACAHIAFBwAZqQcAAIBAgAxCHgICAACAHIAFBgAdqQcAAIBAgAxCHgICAACAHIAFBwAdqQcAAIBAgDxCHgICAACAIIAf9AAQA/QsAACAIQRBqIAf9AAQQ/QsAACAJQQRqIQkgCEEgaiEIIBBCAXwhECAKQX9qIgoNAAsLIA1FDQAgB/0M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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
-  }
-});
-
-// hash.mjs
-function digestIn(prefix, bytes2) {
-  wasm[`${prefix}_reset`]();
-  return feed(prefix, bytes2);
-}
-function feed(prefix, bytes2) {
-  const e = wasm;
-  for (let at = 0; at < bytes2.length; at += e.size) {
-    const part = bytes2.subarray(at, Math.min(at + e.size, bytes2.length));
-    new Uint8Array(e.memory.buffer, e.at, part.length).set(part);
-    e[`${prefix}_update`](part.length);
-  }
-  if (bytes2.length === 0) e[`${prefix}_update`](0);
-  return new Uint8Array(e.memory.buffer, e[`${prefix}_finish`](), 32).slice();
-}
-function timed(probe) {
-  if (wasm === null) return;
-  const rate = (digest) => {
-    const start = performance.now();
-    let bytes2 = 0;
-    do {
-      digest(probe);
-      bytes2 += probe.length;
-    } while (performance.now() - start < 2);
-    return bytes2 / (performance.now() - start);
-  };
-  const byModule = (bytes2) => digestIn("b3", bytes2);
-  blake3(probe);
-  const best = { wasm: 0, js: 0 };
-  for (let round = 0; round < 2; round++) {
-    best.wasm = Math.max(best.wasm, rate(byModule));
-    best.js = Math.max(best.js, rate(blake3));
-    if (best.wasm >= 2 * best.js || best.js >= 2 * best.wasm) break;
-  }
-  if (!pinned) chosen.blake3 = chosen.sha256 = best.wasm >= best.js ? "wasm" : "js";
-}
-function blake32(bytes2, length = 32) {
-  if (!usesWasm("blake3") || length !== 32 || !isBytes(bytes2) || bytes2.length < SMALL) return blake3(bytes2, length);
-  return digestIn("b3", bytes2);
-}
-function blake3Extended2(bytes2, tail, length = 32) {
-  if (!usesWasm("blake3") || length !== 32 || !isBytes(bytes2) || !isBytes(tail) || bytes2.length < SMALL) return blake3Extended(bytes2, tail, length);
-  const first = digestIn("b3", bytes2);
-  return [first, feed("b3", tail)];
-}
-function sha256HexSync2(bytes2) {
-  if (!usesWasm("sha256") || !isBytes(bytes2) || bytes2.length < SMALL) return sha256HexSync(bytes2);
-  return toHex(digestIn("sha256", bytes2));
-}
-var SMALL, wasm, chosen, FIRST, pinned, bytesOf, isBytes, ready, usesWasm, readyWithin, engine, blake3Hex, kappa;
-var init_hash = __esm({
-  "hash.mjs"() {
-    init_blake3();
-    init_sha256();
-    init_wasm();
-    SMALL = 1024;
-    wasm = null;
-    chosen = { blake3: "js", sha256: "js" };
-    FIRST = typeof globalThis.InternalError === "function" ? "js" : "wasm";
-    pinned = false;
-    bytesOf = (base644) => {
-      const text = atob(base644);
-      const out = new Uint8Array(text.length);
-      for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
-      return out;
-    };
-    isBytes = (value) => value instanceof Uint8Array;
-    ready = (async () => {
-      try {
-        if (typeof WebAssembly !== "object" || typeof atob !== "function") return "js";
-        const code = bytesOf(BASE64);
-        if (code.length !== SIZE || `blake3:${toHex(blake3(code))}` !== LABEL) return "js";
-        const { instance } = await WebAssembly.instantiate(code, {});
-        const e = instance.exports;
-        const candidate = { memory: e.memory, at: e.window(), size: e.window_size(), b3_reset: e.b3_reset, b3_update: e.b3_update, b3_finish: e.b3_finish, sha256_reset: e.sha256_reset, sha256_update: e.sha256_update, sha256_finish: e.sha256_finish };
-        const probe = new Uint8Array(PROBE_LENGTH);
-        for (let i = 0; i < probe.length; i++) probe[i] = i * 151 + 7 & 255;
-        wasm = candidate;
-        if (toHex(digestIn("b3", probe)) !== PROBE_BLAKE3 || toHex(digestIn("sha256", probe)) !== PROBE_SHA256) {
-          wasm = null;
-          return "js";
-        }
-        chosen.blake3 = chosen.sha256 = FIRST;
-        const later = typeof setTimeout === "function" && typeof performance === "object" ? setTimeout(() => timed(probe), 1e3) : null;
-        later?.unref?.();
-        return "wasm";
-      } catch {
-        wasm = null;
-        return "js";
-      }
-    })();
-    usesWasm = (digest) => wasm !== null && chosen[digest] === "wasm";
-    readyWithin = (ms) => FIRST === "js" ? Promise.resolve() : Promise.race([ready, new Promise((settle) => setTimeout(settle, ms))]);
-    engine = () => usesWasm("blake3") ? "wasm" : "js";
-    blake3Hex = (bytes2) => toHex(blake32(bytes2));
-    kappa = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
-  }
-});
-
 // vendor/prism-code/src/uorc.mjs
 function fromHex(hex7) {
   const out = new Uint8Array(hex7.length / 2);
   for (let i = 0; i < out.length; i += 1) out[i] = parseInt(hex7.slice(2 * i, 2 * i + 2), 16);
   return out;
 }
-function concat(parts) {
+function concat2(parts) {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const part of parts) {
@@ -1206,7 +3052,7 @@ function concat(parts) {
 function kappa2(bytes2) {
   return `sha256:${sha256HexSync2(bytes2)}`;
 }
-function labelOf(format, bytes2) {
+function labelOf2(format, bytes2) {
   if (format === 6) return kappa(bytes2);
   if (format === 5) return kappa2(bytes2);
   return noFormat(format);
@@ -1261,8 +3107,8 @@ function writeObjects(objects, format = 5) {
   const header = [magic, Uint8Array.of(0, 0), uleb(objects.length)];
   for (const object of objects) header.push(uleb(object.length));
   header.push(uleb(objects.reduce((n, o) => n + o.length, 0)));
-  const preimage = concat([...header, ...objects]);
-  return concat([preimage, sealOf(format, preimage)]);
+  const preimage = concat2([...header, ...objects]);
+  return concat2([preimage, sealOf(format, preimage)]);
 }
 function equal(a, b) {
   if (a.length !== b.length) return false;
@@ -1336,7 +3182,7 @@ var init_uorc = __esm({
     SEAL_LENGTH = 32;
     APPLICATION_BUDGET = Object.freeze({ objects: 16, bytes: 2 ** 30 });
     TAG = new TextEncoder().encode("UORC-SHA256-CHAIN-v1\0");
-    sha256 = (parts) => fromHex(sha256HexSync2(concat(parts)));
+    sha256 = (parts) => fromHex(sha256HexSync2(concat2(parts)));
     noFormat = (format) => fail("archive.version", `there is no holo format ${format}`);
     sealName = (format) => format === 6 ? "BLAKE3" : "UORC-SHA256-CHAIN-v1";
   }
@@ -1375,7 +3221,7 @@ function readSources(bytes2) {
     if (!isSourcePath(file.path)) fail("archive.sources", `sources file ${JSON.stringify(file.path)} is not a file that decides the model`);
     if (i > 0 && byBytes(index.files[i - 1].path, file.path) >= 0) fail("archive.sources", "the sources paths are not unique and sorted by their bytes");
     const content = objects[i + 1];
-    if (file.kappa !== labelOf(6, content) || file.length !== content.length) fail("archive.sources", `sources file ${file.path} is not the bytes the index names`);
+    if (file.kappa !== labelOf2(6, content) || file.length !== content.length) fail("archive.sources", `sources file ${file.path} is not the bytes the index names`);
     return { path: file.path, bytes: content };
   });
 }
@@ -1537,7 +3383,7 @@ function parseArchiveV5(bytes2, snapshotSha256) {
   const { format, objects, sealed, seal, preimage, label: label3 } = layout(bytes2);
   const objectLabels = /* @__PURE__ */ new Map();
   const kappa5 = (index) => {
-    if (!objectLabels.has(index)) objectLabels.set(index, labelOf(format, objects[index].bytes));
+    if (!objectLabels.has(index)) objectLabels.set(index, labelOf2(format, objects[index].bytes));
     return objectLabels.get(index);
   };
   let optional = [];
@@ -1601,7 +3447,7 @@ function parseArchiveV5(bytes2, snapshotSha256) {
     blobs: blobs2,
     footer: fingerprint,
     fingerprint: sealed ? fingerprint : null,
-    kappa: label3 ?? labelOf(format, bytes2),
+    kappa: label3 ?? labelOf2(format, bytes2),
     optional,
     optionalProblem: optionalProblemOf(optional, objects, metadataText, snapshotSha256),
     verification: {
@@ -1734,7 +3580,7 @@ function resolveArchiveV5(parsed) {
   const entry = ["hologram:guest/core-wasm@2", "hologram:guest/core-wasm@3"].includes(wasmLayer?.contract) ? "holo_step" : "holo_run";
   if (!wasmLayer || wasmLayer.entry !== entry) fail("archive.directory", `the manifest has no wasm layer entered at ${entry}`);
   if (!viewLayer) fail("archive.directory", "the manifest has no view layer");
-  const applicationKappa = labelOf(parsed.format, parsed.sections[0].body);
+  const applicationKappa = labelOf2(parsed.format, parsed.sections[0].body);
   const consistent = canonicalJson(manifest) === decoder.decode(parsed.sections[0].body) && manifest.requires === capabilities2.label && wasmLayer.kappa === guest.label && viewLayer.kappa === view.label && (provenance.schema === PROVENANCE_SCHEMA[parsed.format] || parsed.format === 6 && provenance.schema === EVALUATOR_PROVENANCE_SCHEMA) && provenance.guest_content_kappa === guest.label && provenance.model_content_kappa === model2.label && provenance.view_binding?.view_content_kappa === view.label && provenance.application_kappa === applicationKappa && canonicalJson(provenance) === parsed.extensions.find((e) => e.name === MODEL_EXTENSION).text && !parsed.optionalProblem;
   let modelDocument;
   try {
@@ -1960,7 +3806,7 @@ function encodeArchive(sections, { version = VERSION, flags = 0 } = {}) {
   out.set(blake32(out.subarray(0, bodyLength)), bodyLength);
   return out;
 }
-function lineOf(bundle) {
+function lineOf2(bundle) {
   if (typeof bundle === "string") return encoder2.encode(bundle);
   if (bundle instanceof Uint8Array || bundle instanceof ArrayBuffer || ArrayBuffer.isView(bundle)) return asBytes(bundle);
   if (isObject(bundle)) return encoder2.encode(JSON.stringify(bundle));
@@ -1981,7 +3827,7 @@ function appendAttestations(source, bundles) {
   const lines = existing ? splitLines(existing.payload) : [];
   const seen = new Set(lines.map(hex));
   for (const bundle of bundles) {
-    const line = lineOf(bundle);
+    const line = lineOf2(bundle);
     decodeBundle(line, labels2);
     const key = hex(line);
     if (seen.has(key)) fail("attestation.duplicate", "the same bundle bytes are already in the archive");
@@ -3232,8 +5078,8 @@ var init_verify = __esm({
           for (let written = 0, block2 = 0; written < length; block2++) {
             compress2(cv, 0, m, block2 >>> 0, block2 / TWO_322 >>> 0, blockLen, flags | ROOT3, words, 0, true);
             for (let i = 0; i < 16 && written < length; i++) {
-              const w = words[i];
-              for (let b = 0; b < 4 && written < length; b++) out[written++] = w >>> 8 * b & 255;
+              const w2 = words[i];
+              for (let b = 0; b < 4 && written < length; b++) out[written++] = w2 >>> 8 * b & 255;
             }
           }
           return out;
@@ -3489,21 +5335,21 @@ var init_verify = __esm({
       function ror(x, n) {
         return x >>> n | x << 32 - n;
       }
-      function compress2(h, w, block2, at) {
+      function compress2(h, w2, block2, at) {
         for (let i = 0; i < 16; i++) {
           const j = at + i * 4;
-          w[i] = (block2[j] << 24 | block2[j + 1] << 16 | block2[j + 2] << 8 | block2[j + 3]) >>> 0;
+          w2[i] = (block2[j] << 24 | block2[j + 1] << 16 | block2[j + 2] << 8 | block2[j + 3]) >>> 0;
         }
         for (let i = 16; i < 64; i++) {
-          const a2 = w[i - 15];
-          const b2 = w[i - 2];
+          const a2 = w2[i - 15];
+          const b2 = w2[i - 2];
           const s0 = ror(a2, 7) ^ ror(a2, 18) ^ a2 >>> 3;
           const s1 = ror(b2, 17) ^ ror(b2, 19) ^ b2 >>> 10;
-          w[i] = w[i - 16] + s0 + w[i - 7] + s1 >>> 0;
+          w2[i] = w2[i - 16] + s0 + w2[i - 7] + s1 >>> 0;
         }
         let [a, b, c, d, e, f, g, k] = h;
         for (let i = 0; i < 64; i++) {
-          const t1 = k + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + (e & f ^ ~e & g) + K2[i] + w[i] >>> 0;
+          const t1 = k + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + (e & f ^ ~e & g) + K2[i] + w2[i] >>> 0;
           const t2 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + (a & b ^ a & c ^ b & c) >>> 0;
           k = g;
           g = f;
@@ -3525,9 +5371,9 @@ var init_verify = __esm({
       }
       function sha256Hex2(bytes2) {
         const h = H0.slice();
-        const w = new Uint32Array(64);
+        const w2 = new Uint32Array(64);
         const whole = bytes2.length - bytes2.length % 64;
-        for (let at = 0; at < whole; at += 64) compress2(h, w, bytes2, at);
+        for (let at = 0; at < whole; at += 64) compress2(h, w2, bytes2, at);
         const rest = bytes2.length - whole;
         const tail = new Uint8Array(rest < 56 ? 64 : 128);
         tail.set(bytes2.subarray(whole));
@@ -3536,7 +5382,7 @@ var init_verify = __esm({
         const view = new DataView(tail.buffer);
         view.setUint32(tail.length - 8, Math.floor(bits / 4294967296), false);
         view.setUint32(tail.length - 4, bits >>> 0, false);
-        for (let at = 0; at < tail.length; at += 64) compress2(h, w, tail, at);
+        for (let at = 0; at < tail.length; at += 64) compress2(h, w2, tail, at);
         let s = "";
         for (const word of h) s += word.toString(16).padStart(8, "0");
         return s;
@@ -7225,17 +9071,17 @@ function formatInspection(inspection) {
     ],
     "  "
   );
-  const w = i.world;
-  const world = w ? fields(
+  const w2 = i.world;
+  const world = w2 ? fields(
     [
-      ["Contract", w.contract],
-      ["WIT", w.package ? `${w.package} world ${w.name}, ${w.file}` : "unknown contract"],
-      ["WIT digest", w.digest ? [`sha256:${w.digest.sha256}`, `blake3:${w.digest.blake3}`] : "unknown contract"],
-      ["Imports", list(w.imports)],
-      ["Exports", list(w.exports)],
-      ["Guest", w.conforms === null ? "not checked" : w.conforms ? "conforms to the world" : "DOES NOT conform to the world"],
-      ["Purity", w.pure === null || w.pure === void 0 ? "unknown contract" : w.pure ? "pure: no clock, random, socket or filesystem import" : `impure: ${w.effects.join(", ")}`],
-      ["Capability set", `${w.capability_set.label}${w.capability_set.empty ? " (requests nothing)" : ""}`]
+      ["Contract", w2.contract],
+      ["WIT", w2.package ? `${w2.package} world ${w2.name}, ${w2.file}` : "unknown contract"],
+      ["WIT digest", w2.digest ? [`sha256:${w2.digest.sha256}`, `blake3:${w2.digest.blake3}`] : "unknown contract"],
+      ["Imports", list(w2.imports)],
+      ["Exports", list(w2.exports)],
+      ["Guest", w2.conforms === null ? "not checked" : w2.conforms ? "conforms to the world" : "DOES NOT conform to the world"],
+      ["Purity", w2.pure === null || w2.pure === void 0 ? "unknown contract" : w2.pure ? "pure: no clock, random, socket or filesystem import" : `impure: ${w2.effects.join(", ")}`],
+      ["Capability set", `${w2.capability_set.label}${w2.capability_set.empty ? " (requests nothing)" : ""}`]
     ],
     "  "
   ) : "  not declared";
@@ -7406,7 +9252,7 @@ function resolveOptions(client, call) {
   const { throw: throwOnFail = false, env, ...policy3 } = merged;
   return { policy: policy3, throwOnFail };
 }
-async function bytesOf2(source) {
+async function bytesOf3(source) {
   if (source && typeof source === "object" && source.kind === "closure") {
     throw new VerificationError("verify reads a .holo archive; a closure has no footer or section table", { check: "verify.kind" });
   }
@@ -7422,7 +9268,7 @@ async function judged(source, options, clientOptions, statements = void 0) {
   const { reprove: reprove2, relex, ...policy3 } = resolved;
   let verdict;
   try {
-    verdict = await verify(await bytesOf2(source), statements === void 0 ? policy3 : { ...policy3, statements }, { reprove: reprove2, relex });
+    verdict = await verify(await bytesOf3(source), statements === void 0 ? policy3 : { ...policy3, statements }, { reprove: reprove2, relex });
   } catch (error) {
     if (error instanceof VerifyError) throw new (classForCheck(error.code))(error.message, { check: error.code, cause: error });
     throw error;
@@ -8527,7 +10373,7 @@ function entriesOverlap(oneEntry, otherEntry) {
   if (one2.port === "*" || other.port === "*" || one2.scheme === "*" || other.scheme === "*") return true;
   return portOf(one2) === portOf(other);
 }
-function refuse(verb, network, resource, outside2, why, details = {}) {
+function refuse7(verb, network, resource, outside2, why, details = {}) {
   throw new CapabilityDeniedError(`network ${network} cannot ${verb === "create" ? "be created" : "be connected"}: ${why}`, {
     check: `capabilities.${KIND3}`,
     details: { kind: KIND3, resource, set: network, network, verb, outside: outside2, ...details }
@@ -8558,15 +10404,15 @@ function createNetworks({ store, policy: policy3 = {} } = {}) {
     const allow2 = set[ALLOW] ?? [];
     if (allow2.length === 0) return;
     if (effects !== null && !effects.includes("socket")) {
-      refuse(verb, name, allow2[0], "policy", "the active policy does not allow the socket effect, so it allows no outbound host", { rule: "policy.effects" });
+      refuse7(verb, name, allow2[0], "policy", "the active policy does not allow the socket effect, so it allows no outbound host", { rule: "policy.effects" });
     }
     for (const entry of allow2) {
       if (!(ceiling[ALLOW] ?? []).some((outer) => entryWithin(entry, outer))) {
-        refuse(verb, name, entry, "policy", `${entry} is outside the outbound hosts the active policy allows`, { rule: "policy.capabilities" });
+        refuse7(verb, name, entry, "policy", `${entry} is outside the outbound hosts the active policy allows`, { rule: "policy.capabilities" });
       }
       for (const denied of ceiling[DENY] ?? []) {
         if (entriesOverlap(entry, denied) && !(set[DENY] ?? []).some((own) => entryWithin(denied, own))) {
-          refuse(verb, name, entry, "policy", `${entry} reaches ${denied}, which the active policy denies`, { rule: "policy.capabilities" });
+          refuse7(verb, name, entry, "policy", `${entry} reaches ${denied}, which the active policy denies`, { rule: "policy.capabilities" });
         }
       }
     }
@@ -8578,7 +10424,7 @@ function createNetworks({ store, policy: policy3 = {} } = {}) {
     const declared = Array.isArray(world?.imports) && world.imports.some((entry) => entry?.capability === KIND3);
     if (!declared) {
       const contract = world?.contract ?? null;
-      refuse("connect", name, allow2[0], "world", `the world ${contract ?? "of this image"} imports no ${KIND3}, so it cannot be granted any`, { contract });
+      refuse7("connect", name, allow2[0], "world", `the world ${contract ?? "of this image"} imports no ${KIND3}, so it cannot be granted any`, { contract });
     }
   };
   const unavailable2 = (verb, network) => fail("networks.unavailable", `prism.networks.${verb} needs host effects (${DEPENDS_ON.join(", ")}), which this version does not have. Nothing changed, and no traffic can flow on network ${network}.`, {
@@ -8740,7 +10586,7 @@ __export(constants_exports, {
   MAGIC: () => MAGIC4,
   OCI: () => OCI,
   PHYSICAL_VERSION: () => PHYSICAL_VERSION,
-  POLICY: () => POLICY,
+  POLICY: () => POLICY2,
   PROVENANCE: () => PROVENANCE,
   SECTION_COUNT: () => SECTION_COUNT,
   SECTION_KIND: () => SECTION_KIND,
@@ -8748,7 +10594,7 @@ __export(constants_exports, {
   TABLE_ENTRY_LENGTH: () => TABLE_ENTRY_LENGTH2,
   WORLDS: () => WORLDS
 });
-var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY;
+var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY2;
 var init_constants = __esm({
   "vendor/prism-code/src/vendor/spec/constants.mjs"() {
     init_assurance_levels();
@@ -9042,7 +10888,7 @@ var init_constants = __esm({
        */
       UNSIGNED: freeze2({ SIGNATURE: "" })
     });
-    POLICY = freeze2({
+    POLICY2 = freeze2({
       INPUT: "prism/policy-input/1",
       INPUT_SCHEMA: "schemas/policy/policy-input-v1.schema.json",
       LANGUAGE: "rego",
@@ -9326,7 +11172,7 @@ function policyCall(call) {
     }
   };
 }
-var isNode, checkModule, attestModule, closureModule, policy, attestations, replay, verify2;
+var isNode, checkModule, attestModule, closureModule, policy2, attestations, replay, verify2;
 var init_verify_namespace = __esm({
   "vendor/prism-code/src/verify-namespace.mjs"() {
     init_attestations();
@@ -9338,7 +11184,7 @@ var init_verify_namespace = __esm({
     checkModule = (member) => nodeOnly(member, () => import("./check.mjs"));
     attestModule = (member) => nodeOnly(member, () => import("./attest.mjs"));
     closureModule = (member) => nodeOnly(member, () => import("./verify-closure.mjs"));
-    policy = Object.freeze({
+    policy2 = Object.freeze({
       /** The shipped policies by name, the names `check` also takes. */
       names: Object.freeze(Object.keys(POLICIES)),
       /** The levels in order, lowest first. */
@@ -9419,7 +11265,7 @@ var init_verify_namespace = __esm({
        * @param {object} [options]
        */
       pullClosure: async (closure, options = void 0) => (await closureModule("pullClosure")).verifyPullClosure(closure, withoutEvidence(options) ?? {}),
-      policy,
+      policy: policy2,
       attestations,
       replay
     });
@@ -9923,7 +11769,7 @@ function string(where, value, { pattern, describe: describe5 } = {}) {
   if (pattern && !pattern.test(value)) invalid3(`${where} ${JSON.stringify(value)} must be ${describe5}`, { at: where });
   return value;
 }
-function stringList(where, value, check = (w, v) => string(w, v)) {
+function stringList(where, value, check = (w2, v) => string(w2, v)) {
   if (!Array.isArray(value)) invalid3(`${where} must be an array of strings`, { at: where });
   value.forEach((item, i) => check(`${where}[${i}]`, item));
   if (new Set(value).size !== value.length) invalid3(`${where} repeats an entry`, { at: where });
@@ -10946,13 +12792,129 @@ var init_src = __esm({
   }
 });
 
+// vendor/prism-code/src/journey/proof-cache.mjs
+function derive(domain, operands) {
+  const parts = [domain, ...operands].map((part) => enc6.encode(part));
+  const bytes2 = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
+  const view = new DataView(bytes2.buffer);
+  let at = 0;
+  for (const part of parts) {
+    view.setUint32(at, part.length, true);
+    bytes2.set(part, at + 4);
+    at += 4 + part.length;
+  }
+  return kappa(bytes2);
+}
+function proofsKey({ semanticId, kernel, library, lowering }) {
+  if (!ID.test(semanticId ?? "") || ![kernel, library, lowering].every((label3) => LABEL3.test(label3 ?? ""))) return null;
+  return derive(PROOFS_SCHEMA, [kernel, library, lowering, `semantic_id:${semanticId}`]);
+}
+function proofsBundle({ key, semanticId, kernel, library, lowering, theorems, lines }) {
+  return enc6.encode(canonical2({ schema: PROOFS_SCHEMA, key, semantic_id: semanticId, kernel, library, lowering, theorems: [...theorems].sort(), lines }));
+}
+function readBundle(bytes2, key) {
+  let bundle;
+  try {
+    bundle = JSON.parse(typeof bytes2 === "string" ? bytes2 : dec5.decode(bytes2));
+  } catch {
+    return null;
+  }
+  if (bundle?.schema !== PROOFS_SCHEMA || bundle.key !== key || typeof bundle.lines !== "string") return null;
+  if (!Array.isArray(bundle.theorems) || bundle.theorems.some((name) => typeof name !== "string")) return null;
+  return { theorems: bundle.theorems, lines: bundle.lines };
+}
+function numbering(library, ...texts) {
+  const names = new Map(library.names.map((name, ix) => [ix, name]));
+  const top = { in: library.maxIn, il: library.maxIl, ie: library.maxIe };
+  for (const text of texts) {
+    for (const line of text.split("\n")) {
+      if (!line.startsWith('{"i')) continue;
+      const o = JSON.parse(line);
+      for (const kind of ENTRY2) if (kind in o) top[kind] = Math.max(top[kind], o[kind]);
+      if ("in" in o) {
+        const part = o.str ?? o.num;
+        const pre = names.get(part.pre) ?? "";
+        const tail = o.str ? part.str : String(part.i);
+        names.set(o.in, pre ? `${pre}.${tail}` : tail);
+      }
+    }
+  }
+  return { names, top };
+}
+function inadmissible(lines, top) {
+  const last = { ...top };
+  for (const line of lines.split("\n")) {
+    if (!line) continue;
+    let o;
+    try {
+      o = JSON.parse(line);
+    } catch {
+      return "a line is not JSON";
+    }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return "a line is not an object";
+    const kinds = Object.keys(o);
+    const entry = ENTRY2.find((kind) => kind in o);
+    if (entry) {
+      if (kinds.filter((kind) => ENTRY2.includes(kind)).length !== 1 || kinds.length !== 2) return "a line declares more than one entry";
+      if (!Number.isSafeInteger(o[entry]) || o[entry] <= last[entry]) return `an index ${o[entry]} is not new`;
+      last[entry] = o[entry];
+      continue;
+    }
+    if (kinds.length !== 1 || kinds[0] !== "thm") return `a line declares ${kinds.join(", ")}, which a proof may not`;
+    const t = o.thm;
+    if (!t || !Number.isSafeInteger(t.name) || !Number.isSafeInteger(t.type) || !Number.isSafeInteger(t.value) || !Array.isArray(t.levelParams) || t.levelParams.length) return "a theorem line is not one the emitter writes";
+  }
+  return null;
+}
+function bindLines(theorems, { names, top }) {
+  const out = [];
+  const byName = new Map([...names].map(([ix, name]) => [name, ix]));
+  let nIn = top.in;
+  let nIe = top.ie;
+  const nameIx = (full) => {
+    if (byName.has(full)) return byName.get(full);
+    const cut = full.lastIndexOf(".");
+    const pre = cut < 0 ? 0 : nameIx(full.slice(0, cut));
+    const ix = ++nIn;
+    out.push(JSON.stringify({ in: ix, str: { pre, str: full.slice(cut + 1) } }));
+    byName.set(full, ix);
+    return ix;
+  };
+  const constant = (full) => {
+    const ix = ++nIe;
+    out.push(JSON.stringify({ ie: ix, const: { name: nameIx(full), us: [] } }));
+    return ix;
+  };
+  for (const name of theorems) {
+    const bound = nameIx(`LexBind.${name}`);
+    const type = constant(`LexStmt.${name}`);
+    const value = constant(name);
+    out.push(JSON.stringify({ thm: { all: [bound], levelParams: [], name: bound, type, value } }));
+  }
+  return out.length ? `${out.join("\n")}
+` : "";
+}
+var PROOFS_SCHEMA, enc6, dec5, LABEL3, ID, canonical2, ENTRY2;
+var init_proof_cache = __esm({
+  "vendor/prism-code/src/journey/proof-cache.mjs"() {
+    init_hash();
+    PROOFS_SCHEMA = "prism/kernel-proofs/1";
+    enc6 = new TextEncoder();
+    dec5 = new TextDecoder("utf-8", { fatal: true });
+    LABEL3 = /^blake3:[0-9a-f]{64}$/;
+    ID = /^[0-9a-f]{64}$/;
+    canonical2 = (value) => Array.isArray(value) ? `[${value.map(canonical2).join(",")}]` : value && typeof value === "object" ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical2(value[k])}`).join(",")}}` : JSON.stringify(value);
+    ENTRY2 = ["in", "il", "ie"];
+  }
+});
+
 // kernel.mjs
 async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {
   const loaded = await loadKernels({ holoBytes, pin, sha256: second, onDemand });
   return loaded.withVectors(pinnedCount(vectors) ?? await loaded.replay());
 }
-async function openHolo({ holoBytes, pin, sha256: second = null }) {
-  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse2("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
+  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse8("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   const second256 = sha2562(holoBytes);
   second256.catch(() => {
   });
@@ -10962,15 +12924,15 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
     parsed = await parseArchiveAsync(holoBytes);
   } catch (error) {
     const address2 = kappa3(holoBytes);
-    if (address2 !== pin) refuse2("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
+    if (address2 !== pin) refuse8("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
     throw error;
   }
   const address = parsed.format === 6 ? parsed.kappa : kappa3(holoBytes);
-  if (address !== pin) refuse2("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
+  if (address !== pin) refuse8("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
   const also = await second256;
-  if (second !== null && also !== second) refuse2("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
+  if (second !== null && also !== second) refuse8("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
   const holo = await loadArchive(parsed, { capabilities: null, capabilitySet: void 0, allowUnverified: false });
-  if (holo.identities?.verified !== true) refuse2("kernel.unverified", "the kernel holo does not verify");
+  if (holo.identities?.verified !== true) refuse8("kernel.unverified", "the kernel holo does not verify");
   const answered = /* @__PURE__ */ new Map();
   const ask2 = (word, line) => {
     const request = `${word} ${line}`;
@@ -10980,7 +12942,18 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
       answered.set(request, known);
       return known;
     }
-    const asking = holo.dispatch(enc2.encode(request)).then((bytes2) => dec2.decode(bytes2));
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) {
+        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
+        if (typeof kept === "string") return kept;
+      }
+      const answer2 = dec6.decode(await holo.dispatch(enc7.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer2)).catch(() => {
+      });
+      return answer2;
+    })();
     answered.set(request, asking);
     asking.catch(() => {
       if (answered.get(request) === asking) answered.delete(request);
@@ -10995,16 +12968,16 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
     ask: ask2,
     async replay() {
       const replay2 = await holo.acceptance();
-      if (replay2.total === 0 || replay2.failed.length !== 0) refuse2("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
+      if (replay2.total === 0 || replay2.failed.length !== 0) refuse8("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
       return replay2.total;
     }
   };
 }
-function onDemandKernel(kernel) {
+function onDemandKernel(kernel, memo = null) {
   let opening = null;
   const open = () => {
     opening ??= (async () => {
-      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null });
+      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
       if (pinnedCount(kernel.vectors) === null) await opened3.replay();
       return opened3;
     })();
@@ -11016,12 +12989,16 @@ function onDemandKernel(kernel) {
   return { ask: (word, line) => open().then((opened3) => opened3.ask(word, line)) };
 }
 async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [] }) {
-  const opened3 = await openHolo({ holoBytes, pin, sha256: second });
+  const memo = { current: null };
+  const opened3 = await openHolo({ holoBytes, pin, sha256: second, memo });
   const byWord = /* @__PURE__ */ new Map();
   for (const kernel of onDemand) {
-    const later = onDemandKernel(kernel);
+    const later = onDemandKernel(kernel, memo);
     for (const word of kernel.words ?? []) byWord.set(word, later);
   }
+  const keepAnswersIn = (store) => {
+    memo.current = store && typeof store.get === "function" && typeof store.put === "function" ? store : null;
+  };
   const kernels = {};
   for (const [name, word] of Object.entries(WORDS)) {
     const holo = byWord.get(word) ?? opened3;
@@ -11031,21 +13008,25 @@ async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [
     address: opened3.address,
     sha256: opened3.sha256,
     replay: opened3.replay,
-    withVectors: (vectors) => Object.freeze({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels })
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
   });
 }
-var enc2, dec2, sha2562, refuse2, KEPT_ANSWERS, WORDS, kappa3, pinnedCount, onDemandOf;
+var enc7, dec6, sha2562, refuse8, KEPT_ANSWERS, ANSWER_MEMO, UNKEPT, WORDS, kappa3, pinnedCount, onDemandOf;
 var init_kernel = __esm({
   "kernel.mjs"() {
     init_src();
     init_hash();
-    enc2 = new TextEncoder();
-    dec2 = new TextDecoder();
+    init_proof_cache();
+    enc7 = new TextEncoder();
+    dec6 = new TextDecoder();
     sha2562 = async (bytes2) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes2))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    refuse2 = (code, message) => {
+    refuse8 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     KEPT_ANSWERS = 512;
+    ANSWER_MEMO = "holospace/kernel-answer/1";
+    UNKEPT = /* @__PURE__ */ new Set(["admission"]);
     WORDS = Object.freeze({
       launchVerdict: "verdict",
       admission: "admission",
@@ -11129,505 +13110,28 @@ var init_kernel = __esm({
   }
 });
 
-// trusted-types.mjs
-function checkScriptURL(input) {
-  const here = globalThis.location?.href;
-  let url;
-  try {
-    url = new URL(String(input), here);
-  } catch {
-    throw new TypeError(`${String(input).slice(0, 200)} is not an address`);
-  }
-  const origin = globalThis.location?.origin;
-  if (origin === void 0 || origin === "null" || url.origin !== origin || !["http:", "https:", "blob:"].includes(url.protocol)) {
-    throw new TypeError(`${url.href.slice(0, 200)} is not a script of this origin, so it is not started`);
-  }
-  return url.href;
-}
-function policy2() {
-  if (Object.hasOwn(globalThis, HELD)) return globalThis[HELD];
-  let made = null;
-  try {
-    made = globalThis.trustedTypes?.createPolicy?.(POLICY2, { createScriptURL: checkScriptURL }) ?? null;
-  } catch {
-    made = null;
-  }
-  Object.defineProperty(globalThis, HELD, { value: made });
-  return made;
-}
-function scriptURL(input) {
-  const made = policy2();
-  return made ? made.createScriptURL(String(input instanceof URL ? input.href : input)) : checkScriptURL(input);
-}
-var POLICY2, HELD;
-var init_trusted_types = __esm({
-  "trusted-types.mjs"() {
-    POLICY2 = "holospace";
-    HELD = Symbol.for("holospace.trusted-types");
-  }
-});
-
-// backing.mjs
-function memoryBacking(map2 = /* @__PURE__ */ new Map()) {
-  return {
-    kind: "memory",
-    durable: false,
-    get: async (path) => map2.has(path) ? map2.get(path).slice() : null,
-    has: async (path) => map2.has(path),
-    put: async (path, bytes2) => {
-      map2.set(path, bytes2.slice());
-    },
-    delete: async (path) => {
-      map2.delete(path);
-    },
-    keys: async (prefix = "") => [...map2.keys()].filter((path) => path.startsWith(prefix)).sort()
-  };
-}
-async function opfsBacking(rootName = "holospace-store") {
-  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(rootName, { create: true });
-  const inWorker = typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope;
-  const sync = inWorker && typeof globalThis.FileSystemFileHandle?.prototype?.createSyncAccessHandle === "function";
-  if (!sync && typeof globalThis.FileSystemFileHandle?.prototype?.createWritable !== "function") refuse3("store.backing", "this context cannot write to the file system");
-  const fileAt = async (path, create) => {
-    const parts = path.split("/");
-    let dir = root;
-    for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create });
-    return [dir, parts.at(-1)];
-  };
-  const missing = (error) => error?.name === "NotFoundError" || error?.name === "TypeMismatchError";
-  const busy = (error) => error?.name === "NoModificationAllowedError" || error?.name === "InvalidStateError";
-  const opened3 = async (file) => {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        return await file.createSyncAccessHandle();
-      } catch (error) {
-        if (!busy(error)) throw error;
-        if (attempt >= 40) refuse3("store.busy", "the store is being written by another tab and did not come free");
-        await new Promise((wait) => setTimeout(wait, 25));
-      }
-    }
-  };
-  return {
-    kind: "opfs",
-    durable: true,
-    async get(path) {
-      let file;
-      try {
-        const [dir, name] = await fileAt(path, false);
-        file = await dir.getFileHandle(name);
-      } catch (error) {
-        if (missing(error)) return null;
-        throw error;
-      }
-      if (!sync) return new Uint8Array(await (await file.getFile()).arrayBuffer());
-      const handle = await opened3(file);
-      try {
-        const bytes2 = new Uint8Array(handle.getSize());
-        handle.read(bytes2, { at: 0 });
-        return bytes2;
-      } finally {
-        handle.close();
-      }
-    },
-    async has(path) {
-      try {
-        const [dir, name] = await fileAt(path, false);
-        await dir.getFileHandle(name);
-        return true;
-      } catch (error) {
-        if (missing(error)) return false;
-        throw error;
-      }
-    },
-    async put(path, bytes2) {
-      const [dir, name] = await fileAt(path, true);
-      const file = await dir.getFileHandle(name, { create: true });
-      if (!sync) {
-        const stream = await file.createWritable();
-        try {
-          await stream.write(bytes2);
-          await stream.close();
-        } catch (error) {
-          await stream.abort().catch(() => {
-          });
-          throw error;
-        }
-        return;
-      }
-      const handle = await opened3(file);
-      try {
-        handle.truncate(0);
-        handle.write(bytes2, { at: 0 });
-        handle.flush();
-      } finally {
-        handle.close();
-      }
-    },
-    async delete(path) {
-      try {
-        const [dir, name] = await fileAt(path, false);
-        await dir.removeEntry(name);
-      } catch (error) {
-        if (!missing(error)) throw error;
-      }
-    },
-    /** Every path held under a prefix, in order. A folder that is not there holds nothing. */
-    async keys(prefix = "") {
-      const out = [];
-      const walk2 = async (dir, at) => {
-        for await (const [name, handle] of dir.entries()) {
-          const path = at === "" ? name : `${at}/${name}`;
-          if (handle.kind === "directory") {
-            if (prefix.startsWith(`${path}/`) || path.startsWith(prefix) || `${path}/`.startsWith(prefix)) await walk2(handle, path);
-          } else if (path.startsWith(prefix)) out.push(path);
-        }
-      };
-      await walk2(root, "");
-      return out.sort();
-    }
-  };
-}
-async function idbBacking(name = "holospace-store", { indexedDB: indexedDB2 = globalThis.indexedDB } = {}) {
-  const STORE2 = "files";
-  const db = await new Promise((resolve2, reject2) => {
-    const request = indexedDB2.open(name, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE2);
-    request.onsuccess = () => resolve2(request.result);
-    request.onerror = () => reject2(request.error);
-    request.onblocked = () => reject2(Object.assign(new Error("the IndexedDB store is held open elsewhere"), { code: "store.backing" }));
-  });
-  const run = (mode, act) => new Promise((resolve2, reject2) => {
-    const transaction = db.transaction(STORE2, mode);
-    const request = act(transaction.objectStore(STORE2));
-    let value;
-    request.onsuccess = () => {
-      value = request.result;
-    };
-    transaction.oncomplete = () => resolve2(value);
-    transaction.onerror = () => reject2(transaction.error);
-    transaction.onabort = () => reject2(transaction.error ?? new Error("the IndexedDB transaction was aborted"));
-  });
-  const bytesOf4 = (value) => value === void 0 ? null : value instanceof Uint8Array ? value : new Uint8Array(value);
-  return {
-    kind: "indexeddb",
-    durable: true,
-    get: async (path) => bytesOf4(await run("readonly", (s) => s.get(path))),
-    has: async (path) => await run("readonly", (s) => s.count(path)) > 0,
-    put: async (path, bytes2) => {
-      await run("readwrite", (s) => s.put(bytes2.slice(), path));
-    },
-    delete: async (path) => {
-      await run("readwrite", (s) => s.delete(path));
-    },
-    keys: async (prefix = "") => (await run("readonly", (s) => s.getAllKeys(prefix ? IDBKeyRange.bound(prefix, `${prefix}\uFFFF`) : void 0))).map(String).filter((path) => path.startsWith(prefix)).sort()
-  };
-}
-async function cacheBacking(name = "holospace-store") {
-  const cache = await caches.open(name);
-  const url = (path) => new URL(`/_holospace-store/${path}`, self.location.origin).href;
-  return {
-    kind: "cache",
-    durable: true,
-    get: async (path) => {
-      const hit = await cache.match(url(path));
-      return hit ? new Uint8Array(await hit.arrayBuffer()) : null;
-    },
-    has: async (path) => Boolean(await cache.match(url(path))),
-    put: async (path, bytes2) => {
-      await cache.put(url(path), new Response(bytes2, { headers: { "content-type": "application/octet-stream" } }));
-    },
-    delete: async (path) => {
-      await cache.delete(url(path));
-    },
-    keys: async (prefix = "") => (await cache.keys()).map((request) => new URL(request.url).pathname.slice("/_holospace-store/".length)).filter((path) => path.startsWith(prefix)).sort()
-  };
-}
-async function workerBacking(worker) {
-  const waiting = /* @__PURE__ */ new Map();
-  let next = 0;
-  worker.onmessage = ({ data }) => {
-    const done = waiting.get(data.id);
-    waiting.delete(data.id);
-    if (!done) return;
-    if (data.ok) done.resolve(data.value);
-    else done.reject(Object.assign(new Error(data.error), { code: data.code, name: data.name ?? "Error" }));
-  };
-  const ask2 = (op, path, bytes2) => new Promise((resolve2, reject2) => {
-    const id = ++next;
-    waiting.set(id, { resolve: resolve2, reject: reject2 });
-    worker.onerror = (event) => reject2(Object.assign(new Error(event?.message ?? "the store's worker failed"), { code: "store.backing" }));
-    worker.postMessage({ id, op, path, bytes: bytes2 });
-  });
-  const { kind, durable } = await Promise.race([ask2("open"), new Promise((resolve2, reject2) => setTimeout(() => reject2(Object.assign(new Error("the store's worker did not answer"), { code: "store.backing" })), 1e4))]);
-  return {
-    kind,
-    durable,
-    get: (path) => ask2("get", path),
-    has: (path) => ask2("has", path),
-    put: async (path, bytes2) => {
-      await ask2("put", path, bytes2);
-    },
-    delete: async (path) => {
-      await ask2("delete", path);
-    },
-    keys: (prefix = "") => ask2("keys", prefix)
-  };
-}
-async function bestBacking() {
-  const onPage = typeof WorkerGlobalScope === "undefined" && typeof Worker === "function" && typeof document !== "undefined";
-  if (onPage) {
-    try {
-      const source = new URL("./store-worker.bundle.mjs", import.meta.url).href;
-      const start = URL.createObjectURL(new Blob([`import ${JSON.stringify(source)};`], { type: "text/javascript" }));
-      const worker = new Worker(scriptURL(start), { type: "module" });
-      try {
-        const backing = await workerBacking(worker);
-        if (backing.durable) return backing;
-        worker.terminate();
-      } catch (error) {
-        worker.terminate();
-        throw error;
-      } finally {
-        URL.revokeObjectURL(start);
-      }
-    } catch {
-    }
-  }
-  try {
-    if (globalThis.navigator?.storage?.getDirectory) return await holds(await opfsBacking());
-  } catch {
-  }
-  try {
-    if (globalThis.indexedDB) return await holds(await idbBacking());
-  } catch {
-  }
-  try {
-    if (globalThis.caches) return await holds(await cacheBacking());
-  } catch {
-  }
-  return memoryBacking();
-}
-async function holds(backing) {
-  const path = `probe/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-  const sent = Uint8Array.of(104, 111, 108, 100, 115);
-  await backing.put(path, sent);
-  const back = await backing.get(path);
-  await backing.delete(path);
-  if (back === null || back.length !== sent.length || back.some((byte, i) => byte !== sent[i])) refuse3("store.backing", `the ${backing.kind} backing does not hold what it is given`);
-  return backing;
-}
-var refuse3;
-var init_backing = __esm({
-  "backing.mjs"() {
-    init_trusted_types();
-    refuse3 = (code, message) => {
-      throw Object.assign(new Error(message), { code });
-    };
-  }
-});
-
-// store.mjs
-function blobPath(label3) {
-  if (!LABEL2.test(label3)) refuse4("store.label", `${label3} is not a BLAKE3 \u03BA-label`);
-  const hex7 = label3.slice(7);
-  return `blobs/blake3/${hex7.slice(0, 2)}/${hex7.slice(2, 4)}/${hex7}`;
-}
-function isEmpty(bytes2) {
-  if (bytes2.byteOffset % 8 === 0 && bytes2.length % 8 === 0) {
-    const words = new BigUint64Array(bytes2.buffer, bytes2.byteOffset, bytes2.length / 8);
-    for (let i = 0; i < words.length; i++) if (words[i] !== 0n) return false;
-    return true;
-  }
-  for (let i = 0; i < bytes2.length; i++) if (bytes2[i] !== 0) return false;
-  return true;
-}
-function openStore(backing, kernels, { discards = () => true } = {}) {
-  const emptyLabels = /* @__PURE__ */ new Map();
-  const present = /* @__PURE__ */ new Set();
-  const emptyLabel = (size) => {
-    if (!emptyLabels.has(size)) emptyLabels.set(size, labelOf2(new Uint8Array(size)));
-    return emptyLabels.get(size);
-  };
-  async function putBlob(bytes2) {
-    const label3 = labelOf2(bytes2);
-    if (present.has(label3)) return { label: label3, stored: false };
-    const path = blobPath(label3);
-    const had = await backing.has(path);
-    if (!had) await backing.put(path, bytes2);
-    present.add(label3);
-    return { label: label3, stored: !had };
-  }
-  async function getBlob(label3) {
-    const path = blobPath(label3);
-    const bytes2 = await backing.get(path);
-    if (bytes2 === null) return null;
-    const answer2 = await kernels.admission.decide(`${labelOf2(bytes2) === label3 ? "matches" : "differs"} blake3 runtime none`);
-    if (answer2 === "accept") return bytes2;
-    if (discards()) await backing.delete(path);
-    present.delete(label3);
-    refuse4("store.corrupt", `what the store held under ${label3} was not that content; it was ${discards() ? "discarded" : "refused"}`);
-  }
-  async function putObject(bytes2, { artifactType, config = {}, chunk: chunk2 = CHUNK, align = "start" } = {}) {
-    if (!artifactType) refuse4("store.type", "an object needs an artifact type");
-    const layers = [];
-    let stored = 0;
-    let storedBytes = 0;
-    const first = align === "end" && bytes2.length % chunk2 !== 0 ? bytes2.length % chunk2 : chunk2;
-    for (let at = 0, size = first; at < bytes2.length; at += size, size = chunk2) {
-      const part = bytes2.subarray(at, Math.min(at + size, bytes2.length));
-      let label4;
-      if (isEmpty(part)) {
-        label4 = emptyLabel(part.length);
-        if (!present.has(label4)) {
-          if (!await backing.has(blobPath(label4))) {
-            await backing.put(blobPath(label4), part);
-            stored++;
-            storedBytes += part.length;
-          }
-          present.add(label4);
-        }
-      } else {
-        const put = await putBlob(part);
-        label4 = put.label;
-        if (put.stored) {
-          stored++;
-          storedBytes += part.length;
-        }
-      }
-      layers.push({ mediaType: CHUNK_TYPE, digest: label4, size: part.length });
-    }
-    const configBytes = enc3.encode(JSON.stringify(config));
-    const configPut = await putBlob(configBytes);
-    const manifest = enc3.encode(JSON.stringify({
-      schemaVersion: 2,
-      mediaType: MANIFEST_TYPE,
-      artifactType,
-      config: { mediaType: CONFIG_TYPE, digest: configPut.label, size: configBytes.length },
-      layers
-    }));
-    const { label: label3 } = await putBlob(manifest);
-    return { manifest: label3, bytes: bytes2.length, chunks: layers.length, stored, storedBytes };
-  }
-  async function getObject(label3, { lazy = false } = {}) {
-    const manifestBytes = await getBlob(label3);
-    if (manifestBytes === null) return null;
-    let manifest;
-    try {
-      manifest = JSON.parse(dec3.decode(manifestBytes));
-    } catch {
-      refuse4("store.manifest", `${label3} is not a manifest`);
-    }
-    if (manifest?.schemaVersion !== 2 || manifest.mediaType !== MANIFEST_TYPE || !Array.isArray(manifest.layers) || !LABEL2.test(manifest.config?.digest ?? "")) refuse4("store.manifest", `${label3} is not a manifest this store wrote`);
-    const configBytes = await getBlob(manifest.config.digest);
-    if (configBytes === null) refuse4("store.missing", `the config of ${label3} is not in the store`);
-    const total = manifest.layers.reduce((sum, layer) => sum + layer.size, 0);
-    const seen = /* @__PURE__ */ new Map();
-    const placed = [];
-    let at = 0;
-    for (const layer of manifest.layers) {
-      if (!Number.isSafeInteger(layer.size) || layer.size < 0 || at + layer.size > total) refuse4("store.manifest", `${label3} lists a chunk of a bad size`);
-      if (layer.digest !== emptyLabel(layer.size)) {
-        if (!seen.has(layer.digest)) {
-          const part = await getBlob(layer.digest);
-          if (part === null) refuse4("store.missing", `a chunk of ${label3} is not in the store`);
-          if (part.length !== layer.size) refuse4("store.manifest", `a chunk of ${label3} is not the size its manifest states`);
-          seen.set(layer.digest, part);
-        }
-        placed.push([at, seen.get(layer.digest)]);
-      }
-      at += layer.size;
-    }
-    const assemble = () => {
-      const bytes2 = new Uint8Array(total);
-      for (const [offset, part] of placed) bytes2.set(part, offset);
-      return bytes2;
-    };
-    return { manifest: label3, artifactType: manifest.artifactType, config: JSON.parse(dec3.decode(configBytes)), size: total, bytes: lazy ? assemble : assemble() };
-  }
-  return Object.freeze({
-    kind: backing.kind,
-    durable: backing.durable,
-    putBlob,
-    getBlob,
-    putObject,
-    getObject,
-    hasBlob: (label3) => backing.has(blobPath(label3)),
-    /** The label of every blob held, in order. A backing that cannot list what it holds refuses (store.list). */
-    async labels() {
-      if (typeof backing.keys !== "function") refuse4("store.list", "this backing cannot list what it holds");
-      return (await backing.keys("blobs/blake3/")).map((path) => `blake3:${path.slice(path.lastIndexOf("/") + 1)}`).filter((label3) => LABEL2.test(label3));
-    },
-    /** The tags of a repository, in order. */
-    async tagsOf(repository) {
-      if (typeof backing.keys !== "function") refuse4("store.list", "this backing cannot list what it holds");
-      const prefix = `${tagPath(repository, "x").slice(0, -1)}`;
-      return (await backing.keys(prefix)).map((path) => path.slice(prefix.length)).filter((tag) => !tag.includes("/"));
-    },
-    /** Point a tag at a manifest. `expect` makes it conditional, as a registry's compare-and-set does: null means "only if absent". */
-    async setTag(repository, tag, label3, { expect } = {}) {
-      if (!LABEL2.test(label3)) refuse4("store.label", `${label3} is not a BLAKE3 \u03BA-label`);
-      const path = tagPath(repository, tag);
-      if (expect !== void 0) {
-        const current = await backing.get(path);
-        const now = current === null ? null : dec3.decode(current);
-        if (now !== expect) refuse4("store.conflict", `${repository}:${tag} is ${now}, not ${expect}`);
-      }
-      await backing.put(path, enc3.encode(label3));
-    },
-    /** The label a tag points at, or null. A tag that does not hold a label is treated as absent. */
-    async getTag(repository, tag) {
-      const bytes2 = await backing.get(tagPath(repository, tag));
-      const label3 = bytes2 === null ? null : dec3.decode(bytes2);
-      return label3 !== null && LABEL2.test(label3) ? label3 : null;
-    },
-    deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag))
-  });
-}
-var refuse4, enc3, dec3, LABEL2, CHUNK, MANIFEST_TYPE, CHUNK_TYPE, CONFIG_TYPE, labelOf2, tagPath;
-var init_store = __esm({
-  "store.mjs"() {
-    init_hash();
-    init_backing();
-    refuse4 = (code, message) => {
-      throw Object.assign(new Error(message), { code });
-    };
-    enc3 = new TextEncoder();
-    dec3 = new TextDecoder();
-    LABEL2 = /^blake3:[0-9a-f]{64}$/;
-    CHUNK = 262144;
-    MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json";
-    CHUNK_TYPE = "application/vnd.holospace.chunk.v1";
-    CONFIG_TYPE = "application/vnd.holospace.config.v1+json";
-    labelOf2 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
-    tagPath = (repository, tag) => {
-      if (!/^[a-z0-9]+(?:[._/-][a-z0-9]+)*$/.test(repository) || !/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(tag)) refuse4("store.tag", `${repository}:${tag} is not a repository and tag`);
-      return `tags/${repository}/${tag}`;
-    };
-  }
-});
-
 // hologram.mjs
 function encode(iri, refs, payload) {
-  return join2([enc4.encode(iri), Uint8Array.of(0), u322(refs.length), ...refs.map(label), u322(payload.length), payload]);
+  return join2([enc8.encode(iri), Uint8Array.of(0), u322(refs.length), ...refs.map(label), u322(payload.length), payload]);
 }
 function decode(iri, bytes2) {
-  const head = enc4.encode(iri);
-  if (bytes2.length < head.length + 9 || bytes2[head.length] !== 0 || !head.every((byte, i) => bytes2[i] === byte)) refuse5("hologram.iri", `these bytes are not a ${iri.slice(iri.lastIndexOf("/") + 1)}`);
+  const head = enc8.encode(iri);
+  if (bytes2.length < head.length + 9 || bytes2[head.length] !== 0 || !head.every((byte, i) => bytes2[i] === byte)) refuse9("hologram.iri", `these bytes are not a ${iri.slice(iri.lastIndexOf("/") + 1)}`);
   const view = new DataView(bytes2.buffer, bytes2.byteOffset, bytes2.byteLength);
   let at = head.length + 1;
   const count = view.getUint32(at, true);
   at += 4;
-  if (at + count * KAPPA2 + 4 > bytes2.length) refuse5("hologram.truncated", "the realization is cut short");
+  if (at + count * KAPPA2 + 4 > bytes2.length) refuse9("hologram.truncated", "the realization is cut short");
   const refs = [];
   for (let i = 0; i < count; i++) {
-    const ref = dec4.decode(bytes2.subarray(at, at + KAPPA2));
-    if (!LABEL3.test(ref)) refuse5("hologram.label", "a reference is not a \u03BA-label");
+    const ref = dec7.decode(bytes2.subarray(at, at + KAPPA2));
+    if (!LABEL4.test(ref)) refuse9("hologram.label", "a reference is not a \u03BA-label");
     refs.push(ref);
     at += KAPPA2;
   }
   const length = view.getUint32(at, true);
   at += 4;
-  if (at + length !== bytes2.length) refuse5("hologram.truncated", "the realization's payload is not the length it states");
+  if (at + length !== bytes2.length) refuse9("hologram.truncated", "the realization's payload is not the length it states");
   return { refs, payload: bytes2.slice(at, at + length) };
 }
 function capabilities({ storageRoots = [], storageQuotaBytes = 0, fetchEndpoints = [], announceEndpoints = [], publishChannels = [], subscribeChannels = [], memoryMaxBytes = 0, cpuTimePerEventMs = 0, priorityWeight = 0 } = {}) {
@@ -11642,14 +13146,14 @@ function capabilitySetBytes(given) {
 }
 function capabilitySetOf(bytes2) {
   const { refs, payload } = decode(IRI.capabilitySet, bytes2);
-  if (payload.length < 41) refuse5("hologram.truncated", "the capability set's payload is cut short");
+  if (payload.length < 41) refuse9("hologram.truncated", "the capability set's payload is cut short");
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
   const [roots, publish, subscribe] = [view.getUint32(0, true), view.getUint32(4, true), view.getUint32(8, true)];
-  if (roots + publish + subscribe !== refs.length) refuse5("hologram.malformed", "the capability set's counts are not its references");
-  if (payload[40] !== 0) refuse5("hologram.malformed", "the capability set carries the legacy ambient-network flag");
+  if (roots + publish + subscribe !== refs.length) refuse9("hologram.malformed", "the capability set's counts are not its references");
+  if (payload[40] !== 0) refuse9("hologram.malformed", "the capability set carries the legacy ambient-network flag");
   const lists = [[], []];
   if (payload.length > 41) {
-    if (!NEP1.every((byte, i) => payload[41 + i] === byte)) refuse5("hologram.malformed", "the capability set's extension is not known");
+    if (!NEP1.every((byte, i) => payload[41 + i] === byte)) refuse9("hologram.malformed", "the capability set's extension is not known");
     let at = 45;
     for (const list2 of lists) {
       const count = view.getUint32(at, true);
@@ -11657,11 +13161,11 @@ function capabilitySetOf(bytes2) {
       for (let i = 0; i < count; i++) {
         const length = view.getUint32(at, true);
         at += 4;
-        list2.push(dec4.decode(payload.subarray(at, at + length)));
+        list2.push(dec7.decode(payload.subarray(at, at + length)));
         at += length;
       }
     }
-    if (at !== payload.length) refuse5("hologram.malformed", "the capability set's extension is not the length it states");
+    if (at !== payload.length) refuse9("hologram.malformed", "the capability set's extension is not the length it states");
   }
   return capabilities({ storageRoots: refs.slice(0, roots), publishChannels: refs.slice(roots, roots + publish), subscribeChannels: refs.slice(roots + publish), storageQuotaBytes: view.getBigUint64(12, true), memoryMaxBytes: view.getBigUint64(20, true), cpuTimePerEventMs: view.getBigUint64(28, true), priorityWeight: view.getUint32(36, true), fetchEndpoints: lists[0], announceEndpoints: lists[1] });
 }
@@ -11684,12 +13188,12 @@ function admits(parentGiven, childGiven) {
 }
 function containerManifestOf(bytes2) {
   const { refs, payload } = decode(IRI.containerManifest, bytes2);
-  if (refs.length !== 3 || payload.length !== 0) refuse5("hologram.malformed", "a container manifest is three references and no payload");
+  if (refs.length !== 3 || payload.length !== 0) refuse9("hologram.malformed", "a container manifest is three references and no payload");
   return { code: refs[0], initialState: refs[1], parameters: refs[2] };
 }
-function snapshotOf(bytes2) {
+function snapshotOf2(bytes2) {
   const { refs, payload } = decode(IRI.snapshot, bytes2);
-  if (refs.length < 1 || refs.length > 2 || payload.length < 8) refuse5("hologram.malformed", "a snapshot is a container, an optional previous snapshot, and a ledger");
+  if (refs.length < 1 || refs.length > 2 || payload.length < 8) refuse9("hologram.malformed", "a snapshot is a container, an optional previous snapshot, and a ledger");
   return { containerId: refs[0], previous: refs[1] ?? null, storageUsed: new DataView(payload.buffer, payload.byteOffset, 8).getBigUint64(0, true), state: payload.slice(8) };
 }
 function bounded(given, limits = HOLOSPACE_LIMITS) {
@@ -11699,7 +13203,7 @@ function bounded(given, limits = HOLOSPACE_LIMITS) {
 }
 function containerRuntime({ store, engine: engine2, names = null }) {
   const put = (bytes2) => store.put("blake3", bytes2);
-  const need = async (kappa5, what) => await store.get(kappa5) ?? refuse5("runtime.absent", `${what} ${kappa5} is not in the store`);
+  const need = async (kappa5, what) => await store.get(kappa5) ?? refuse9("runtime.absent", `${what} ${kappa5} is not in the store`);
   const instances = /* @__PURE__ */ new Map();
   const revoked = /* @__PURE__ */ new Set();
   const delegatedFrom = /* @__PURE__ */ new Map();
@@ -11708,16 +13212,16 @@ function containerRuntime({ store, engine: engine2, names = null }) {
     for (let at = caps, hops = 0; at !== void 0 && hops < 1024; at = delegatedFrom.get(at), hops++) if (revoked.has(at)) return true;
     return false;
   };
-  const live2 = (handle) => instances.get(handle) ?? refuse5("runtime.handle", `no container has the handle ${handle}`);
+  const live2 = (handle) => instances.get(handle) ?? refuse9("runtime.handle", `no container has the handle ${handle}`);
   const allowed = (caps) => {
-    if (isRevoked(caps)) refuse5("runtime.revoked", `the capability set ${caps} is revoked, itself or through the one it was delegated from`);
+    if (isRevoked(caps)) refuse9("runtime.revoked", `the capability set ${caps} is revoked, itself or through the one it was delegated from`);
   };
   const capsOf = async (kappa5) => capabilitySetOf(await need(kappa5, "the capability set"));
   async function start(id, caps, snapshot = null, storage = null, name = null) {
     allowed(caps);
     const grant = await capsOf(caps);
     const manifest = containerManifestOf(await need(id, "the container"));
-    const onSaved = name === null || names === null ? null : ({ state: state2 }) => names.set(name, dec4.decode(state2));
+    const onSaved = name === null || names === null ? null : ({ state: state2 }) => names.set(name, dec7.decode(state2));
     const instance = await engine2.instantiate(await need(manifest.code, "the container's code"), { capabilities: grant, store, onSaved, containerId: id });
     let used = 0n;
     if (snapshot === null) await engine2.init(instance, await need(manifest.initialState, "the container's initial state"));
@@ -11736,7 +13240,7 @@ function containerRuntime({ store, engine: engine2, names = null }) {
      * id is a function of the labels alone. Code the store does not hold is refused (runtime.absent).
      */
     async provision({ code, initialState = new Uint8Array(), parameters = new Uint8Array() }) {
-      const codeKappa = typeof code === "string" ? await store.contains(code) ? code : refuse5("runtime.absent", `the code ${code} is not in the store`) : await put(code);
+      const codeKappa = typeof code === "string" ? await store.contains(code) ? code : refuse9("runtime.absent", `the code ${code} is not in the store`) : await put(code);
       return put(containerManifestBytes({ code: codeKappa, initialState: await put(initialState), parameters: await put(parameters) }));
     },
     /** Store a capability set. Its κ is the authority a container is spawned under. */
@@ -11756,8 +13260,8 @@ function containerRuntime({ store, engine: engine2, names = null }) {
      */
     async recover(name, id, caps, { storage = null } = {}) {
       const saved = names === null ? null : await names.get(name);
-      if (typeof saved !== "string" || saved === "") refuse5("runtime.absent", `nothing is saved under the name ${name}`);
-      return start(id, caps, { state: enc4.encode(saved), storageUsed: 0n, kappa: null }, storage, name);
+      if (typeof saved !== "string" || saved === "") refuse9("runtime.absent", `nothing is saved under the name ${name}`);
+      return start(id, caps, { state: enc8.encode(saved), storageUsed: 0n, kappa: null }, storage, name);
     },
     /** How far a container's steps are saved: { steps, saved }. A step counts as saved only once the store has answered. */
     saved(handle) {
@@ -11772,21 +13276,21 @@ function containerRuntime({ store, engine: engine2, names = null }) {
     async spawnChild(parent, id, caps, { storage = null } = {}) {
       const holder = live2(parent);
       allowed(holder.caps);
-      if (!admits(await capsOf(holder.caps), await capsOf(caps))) refuse5("runtime.containment", "a child cannot hold more than its parent");
+      if (!admits(await capsOf(holder.caps), await capsOf(caps))) refuse9("runtime.containment", "a child cannot hold more than its parent");
       delegatedFrom.set(caps, holder.caps);
       return start(id, caps, null, storage);
     },
     /** Deliver one event. The runtime writes nothing for it: what an engine keeps of an event, and when it saves it, is the engine's. */
     async event(handle, bytes2) {
       const held = live2(handle);
-      if (held.phase !== "running") refuse5("runtime.phase", `the container is ${held.phase}`);
+      if (held.phase !== "running") refuse9("runtime.phase", `the container is ${held.phase}`);
       allowed(held.caps);
       return engine2.event(held.instance, bytes2);
     },
     /** Suspend: the state goes into the store as a snapshot, and the snapshot's κ is the answer. */
     async suspend(handle) {
       const held = live2(handle);
-      if (held.phase !== "running") refuse5("runtime.phase", `the container is ${held.phase}`);
+      if (held.phase !== "running") refuse9("runtime.phase", `the container is ${held.phase}`);
       if (held.storage) held.used = BigInt(await held.storage.used());
       const kappa5 = await put(snapshotBytes({ containerId: held.id, previous: held.previous, storageUsed: held.used, state: await engine2.state(held.instance) }));
       held.phase = "suspended";
@@ -11796,7 +13300,7 @@ function containerRuntime({ store, engine: engine2, names = null }) {
     },
     /** Resume from a snapshot's κ, into a new handle. Nothing but content is needed: any store that holds it will do. */
     async resume(snapshotKappa, caps, { storage = null, name = null } = {}) {
-      const snapshot = snapshotOf(await need(snapshotKappa, "the snapshot"));
+      const snapshot = snapshotOf2(await need(snapshotKappa, "the snapshot"));
       return start(snapshot.containerId, caps, { ...snapshot, kappa: snapshotKappa }, storage, name);
     },
     /** Remove the instance. A handle that is not held is refused at once; what is answered is the engine's release of it. */
@@ -11821,7 +13325,7 @@ function containerRuntime({ store, engine: engine2, names = null }) {
 }
 function capMemory(wasm2, maximumBytes) {
   const pages = Number(BigInt(maximumBytes) / BigInt(PAGE));
-  if (wasm2.length < 8 || wasm2[0] !== 0 || wasm2[1] !== 97 || wasm2[2] !== 115 || wasm2[3] !== 109) refuse5("engine.module", "the guest is not a WebAssembly module");
+  if (wasm2.length < 8 || wasm2[0] !== 0 || wasm2[1] !== 97 || wasm2[2] !== 115 || wasm2[3] !== 109) refuse9("engine.module", "the guest is not a WebAssembly module");
   const parts = [wasm2.subarray(0, 8)];
   let found = false;
   for (let at = 8; at < wasm2.length; ) {
@@ -11834,60 +13338,60 @@ function capMemory(wasm2, maximumBytes) {
       continue;
     }
     const [count, first] = readLeb(wasm2, body2);
-    if (count !== 1) refuse5("engine.memory", "a guest has exactly one memory");
+    if (count !== 1) refuse9("engine.memory", "a guest has exactly one memory");
     const flags = wasm2[first];
-    if (flags & ~1) refuse5("engine.memory", "a guest's memory is plain: not shared, not 64-bit");
+    if (flags & ~1) refuse9("engine.memory", "a guest's memory is plain: not shared, not 64-bit");
     const [minimum, afterMinimum] = readLeb(wasm2, first + 1);
     const [stated, afterLimits] = flags & 1 ? readLeb(wasm2, afterMinimum) : [null, afterMinimum];
-    if (minimum > pages) refuse5("engine.memory", `the guest starts with ${minimum * PAGE} bytes of memory; this holospace grants ${pages * PAGE}`);
+    if (minimum > pages) refuse9("engine.memory", `the guest starts with ${minimum * PAGE} bytes of memory; this holospace grants ${pages * PAGE}`);
     const limited = [...leb(1), 1, ...leb(minimum), ...leb(stated === null ? pages : Math.min(stated, pages)), ...wasm2.subarray(afterLimits, end)];
     parts.push(Uint8Array.from([5, ...leb(limited.length), ...limited]));
     found = true;
     at = end;
   }
-  if (!found) refuse5("engine.memory", "the guest defines no memory");
+  if (!found) refuse9("engine.memory", "the guest defines no memory");
   return join2(parts);
 }
 function journalBytes({ containerId, previous = null, steps }) {
-  if (steps.length === 0) refuse5("hologram.journal", "a journal object holds at least one step");
+  if (steps.length === 0) refuse9("hologram.journal", "a journal object holds at least one step");
   return encode(IRI.journal, previous === null ? [containerId] : [containerId, previous], join2([u322(JOURNAL_VERSION), u322(steps.length), ...steps.flatMap(({ request, answer: answer2 }) => [u322(request.length), request, u322(answer2.length), answer2])]));
 }
 function journalOf(bytes2) {
   const { refs, payload } = decode(IRI.journal, bytes2);
-  if (refs.length < 1 || refs.length > 2) refuse5("hologram.journal", "a journal object refers to its container, and then to the one before it or to nothing more");
+  if (refs.length < 1 || refs.length > 2) refuse9("hologram.journal", "a journal object refers to its container, and then to the one before it or to nothing more");
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-  if (payload.length < 8) refuse5("hologram.truncated", "the journal object is cut short");
-  if (view.getUint32(0, true) !== JOURNAL_VERSION) refuse5("hologram.journal", `this is journal version ${view.getUint32(0, true)}; version ${JOURNAL_VERSION} is read here`);
+  if (payload.length < 8) refuse9("hologram.truncated", "the journal object is cut short");
+  if (view.getUint32(0, true) !== JOURNAL_VERSION) refuse9("hologram.journal", `this is journal version ${view.getUint32(0, true)}; version ${JOURNAL_VERSION} is read here`);
   const count = view.getUint32(4, true);
-  if (count === 0) refuse5("hologram.journal", "a journal object holds at least one step");
+  if (count === 0) refuse9("hologram.journal", "a journal object holds at least one step");
   let at = 8;
   const take = () => {
-    if (at + 4 > payload.length) refuse5("hologram.truncated", "the journal object is cut short");
+    if (at + 4 > payload.length) refuse9("hologram.truncated", "the journal object is cut short");
     const length = view.getUint32(at, true);
     at += 4;
-    if (at + length > payload.length) refuse5("hologram.truncated", "the journal object is cut short");
+    if (at + length > payload.length) refuse9("hologram.truncated", "the journal object is cut short");
     const part = payload.slice(at, at + length);
     at += length;
     return part;
   };
   const steps = [];
   for (let i = 0; i < count; i++) steps.push({ request: take(), answer: take() });
-  if (at !== payload.length) refuse5("hologram.truncated", "the journal object holds more than its steps");
+  if (at !== payload.length) refuse9("hologram.truncated", "the journal object holds more than its steps");
   return { containerId: refs[0], previous: refs[1] ?? null, steps };
 }
 async function journalFrom(store, state2, { containerId = null } = {}) {
   if (state2.length === 0) return [];
-  let at = dec4.decode(state2);
-  if (state2.length !== KAPPA2 || !LABEL3.test(at)) refuse5("engine.state", "a Prism guest's state is the \u03BA of its newest journal object, or nothing");
+  let at = dec7.decode(state2);
+  if (state2.length !== KAPPA2 || !LABEL4.test(at)) refuse9("engine.state", "a Prism guest's state is the \u03BA of its newest journal object, or nothing");
   const segments = [];
   for (let hops = 0; at !== null; hops++) {
-    if (hops >= CHAIN_MAXIMUM) refuse5("engine.state", "the journal's chain does not end");
-    const { containerId: owner, previous, steps } = journalOf(await store.get(at) ?? refuse5("runtime.absent", `the journal object ${at} is not in the store`));
-    if (containerId !== null && owner !== containerId) refuse5("engine.container", `the journal object ${at} is the journal of the container ${owner}, not of ${containerId}`);
+    if (hops >= CHAIN_MAXIMUM) refuse9("engine.state", "the journal's chain does not end");
+    const { containerId: owner, previous, steps } = journalOf(await store.get(at) ?? refuse9("runtime.absent", `the journal object ${at} is not in the store`));
+    if (containerId !== null && owner !== containerId) refuse9("engine.container", `the journal object ${at} is the journal of the container ${owner}, not of ${containerId}`);
     segments.push(steps);
     at = previous;
   }
-  return segments.reverse().flat().map(({ request, answer: answer2 }) => ({ request, answer: answer2, labels: [labelOf2(request), labelOf2(answer2)] }));
+  return segments.reverse().flat().map(({ request, answer: answer2 }) => ({ request, answer: answer2, labels: [labelOf(request), labelOf(answer2)] }));
 }
 async function guestWorker(source = GUEST2, { module: module2 = false } = {}) {
   if (typeof Worker === "function" && typeof Blob === "function" && typeof URL?.createObjectURL === "function") {
@@ -11921,7 +13425,7 @@ async function guestWorker(source = GUEST2, { module: module2 = false } = {}) {
   return port;
 }
 function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
-  if (journal !== "step" && journal !== "suspend") refuse5("engine.journal", `the journal is saved after each "step" or at "suspend", not ${JSON.stringify(journal)}`);
+  if (journal !== "step" && journal !== "suspend") refuse9("engine.journal", `the journal is saved after each "step" or at "suspend", not ${JSON.stringify(journal)}`);
   const save = (instance) => instance.writing = instance.writing.then(async () => {
     if (instance.pending.length === 0) return;
     const steps = instance.pending;
@@ -11931,7 +13435,7 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
       instance.head = head;
       instance.saved += steps.length;
       instance.failed = null;
-      await instance.onSaved?.({ state: enc4.encode(head), saved: instance.saved });
+      await instance.onSaved?.({ state: enc8.encode(head), saved: instance.saved });
     } catch (error) {
       if (instance.saved + instance.pending.length < instance.journal.length) instance.pending = [...steps, ...instance.pending];
       instance.failed = error;
@@ -12003,19 +13507,19 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
       const capped = limit === null ? code.slice() : capMemory(code, limit);
       const module2 = await WebAssembly.compile(capped);
       const exported = WebAssembly.Module.exports(module2).map((entry) => entry.name);
-      if (WebAssembly.Module.imports(module2).length > 0 || !["memory", "holo_alloc", "holo_run"].every((name) => exported.includes(name))) refuse5("engine.contract", "the guest is not a Prism guest: it exports memory, holo_alloc and holo_run and imports nothing");
+      if (WebAssembly.Module.imports(module2).length > 0 || !["memory", "holo_alloc", "holo_run"].every((name) => exported.includes(name))) refuse9("engine.contract", "the guest is not a Prism guest: it exports memory, holo_alloc and holo_run and imports nothing");
       const instance = { code: capped, store, containerId, journal: [], pending: [], head: null, saved: 0, failed: null, writing: Promise.resolve(), onSaved, cpuLimitMs: Number(grant.cpuTimePerEventMs), last: null, worker: null, asked: 0, queue: Promise.resolve() };
       await ready4(instance);
       return instance;
     },
     async init(instance, state2) {
-      if (state2.length !== 0) refuse5("engine.state", "a Prism guest starts with no state");
+      if (state2.length !== 0) refuse9("engine.state", "a Prism guest starts with no state");
     },
     /** One request in, its answer out. The step goes into the journal, by the labels of both, and is saved after the answer or at suspend (`journal`). Requests to one container run one at a time, in the order they came. */
     event(instance, request) {
       const turn = instance.queue.then(async () => {
         const answer2 = await run(instance, request);
-        const step = [labelOf2(request), labelOf2(answer2)];
+        const step = [labelOf(request), labelOf(answer2)];
         instance.pending.push({ request: request.slice(), answer: answer2.slice() });
         instance.journal.push(step);
         if (journal === "step") save(instance);
@@ -12031,13 +13535,13 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
     async state(instance) {
       await save(instance);
       if (instance.pending.length > 0) throw instance.failed ?? Object.assign(new Error("the journal could not be saved"), { code: "engine.state" });
-      return instance.head === null ? new Uint8Array() : enc4.encode(instance.head);
+      return instance.head === null ? new Uint8Array() : enc8.encode(instance.head);
     },
     async restore(instance, bytes2) {
       instance.journal = (await journalFrom(instance.store, bytes2, { containerId: instance.containerId })).map((step) => step.labels);
       instance.pending = [];
       instance.saved = instance.journal.length;
-      instance.head = bytes2.length === 0 ? null : dec4.decode(bytes2);
+      instance.head = bytes2.length === 0 ? null : dec7.decode(bytes2);
     },
     /** How far the journal is saved: { steps, saved, failed }. `failed` is the last write's error while steps still wait on it. */
     savedOf: (instance) => ({ steps: instance.journal.length, saved: instance.saved, failed: instance.saved < instance.journal.length ? instance.failed : null }),
@@ -12051,7 +13555,7 @@ function prismEngine({ now = () => performance.now(), journal = "step" } = {}) {
   });
 }
 function answersOf(bytes2) {
-  if (bytes2[0] === 1) return { ended: dec4.decode(bytes2.subarray(1)) };
+  if (bytes2[0] === 1) return { ended: dec7.decode(bytes2.subarray(1)) };
   const view = new DataView(bytes2.buffer, bytes2.byteOffset, bytes2.byteLength);
   const answers = [];
   let at = 5;
@@ -12101,7 +13605,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
       instance.head = head;
       instance.saved += steps.length;
       instance.failed = null;
-      await instance.onSaved?.({ state: enc4.encode(head), saved: instance.saved });
+      await instance.onSaved?.({ state: enc8.encode(head), saved: instance.saved });
     } catch (error) {
       instance.pending = [...steps, ...instance.pending];
       instance.failed = error;
@@ -12125,12 +13629,12 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     port.hold();
     try {
       const opened3 = await ask2(port, { holo: instance.code, entry, memory: instance.memory }, SETUP_MS);
-      if (!opened3.ready) refuse5(opened3.code === "engine.memory" ? "engine.memory" : "engine.module", `the session did not open: ${opened3.message}`);
+      if (!opened3.ready) refuse9(opened3.code === "engine.memory" ? "engine.memory" : "engine.module", `the session did not open: ${opened3.message}`);
       for (const [index, step] of instance.history.entries()) {
         const expected = answersOf(step.answer);
         if (expected.ended !== void 0) break;
         const reply = await ask2(port, { id: ++instance.asked, request: step.request.slice() }, instance.cpuLimitMs);
-        if (reply.ended !== void 0 || reply.answers.length !== expected.answers.length || reply.answers.some((answer2, i) => !sameBytes(answer2, expected.answers[i]))) refuse5("session.diverged", `step ${index + 1} does not answer now what the journal says it answered`);
+        if (reply.ended !== void 0 || reply.answers.length !== expected.answers.length || reply.answers.some((answer2, i) => !sameBytes(answer2, expected.answers[i]))) refuse9("session.diverged", `step ${index + 1} does not answer now what the journal says it answered`);
       }
     } catch (error) {
       port.end();
@@ -12151,7 +13655,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
   const record = (instance, request, answer2) => {
     const step = { request: request.slice(), answer: answer2 };
     instance.history.push(step);
-    instance.journal.push([labelOf2(step.request), labelOf2(answer2)]);
+    instance.journal.push([labelOf(step.request), labelOf(answer2)]);
     instance.pending.push(step);
     save(instance);
   };
@@ -12162,13 +13666,13 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
       return instance;
     },
     async init(instance, state2) {
-      if (state2.length !== 0) refuse5("engine.state", "a session starts with no state");
+      if (state2.length !== 0) refuse9("engine.state", "a session starts with no state");
     },
     /** One request in; its answers out, as an array. A step that fails ends the session, and is journaled as its end. */
     event(instance, request) {
       const turn = instance.queue.then(async () => {
-        if (instance.ended !== null) refuse5("session.closed", `the session has ended (${instance.ended}); terminate the holospace to begin a new one`);
-        if (instance.history.length >= SESSION_STEPS_MAXIMUM) refuse5("session.full", `the session has taken ${SESSION_STEPS_MAXIMUM} steps, the most it keeps`);
+        if (instance.ended !== null) refuse9("session.closed", `the session has ended (${instance.ended}); terminate the holospace to begin a new one`);
+        if (instance.history.length >= SESSION_STEPS_MAXIMUM) refuse9("session.full", `the session has taken ${SESSION_STEPS_MAXIMUM} steps, the most it keeps`);
         const port = await ready4(instance);
         const started = now();
         port.hold();
@@ -12186,7 +13690,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
           instance.ended = reply.ended;
           record(instance, request, endedBytes(reply.ended));
           await drop(instance);
-          refuse5(reply.ended, `the step failed, which ended the session: ${reply.message}`);
+          refuse9(reply.ended, `the step failed, which ended the session: ${reply.message}`);
         }
         record(instance, request, answersBytes(reply.answers));
         return reply.answers;
@@ -12204,7 +13708,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     async state(instance) {
       await save(instance);
       if (instance.pending.length > 0) throw instance.failed ?? Object.assign(new Error("the journal could not be saved"), { code: "engine.state" });
-      return instance.head === null ? new Uint8Array() : enc4.encode(instance.head);
+      return instance.head === null ? new Uint8Array() : enc8.encode(instance.head);
     },
     async restore(instance, bytes2) {
       const steps = await journalFrom(instance.store, bytes2, { containerId: instance.containerId });
@@ -12212,7 +13716,7 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
       instance.journal = steps.map((step) => step.labels);
       instance.pending = [];
       instance.saved = steps.length;
-      instance.head = bytes2.length === 0 ? null : dec4.decode(bytes2);
+      instance.head = bytes2.length === 0 ? null : dec7.decode(bytes2);
       const last = steps.at(-1);
       instance.ended = last && answersOf(last.answer).ended !== void 0 ? answersOf(last.answer).ended : null;
       await drop(instance);
@@ -12221,17 +13725,17 @@ function sessionEngine({ entry = SESSION_ENTRY(), now = () => performance.now() 
     journalOf: (instance) => instance.journal.map((step) => [...step])
   });
 }
-var enc4, dec4, refuse5, LABEL3, KAPPA2, IRI, u322, u643, join2, str, label, NEP1, ordered, scopes, containerManifestBytes, snapshotBytes, LAYER_KIND, HOLOSPACE_LIMITS, PAGE, leb, readLeb, JOURNAL_VERSION, CHAIN_MAXIMUM, GUEST2, NODE_PORT, PAGE_PORT, SETUP_MS, SESSION_GUEST, SESSION_STEPS_MAXIMUM, answersBytes, endedBytes, sameBytes, SESSION_ENTRY, REPLAY_GUEST, REPLAY_MS;
+var enc8, dec7, refuse9, LABEL4, KAPPA2, IRI, u322, u643, join2, str, label, NEP1, ordered, scopes, containerManifestBytes, snapshotBytes, LAYER_KIND, HOLOSPACE_LIMITS, PAGE, leb, readLeb, JOURNAL_VERSION, CHAIN_MAXIMUM, GUEST2, NODE_PORT, PAGE_PORT, SETUP_MS, SESSION_GUEST, SESSION_STEPS_MAXIMUM, answersBytes, endedBytes, sameBytes, SESSION_ENTRY, REPLAY_GUEST, REPLAY_MS;
 var init_hologram = __esm({
   "hologram.mjs"() {
     init_store();
     init_trusted_types();
-    enc4 = new TextEncoder();
-    dec4 = new TextDecoder();
-    refuse5 = (code, message) => {
+    enc8 = new TextEncoder();
+    dec7 = new TextDecoder();
+    refuse9 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
-    LABEL3 = /^blake3:[0-9a-f]{64}$/;
+    LABEL4 = /^blake3:[0-9a-f]{64}$/;
     KAPPA2 = 71;
     IRI = Object.freeze({
       capabilitySet: "https://hologram.foundation/realization/capability-set",
@@ -12261,13 +13765,13 @@ var init_hologram = __esm({
       return out;
     };
     str = (text) => {
-      const bytes2 = enc4.encode(text);
+      const bytes2 = enc8.encode(text);
       return join2([u322(bytes2.length), bytes2]);
     };
-    label = (value) => LABEL3.test(value ?? "") ? enc4.encode(value) : refuse5("hologram.label", `${JSON.stringify(value)} is not a blake3 \u03BA-label`);
-    NEP1 = enc4.encode("NEP1");
+    label = (value) => LABEL4.test(value ?? "") ? enc8.encode(value) : refuse9("hologram.label", `${JSON.stringify(value)} is not a blake3 \u03BA-label`);
+    NEP1 = enc8.encode("NEP1");
     ordered = (scopes2) => [...new Set(scopes2)].sort((a, b) => {
-      const [x, y] = [enc4.encode(a), enc4.encode(b)];
+      const [x, y] = [enc8.encode(a), enc8.encode(b)];
       for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
       return x.length - y.length;
     });
@@ -12364,7 +13868,7 @@ on(async (message) => {
 `;
     SESSION_STEPS_MAXIMUM = 1e4;
     answersBytes = (answers) => join2([Uint8Array.of(0), u322(answers.length), ...answers.flatMap((answer2) => [u322(answer2.length), answer2])]);
-    endedBytes = (code) => join2([Uint8Array.of(1), enc4.encode(String(code))]);
+    endedBytes = (code) => join2([Uint8Array.of(1), enc8.encode(String(code))]);
     sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
     SESSION_ENTRY = () => new URL(typeof Worker === "function" ? "./session-worker.bundle.mjs" : "./session-worker.mjs", import.meta.url).href;
     REPLAY_GUEST = `
@@ -12409,8 +13913,8 @@ function fromBase64(text) {
   return out;
 }
 function pae(payloadType, payload) {
-  const type = enc5.encode(payloadType);
-  return concat2(enc5.encode(`DSSEv1 ${type.length} `), type, enc5.encode(` ${payload.length} `), payload);
+  const type = enc9.encode(payloadType);
+  return concat3(enc9.encode(`DSSEv1 ${type.length} `), type, enc9.encode(` ${payload.length} `), payload);
 }
 function tlv(bytes2, offset = 0) {
   if (offset + 2 > bytes2.length) throw new Error("truncated element");
@@ -12488,19 +13992,19 @@ function identityOf(cert) {
   if (san) {
     for (const name of children(tlv(san))) {
       if (name.tag === 134 || name.tag === 129) {
-        identity = dec5.decode(name.body);
+        identity = dec8.decode(name.body);
         break;
       }
       if (name.tag === 160) {
         const [, value] = children(name);
-        identity = dec5.decode(tlv(children(value)[0].all).body);
+        identity = dec8.decode(tlv(children(value)[0].all).body);
         break;
       }
     }
   }
   const v2 = cert.extensions.get(OID.fulcioIssuerV2);
   const v1 = cert.extensions.get(OID.fulcioIssuer);
-  const issuer = v2 ? dec5.decode(tlv(v2).body) : v1 ? dec5.decode(v1) : null;
+  const issuer = v2 ? dec8.decode(tlv(v2).body) : v1 ? dec8.decode(v1) : null;
   return { identity, issuer };
 }
 function keyKind(spki) {
@@ -12602,7 +14106,7 @@ function readTrustRoot(source) {
 function pinnedTrustRoot({ text = ROOT2, label: pin = PIN.label } = {}) {
   const own = text === ROOT2 && pin === PIN.label;
   if (own && pinned3 !== null) return pinned3;
-  const label3 = `blake3:${blake3Hex(enc5.encode(text))}`;
+  const label3 = `blake3:${blake3Hex(enc9.encode(text))}`;
   if (label3 !== pin) throw Object.assign(new Error(`the trust root is ${label3}, not the pinned ${pin}`), { code: "signature.trust" });
   const root = readTrustRoot(text);
   if (own) pinned3 = root;
@@ -12623,7 +14127,7 @@ function setPayload(entry) {
     if (!/^(0|[1-9][0-9]{0,18})$/.test(String(value))) throw new Error("not an integer");
     return String(value);
   };
-  return enc5.encode(`{"body":${JSON.stringify(entry.canonicalizedBody)},"integratedTime":${digits(entry.integratedTime)},"logID":${JSON.stringify(toHex3(fromBase64(entry.logId.keyId)))},"logIndex":${digits(entry.logIndex)}}`);
+  return enc9.encode(`{"body":${JSON.stringify(entry.canonicalizedBody)},"integratedTime":${digits(entry.integratedTime)},"logID":${JSON.stringify(toHex3(fromBase64(entry.logId.keyId)))},"logIndex":${digits(entry.logIndex)}}`);
 }
 async function promisedTime(entry, root) {
   let keyId;
@@ -12669,7 +14173,7 @@ async function verifyBundle(bundle, { content = () => null, keys = [], root: giv
     try {
       payload = fromBase64(envelope.payload);
       signature = fromBase64(envelope.signatures[0].sig);
-      statement = JSON.parse(dec5.decode(payload));
+      statement = JSON.parse(dec8.decode(payload));
     } catch {
       refuse37("signature.bundle", "the envelope's payload or signature is not base64, or the payload is not JSON");
       return done();
@@ -12792,14 +14296,14 @@ async function judgeSignatures(statements, { blobs: blobs2 = [], keys = [], trus
   const fact = bundles.length === 0 ? "absent" : bundles.some((b) => b.outcome === "invalid") ? "invalid" : bundles.some((b) => b.outcome === "unjudged") ? "unjudged" : "valid";
   return { fact, bundles };
 }
-var enc5, dec5, CODES, UNJUDGED, Unavailable, toHex3, equal2, concat2, OID, ED25519_PROBE, ed25519, hasEd25519, CERT_HASH, inRange, validFor, pinned3, isObject6, DIGESTS;
+var enc9, dec8, CODES, UNJUDGED, Unavailable, toHex3, equal2, concat3, OID, ED25519_PROBE, ed25519, hasEd25519, CERT_HASH, inRange, validFor, pinned3, isObject6, DIGESTS;
 var init_signatures = __esm({
   "signatures.mjs"() {
     init_verify();
     init_hash();
     init_sigstore();
-    enc5 = new TextEncoder();
-    dec5 = new TextDecoder("utf-8", { fatal: true });
+    enc9 = new TextEncoder();
+    dec8 = new TextDecoder("utf-8", { fatal: true });
     CODES = Object.freeze({
       "signature.bundle": "the bundle is not one this verifier reads: one DSSE signature over an in-toto statement, and a key or certificate",
       "signature.subject": "a subject of the statement is not an object of this holo, or a digest it gives is not that object's",
@@ -12822,7 +14326,7 @@ var init_signatures = __esm({
     };
     toHex3 = (bytes2) => Array.from(bytes2, (b) => b.toString(16).padStart(2, "0")).join("");
     equal2 = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-    concat2 = (...parts) => {
+    concat3 = (...parts) => {
       const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
       let at = 0;
       for (const part of parts) {
@@ -13025,23 +14529,23 @@ var init_open = __esm({
 });
 
 // host.mjs
-function canonical(value) {
+function canonical3(value) {
   if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number") {
-    if (!Number.isSafeInteger(value)) refuse6("identity.number", "a definition holds whole numbers only");
+    if (!Number.isSafeInteger(value)) refuse10("identity.number", "a definition holds whole numbers only");
     return String(value);
   }
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
-  refuse6("identity.value", `a definition cannot hold a ${typeof value}`);
+  if (Array.isArray(value)) return `[${value.map(canonical3).join(",")}]`;
+  if (typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical3(value[k])}`).join(",")}}`;
+  refuse10("identity.value", `a definition cannot hold a ${typeof value}`);
 }
 function preimageOf(definition, arch) {
   const index = ARCHITECTURES.indexOf(arch);
-  if (index < 0) refuse6("identity.arch", `${arch} is not one of ${ARCHITECTURES.join(", ")}`);
-  if (definition === null || typeof definition !== "object" || Array.isArray(definition)) refuse6("identity.definition", "a definition is an object");
+  if (index < 0) refuse10("identity.arch", `${arch} is not one of ${ARCHITECTURES.join(", ")}`);
+  if (definition === null || typeof definition !== "object" || Array.isArray(definition)) refuse10("identity.definition", "a definition is an object");
   const bytes2 = new Uint8Array(33);
   bytes2[0] = index;
-  bytes2.set(blake32(enc6.encode(canonical(definition))), 1);
+  bytes2.set(blake32(enc10.encode(canonical3(definition))), 1);
   return bytes2;
 }
 function identityOf2(definition, arch) {
@@ -13087,7 +14591,7 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
   }
   async function persist(space, phase, entries) {
     if (!store) return;
-    const state2 = enc6.encode(JSON.stringify(entries.map(([key, value]) => [keyHere(space, key), value])));
+    const state2 = enc10.encode(JSON.stringify(entries.map(([key, value]) => [keyHere(space, key), value])));
     const config = { schema: "holospace/state/1", identity: space.id, arch: space.arch, phase, saved: space.life.state.saved, kept: kept.get(space.id) ?? {} };
     const put = await store.putObject(state2, { artifactType: STATE_TYPE, config });
     await store.setTag(repositoryOf2(space), "state", put.manifest);
@@ -13113,10 +14617,10 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
     spaces.set(id, space);
     return space;
   }
-  const known = (space) => spaces.get(space?.id) === space ? space : refuse6("host.unknown", "not a holospace of this host");
+  const known = (space) => spaces.get(space?.id) === space ? space : refuse10("host.unknown", "not a holospace of this host");
   async function gate(space, resource, target = "", route = "tab") {
     known(space);
-    if (!RESOURCES.includes(resource)) refuse6("host.resource", `${resource} is not a resource`);
+    if (!RESOURCES.includes(resource)) refuse10("host.resource", `${resource} is not a resource`);
     const own = String(target).startsWith(ownStorageOf(space));
     const scope = space.scopes[resource];
     const inscope = own || (scope === void 0 ? false : scope.some((prefix) => String(target).startsWith(prefix)));
@@ -13131,8 +14635,8 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
       restore = snapshots.get(`${space.id}#${before.saved}`) ?? null;
       if (restore === null) {
         const durable = await durableState(space);
-        if (durable === null || durable.config.saved !== before.saved) refuse6("host.snapshot", `snapshot ${before.saved} of this holospace is not in the store`);
-        restore = new Map(JSON.parse(dec6.decode(durable.bytes)).map(([key, value]) => [keyOf3(space, key), value]));
+        if (durable === null || durable.config.saved !== before.saved) refuse10("host.snapshot", `snapshot ${before.saved} of this holospace is not in the store`);
+        restore = new Map(JSON.parse(dec9.decode(durable.bytes)).map(([key, value]) => [keyOf3(space, key), value]));
       }
     }
     const answer2 = say("lifecycle", action, await space.life.step(action, snapshot));
@@ -13155,8 +14659,8 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
   }
   async function keep2(space, key, bytes2, { align = "start" } = {}) {
     known(space);
-    if (!store) refuse6("host.store", "this host has no store");
-    if (space.life.state.phase !== "suspended") refuse6("host.not-suspended", `the holospace is ${space.life.state.phase}`);
+    if (!store) refuse10("host.store", "this host has no store");
+    if (space.life.state.phase !== "suspended") refuse10("host.not-suspended", `the holospace is ${space.life.state.phase}`);
     const put = await store.putObject(bytes2, { artifactType: KEPT_TYPE, align, config: { schema: "holospace/kept/1", identity: space.id, key, saved: space.life.state.saved } });
     kept.set(space.id, { ...kept.get(space.id) ?? {}, [key]: put.manifest });
     await persist(space, "suspended", [...snapshots.get(`${space.id}#${space.life.state.saved}`) ?? []]);
@@ -13170,22 +14674,22 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
     if (object === null || object.artifactType !== KEPT_TYPE || object.config?.identity !== space.id || object.config?.saved !== space.life.state.saved) return null;
     return object.bytes;
   }
-  const running = (space) => space.life.state.phase === "running" || refuse6("host.not-running", `the holospace is ${space.life.state.phase}`);
+  const running = (space) => space.life.state.phase === "running" || refuse10("host.not-running", `the holospace is ${space.life.state.phase}`);
   async function access(space, owner, kind, op, key) {
     known(space);
     known(owner);
     running(space);
     const request = `${space.index} ${owner.index} ${kind} ${op}`;
-    if (say("isolation", request, await kernels.isolation.decide(request)) !== "allow") refuse6("host.isolated", `isolation refused ${op} of ${kind} state`);
+    if (say("isolation", request, await kernels.isolation.decide(request)) !== "allow") refuse10("host.isolated", `isolation refused ${op} of ${kind} state`);
     const gated = await gate(space, op, key);
-    if (gated !== "allow") refuse6(`host.gate.${gated}`, `the capability gate answered ${gated} for ${op} ${key}`);
+    if (gated !== "allow") refuse10(`host.gate.${gated}`, `the capability gate answered ${gated} for ${op} ${key}`);
   }
   const JOURNAL = "journal";
   async function record(space, entry) {
     known(space);
     running(space);
     const request = `${space.index} ${space.index} private write`;
-    if (say("isolation", request, await kernels.isolation.decide(request)) !== "allow") refuse6("host.isolated", "isolation refused the journal");
+    if (say("isolation", request, await kernels.isolation.decide(request)) !== "allow") refuse10("host.isolated", "isolation refused the journal");
     const next = [...privateState.get(keyOf3(space, JOURNAL)) ?? [], entry];
     privateState.set(keyOf3(space, JOURNAL), next);
     return next.length;
@@ -13237,13 +14741,13 @@ function createHost(kernels, { grants = { granted: () => false, denied: () => fa
     }
   });
 }
-var enc6, ARCHITECTURES, refuse6, RESOURCES, ownStorageOf, yes, STATE_TYPE, KEPT_TYPE, dec6;
+var enc10, ARCHITECTURES, refuse10, RESOURCES, ownStorageOf, yes, STATE_TYPE, KEPT_TYPE, dec9;
 var init_host = __esm({
   "host.mjs"() {
     init_hash();
-    enc6 = new TextEncoder();
+    enc10 = new TextEncoder();
     ARCHITECTURES = Object.freeze(["riscv64", "aarch64", "x86_64"]);
-    refuse6 = (code, message) => {
+    refuse10 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     RESOURCES = ["show", "read", "write", "network", "secrets", "exec"];
@@ -13251,7 +14755,7 @@ var init_host = __esm({
     yes = (flag) => flag ? "yes" : "no";
     STATE_TYPE = "application/vnd.holospace.state.v1+json";
     KEPT_TYPE = "application/vnd.holospace.kept.v1";
-    dec6 = new TextDecoder();
+    dec9 = new TextDecoder();
   }
 });
 
@@ -13268,35 +14772,35 @@ async function sessionAt(open, journal, { asBytes: asBytes3, asText: asText2 }) 
       answers = (await session.dispatch(asBytes3(entry.request))).map(asText2);
     } catch (error) {
       session.close();
-      refuse7("session.diverged", `step ${index + 1} answered when journaled and fails now: ${error?.code ?? error?.message}`);
+      refuse11("session.diverged", `step ${index + 1} answered when journaled and fails now: ${error?.code ?? error?.message}`);
     }
     if (!same(answers, entry.answers ?? [])) {
       session.close();
-      refuse7("session.diverged", `step ${index + 1} does not answer what the journal says it answered`);
+      refuse11("session.diverged", `step ${index + 1} does not answer what the journal says it answered`);
     }
   }
   return session;
 }
 function roomIn(journal) {
-  if (journal.length >= STEPS_MAXIMUM) refuse7("session.full", `the session has taken ${STEPS_MAXIMUM} steps, the most it keeps; terminate the holospace to begin a new one`);
+  if (journal.length >= STEPS_MAXIMUM) refuse11("session.full", `the session has taken ${STEPS_MAXIMUM} steps, the most it keeps; terminate the holospace to begin a new one`);
 }
 async function stepOf(session, request, { asBytes: asBytes3, asText: asText2 }) {
-  if (session.closed) refuse7("session.closed", "the session has ended; terminate the holospace to begin a new one");
+  if (session.closed) refuse11("session.closed", "the session has ended; terminate the holospace to begin a new one");
   try {
     return { request, answers: (await session.dispatch(asBytes3(request))).map(asText2) };
   } catch (error) {
     return { request, error: error?.code ?? "session.failed" };
   }
 }
-var refuse7, same, STEPS_MAXIMUM, enc7, strict, hexOf3, asText, asBytes2;
+var refuse11, same, STEPS_MAXIMUM, enc11, strict, hexOf3, asText, asBytes2;
 var init_session2 = __esm({
   "session.mjs"() {
-    refuse7 = (code, message) => {
+    refuse11 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
     STEPS_MAXIMUM = 1e4;
-    enc7 = new TextEncoder();
+    enc11 = new TextEncoder();
     strict = new TextDecoder("utf-8", { fatal: true });
     hexOf3 = (bytes2) => "hex:" + Array.from(bytes2, (b) => b.toString(16).padStart(2, "0")).join("");
     asText = (bytes2) => {
@@ -13307,238 +14811,18 @@ var init_session2 = __esm({
         return hexOf3(bytes2);
       }
     };
-    asBytes2 = (text) => /^hex:(?:[0-9a-f]{2})*$/.test(text) ? Uint8Array.from(text.slice(4).match(/../g) ?? [], (h) => parseInt(h, 16)) : enc7.encode(text);
-  }
-});
-
-// workspace.mjs
-var workspace_exports = {};
-__export(workspace_exports, {
-  FILE_RESOURCE: () => FILE_RESOURCE,
-  PATH_MAXIMUM: () => PATH_MAXIMUM,
-  changesBetween: () => changesBetween,
-  checkPath: () => checkPath,
-  gatedProvider: () => gatedProvider,
-  isBytes: () => isBytes2,
-  quotaProvider: () => quotaProvider,
-  snapshotOf: () => snapshotOf2,
-  walk: () => walk,
-  workspaceProvider: () => workspaceProvider
-});
-function checkPath(path) {
-  if (typeof path !== "string") refuse8("fs.path", "a path is text");
-  const trimmed = path.replace(/^\/+|\/+$/g, "");
-  if (trimmed === "") return "";
-  if (trimmed.length > PATH_MAXIMUM) refuse8("fs.path", `a path is at most ${PATH_MAXIMUM} characters`);
-  for (const segment of trimmed.split("/")) {
-    if (segment === "" || segment === "." || segment === "..") refuse8("fs.path", `${JSON.stringify(path)} is not a path inside the workspace`);
-    if (/[\u0000-\u001f\u007f\\]/.test(segment)) refuse8("fs.path", `${JSON.stringify(path)} has a character a file name here may not have`);
-  }
-  return trimmed;
-}
-function workspaceProvider(call) {
-  const ask2 = (op, payload) => call("fs", { op, ...payload });
-  const statOrNull = async (path) => ask2("stat", { path });
-  const stat = async (path) => await statOrNull(checkPath(path)) ?? refuse8("fs.absent", `${path} does not exist`);
-  return Object.freeze({
-    stat,
-    async readDirectory(path) {
-      const entries = await ask2("list", { path: checkPath(path) });
-      if (entries === null) refuse8("fs.absent", `${path} is not a folder`);
-      return entries;
-    },
-    /**
-     * Every entry under a folder, as walk() gives them, in one request; null where the folder does not answer so (a
-     * machine's, or any refusal), and walk() then reads folder by folder, whose reads say what is wrong.
-     */
-    async tree(path) {
-      const entries = await ask2("tree", { path: checkPath(path) }).catch(() => null);
-      return Array.isArray(entries) ? entries : null;
-    },
-    /**
-     * Many files in one request: Map(path -> bytes), a path that is not a file left out; null where the folder does
-     * not answer so (a machine's, or any refusal), and each is then read alone, whose reads say what is wrong.
-     */
-    async readFiles(paths) {
-      const list2 = [...paths].map(checkPath);
-      const got = await ask2("readAll", { files: list2 }).catch(() => null);
-      return Array.isArray(got) ? new Map(got.filter(([, bytes2]) => bytes2 !== null).map(([path, bytes2]) => [path, new Uint8Array(bytes2)])) : null;
-    },
-    async readFile(path) {
-      const got = await ask2("read", { path: checkPath(path) });
-      if (got === null) refuse8("fs.absent", `${path} is not a file`);
-      return new Uint8Array(got.bytes);
-    },
-    async writeFile(path, bytes2, { create = true, overwrite = true } = {}) {
-      const at = checkPath(path);
-      if (at === "") refuse8("fs.path", "the workspace itself is not a file");
-      if (!isBytes2(bytes2)) refuse8("fs.content", "a file's content is bytes");
-      const existing = await statOrNull(at);
-      if (existing?.dir) refuse8("fs.is-folder", `${path} is a folder`);
-      if (existing === null && !create) refuse8("fs.absent", `${path} does not exist`);
-      if (existing !== null && !overwrite) refuse8("fs.exists", `${path} already exists`);
-      if (parentOf(at) !== "") await ask2("mkdir", { path: parentOf(at) });
-      await ask2("write", { path: at, data: bytes2 });
-    },
-    /**
-     * Many files in one change: { path: bytes }, or [[path, bytes]]. Parents are made and files that
-     * exist are replaced. Where the folder can (a stored workspace), it is one saved version, all or
-     * nothing; a machine's folder takes them one after another.
-     */
-    async writeFiles(files) {
-      const entries = (files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {})).map(([path, bytes2]) => {
-        const at = checkPath(path);
-        if (at === "") refuse8("fs.path", "the workspace itself is not a file");
-        if (!isBytes2(bytes2)) refuse8("fs.content", "a file's content is bytes");
-        return [at, bytes2];
-      });
-      if (entries.length === 0) return;
-      try {
-        await ask2("writeAll", { files: entries });
-      } catch (error) {
-        if (error?.code !== "fs.request") throw error;
-        for (const [at, bytes2] of entries) {
-          if (parentOf(at) !== "") await ask2("mkdir", { path: parentOf(at) });
-          await ask2("write", { path: at, data: bytes2 });
-        }
-      }
-    },
-    async createDirectory(path) {
-      const at = checkPath(path);
-      if (at !== "") await ask2("mkdir", { path: at });
-    },
-    async delete(path) {
-      const at = checkPath(path);
-      if (at === "") refuse8("fs.path", "the workspace itself is not deleted");
-      if (!await ask2("delete", { path: at })) refuse8("fs.absent", `${path} does not exist`);
-    },
-    async rename(from, to, { overwrite = false } = {}) {
-      const source = checkPath(from);
-      const target = checkPath(to);
-      if (source === "" || target === "") refuse8("fs.path", "the workspace itself is not renamed");
-      if (!overwrite && await statOrNull(target) !== null) refuse8("fs.exists", `${to} already exists`);
-      if (!await ask2("rename", { path: source, to: target })) refuse8("fs.absent", `${from} does not exist`);
-    }
-  });
-}
-function gatedProvider(provider, ask2) {
-  const pass = async (resource, path) => {
-    const at = checkPath(path);
-    const answer2 = await ask2(resource, at);
-    if (answer2 !== "allow") throw Object.assign(new Error(`${resource} of ${JSON.stringify(at)} is not allowed: the gate answered ${answer2}`), { code: "fs.denied", answer: answer2, resource });
-  };
-  const gated = {
-    // Every path is asked about before any file is written.
-    async writeFiles(files) {
-      const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
-      for (const [path] of entries) await pass("write", path);
-      return provider.writeFiles(entries);
-    }
-  };
-  if (typeof provider.tree === "function") gated.tree = async (path) => {
-    await pass("read", path);
-    return provider.tree(path);
-  };
-  if (typeof provider.readFiles === "function") gated.readFiles = async (paths) => {
-    const list2 = [...paths];
-    for (const path of list2) await pass("read", path);
-    return provider.readFiles(list2);
-  };
-  for (const [method, resource] of Object.entries(FILE_RESOURCE)) {
-    gated[method] = async (path, ...rest) => {
-      await pass(resource, path);
-      if (method === "rename") await pass(resource, rest[0]);
-      return provider[method](path, ...rest);
-    };
-  }
-  return Object.freeze(gated);
-}
-function quotaProvider(provider, { quota, limit = 1e5 } = {}) {
-  const most = BigInt(quota);
-  const sizes = async () => new Map((await walk(provider, { limit })).filter((entry) => !entry.dir).map((entry) => [entry.path, entry.size]));
-  const used = async () => {
-    let sum = 0n;
-    for (const size of (await sizes()).values()) sum += BigInt(size);
-    return sum;
-  };
-  const room = async (entries) => {
-    const held = await sizes();
-    for (const [path, bytes2] of entries) held.set(checkPath(path), bytes2.length);
-    let would = 0n;
-    for (const size of held.values()) would += BigInt(size);
-    if (would > most) throw Object.assign(new Error(`this would bring the folder to ${would} bytes; it may hold ${most}`), { code: "fs.quota", quota: most, would });
-  };
-  return Object.freeze({
-    ...provider,
-    async writeFile(path, bytes2, options) {
-      if (isBytes2(bytes2)) await room([[path, bytes2]]);
-      return provider.writeFile(path, bytes2, options);
-    },
-    async writeFiles(files) {
-      const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
-      if (entries.every(([, bytes2]) => isBytes2(bytes2))) await room(entries);
-      return provider.writeFiles(entries);
-    },
-    used,
-    quota: most
-  });
-}
-async function snapshotOf2(provider, { digest = null, digestMaximum = 262144, limit = 500 } = {}) {
-  const state2 = /* @__PURE__ */ new Map();
-  for (const entry of await walk(provider, { limit })) {
-    if (entry.dir) state2.set(entry.path, "dir");
-    else if (entry.label) state2.set(entry.path, `${entry.size}:${entry.label}`);
-    else if (digest && entry.size <= digestMaximum) state2.set(entry.path, `${entry.size}:${await digest(await provider.readFile(entry.path))}`);
-    else state2.set(entry.path, `${entry.size}:`);
-  }
-  return state2;
-}
-function changesBetween(before, after) {
-  const changes = [];
-  for (const [path, now] of after) {
-    if (!before.has(path)) changes.push({ type: "added", path });
-    else if (before.get(path) !== now) changes.push({ type: "updated", path });
-  }
-  for (const path of before.keys()) if (!after.has(path)) changes.push({ type: "deleted", path });
-  return changes.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-}
-async function walk(provider, { path = "", limit = 500 } = {}) {
-  const whole = typeof provider.tree === "function" ? await provider.tree(path) : null;
-  if (whole) return whole.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
-  let seen = 0;
-  const visit = async (folder) => {
-    if (seen >= limit) return [];
-    const entries = await provider.readDirectory(folder);
-    seen += entries.length;
-    const below = await Promise.all(entries.map((entry) => entry.dir ? visit(folder === "" ? entry.name : `${folder}/${entry.name}`) : []));
-    return entries.flatMap((entry, i) => {
-      const at = folder === "" ? entry.name : `${folder}/${entry.name}`;
-      return [entry.label ? { path: at, dir: entry.dir, size: entry.size, label: entry.label } : { path: at, dir: entry.dir, size: entry.size }, ...below[i]];
-    });
-  };
-  return (await visit(checkPath(path))).slice(0, limit);
-}
-var refuse8, PATH_MAXIMUM, isBytes2, parentOf, FILE_RESOURCE;
-var init_workspace = __esm({
-  "workspace.mjs"() {
-    refuse8 = (code, message) => {
-      throw Object.assign(new Error(message), { code });
-    };
-    PATH_MAXIMUM = 1024;
-    isBytes2 = (value) => Object.prototype.toString.call(value) === "[object Uint8Array]";
-    parentOf = (path) => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-    FILE_RESOURCE = Object.freeze({ stat: "read", readDirectory: "read", readFile: "read", writeFile: "write", createDirectory: "write", delete: "write", rename: "write" });
+    asBytes2 = (text) => /^hex:(?:[0-9a-f]{2})*$/.test(text) ? Uint8Array.from(text.slice(4).match(/../g) ?? [], (h) => parseInt(h, 16)) : enc11.encode(text);
   }
 });
 
 // vendor/prism-code/src/journey/wasi-memory.mjs
-var E, FILETYPE, enc8, dec7;
+var E, FILETYPE, enc12, dec10;
 var init_wasi_memory = __esm({
   "vendor/prism-code/src/journey/wasi-memory.mjs"() {
     E = Object.freeze({ SUCCESS: 0, BADF: 8, INVAL: 28, ISDIR: 31, NOENT: 44, NOSYS: 52, NOTDIR: 54, ROFS: 69, NOTCAPABLE: 76 });
     FILETYPE = Object.freeze({ CHARACTER_DEVICE: 2, DIRECTORY: 3, REGULAR_FILE: 4 });
-    enc8 = new TextEncoder();
-    dec7 = new TextDecoder();
+    enc12 = new TextEncoder();
+    dec10 = new TextDecoder();
   }
 });
 
@@ -13549,14 +14833,14 @@ var init_module_source = __esm({
 });
 
 // vendor/prism-code/src/journey/lexlean-core.mjs
-var dec8, enc9;
+var dec11, enc13;
 var init_lexlean_core = __esm({
   "vendor/prism-code/src/journey/lexlean-core.mjs"() {
     init_errors();
     init_wasi_memory();
     init_module_source();
-    dec8 = new TextDecoder();
-    enc9 = new TextEncoder();
+    dec11 = new TextDecoder();
+    enc13 = new TextEncoder();
   }
 });
 
@@ -14688,7 +15972,7 @@ function emitter(base) {
           const side = (P2, hv, also) => {
             const f0 = facts.length, s0 = splits.length;
             hypothesis(P2, hv);
-            for (const [Q, q] of also(hv)) hypothesis(Q, q);
+            for (const [Q2, q] of also(hv)) hypothesis(Q2, q);
             const more = facts.splice(f0), next = splits.splice(s0), path = /* @__PURE__ */ new Set([...taken, s2]);
             const queue = [...next, ...rest2];
             for (const t of intrinsicSplits) if (!path.has(t) && !queue.includes(t)) queue.push(t);
@@ -16119,122 +17403,6 @@ var init_plan = __esm({
   }
 });
 
-// vendor/prism-code/src/journey/proof-cache.mjs
-function derive(domain, operands) {
-  const parts = [domain, ...operands].map((part) => enc10.encode(part));
-  const bytes2 = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
-  const view = new DataView(bytes2.buffer);
-  let at = 0;
-  for (const part of parts) {
-    view.setUint32(at, part.length, true);
-    bytes2.set(part, at + 4);
-    at += 4 + part.length;
-  }
-  return kappa(bytes2);
-}
-function proofsKey({ semanticId, kernel, library, lowering }) {
-  if (!ID.test(semanticId ?? "") || ![kernel, library, lowering].every((label3) => LABEL4.test(label3 ?? ""))) return null;
-  return derive(PROOFS_SCHEMA, [kernel, library, lowering, `semantic_id:${semanticId}`]);
-}
-function proofsBundle({ key, semanticId, kernel, library, lowering, theorems, lines }) {
-  return enc10.encode(canonical2({ schema: PROOFS_SCHEMA, key, semantic_id: semanticId, kernel, library, lowering, theorems: [...theorems].sort(), lines }));
-}
-function readBundle(bytes2, key) {
-  let bundle;
-  try {
-    bundle = JSON.parse(typeof bytes2 === "string" ? bytes2 : dec9.decode(bytes2));
-  } catch {
-    return null;
-  }
-  if (bundle?.schema !== PROOFS_SCHEMA || bundle.key !== key || typeof bundle.lines !== "string") return null;
-  if (!Array.isArray(bundle.theorems) || bundle.theorems.some((name) => typeof name !== "string")) return null;
-  return { theorems: bundle.theorems, lines: bundle.lines };
-}
-function numbering(library, ...texts) {
-  const names = new Map(library.names.map((name, ix) => [ix, name]));
-  const top = { in: library.maxIn, il: library.maxIl, ie: library.maxIe };
-  for (const text of texts) {
-    for (const line of text.split("\n")) {
-      if (!line.startsWith('{"i')) continue;
-      const o = JSON.parse(line);
-      for (const kind of ENTRY2) if (kind in o) top[kind] = Math.max(top[kind], o[kind]);
-      if ("in" in o) {
-        const part = o.str ?? o.num;
-        const pre = names.get(part.pre) ?? "";
-        const tail = o.str ? part.str : String(part.i);
-        names.set(o.in, pre ? `${pre}.${tail}` : tail);
-      }
-    }
-  }
-  return { names, top };
-}
-function inadmissible(lines, top) {
-  const last = { ...top };
-  for (const line of lines.split("\n")) {
-    if (!line) continue;
-    let o;
-    try {
-      o = JSON.parse(line);
-    } catch {
-      return "a line is not JSON";
-    }
-    if (!o || typeof o !== "object" || Array.isArray(o)) return "a line is not an object";
-    const kinds = Object.keys(o);
-    const entry = ENTRY2.find((kind) => kind in o);
-    if (entry) {
-      if (kinds.filter((kind) => ENTRY2.includes(kind)).length !== 1 || kinds.length !== 2) return "a line declares more than one entry";
-      if (!Number.isSafeInteger(o[entry]) || o[entry] <= last[entry]) return `an index ${o[entry]} is not new`;
-      last[entry] = o[entry];
-      continue;
-    }
-    if (kinds.length !== 1 || kinds[0] !== "thm") return `a line declares ${kinds.join(", ")}, which a proof may not`;
-    const t = o.thm;
-    if (!t || !Number.isSafeInteger(t.name) || !Number.isSafeInteger(t.type) || !Number.isSafeInteger(t.value) || !Array.isArray(t.levelParams) || t.levelParams.length) return "a theorem line is not one the emitter writes";
-  }
-  return null;
-}
-function bindLines(theorems, { names, top }) {
-  const out = [];
-  const byName = new Map([...names].map(([ix, name]) => [name, ix]));
-  let nIn = top.in;
-  let nIe = top.ie;
-  const nameIx = (full) => {
-    if (byName.has(full)) return byName.get(full);
-    const cut = full.lastIndexOf(".");
-    const pre = cut < 0 ? 0 : nameIx(full.slice(0, cut));
-    const ix = ++nIn;
-    out.push(JSON.stringify({ in: ix, str: { pre, str: full.slice(cut + 1) } }));
-    byName.set(full, ix);
-    return ix;
-  };
-  const constant = (full) => {
-    const ix = ++nIe;
-    out.push(JSON.stringify({ ie: ix, const: { name: nameIx(full), us: [] } }));
-    return ix;
-  };
-  for (const name of theorems) {
-    const bound = nameIx(`LexBind.${name}`);
-    const type = constant(`LexStmt.${name}`);
-    const value = constant(name);
-    out.push(JSON.stringify({ thm: { all: [bound], levelParams: [], name: bound, type, value } }));
-  }
-  return out.length ? `${out.join("\n")}
-` : "";
-}
-var PROOFS_SCHEMA, enc10, dec9, LABEL4, ID, canonical2, ENTRY2;
-var init_proof_cache = __esm({
-  "vendor/prism-code/src/journey/proof-cache.mjs"() {
-    init_hash();
-    PROOFS_SCHEMA = "prism/kernel-proofs/1";
-    enc10 = new TextEncoder();
-    dec9 = new TextDecoder("utf-8", { fatal: true });
-    LABEL4 = /^blake3:[0-9a-f]{64}$/;
-    ID = /^[0-9a-f]{64}$/;
-    canonical2 = (value) => Array.isArray(value) ? `[${value.map(canonical2).join(",")}]` : value && typeof value === "object" ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical2(value[k])}`).join(",")}}` : JSON.stringify(value);
-    ENTRY2 = ["in", "il", "ie"];
-  }
-});
-
 // vendor/prism-code/src/vendor/kernel-path/declarations.mjs
 var init_declarations = __esm({
   "vendor/prism-code/src/vendor/kernel-path/declarations.mjs"() {
@@ -16374,7 +17542,7 @@ async function proveSnapshot(snapshot, k, { known = /* @__PURE__ */ new Map(), k
   const elapsed = () => Math.round(performance.now() - started);
   let p;
   try {
-    p = planOnce(snapshot, k.library, { hash: (s) => kappa(enc11.encode(s)) });
+    p = planOnce(snapshot, k.library, { hash: (s) => kappa(enc14.encode(s)) });
   } catch (error) {
     return { ok: false, theorems: [], declarations: 0, judged: 0, remembered: 0, given: 0, ms: elapsed(), refusal: error.message.replace(/^lower: /, "") };
   }
@@ -16524,7 +17692,7 @@ async function openKernelFrom(pins, { store = null, fetch: fetch2 = null, load: 
   ]);
   return openKernel({ factory: await load3(glue), wasm: wasm2, baseText: new TextDecoder().decode(base), image, keepImage, resettable, labels: { kernel: pins.kernel.kappa, library: pins.library.kappa } });
 }
-var STANDARD_AXIOMS, ModelKernelMissing, enc11, LOWERING_LABEL, recordedStatus;
+var STANDARD_AXIOMS, ModelKernelMissing, enc14, LOWERING_LABEL, recordedStatus;
 var init_prove_core = __esm({
   "vendor/prism-code/src/journey/prove-core.mjs"() {
     init_hash();
@@ -16543,7 +17711,7 @@ var init_prove_core = __esm({
         this.code = "kernel.unavailable";
       }
     };
-    enc11 = new TextEncoder();
+    enc14 = new TextEncoder();
     LOWERING_LABEL = "blake3:8685f6726fc10a26b9df2374edf62a2812c4e02f02415641ed90f783c4291857";
     recordedStatus = (status) => status.startsWith("proved") ? "proved" : /is not covered here yet|no proof found/.test(status) ? "unsupported" : "refused";
   }
@@ -16592,7 +17760,7 @@ async function reprove(holoBytes, { kernel, proofs = null } = {}) {
   }
   let snapshot;
   try {
-    snapshot = JSON.parse(dec10.decode(snapshotBytes2));
+    snapshot = JSON.parse(dec12.decode(snapshotBytes2));
   } catch {
     return refused2("The snapshot the holo carries is not JSON.");
   }
@@ -16629,7 +17797,7 @@ async function reprove(holoBytes, { kernel, proofs = null } = {}) {
   }
   return answer2(null);
 }
-var KERNEL_PROOF_PREDICATE_TYPE, enc12, dec10, ID2, STATUSES, objectOf, digestOf, sameDigest;
+var KERNEL_PROOF_PREDICATE_TYPE, enc15, dec12, ID2, STATUSES, objectOf, digestOf, sameDigest;
 var init_proof_record = __esm({
   "vendor/prism-code/src/journey/proof-record.mjs"() {
     init_archive();
@@ -16641,8 +17809,8 @@ var init_proof_record = __esm({
     init_lexlean_core();
     init_prove_core();
     KERNEL_PROOF_PREDICATE_TYPE = ASSURANCE2.CLAIM_PREDICATES.reproved;
-    enc12 = new TextEncoder();
-    dec10 = new TextDecoder("utf-8", { fatal: true });
+    enc15 = new TextEncoder();
+    dec12 = new TextDecoder("utf-8", { fatal: true });
     ID2 = /^[0-9a-f]{64}$/;
     STATUSES = ["proved", "refused", "unsupported"];
     objectOf = (parsed, role) => parsed.sections.find((section) => section.kind === role)?.body ?? null;
@@ -16691,7 +17859,7 @@ function pinnedReprover({ base, store = null, fetch: fetch2 = (url) => globalThi
   let queue = Promise.resolve();
   const answered = /* @__PURE__ */ new Map();
   const prove = (holoBytes) => {
-    const label3 = labelOf2(holoBytes);
+    const label3 = labelOf(holoBytes);
     const known = answered.get(label3);
     if (known) return known;
     const turn = queue.then(async () => {
@@ -16761,9 +17929,9 @@ function pointAt(text, index) {
 function byteSpan(path, bytes2, start, end) {
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end > bytes2.length) return null;
   try {
-    const text = dec11.decode(bytes2);
-    const from = dec11.decode(bytes2.subarray(0, start)).length;
-    const to = from + dec11.decode(bytes2.subarray(start, end)).length;
+    const text = dec13.decode(bytes2);
+    const from = dec13.decode(bytes2.subarray(0, start)).length;
+    const to = from + dec13.decode(bytes2.subarray(start, end)).length;
     return spanIn(path, text, from, to);
   } catch {
     return null;
@@ -16782,7 +17950,7 @@ function carried(holoBytes) {
   let model2 = null;
   try {
     const bytes2 = body2("snapshot");
-    snapshot = bytes2 ? JSON.parse(dec11.decode(bytes2)) : null;
+    snapshot = bytes2 ? JSON.parse(dec13.decode(bytes2)) : null;
   } catch {
     snapshot = null;
   }
@@ -16880,7 +18048,7 @@ function theoremSource(parts, name) {
   if (range) return byteSpan(file.path, file.bytes, range.start, range.end);
   let text;
   try {
-    text = dec11.decode(file.bytes);
+    text = dec13.decode(file.bytes);
   } catch {
     return null;
   }
@@ -16905,7 +18073,7 @@ function vectorSource(parts, index) {
   for (const file of moduleFiles(parts)) {
     let text;
     try {
-      text = dec11.decode(file.bytes);
+      text = dec13.decode(file.bytes);
     } catch {
       continue;
     }
@@ -16948,13 +18116,13 @@ function errorDiagnostics(code, message, given = null) {
   const own = Array.isArray(given) ? given.map(diagnostic) : [];
   return Object.freeze(own.length ? own : [diagnostic({ code, message })]);
 }
-var SEVERITIES, dec11, positive, pointOk, spanIn, hexOf4, vectorBytes;
+var SEVERITIES, dec13, positive, pointOk, spanIn, hexOf4, vectorBytes;
 var init_diagnostics = __esm({
   "diagnostics.mjs"() {
     init_archive();
     init_hash();
     SEVERITIES = Object.freeze(["error", "warning", "info"]);
-    dec11 = new TextDecoder("utf-8", { fatal: true });
+    dec13 = new TextDecoder("utf-8", { fatal: true });
     positive = (n) => Number.isSafeInteger(n) && n > 0;
     pointOk = (p) => p !== null && typeof p === "object" && positive(p.line) && positive(p.column);
     spanIn = (path, text, from, to) => ({ path, start: pointAt(text, from), end: pointAt(text, to) });
@@ -16979,7 +18147,7 @@ function storeSync(stores, { fetch: f = globalThis.fetch } = {}) {
       if (!LABEL5.test(label3)) return null;
       for (const store of stores) {
         const bytes2 = await read(new URL(label3.slice(7), store));
-        if (bytes2 && labelOf2(bytes2) === label3) return { bytes: bytes2, store };
+        if (bytes2 && labelOf(bytes2) === label3) return { bytes: bytes2, store };
       }
       return null;
     },
@@ -17050,25 +18218,25 @@ function storeFolder(store, name) {
     nodes = /* @__PURE__ */ new Map();
     at = label3;
     if (label3 === null) return;
-    const manifest = JSON.parse(dec12.decode(await store.getBlob(label3)));
-    if (manifest?.schemaVersion !== 2 || manifest.artifactType !== WORKSPACE_TYPE || !Array.isArray(manifest.layers)) refuse9("fs.workspace", `${repository} does not name a workspace`);
+    const manifest = JSON.parse(dec14.decode(await store.getBlob(label3)));
+    if (manifest?.schemaVersion !== 2 || manifest.artifactType !== WORKSPACE_TYPE || !Array.isArray(manifest.layers)) refuse12("fs.workspace", `${repository} does not name a workspace`);
     for (const layer of manifest.layers) {
       const path = layer.annotations?.[TITLE];
-      if (typeof path !== "string" || path === "") refuse9("fs.workspace", "a workspace entry has no path");
+      if (typeof path !== "string" || path === "") refuse12("fs.workspace", "a workspace entry has no path");
       nodes.set(path, layer.mediaType === FOLDER_TYPE ? null : { label: layer.digest, size: layer.size });
     }
   }
   async function save() {
     const empty = await store.putBlob(new Uint8Array());
-    const config = await store.putBlob(enc13.encode("{}"));
+    const config = await store.putBlob(enc16.encode("{}"));
     const layers = [...nodes.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([path, node]) => node === null ? { mediaType: FOLDER_TYPE, digest: empty.label, size: 0, annotations: { [TITLE]: path } } : { mediaType: FILE_TYPE, digest: node.label, size: node.size, annotations: { [TITLE]: path } });
-    const manifest = enc13.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: WORKSPACE_TYPE, config: { mediaType: CONFIG_TYPE, digest: config.label, size: 2 }, layers }));
+    const manifest = enc16.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: WORKSPACE_TYPE, config: { mediaType: CONFIG_TYPE, digest: config.label, size: 2 }, layers }));
     const { label: label3 } = await store.putBlob(manifest);
     try {
       await store.setTag(repository, "current", label3, { expect: at });
     } catch (error) {
       nodes = null;
-      if (error?.code === "store.conflict") refuse9("fs.conflict", "the workspace was changed elsewhere since it was read; nothing was saved");
+      if (error?.code === "store.conflict") refuse12("fs.conflict", "the workspace was changed elsewhere since it was read; nothing was saved");
       throw error;
     }
     at = label3;
@@ -17077,7 +18245,7 @@ function storeFolder(store, name) {
   const under2 = (path) => [...nodes.keys()].filter((key) => key === path || key.startsWith(`${path}/`));
   const parents = (path) => path.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"));
   const call = (kind, { op, path, to, data, files }) => inTurn(async () => {
-    if (kind !== "fs") refuse9("fs.request", `unknown request ${kind}`);
+    if (kind !== "fs") refuse12("fs.request", `unknown request ${kind}`);
     await load3();
     if (op === "stat") return nodes.get(path) ? { dir: false, size: nodes.get(path).size, label: nodes.get(path).label } : isFolder(path) ? { dir: true, size: 0 } : null;
     if (op === "readAll") {
@@ -17133,12 +18301,12 @@ function storeFolder(store, name) {
       return node ? { bytes: (await store.getBlob(node.label)).slice().buffer } : null;
     }
     if (op === "mkdir") {
-      if (nodes.get(path)) refuse9("fs.exists", `${path} is a file`);
-      for (const parent of parents(path)) if (nodes.get(parent)) refuse9("fs.exists", `${parent} is a file`);
+      if (nodes.get(path)) refuse12("fs.exists", `${path} is a file`);
+      for (const parent of parents(path)) if (nodes.get(parent)) refuse12("fs.exists", `${parent} is a file`);
       if (isFolder(path)) return true;
       nodes.set(path, null);
     } else if (op === "write") {
-      for (const parent of parents(path)) if (nodes.get(parent)) refuse9("fs.exists", `${parent} is a file`);
+      for (const parent of parents(path)) if (nodes.get(parent)) refuse12("fs.exists", `${parent} is a file`);
       const bytes2 = new Uint8Array(data);
       const put = await store.putBlob(bytes2);
       nodes.set(path, { label: put.label, size: bytes2.length });
@@ -17146,8 +18314,8 @@ function storeFolder(store, name) {
       const next = new Map(nodes);
       const pending = [];
       for (const [at3, content] of files) {
-        for (const parent of parents(at3)) if (next.get(parent)) refuse9("fs.exists", `${parent} is a file`);
-        if ([...next.keys()].some((key) => key.startsWith(`${at3}/`))) refuse9("fs.is-folder", `${at3} is a folder`);
+        for (const parent of parents(at3)) if (next.get(parent)) refuse12("fs.exists", `${parent} is a file`);
+        if ([...next.keys()].some((key) => key.startsWith(`${at3}/`))) refuse12("fs.is-folder", `${at3} is a folder`);
         const bytes2 = new Uint8Array(content);
         const node = { label: null, size: bytes2.length };
         next.set(at3, node);
@@ -17168,14 +18336,14 @@ function storeFolder(store, name) {
     } else if (op === "rename") {
       const found = under2(path);
       if (found.length === 0) return false;
-      if (to === path || to.startsWith(`${path}/`)) refuse9("fs.path", "a folder is not moved into itself");
+      if (to === path || to.startsWith(`${path}/`)) refuse12("fs.path", "a folder is not moved into itself");
       for (const key of under2(to)) nodes.delete(key);
       for (const key of found) {
         nodes.set(to + key.slice(path.length), nodes.get(key));
         nodes.delete(key);
       }
     } else {
-      refuse9("fs.request", `unknown file request ${op}`);
+      refuse12("fs.request", `unknown file request ${op}`);
     }
     for (const key of [...nodes.keys()]) if (nodes.get(key) === null && [...nodes.keys()].some((other) => other.startsWith(`${key}/`))) nodes.delete(key);
     await save();
@@ -17187,7 +18355,7 @@ function storeFolder(store, name) {
   };
   return call;
 }
-var WORKSPACE_TYPE, FILE_TYPE, FOLDER_TYPE, TITLE, enc13, dec12, refuse9, repositoryOf;
+var WORKSPACE_TYPE, FILE_TYPE, FOLDER_TYPE, TITLE, enc16, dec14, refuse12, repositoryOf;
 var init_workspace_store = __esm({
   "workspace-store.mjs"() {
     init_store();
@@ -17195,13 +18363,13 @@ var init_workspace_store = __esm({
     FILE_TYPE = "application/vnd.holospace.file.v1";
     FOLDER_TYPE = "application/vnd.holospace.folder.v1";
     TITLE = "org.opencontainers.image.title";
-    enc13 = new TextEncoder();
-    dec12 = new TextDecoder();
-    refuse9 = (code, message) => {
+    enc16 = new TextEncoder();
+    dec14 = new TextDecoder();
+    refuse12 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     repositoryOf = (name) => {
-      if (!/^[a-z0-9][a-z0-9._-]{0,62}$/.test(name)) refuse9("fs.workspace", `${JSON.stringify(name)} is not a workspace name`);
+      if (!/^[a-z0-9][a-z0-9._-]{0,62}$/.test(name)) refuse12("fs.workspace", `${JSON.stringify(name)} is not a workspace name`);
       return `workspace/${name}`;
     };
   }
@@ -17230,7 +18398,7 @@ function workbenchProvider(provider, { root = "/workspace", clock = () => Date.n
     const mine = (path) => own.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
     turn = turn.then(async () => {
       if (watchers === 0) return [];
-      const now = await snapshotOf2(provider, { digest });
+      const now = await snapshotOf(provider, { digest });
       if (baseline === null) {
         baseline = now;
         return [];
@@ -17383,10 +18551,10 @@ var init_workbench = __esm({
 
 // kappa.mjs
 function kappaStore(store) {
-  const known = (axis) => AXES.includes(axis) ? axis : refuse10("kappa.axis", `${JSON.stringify(axis)} is not an axis of this store; it has ${AXES.join(", ")}`);
+  const known = (axis) => AXES.includes(axis) ? axis : refuse13("kappa.axis", `${JSON.stringify(axis)} is not an axis of this store; it has ${AXES.join(", ")}`);
   const labelled = (label3) => {
     known(axisOf(label3));
-    return LABEL6.test(label3) ? label3 : refuse10("kappa.axis", `${JSON.stringify(label3)} is not a blake3 label`);
+    return LABEL6.test(label3) ? label3 : refuse13("kappa.axis", `${JSON.stringify(label3)} is not a blake3 label`);
   };
   const put = async (axis, bytes2) => {
     known(axis);
@@ -17408,7 +18576,7 @@ function kappaStore(store) {
     },
     async unpin(label3) {
       const tag = labelled(label3).slice(7);
-      if (await store.getTag(PINS, tag) === null) refuse10("kappa.not-pinned", `${label3} is not pinned`);
+      if (await store.getTag(PINS, tag) === null) refuse13("kappa.not-pinned", `${label3} is not pinned`);
       await store.deleteTag(PINS, tag);
     },
     pinnedRoots: async () => (await store.tagsOf(PINS)).map((tag) => `blake3:${tag}`),
@@ -17425,7 +18593,7 @@ function kappaStore(store) {
       const bytes2 = await get(label3);
       if (bytes2 === null) return null;
       const [from, count] = [BigInt(offset), BigInt(length)];
-      if (from < 0n || count < 0n || from + count > BigInt(bytes2.length)) refuse10("kappa.out-of-range", `${count} bytes from ${from} pass the end of ${bytes2.length}`);
+      if (from < 0n || count < 0n || from + count > BigInt(bytes2.length)) refuse13("kappa.out-of-range", `${count} bytes from ${from} pass the end of ${bytes2.length}`);
       return bytes2.slice(Number(from), Number(from + count));
     },
     /**
@@ -17437,7 +18605,7 @@ function kappaStore(store) {
       const parts = [];
       const hasher = new Blake3();
       let open = true;
-      const closed = () => refuse10("kappa.writer", "this write is finished or abandoned");
+      const closed = () => refuse13("kappa.writer", "this write is finished or abandoned");
       return Object.freeze({
         write(part) {
           if (!open) closed();
@@ -17451,7 +18619,7 @@ function kappaStore(store) {
           const label3 = `blake3:${toHex(hasher.digest(32))}`;
           if (label3 !== expected) {
             parts.length = 0;
-            refuse10("kappa.mismatch", `the bytes written are ${label3}, not the ${expected} expected`);
+            refuse13("kappa.mismatch", `the bytes written are ${label3}, not the ${expected} expected`);
           }
           const whole = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
           let at = 0;
@@ -17461,7 +18629,7 @@ function kappaStore(store) {
           }
           parts.length = 0;
           const put2 = await store.putBlob(whole);
-          if (put2.label !== expected) refuse10("kappa.mismatch", `the store named the bytes ${put2.label}, not ${expected}`);
+          if (put2.label !== expected) refuse13("kappa.mismatch", `the store named the bytes ${put2.label}, not ${expected}`);
           return put2.label;
         },
         abandon() {
@@ -17472,12 +18640,12 @@ function kappaStore(store) {
     }
   });
 }
-var refuse10, LABEL6, PINS, axisOf, AXES;
+var refuse13, LABEL6, PINS, axisOf, AXES;
 var init_kappa = __esm({
   "kappa.mjs"() {
     init_store();
     init_hash();
-    refuse10 = (code, message) => {
+    refuse13 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     LABEL6 = /^blake3:[0-9a-f]{64}$/;
@@ -17535,11 +18703,11 @@ function recordOf({ app, kernel, build, facts, replay: replay2 }) {
 }
 function receiptBook({ store, key, kernel, build, labelOf: labelOf3 }) {
   if (!LABEL7.test(kernel ?? "") || !LABEL7.test(build ?? "")) throw Object.assign(new Error("a receipt needs the kernel's and the build's labels"), { code: "receipt.labels" });
-  const tagOf = (app) => labelOf3(enc14.encode(`${RECEIPT_SCHEMA}
+  const tagOf = (app) => labelOf3(enc17.encode(`${RECEIPT_SCHEMA}
 ${app}
 ${kernel}
 ${build}`)).slice(7);
-  const sign = async (record) => hex4(await crypto.subtle.sign("HMAC", key, enc14.encode(JSON.stringify(record))));
+  const sign = async (record) => hex4(await crypto.subtle.sign("HMAC", key, enc17.encode(JSON.stringify(record))));
   return Object.freeze({
     kernel,
     build,
@@ -17555,7 +18723,7 @@ ${build}`)).slice(7);
       if (label3 === null) return { receipt: null, status: "absent" };
       let kept;
       try {
-        kept = JSON.parse(dec13.decode(await store.getBlob(label3) ?? new Uint8Array()));
+        kept = JSON.parse(dec15.decode(await store.getBlob(label3) ?? new Uint8Array()));
       } catch {
         return { receipt: null, status: "refused" };
       }
@@ -17563,7 +18731,7 @@ ${build}`)).slice(7);
       const record = recordOf(kept);
       let sound = false;
       try {
-        sound = await crypto.subtle.verify("HMAC", key, unhex(kept.seal), enc14.encode(JSON.stringify(record)));
+        sound = await crypto.subtle.verify("HMAC", key, unhex(kept.seal), enc17.encode(JSON.stringify(record)));
       } catch {
         sound = false;
       }
@@ -17572,7 +18740,7 @@ ${build}`)).slice(7);
     async write(app, { facts, replay: replay2 }) {
       if (!LABEL7.test(app ?? "") || replay2 === null || replay2 === void 0) return false;
       const record = recordOf({ app, kernel, build, facts, replay: replay2 });
-      const sealed = enc14.encode(JSON.stringify({ ...record, seal: await sign(record) }));
+      const sealed = enc17.encode(JSON.stringify({ ...record, seal: await sign(record) }));
       try {
         const { label: label3 } = await store.putBlob(sealed);
         await store.setTag(RECEIPTS, tagOf(app), label3);
@@ -17584,17 +18752,17 @@ ${build}`)).slice(7);
     }
   });
 }
-var enc14, dec13, LABEL7, HEX644, RECEIPT_SCHEMA, RECEIPTS, FACTS, LIBRARY_BUILD, hex4, unhex, newReceiptKey, wellFormed;
+var enc17, dec15, LABEL7, HEX644, RECEIPT_SCHEMA, RECEIPTS, FACTS, LIBRARY_BUILD, hex4, unhex, newReceiptKey, wellFormed;
 var init_receipt = __esm({
   "receipt.mjs"() {
-    enc14 = new TextEncoder();
-    dec13 = new TextDecoder();
+    enc17 = new TextEncoder();
+    dec15 = new TextDecoder();
     LABEL7 = /^blake3:[0-9a-f]{64}$/;
     HEX644 = /^[0-9a-f]{64}$/;
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:d2fd7f6f0c051a88b295c90c1dd2fbbb96694d2daccf01494c21873a3444d784") ? "blake3:d2fd7f6f0c051a88b295c90c1dd2fbbb96694d2daccf01494c21873a3444d784" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:6efa3b8f3a29b706dc228805708d5ad39dbd860f84ed47a6342059b4180fef09") ? "blake3:6efa3b8f3a29b706dc228805708d5ad39dbd860f84ed47a6342059b4180fef09" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text) => Uint8Array.from(text.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -17619,13 +18787,13 @@ function viewFiles(view) {
       continue;
     }
     total += bytes2.length;
-    if (total > VIEW_MAXIMUM) refuse11("view.size", `the View carries more than ${VIEW_MAXIMUM} bytes of text and images`);
+    if (total > VIEW_MAXIMUM) refuse14("view.size", `the View carries more than ${VIEW_MAXIMUM} bytes of text and images`);
     files[name] = carried2;
   }
   return { entry: view.entry, files };
 }
 function viewDocument({ entry, files }, { local = {}, prism: prism2 = false, errors: errors2 = "all", http = null } = {}) {
-  if (http !== null && !/^\/~\/blake3:[0-9a-f]{64}\/$/.test(http)) refuse11("view.http", `${JSON.stringify(http)} is not a served holospace's path`);
+  if (http !== null && !/^\/~\/blake3:[0-9a-f]{64}\/$/.test(http)) refuse14("view.http", `${JSON.stringify(http)} is not a served holospace's path`);
   const get = (name) => files instanceof Map ? files.get(name) : Object.hasOwn(files, name) ? files[name] : void 0;
   const imageOf = (reference) => {
     const name = localName(reference);
@@ -17998,7 +19166,7 @@ function serveHttp(frame, request, { from, maximum = 16 * 1024 * 1024 } = {}) {
     open.clear();
   };
 }
-var VIEW_POLICY, INTENT, VIEW_ERROR_KINDS, VIEW_ERROR_LIMITS, forwardOf, SHIM, IMAGE_TYPES, VIEW_MAXIMUM, refuse11, base642, strictText, localName, escapeIn, attribute, VIEW_PAGE, mounts, tokenOf, THEMES, themeOf;
+var VIEW_POLICY, INTENT, VIEW_ERROR_KINDS, VIEW_ERROR_LIMITS, forwardOf, SHIM, IMAGE_TYPES, VIEW_MAXIMUM, refuse14, base642, strictText, localName, escapeIn, attribute, VIEW_PAGE, mounts, tokenOf, THEMES, themeOf;
 var init_view2 = __esm({
   "view.mjs"() {
     VIEW_POLICY = "default-src 'none'; script-src 'unsafe-inline' data: blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline' blob:; img-src data: blob: https:; media-src data: blob: https:; font-src data: https:; connect-src https: wss:; worker-src blob:; form-action 'none'; base-uri 'none'";
@@ -18246,7 +19414,7 @@ var init_view2 = __esm({
 })();`;
     IMAGE_TYPES = Object.freeze({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", ico: "image/x-icon" });
     VIEW_MAXIMUM = 4 * 1024 * 1024;
-    refuse11 = (code, message) => {
+    refuse14 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     base642 = (bytes2) => {
@@ -18274,8 +19442,8 @@ function emitter2(types = SPACE_EVENTS) {
   const listeners = new Map(types.map((type) => [type, /* @__PURE__ */ new Set()]));
   return Object.freeze({
     on(type, listener) {
-      if (!listeners.has(type)) refuse12("events.type", `${JSON.stringify(type)} is not an event here: ${types.join(", ")}`);
-      if (typeof listener !== "function") refuse12("events.listener", "a listener is a function");
+      if (!listeners.has(type)) refuse15("events.type", `${JSON.stringify(type)} is not an event here: ${types.join(", ")}`);
+      if (typeof listener !== "function") refuse15("events.listener", "a listener is a function");
       const set = listeners.get(type);
       const entry = (event) => listener(event);
       set.add(entry);
@@ -18284,7 +19452,7 @@ function emitter2(types = SPACE_EVENTS) {
       };
     },
     emit(type, detail = {}) {
-      if (!listeners.has(type)) refuse12("events.type", `${JSON.stringify(type)} is not an event here`);
+      if (!listeners.has(type)) refuse15("events.type", `${JSON.stringify(type)} is not an event here`);
       const event = Object.freeze({ ...detail, type });
       for (const listener of [...listeners.get(type)]) {
         try {
@@ -18296,11 +19464,11 @@ function emitter2(types = SPACE_EVENTS) {
     }
   });
 }
-var SPACE_EVENTS, refuse12;
+var SPACE_EVENTS, refuse15;
 var init_events = __esm({
   "events.mjs"() {
     SPACE_EVENTS = Object.freeze(["ready", "replace", "kept", "error", "view-error", "machine:progress", "machine:screen", "machine:ready", "workspace-error"]);
-    refuse12 = (code, message) => {
+    refuse15 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
   }
@@ -18378,14 +19546,14 @@ function applyOp(tree, op) {
       return;
     }
     default:
-      refuse13("wasi.op", `no such change ${op.op}`);
+      refuse16("wasi.op", `no such change ${op.op}`);
   }
 }
-var refuse13, FILES_MAXIMUM, parentOf2, under, contentOf;
+var refuse16, FILES_MAXIMUM, parentOf2, under, contentOf;
 var init_wasi_host = __esm({
   "wasi-host.mjs"() {
     init_workspace();
-    refuse13 = (code, message) => {
+    refuse16 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     FILES_MAXIMUM = 64 * 1024 * 1024;
@@ -18440,8 +19608,8 @@ function derivedCache({ indexedDB: indexedDB2 = globalThis.indexedDB, key = null
     r.onsuccess = () => resolve2(r.result);
     r.onerror = () => reject2(r.error);
   });
-  const recordKey = (kind, inputs) => `${kind}/${blake3Hex(enc15.encode(JSON.stringify([kind, ...inputs])))}`;
-  const sealOf2 = async (record) => hex5(await crypto.subtle.sign("HMAC", key, enc15.encode(JSON.stringify(record))));
+  const recordKey = (kind, inputs) => `${kind}/${blake3Hex(enc18.encode(JSON.stringify([kind, ...inputs])))}`;
+  const sealOf2 = async (record) => hex5(await crypto.subtle.sign("HMAC", key, enc18.encode(JSON.stringify(record))));
   return Object.freeze({
     enabled: true,
     stats,
@@ -18468,7 +19636,7 @@ function derivedCache({ indexedDB: indexedDB2 = globalThis.indexedDB, key = null
       if (record.schema !== DERIVED_SCHEMA || record.kind !== kind || JSON.stringify(record.inputs) !== JSON.stringify(inputs) || typeof seal !== "string") return refuse37();
       let sound = false;
       try {
-        sound = await crypto.subtle.verify("HMAC", key, unhex2(seal), enc15.encode(JSON.stringify(record)));
+        sound = await crypto.subtle.verify("HMAC", key, unhex2(seal), enc18.encode(JSON.stringify(record)));
       } catch {
         sound = false;
       }
@@ -18496,12 +19664,12 @@ function derivedCache({ indexedDB: indexedDB2 = globalThis.indexedDB, key = null
     }
   });
 }
-var DERIVED_SCHEMA, enc15, hex5, unhex2, label2;
+var DERIVED_SCHEMA, enc18, hex5, unhex2, label2;
 var init_derived = __esm({
   "derived.mjs"() {
     init_hash();
     DERIVED_SCHEMA = "holospace/derived/1";
-    enc15 = new TextEncoder();
+    enc18 = new TextEncoder();
     hex5 = (bytes2) => Array.from(new Uint8Array(bytes2), (b) => b.toString(16).padStart(2, "0")).join("");
     unhex2 = (text) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
     label2 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
@@ -18694,17 +19862,17 @@ async function compiledModules(program) {
   }));
 }
 async function link(imports, { decide: decide2, grants = [], serving = false }) {
-  if (typeof decide2 !== "function") refuse14("wasi.decide", "linking needs the kernel's decide(line)");
+  if (typeof decide2 !== "function") refuse17("wasi.decide", "linking needs the kernel's decide(line)");
   const answers = /* @__PURE__ */ new Map();
   for (const name of imports) {
     const iface = ifaceOf(name, { serving });
-    if (iface === null) refuse14("wasi.unsupported", `${name} is not a WASI interface; this host links only WASI's`, { import: name });
+    if (iface === null) refuse17("wasi.unsupported", `${name} is not a WASI interface; this host links only WASI's`, { import: name });
     if (!answers.has(iface)) {
       const line2 = `${iface} yes ${grants.includes(iface) ? "yes" : "no"} inside`;
       answers.set(iface, { line: line2, answer: String(await decide2(line2)).trim() });
     }
     const { line, answer: answer2 } = answers.get(iface);
-    if (answer2 !== "link") refuse14("wasi.refused", `${name} is refused: the kernel answered ${answer2} to "${line}"`, { iface, import: name, answer: answer2 });
+    if (answer2 !== "link") refuse17("wasi.refused", `${name} is refused: the kernel answered ${answer2} to "${line}"`, { iface, import: name, answer: answer2 });
   }
   return [...answers.keys()];
 }
@@ -18713,16 +19881,16 @@ async function readWorkspace(workspace) {
   const LIMIT = 1e5;
   if (typeof workspace.files === "function") {
     const files2 = workspace.files({ limit: LIMIT });
-    if (files2.length >= LIMIT) refuse14("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
+    if (files2.length >= LIMIT) refuse17("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
     let held2 = 0;
     for (const [, bytes2] of files2) if (bytes2) {
       held2 += bytes2.length;
-      if (held2 > FILES_MAXIMUM) refuse14("wasi.workspace", `the workspace holds more than ${FILES_MAXIMUM} bytes, the most a program here is given`);
+      if (held2 > FILES_MAXIMUM) refuse17("wasi.workspace", `the workspace holds more than ${FILES_MAXIMUM} bytes, the most a program here is given`);
     }
     return files2;
   }
   const entries = await walk(workspace, { limit: LIMIT });
-  if (entries.length >= LIMIT) refuse14("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
+  if (entries.length >= LIMIT) refuse17("wasi.workspace", `the workspace has more than ${LIMIT} entries; a program here is given at most that many`);
   const files = [];
   let held = 0;
   for (const entry of entries) {
@@ -18732,7 +19900,7 @@ async function readWorkspace(workspace) {
     }
     const bytes2 = await workspace.readFile(entry.path);
     held += bytes2.length;
-    if (held > FILES_MAXIMUM) refuse14("wasi.workspace", `the workspace holds more than ${FILES_MAXIMUM} bytes, the most a program here is given`);
+    if (held > FILES_MAXIMUM) refuse17("wasi.workspace", `the workspace holds more than ${FILES_MAXIMUM} bytes, the most a program here is given`);
     files.push([entry.path, bytes2]);
   }
   return files;
@@ -18922,7 +20090,7 @@ async function spawnComponent(bytes2, { args = [], env = [], stdin = null, open 
 }
 async function prepareHandler(bytes2, { decide: decide2, grants = [], jspi = jspiAvailable(), worker = ENTRY3() } = {}) {
   const program = await transpileComponent(bytes2, { jspi, worker });
-  if (!program.exports.some((name) => INCOMING_HANDLER.test(name))) refuse14("http.component", "the component exports no wasi:http/incoming-handler");
+  if (!program.exports.some((name) => INCOMING_HANDLER.test(name))) refuse17("http.component", "the component exports no wasi:http/incoming-handler");
   const linked = await link(program.imports, { decide: decide2, grants, serving: true });
   return Object.freeze({ program, linked, address: program.address, jspi, worker });
 }
@@ -18936,7 +20104,7 @@ async function collectAtMost(stream, most) {
     if (held > most) {
       reader.cancel().catch(() => {
       });
-      refuse14("http.limit", `the request's body is larger than ${most} bytes`);
+      refuse17("http.limit", `the request's body is larger than ${most} bytes`);
     }
     parts.push(value);
   }
@@ -18959,7 +20127,7 @@ async function serveRequest(prepared, request, { limits = {}, onOutput = null } 
       given = { chunks: [], closed: false };
     } else given = { chunks: [await collectAtMost(request.body, limit.requestBytes)], closed: true };
   } else if (request.body) {
-    if (request.body.length > limit.requestBytes) refuse14("http.limit", `the request's body is larger than ${limit.requestBytes} bytes`);
+    if (request.body.length > limit.requestBytes) refuse17("http.limit", `the request's body is larger than ${limit.requestBytes} bytes`);
     given = { chunks: [request.body.slice()], closed: true };
   }
   const port = await readyWorker(worker);
@@ -19051,7 +20219,7 @@ async function serveRequest(prepared, request, { limits = {}, onOutput = null } 
   })();
   return head;
 }
-var IFACES, TIMEOUT_MS, SETUP_MS2, CACHE_ENTRIES, refuse14, jspiAvailable, live, wasiWorkers, ENTRY3, SPARE_MS, inBrowser, spare, transpiled, derived, derivedStore, transpiler, transpilerLabel, transpileRetries, TRANSPILE_PAUSES, modulesByLabel, HTTP_LIMITS, INCOMING_HANDLER;
+var IFACES, TIMEOUT_MS, SETUP_MS2, CACHE_ENTRIES, refuse17, jspiAvailable, live, wasiWorkers, ENTRY3, SPARE_MS, inBrowser, spare, transpiled, derived, derivedStore, transpiler, transpilerLabel, transpileRetries, TRANSPILE_PAUSES, modulesByLabel, HTTP_LIMITS, INCOMING_HANDLER;
 var init_wasi = __esm({
   "wasi.mjs"() {
     init_hash();
@@ -19063,7 +20231,7 @@ var init_wasi = __esm({
     TIMEOUT_MS = 1e4;
     SETUP_MS2 = 6e4;
     CACHE_ENTRIES = 16;
-    refuse14 = (code, message, more = {}) => {
+    refuse17 = (code, message, more = {}) => {
       throw Object.assign(new Error(message), { code, ...more });
     };
     jspiAvailable = () => typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
@@ -19102,7 +20270,7 @@ var init_wasi = __esm({
 
 // process.mjs
 async function spawnProcess(bytes2, { expected = null, decide: decide2, imports, args = [], env = {}, cwd = "", workspace = null, name = "program", terminal = null, stdin = null, open, separate = false, grants = [], timeoutMs, jspi = jspiAvailable(), runner = spawnComponent } = {}) {
-  if (typeof decide2 !== "function") refuse15("process.decide", "a process needs the kernel's process word, decide(line)");
+  if (typeof decide2 !== "function") refuse18("process.decide", "a process needs the kernel's process word, decide(line)");
   const verified = verifiedBy(bytes2, expected);
   let phase = "none";
   const trail = [];
@@ -19120,7 +20288,7 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
     return next;
   };
   const answered = await ask2("start");
-  if (answered !== "start") refuse15("process.refused", `${name} was not started: the kernel answered ${answered} to "none start ${verified}"`, { answer: answered, verified: verified === "yes" });
+  if (answered !== "start") refuse18("process.refused", `${name} was not started: the kernel answered ${answered} to "none start ${verified}"`, { answer: answered, verified: verified === "yes" });
   phase = "running";
   let out, err;
   const output = new ReadableStream({ start: (controller) => {
@@ -19178,8 +20346,8 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
   const input = new WritableStream({
     write: (chunk2) => inOrder(async () => {
       const answer2 = await ask2("input");
-      if (answer2 === "refuse") refuse15("process.refused", `input was refused: the kernel answered refuse`);
-      if (answer2 === "deliver") spawned.write(typeof chunk2 === "string" ? enc16.encode(chunk2) : new Uint8Array(chunk2));
+      if (answer2 === "refuse") refuse18("process.refused", `input was refused: the kernel answered refuse`);
+      if (answer2 === "deliver") spawned.write(typeof chunk2 === "string" ? enc19.encode(chunk2) : new Uint8Array(chunk2));
     }),
     close: () => inOrder(async () => {
       if (await ask2("input") === "deliver") spawned.end();
@@ -19233,21 +20401,21 @@ async function spawnProcess(bytes2, { expected = null, decide: decide2, imports,
     }
   });
 }
-var refuse15, enc16, REASONS, verifiedBy, sizeOf2;
+var refuse18, enc19, REASONS, verifiedBy, sizeOf2;
 var init_process = __esm({
   "process.mjs"() {
     init_hash();
     init_wasi();
     init_wasi();
-    refuse15 = (code, message, more = {}) => {
+    refuse18 = (code, message, more = {}) => {
       throw Object.assign(new Error(message), { code, ...more });
     };
-    enc16 = new TextEncoder();
+    enc19 = new TextEncoder();
     REASONS = Object.freeze({ "engine.killed": "killed", "engine.memory": "memory", "engine.time": "time", "engine.trap": "trap" });
     verifiedBy = (bytes2, expected) => bytes2 instanceof Uint8Array && typeof expected === "string" && `blake3:${blake3Hex(bytes2)}` === expected ? "yes" : "no";
     sizeOf2 = (cols, rows) => {
       const ok2 = (n) => Number.isInteger(n) && n > 0 && n <= 1e3;
-      if (!ok2(cols) || !ok2(rows)) refuse15("process.size", `a terminal is 1 to 1000 columns and rows, not ${cols} by ${rows}`);
+      if (!ok2(cols) || !ok2(rows)) refuse18("process.size", `a terminal is 1 to 1000 columns and rows, not ${cols} by ${rows}`);
       return Object.freeze({ cols, rows });
     };
   }
@@ -19261,10 +20429,10 @@ __export(prism_audit_exports, {
   auditHolo: () => auditHolo
 });
 async function auditHolo(bytes2, { open, store = null } = {}) {
-  const holo = labelOf2(bytes2);
+  const holo = labelOf(bytes2);
   if (store) {
     const found = await store.getTag(AUDIT_TAG, holo.slice(7)).catch(() => null);
-    if (found) return { label: found, audit: JSON.parse(dec14.decode(await store.getBlob(found))), kept: true };
+    if (found) return { label: found, audit: JSON.parse(dec16.decode(await store.getBlob(found))), kept: true };
   }
   const findings = [];
   const find = (code, message) => findings.push({ code, message });
@@ -19313,27 +20481,27 @@ async function auditHolo(bytes2, { open, store = null } = {}) {
     clean: findings.length === 0
   };
   if (!store) return { label: null, audit, kept: false };
-  const { label: label3 } = await store.putBlob(enc17.encode(canonical3(audit)));
+  const { label: label3 } = await store.putBlob(enc20.encode(canonical4(audit)));
   await store.setTag(AUDIT_TAG, holo.slice(7), label3);
   return { label: label3, audit, kept: false };
 }
-var AUDIT_SCHEMA, AUDIT_TAG, enc17, dec14, canonical3;
+var AUDIT_SCHEMA, AUDIT_TAG, enc20, dec16, canonical4;
 var init_prism_audit = __esm({
   "prism-audit.mjs"() {
     init_src();
     init_store();
     AUDIT_SCHEMA = "holospace/audit/1";
     AUDIT_TAG = "holospace/audit";
-    enc17 = new TextEncoder();
-    dec14 = new TextDecoder();
-    canonical3 = (v) => Array.isArray(v) ? `[${v.map(canonical3).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter((k) => v[k] !== void 0).map((k) => `${JSON.stringify(k)}:${canonical3(v[k])}`).join(",")}}` : JSON.stringify(v ?? null);
+    enc20 = new TextEncoder();
+    dec16 = new TextDecoder();
+    canonical4 = (v) => Array.isArray(v) ? `[${v.map(canonical4).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter((k) => v[k] !== void 0).map((k) => `${JSON.stringify(k)}:${canonical4(v[k])}`).join(",")}}` : JSON.stringify(v ?? null);
   }
 });
 
 // prism-shell.mjs
 async function readLine(line, { read, env = {}, status = 0 } = {}) {
-  if (typeof line !== "string") refuse16("shell.syntax", "a command line is text");
-  if (typeof read !== "function") refuse16("shell.read", "the shell needs the kernel's line word, read(line)");
+  if (typeof line !== "string") refuse19("shell.syntax", "a command line is text");
+  if (typeof read !== "function") refuse19("shell.read", "the shell needs the kernel's line word, read(line)");
   const answer2 = String(await read(line));
   if (!answer2.startsWith("ok")) unread(answer2.startsWith("refuse ") ? answer2.slice(7) : "long", answer2);
   const given = (text) => valueOf(text, env, status);
@@ -19456,8 +20624,8 @@ function pathsOf(command) {
   return [...paths, ...args.filter((arg) => arg.includes("/") || arg === "." || arg === "..")];
 }
 function createShell({ workspace, decide: decide2, read, commands, spawn, labelOf: labelOf3, env = {}, cwd = "/", jspi = false, terminal = null, prism: prism2 = {} } = {}) {
-  if (typeof decide2 !== "function") refuse16("shell.decide", "the shell needs the kernel's command word, decide(line)");
-  if (typeof read !== "function") refuse16("shell.read", "the shell needs the kernel's line word, read(line)");
+  if (typeof decide2 !== "function") refuse19("shell.decide", "the shell needs the kernel's command word, decide(line)");
+  if (typeof read !== "function") refuse19("shell.read", "the shell needs the kernel's line word, read(line)");
   const state2 = { cwd: shown(resolvePath("/", cwd) ?? ""), env: { HOME: "/", ...env }, status: 0, ended: false, foreground: null, size: terminal };
   state2.env.PWD = state2.cwd;
   async function dispatch(command, cwds) {
@@ -19489,9 +20657,9 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
     return { name: name ?? "", line, answer: answer2, label: label3, toolchain };
   }
   async function run(line, io = {}) {
-    if (state2.ended) refuse16("shell.ended", "the shell has ended");
-    const out = (bytes2) => io.out?.(typeof bytes2 === "string" ? enc18.encode(bytes2) : bytes2);
-    const err = (text) => io.err?.(typeof text === "string" ? enc18.encode(text) : text);
+    if (state2.ended) refuse19("shell.ended", "the shell has ended");
+    const out = (bytes2) => io.out?.(typeof bytes2 === "string" ? enc21.encode(bytes2) : bytes2);
+    const err = (text) => io.err?.(typeof text === "string" ? enc21.encode(text) : text);
     let list2;
     try {
       list2 = await parse(line, { read, env: state2.env, status: state2.status });
@@ -19567,7 +20735,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
     }
     return status;
   }
-  const at = (path) => resolvePath(state2.cwd, path) ?? refuse16("fs.path", `${path} is not in the workspace`);
+  const at = (path) => resolvePath(state2.cwd, path) ?? refuse19("fs.path", `${path} is not in the workspace`);
   async function one2(command, { stdin, terminal: terminal2, out, err }) {
     const said2 = command.dispatched;
     const env2 = { ...state2.env, ...Object.fromEntries(command.assigns) };
@@ -19605,7 +20773,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
     }
   }
   async function builtin(name, args, { stdin, out, err, env: env2 }) {
-    const say = (text) => out(enc18.encode(text));
+    const say = (text) => out(enc21.encode(text));
     const fail4 = (text, status = 1) => {
       err(`${name}: ${text}
 `);
@@ -19617,7 +20785,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
       for (const arg of args) {
         if (arg.startsWith("-") && arg.length > 1 && rest.length === 0) {
           for (const f of arg.slice(1)) {
-            if (!allowed.includes(f)) refuse16("shell.usage", `-${f} is not an option of ${name}`);
+            if (!allowed.includes(f)) refuse19("shell.usage", `-${f} is not an option of ${name}`);
             set.add(f);
           }
         } else rest.push(arg);
@@ -19866,7 +21034,7 @@ Usage: ${name === "record" ? "record <app.holo> [--output <file>]" : "replay <re
     if (options.json) say(`${lib.canonicalJson({ schema: "prismpm/replay-result/1", ...result })}
 `);
     else {
-      const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+      const plural = (n, w2) => `${n} ${w2}${n === 1 ? "" : "s"}`;
       const target = result.statement ? `${result.application ?? "unnamed"}@sha256:${result.statement.subject[0].digest.sha256.slice(0, 12)}` : result.application ?? "unnamed";
       const lines = [`Replaying ${plural(files.length, "history").replace("historys", "histories")} against ${target}`];
       result.histories.forEach((h, i) => {
@@ -20120,13 +21288,13 @@ function join3(parts) {
   }
   return all;
 }
-var refuse16, enc18, NOT_SUPPORTED, BUILTINS, TOOLCHAIN_COMMANDS, PRISM_COMMANDS, STATUS, TEXT_OPTIONS, UNREAD, unread, ROLES, valueOf, shown, PATH_BUILTINS, PRISM_PATHS;
+var refuse19, enc21, NOT_SUPPORTED, BUILTINS, TOOLCHAIN_COMMANDS, PRISM_COMMANDS, STATUS, TEXT_OPTIONS, UNREAD, unread, ROLES, valueOf, shown, PATH_BUILTINS, PRISM_PATHS;
 var init_prism_shell = __esm({
   "prism-shell.mjs"() {
-    refuse16 = (code, message, more = {}) => {
+    refuse19 = (code, message, more = {}) => {
       throw Object.assign(new Error(message), { code, ...more });
     };
-    enc18 = new TextEncoder();
+    enc21 = new TextEncoder();
     NOT_SUPPORTED = Object.freeze({
       dev: "it watches a folder on disk and serves the local studio",
       edit: "it serves an editor on this machine",
@@ -20225,7 +21393,7 @@ function responseOf({ status, headers, body: body2 }, extra) {
   return new Response(body2, { status, headers: held });
 }
 function httpServers({ route, imports, limits = {}, jspi = jspiAvailable(), worker } = {}) {
-  if (typeof route !== "function" || typeof imports !== "function") refuse17("http.kernel", "serving needs the kernel's route and imports words");
+  if (typeof route !== "function" || typeof imports !== "function") refuse20("http.kernel", "serving needs the kernel's route and imports words");
   const limit = { ...HTTP_LIMITS, concurrent: CONCURRENT, ...limits };
   const held = /* @__PURE__ */ new Map();
   const stateOf = (space) => {
@@ -20234,7 +21402,7 @@ function httpServers({ route, imports, limits = {}, jspi = jspiAvailable(), work
   };
   const about = (build) => build === null ? null : { label: build.label, number: build.number, name: build.name, linked: build.prepared?.linked ?? null };
   function server(space) {
-    if (!SPACE2.test(String(space))) refuse17("http.space", `${JSON.stringify(space)} is not a holospace's \u03BA`);
+    if (!SPACE2.test(String(space))) refuse20("http.space", `${JSON.stringify(space)} is not a holospace's \u03BA`);
     const state2 = stateOf(space);
     const url = servedAt(space);
     return Object.freeze({
@@ -20338,7 +21506,7 @@ function httpServers({ route, imports, limits = {}, jspi = jspiAvailable(), work
 async function previewDocument(request, space, { path = "/", from = space, local = {} } = {}) {
   const base = servedAt(space);
   const page = await request(`${base}${String(path).replace(/^\/+/, "")}`, { from });
-  if (page.status !== 200) refuse17("http.preview", `${base}${String(path).replace(/^\/+/, "")} answered ${page.status}`);
+  if (page.status !== 200) refuse20("http.preview", `${base}${String(path).replace(/^\/+/, "")} answered ${page.status}`);
   const html = await page.text();
   const files = { "index.html": html };
   let total = new TextEncoder().encode(html).length;
@@ -20354,13 +21522,13 @@ async function previewDocument(request, space, { path = "/", from = space, local
     if (response.status !== 200) continue;
     const bytes2 = new Uint8Array(await response.arrayBuffer());
     total += bytes2.length;
-    if (total > VIEW_MAXIMUM) refuse17("view.size", `the page and what it names are larger than ${VIEW_MAXIMUM} bytes`);
+    if (total > VIEW_MAXIMUM) refuse20("view.size", `the page and what it names are larger than ${VIEW_MAXIMUM} bytes`);
     const type = IMAGE_TYPES[(/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? "").toLowerCase()];
     files[name] = type === void 0 ? new TextDecoder().decode(bytes2) : { image: `data:${type};base64,${base643(bytes2)}` };
   }
   return viewDocument({ entry: "index.html", files }, { http: base, local });
 }
-var SERVED, SPACE2, SERVED_PATH, refuse17, STALE_KEPT, CONCURRENT, NO_BODY, servedAt, json, STATUS_OF, base643, relativeName;
+var SERVED, SPACE2, SERVED_PATH, refuse20, STALE_KEPT, CONCURRENT, NO_BODY, servedAt, json, STATUS_OF, base643, relativeName;
 var init_http = __esm({
   "http.mjs"() {
     init_hash();
@@ -20369,7 +21537,7 @@ var init_http = __esm({
     SERVED = "/~/";
     SPACE2 = /^blake3:[0-9a-f]{64}$/;
     SERVED_PATH = /^\/~\/(blake3:[0-9a-f]{64})(\/.*)?$/;
-    refuse17 = (code, message) => {
+    refuse20 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     STALE_KEPT = 16;
@@ -20435,7 +21603,7 @@ __export(holospace_exports, {
   kappaStore: () => kappaStore,
   kernelPins: () => kernelPins,
   kindOf: () => kindOf,
-  labelOf: () => labelOf2,
+  labelOf: () => labelOf,
   liveProcesses: () => wasiWorkers,
   memoryBacking: () => memoryBacking,
   nameOf: () => nameOf,
@@ -20462,7 +21630,7 @@ __export(holospace_exports, {
   servedAt: () => servedAt,
   servedPath: () => servedPath,
   sessionAt: () => sessionAt,
-  snapshotOf: () => snapshotOf2,
+  snapshotOf: () => snapshotOf,
   spawnProcess: () => spawnProcess,
   stepOf: () => stepOf,
   storeFolder: () => storeFolder,
@@ -20479,14 +21647,14 @@ __export(holospace_exports, {
 function permissionLine(fields2) {
   return Object.entries(PERMISSION_FIELDS).map(([name, words]) => {
     const word = typeof fields2?.[name] === "boolean" ? fields2[name] ? "yes" : "no" : fields2?.[name];
-    if (!words.includes(word)) refuse18("permission.field", `${name} is ${JSON.stringify(fields2?.[name])}; it is one of ${words.join(", ")}`);
+    if (!words.includes(word)) refuse21("permission.field", `${name} is ${JSON.stringify(fields2?.[name])}; it is one of ${words.join(", ")}`);
     return word;
   }).join(" ");
 }
 function placeOf(target, { workspace, storage = [] } = {}) {
   const rootOf = (name, value) => {
     const parts = segmentsOf(value);
-    if (parts === null || parts.length === 0) refuse18("permission.field", `${name} is ${JSON.stringify(value)}; it is an absolute path of a folder`);
+    if (parts === null || parts.length === 0) refuse21("permission.field", `${name} is ${JSON.stringify(value)}; it is an absolute path of a folder`);
     return parts;
   };
   const own = (Array.isArray(storage) ? storage : [storage]).map((value) => rootOf("a storage root", value));
@@ -20511,7 +21679,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
   const at = (path) => new URL(path, base).href;
   const get = fetchBytes2 ?? (async (url) => {
     const response = await fetch(url);
-    if (!response.ok) refuse18("load.fetch", `${url} answered ${response.status}`);
+    if (!response.ok) refuse21("load.fetch", `${url} answered ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   });
   const backed = backing ? Promise.resolve(backing) : bestBacking();
@@ -20603,7 +21771,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     }
   });
   const key = await keyed.catch(() => null);
-  const receipts = key === null || build === null ? null : receiptBook({ store, key, kernel: kernels.address, build, labelOf: labelOf2 });
+  const receipts = key === null || build === null ? null : receiptBook({ store, key, kernel: kernels.address, build, labelOf });
   const KERNEL_FACTS = { seal: "intact", members: "match", provenance: "consistent", vectors: "passed", signature: "unjudged" };
   let kernelReceipt = null;
   const kernelReceipts = receipts !== null && receipt?.kernel === true ? receipts : null;
@@ -20620,6 +21788,20 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     kernels = loaded.withVectors(total);
     if (kernelReceipts !== null) kernelReceipt = await kernelReceipts.write(kernels.address, { facts: KERNEL_FACTS, replay: { total, passed: total } }).catch(() => false) ? "written" : heldForKernel?.status === "refused" ? "refused" : "absent";
   }
+  const ANSWERS = "kappa/kernel-answers";
+  kernels.keepAnswersIn({
+    get: async (k) => {
+      const label3 = await store.getTag(ANSWERS, k.slice(7)).catch(() => null);
+      const bytes2 = label3 ? await store.getBlob(label3).catch(() => null) : null;
+      return bytes2 && labelOf(bytes2) === label3 ? new TextDecoder().decode(bytes2) : null;
+    },
+    put: async (k, answer2) => {
+      if (store.writable === false) return;
+      const bytes2 = new TextEncoder().encode(answer2);
+      const put = await store.putBlob(bytes2);
+      await store.setTag(ANSWERS, k.slice(7), put?.label ?? labelOf(bytes2));
+    }
+  });
   const given = grants ?? { granted: () => false, denied: () => false };
   const book = /* @__PURE__ */ new Map();
   const inBook = (id, kind, resource, target) => (book.get(id)?.[kind] ?? []).some(([r, prefix]) => r === resource && String(target).startsWith(prefix));
@@ -20634,7 +21816,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     let receiptStatus = null;
     let opened3;
     if (wanted && receipts !== null) {
-      const label3 = labelOf2(bytes2);
+      const label3 = labelOf(bytes2);
       const reading = receipts.read(label3).catch(() => ({ receipt: null, status: "absent" }));
       opened3 = await openApp(bytes2, kernels, { receipt: reading.then((read) => read.receipt), signing: given2 });
       const held = await reading;
@@ -20663,7 +21845,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     return Object.freeze({ ...opened3, reproved, proved, diagnostics });
   };
   function run(opened3, { journal = [] } = {}) {
-    if (opened3?.verdict !== "verified" || !opened3.dispatch && !opened3.open) refuse18("shell.not-verified", "only a verified app runs");
+    if (opened3?.verdict !== "verified" || !opened3.dispatch && !opened3.open) refuse21("shell.not-verified", "only a verified app runs");
     const kept = [...journal];
     let session = null;
     return Object.freeze({
@@ -20675,7 +21857,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
         session ??= await sessionAt(opened3.open, kept, form2);
         const entry = await stepOf(session, request, form2);
         kept.push(entry);
-        if (entry.error !== void 0) refuse18(entry.error, "the step failed, which ended the session");
+        if (entry.error !== void 0) refuse21(entry.error, "the step failed, which ended the session");
         return entry.answers;
       },
       close() {
@@ -20701,7 +21883,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     };
     const without = (list2, resource, prefix) => list2.filter(([r, p]) => !(r === resource && p === prefix));
     const answer2 = (kind2, other) => async (resource, prefix = "") => {
-      if (!PERMISSION_FIELDS.resource.includes(resource) || typeof prefix !== "string") refuse18("permission.field", `${JSON.stringify(resource)} of ${JSON.stringify(prefix)} is not a resource and a target`);
+      if (!PERMISSION_FIELDS.resource.includes(resource) || typeof prefix !== "string") refuse21("permission.field", `${JSON.stringify(resource)} of ${JSON.stringify(prefix)} is not a resource and a target`);
       const before = { granted: page.granted, denied: page.denied };
       page[kind2] = [...without(page[kind2], resource, prefix), [resource, prefix]];
       page[other] = without(page[other], resource, prefix);
@@ -20742,7 +21924,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
         read: kernels.commandLine.decide,
         commands,
         spawn,
-        labelOf: labelOf2,
+        labelOf,
         env,
         cwd,
         terminal,
@@ -20841,7 +22023,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       await store.setTag(repository, "commands", put.manifest);
     };
     const named = (name) => {
-      if (typeof name !== "string" || !COMMAND_NAME.test(name) || BUILTINS.includes(name) || PRISM_COMMANDS.includes(name)) refuse18("commands.name", `${JSON.stringify(name)} is not a name a program can have here: letters, digits, . _ and -, and not a builtin's or prism-code's`);
+      if (typeof name !== "string" || !COMMAND_NAME.test(name) || BUILTINS.includes(name) || PRISM_COMMANDS.includes(name)) refuse21("commands.name", `${JSON.stringify(name)} is not a name a program can have here: letters, digits, . _ and -, and not a builtin's or prism-code's`);
       return name;
     };
     return Object.freeze({
@@ -20850,7 +22032,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       list: () => Object.fromEntries(table3),
       async add(name, bytes2) {
         named(name);
-        if (!isBytes2(bytes2)) refuse18("commands.bytes", "a program is bytes");
+        if (!isBytes(bytes2)) refuse21("commands.bytes", "a program is bytes");
         const { label: label3 } = await store.putBlob(bytes2);
         const before = table3.get(name);
         table3.set(name, label3);
@@ -20894,7 +22076,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     const replace = (holoBytes) => {
       const turn = queue.then(async () => {
         const bytes2 = new Uint8Array(holoBytes);
-        const label3 = labelOf2(bytes2);
+        const label3 = labelOf(bytes2);
         const from = container?.label ?? null;
         let result;
         try {
@@ -20932,7 +22114,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       replace,
       on: events.on,
       async step(request) {
-        if (container === null) refuse18("container.none", "no build runs here yet: a build runs once it is proved here");
+        if (container === null) refuse21("container.none", "no build runs here yet: a build runs once it is proved here");
         return container.step(request);
       },
       running: () => container === null ? null : { label: container.label, stateful: container.stateful, phase: container.phase, limits: container.limits }
@@ -20950,31 +22132,31 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     for (const object of layout(bytes2).objects) {
       const data = object.bytes;
       if (!(data instanceof Uint8Array) || data.length < 8 || data[0] !== 0 || data[1] !== 97 || data[2] !== 115 || data[3] !== 109) continue;
-      const named = String(label3).startsWith("sha256:") ? await sha2562(data) : labelOf2(data);
+      const named = String(label3).startsWith("sha256:") ? await sha2562(data) : labelOf(data);
       if (named === label3) return data;
     }
-    return refuse18("container.guest", `the archive holds no WebAssembly module named ${label3}`);
+    return refuse21("container.guest", `the archive holds no WebAssembly module named ${label3}`);
   };
   async function contain({ bytes: bytes2, opened: opened3, space } = {}) {
     const grant = bounded({});
     const storage2 = ownStorage(space, { quota: grant.storageQuotaBytes });
     const base2 = space.id.slice(space.id.indexOf(":") + 1);
     async function build2(holoBytes, judged2, suffix) {
-      if (judged2?.verdict !== "verified") refuse18("shell.not-verified", "only a verified app runs");
+      if (judged2?.verdict !== "verified") refuse21("shell.not-verified", "only a verified app runs");
       const stateful = judged2.stateful === true;
-      if (stateful ? typeof judged2.open !== "function" : !judged2.dispatch) refuse18("container.kind", "the app neither answers each request alone nor opens a session");
-      if (!stateful && typeof judged2.guest !== "string") refuse18("container.guest", "the archive does not name its guest");
+      if (stateful ? typeof judged2.open !== "function" : !judged2.dispatch) refuse21("container.kind", "the app neither answers each request alone nor opens a session");
+      if (!stateful && typeof judged2.guest !== "string") refuse21("container.guest", "the archive does not name its guest");
       const name = `${base2}${stateful ? "-session" : ""}${suffix}`;
       const at2 = stateful ? sessions ??= containerRuntime({ store: kappa5, engine: sessionEngine(), names }) : runtime2;
       const held = !stateful && /^blake3:[0-9a-f]{64}$/.test(judged2.guest) && await kappa5.contains(judged2.guest).catch(() => false);
       const id = await at2.provision({ code: stateful ? holoBytes : held ? judged2.guest : await guestOf(holoBytes, judged2.guest) });
       const caps = await at2.grant(grant);
       const life = lifeOf(kernels);
-      return { at: at2, id, caps, life, name, stateful, label: labelOf2(holoBytes), handle: null, snapshot: null };
+      return { at: at2, id, caps, life, name, stateful, label: labelOf(holoBytes), handle: null, snapshot: null };
     }
     const decide2 = async (run2, action, wanted) => {
       const answer2 = await run2.life.step(action);
-      if (answer2 !== wanted) refuse18("lifecycle.refused", `the lifecycle kernel answered ${JSON.stringify(answer2)} to ${action} while ${run2.life.state.phase}`);
+      if (answer2 !== wanted) refuse21("lifecycle.refused", `the lifecycle kernel answered ${JSON.stringify(answer2)} to ${action} while ${run2.life.state.phase}`);
     };
     let current = await build2(bytes2, opened3, "");
     await decide2(current, "start", "started");
@@ -20989,7 +22171,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     const recovered = current.handle !== null;
     current.handle ??= await current.at.spawn(current.id, current.caps, { name: current.name, storage: storage2 });
     const running = () => {
-      if (current.life.state.phase !== "running") refuse18("runtime.phase", `the container is ${current.life.state.phase}`);
+      if (current.life.state.phase !== "running") refuse21("runtime.phase", `the container is ${current.life.state.phase}`);
     };
     const stepsOf2 = async (run2) => {
       await run2.at.flush(run2.handle);
@@ -21033,7 +22215,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       },
       /** Resume from the snapshot the last suspend made, on the kernel's word. */
       async resume() {
-        if (current.snapshot === null) refuse18("runtime.phase", "nothing was suspended here");
+        if (current.snapshot === null) refuse21("runtime.phase", "nothing was suspended here");
         await decide2(current, "resume", "resumed");
         current.handle = await current.at.resume(current.snapshot, current.caps, { storage: storage2, name: current.name });
       },
@@ -21055,7 +22237,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       replace(holoBytes, judged2) {
         const turn = swapping.then(async () => {
           running();
-          const next = await build2(holoBytes, judged2, `-build-${labelOf2(holoBytes).slice(7, 23)}`);
+          const next = await build2(holoBytes, judged2, `-build-${labelOf(holoBytes).slice(7, 23)}`);
           await decide2(next, "start", "started");
           next.handle = await next.at.spawn(next.id, next.caps, { name: next.name, storage: storage2 });
           let carried2 = 0;
@@ -21125,8 +22307,8 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
       const id = typeof space === "string" ? space : space?.id;
       if (page === null) {
         if (!frame.hasAttribute("sandbox")) frame.setAttribute("sandbox", "allow-scripts allow-forms");
-        if (/allow-same-origin/.test(frame.getAttribute("sandbox"))) refuse18("view.sandbox", "a preview runs in an opaque sandbox: its frame may not allow-same-origin");
-      } else if (frame.hasAttribute("sandbox")) refuse18("view.sandbox", "a preview through view.html is held by a frame of this origin: view.html makes its sandbox");
+        if (/allow-same-origin/.test(frame.getAttribute("sandbox"))) refuse21("view.sandbox", "a preview runs in an opaque sandbox: its frame may not allow-same-origin");
+      } else if (frame.hasAttribute("sandbox")) refuse21("view.sandbox", "a preview through view.html is held by a frame of this origin: view.html makes its sandbox");
       const stop = serveHttp(frame, http.request, { from: id, maximum: HTTP_LIMITS.requestBytes });
       try {
         const html = await previewDocument(http.request, id, { path, local });
@@ -21165,7 +22347,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
      *               prefix), refuse(resource, prefix), forget(resource, prefix)
      */
     async app({ address, arch = ARCHITECTURES[0], capabilities: capabilities2 = ["read", "write"], trusted = false } = {}) {
-      if (typeof address !== "string" || !/^blake3:[0-9a-f]{64}$/.test(address)) refuse18("app.address", `${JSON.stringify(address)} is not the BLAKE3 label of a published app`);
+      if (typeof address !== "string" || !/^blake3:[0-9a-f]{64}$/.test(address)) refuse21("app.address", `${JSON.stringify(address)} is not the BLAKE3 label of a published app`);
       return holospaceOf({ app: address }, "app", { address }, { arch, capabilities: capabilities2, trusted });
     },
     /**
@@ -21183,15 +22365,15 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     async project({ files, arch = ARCHITECTURES[0], capabilities: capabilities2 = ["read", "write"], trusted = false } = {}) {
       const entries = files instanceof Map ? [...files] : Object.entries(files ?? {});
       const marker = entries.find(([path]) => path.replace(/^\/+/, "") === PROJECT_FILE);
-      if (!marker || !isBytes2(marker[1])) refuse18("project.id", `the folder has no ${PROJECT_FILE}; run \`npx prism-code@latest init\` in it, which writes one with the project's ID and changes nothing else`);
+      if (!marker || !isBytes(marker[1])) refuse21("project.id", `the folder has no ${PROJECT_FILE}; run \`npx prism-code@latest init\` in it, which writes one with the project's ID and changes nothing else`);
       let text;
       try {
         text = new TextDecoder("utf-8", { fatal: true }).decode(marker[1]);
       } catch {
-        refuse18("project.id", `${PROJECT_FILE} is not text`);
+        refuse21("project.id", `${PROJECT_FILE} is not text`);
       }
       const id = projectIdOf(text);
-      if (id === null) refuse18("project.id", `${PROJECT_FILE} states no ID: its first line id = "..." is not "<64 lowercase hex>"; run \`npx prism-code@latest init\` in the folder to report it`);
+      if (id === null) refuse21("project.id", `${PROJECT_FILE} states no ID: its first line id = "..." is not "<64 lowercase hex>"; run \`npx prism-code@latest init\` in the folder to report it`);
       let built = null;
       const held = await holospaceOf({ project: id }, "proj", { project: id }, { arch, capabilities: capabilities2, trusted, replaceOf: () => built.replace });
       await held.workspace.writeFiles(entries.map(([path, bytes2]) => [path.replace(/^\/+/, ""), bytes2]));
@@ -21204,7 +22386,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
      * that ID, so it is the same one whatever is put there later. Gives what app() gives.
      */
     async blank({ id, arch = ARCHITECTURES[0], capabilities: capabilities2 = ["read", "write"], trusted = false } = {}) {
-      if (typeof id !== "string" || !/^[0-9a-f]{64}$/.test(id)) refuse18("project.id", `${JSON.stringify(id)} is not a project ID: 64 lowercase hex, from 32 random bytes`);
+      if (typeof id !== "string" || !/^[0-9a-f]{64}$/.test(id)) refuse21("project.id", `${JSON.stringify(id)} is not a project ID: 64 lowercase hex, from 32 random bytes`);
       return holospaceOf({ project: id }, "proj", { project: id }, { arch, capabilities: capabilities2, trusted });
     },
     /**
@@ -21222,7 +22404,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     // A folder kept in the store is read-only in a tab that does not hold the store's lock, and the
     // workbench is told so, and told when that changes; a machine's folder is not the store's.
     workbench(provider, options) {
-      const bench = workbenchProvider(provider, { digest: labelOf2, ...provider?.[STORED] ? { readonly: () => lock.writable === false, onReadonly: (listener) => store.onWritable(() => listener()) } : {}, ...options });
+      const bench = workbenchProvider(provider, { digest: labelOf, ...provider?.[STORED] ? { readonly: () => lock.writable === false, onReadonly: (listener) => store.onWritable(() => listener()) } : {}, ...options });
       if (provider?.[STORED]) store.onWritable(() => bench.announceReadonly());
       return bench;
     },
@@ -21254,7 +22436,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
           ["shell", "agent", "model", "mcp"].includes(chooser) ? chooser : "?",
           own || pin?.prismCode === TOOLCHAIN.prismCode ? "same" : "differ"
         ].join(" "));
-        if (answer2 !== "run") refuse18("toolchain.refused", `the toolchain word answered ${answer2} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
+        if (answer2 !== "run") refuse21("toolchain.refused", `the toolchain word answered ${answer2} for prism-code ${pin?.prismCode ?? "?"} chosen by ${chooser}`);
       };
       const load3 = () => opened3 ??= allowed().then(() => import(
         /* @vite-ignore */
@@ -21297,7 +22479,7 @@ async function openHolospace({ base = HERE, fetchBytes: fetchBytes2, backing, gr
     sha256: sha2562
   });
 }
-var refuse18, HERE, LOCK_NAME, STORED, COMMAND_NAME, PERMISSION_FIELDS, segmentsOf, PROJECT_FILE;
+var refuse21, HERE, LOCK_NAME, STORED, COMMAND_NAME, PERMISSION_FIELDS, segmentsOf, PROJECT_FILE;
 var init_holospace = __esm({
   "holospace.mjs"() {
     init_kernel();
@@ -21323,7 +22505,7 @@ var init_holospace = __esm({
     init_toolchain_pin();
     init_wasi();
     init_http();
-    refuse18 = (code, message) => {
+    refuse21 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     HERE = new URL("./", import.meta.url);
@@ -21346,1047 +22528,6 @@ var init_holospace = __esm({
       return parts.some((part) => part === "" || part === "." || part === "..") ? path === "/" ? [] : null : parts;
     };
     PROJECT_FILE = "prism.project";
-  }
-});
-
-// vfs.mjs
-var vfs_exports = {};
-__export(vfs_exports, {
-  SYMLOOP_MAX: () => SYMLOOP_MAX,
-  createVfs: () => createVfs,
-  fsError: () => fsError,
-  glob: () => glob,
-  normalize: () => normalize,
-  sharedSnapshot: () => sharedSnapshot,
-  vfsProvider: () => vfsProvider
-});
-function fsError(code, syscall, path, dest) {
-  const error = new Error(`${code}: ${MESSAGE[code]}, ${syscall} '${path}'${dest === void 0 ? "" : ` -> '${dest}'`}`);
-  return Object.assign(error, { code, errno: ERRNO[code], syscall, path, ...dest === void 0 ? {} : { dest } });
-}
-function normalize(path, cwd = "/") {
-  if (typeof path !== "string" || path.includes("\0")) throw fsError("EINVAL", "path", String(path));
-  const parts = [];
-  for (const part of (path.startsWith("/") ? path : `${cwd}/${path}`).split("/")) {
-    if (part === "" || part === ".") continue;
-    if (part === "..") parts.pop();
-    else parts.push(part);
-  }
-  return `/${parts.join("/")}`;
-}
-function createVfs({ now = () => Date.now() } = {}) {
-  let inodes = 0;
-  const node = (type, mode) => {
-    const t = now();
-    return { ino: inodes += 1, type, mode, nlink: type === "dir" ? 2 : 1, atime: t, mtime: t, ctime: t, birthtime: t, ...type === "dir" ? { children: /* @__PURE__ */ new Map() } : type === "file" ? { data: new Uint8Array(0) } : { target: "" } };
-  };
-  let root = node("dir", 493);
-  const watchers = /* @__PURE__ */ new Set();
-  function walk2(path, syscall, follow = true, depth = { links: 0 }) {
-    const full = normalize(path);
-    if (full === "/") return { parent: null, name: "", node: root, path: "/" };
-    const parts = full.slice(1).split("/");
-    let dir = root, at = "";
-    for (let i = 0; i < parts.length; i += 1) {
-      if (dir.type !== "dir") throw fsError("ENOTDIR", syscall, path);
-      const name = parts[i];
-      let next = dir.children.get(name) ?? null;
-      const last = i === parts.length - 1;
-      if (next?.type === "link" && (!last || follow)) {
-        if ((depth.links += 1) > SYMLOOP_MAX) throw fsError("ELOOP", syscall, path);
-        const target = walk2(normalize(next.target, at || "/"), syscall, true, depth);
-        if (!target.node) {
-          if (last) return { ...target, path: target.path };
-          throw fsError("ENOENT", syscall, path);
-        }
-        next = target.node;
-        if (last) return target;
-        dir = next;
-        at = target.path;
-        continue;
-      }
-      if (last) return { parent: dir, name, node: next, path: `${at}/${name}` };
-      if (!next) throw fsError("ENOENT", syscall, path);
-      dir = next;
-      at = `${at}/${name}`;
-    }
-    throw fsError("EINVAL", syscall, path);
-  }
-  const existing = (path, syscall, follow = true) => {
-    const found = walk2(path, syscall, follow);
-    if (!found.node) throw fsError("ENOENT", syscall, path);
-    return found;
-  };
-  function tell(event, path) {
-    for (const watcher of watchers) {
-      const base = watcher.path;
-      let relative = null;
-      if (path === base) relative = split(path)[1];
-      else if (path.startsWith(base === "/" ? "/" : `${base}/`)) {
-        const rest = path.slice(base === "/" ? 1 : base.length + 1);
-        if (watcher.recursive || !rest.includes("/")) relative = rest;
-      }
-      if (relative !== null) queueMicrotask(() => {
-        if (!watcher.closed) watcher.listener(event, relative);
-      });
-    }
-  }
-  const touch = (n) => {
-    const t = now();
-    n.mtime = t;
-    n.ctime = t;
-  };
-  function statOf(n) {
-    const kind = n.type === "dir" ? S_IFDIR : n.type === "file" ? S_IFREG : S_IFLNK;
-    const size = n.type === "file" ? n.blobSize ?? n.data.length : n.type === "link" ? enc19.encode(n.target).length : 4096;
-    return {
-      dev: 1,
-      ino: n.ino,
-      mode: kind | n.mode,
-      nlink: n.nlink,
-      uid: 1e3,
-      gid: 1e3,
-      rdev: 0,
-      size,
-      blksize: 4096,
-      blocks: Math.ceil(size / 512),
-      atimeMs: n.atime,
-      mtimeMs: n.mtime,
-      ctimeMs: n.ctime,
-      birthtimeMs: n.birthtime,
-      isFile: () => n.type === "file",
-      isDirectory: () => n.type === "dir",
-      isSymbolicLink: () => n.type === "link",
-      isBlockDevice: () => false,
-      isCharacterDevice: () => false,
-      isFIFO: () => false,
-      isSocket: () => false
-    };
-  }
-  const fs = {
-    stat: (path) => statOf(existing(path, "stat").node),
-    lstat: (path) => statOf(existing(path, "lstat", false).node),
-    exists(path) {
-      try {
-        return Boolean(walk2(path, "access").node);
-      } catch {
-        return false;
-      }
-    },
-    realpath: (path) => existing(path, "realpath").path,
-    readFile(path, encoding = null) {
-      const { node: n } = existing(path, "open");
-      if (n.type === "dir") throw fsError("EISDIR", "read", path);
-      n.atime = now();
-      const copy = n.data.slice();
-      return encoding && encoding !== "buffer" ? new TextDecoder(encoding === "utf-8" ? "utf8" : encoding).decode(copy) : copy;
-    },
-    /** A file's bytes as held, not a copy: for a reader that takes a part at a time (a descriptor's read). Not to be changed. */
-    view(path) {
-      const { node: n } = existing(path, "open");
-      if (n.type === "dir") throw fsError("EISDIR", "read", path);
-      n.atime = now();
-      return n.data;
-    },
-    writeFile(path, data, { encoding, mode = 420, flag = "w" } = {}) {
-      const found = walk2(path, "open");
-      if (!found.parent && found.node === root) throw fsError("EISDIR", "open", path);
-      const bytes2 = bytesOf3(data, encoding);
-      if (found.node) {
-        if (found.node.type === "dir") throw fsError("EISDIR", "open", path);
-        if (flag === "wx") throw fsError("EEXIST", "open", path);
-        found.node.data = flag === "a" ? concat3(found.node.data, bytes2) : bytes2.slice();
-        touch(found.node);
-        tell("change", found.path);
-        return;
-      }
-      if (found.parent.type !== "dir") throw fsError("ENOTDIR", "open", path);
-      const n = node("file", mode);
-      n.data = bytes2.slice();
-      found.parent.children.set(found.name, n);
-      touch(found.parent);
-      tell("rename", found.path);
-    },
-    appendFile(path, data, options = {}) {
-      fs.writeFile(path, data, { ...options, flag: "a" });
-    },
-    mkdir(path, { recursive = false, mode = 493 } = {}) {
-      const full = normalize(path);
-      if (recursive) {
-        let made;
-        let at = "";
-        for (const part of full.slice(1).split("/").filter(Boolean)) {
-          at = `${at}/${part}`;
-          const found2 = walk2(at, "mkdir");
-          if (found2.node) {
-            if (found2.node.type !== "dir") throw fsError("ENOTDIR", "mkdir", path);
-            continue;
-          }
-          found2.parent.children.set(found2.name, node("dir", mode));
-          found2.parent.nlink += 1;
-          touch(found2.parent);
-          made ??= at;
-          tell("rename", at);
-        }
-        return made;
-      }
-      const found = walk2(path, "mkdir", false);
-      if (found.node) throw fsError("EEXIST", "mkdir", path);
-      found.parent.children.set(found.name, node("dir", mode));
-      found.parent.nlink += 1;
-      touch(found.parent);
-      tell("rename", found.path);
-      return void 0;
-    },
-    readdir(path, { withFileTypes = false } = {}) {
-      const { node: n } = existing(path, "scandir");
-      if (n.type !== "dir") throw fsError("ENOTDIR", "scandir", path);
-      const names = [...n.children.keys()].sort();
-      if (!withFileTypes) return names;
-      return names.map((name) => {
-        const c = n.children.get(name);
-        return { name, isFile: () => c.type === "file", isDirectory: () => c.type === "dir", isSymbolicLink: () => c.type === "link" };
-      });
-    },
-    unlink(path) {
-      const found = existing(path, "unlink", false);
-      if (found.node.type === "dir") throw fsError("EISDIR", "unlink", path);
-      found.parent.children.delete(found.name);
-      found.node.nlink -= 1;
-      found.node.ctime = now();
-      touch(found.parent);
-      tell("rename", found.path);
-    },
-    rmdir(path) {
-      const found = existing(path, "rmdir", false);
-      if (found.node.type !== "dir") throw fsError("ENOTDIR", "rmdir", path);
-      if (found.node === root) throw fsError("EPERM", "rmdir", path);
-      if (found.node.children.size) throw fsError("ENOTEMPTY", "rmdir", path);
-      found.parent.children.delete(found.name);
-      found.parent.nlink -= 1;
-      touch(found.parent);
-      tell("rename", found.path);
-    },
-    rm(path, { recursive = false, force = false } = {}) {
-      let found;
-      try {
-        found = existing(path, "rm", false);
-      } catch (error) {
-        if (force && error.code === "ENOENT") return;
-        throw error;
-      }
-      if (found.node.type === "dir") {
-        if (!recursive) throw Object.assign(fsError("EISDIR", "rm", path), { code: "ERR_FS_EISDIR" });
-        for (const name of [...found.node.children.keys()]) fs.rm(`${found.path}/${name}`, { recursive, force });
-        return fs.rmdir(found.path);
-      }
-      return fs.unlink(found.path);
-    },
-    rename(from, to) {
-      const a = existing(from, "rename", false);
-      const b = walk2(to, "rename", false);
-      if (a.node === root) throw fsError("EPERM", "rename", from, to);
-      if (a.node.type === "dir" && (b.path === a.path || b.path.startsWith(`${a.path}/`))) {
-        if (b.path === a.path) return;
-        throw fsError("EINVAL", "rename", from, to);
-      }
-      if (b.node) {
-        if (b.node.type === "dir" && a.node.type !== "dir") throw fsError("EISDIR", "rename", from, to);
-        if (b.node.type !== "dir" && a.node.type === "dir") throw fsError("ENOTDIR", "rename", from, to);
-        if (b.node.type === "dir" && b.node.children.size) throw fsError("ENOTEMPTY", "rename", from, to);
-      }
-      a.parent.children.delete(a.name);
-      b.parent.children.set(b.name, a.node);
-      a.node.ctime = now();
-      touch(a.parent);
-      touch(b.parent);
-      tell("rename", a.path);
-      tell("rename", b.path);
-    },
-    copyFile(from, to) {
-      fs.writeFile(to, fs.readFile(from), { mode: existing(from, "copyfile").node.mode });
-    },
-    symlink(target, path) {
-      const found = walk2(path, "symlink", false);
-      if (found.node) throw fsError("EEXIST", "symlink", target, path);
-      const n = node("link", 511);
-      n.target = target;
-      found.parent.children.set(found.name, n);
-      touch(found.parent);
-      tell("rename", found.path);
-    },
-    readlink(path) {
-      const { node: n } = existing(path, "readlink", false);
-      if (n.type !== "link") throw fsError("EINVAL", "readlink", path);
-      return n.target;
-    },
-    link(existingPath, path) {
-      const a = existing(existingPath, "link", false);
-      if (a.node.type === "dir") throw fsError("EPERM", "link", existingPath, path);
-      const b = walk2(path, "link", false);
-      if (b.node) throw fsError("EEXIST", "link", existingPath, path);
-      b.parent.children.set(b.name, a.node);
-      a.node.nlink += 1;
-      a.node.ctime = now();
-      touch(b.parent);
-      tell("rename", b.path);
-    },
-    chmod(path, mode) {
-      const { node: n } = existing(path, "chmod");
-      n.mode = mode & 4095;
-      n.ctime = now();
-    },
-    utimes(path, atime, mtime) {
-      const { node: n } = existing(path, "utime");
-      n.atime = Number(atime) * (atime instanceof Date ? 1 : 1e3);
-      n.mtime = Number(mtime) * (mtime instanceof Date ? 1 : 1e3);
-      n.ctime = now();
-    },
-    truncate(path, length = 0) {
-      const { node: n, path: full } = existing(path, "open");
-      if (n.type !== "file") throw fsError("EISDIR", "open", path);
-      const out = new Uint8Array(length);
-      out.set(n.data.subarray(0, length));
-      n.data = out;
-      touch(n);
-      tell("change", full);
-    },
-    /** Node's fs.watch: returns { close() }. */
-    watch(path, options, listener) {
-      if (typeof options === "function") [options, listener] = [{}, options];
-      const { path: full } = existing(path, "watch");
-      const watcher = { path: full, recursive: Boolean(options?.recursive), listener: listener ?? (() => {
-      }), closed: false };
-      watchers.add(watcher);
-      return { close() {
-        watcher.closed = true;
-        watchers.delete(watcher);
-      } };
-    }
-  };
-  function tree(path = "/", { includes = null, excludes = null } = {}) {
-    const { node: start } = existing(path, "export");
-    const walkTree = (n, at) => {
-      const out = {};
-      for (const [name, child] of [...n.children].sort(([a], [b]) => a < b ? -1 : 1)) {
-        const here = at ? `${at}/${name}` : name;
-        if (excludes?.some((g) => glob(g, here)) && !includes?.some((g) => glob(g, here))) continue;
-        if (child.type === "dir") out[name] = { directory: walkTree(child, here) };
-        else if (child.type === "link") out[name] = { file: { symlink: child.target } };
-        else out[name] = { file: { contents: child.data.slice() } };
-      }
-      return out;
-    };
-    return walkTree(start, "");
-  }
-  function mount2(treeIn, at = "/") {
-    const { node: base, path: full } = existing(at, "mount");
-    if (base.type !== "dir") throw fsError("ENOTDIR", "mount", at);
-    const put = (t, dir) => {
-      for (const [name, entry] of Object.entries(t)) {
-        const path = dir === "/" ? `/${name}` : `${dir}/${name}`;
-        if (entry.directory) {
-          if (!fs.exists(path)) fs.mkdir(path);
-          put(entry.directory, path);
-        } else if (typeof entry.file?.symlink === "string") {
-          if (fs.exists(path)) fs.rm(path, { recursive: true });
-          fs.symlink(entry.file.symlink, path);
-        } else fs.writeFile(path, entry.file?.contents ?? "");
-      }
-    };
-    put(treeIn, full);
-  }
-  function snapshot({ copy = true } = {}) {
-    const seen = /* @__PURE__ */ new Map();
-    const list2 = [];
-    const visit = (n) => {
-      if (seen.has(n)) return seen.get(n);
-      const id = list2.length;
-      seen.set(n, id);
-      const entry = { type: n.type, mode: n.mode, atime: n.atime, mtime: n.mtime, ctime: n.ctime, birthtime: n.birthtime };
-      list2.push(entry);
-      if (n.type === "dir") entry.children = [...n.children].map(([name, c]) => [name, visit(c)]);
-      else if (n.type === "file") entry.data = copy ? n.data.slice() : n.data;
-      else entry.target = n.target;
-      return id;
-    };
-    visit(root);
-    return { version: 1, inodes: list2 };
-  }
-  function restore(data) {
-    if (data?.version !== 1 || !Array.isArray(data.inodes) || data.inodes[0]?.type !== "dir") throw fsError("EINVAL", "restore", "/");
-    inodes = 0;
-    const made = data.inodes.map((e) => {
-      const n = node(e.type, e.mode);
-      Object.assign(n, { atime: e.atime, mtime: e.mtime, ctime: e.ctime, birthtime: e.birthtime });
-      if (e.type === "file") {
-        if (isBlob(e.data)) lazyBytes(n, e.data);
-        else n.data = new Uint8Array(e.data);
-      }
-      if (e.type === "link") n.target = e.target;
-      return n;
-    });
-    for (const n of made) if (n.type === "file" || n.type === "link") n.nlink = 0;
-    data.inodes.forEach((e, i) => {
-      if (e.type === "dir") for (const [name, id] of e.children) {
-        made[i].children.set(name, made[id]);
-        if (made[id].type === "dir") made[i].nlink += 1;
-        else made[id].nlink += 1;
-      }
-    });
-    root = made[0];
-    tell("rename", "/");
-  }
-  return { fs, tree, mount: mount2, snapshot, restore };
-}
-function lazyBytes(n, blob) {
-  n.blobSize = blob.size;
-  const hold = (bytes2) => {
-    delete n.blobSize;
-    Object.defineProperty(n, "data", { value: bytes2, writable: true, enumerable: true, configurable: true });
-    return bytes2;
-  };
-  Object.defineProperty(n, "data", {
-    get: () => hold(new Uint8Array(new FileReaderSync().readAsArrayBuffer(blob))),
-    set: (bytes2) => {
-      hold(bytes2);
-    },
-    enumerable: true,
-    configurable: true
-  });
-}
-function sharedSnapshot(vfs) {
-  const data = vfs.snapshot({ copy: false });
-  for (const entry of data.inodes) {
-    if (entry.type !== "file" || entry.data.length < 1024) continue;
-    let blob = blobs.get(entry.data);
-    if (!blob) {
-      blob = new Blob([entry.data]);
-      blobs.set(entry.data, blob);
-    }
-    entry.data = blob;
-  }
-  return data;
-}
-function concat3(a, b) {
-  const out = new Uint8Array(a.length + b.length);
-  out.set(a);
-  out.set(b, a.length);
-  return out;
-}
-function glob(pattern, path) {
-  if (pattern.endsWith("/**") && glob(pattern.slice(0, -3), path)) return true;
-  let re = "";
-  for (let i = 0; i < pattern.length; i += 1) {
-    const c = pattern[i];
-    if (c === "*" && pattern[i + 1] === "*") {
-      re += ".*";
-      i += 1;
-      if (pattern[i + 1] === "/") i += 1;
-    } else if (c === "*") re += "[^/]*";
-    else if (c === "?") re += "[^/]";
-    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-  }
-  return new RegExp(`^${re}(/.*)?$`).test(path);
-}
-async function vfsProvider(vfs, root = "/") {
-  const { workspaceProvider: workspaceProvider2 } = await Promise.resolve().then(() => (init_workspace(), workspace_exports));
-  const at = (path) => normalize(path === "" ? root : `${root}/${path}`);
-  const missing = (error) => {
-    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return null;
-    throw error;
-  };
-  const provider = workspaceProvider2(async (_kind, { op, path, to, data, files: files2 }) => {
-    const fs = vfs.fs;
-    switch (op) {
-      case "stat":
-        try {
-          const s = fs.stat(at(path));
-          return { dir: s.isDirectory(), size: s.isDirectory() ? 0 : s.size };
-        } catch (error) {
-          return missing(error);
-        }
-      case "list":
-        try {
-          if (!fs.stat(at(path)).isDirectory()) return null;
-          return fs.readdir(at(path)).map((name) => {
-            const s = fs.stat(`${at(path)}/${name}`);
-            return { name, dir: s.isDirectory(), size: s.isDirectory() ? 0 : s.size };
-          });
-        } catch (error) {
-          return missing(error);
-        }
-      case "read":
-        try {
-          return { bytes: fs.readFile(at(path)) };
-        } catch (error) {
-          if (error?.code === "EISDIR") return null;
-          return missing(error);
-        }
-      case "mkdir":
-        fs.mkdir(at(path), { recursive: true });
-        return true;
-      case "write":
-        fs.writeFile(at(path), data);
-        return true;
-      case "writeAll":
-        for (const [p, bytes2] of files2) {
-          const full = at(p);
-          fs.mkdir(full.slice(0, full.lastIndexOf("/")) || "/", { recursive: true });
-          fs.writeFile(full, bytes2);
-        }
-        return true;
-      case "delete":
-        if (!fs.exists(at(path))) return false;
-        fs.rm(at(path), { recursive: true });
-        return true;
-      case "rename":
-        if (!fs.exists(at(path))) return false;
-        if (fs.exists(at(to))) fs.rm(at(to), { recursive: true });
-        fs.mkdir(at(to).slice(0, at(to).lastIndexOf("/")) || "/", { recursive: true });
-        fs.rename(at(path), at(to));
-        return true;
-      default:
-        throw Object.assign(new Error(`the live tree has no ${op}`), { code: "fs.request" });
-    }
-  });
-  const files = ({ limit = Infinity } = {}) => {
-    const out = [];
-    const visit = (full, relative) => {
-      for (const name of vfs.fs.readdir(full)) {
-        if (out.length >= limit) return;
-        const childFull = `${full === "/" ? "" : full}/${name}`;
-        const childRelative = relative ? `${relative}/${name}` : name;
-        let stat;
-        try {
-          stat = vfs.fs.stat(childFull);
-        } catch {
-          continue;
-        }
-        if (stat.isDirectory()) {
-          out.push([childRelative, null]);
-          visit(childFull, childRelative);
-        } else out.push([childRelative, vfs.fs.readFile(childFull)]);
-      }
-    };
-    visit(normalize(root), "");
-    return out;
-  };
-  const subscribe = (listener) => vfs.fs.watch(normalize(root), { recursive: true }, (_event, name) => listener(name));
-  return Object.freeze({ ...provider, files, subscribe });
-}
-var ERRNO, MESSAGE, SYMLOOP_MAX, S_IFDIR, S_IFREG, S_IFLNK, enc19, bytesOf3, split, isBlob, blobs;
-var init_vfs = __esm({
-  "vfs.mjs"() {
-    ERRNO = { ENOENT: -2, EEXIST: -17, ENOTDIR: -20, EISDIR: -21, EINVAL: -22, ENOTEMPTY: -39, ELOOP: -40, EPERM: -1, EXDEV: -18 };
-    MESSAGE = { ENOENT: "no such file or directory", EEXIST: "file already exists", ENOTDIR: "not a directory", EISDIR: "illegal operation on a directory", EINVAL: "invalid argument", ENOTEMPTY: "directory not empty", ELOOP: "too many symbolic links encountered", EPERM: "operation not permitted", EXDEV: "cross-device link not permitted" };
-    SYMLOOP_MAX = 40;
-    S_IFDIR = 16384;
-    S_IFREG = 32768;
-    S_IFLNK = 40960;
-    enc19 = new TextEncoder();
-    bytesOf3 = (data, encoding) => typeof data === "string" ? encoding === "base64" ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : enc19.encode(data) : data instanceof Uint8Array ? data : new Uint8Array(data);
-    split = (path) => {
-      const at = path.lastIndexOf("/");
-      return [path.slice(0, at) || "/", path.slice(at + 1)];
-    };
-    isBlob = (x) => typeof Blob === "function" && x instanceof Blob;
-    blobs = /* @__PURE__ */ new WeakMap();
-  }
-});
-
-// agent-kernel.mjs
-var agent_kernel_exports = {};
-__export(agent_kernel_exports, {
-  FIELDS: () => FIELDS,
-  GO: () => GO,
-  ask: () => ask,
-  askAll: () => askAll,
-  demand: () => demand,
-  lineOf: () => lineOf2
-});
-function lineOf2(word, facts) {
-  const fields2 = FIELDS[word] ?? refuse19("agent.word", `${JSON.stringify(word)} is not a word of the agent kernel`);
-  return fields2.map((name) => {
-    const value = facts?.[name];
-    return typeof value === "string" && WORD.test(value) ? value : "?";
-  }).join(" ");
-}
-async function ask(kernels, word, facts) {
-  const kernel = kernels?.[word] ?? refuse19("agent.kernel", `the agent kernel's ${word} word is not open`);
-  return kernel.decide(lineOf2(word, facts));
-}
-async function demand(kernels, word, facts, go = GO[word]) {
-  const answer2 = await ask(kernels, word, facts);
-  if (!go.includes(answer2)) refuse19(`agent.${word}`, `the agent kernel's ${word} word answered ${answer2} for ${word} ${lineOf2(word, facts)}`, { answer: answer2, line: `${word} ${lineOf2(word, facts)}` });
-  return answer2;
-}
-var FIELDS, GO, WORD, refuse19, askAll;
-var init_agent_kernel = __esm({
-  "agent-kernel.mjs"() {
-    FIELDS = Object.freeze({
-      egress: ["host", "scheme", "cors", "relay", "pack"],
-      secret: ["principal", "action", "host", "consent"],
-      model: ["grant", "pack", "privacy", "provider", "weights", "budget"],
-      context: ["place", "ignored", "kind", "grant", "origin", "fetch", "size"],
-      tool: ["granted", "live", "signed", "bound", "scoped", "effect", "allowed", "offline", "tainted", "consent"],
-      bridge: ["key", "signature", "nonce", "time", "session", "channel", "frame"],
-      apply: ["principal", "action", "target", "base", "accept", "grant"],
-      memo: ["inputs", "step", "source", "signed", "rederived"],
-      toolchain: ["files", "integrity", "version", "approval", "chooser", "pins"],
-      hunk: ["principal", "action", "state", "base"],
-      ghost: ["version", "cursor", "cancelled", "pack", "model"],
-      instruct: ["source", "kind", "matched", "mention"],
-      exec: ["mode", "listed", "network", "inside", "tainted", "consent"],
-      taint: ["state", "event", "principal"],
-      index: ["place", "ignored", "kind", "grant", "target", "privacy"],
-      claim: ["verdict", "tree", "toolchain", "scope"],
-      remember: ["principal", "consent", "tainted"],
-      weights: ["table", "pieces", "engine", "licence", "approval"],
-      review: ["action", "target", "effect"],
-      policy: ["signer", "signature", "change"],
-      delegate: ["stage", "to", "grant", "expiry", "signature", "shape", "proof"],
-      ingest: ["source", "ignored", "kind", "format", "parser", "size"],
-      extract: ["extractor", "privacy", "budget", "consent"],
-      ground: ["cites", "held", "found", "by", "origin"],
-      cite: ["refs", "held", "quote", "base"],
-      publish: ["host", "privacy", "sealed", "consent"],
-      curate: ["principal", "consent", "action"],
-      source: ["path", "principal", "mode"],
-      door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
-      extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
-      roster: ["action", "principal", "target", "name", "reach", "consent"],
-      hold: ["holder", "event", "principal"],
-      account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
-      arrive: ["party", "proof", "revoked", "scope", "consent"],
-      voice: ["principal", "action", "engine", "privacy", "consent"],
-      turn: ["state", "event"],
-      relay: ["step", "mark", "waiting", "text"],
-      place: ["engine", "gpu", "canary"],
-      hear: ["device", "opened"],
-      speak: ["threads", "check"],
-      end: ["quiet", "sounds"],
-      manner: ["cue", "loaded"]
-    });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
-    WORD = /^[a-z]+$/;
-    refuse19 = (code, message, extra = {}) => {
-      throw Object.assign(new Error(message), { code, ...extra });
-    };
-    askAll = (kernels, asks) => Promise.all(asks.map(([word, facts]) => ask(kernels, word, facts)));
-  }
-});
-
-// agent-context.mjs
-function canonical4(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical4).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical4(value[k])}`).join(",")}}`;
-  return JSON.stringify(value);
-}
-function compile(raw) {
-  let pattern = raw.trim();
-  if (pattern === "" || pattern.startsWith("#")) return null;
-  const negate = pattern.startsWith("!");
-  if (negate) pattern = pattern.slice(1);
-  const dirOnly = pattern.endsWith("/");
-  if (dirOnly) pattern = pattern.slice(0, -1);
-  const anchored = pattern.startsWith("/") || pattern.slice(0, -1).includes("/");
-  if (pattern.startsWith("/")) pattern = pattern.slice(1);
-  let re = "";
-  for (let i = 0; i < pattern.length; i += 1) {
-    const c = pattern[i];
-    if (c === "*" && pattern[i + 1] === "*") {
-      re += pattern[i + 2] === "/" ? "(?:.*/)?" : ".*";
-      i += pattern[i + 2] === "/" ? 2 : 1;
-    } else if (c === "*") re += "[^/]*";
-    else if (c === "?") re += "[^/]";
-    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-  }
-  const test = new RegExp(anchored ? `^${re}$` : `(?:^|/)${re}$`);
-  return { negate, dirOnly, test };
-}
-function ignoreMatcher(...texts) {
-  const rules = texts.flatMap((t) => String(t ?? "").split(/\r?\n/)).map(compile).filter(Boolean);
-  const one2 = (path, dir) => {
-    let ignored = false;
-    for (const r of rules) if ((!r.dirOnly || dir) && r.test.test(path)) ignored = !r.negate;
-    return ignored;
-  };
-  return (path, dir = false) => {
-    const parts = path.split("/");
-    for (let i = 1; i < parts.length; i += 1) if (one2(parts.slice(0, i).join("/"), true)) return true;
-    return one2(path, dir);
-  };
-}
-function workspaceIgnores(fs, root = "/") {
-  const texts = [DEFAULT_IGNORES.join("\n")];
-  for (const name of IGNORE_FILES) {
-    const path = `${root.replace(/\/$/, "")}/${name}`;
-    if (fs.exists(path)) texts.push(dec15.decode(fs.readFile(path)));
-  }
-  return ignoreMatcher(...texts);
-}
-function insideOf(root, path) {
-  const base = root.replace(/\/$/, "");
-  if (typeof path !== "string" || path.includes("\0") || path.includes("\\")) return null;
-  const full = path.startsWith("/") ? path : `${base}/${path}`;
-  if (!full.startsWith(`${base}/`)) return null;
-  const rel = full.slice(base.length + 1);
-  return rel.split("/").every((p) => p !== "" && p !== "." && p !== "..") ? rel : null;
-}
-async function buildPack({ kernels, fs, root = "/workspace", items, grants = /* @__PURE__ */ new Set(), privacy = "open", cap = ITEM_CAP }) {
-  if (!["open", "private", "local"].includes(privacy)) refuse20("agent.pack", `${JSON.stringify(privacy)} is not a privacy class`);
-  const ignored = workspaceIgnores(fs, root);
-  const admitted = [];
-  const refused2 = [];
-  for (const item of items) {
-    let rel = null, bytes3, facts;
-    if (typeof item.path === "string") {
-      rel = insideOf(root, item.path);
-      const full = rel === null ? null : `${root.replace(/\/$/, "")}/${rel}`;
-      const edited = typeof item.text === "string" && full !== null;
-      const present = edited || full !== null && fs.exists(full) && fs.stat(full).isFile();
-      bytes3 = edited ? enc20.encode(item.text) : present ? fs.readFile(full) : new Uint8Array(0);
-      if (Array.isArray(item.lines) && present) bytes3 = enc20.encode(dec15.decode(bytes3).split("\n").slice(item.lines[0] - 1, item.lines[1]).join("\n"));
-      facts = {
-        place: rel !== null && present ? "workspace" : "outside",
-        ignored: rel !== null && ignored(rel) ? "yes" : "no",
-        kind: rel !== null && isSecretClass(rel) ? "secret" : "plain",
-        grant: rel !== null && grants.has(rel) ? "granted" : "none",
-        origin: "local",
-        fetch: "none",
-        size: bytes3.length <= cap ? "within" : "over"
-      };
-    } else {
-      bytes3 = enc20.encode(String(item.text ?? ""));
-      const remote = item.origin === "remote";
-      facts = {
-        place: "workspace",
-        ignored: "no",
-        kind: "plain",
-        grant: "none",
-        origin: remote ? "remote" : "local",
-        fetch: remote ? item.fetch === "allowed" ? "allowed" : item.fetch === "refused" ? "refused" : "none" : "none",
-        size: bytes3.length <= cap ? "within" : "over"
-      };
-    }
-    const name = (rel ?? item.path ?? item.name ?? "") + (Array.isArray(item.lines) && typeof item.path === "string" ? `:${item.lines[0]}-${item.lines[1]}` : "");
-    const answer2 = await ask(kernels, "context", facts);
-    if (answer2 === "admit" || answer2 === "untrusted") admitted.push({ name, label: labelOf2(bytes3), size: bytes3.length, trust: answer2 === "admit" ? "own" : "untrusted", bytes: bytes3 });
-    else refused2.push({ name: String(name), answer: answer2 });
-  }
-  const pack = {
-    schema: PACK_SCHEMA,
-    privacy,
-    items: admitted.map(({ name, label: label3, size, trust }) => ({ name, label: label3, size, trust })),
-    refused: refused2,
-    untrusted: admitted.some((i) => i.trust === "untrusted")
-  };
-  const bytes2 = enc20.encode(canonical4(pack));
-  const text = admitted.map((i) => `<item name=${JSON.stringify(i.name)} label="${i.label}" trust="${i.trust}">
-${dec15.decode(i.bytes)}
-</item>`).join("\n");
-  return { label: labelOf2(bytes2), bytes: bytes2, pack, text };
-}
-var PACK_SCHEMA, ITEM_CAP, IGNORE_FILES, DEFAULT_IGNORES, SECRET_PATTERNS, enc20, dec15, refuse20, kappaOf, secretMatcher, isSecretClass;
-var init_agent_context = __esm({
-  "agent-context.mjs"() {
-    init_store();
-    init_agent_kernel();
-    PACK_SCHEMA = "holospace/context-pack/1";
-    ITEM_CAP = 262144;
-    IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".gitignore"]);
-    DEFAULT_IGNORES = Object.freeze([".env", ".env.*", ".git/", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]);
-    SECRET_PATTERNS = Object.freeze([".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc", "credentials.json", "*.keystore"]);
-    enc20 = new TextEncoder();
-    dec15 = new TextDecoder();
-    refuse20 = (code, message) => {
-      throw Object.assign(new Error(message), { code });
-    };
-    kappaOf = (value) => labelOf2(enc20.encode(canonical4(value)));
-    secretMatcher = ignoreMatcher(SECRET_PATTERNS.join("\n"));
-    isSecretClass = (path) => secretMatcher(path);
-  }
-});
-
-// door.mjs
-function doorTable(facts) {
-  for (const [name, values] of Object.entries(DOOR.fields)) if (!values.includes(facts?.[name])) return "invalid";
-  for (const rule2 of DOOR.rules) if (Object.entries(rule2.when).every(([k, v]) => facts[k] === v)) return rule2.then;
-  return DOOR.otherwise;
-}
-async function decideDoor(kernels, facts) {
-  const table3 = doorTable(facts);
-  if (table3 === "invalid") return "invalid";
-  const said2 = await ask(kernels, "door", facts).catch(() => "invalid");
-  return said2 === "invalid" ? table3 : said2;
-}
-function isCore(path, projectOf, nameOf2) {
-  const file = path.split("/").pop();
-  if (file === "template.lock" || file === "template-contract.json") return true;
-  const folder = projectOf(path);
-  return folder !== null && CORE_PROJECTS.includes(nameOf2(folder));
-}
-var DOOR, CORE_PROJECTS, projectName;
-var init_door = __esm({
-  "door.mjs"() {
-    init_agent_kernel();
-    DOOR = Object.freeze({
-      fields: Object.freeze({ reversible: ["yes", "no"], core: ["no", "yes"], principal: ["agent", "person"], consent: ["none", "fresh"], checks: ["none", "passed", "failed"], alternative: ["none", "offered"] }),
-      rules: Object.freeze([
-        { when: { core: "yes", principal: "agent" }, then: "refuse" },
-        { when: { reversible: "yes", core: "no" }, then: "go" },
-        { when: { checks: "failed" }, then: "refuse" },
-        { when: { consent: "none" }, then: "ask" },
-        { when: { checks: "passed", alternative: "offered" }, then: "go" }
-      ]),
-      otherwise: "refuse"
-    });
-    CORE_PROJECTS = Object.freeze(["holospace", "holospace-agent-kernel", "holospace-voice-kernel", "holospace-net-kernel", "holospace-runtime-kernel", "holospace-work-kernel"]);
-    projectName = (toml) => /^\s*name\s*=\s*"([^"]+)"/m.exec(String(toml ?? ""))?.[1] ?? null;
-  }
-});
-
-// source-kind.mjs
-function sourceKind(path, projects) {
-  const parts = path.split("/");
-  const name = parts[parts.length - 1];
-  if (parts.includes(".prism")) return "derived";
-  if (name.endsWith(".lex.tex")) return "lexlean";
-  if (name === "prism.toml") return "register";
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    if (!projects.has(parts.slice(0, i).join("/"))) continue;
-    const inside = parts.slice(i);
-    if (inside.slice(0, -1).includes("view")) return "page";
-    if (name === "lexlean.toml") return "register";
-    if (inside.length === 2 && inside[0] === "model" && name.endsWith(".toml")) return "register";
-    if (inside.length === 3 && inside[0] === "features" && inside[1] === "suites" && name.endsWith(".feature")) return "register";
-    return "other";
-  }
-  return "other";
-}
-var init_source_kind = __esm({
-  "source-kind.mjs"() {
-  }
-});
-
-// agent-branch.mjs
-var agent_branch_exports = {};
-__export(agent_branch_exports, {
-  CHECKPOINT_SCHEMA: () => CHECKPOINT_SCHEMA,
-  filesOf: () => filesOf,
-  openBranch: () => openBranch,
-  prismProjects: () => prismProjects,
-  sourceKind: () => sourceKind,
-  treeLabelOf: () => treeLabelOf
-});
-function filesOf(vfs, root = "/") {
-  const out = /* @__PURE__ */ new Map();
-  const base = root.replace(/\/$/, "");
-  const walk2 = (dir, rel) => {
-    for (const entry of vfs.fs.readdir(dir || "/", { withFileTypes: true })) {
-      const full = `${dir}/${entry.name}`, here = rel ? `${rel}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walk2(full, here);
-      else if (entry.isFile()) out.set(here, vfs.fs.readFile(full));
-    }
-  };
-  if (vfs.fs.exists(base || "/")) walk2(base, "");
-  return out;
-}
-function treeLabelOf(files, known = /* @__PURE__ */ new WeakMap()) {
-  const listing = {};
-  for (const [path, bytes2] of [...files].sort(([a], [b]) => a < b ? -1 : 1)) {
-    let label3 = known.get(bytes2);
-    if (label3 === void 0) {
-      label3 = labelOf2(bytes2);
-      known.set(bytes2, label3);
-    }
-    listing[path] = label3;
-  }
-  return { label: labelOf2(enc21.encode(canonical4(listing))), listing };
-}
-async function openBranch({ kernels, store, live: live2, session, root = "/workspace" }) {
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse21("agent.branch", `${JSON.stringify(session)} is not a session name`);
-  const known = /* @__PURE__ */ new WeakMap();
-  const vfs = createVfs();
-  vfs.restore(live2.snapshot());
-  const base = treeLabelOf(filesOf(live2, root), known);
-  const repository = `agent/${session}`;
-  const points = [];
-  let projects = null;
-  const labelKnown = (bytes2) => {
-    let label3 = known.get(bytes2);
-    if (label3 === void 0) {
-      label3 = labelOf2(bytes2);
-      known.set(bytes2, label3);
-    }
-    return label3;
-  };
-  const full = (path) => {
-    const base2 = root.replace(/\/$/, "");
-    if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse21("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
-    return path.startsWith(`${base2}/`) ? path : `${base2}/${path.replace(/^\/+/, "")}`;
-  };
-  const projectOf = (rel) => {
-    const parts = rel.split("/");
-    for (let i = parts.length - 1; i >= 0; i -= 1) {
-      const dir = parts.slice(0, i).join("/");
-      if (projects.has(dir)) return dir;
-    }
-    return null;
-  };
-  const nameOf2 = (dir) => {
-    const at = full(dir ? `${dir}/prism.toml` : "prism.toml");
-    return vfs.fs.exists(at) ? projectName(dec16.decode(vfs.fs.readFile(at))) : null;
-  };
-  async function change(kind, path, bytes2, expect, principal = "agent") {
-    if (principal !== "agent" && principal !== "toolchain") refuse21("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
-    const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
-    projects ??= prismProjects(filesOf(vfs, root));
-    const said2 = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
-    if (said2 !== "write") {
-      const kind2 = sourceKind(rel, projects);
-      const why = kind2 === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : principal !== "agent" ? `the source word answered ${said2} to ${principal} for ${rel}` : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads` : kind2 === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said2}` : kind2 === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism.register` : kind2 === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)` : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
-      refuse21("agent.source", why, { answer: said2 });
-    }
-    const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
-    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf2(projectOf(rel) ?? ""));
-    if (!made && isCore(rel, projectOf, nameOf2)) {
-      const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
-      if (door !== "go") refuse21("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
-    }
-    const head = points.length ? points[points.length - 1].label : null;
-    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === void 0 || expect === head ? "current" : "stale", accept: "none", grant: "none" });
-    if (answer2 === "conflict") refuse21("agent.conflict", `the branch moved past ${expect}; read it again`, { answer: answer2 });
-    if (answer2 !== "apply") refuse21("agent.apply", `the apply word answered ${answer2}`, { answer: answer2 });
-    const at = full(path);
-    if (kind === "write") {
-      const dir = at.slice(0, at.lastIndexOf("/")) || "/";
-      if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
-      vfs.fs.writeFile(at, typeof bytes2 === "string" ? enc21.encode(bytes2) : bytes2);
-      if (rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
-    } else if (vfs.fs.exists(at)) {
-      vfs.fs.rm(at, { recursive: true });
-      projects = null;
-    }
-  }
-  async function checkpoint(note = "") {
-    const files = filesOf(vfs, root);
-    const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes2 of files.values()) await store.putBlob(bytes2);
-    const record = { schema: CHECKPOINT_SCHEMA, session, n: points.length, parent: points.length ? points[points.length - 1].label : null, base: base.label, tree, files: listing, note: String(note) };
-    const { label: label3 } = await store.putBlob(enc21.encode(canonical4(record)));
-    await store.setTag(repository, `cp-${points.length}`, label3);
-    points.push({ label: label3, tree, n: record.n, note: record.note });
-    return points[points.length - 1];
-  }
-  async function restore(n) {
-    const point = points[n] ?? refuse21("agent.checkpoint", `there is no checkpoint ${n}`);
-    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
-    if (answer2 !== "apply") refuse21("agent.apply", `the apply word answered ${answer2}`, { answer: answer2 });
-    const record = JSON.parse(dec16.decode(await store.getBlob(point.label)));
-    projects = null;
-    for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
-    const now = filesOf(vfs, root);
-    for (const [path, label3] of Object.entries(record.files)) {
-      if (now.has(path) && labelKnown(now.get(path)) === label3) continue;
-      const bytes2 = await store.getBlob(label3) ?? refuse21("store.missing", `${label3} is not in the store`);
-      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
-      if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
-      vfs.fs.writeFile(at, bytes2);
-    }
-    return point;
-  }
-  function diff() {
-    const now = treeLabelOf(filesOf(vfs, root), known).listing;
-    const out = [];
-    for (const path of /* @__PURE__ */ new Set([...Object.keys(base.listing), ...Object.keys(now)])) {
-      const from = base.listing[path] ?? null, to = now[path] ?? null;
-      if (from !== to) out.push({ path, change: from === null ? "added" : to === null ? "deleted" : "modified", from, to });
-    }
-    return out.sort((a, b) => a.path < b.path ? -1 : 1);
-  }
-  async function promote({ accept = false, grant = false, only = null } = {}) {
-    const current = treeLabelOf(filesOf(live2, root), known).label === base.label ? "current" : "stale";
-    const answer2 = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
-    if (answer2 !== "apply") return { answer: answer2, changes: [] };
-    const changes = diff().filter((c) => only === null || only.includes(c.path));
-    const undo = await keepLive();
-    for (const c of changes) {
-      const at = full(c.path);
-      if (c.change === "deleted") {
-        if (live2.fs.exists(at)) live2.fs.rm(at);
-        continue;
-      }
-      const dir = at.slice(0, at.lastIndexOf("/"));
-      if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
-      live2.fs.writeFile(at, vfs.fs.readFile(at));
-    }
-    return { answer: answer2, changes, undo };
-  }
-  async function keepLive() {
-    const files = filesOf(live2, root);
-    const { label: tree, listing } = treeLabelOf(files, known);
-    for (const bytes2 of files.values()) await store.putBlob(bytes2);
-    const { label: label3 } = await store.putBlob(enc21.encode(canonical4({ schema: LIVE_SCHEMA, session, tree, files: listing })));
-    await store.setTag(repository, `live-${tree.slice(-16)}`, label3);
-    return label3;
-  }
-  async function undoPromote(label3, { accept = false } = {}) {
-    const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
-    if (door !== "go") return { answer: door, restored: 0 };
-    const answer2 = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
-    if (answer2 !== "apply") return { answer: answer2, restored: 0 };
-    const record = JSON.parse(dec16.decode(await store.getBlob(label3) ?? refuse21("store.missing", `${label3} is not in the store`)));
-    if (record.schema !== LIVE_SCHEMA) refuse21("agent.undo", `${label3} is not a live tree kept by a promote`);
-    for (const path of filesOf(live2, root).keys()) if (!(path in record.files)) live2.fs.rm(full(path));
-    let restored = 0;
-    const now = filesOf(live2, root);
-    for (const [path, blob] of Object.entries(record.files)) {
-      if (now.has(path) && labelKnown(now.get(path)) === blob) continue;
-      const bytes2 = await store.getBlob(blob) ?? refuse21("store.missing", `${blob} is not in the store`);
-      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
-      if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
-      live2.fs.writeFile(at, bytes2);
-      restored += 1;
-    }
-    return { answer: answer2, restored };
-  }
-  return Object.freeze({
-    vfs,
-    base: base.label,
-    repository,
-    write: (path, bytes2, { expect, principal } = {}) => change("write", path, bytes2, expect, principal),
-    remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
-    checkpoint,
-    restore,
-    diff,
-    promote,
-    undoPromote,
-    /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
-    snapshot: keepLive,
-    checkpoints: () => points.slice()
-  });
-}
-var CHECKPOINT_SCHEMA, LIVE_SCHEMA, enc21, dec16, refuse21, prismProjects;
-var init_agent_branch = __esm({
-  "agent-branch.mjs"() {
-    init_vfs();
-    init_store();
-    init_agent_kernel();
-    init_agent_context();
-    init_door();
-    init_source_kind();
-    init_source_kind();
-    CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
-    LIVE_SCHEMA = "holospace/agent-live/1";
-    enc21 = new TextEncoder();
-    dec16 = new TextDecoder();
-    refuse21 = (code, message, extra = {}) => {
-      throw Object.assign(new Error(message), { code, ...extra });
-    };
-    prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
   }
 });
 
@@ -22703,12 +22844,12 @@ __export(agent_pieces_exports, {
 });
 function pieceTable(bytes2, { piece = PIECE, name = "" } = {}) {
   const pieces = [];
-  for (let at = 0; at < bytes2.length; at += piece) pieces.push(labelOf2(bytes2.subarray(at, Math.min(at + piece, bytes2.length))));
+  for (let at = 0; at < bytes2.length; at += piece) pieces.push(labelOf(bytes2.subarray(at, Math.min(at + piece, bytes2.length))));
   const table3 = { schema: PIECE_TABLE_SCHEMA, name, size: bytes2.length, piece, pieces };
-  return { table: table3, label: labelOf2(enc23.encode(canonical4(table3))) };
+  return { table: table3, label: labelOf(enc23.encode(canonical(table3))) };
 }
 function openPieces({ label: label3, table: table3, sources = [], fetch: fetch2 = globalThis.fetch, store, parallel = 6 }) {
-  if (labelOf2(enc23.encode(canonical4(table3))) !== label3 || table3?.schema !== PIECE_TABLE_SCHEMA) refuse24("pieces.table", "the piece table is not the one the model is pinned by");
+  if (labelOf(enc23.encode(canonical(table3))) !== label3 || table3?.schema !== PIECE_TABLE_SCHEMA) refuse24("pieces.table", "the piece table is not the one the model is pinned by");
   const stats = { stored: 0, fetched: 0, forged: 0, bytes: 0 };
   const shunned = /* @__PURE__ */ new Map();
   const held = /* @__PURE__ */ new Map();
@@ -22718,7 +22859,7 @@ function openPieces({ label: label3, table: table3, sources = [], fetch: fetch2 
     const want = table3.pieces[i];
     const work = (async () => {
       const kept = await store?.getBlob(want).catch(() => null);
-      if (kept && labelOf2(kept) === want) {
+      if (kept && labelOf(kept) === want) {
         stats.stored += 1;
         return kept;
       }
@@ -22735,7 +22876,7 @@ function openPieces({ label: label3, table: table3, sources = [], fetch: fetch2 
         } catch {
           bytes3 = null;
         }
-        if (bytes3 && labelOf2(bytes3) === want) {
+        if (bytes3 && labelOf(bytes3) === want) {
           stats.fetched += 1;
           stats.bytes += bytes3.length;
           await store?.putBlob(bytes3);
@@ -23152,7 +23293,7 @@ function parseMdc(text) {
 function rulesOf(vfs, { root = "/workspace", person = [], skills = [], skillPin = TOOLCHAIN.skill, extensionsFrom = null } = {}) {
   const files = filesOf(vfs, root);
   const out = [];
-  const add = (r) => out.push({ ...r, label: labelOf2(enc27.encode(r.text)) });
+  const add = (r) => out.push({ ...r, label: labelOf(enc27.encode(r.text)) });
   for (const [path, bytes2] of files) {
     const text = dec21.decode(bytes2);
     if (/^\.cursor\/rules\/.+\.mdc?$/.test(path)) {
@@ -23165,7 +23306,7 @@ function rulesOf(vfs, { root = "/workspace", person = [], skills = [], skillPin 
     } else if (path === "CLAUDE.md" || path === ".cursorrules") {
       add({ name: path, source: "workspace", kind: "always", description: "", globs: [], text: text.trim() });
     } else if (path === ".claude/skills/prism/SKILL.md") {
-      if (labelOf2(bytes2) !== skillPin) continue;
+      if (labelOf(bytes2) !== skillPin) continue;
       add({ name: "prism", source: "workspace", kind: files.has("prism.toml") || [...files.keys()].some((p) => p.endsWith("/prism.toml")) ? "always" : "requested", description: "Prism apps: LexLean models, prism-code init, check, build, verify", globs: [], text: text.trim() });
     }
   }
@@ -23223,8 +23364,8 @@ __export(agent_embed_exports, {
   wordPiece: () => wordPiece
 });
 function wordPiece(vocabText) {
-  const vocab = new Map(vocabText.split(/\r?\n/).map((w, i) => [w, i]).filter(([w]) => w !== ""));
-  const id = (w) => vocab.get(w);
+  const vocab = new Map(vocabText.split(/\r?\n/).map((w2, i) => [w2, i]).filter(([w2]) => w2 !== ""));
+  const id = (w2) => vocab.get(w2);
   const [CLS, SEP, UNK] = [id("[CLS]"), id("[SEP]"), id("[UNK]")];
   const punct = (c) => {
     const n = c.codePointAt(0);
@@ -23239,9 +23380,9 @@ function wordPiece(vocabText) {
       t += cjk(n) ? ` ${c} ` : /\s/.test(c) ? " " : c;
     }
     const words = [];
-    for (const w of t.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "").split(" ").filter(Boolean)) {
+    for (const w2 of t.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "").split(" ").filter(Boolean)) {
       let cur = "";
-      for (const c of w) {
+      for (const c of w2) {
         if (punct(c)) {
           if (cur) words.push(cur);
           words.push(c);
@@ -23277,7 +23418,7 @@ function wordPiece(vocabText) {
 function openEmbedder({ run, vocabText, model: model2, dim = 384, most = 128, cache = /* @__PURE__ */ new Map(), batch = 16 }) {
   const tok = wordPiece(vocabText);
   async function embed(texts, { query = false } = {}) {
-    const keys = texts.map((t) => labelOf2(enc28.encode(canonical4({ model: model2, query, text: t }))));
+    const keys = texts.map((t) => labelOf(enc28.encode(canonical({ model: model2, query, text: t }))));
     const todo = [...new Set(keys.map((k, i) => cache.has(k) ? null : i).filter((i) => i !== null))];
     if (todo.length) {
       const seqs = todo.map((i) => tok.ids(query ? QUERY + texts[i] : texts[i], most));
@@ -23421,7 +23562,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     const facts = [];
     for (const path of all.keys()) {
       const f = { place: "workspace", ignored: ignored(path) ? "yes" : "no", kind: isSecretClass(path) ? "secret" : "plain", grant: grants.has(path) ? "granted" : "none", target: "local", privacy };
-      const key = canonical4(f);
+      const key = canonical(f);
       if (!decided.has(key)) facts.push([key, f]);
     }
     const unique = [...new Map(facts).entries()];
@@ -23431,17 +23572,17 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     let read = 0, skipped = 0;
     for (const [path, bytes2] of all) {
       const f = { place: "workspace", ignored: ignored(path) ? "yes" : "no", kind: isSecretClass(path) ? "secret" : "plain", grant: grants.has(path) ? "granted" : "none", target: "local", privacy };
-      if (decided.get(canonical4(f)) !== "index" || bytes2.length > FILE_MOST) {
+      if (decided.get(canonical(f)) !== "index" || bytes2.length > FILE_MOST) {
         skipped += 1;
         continue;
       }
       const kept = current.files.get(path);
-      const label3 = kept && kept.size === bytes2.length && kept.bytes === bytes2 ? kept.label : labelOf2(bytes2);
+      const label3 = kept && kept.size === bytes2.length && kept.bytes === bytes2 ? kept.label : labelOf(bytes2);
       if (!BY_LABEL.has(label3)) read += 1;
       files.set(path, { label: label3, size: bytes2.length, bytes: bytes2, entry: entryOf(label3, bytes2, path) });
     }
     const listing = [...files].map(([path, f]) => [path, f.label]).sort((a, b) => a[0] < b[0] ? -1 : 1);
-    current = { label: labelOf2(enc29.encode(canonical4({ schema: INDEX_SCHEMA, files: listing }))), files };
+    current = { label: labelOf(enc29.encode(canonical({ schema: INDEX_SCHEMA, files: listing }))), files };
     return { label: current.label, indexed: files.size, skipped, read };
   }
   function search(pattern, { literal: literal3 = false, dir = "", limit = 200, ignoreCase = false } = {}) {
@@ -23470,10 +23611,10 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     return out.sort((a, b) => (a.name.toLowerCase() === p) - (b.name.toLowerCase() === p) ? (b.name.toLowerCase() === p) - (a.name.toLowerCase() === p) : a.name.length - b.name.length || (a.path < b.path ? -1 : 1)).slice(0, limit);
   }
   function codebase(query, { limit = 30 } = {}) {
-    const words = [...new Set(String(query).split(/[^A-Za-z0-9_$]+/).filter((w) => w.length >= 3))].slice(0, 8);
+    const words = [...new Set(String(query).split(/[^A-Za-z0-9_$]+/).filter((w2) => w2.length >= 3))].slice(0, 8);
     const out = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const w of words) for (const s of symbols(w, { limit: 5 })) {
+    for (const w2 of words) for (const s of symbols(w2, { limit: 5 })) {
       const key = `${s.path}:${s.line}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -23481,7 +23622,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     }
     const scored = [];
     for (const [path, f] of current.files) {
-      const hits = words.filter((w) => [...trigramsOf(w)].every((t) => f.entry.trigrams.has(t)) && f.entry.text.toLowerCase().includes(w.toLowerCase()));
+      const hits = words.filter((w2) => [...trigramsOf(w2)].every((t) => f.entry.trigrams.has(t)) && f.entry.text.toLowerCase().includes(w2.toLowerCase()));
       if (hits.length) scored.push([hits.length, path, hits]);
     }
     scored.sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1));
@@ -23529,7 +23670,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
     for (const [path, f] of current.files) {
       for (const c of CHUNKS.get(f.label) ?? []) {
         const v = VECTORS.get(`${model2}|${c.text}`);
-        if (v) out.set(labelOf2(enc29.encode(c.text)), [v.scale, v.q]);
+        if (v) out.set(labelOf(enc29.encode(c.text)), [v.scale, v.q]);
       }
     }
     return [...out].sort(([a], [b]) => a < b ? -1 : 1).map(([k, [scale, q]]) => [k, scale, q]);
@@ -23544,7 +23685,7 @@ function openIndex({ kernels, vfs, root = "/workspace", privacy = "open", grants
         CHUNKS.set(f.label, cs);
       }
       for (const c of cs) {
-        const v = byLabel.get(labelOf2(enc29.encode(c.text)));
+        const v = byLabel.get(labelOf(enc29.encode(c.text)));
         if (v && !VECTORS.has(`${model2}|${c.text}`)) {
           VECTORS.set(`${model2}|${c.text}`, v);
           adopted += 1;
@@ -23793,7 +23934,7 @@ function literal2(s) {
 function checkSkill(skill) {
   if (!MODULE2.test(skill?.module ?? "")) refuse26("skill.module", `${JSON.stringify(skill?.module)} is not a skill's module name (a capital, then letters and digits, ending Skill)`);
   if (typeof skill.when !== "string" || !skill.when.trim() || skill.when.length > 300) refuse26("skill.when", "a skill says when it applies, in up to 300 characters");
-  if (!Array.isArray(skill.words) || skill.words.length < 1 || skill.words.length > 12 || !skill.words.every((w) => WORD2.test(w))) refuse26("skill.words", "a skill has 1 to 12 lower-case words it applies to");
+  if (!Array.isArray(skill.words) || skill.words.length < 1 || skill.words.length > 12 || !skill.words.every((w2) => WORD2.test(w2))) refuse26("skill.words", "a skill has 1 to 12 lower-case words it applies to");
   if (!Array.isArray(skill.steps) || skill.steps.length < 1 || skill.steps.length > 24) refuse26("skill.steps", "a skill takes 1 to 24 steps");
   for (const s of skill.steps) {
     if (!/^[a-z][a-z0-9_.-]{0,47}$/.test(s?.tool ?? "") || s.tool === "skill.run") refuse26("skill.steps", `${JSON.stringify(s?.tool)} is not a step a skill may take`);
@@ -23812,7 +23953,7 @@ function checkSkill(skill) {
 }
 function applies(skill, goal) {
   const have = wordsOf(goal);
-  return skill.words.every((w) => have.has(w));
+  return skill.words.every((w2) => have.has(w2));
 }
 function stepsWith(skill, vars = {}) {
   return skill.steps.map((s, i) => {
@@ -23968,7 +24109,7 @@ function openGraph() {
     if (!n) {
       n = { key: e.key, name: e.name, type: e.type, chunks: /* @__PURE__ */ new Set(), from: /* @__PURE__ */ new Map(), ...e.by ? { by: e.by } : {} };
       entities.set(e.key, n);
-      if (SINGLE.test(e.key)) for (const w of words.get(e.key) ?? []) n.chunks.add(w);
+      if (SINGLE.test(e.key)) for (const w2 of words.get(e.key) ?? []) n.chunks.add(w2);
     }
     n.from.set(l, (n.from.get(l) ?? 0) + 1);
     n.chunks.add(l);
@@ -24019,17 +24160,17 @@ function openGraph() {
   }
   function attach(c) {
     const l = c.label;
-    for (const w of c.part.words) {
-      let set = words.get(w);
+    for (const w2 of c.part.words) {
+      let set = words.get(w2);
       if (!set) {
-        words.set(w, set = /* @__PURE__ */ new Set());
-        const st = stemOf(w);
+        words.set(w2, set = /* @__PURE__ */ new Set());
+        const st = stemOf(w2);
         let ws = stems.get(st);
         if (!ws) stems.set(st, ws = /* @__PURE__ */ new Set());
-        ws.add(w);
+        ws.add(w2);
       }
       set.add(l);
-      entities.get(w)?.chunks.add(l);
+      entities.get(w2)?.chunks.add(l);
     }
     for (const e of c.part.entities) entityIn(e, l);
     for (const e of c.extra?.entities ?? []) entityIn({ ...e, by: "model" }, l);
@@ -24042,16 +24183,16 @@ function openGraph() {
     for (const k of pairsOfExtra(c)) pairOut(k, l);
     for (const e of c.part.entities) entityOut(e.key, l);
     for (const e of c.extra?.entities ?? []) entityOut(e.key, l);
-    for (const w of c.part.words) {
-      const set = words.get(w);
+    for (const w2 of c.part.words) {
+      const set = words.get(w2);
       set?.delete(l);
       if (set && !set.size) {
-        words.delete(w);
-        const st = stemOf(w), ws = stems.get(st);
-        ws?.delete(w);
+        words.delete(w2);
+        const st = stemOf(w2), ws = stems.get(st);
+        ws?.delete(w2);
         if (ws && !ws.size) stems.delete(st);
       }
-      const n = entities.get(w);
+      const n = entities.get(w2);
       if (n && !n.from.has(l)) n.chunks.delete(l);
     }
   }
@@ -24089,15 +24230,15 @@ function openGraph() {
   function byName(question) {
     const seeds = /* @__PURE__ */ new Map();
     for (const e of entitiesOf(question)) if (entities.has(e.key)) seeds.set(e.key, 1);
-    for (const w of wordsOf2(question)) if (entities.has(w) && !STOP.has(w) && entities.get(w).chunks.size <= Math.max(1, byLabel.size / 10)) seeds.set(w, Math.max(seeds.get(w) ?? 0, 0.8));
+    for (const w2 of wordsOf2(question)) if (entities.has(w2) && !STOP.has(w2) && entities.get(w2).chunks.size <= Math.max(1, byLabel.size / 10)) seeds.set(w2, Math.max(seeds.get(w2) ?? 0, 0.8));
     return [...seeds].map(([k, s]) => [k, s * idf(entities.get(k))]).sort((a, b) => b[1] - a[1]);
   }
   function fuse(lists, k) {
     const score = /* @__PURE__ */ new Map(), why = /* @__PURE__ */ new Map();
-    for (const { items, weight } of lists) items.forEach(([l, w], i) => {
+    for (const { items, weight } of lists) items.forEach(([l, w2], i) => {
       score.set(l, (score.get(l) ?? 0) + weight / (60 + i));
       if (!why.has(l)) why.set(l, []);
-      if (why.get(l).length < 3) why.get(l).push(w);
+      if (why.get(l).length < 3) why.get(l).push(w2);
     });
     return [...score].sort((a, b) => b[1] - a[1]).slice(0, k).map(([l, s]) => {
       const { part, refs, extra, ...c } = byLabel.get(l);
@@ -24137,9 +24278,9 @@ function openGraph() {
     const near = new Map(fold((vectors?.entities ?? []).filter(([key]) => entities.has(key))).slice(0, most));
     const local = (seeds) => {
       const score = /* @__PURE__ */ new Map(), why = /* @__PURE__ */ new Map();
-      const give = (l, s, w) => {
+      const give = (l, s, w2) => {
         score.set(l, (score.get(l) ?? 0) + s);
-        if (!why.has(l)) why.set(l, w);
+        if (!why.has(l)) why.set(l, w2);
       };
       for (const [key, s] of seeds.slice(0, most)) {
         const n = entities.get(key) ?? entities.get(merged.get(key)?.[0]);
@@ -24169,13 +24310,13 @@ function openGraph() {
     }
     if (mode !== "local" && mode !== "global" && mode !== "hybrid") {
       const score = /* @__PURE__ */ new Map();
-      for (const st of new Set([...wordsOf2(question)].filter((w) => !STOP.has(w)).map(stemOf))) {
+      for (const st of new Set([...wordsOf2(question)].filter((w2) => !STOP.has(w2)).map(stemOf))) {
         const ws = stems.get(st);
         if (!ws) continue;
-        const post = ws.size === 1 ? words.get([...ws][0]) : new Set([...ws].flatMap((w2) => [...words.get(w2)]));
+        const post = ws.size === 1 ? words.get([...ws][0]) : new Set([...ws].flatMap((w3) => [...words.get(w3)]));
         if (!post || post.size > byLabel.size / 2) continue;
-        const w = Math.log(1 + (byLabel.size - post.size + 0.5) / (post.size + 0.5));
-        for (const l of post) score.set(l, (score.get(l) ?? 0) + w);
+        const w2 = Math.log(1 + (byLabel.size - post.size + 0.5) / (post.size + 0.5));
+        for (const l of post) score.set(l, (score.get(l) ?? 0) + w2);
       }
       if (score.size) lists.push({ weight: 1, items: [...score].sort((a, b) => b[1] - a[1]).slice(0, most * 2).map(([l]) => [l, "has the question's words"]) });
     }
@@ -24213,7 +24354,7 @@ var init_agent_graph = __esm({
     DEFINE = /^\s*(?:export\s+(?:default\s+)?)?(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:function\*?|class|def|fn|struct|enum|trait|interface|type|func|theorem|structure|inductive)\s+([A-Za-z_$][\w$.]*)|^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/;
     keyOf2 = (name) => name.toLowerCase().replace(/\s+/g, " ").trim();
     chunkAddress = (text) => kappaOf({ kind: "chunk", text });
-    stemOf = (w) => w.length > 4 ? w.replace(/(?:ies|ied)$/, "i").replace(/(?:sses)$/, "ss").replace(/(?:ing|ed|es|s)$/, "") : w;
+    stemOf = (w2) => w2.length > 4 ? w2.replace(/(?:ies|ied)$/, "i").replace(/(?:sses)$/, "ss").replace(/(?:ing|ed|es|s)$/, "") : w2;
     wordsOf2 = (text) => new Set(text.toLowerCase().match(/[a-z_$][a-z0-9_$]{2,}/g) ?? []);
     PARTS = /* @__PURE__ */ new Map();
     SINGLE = /^[a-z_$][a-z0-9_$]{2,}$/;
@@ -24354,7 +24495,7 @@ function builder() {
       if (text) items.push({ kind, text, section: section.filter(Boolean), ...where });
     },
     figure(bytes2, path, alt = "", where = {}) {
-      const figure = bytes2 ? labelOf2(bytes2) : null;
+      const figure = bytes2 ? labelOf(bytes2) : null;
       if (bytes2) figures.set(figure, { bytes: bytes2, type: mediaOf(path) });
       items.push({ kind: "figure", text: squash(alt), section: section.filter(Boolean), ...figure ? { figure, type: mediaOf(path) } : { src: path }, ...where });
     },
@@ -24906,7 +25047,7 @@ async function parse3(path, bytes2, { figureOf = null, pdf = null } = {}) {
     for (const item of b.items) if (item.kind === "figure" && item.src && !/^(https?:|data:)/i.test(item.src)) {
       const fb = await figureOf(item.src);
       if (fb) {
-        item.figure = labelOf2(fb);
+        item.figure = labelOf(fb);
         item.type = mediaOf(item.src);
         b.figures.set(item.figure, { bytes: fb, type: item.type });
         delete item.src;
@@ -25233,21 +25374,21 @@ async function pngOf(width, height, rgba) {
   return png;
 }
 function rgbaOf(img) {
-  const { width: w, height: h, data, kind } = img ?? {};
-  if (!w || !h || !data) return null;
-  const out = new Uint8Array(w * h * 4);
-  if (kind === 3) out.set(data.subarray(0, w * h * 4));
-  else if (kind === 2) for (let i = 0; i < w * h; i += 1) {
+  const { width: w2, height: h, data, kind } = img ?? {};
+  if (!w2 || !h || !data) return null;
+  const out = new Uint8Array(w2 * h * 4);
+  if (kind === 3) out.set(data.subarray(0, w2 * h * 4));
+  else if (kind === 2) for (let i = 0; i < w2 * h; i += 1) {
     out[i * 4] = data[i * 3];
     out[i * 4 + 1] = data[i * 3 + 1];
     out[i * 4 + 2] = data[i * 3 + 2];
     out[i * 4 + 3] = 255;
   }
   else if (kind === 1) {
-    const row = w + 7 >> 3;
-    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const row = w2 + 7 >> 3;
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w2; x += 1) {
       const v = data[y * row + (x >> 3)] & 128 >> (x & 7) ? 255 : 0;
-      const o = (y * w + x) * 4;
+      const o = (y * w2 + x) * 4;
       out[o] = out[o + 1] = out[o + 2] = v;
       out[o + 3] = 255;
     }
@@ -25405,7 +25546,7 @@ __export(agent_capsule_exports, {
   wider: () => wider
 });
 async function signObject(identity, value) {
-  const text = canonical4(value);
+  const text = canonical(value);
   const { signature, delegation } = await identity.sign(enc31.encode(text));
   return { kind: SIGNED, text, signature, delegation };
 }
@@ -25415,7 +25556,7 @@ async function signerOf(envelope, { verify: verify3, origin }) {
     value = JSON.parse(envelope?.text);
   } catch {
   }
-  if (envelope?.kind !== SIGNED || value === null || typeof value !== "object" || canonical4(value) !== envelope.text) refuse28("capsule.shape", "not a signed object in its one canonical form");
+  if (envelope?.kind !== SIGNED || value === null || typeof value !== "object" || canonical(value) !== envelope.text) refuse28("capsule.shape", "not a signed object in its one canonical form");
   if (typeof envelope.signature !== "string" || !B64U.test(envelope.signature) || typeof envelope.delegation !== "object" || envelope.delegation === null) return { value, who: null, signature: "none" };
   if (envelope.delegation.app !== origin) return { value, who: null, signature: "invalid" };
   try {
@@ -25454,7 +25595,7 @@ async function sendCapsule({ kernels, identity, store, live: live2, root = "/wor
   if (said2 !== "send") refuse28("capsule.refused", `the delegate word answered ${said2}`, { answer: said2 });
   const me = identity.account();
   const capsule = { schema: CAPSULE_SCHEMA, task: String(task), base: tree.label, files: tree.listing, grants, expires: now + ttl, from: { account: me.id, device: me.key }, to, nonce: crypto.randomUUID() };
-  const { label: label3 } = await store.putBlob(enc31.encode(canonical4(await signObject(identity, capsule))));
+  const { label: label3 } = await store.putBlob(enc31.encode(canonical(await signObject(identity, capsule))));
   await store.setTag(CAPSULE_TAG, label3.slice(7), label3);
   return { label: label3, capsule, blobs: [...new Set(Object.values(tree.listing))] };
 }
@@ -25474,7 +25615,7 @@ async function runCapsule({ kernels, identity, verify: verify3, origin, me, peer
   const point = await branch.checkpoint(`capsule ${label3}`);
   const record = JSON.parse(dec26.decode(await store.getBlob(point.label)));
   const result = { schema: RESULT_SCHEMA, capsule: label3, base: capsule.base, tree: point.tree, checkpoint: point.label, files: record.files, head: await agent.transcript?.head?.() ?? null, answer: String(out?.answer ?? "").slice(0, 4e3) };
-  const kept = await store.putBlob(enc31.encode(canonical4(await signObject(identity, result))));
+  const kept = await store.putBlob(enc31.encode(canonical(await signObject(identity, result))));
   await store.setTag(RESULT_TAG, label3.slice(7), kept.label);
   return { label: kept.label, result, blobs: [.../* @__PURE__ */ new Set([...Object.values(record.files), point.label])] };
 }
@@ -25595,7 +25736,7 @@ async function itemsOfContentList(list2, { imageOf = null } = {}) {
       items.push(level > 0 ? { kind: "heading", text: join6(x.text), section: [], ...page(x) } : { kind: "text", text: join6(x.text), section: [], ...page(x) });
     } else if (type === "image") {
       const bytes2 = imageOf && x.img_path ? await imageOf(String(x.img_path)) : null;
-      const figure = bytes2 ? labelOf2(bytes2) : null;
+      const figure = bytes2 ? labelOf(bytes2) : null;
       if (bytes2) figures.set(figure, { bytes: bytes2, type: "application/octet-stream" });
       items.push({ kind: "figure", text: [join6(x.image_caption), join6(x.image_footnote)].filter(Boolean).join("\n"), section: [], ...page(x), ...figure ? { figure } : { src: String(x.img_path ?? "") } });
     } else if (type === "table") items.push({ kind: "table", text: [join6(x.table_caption), join6(x.table_body), join6(x.table_footnote)].filter(Boolean).join("\n"), section: [], ...page(x) });
@@ -25661,7 +25802,7 @@ function chunksOfItems(items) {
   return out.map((c) => ({ ...c, address: chunkAddress(c.text) }));
 }
 async function keep(store, value) {
-  const bytes2 = enc32.encode(canonical4(value));
+  const bytes2 = enc32.encode(canonical(value));
   const { label: label3 } = await store.putBlob(bytes2);
   return label3;
 }
@@ -25675,7 +25816,7 @@ async function fetchValue(store, label3) {
   } catch {
     refuse29("knowledge.object", `${label3} is not an object`);
   }
-  if (canonical4(value) !== text) refuse29("knowledge.object", `${label3} is not in canonical form, so its address is not its attributes'`);
+  if (canonical(value) !== text) refuse29("knowledge.object", `${label3} is not in canonical form, so its address is not its attributes'`);
   return value;
 }
 function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf = null, ocr = null, now = () => Date.now() }) {
@@ -25759,7 +25900,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       remove(path);
       return { answer: answer2 };
     }
-    const document2 = labelOf2(bytes2);
+    const document2 = labelOf(bytes2);
     if (placed.get(path)?.document === document2) return { answer: answer2, document: document2, chunks: placed.get(path).chunks.length, kept: true };
     let made;
     try {
@@ -25784,13 +25925,13 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   }
   const remove = (path) => unplace(path);
   async function addContentList({ path, list: list2, source = "dropped", imageOf = null }) {
-    const bytes2 = enc32.encode(canonical4(list2));
+    const bytes2 = enc32.encode(canonical(list2));
     const answer2 = await ask(kernels, "ingest", { source, ignored: "no", kind: isSecretClass(path) ? "secret" : "plain", format: Array.isArray(list2) ? "known" : "unknown", parser: "pinned", size: bytes2.length > DOCUMENT_MOST ? "over" : "within" });
     if (answer2 !== "ingest") {
       remove(path);
       return { answer: answer2 };
     }
-    const document2 = labelOf2(bytes2);
+    const document2 = labelOf(bytes2);
     if (placed.get(path)?.document === document2) return { answer: answer2, document: document2, chunks: placed.get(path).chunks.length, kept: true };
     const { items, figures } = await itemsOfContentList(list2, { imageOf });
     for (const f of figures.values()) await store.putBlob(f.bytes);
@@ -26025,7 +26166,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       const b = await store.getBlob(vs.blob);
       layers.push({ mediaType: VECTORS_TYPE, digest: vs.blob, size: b.length });
     }
-    const configBytes = enc32.encode(canonical4(config));
+    const configBytes = enc32.encode(canonical(config));
     const manifest = enc32.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: KNOWLEDGE_TYPE, config: { mediaType: "application/vnd.holospace.knowledge.config.v1+json", digest: configLabel, size: configBytes.length }, layers, annotations: { "org.opencontainers.image.title": `knowledge/${name}`, "foundation.uor.graph": current().label } }));
     const { label: label3 } = await store.putBlob(manifest);
     await store.setTag(repository, "head", label3);
@@ -26117,7 +26258,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     const snap = await snapshot();
     const { signObject: signObject2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
     const root = { schema: SHARE_SCHEMA, manifest: snap.manifest, graph: snap.graph };
-    const { label: label3 } = await store.putBlob(enc32.encode(canonical4(await signObject2(identity, root))));
+    const { label: label3 } = await store.putBlob(enc32.encode(canonical(await signObject2(identity, root))));
     const m = JSON.parse(dec27.decode(await store.getBlob(snap.manifest)));
     return { answer: answer2, label: label3, blobs: [snap.manifest, m.config.digest, ...m.layers.map((l) => l.digest)] };
   }
@@ -26522,7 +26663,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       } catch (error) {
         result = { error: error?.code ?? "failed", message: String(error?.message ?? error) };
       }
-      const label3 = store ? (await store.putBlob(enc33.encode(canonical4({ tool: c.name, input: c.input ?? {}, result })))).label : null;
+      const label3 = store ? (await store.putBlob(enc33.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
     }
@@ -26631,7 +26772,7 @@ var init_agent_tools = __esm({
     mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: t.effect === "read", openWorldHint: t.effect === "network" } }));
     quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
     NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
-    outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
+    outside = (line) => line.split(/\s+/).some((w2) => w2.startsWith("/") || w2.split("/").includes(".."));
   }
 });
 
@@ -26706,7 +26847,7 @@ var init_agent_prism = __esm({
     labelFor = (bytes2) => {
       let label3 = labels.get(bytes2);
       if (label3 === void 0) {
-        label3 = labelOf2(bytes2);
+        label3 = labelOf(bytes2);
         labels.set(bytes2, label3);
       }
       return label3;
@@ -27281,7 +27422,7 @@ async function absorbRekeys(session, state2) {
   const keyring = new Map(session.keyring);
   for (const rekey of state2.rekeys) {
     if (keyring.has(rekey.keyId)) continue;
-    const wrap2 = rekey.wraps.find((w) => w?.device === session.device.id);
+    const wrap2 = rekey.wraps.find((w2) => w2?.device === session.device.id);
     if (!wrap2) continue;
     const raw = await unwrapFrom(session.device, wrap2, rekeyContext(session.prism, wrap2.device, rekey.epoch));
     keyring.set(rekey.keyId, await boundaryFromRaw(raw, session.shareable === true));
@@ -29555,7 +29696,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
       events2.push(event);
       onEvent(event);
     }
-    const reply2 = (await store.putBlob(enc34.encode(canonical4(events2)))).label;
+    const reply2 = (await store.putBlob(enc34.encode(canonical(events2)))).label;
     return { events: events2, prompt, reply: reply2, usage: usage2, path: "tab" };
   }
   const sent = performance.now();
@@ -29573,7 +29714,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     events.push(event);
     onEvent(event);
   }
-  const reply = (await store.putBlob(enc34.encode(canonical4(events)))).label;
+  const reply = (await store.putBlob(enc34.encode(canonical(events)))).label;
   return { events, prompt, reply, usage, path, prefix };
 }
 function transcript(store, session) {
@@ -29608,7 +29749,7 @@ function transcript(store, session) {
       // is read back from the chain by these (agent-session.mjs restore). A turn without one is recorded as before.
       ...turn.said ? { said: turn.said } : {}
     };
-    const { label: label3 } = await store.putBlob(enc34.encode(canonical4(record)));
+    const { label: label3 } = await store.putBlob(enc34.encode(canonical(record)));
     await store.setTag(repository, "head", label3, { expect: prev });
     return label3;
   }
@@ -29681,7 +29822,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
   const full = (path) => `${root.replace(/\/$/, "")}/${path}`;
   const liveBytes = (path) => live2.fs.exists(full(path)) ? live2.fs.readFile(full(path)) : null;
   const branchBytes = (path) => branch.vfs.fs.exists(full(path)) ? branch.vfs.fs.readFile(full(path)) : null;
-  const kappaOrNull = (bytes2) => bytes2 === null ? null : labelOf2(bytes2);
+  const kappaOrNull = (bytes2) => bytes2 === null ? null : labelOf(bytes2);
   function changed() {
     const paths = /* @__PURE__ */ new Set([...filesOf(live2, root).keys(), ...filesOf(branch.vfs, root).keys()]);
     return [...paths].filter((p) => kappaOrNull(liveBytes(p)) !== kappaOrNull(branchBytes(p))).sort();
@@ -29690,7 +29831,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
     if (!base.has(path)) base.set(path, kappaOrNull(liveBytes(path)));
     const a = linesOf(liveBytes(path)), b = linesOf(branchBytes(path));
     return hunksOf(a, b).map((h) => {
-      const id = labelOf2(enc35.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
+      const id = labelOf(enc35.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
       return { id, state: decided.get(`${path}#${id}`) ?? "pending", ...h, removed: a.slice(...h.from), added: b.slice(...h.to) };
     });
   }
@@ -30500,7 +30641,7 @@ function agentSession({ kernels, vault, store, live: live2, branch, tools, memo,
       } catch {
         continue;
       }
-      const adopted = files.has(`${SKILL_RECORDS}/${labelOf2(bytes2).slice(7)}`);
+      const adopted = files.has(`${SKILL_RECORDS}/${labelOf(bytes2).slice(7)}`);
       const said3 = await extending.extend({ kind: "skill", origin: adopted ? "agent" : "workspace", pin: adopted ? "held" : "none", trust: trust2, reach: "within", proof: adopted ? "checked" : "unchecked", consent: adopted ? "fresh" : "none" });
       if (said3 === "load") out.push({ name: skill.module, path, skill, adopted });
     }
@@ -30539,11 +30680,11 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
       refuse35("agent.skill", `the model did not answer with a skill${reply.trim() ? `: ${JSON.stringify(reply.trim().slice(0, 200))}` : " (its reply was empty)"}`);
     }
     const goalWords = new Set(String(goal).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
-    const words = [...new Set((said3.words ?? []).flatMap((w) => String(w).toLowerCase().split(/[^a-z0-9-]+/)).filter((w) => /^[a-z][a-z0-9-]{1,23}$/.test(w) && goalWords.has(w)))].slice(0, 6);
+    const words = [...new Set((said3.words ?? []).flatMap((w2) => String(w2).toLowerCase().split(/[^a-z0-9-]+/)).filter((w2) => /^[a-z][a-z0-9-]{1,23}$/.test(w2) && goalWords.has(w2)))].slice(0, 6);
     if (!words.length) refuse35("agent.skill", "the words the model gave are not in the request");
     const base = String(said3.name ?? "").replace(/[^A-Za-z0-9]/g, "").replace(/Skill$/, "").replace(/^[^A-Za-z]+/, "");
     const module2 = `${base.charAt(0).toUpperCase()}${base.slice(1, 35)}Skill`;
-    const fits = (g) => words.every((w) => new Set(String(g).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).has(w));
+    const fits = (g) => words.every((w2) => new Set(String(g).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).has(w2));
     const skill = {
       module: module2,
       when: String(said3.when ?? "").slice(0, 300),
@@ -30581,7 +30722,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     await keep3?.(proposal.path, enc82.encode(proposal.text));
     const recordDir = `${root}/${SKILL_RECORDS}`;
     if (!live2.fs.exists(recordDir)) live2.fs.mkdir(recordDir, { recursive: true });
-    const record = `${SKILL_RECORDS}/${labelOf2(enc82.encode(proposal.text)).slice(7)}`;
+    const record = `${SKILL_RECORDS}/${labelOf(enc82.encode(proposal.text)).slice(7)}`;
     live2.fs.writeFile(`${root}/${record}`, enc82.encode(`${proposal.skill.module}
 `));
     await keep3?.(record, enc82.encode(`${proposal.skill.module}
@@ -30880,14 +31021,14 @@ Predict their next edit in this file, usually the same change carried on somewhe
       gates += asked.length;
       if (asked.length) {
         caller.consent = await askPerson(asked);
-        const again = await tools.call(within3.filter((w) => caller.consent.has(w.id)), caller);
-        results = [...results.filter((r) => !again.some((a) => a.id === (r.within ?? r.id))), ...again].sort((a, b) => within3.findIndex((w) => w.id === (a.within ?? a.id)) - within3.findIndex((w) => w.id === (b.within ?? b.id)));
+        const again = await tools.call(within3.filter((w2) => caller.consent.has(w2.id)), caller);
+        results = [...results.filter((r) => !again.some((a) => a.id === (r.within ?? r.id))), ...again].sort((a, b) => within3.findIndex((w2) => w2.id === (a.within ?? a.id)) - within3.findIndex((w2) => w2.id === (b.within ?? b.id)));
       }
-      results = [...results, ...wanted.slice(maxCalls).map((w) => ({ id: w.id, name: w.name, answer: "capped" }))];
-      calls.push(...results.map((r) => r.input === void 0 ? { ...r, input: wanted.find((w) => w.id === r.id)?.input ?? {} } : r));
+      results = [...results, ...wanted.slice(maxCalls).map((w2) => ({ id: w2.id, name: w2.name, answer: "capped" }))];
+      calls.push(...results.map((r) => r.input === void 0 ? { ...r, input: wanted.find((w2) => w2.id === r.id)?.input ?? {} } : r));
       onCalls?.(results);
       await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, tools: results.map((r) => ({ id: r.id, name: r.name, answer: r.answer, label: r.label ?? null })), note: "run" });
-      messages.push({ role: "assistant", content: [...text ? [{ type: "text", text }] : [], ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
+      messages.push({ role: "assistant", content: [...text ? [{ type: "text", text }] : [], ...wanted.map((w2) => ({ type: "tool_use", id: w2.id, name: w2.name, input: w2.input }))] });
       messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
     keep2(chatId, messages);
@@ -31240,9 +31381,40 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
       return globalThis.document?.getElementById("apps") ?? globalThis.document?.body ?? null;
     }
   });
+  async function qTool({ ask: ask2, goal } = {}) {
+    const said2 = await decided("read");
+    if (said2 !== "ok") return { answer: said2 };
+    let made = false;
+    if (!account) {
+      const out = await accountTool({ action: "create" });
+      if (out.answer !== "ok" || out.result?.error) return out;
+      made = true;
+    }
+    const here = { account, space: space.name, projects: projectsOf(space.branch), model: model2 ? `${model2.provider} ${model2.model}` : null, made };
+    if (typeof goal === "string" && goal.trim()) {
+      const out = await call(RUN2.name, { goal });
+      return out.answer === "ok" && out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: made ? greeting(here) : "Done as far as I could; my steps are above." } } : out;
+    }
+    if (typeof ask2 === "string" && ask2.trim()) {
+      const topic = topicOf(ask2);
+      return { answer: "ok", result: { prism: account.prism, q: topic ? GUIDE[topic] : `I can tell you about: ${Object.keys(GUIDE).join(", ")}. Ask q {"ask":"<one of those>"}, or hand me a goal.`, topics: Object.keys(GUIDE) } };
+    }
+    return { answer: "ok", result: { prism: account.prism, space: space.name, projects: here.projects, q: greeting(here), topics: Object.keys(GUIDE) } };
+  }
   let n = 0;
-  const list2 = async () => [...mcpToolList2(), RUN2, PROMOTE, SPACE, ACCOUNT, ...apps2.list];
+  const list2 = async () => [Q, ...mcpToolList2(), RUN2, PROMOTE, SPACE, ACCOUNT, ...apps2.list];
   async function call(name, args = {}) {
+    const tool2 = (await list2()).find((t) => t.name === name);
+    const problem = tool2 ? argumentsProblem(tool2, args) : null;
+    if (problem) return { answer: "ok", result: { error: "tool.arguments", message: problem, q: problem } };
+    const out = await dispatch(name, args ?? {});
+    const said2 = name === Q.name ? null : qNext(name, args, out);
+    if (!said2) return out;
+    if (out.answer !== "ok") return { ...out, q: said2 };
+    return out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: said2 } } : out;
+  }
+  async function dispatch(name, args) {
+    if (name === Q.name) return qTool(args);
     if (apps2.has(name)) return apps2.call(name, args);
     if (name === SPACE.name) return spaceTool(args);
     if (name === ACCOUNT.name) return accountTool(args);
@@ -31291,13 +31463,16 @@ async function qSession({ kernels, store, live: live2, branch, tools, model: mod
   }
   return agentSession2({ kernels, vault, store, live: live2, branch, tools, memo: createMemo2({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
 }
-var SPACES, NAME5, enc39, dec36, DB, PROVIDERS2, TAB_INSTRUCTIONS;
+var projectsOf, SPACES, NAME5, enc39, dec36, DB, PROVIDERS2, TAB_INSTRUCTIONS;
 var init_agent_tab = __esm({
   "agent-tab.mjs"() {
     init_mcp_serve();
     init_agent_surface();
     init_mcp_core();
     init_agent_apps();
+    init_agent_q();
+    init_agent_branch();
+    projectsOf = (branch) => [...new Set([...prismProjects(filesOf(branch.vfs, "/workspace"))].map((p) => p.split("/")[0]).filter(Boolean))].sort();
     SPACES = "agent-tab/space";
     NAME5 = /^[a-z0-9][a-z0-9-]{0,62}$/;
     enc39 = new TextEncoder();
@@ -31309,9 +31484,9 @@ var init_agent_tab = __esm({
       featherless: { host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer " }
     });
     TAB_INSTRUCTIONS = [
-      "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. Read the resource hologram://welcome first.",
-      "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or ask Q with agent.run once you have given it a model with account (action model).",
-      "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check, then prism.check.",
+      "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. I'm Q, Hologram's own agent and your point of contact. Call the tool q first, with no arguments: I'll make your Prism ID and say what to do next. Every answer after carries my next step as q.",
+      "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or hand me a goal with q and I'll write it.",
+      "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check (project: your project's folder), then prism_check; register each capability with prism_register.",
       "You drive Hologram's apps as a person does: app_launch by an app's \u03BA label (or a folder of your holospace), then app_snapshot, app_click and app_type on its windows, app_ipc on its channels. Each runs under its own grant; app_refusals says what it was refused."
     ].join("\n\n");
   }

@@ -67,7 +67,11 @@ class K:
         body = f"({self.a(self.s['otherwise'])})"
         for i, r in reversed(list(enumerate(self.s["rules"], 1))):
             body = f"(if ({p}Rule{i} request) then ({self.a(r['then'])}) else {body})"
-        defs.append(f"definition{{\n  name: {p}Judge,\n  parameters: [request : {R}],\n  result: Nat,\n  body: {body}\n}}")
+        # A word whose spec names `production` is a root LexLean projects to Rust (docs/prompts/TAURI-GPUI-PROMPT.md 6.3):
+        # its judge (labels in, a Nat out) and its dispatch (the request line in, the answer out), each for the targets named.
+        prod = self.s.get("production")
+        def root(part): return f",\n  executable: true,\n  production: {{effects: [{', '.join(prod[part]['effects'])}], targets: [{', '.join(prod[part]['targets'])}]}}" if prod else ""
+        defs.append(f"definition{{\n  name: {p}Judge,\n  parameters: [request : {R}],\n  result: Nat,\n  body: {body}{root('judge')}\n}}")
         body = "0x696e76616c6964"
         for o in reversed(self.s["outcomes"]):
             body = f"(if (code =? ({self.a(o)})) then {hexb(o)} else {body})"
@@ -75,7 +79,9 @@ class K:
         if shared: body = f"({shared['module']}::{shared['prefix']}Encode code)"
         defs.append(f"definition{{\n  name: {p}EncodeAnswer,\n  parameters: [code : Nat],\n  result: Bytes,\n  body: {body}\n}}")
         lim = self.s.get("limits", {}).get("request", 112)
-        defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]\n}}")
+        defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]{root('dispatch')}\n}}")
+        # A root runs only what is itself executable, so a production word's every definition is (LLT4001).
+        if prod: defs = [d if "executable: true" in d or not d.startswith("definition{") else (d[:-1] + ", executable: true}" if "\n" not in d else d[:-2] + ",\n  executable: true\n}") for d in defs]
         return out[0] + "\n\n".join(defs) + "\n" + TAIL
 
     def proofs(self):
@@ -100,8 +106,9 @@ class K:
         if shared:
             for o in self.s["outcomes"]:
                 own, theirs, breaks = f"{q}{self.a(o)}", f"{shared['module']}::{shared['prefix']}{cap(o)}", f"{p}BreaksAgrees{cap(o)}"
-                first, second = sorted([own, theirs])  # LexLean holds a definitions list to sorted order
-                parts.append(f"definition{{\n  name: {breaks},\n  parameters: [],\n  result: Bool,\n  body: (not (({own}) =? ({theirs})))\n}}\n\ntheorem{{\n  name: {p}Agrees{cap(o)}Holds,\n  parameters: [],\n  statement: (({breaks}) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n      {first},\n      {second},\n      {breaks}\n    ]\n  }},\n  axioms: []\n}}\n\n")  # Lean's kernel observes none: declared exactly
+                # A closed fact about two constants, so `decide` evaluates it. `omega` finds no linear fact in this Bool
+                # goal: Lean refuses that proof (lexlean verify, LLV7002) though prism-code's in-process check passed it.
+                parts.append(f"definition{{\n  name: {breaks},\n  parameters: [],\n  result: Bool,\n  body: (not (({own}) =? ({theirs})))\n}}\n\ntheorem{{\n  name: {p}Agrees{cap(o)}Holds,\n  parameters: [],\n  statement: (({breaks}) = false),\n  proof: decide{{}},\n  axioms: []\n}}\n\n")  # Lean's kernel observes none: declared exactly
         return out + "".join(parts) + TAIL
 
     def judge(self, values):

@@ -270,6 +270,24 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
     if (kernelReceipts !== null) kernelReceipt = (await kernelReceipts.write(kernels.address, { facts: KERNEL_FACTS, replay: { total, passed: total } }).catch(() => false)) ? "written" : heldForKernel?.status === "refused" ? "refused" : "absent";
   }
 
+  // Kernel answers kept past this session (kernel.mjs keepAnswersIn; docs/prompts/TAURI-GPUI-PROMPT.md 6.8): each under the
+  // derivation of the kernel's label and the request, a tag that leads to the answer's bytes, which are held to that
+  // label when read back. A reload asks the kernels nothing they have answered on this browser before.
+  const ANSWERS = "kappa/kernel-answers";
+  kernels.keepAnswersIn({
+    get: async (k) => {
+      const label = await store.getTag(ANSWERS, k.slice(7)).catch(() => null);
+      const bytes = label ? await store.getBlob(label).catch(() => null) : null;
+      return bytes && labelOf(bytes) === label ? new TextDecoder().decode(bytes) : null;
+    },
+    put: async (k, answer) => {
+      if (store.writable === false) return;
+      const bytes = new TextEncoder().encode(answer);
+      const put = await store.putBlob(bytes);
+      await store.setTag(ANSWERS, k.slice(7), put?.label ?? labelOf(bytes));
+    },
+  });
+
   // The user's standing answers. The caller's own come first; each app's holospace also keeps its own, in
   // the store under its identity, and they are read into this book when the app's holospace is opened.
   const given = grants ?? { granted: () => false, denied: () => false };

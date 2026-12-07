@@ -14,6 +14,7 @@
 // verify as a holo, and pass every one of their own acceptance vectors.
 import { loadArchive, parseArchiveAsync } from "./vendor/prism-code/src/index.mjs";
 import { blake3Hex, readyWithin } from "./hash.mjs";
+import { derive } from "./vendor/prism-code/src/journey/proof-cache.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -24,6 +25,11 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
 
 // How many of a kernel holo's answers are kept, by request (opened's ask).
 const KEPT_ANSWERS = 512;
+// The domain of an answer's key: the derivation of the holo's label and the request (prism-code proof-cache.mjs derive).
+export const ANSWER_MEMO = "holospace/kernel-answer/1";
+// Words never kept in that memo: the store asks admission of every blob it reads, so a memo read through the store
+// would ask admission again while the same question waits on it, and never answer. Admission is the guest's alone.
+const UNKEPT = new Set(["admission"]);
 
 // The shell's name for each kernel, and the word the holos route on.
 const WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", substitute: "substitute", 
@@ -66,7 +72,7 @@ export const onDemandOf = (pinned, get) => (Array.isArray(pinned?.onDemand) ? pi
  * One kernel holo, opened by the fixed rule: its bytes are the pinned ones (both names) and verify as a holo.
  * Gives { address, sha256, fingerprint, ask(word, line), replay() }.
  */
-async function openHolo({ holoBytes, pin, sha256: second = null }) {
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
   if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   // Each byte is hashed once by each rule that names it. The SHA-256 (WebCrypto, off this thread where the engine
   // can) begins first and runs beside the parse. The parse takes the whole-file BLAKE3 label in the same pass as the
@@ -105,7 +111,17 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
     const request = `${word} ${line}`;
     const known = answered.get(request);
     if (known) { answered.delete(request); answered.set(request, known); return known; }
-    const asking = holo.dispatch(enc.encode(request)).then((bytes) => dec.decode(bytes));
+    // Past this session too, where the page gave a memo (keepAnswersIn): an answer is a function of this holo's label and
+    // the request alone, so it is kept under the derivation of those two and taken back before the guest is asked
+    // (docs/prompts/TAURI-GPUI-PROMPT.md 6.8). A memo that cannot be read or written only means the guest is asked.
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) { const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null); if (typeof kept === "string") return kept; }
+      const answer = dec.decode(await holo.dispatch(enc.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {});
+      return answer;
+    })();
     answered.set(request, asking);
     asking.catch(() => { if (answered.get(request) === asking) answered.delete(request); });
     while (answered.size > KEPT_ANSWERS) answered.delete(answered.keys().next().value);
@@ -126,11 +142,11 @@ async function openHolo({ holoBytes, pin, sha256: second = null }) {
  * Holospace kernel, its vectors settled by its pin's count or a replay. Every ask waits on that one opening; one that
  * failed is tried again at the next ask, and until it succeeds nothing is answered.
  */
-function onDemandKernel(kernel) {
+function onDemandKernel(kernel, memo = null) {
   let opening = null;
   const open = () => {
     opening ??= (async () => {
-      const opened = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null });
+      const opened = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
       if (pinnedCount(kernel.vectors) === null) await opened.replay();
       return opened;
     })();
@@ -149,12 +165,17 @@ function onDemandKernel(kernel) {
  * that number. A word an on-demand kernel lists is asked of that kernel; every other word of the Holospace kernel.
  */
 export async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [] }) {
-  const opened = await openHolo({ holoBytes, pin, sha256: second });
+  // Where answers are kept past this session: set once a store is open (keepAnswersIn), since the store's own admission is
+  // asked of these kernels first. Null until then: every answer is the guest's, kept for this session only.
+  const memo = { current: null };
+  const opened = await openHolo({ holoBytes, pin, sha256: second, memo });
   const byWord = new Map();
   for (const kernel of onDemand) {
-    const later = onDemandKernel(kernel);
+    const later = onDemandKernel(kernel, memo);
     for (const word of kernel.words ?? []) byWord.set(word, later);
   }
+  /** Keep answers in `store` from now on: { get(key) -> answer text or null, put(key, text) }, keys derived labels. */
+  const keepAnswersIn = (store) => { memo.current = store && typeof store.get === "function" && typeof store.put === "function" ? store : null; };
   const kernels = {};
   for (const [name, word] of Object.entries(WORDS)) {
     const holo = byWord.get(word) ?? opened;
@@ -163,6 +184,7 @@ export async function loadKernels({ holoBytes, pin, sha256: second = null, onDem
   return Object.freeze({
     address: opened.address, sha256: opened.sha256,
     replay: opened.replay,
-    withVectors: (vectors) => Object.freeze({ address: opened.address, sha256: opened.sha256, fingerprint: opened.fingerprint, vectors, ...kernels }),
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened.address, sha256: opened.sha256, fingerprint: opened.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false })),
   });
 }

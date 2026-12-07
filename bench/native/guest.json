@@ -1,0 +1,71 @@
+{
+ "schema": "holospace/bench-guest/1",
+ "date": "2026-12-06T17:38:07.797Z",
+ "guest": {
+  "kernel": "blake3:10c4ee3a87c1450d69ff10d6814988d320d794315067f476607325cace909223",
+  "bytes": 103837
+ },
+ "runs": 20,
+ "engines": {
+  "node 22.21.0": {
+   "compile": {
+    "median": 0.155,
+    "p95": 6.232
+   },
+   "instantiate": {
+    "median": 0.054,
+    "p95": 0.097
+   },
+   "ask": {
+    "median": 0.04,
+    "p95": 0.085
+   },
+   "answer": "allow"
+  },
+  "chromium 141.0.7390.37": {
+   "compile": {
+    "median": 0.2,
+    "p95": 0.5
+   },
+   "instantiate": {
+    "median": 0.1,
+    "p95": 0.4
+   },
+   "ask": {
+    "median": 0.1,
+    "p95": 0.3
+   },
+   "answer": "allow"
+  },
+  "firefox 142.0.1": {
+   "compile": {
+    "median": 2,
+    "p95": 4
+   },
+   "instantiate": {
+    "median": 0,
+    "p95": 1
+   },
+   "ask": {
+    "median": 0,
+    "p95": 1
+   },
+   "answer": "allow"
+  },
+  "webkit 26.0": {
+   "compile": {
+    "median": 15,
+    "p95": 15
+   },
+   "instantiate": {
+    "median": 16,
+    "p95": 17
+   },
+   "ask": {
+    "median": 1,
+    "p95": 2
+   },
+   "answer": "allow"
+  }
+ }
+}

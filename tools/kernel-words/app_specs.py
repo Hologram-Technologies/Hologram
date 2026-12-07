@@ -22,6 +22,11 @@ APIS = ["sendSync", "protocol", "autoUpdater", "tray", "globalShortcut", "menu",
 ORIGIN = ["self", "declared", "undeclared", "none"]
 PATH = ["root", "pick", "escape", "outside", "none"]
 
+# Each word is a root LexLean projects to Rust (docs/prompts/TAURI-GPUI-PROMPT.md 6.3), so a native host links the proved
+# decision instead of a copy of it: the judge, labels in and a reason's code out, needs no heap; the dispatch reads the
+# request line, so it allocates, and counts past a field, so it may overflow.
+PRODUCTION = {"judge": {"effects": [], "targets": ["rust-core", "rust-std"]}, "dispatch": {"effects": ["allocation", "overflow"], "targets": ["rust-std"]}}
+
 def w(**kv): return [{"field": f, "op": "is", "value": v} for f, v in kv.items()]
 def says(kind, when, then): return f"{kind} when " + " and ".join(f"{c['field']} is {c['value']}" for c in when) + f" then {then}"
 
@@ -33,7 +38,7 @@ def word(name, hk, title, purpose, fields, rules, otherwise, otherwise_why, prop
             "rules": [{"id": f"REQ-{i:03d}", "says": says("when", c, t)[5:], "then": t, "when": c, "why": why} for i, (c, t, why) in enumerate(rules, 1)],
             "otherwise": otherwise, "otherwiseWhy": otherwise_why,
             "properties": [{"id": f"INV-{i:03d}", "kind": k, "says": says(k, c, t), "then": t, "when": c, "why": why} for i, (k, c, t, why) in enumerate(props, 1)],
-            "examples": [{"request": q, "response": a} for q, a in examples]}
+            "examples": [{"request": q, "response": a} for q, a in examples], "production": PRODUCTION}
 
 F = lambda name, values, means: {"kind": "choice", "name": name, "values": values, "means": means}
 WORDS = [

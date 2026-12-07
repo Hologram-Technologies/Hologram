@@ -95,13 +95,7 @@ theorem{
   name: appipcAgreesAllowHolds,
   parameters: [],
   statement: ((appipcBreaksAgreesAllow) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonAllow,
-      HolospaceAppipc::appipcAnswerAllow,
-      appipcBreaksAgreesAllow
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
@@ -116,13 +110,7 @@ theorem{
   name: appipcAgreesUndeclaredChannelHolds,
   parameters: [],
   statement: ((appipcBreaksAgreesUndeclaredChannel) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceAppReasons::appReasonUndeclaredChannel,
-      HolospaceAppipc::appipcAnswerUndeclaredChannel,
-      appipcBreaksAgreesUndeclaredChannel
-    ]
-  },
+  proof: decide{},
   axioms: []
 }
 
