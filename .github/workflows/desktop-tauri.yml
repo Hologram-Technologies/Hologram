@@ -7,9 +7,9 @@ name: desktop-tauri
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", ".github/workflows/desktop-tauri.yml"]
+    paths: ["desktop-tauri/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
   pull_request:
-    paths: ["desktop-tauri/**", ".github/workflows/desktop-tauri.yml"]
+    paths: ["desktop-tauri/**", "ui/app/src/HologramWindow.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
 permissions:

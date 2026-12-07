@@ -6,12 +6,18 @@
 // the crates equal, on every request, to the guest built from the whole model.
 //
 //   node tools/projections/assemble.mjs <runtime/app> <dest>
+//   node tools/projections/assemble.mjs <ui/app> <dest> --modules HologramWindow
+//
+// With --modules, the project is those modules of the given app and Foundation: the UI's window judge
+// (HologramWindow.lex.tex) imports nothing, so the desktop core's crate is verified apart from the UI's other modules.
 import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const [from, to] = process.argv.slice(2);
+const [from, to, flag, list] = process.argv.slice(2);
 const WORDS = ["Appwindow", "Appdialog", "Appfile", "Appfetch", "Appexternal", "Appipc", "Appapi"];
-const kept = ["src/HolospaceAppReasons.lex.tex", ...WORDS.flatMap((w) => [`src/Holospace${w}.lex.tex`, `src/Holospace${w}Proofs.lex.tex`])].sort();
+const kept = (flag === "--modules"
+  ? list.split(",").map((m) => `src/${m}.lex.tex`)
+  : ["src/HolospaceAppReasons.lex.tex", ...WORDS.flatMap((w) => [`src/Holospace${w}.lex.tex`, `src/Holospace${w}Proofs.lex.tex`])]).sort();
 
 await rm(to, { recursive: true, force: true });
 await cp(from, to, { recursive: true, filter: (path) => !/[\\/]\.(prism|lexlean)([\\/]|$)/.test(path) });
@@ -32,4 +38,4 @@ for (const path of kept) {
   const [a, b] = await Promise.all([readFile(join(from, path)), readFile(join(to, path))]);
   if (!a.equals(b)) throw new Error(`${path} differs from the repository's`);
 }
-console.log(`${kept.length} modules of runtime/app, with Foundation, in ${to}`);
+console.log(`${kept.length} modules of ${from}, with Foundation, in ${to}`);
