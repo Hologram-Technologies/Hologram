@@ -1,0 +1,150 @@
+\begin{lexlean}{Architecture}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{architecture view}
+\begin{semanticmodule}
+structure{
+  name: Stakeholder,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: index, type: Nat}, {name: name, type: String}, {name: text, type: String}]
+}
+
+structure{
+  name: Concern,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: index, type: Nat}, {name: stakeholder, type: Nat}, {name: text, type: String}]
+}
+
+structure{
+  name: Component,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: index, type: Nat}, {name: name, type: String}, {name: text, type: String}]
+}
+
+definition{
+  name: stakeholderCount,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: concernCount,
+  parameters: [],
+  result: Nat,
+  body: 5
+}
+
+definition{
+  name: componentCount,
+  parameters: [],
+  result: Nat,
+  body: 4
+}
+
+definition{
+  name: stakeholderPerson,
+  parameters: [],
+  result: Stakeholder,
+  body: (record Stakeholder {index := 0, name := "Person", text := "The person whose holospace runs a Node workload or an Electron app in a tab."})
+}
+
+definition{
+  name: stakeholderAgent,
+  parameters: [],
+  result: Stakeholder,
+  body: (record Stakeholder {index := 1, name := "Agent", text := "An agent acting for that person, through the same door and with the same answers."})
+}
+
+definition{
+  name: stakeholderReviewer,
+  parameters: [],
+  result: Stakeholder,
+  body: (record Stakeholder {index := 2, name := "Reviewer", text := "Whoever must be able to check what this kernel decides without reading the shell."})
+}
+
+definition{
+  name: concern0,
+  parameters: [],
+  result: Concern,
+  body: (record Concern {index := 0, stakeholder := 0, text := "A workload does only what a word of this kernel allows."})
+}
+
+definition{
+  name: concern1,
+  parameters: [],
+  result: Concern,
+  body: (record Concern {index := 1, stakeholder := 0, text := "A refusal is an answer with a name, never a silent fallback."})
+}
+
+definition{
+  name: concern2,
+  parameters: [],
+  result: Concern,
+  body: (record Concern {index := 2, stakeholder := 1, text := "An agent gets the answer a person gets for the same request."})
+}
+
+definition{
+  name: concern3,
+  parameters: [],
+  result: Concern,
+  body: (record Concern {index := 3, stakeholder := 2, text := "Every decision is one definition with its guarantees proved by Lean's kernel."})
+}
+
+definition{
+  name: concern4,
+  parameters: [],
+  result: Concern,
+  body: (record Concern {index := 4, stakeholder := 2, text := "A request no word answers is refused, and so is one too long to read."})
+}
+
+definition{
+  name: componentDoor,
+  parameters: [],
+  result: Component,
+  body: (record Component {index := 0, name := "door", text := "dispatch, the one entry: a request in bytes, an answer in bytes."})
+}
+
+definition{
+  name: componentRouter,
+  parameters: [],
+  result: Component,
+  body: (record Component {index := 1, name := "router", text := "route: the first field names the word; a word this kernel does not hold is answered invalid."})
+}
+
+definition{
+  name: componentWords,
+  parameters: [],
+  result: Component,
+  body: (record Component {index := 2, name := "words", text := "One module a word: it reads its fields and judges them by its rule table."})
+}
+
+definition{
+  name: componentHost,
+  parameters: [],
+  result: Component,
+  body: (record Component {index := 3, name := "host", text := "The shell that opens the holo, holds it to its pin and asks. Outside this model."})
+}
+
+definition{
+  name: concernsNameStakeholders,
+  parameters: [],
+  result: Bool,
+  body: ((((((project (concern0) stakeholder) <? (stakeholderCount)) && ((project (concern1) stakeholder) <? (stakeholderCount))) && ((project (concern2) stakeholder) <? (stakeholderCount))) && ((project (concern3) stakeholder) <? (stakeholderCount))) && ((project (concern4) stakeholder) <? (stakeholderCount)))
+}
+
+theorem{
+  name: every_concern_names_a_stakeholder,
+  parameters: [],
+  statement: ((concernsNameStakeholders) = true),
+  proof: simplify{
+    definitions: [concern0, concern1, concern2, concern3, concern4, concernsNameStakeholders, stakeholderCount]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

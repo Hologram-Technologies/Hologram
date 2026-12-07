@@ -102,3 +102,16 @@ Feature: holospace
     When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with appapi are answered by the runtime kernel, by HolospaceAppapi
+
+  @HK-1031 @build @rejects
+  Scenario: A request whose first field is not a word of this kernel, or that is longer than 112 bytes, is answered invalid; a word this kernel holds is never refused as unknown
+    Given the model in app/src/Security.lex.tex, over the route table and request bound in app/src/Design.lex.tex
+    When prism-code check proves its 3 theorems with Lean's kernel
+    Then the answer is exactly: invalid
+    And prism-code build replays an acceptance vector answered with that text
+
+  @HK-1032 @build
+  Scenario: The runtime kernel's architecture, design, threat and feature models agree: every concern names a stakeholder, every link joins two things, every threat names an asset of a component, and every route has exactly one feature
+    Given the models in app/src/Architecture.lex.tex, Design.lex.tex, Security.lex.tex and Features.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved

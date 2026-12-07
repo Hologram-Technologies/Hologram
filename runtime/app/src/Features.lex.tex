@@ -1,0 +1,130 @@
+\begin{lexlean}{Features}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Design}
+\title{architecture view}
+\begin{semanticmodule}
+structure{
+  name: Feature,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: route, type: Nat}, {name: word, type: String}, {name: claim, type: String}, {name: statement, type: String}, {name: proofs, type: String}]
+}
+
+definition{
+  name: featureBlocking,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeBlocking), word := "blocking", claim := "HK-17", statement := "How a process waits for a synchronous call.", proofs := "HolospaceBlockingProofs"})
+}
+
+definition{
+  name: featureBuiltin,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeBuiltin), word := "builtin", claim := "HK-18", statement := "Where a workload runs.", proofs := "HolospaceBuiltinProofs"})
+}
+
+definition{
+  name: featureResolve,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeResolve), word := "resolve", claim := "HK-20", statement := "Where a module may resolve from.", proofs := "HolospaceResolveProofs"})
+}
+
+definition{
+  name: featureTree,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeTree), word := "tree", claim := "HK-21", statement := "Which entries of an outside tree are taken in.", proofs := "HolospaceTreeProofs"})
+}
+
+definition{
+  name: featureInstall,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeInstall), word := "install", claim := "HK-22", statement := "Which package is fetched and taken into the tree.", proofs := "HolospaceInstallProofs"})
+}
+
+definition{
+  name: featureSubstitute,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeSubstitute), word := "substitute", claim := "HK-40", statement := "Which package an install replaces by its WebAssembly build.", proofs := "HolospaceSubstituteProofs"})
+}
+
+definition{
+  name: featureAppwindow,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppwindow), word := "appwindow", claim := "HK-984", statement := "Whether an Electron app in a tab may open a window.", proofs := "HolospaceAppwindowProofs"})
+}
+
+definition{
+  name: featureAppdialog,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppdialog), word := "appdialog", claim := "HK-985", statement := "Whether it may show a dialog.", proofs := "HolospaceAppdialogProofs"})
+}
+
+definition{
+  name: featureAppfile,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppfile), word := "appfile", claim := "HK-986", statement := "Whether it may reach a file.", proofs := "HolospaceAppfileProofs"})
+}
+
+definition{
+  name: featureAppfetch,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppfetch), word := "appfetch", claim := "HK-987", statement := "Whether it may fetch from an origin.", proofs := "HolospaceAppfetchProofs"})
+}
+
+definition{
+  name: featureAppexternal,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppexternal), word := "appexternal", claim := "HK-988", statement := "Whether it may open a link outside.", proofs := "HolospaceAppexternalProofs"})
+}
+
+definition{
+  name: featureAppipc,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppipc), word := "appipc", claim := "HK-989", statement := "Whether a message may pass on a channel.", proofs := "HolospaceAppipcProofs"})
+}
+
+definition{
+  name: featureAppapi,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeAppapi), word := "appapi", claim := "HK-990", statement := "Which Electron features a browser cannot give, each refused by name.", proofs := "HolospaceAppapiProofs"})
+}
+
+definition{
+  name: featureSemver,
+  parameters: [],
+  result: Feature,
+  body: (record Feature {route := (Design::routeSemver), word := "semver", claim := "HK-19", statement := "How two versions compare for package resolution.", proofs := "HolospaceSemverProofs"})
+}
+
+definition{
+  name: featuresNameRoutes,
+  parameters: [],
+  result: Bool,
+  body: ((((((((((((((((project (featureBlocking) route) =? 1) && ((project (featureBuiltin) route) =? 2)) && ((project (featureResolve) route) =? 3)) && ((project (featureTree) route) =? 4)) && ((project (featureInstall) route) =? 5)) && ((project (featureSubstitute) route) =? 6)) && ((project (featureAppwindow) route) =? 7)) && ((project (featureAppdialog) route) =? 8)) && ((project (featureAppfile) route) =? 9)) && ((project (featureAppfetch) route) =? 10)) && ((project (featureAppexternal) route) =? 11)) && ((project (featureAppipc) route) =? 12)) && ((project (featureAppapi) route) =? 13)) && ((project (featureSemver) route) =? 14)) && ((Design::routeCount) =? 14))
+}
+
+theorem{
+  name: every_route_has_one_feature,
+  parameters: [],
+  statement: ((featuresNameRoutes) = true),
+  proof: simplify{
+    definitions: [featureAppapi, featureAppdialog, featureAppexternal, featureAppfetch, featureAppfile, featureAppipc, featureAppwindow, featureBlocking, featureBuiltin, featureInstall, featureResolve, featureSemver, featureSubstitute, featureTree, featuresNameRoutes, Design::routeAppapi, Design::routeAppdialog, Design::routeAppexternal, Design::routeAppfetch, Design::routeAppfile, Design::routeAppipc, Design::routeAppwindow, Design::routeBlocking, Design::routeBuiltin, Design::routeCount, Design::routeInstall, Design::routeResolve, Design::routeSemver, Design::routeSubstitute, Design::routeTree]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,312 @@
+\begin{lexlean}{Design}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Architecture}
+\title{architecture view}
+\begin{semanticmodule}
+inductive{
+  name: ThingKind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: object, fields: []}, {name: process, fields: []}]
+}
+
+inductive{
+  name: LinkKind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: consumption, fields: []}, {name: result, fields: []}, {name: invocation, fields: []}]
+}
+
+structure{
+  name: Thing,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: index, type: Nat}, {name: kind, type: ThingKind}, {name: name, type: String}]
+}
+
+structure{
+  name: Link,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: kind, type: LinkKind}, {name: source, type: Nat}, {name: target, type: Nat}]
+}
+
+definition{
+  name: thingCount,
+  parameters: [],
+  result: Nat,
+  body: 8
+}
+
+definition{
+  name: thingRequest,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 0, kind := (ctor ThingKind.object), name := "request"})
+}
+
+definition{
+  name: thingWord,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 1, kind := (ctor ThingKind.object), name := "word"})
+}
+
+definition{
+  name: thingFields,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 2, kind := (ctor ThingKind.object), name := "fields"})
+}
+
+definition{
+  name: thingAnswer,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 3, kind := (ctor ThingKind.object), name := "answer"})
+}
+
+definition{
+  name: thingRefusal,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 4, kind := (ctor ThingKind.object), name := "refusal"})
+}
+
+definition{
+  name: thingRead,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 5, kind := (ctor ThingKind.process), name := "read"})
+}
+
+definition{
+  name: thingRoute,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 6, kind := (ctor ThingKind.process), name := "route"})
+}
+
+definition{
+  name: thingDecide,
+  parameters: [],
+  result: Thing,
+  body: (record Thing {index := 7, kind := (ctor ThingKind.process), name := "decide"})
+}
+
+definition{
+  name: link0,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.consumption), source := 0, target := 5})
+}
+
+definition{
+  name: link1,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.result), source := 5, target := 1})
+}
+
+definition{
+  name: link2,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.result), source := 5, target := 2})
+}
+
+definition{
+  name: link3,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.consumption), source := 1, target := 6})
+}
+
+definition{
+  name: link4,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.invocation), source := 6, target := 7})
+}
+
+definition{
+  name: link5,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.result), source := 6, target := 4})
+}
+
+definition{
+  name: link6,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.consumption), source := 2, target := 7})
+}
+
+definition{
+  name: link7,
+  parameters: [],
+  result: Link,
+  body: (record Link {kind := (ctor LinkKind.result), source := 7, target := 3})
+}
+
+definition{
+  name: linksJoinThings,
+  parameters: [],
+  result: Bool,
+  body: ((((((((((project (link0) source) <? (thingCount)) && ((project (link0) target) <? (thingCount))) && (((project (link1) source) <? (thingCount)) && ((project (link1) target) <? (thingCount)))) && (((project (link2) source) <? (thingCount)) && ((project (link2) target) <? (thingCount)))) && (((project (link3) source) <? (thingCount)) && ((project (link3) target) <? (thingCount)))) && (((project (link4) source) <? (thingCount)) && ((project (link4) target) <? (thingCount)))) && (((project (link5) source) <? (thingCount)) && ((project (link5) target) <? (thingCount)))) && (((project (link6) source) <? (thingCount)) && ((project (link6) target) <? (thingCount)))) && (((project (link7) source) <? (thingCount)) && ((project (link7) target) <? (thingCount))))
+}
+
+theorem{
+  name: every_link_joins_two_things,
+  parameters: [],
+  statement: ((linksJoinThings) = true),
+  proof: simplify{
+    definitions: [link0, link1, link2, link3, link4, link5, link6, link7, linksJoinThings, thingCount]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: routeRefused,
+  parameters: [],
+  result: Nat,
+  body: 0
+}
+
+definition{
+  name: routeBlocking,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: routeBuiltin,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: routeResolve,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: routeTree,
+  parameters: [],
+  result: Nat,
+  body: 4
+}
+
+definition{
+  name: routeInstall,
+  parameters: [],
+  result: Nat,
+  body: 5
+}
+
+definition{
+  name: routeSubstitute,
+  parameters: [],
+  result: Nat,
+  body: 6
+}
+
+definition{
+  name: routeAppwindow,
+  parameters: [],
+  result: Nat,
+  body: 7
+}
+
+definition{
+  name: routeAppdialog,
+  parameters: [],
+  result: Nat,
+  body: 8
+}
+
+definition{
+  name: routeAppfile,
+  parameters: [],
+  result: Nat,
+  body: 9
+}
+
+definition{
+  name: routeAppfetch,
+  parameters: [],
+  result: Nat,
+  body: 10
+}
+
+definition{
+  name: routeAppexternal,
+  parameters: [],
+  result: Nat,
+  body: 11
+}
+
+definition{
+  name: routeAppipc,
+  parameters: [],
+  result: Nat,
+  body: 12
+}
+
+definition{
+  name: routeAppapi,
+  parameters: [],
+  result: Nat,
+  body: 13
+}
+
+definition{
+  name: routeSemver,
+  parameters: [],
+  result: Nat,
+  body: 14
+}
+
+definition{
+  name: routeCount,
+  parameters: [],
+  result: Nat,
+  body: 14
+}
+
+definition{
+  name: routeKnown,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((1 <=? code) && (code <=? (routeCount)))
+}
+
+definition{
+  name: routeOf,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if (routeKnown code) then code else (routeRefused))
+}
+
+definition{
+  name: requestMaximum,
+  parameters: [],
+  result: Nat,
+  body: 112
+}
+
+definition{
+  name: requestAdmitted,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (length <=? (requestMaximum))
+}
+\end{semanticmodule}
+\end{lexlean}

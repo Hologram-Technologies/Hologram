@@ -129,3 +129,19 @@ level = "build"
 suite = "holospace"
 statement = "Refuse by name each Electron or Tauri feature a browser cannot give: sendSync, custom protocols, autoUpdater, Tray, globalShortcut, native menus, the single-instance lock, native addons, a remote page invoking commands, an app's own native commands, sidecars, SQL, autostart, deep links and the positioner Under the minimal grant (no roots or picks, no dialogs, no links out, no channels, only its own origin) this word's guarantee is appapiInv001Holds, appapiInv002Holds, appapiInv003Holds, appapiInv004Holds, appapiInv005Holds, appapiInv006Holds, appapiInv007Holds, appapiInv008Holds."
 theorems = ["HolospaceAppapiProofs.appapiInv001Holds", "HolospaceAppapiProofs.appapiInv002Holds", "HolospaceAppapiProofs.appapiInv003Holds", "HolospaceAppapiProofs.appapiInv004Holds", "HolospaceAppapiProofs.appapiInv005Holds", "HolospaceAppapiProofs.appapiInv006Holds", "HolospaceAppapiProofs.appapiInv007Holds", "HolospaceAppapiProofs.appapiInv008Holds", "HolospaceAppapiProofs.appapiInv009Holds", "HolospaceAppapiProofs.appapiInv010Holds", "HolospaceAppapiProofs.appapiInv011Holds", "HolospaceAppapiProofs.appapiInv012Holds", "HolospaceAppapiProofs.appapiInv013Holds", "HolospaceAppapiProofs.appapiInv014Holds", "HolospaceAppapiProofs.appapiInv015Holds", "HolospaceAppapiProofs.appapiAgreesNotSupportedHolds"]
+
+[[id]]
+id = "HK-1031"
+level = "build"
+suite = "holospace"
+statement = "A request whose first field is not a word of this kernel, or that is longer than 112 bytes, is answered invalid; a word this kernel holds is never refused as unknown"
+theorems = ["Security.unknown_route_refused", "Security.known_route_kept", "Security.oversize_request_refused"]
+failure = "invalid"
+negative = "HK-1031"
+
+[[id]]
+id = "HK-1032"
+level = "build"
+suite = "holospace"
+statement = "The runtime kernel's architecture, design, threat and feature models agree: every concern names a stakeholder, every link joins two things, every threat names an asset of a component, and every route has exactly one feature"
+theorems = ["Architecture.every_concern_names_a_stakeholder", "Design.every_link_joins_two_things", "Security.every_threat_names_an_asset", "Features.every_route_has_one_feature"]

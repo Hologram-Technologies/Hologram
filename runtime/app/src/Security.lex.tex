@@ -1,0 +1,154 @@
+\begin{lexlean}{Security}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Architecture}
+\importmodule{Design}
+\title{architecture view}
+\begin{semanticmodule}
+structure{
+  name: Asset,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: index, type: Nat}, {name: component, type: Nat}, {name: text, type: String}]
+}
+
+structure{
+  name: Threat,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: index, type: Nat}, {name: asset, type: Nat}, {name: text, type: String}, {name: control, type: String}]
+}
+
+definition{
+  name: assetCount,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: asset0,
+  parameters: [],
+  result: Asset,
+  body: (record Asset {index := 0, component := 2, text := "A word's answer: it is the decision the shell then enforces."})
+}
+
+definition{
+  name: asset1,
+  parameters: [],
+  result: Asset,
+  body: (record Asset {index := 1, component := 1, text := "The route: which word, if any, answers a request."})
+}
+
+definition{
+  name: asset2,
+  parameters: [],
+  result: Asset,
+  body: (record Asset {index := 2, component := 0, text := "The door: the only way in."})
+}
+
+definition{
+  name: threat0,
+  parameters: [],
+  result: Threat,
+  body: (record Threat {index := 0, asset := 1, text := "A request names a word this kernel does not hold, to be answered by some word anyway.", control := "Security.unknown_route_refused"})
+}
+
+definition{
+  name: threat1,
+  parameters: [],
+  result: Threat,
+  body: (record Threat {index := 1, asset := 1, text := "A word this kernel holds is refused as if unknown.", control := "Security.known_route_kept"})
+}
+
+definition{
+  name: threat2,
+  parameters: [],
+  result: Threat,
+  body: (record Threat {index := 2, asset := 2, text := "A request longer than the door reads, to push a field past its end.", control := "Security.oversize_request_refused"})
+}
+
+definition{
+  name: threat3,
+  parameters: [],
+  result: Threat,
+  body: (record Threat {index := 3, asset := 0, text := "A request with fields outside a word's table, to draw an allow.", control := "each word's own proofs, named in model/ids.toml"})
+}
+
+definition{
+  name: threat4,
+  parameters: [],
+  result: Threat,
+  body: (record Threat {index := 4, asset := 2, text := "The holo is replaced by another.", control := "outside this model: the shell holds the holo to its pin before any ask"})
+}
+
+definition{
+  name: threatsNameAssets,
+  parameters: [],
+  result: Bool,
+  body: (((((((((project (threat0) asset) <? (assetCount)) && ((project (threat1) asset) <? (assetCount))) && ((project (threat2) asset) <? (assetCount))) && ((project (threat3) asset) <? (assetCount))) && ((project (threat4) asset) <? (assetCount))) && ((project (asset0) component) <? (Architecture::componentCount))) && ((project (asset1) component) <? (Architecture::componentCount))) && ((project (asset2) component) <? (Architecture::componentCount)))
+}
+
+theorem{
+  name: every_threat_names_an_asset,
+  parameters: [],
+  statement: ((threatsNameAssets) = true),
+  proof: simplify{
+    definitions: [asset0, asset1, asset2, assetCount, threat0, threat1, threat2, threat3, threat4, threatsNameAssets, Architecture::componentCount]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknownRouteRefused,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (((code =? 0) || ((Design::routeCount) <? code)) && (not ((Design::routeOf code) =? (Design::routeRefused))))
+}
+
+theorem{
+  name: unknown_route_refused,
+  parameters: [code : Nat],
+  statement: ((breaksUnknownRouteRefused code) = false),
+  proof: linear_arithmetic{
+    definitions: [Design::routeCount, Design::routeKnown, Design::routeOf, Design::routeRefused, breaksUnknownRouteRefused]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksKnownRouteKept,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (((1 <=? code) && (code <=? (Design::routeCount))) && (not ((Design::routeOf code) =? code)))
+}
+
+theorem{
+  name: known_route_kept,
+  parameters: [code : Nat],
+  statement: ((breaksKnownRouteKept code) = false),
+  proof: linear_arithmetic{
+    definitions: [Design::routeCount, Design::routeKnown, Design::routeOf, Design::routeRefused, breaksKnownRouteKept]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOversizeRequestRefused,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (((Design::requestMaximum) <? length) && (Design::requestAdmitted length))
+}
+
+theorem{
+  name: oversize_request_refused,
+  parameters: [length : Nat],
+  statement: ((breaksOversizeRequestRefused length) = false),
+  proof: linear_arithmetic{
+    definitions: [Design::requestAdmitted, Design::requestMaximum, breaksOversizeRequestRefused]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
