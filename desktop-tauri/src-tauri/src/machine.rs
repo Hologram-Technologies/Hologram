@@ -35,7 +35,7 @@ pub const COMMANDS: &[&str] = &[
 type Done = Result<Value, Failure>;
 
 /// The backend that sleeps and wakes machines here: a snapshot carries its name, and wakes only on the same one.
-const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else { "none" };
+const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else if cfg!(windows) { "whp" } else { "none" };
 
 /// What the core keeps of a machine between starts: its base κ, its last sleep's κ, and the backend that slept it.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -361,11 +361,16 @@ pub struct Settings {
     pub allow: Vec<String>,
 }
 
-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
 mod engine {
     use std::time::Duration;
 
-    use hologram_hv::kvm::native::NativeMachine;
+    // The one handle on either hypervisor: hologram-hv gives KVM and WHP the same surface (load_base, NativeMachine).
+    #[cfg(target_os = "linux")]
+    use hologram_hv::kvm as hv;
+    #[cfg(windows)]
+    use hologram_hv::whp as hv;
+    use hv::NativeMachine;
     use hologram_hv::machine::Config;
     use hologram_hv::policy::State;
     use hologram_hv::{Input, Machine, MachineError, Snapshot, Window};
@@ -385,15 +390,24 @@ mod engine {
         Snapshot::from_bytes(s.as_bytes()).map_err(|_| fail("machine.call", format!("{s} is not a κ")))
     }
 
+    /// Why the hypervisor cannot be used, as the person can act on it.
+    #[cfg(target_os = "linux")]
+    const ABSENT: &str = "no hypervisor here: /dev/kvm is missing or not open to this user (the kvm group)";
+    #[cfg(windows)]
+    const ABSENT: &str = "no hypervisor here: turn on Windows Hypervisor Platform in Windows Features, then restart";
+
     pub fn available() -> bool {
-        hologram_hv::kvm::KvmMachine::available()
+        #[cfg(target_os = "linux")]
+        return hologram_hv::kvm::KvmMachine::available();
+        #[cfg(windows)]
+        return hologram_hv::whp::available();
     }
 
     /// hologram-hv's word, with its Emulator answered as a refusal: the app leads no one to the emulated machine.
     pub fn engine(available: bool, permitted: bool) -> (&'static str, Option<&'static str>) {
         match hologram_hv::policy::engine(true, available, permitted) {
             hologram_hv::policy::Engine::Native => ("native", None),
-            hologram_hv::policy::Engine::Emulator if !available => ("none", Some("no hypervisor here: /dev/kvm is missing or not open to this user (the kvm group)")),
+            hologram_hv::policy::Engine::Emulator if !available => ("none", Some(ABSENT)),
             hologram_hv::policy::Engine::Emulator => ("none", Some("the person has not allowed the machine")),
         }
     }
@@ -403,9 +417,9 @@ mod engine {
     impl Handle {
         pub fn new(s: Settings) -> Result<Self, Failure> {
             if !available() {
-                return Err(fail("machine.failed", "this computer's hypervisor (KVM) cannot be opened"));
+                return Err(fail("machine.failed", ABSENT));
             }
-            let base = hologram_hv::kvm::load_base(&s.store, &label(&s.base)?).map_err(failed)?;
+            let base = hv::load_base(&s.store, &label(&s.base)?).map_err(failed)?;
             let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, display: s.display, allow: s.allow, ..Config::default() };
             Ok(Self(match s.snapshot {
                 Some(snap) => NativeMachine::from_snapshot(cfg, base, label(&snap)?),
@@ -525,13 +539,13 @@ mod engine {
     }
 }
 
-#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+#[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
 mod engine {
     use serde_json::Value;
 
     use super::{fail, Failure, Settings};
 
-    const WHY: &str = "hologram-hv has no engine on this computer yet: it runs on Linux with KVM (x86-64); Windows through its Hypervisor Platform is hologram-compute PR 202";
+    const WHY: &str = "hologram-hv has no engine on this computer yet: it runs on Linux with KVM (x86-64) and on Windows with its Hypervisor Platform";
 
     pub fn available() -> bool {
         false
