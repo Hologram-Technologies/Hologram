@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Projects · Hologram</title>
+<link rel="stylesheet" href="./home.css">
+<link rel="stylesheet" href="./projects.css">
+</head>
+<body class="projects-page">
+<header id="projects-bar">
+  <nav id="projects" aria-label="Projects"></nav>
+  <form id="new-project">
+    <label class="visually-hidden" for="new-name">Name of a new project</label>
+    <input id="new-name" autocomplete="off" spellcheck="false" maxlength="80" placeholder="New project">
+    <button type="submit">Add</button>
+  </form>
+  <nav id="apps" aria-label="Open in this project" hidden></nav>
+</header>
+<p id="projects-note" role="status">No project is open. Add one, or choose one above.</p>
+<div id="windows" aria-live="off"></div>
+<script type="module" src="./projects-page.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* The project list (projects.html): a bar of projects over the windows of the one that is open. */
+body.projects-page { overflow: hidden; }
+#projects-bar { position: fixed; inset: 0 0 auto 0; height: 48px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: rgba(12, 12, 14, 0.92); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+#projects, #apps { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#projects { flex: 1 1 auto; overflow-x: auto; }
+#projects-bar button { font: inherit; font-size: 13px; color: var(--ink); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+#projects-bar button:hover { background: rgba(255, 255, 255, 0.12); }
+#projects-bar button[aria-current="true"] { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); }
+#projects-bar button.running { border-color: rgba(255, 255, 255, 0.35); }
+#projects-bar button small { opacity: 0.6; margin-left: 6px; font-family: var(--mono, monospace); }
+#new-project { display: flex; gap: 6px; flex: 0 0 auto; }
+#new-name { font: inherit; font-size: 13px; width: 150px; color: var(--ink); background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 6px 8px; }
+#projects-note { position: fixed; inset: 48px 0 0 0; margin: 0; display: grid; place-items: center; color: var(--ink); opacity: 0.7; font-size: 14px; z-index: 1; }
+#projects-note[hidden] { display: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
