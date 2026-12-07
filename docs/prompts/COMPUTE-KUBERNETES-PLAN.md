@@ -4,8 +4,48 @@ Status: plan, 2026-12-07. Nothing here is built or measured. It orders the work 
 `docs/prompts/COMPUTE-KUBERNETES-PROMPT.md` (the brief, PR #147) into three phases, each ending in tests that pass
 on the real thing. The brief's own phases 0 to 5 map onto them: A is 0 and 1, B is 2 and 3, C is 4 and 5.
 
-The goal, in the owner's words: real Kubernetes managing real Linux machines, natively in Hologram, for every
-person and agent, fast and secure.
+The vision, in the owner's words: "Hologram is self-verifying agentic operating system powered by existing internet
+infrastructure. Enabling to seamlessly, quickly and securely to run any existing open source software, natively in
+browser and without a need for a server, cloud or a VPS. It just works!"
+
+The objective: "fully compatible with the entire existing Linux, CNCF, Kubernetes and OCI ecosystem. users simply
+spin up hologram native Linux virtual machine that can power any existing downstream services. all anchored in k
+addressing and 100% serverless. delivering: Sovereign Cloud experience for users and agents alike. it just works".
+
+"Serverless", by the owner's rule of 2026-12-07: existing public infrastructure may be relied on (registries, CDNs,
+static hosting, DNS, public relays, peers). A server, cloud account or VPS the user must rent or run, and any
+Hologram-run service, may not.
+
+## "It just works", as tests
+
+Each is an unmodified workload installed with unmodified `kubectl` and `helm` from unmodified images, by digest:
+- a Helm chart: ingress-nginx, serving a real HTTP request to a Service;
+- an operator: cert-manager, issuing a self-signed certificate;
+- a database with a persistent volume: PostgreSQL, whose data survives its Pod moving to another node;
+- an ingress serving real traffic from the person's own browser and from another of their devices.
+These join Phase C's exit tests. A workload that fails is listed with its cause; none is dropped from the list.
+
+## Where "serverless" meets what the ecosystem assumes
+
+| Question | What Hologram does | What it refuses, by name |
+|---|---|---|
+| Inbound traffic to a service on the person's machine | reachable from the page, from the person's own devices over the link, and on loopback in the desktop app. Public reach only through infrastructure the person already has (their own tunnel or domain) | a public address from Hologram; anything while the tab and the app are both closed |
+| Images and charts from registries a browser cannot reach | measured: none of seven public registries allows a page's request. Routes, in order: the κ store; the person's peers; a mirror on static hosting published by CI; the desktop app; the person's extension (`docs/OCI-IMAGES-AS-MODELS.md`, section 4) | `noroute`; an unlisted registry; a tag without a digest |
+| Durability and availability with only the person's devices | state by κ on each device; cluster state replicated to the person's other devices while they are open; a snapshot as the unit of recovery | availability while every device is closed; durability beyond the devices holding the bytes |
+
+Each feature names the existing infrastructure it leans on and what happens when it is absent; that table is part
+of the feature's tests.
+
+## "Sovereign", as properties that are checked
+
+- No request goes to a Hologram-run service: a network test with an allowlist of hosts per feature.
+- Keys never leave the device: the vault's tests.
+- Every artefact fetched is held to its label before use: the store's rule, tested.
+- The person's data and compute stay on hardware they control: machines run in their tab or their app, nowhere else.
+
+Where the full objective cannot hold, the closest thing that can is stated in "What will not work" below and in
+the brief's limits: a tab machine is one processor and under 4 GiB; a closed tab runs nothing; the public internet
+does not reach a person's machine without infrastructure of their own.
 
 ## What must be true before any phase starts
 
