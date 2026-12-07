@@ -319,6 +319,9 @@ test("step 7: the export is an in-toto Statement v1 with sha256 and blake3 subje
   assert.deepEqual(unsigned.signatures, []);
   assert.deepEqual(JSON.parse(Buffer.from(unsigned.payload, "base64").toString("utf8")), statement);
 
+  // DSSE's own example of the pre-authentication encoding (secure-systems-lab/dsse, protocol.md): the writer the
+  // signature is made over gives it byte for byte.
+  assert.equal(dec.decode(pae("http://example.com/HelloWorld", enc.encode("hello world"))), "DSSEv1 29 http://example.com/HelloWorld 11 hello world");
   // Signed with a P-256 key, the signature verifies over DSSE's pre-authentication encoding of the payload.
   const key = await webcrypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const signer = { keyid: "device-1", sign: (bytes) => webcrypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key.privateKey, bytes) };
@@ -444,4 +447,26 @@ test("gethologram.ai/#<name> opens names.html for a package or an https address,
   assert.equal(home({ hash: "#link=prompt&text=x" }), "./agents.html#link=prompt&text=x");
   for (const hash of ["#new", "#owner/repo", "#holo://blake3:ab", "#pkg:npm/", "#https://", "#http://example.com/x", "#pkg:pypi/x@1", "#https://a b"]) assert.equal(home({ hash }), `./space.html${hash}`, hash);
   assert.equal(home({ hash: "" }), null);
+});
+
+// ---- The real hosts (NAMES_WITNESS=1: it needs the network) ----
+
+// Digests taken outside Hologram on 2026-12-07: `curl -sL <url> | sha256sum`, and BLAKE3 by the reference
+// implementation's Python binding (`blake3.blake3(bytes).hexdigest()`). Published versions do not change.
+const WITNESS = [
+  { name: "pkg:npm/react@18.3.1", answer: "fixed", sha256: "8d9bed01a672e7eaf387942d781ad47c6a43089a30a0306060f9fd5ac7870347", blake3: "cfe06f4b46a3fde74771094ac26afca1a8a5698e73aa668a49a90127877c3576" },
+  { name: "pkg:npm/%40types/node@22.0.0", answer: "fixed", sha256: "296773061b48428fb0de823f12e5924093c3ff705cc8497fa68a708ced2dd859" },
+  { name: "https://cdn.jsdelivr.net/gh/jquery/jquery@3.7.1/dist/jquery.min.js#sha256-fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a", answer: "fixed", sha256: "fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a", blake3: "cc103bc54a327913e3f5fbbb66c42078b0b4378911ba2efdc291c87cd0112e58" },
+  { name: "https://huggingface.co/openai-community/gpt2/resolve/main/config.json", answer: "movable", sha256: "0daed7749b4f02b8f76240d5444551d7b08712dab4d0adb8239c56ba823bb7b4" },
+];
+test("the real registry, CDN and model hub: each name is bound to the digests taken outside Hologram, and a wrong digest is refused", { skip: process.env.NAMES_WITNESS === "1" ? false : "set NAMES_WITNESS=1 to ask the real hosts" }, async () => {
+  const names = openNames({ store: openStore(memoryBacking(), kernels), kernels });
+  for (const witness of WITNESS) {
+    const bound = await names.bind(witness.name);
+    assert.deepEqual([bound.answer, bound.binding.subject.sha256], [witness.answer, witness.sha256], witness.name);
+    if (witness.blake3) assert.equal(bound.kappa, `blake3:${witness.blake3}`, witness.name);
+  }
+  await assert.rejects(names.bind(`pkg:npm/react@18.3.1#sha256-${"0".repeat(64)}`), { code: "name.mismatch" });
+  await assert.rejects(names.bind("pkg:npm/react@0.0.0-nope"), { code: "name.fetch" });
+  await assert.rejects(names.bind("https://unpkg.com/react@18.3.1/package.json"), { code: "name.host" });
 });

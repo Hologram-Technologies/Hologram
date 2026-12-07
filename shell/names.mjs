@@ -82,6 +82,10 @@ export function makeBinding({ kappa, size, sha256, name, parts, answer, checks =
 const base64 = (bytes) => { let text = ""; for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(text); };
 
 /** The binding as an in-toto Statement v1: one subject, named by the external name, with its SHA-256 and BLAKE3 digests. */
+// in-toto's DigestSet (spec/v1/digest_set.md) names sha256 and does not name blake3 (read 2026-12-07). It lets a new
+// algorithm be used when its encoding is documented, and has a consumer ignore one it does not know. So: `blake3` is
+// the 32-byte BLAKE3 hash of the subject's bytes in lowercase hex, the κ without its `blake3:` prefix; `sha256` is the
+// digest a consumer that knows only the standard's own names holds the subject to.
 export function statementOf(binding) {
   const { kappa } = bindingBytes(binding);
   return {

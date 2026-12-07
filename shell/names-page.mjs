@@ -14,7 +14,17 @@ import { scriptURL } from "./trusted-types.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
-const item = (list, label, value) => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = `${label}: `; const code = document.createElement("code"); code.textContent = value; li.append(b, code); list.append(li); return li; };
+// A value is an <output>: shell.css sets it in the mono face and lets a long digest wrap, where <code> ran off the page.
+const item = (list, label, value) => {
+  const li = document.createElement("li");
+  const b = document.createElement("b");
+  b.textContent = `${label}: `;
+  const shown = document.createElement("output");
+  shown.textContent = value;
+  li.append(b, shown);
+  list.append(li);
+  return li;
+};
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register(scriptURL("./sw.js")).catch(() => {});
 const showOffline = () => { $("offline").hidden = navigator.onLine; };
