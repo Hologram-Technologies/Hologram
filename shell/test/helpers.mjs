@@ -70,6 +70,8 @@ export const SPECS = {
   serve: "./specs/serve.json",
   flow: "./specs/flow.json",
   reach: "./specs/reach.json",
+  bind: "./specs/bind.json",
+  kind: "./specs/kind.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

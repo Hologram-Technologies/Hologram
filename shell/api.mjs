@@ -288,7 +288,9 @@ export class WebContainer {
     // (`install: { cache: false }` keeps none). A package installed once is installed again with no network.
     const store = this.#keeper?.store ?? (from.cache === false ? null : await packageCache(kernels));
     const { cache: _cache, ...rest } = from;
-    return install({ fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), substitute: (line) => kernels.substitute.decide(line), tree: (line) => kernels.tree.decide(line), store, ...rest });
+    // Each tarball kept is also bound to its package name (names.mjs), so the name is found again at names.html.
+    const names = store ? await import("./names.mjs").then(({ openNames }) => openNames({ store, kernels })).catch(() => null) : null;
+    return install({ names, fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), substitute: (line) => kernels.substitute.decide(line), tree: (line) => kernels.tree.decide(line), store, ...rest });
   }
 
   get workdir() { this.#alive(); return this.#workdir; }

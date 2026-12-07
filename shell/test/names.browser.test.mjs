@@ -1,0 +1,290 @@
+// names.html in Chromium, Firefox and WebKit: the eight steps a person tries by hand (docs/prompts/INTERNET-OS-PROMPT.md,
+// section 9, Phase 1), in order, in one browser profile.
+//
+//   1. a package and version, opened by its link at the front door, is bound as fixed, with a κ and a binding;
+//   2. the page reloaded and the name bound again: answered from the device, no request made for it;
+//   3. the network taken away and the page reloaded: the name still opens;
+//   4. the same package with a wrong digest after it: refused name.mismatch, nothing kept;
+//   5. a bare URL: bound as movable, with the time and the warning; the same URL with its digest: fixed;
+//   6. a URL to a host the page does not admit: refused name.host, and the host never asked;
+//   7. Export: an in-toto Statement v1 with sha256 and blake3 subjects in a DSSE envelope;
+//   8. a package installed in a project on this page's origin is already bound here.
+//
+// The three hosts the page admits are answered by the test (the service worker leaves requests to other origins
+// alone, so Playwright's routes see them); the shell is served from this folder on loopback, and its service worker
+// is the real one. Playwright is taken from the global install (PLAYWRIGHT_MODULE overrides where). Run
+// `npm run precache` first, as for test/browser.test.mjs.
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+import test from "node:test";
+import { reloadOffline, restore } from "./offline-reload.mjs";
+import { noting } from "./page-errors.mjs";
+import { ready as hashReady } from "../hash.mjs";
+import { labelOf } from "../store.mjs";
+
+const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
+const playwright = await import(pathToFileURL(moduleAt).href);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".holo": "application/octet-stream", ".wasm": "application/wasm" };
+await hashReady;
+
+let down = false;
+const server = createServer(async (request, response) => {
+  if (down) return request.socket.destroy();
+  try {
+    const pathname = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
+    if (pathname === "/ide.json" || pathname === "/origin.json") { response.statusCode = 404; return response.end("none"); }
+    const path = resolve(root, "." + pathname);
+    assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
+    const body = await readFile(path);
+    response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
+    response.end(body);
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const url = `http://127.0.0.1:${server.address().port}/`;
+test.after(() => server.close());
+
+// ---- What the three hosts answer ----
+
+const enc = new TextEncoder();
+const sha = (algorithm, bytes) => createHash(algorithm).update(bytes).digest("hex");
+const sri = (bytes) => `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+function tar(entries) {
+  const blocks = [];
+  for (const [name, body] of entries) {
+    const header = new Uint8Array(512);
+    const put = (text, where, length) => header.set(enc.encode(text).subarray(0, length), where);
+    put(name, 0, 100); put("0000644\0", 100, 8); put(`${body.length.toString(8).padStart(11, "0")}\0`, 124, 12); put("00000000000\0", 136, 12); put("        ", 148, 8); put("0", 156, 1); put("ustar\0", 257, 6); put("00", 263, 2);
+    let sum = 0; for (const b of header) sum += b;
+    put(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8);
+    blocks.push(header, body, new Uint8Array((512 - (body.length % 512)) % 512));
+  }
+  blocks.push(new Uint8Array(1024));
+  return Buffer.concat(blocks);
+}
+const packageOf = (name, version, source) => {
+  const tarball = new Uint8Array(gzipSync(tar([["package/package.json", enc.encode(JSON.stringify({ name, version, main: "index.js" }))], ["package/index.js", enc.encode(source)]])));
+  const at = `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`;
+  const record = { name, version, dist: { tarball: at, integrity: sri(tarball) } };
+  return { name, version, tarball, at, record, packument: { name, "dist-tags": { latest: version }, versions: { [version]: record } } };
+};
+const leftPad = packageOf("left-pad", "1.3.0", "module.exports = (s, n) => String(s).padStart(n);\n");
+const isOdd = packageOf("is-odd", "3.0.1", "module.exports = (n) => n % 2 === 1;\n");
+const file = enc.encode("export default 42;\n");
+const CDN = "https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js";
+const HF = "https://huggingface.co/acme/model/resolve/main/config.json";
+const answers = new Map([[CDN, file], [HF, file]]);
+for (const p of [leftPad, isOdd]) {
+  answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
+  answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
+  answers.set(p.at, p.tarball);
+}
+
+async function browse(name, { atFetch = name === "webkit" } = {}) {
+  const browser = await playwright[name].launch();
+  const context = await browser.newContext();
+  const web = { asked: [], off: false };
+  // Every request to another origin: the three hosts answered from `answers`, anything else recorded and refused.
+  await context.route((address) => address.protocol === "https:", async (route) => {
+    const address = route.request().url();
+    web.asked.push(address);
+    if (web.off) return route.abort("internetdisconnected");
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const body = answers.get(address);
+    if (!body) return route.fulfill({ status: 404, headers: cors, body: "not found" });
+    return route.fulfill({ status: 200, headers: { ...cors, "content-type": address.endsWith(".tgz") ? "application/octet-stream" : "application/json" }, body: Buffer.from(body) });
+  });
+  // Playwright's WebKit does not show a route the requests of a page its service worker controls (seen here: the
+  // real cdn.jsdelivr.net answered step 5). There the page's fetch is given the same answers before the network is
+  // reached, so in WebKit the eight steps do not pass through the page's connect-src; the policy test below does.
+  if (atFetch) {
+    await context.exposeBinding("__web", (_source, address) => {
+      web.asked.push(address);
+      if (web.off) return { off: true };
+      const body = answers.get(address);
+      return body ? { status: 200, body: Buffer.from(body).toString("base64") } : { status: 404, body: "" };
+    });
+    await context.addInitScript(() => {
+      const real = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const address = String(input?.url ?? input);
+        if (!address.startsWith("https://")) return real(input, init);
+        const answer = await window.__web(address);
+        if (answer.off) throw new TypeError("Load failed");
+        const response = new Response(Uint8Array.from(atob(answer.body), (c) => c.charCodeAt(0)), { status: answer.status });
+        Object.defineProperty(response, "url", { value: address });
+        return response;
+      };
+    });
+  }
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", noting(errors));
+  return { browser, context, page, errors, web };
+}
+
+const READY = () => window.names?.ready === true;
+/** Types `text` into the one box and presses Bind; gives what the page then shows. */
+async function bind(page, text) {
+  await page.waitForFunction(READY, null, { timeout: 60_000 });
+  await page.evaluate(() => { window.names.last = null; window.names.error = null; });
+  await page.fill("#name", text);
+  await page.click("#go");
+  await page.waitForFunction(() => window.names.last !== null || window.names.error !== null, null, { timeout: 60_000 });
+  return shown(page);
+}
+const shown = (page) => page.evaluate(() => {
+  const result = document.getElementById("result");
+  const refusal = document.getElementById("refusal");
+  return {
+    refused: refusal.hidden ? null : { code: refusal.dataset.code, text: refusal.textContent },
+    result: result.hidden ? null : { ...result.dataset, heading: document.getElementById("kappa").textContent, facts: document.getElementById("facts").textContent, reason: document.getElementById("reason").textContent, warning: document.getElementById("warning").hidden ? null : document.getElementById("warning").textContent, exportable: !document.getElementById("export-row").hidden },
+    status: document.getElementById("status").textContent,
+    binding: window.names.last?.binding ?? null,
+    offlineNote: !document.getElementById("offline").hidden,
+  };
+});
+const labels = (page) => page.evaluate(async () => (await window.names.store.labels()).length);
+
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: names.html, the eight steps: bind, bind again, offline, mismatch, a bare URL, a host not admitted, export, and an installed package`, { timeout: 300_000 }, async () => {
+    const { browser, page, errors, web } = await browse(name);
+    try {
+      const PACKAGE = "pkg:npm/left-pad@1.3.0";
+      const kappa = labelOf(leftPad.tarball);
+
+      // Step 1, through the front door: gethologram.ai/#<name> opens names.html and binds the name.
+      await page.goto(`${url}#${PACKAGE}`);
+      await page.waitForURL(/\/names\.html#pkg:npm\/left-pad@1\.3\.0$/, { timeout: 60_000 });
+      await page.waitForFunction(() => window.names?.ready === true && (window.names.last !== null || window.names.error !== null), null, { timeout: 60_000 });
+      const first = await shown(page);
+      assert.equal(first.refused, null, JSON.stringify(first));
+      assert.deepEqual([first.result.kappa, first.result.answer, first.result.from, first.result.requests], [kappa, "fixed", "network", "2"]);
+      assert.equal(first.result.heading, kappa);
+      assert.match(first.result.binding, /^blake3:[0-9a-f]{64}$/);
+      assert.ok(first.result.facts.includes(sha("sha512", leftPad.tarball)), "the registry's integrity is shown");
+      assert.ok(first.result.facts.includes(sha("sha256", leftPad.tarball)), "the SHA-256 is shown beside the label");
+      assert.match(first.result.reason, /recomputed on this device/);
+      assert.equal(first.result.warning, null);
+      assert.deepEqual(first.binding.subject, { kappa, kind: "blob", size: leftPad.tarball.length, sha256: sha("sha256", leftPad.tarball) });
+      assert.deepEqual(web.asked, ["https://registry.npmjs.org/left-pad/1.3.0", leftPad.at]);
+      const binding = first.result.binding;
+
+      // Step 2: reloaded, bound again: from this device, and no request for it.
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      web.asked.length = 0;
+      await page.reload();
+      await page.waitForFunction(() => window.names?.ready === true && window.names.last !== null, null, { timeout: 60_000 });
+      const again = await bind(page, PACKAGE);
+      assert.deepEqual([again.result.kappa, again.result.binding, again.result.from, again.result.requests], [kappa, binding, "store", "0"]);
+      assert.deepEqual(web.asked, [], "no request left the page for a name bound before");
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+      // Step 3: the network gone (the three hosts and the shell's own server), and the page opened again.
+      web.off = true;
+      down = true;
+      await reloadOffline(page, name, { server, up: () => { down = false; } });
+      await page.waitForFunction(() => window.names?.ready === true && (window.names.last !== null || window.names.error !== null), null, { timeout: 60_000 });
+      const offline = await shown(page);
+      assert.equal(offline.refused, null, JSON.stringify(offline));
+      assert.deepEqual([offline.result.kappa, offline.result.binding, offline.result.from, offline.result.requests], [kappa, binding, "store", "0"]);
+      // The label itself opens too, with what is bound to it.
+      const byLabel = await bind(page, kappa);
+      assert.deepEqual([byLabel.result.kappa, byLabel.result.from, byLabel.result.requests], [kappa, "store", "0"]);
+      assert.ok(await page.evaluate(() => document.getElementById("bindings").textContent.includes("pkg:npm/left-pad@1.3.0")));
+      // A name never bound cannot be opened without the network, and the page says which refusal that is.
+      const unreachable = await bind(page, CDN);
+      assert.equal(unreachable.refused?.code, "name.fetch", JSON.stringify(unreachable));
+      web.off = false;
+      down = false;
+      await restore(server);
+
+      // Step 4: the same package, a wrong digest after it.
+      const before = await labels(page);
+      web.asked.length = 0;
+      const wrong = await bind(page, `${PACKAGE}#sha256-${"0".repeat(64)}`);
+      assert.equal(wrong.refused?.code, "name.mismatch", JSON.stringify(wrong));
+      assert.match(wrong.refused.text, /Refused name\.mismatch/);
+      assert.equal(wrong.result, null);
+      assert.equal(await labels(page), before, "nothing was kept");
+      assert.equal(await page.evaluate((text) => window.names.names.lookUp(text), `${PACKAGE}#sha256-${"0".repeat(64)}`), null, "no binding was made");
+
+      // Step 5: a bare URL is movable, with the time and the warning; with its digest it is fixed.
+      const bare = await bind(page, CDN);
+      assert.equal(bare.refused, null, JSON.stringify(bare));
+      assert.deepEqual([bare.result.kappa, bare.result.answer, bare.result.from], [labelOf(file), "movable", "network"]);
+      assert.match(bare.result.warning, /can change/);
+      assert.match(bare.binding.evidence.at, /^\d{4}-\d\d-\d\dT/);
+      assert.ok(bare.result.facts.includes(bare.binding.evidence.at), "the time is shown");
+      const pinned = await bind(page, `${HF}#sha256-${sha("sha256", file)}`);
+      assert.deepEqual([pinned.result?.kappa, pinned.result?.answer, pinned.result?.warning], [labelOf(file), "fixed", null], JSON.stringify(pinned));
+      const badPin = await bind(page, `${HF}#sha256-${"f".repeat(64)}`);
+      assert.equal(badPin.refused?.code, "name.mismatch");
+
+      // Step 6: a host the page does not admit is refused by name, and never asked.
+      web.asked.length = 0;
+      const stranger = await bind(page, "https://example.com/app.js");
+      assert.equal(stranger.refused?.code, "name.host", JSON.stringify(stranger));
+      assert.match(stranger.refused.text, /Refused name\.host/);
+      assert.deepEqual(web.asked, [], "the host was not asked");
+      const noName = await bind(page, "left-pad");
+      assert.equal(noName.refused?.code, "name.form");
+
+      // Step 7: Export gives the binding as an in-toto Statement v1 in a DSSE envelope, as a file.
+      const bound = await bind(page, PACKAGE);
+      assert.equal(bound.result.exportable, true);
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.click("#export")]);
+      assert.match(download.suggestedFilename(), /^binding-[0-9a-f]{16}\.intoto\.jsonl\.json$/);
+      const envelope = JSON.parse(await readFile(await download.path(), "utf8"));
+      assert.deepEqual(Object.keys(envelope), ["payloadType", "payload", "signatures"]);
+      assert.equal(envelope.payloadType, "application/vnd.in-toto+json");
+      assert.deepEqual(envelope.signatures, []);
+      const statement = JSON.parse(Buffer.from(envelope.payload, "base64").toString("utf8"));
+      assert.equal(statement._type, "https://in-toto.io/Statement/v1");
+      assert.deepEqual(statement.subject, [{ name: PACKAGE, digest: { sha256: sha("sha256", leftPad.tarball), blake3: kappa.slice(7) } }]);
+      assert.equal(statement.predicate.binding, binding);
+      assert.deepEqual(statement.predicate.record, bound.binding);
+
+      // Step 8: a package installed in a project (the WebContainer API's own installer and package cache) is already bound.
+      const installed = await page.evaluate(async () => {
+        const { WebContainer } = await import("./api.mjs");
+        const c = await WebContainer.boot();
+        await c.mount({ "package.json": { file: { contents: JSON.stringify({ name: "app", version: "1.0.0", dependencies: { "is-odd": "3.0.1" } }) } } });
+        const report = await c.holospace.install();
+        const main = await c.fs.readFile("node_modules/is-odd/index.js", "utf-8");
+        c.teardown();
+        return { packages: report.packages, fetched: report.fetched, main };
+      });
+      assert.deepEqual([installed.packages, installed.fetched], [1, 1]);
+      assert.match(installed.main, /n % 2/);
+      web.asked.length = 0;
+      const already = await bind(page, "pkg:npm/is-odd@3.0.1");
+      assert.equal(already.refused, null, JSON.stringify(already));
+      assert.deepEqual([already.result.kappa, already.result.answer, already.result.from, already.result.requests], [labelOf(isOdd.tarball), "fixed", "store", "0"]);
+      assert.deepEqual(web.asked, [], "the installed package was bound already: nothing was asked");
+
+      assert.deepEqual(errors, []);
+    } finally { down = false; await restore(server); await browser.close(); }
+  });
+
+  test(`${name}: names.html holds its policy: a host it does not admit cannot be reached even when asked directly`, async () => {
+    const { browser, page, errors, web } = await browse(name, { atFetch: false });
+    try {
+      await page.goto(`${url}names.html`);
+      await page.waitForFunction(READY, null, { timeout: 60_000 });
+      const reached = await page.evaluate(() => fetch("https://example.com/app.js").then(() => true, () => false));
+      assert.equal(reached, false, "the page's connect-src refuses it");
+      assert.ok(!web.asked.includes("https://example.com/app.js"));
+      assert.equal(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js").then((r) => r.ok, () => false)), true, "an admitted host is reached");
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}

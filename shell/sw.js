@@ -178,7 +178,14 @@ async function navigate(event) {
   current = name;
   if (event.resultingClientId) releaseOf.set(event.resultingClientId, name);
   event.waitUntil(drop(event.resultingClientId).catch(() => {}));
-  return (await (await caches.open(name)).match(request, { ignoreSearch: true })) ?? reach(request);
+  const cache = await caches.open(name);
+  const kept = await cache.match(request, { ignoreSearch: true });
+  if (kept) return kept;
+  const response = await reach(request);
+  // A page the release lists under `later` (names.html) is kept when it is first opened, as its modules are (answer).
+  const later = (await wholeManifest(name))?.later;
+  if (response.ok && Array.isArray(later) && later.some((file) => address(file) === address(request.url))) await cache.put(address(request.url), response.clone());
+  return response;
 }
 
 // A file the release does not list (an app, ide.json, origin.json) is kept as it passes. A setting the page asks to

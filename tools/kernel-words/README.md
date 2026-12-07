@@ -49,6 +49,20 @@ and one per action that the action keeps it (LexLean 1.2's form; every proof is 
 `roster` (HK-96) is a rule table like the others; `roster_spec.py` writes it, and its refusals are registered from the
 same file.
 
+## The names kernel: a name from the internet, bound to bytes
+
+`names/` is an on-demand kernel of three words, HK-1001 to HK-1009 (`names_specs.py` writes the tables,
+`names_kernel.py` assembles the kernel):
+
+- `bind` (HK-1001, a rule table): whether a name may be bound to bytes, and as what. Its refusals are registered one
+  by one: `mismatch`, `host`, `form`, `absent`, `integrity` (HK-1002 to HK-1006). The shell names them `name.<answer>`.
+- `kind` (HK-1007, a rule table): what kind of name a text is, from the facts read off its bytes.
+- `name` (HK-1008, hand-written: `names/app/src/HolospaceName.lex.tex`): reads a pasted text's bytes into those facts,
+  asks `kind`, and answers the kind with the name's parts cut out. Its theorems are stated over `nameJudge`, not over
+  bytes: LexLean 0.4.3 cannot put `prim equal` over Bytes to Lean's kernel. `shell/test/names.test.mjs` holds it to a
+  reference written again by hand.
+- Six planted defects in `names/model/brief.toml`; `npx prism-code@0.11.14 defects` in `names/` catches them.
+
 These scripts decide nothing about a request: the kernel does. They are trusted only for reproducing, byte for byte,
 the modules Lean's kernel then proves.
 

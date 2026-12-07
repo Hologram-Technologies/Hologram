@@ -919,6 +919,59 @@
      "linked": "blake3:ffb40d5f4f89953449eacf42d1b3f6220b77995247a451c8ce803bb45ab00052"
     }
    ]
+  },
+  {
+   "name": "names",
+   "holo": "kernels/holospace-names-kernel.holo",
+   "blake3": "blake3:426600b484ba7e94cf245a6e4f92fee414fbf1ea37f425607359f693e0877df1",
+   "spec": "lexlean/semantic-module/2",
+   "modules": [
+    {
+     "name": "Foundation.Bytes",
+     "kappa": "blake3:037bbb217b486072e2229e06de30da497b976ee8ac6405d64346667905510912",
+     "linked": "blake3:7884e4230eefce319c6724efa2208439bb9de0b62a5ad756d20b04396bc12131"
+    },
+    {
+     "name": "Foundation.View.Text.V1.Model",
+     "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
+     "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "HolospaceBind",
+     "kappa": "blake3:07c5208ddce6da1dd0c13a277ee104b4f8b4ef8b04fffb82e8d6769c4a2ab566",
+     "linked": "blake3:2b391e2e137ac5b3de7afb6b4ef57ca7e2ae51baca6d59fc6b72a49b36b09532"
+    },
+    {
+     "name": "HolospaceBindProofs",
+     "kappa": "blake3:685b3db7a7c0fcf78a243c2c4b99fe6e2c5bb447c20ae5e3d2311f56243f7aab",
+     "linked": "blake3:fe0695d8f5c8fcda73f77f453d522c95b0c0321242541a9bf3573c26a7f93247"
+    },
+    {
+     "name": "HolospaceKind",
+     "kappa": "blake3:4d435c206225a1274a894e2e73b969d429bffb65aa268c52193b6bd6239bb844",
+     "linked": "blake3:c51f2ab3e08db22d78229fa8a5864ad07d2286461b0e59d77571d5accaea25f3"
+    },
+    {
+     "name": "HolospaceKindProofs",
+     "kappa": "blake3:f665b63d710c2822d3e006b0f9f511d25b56ea8b68f4818c82c326c7f945d831",
+     "linked": "blake3:4c891cae7b6610eda8d2254fdeeda71d3f542530e256a3c5f4807ea2b3a042d1"
+    },
+    {
+     "name": "HolospaceName",
+     "kappa": "blake3:8e214a659bdc3a628b3a875f5e0479915d99d44d6c63010d16f2e49a608c32bc",
+     "linked": "blake3:ee65361af31b4d1d157457735b7389f9903f1c034ae340967e5d9e3f113e7f34"
+    },
+    {
+     "name": "HolospaceNameProofs",
+     "kappa": "blake3:420fcf3d04def11558e9d5b5c0007d4357e0da3c78cd0cb07c97553cb7b3eb22",
+     "linked": "blake3:5d089b1c7c296243db3e6e8eada899ddae093d4d67ce3f29f39ad94559f414d0"
+    },
+    {
+     "name": "HolospaceNames",
+     "kappa": "blake3:fe5aea60322fac9ea1ca43f4a30edfab3dfa727c2a83e52f49f15986c7a69186",
+     "linked": "blake3:0646a431774efa832c69ffcf86236c901441ae9eeae09d06b608cfe6ae92b59d"
+    }
+   ]
   }
  ]
 }

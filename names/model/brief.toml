@@ -1,0 +1,48 @@
+schema = "prism/brief/1"
+thesis = "A name from the internet is bound to bytes only when its host is admitted, every digest stated for it matches the bytes received, and the label was computed here; a name with no digest is bound as movable, never as fixed; and what follows a # is read as a digest or the name is refused. Each is a theorem Lean's kernel proves."
+audience = "The person who pastes a name at names.html, any agent or program that resolves a name through the shell, and anyone who audits why a name is believed to mean these bytes."
+
+# Defects that must be caught (prism-code defects): each guarantee's plausible bug, planted as one exact edit of the
+# model (tools/kernel-words/names_kernel.py renders bind and kind; a rule's text stays the same when rendered again).
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "Bytes that do not match the digest stated for the name are bound"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule3 request) then (bindAnswerMismatch)"
+replace = "(if (bindRule3 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "A name on a host that is not admitted is bound"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule2 request) then (bindAnswerHost)"
+replace = "(if (bindRule2 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "A bare URL, which can change, is bound as fixed"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule10 request) then (bindAnswerMovable)"
+replace = "(if (bindRule10 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "A binding is made with no label computed"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule4 request) then (bindAnswerAbsent)"
+replace = "(if (bindRule4 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1007"
+defect = "A URL followed by something that is no digest is read as the bare URL, the fragment dropped"
+file = "app/src/HolospaceKind.lex.tex"
+find = "(if (kindRule3 request) then (kindAnswerForm)"
+replace = "(if (kindRule3 request) then (kindAnswerUrl)"
+
+[[defect]]
+guarantee = "HK-1008"
+defect = "A name longer than the kernel reads is read anyway"
+file = "app/src/HolospaceName.lex.tex"
+find = "(if ((nameMaximum) <? (Foundation.Bytes::byteLength value)) then 0x666f726d else"
+replace = "(if ((nameMaximum) <? 0) then 0x666f726d else"
