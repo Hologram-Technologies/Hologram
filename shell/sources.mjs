@@ -244,7 +244,8 @@ export function ipfsName(address) {
 const blockOf = (name) => { let url; try { url = new URL(name); } catch { return null; } return url.protocol === "https:" && url.host === GATEWAY ? cidOf(/^\/ipfs\/([A-Za-z0-9]+)$/.exec(url.pathname)?.[1] ?? "") : null; };
 /**
  * What a block fetched under such a name holds: { bytes } when it is, or wraps, a whole file; { value } (a JSON
- * Feed) for a folder, each entry a name that opens the same way, or for what is named and not read; null for a name
+ * Feed) for a folder, each entry a name that opens the same way, or for what is named and not read here; with
+ * { file } too (the node, for fileOf) when it is the first block of a file spread over several; null for a name
  * that is no block's.
  */
 export function unwrap(name, bytes) {
@@ -254,8 +255,8 @@ export function unwrap(name, bytes) {
   const node = nodeOf(bytes);
   if (node?.kind === "file" && node.bytes) return { bytes: node.bytes };
   if (node?.kind === "folder") return { value: feed(`A folder of ${node.entries.length}`, node.entries.map((entry) => ({ title: clip(entry.name, 200), summary: entry.size === null ? "" : `${entry.size} bytes, with what it links to`, url: ipfsName(`/ipfs/${entry.cid}`) ?? "" }))) };
-  const what = node?.kind === "file" ? `A file${node.size === null ? "" : ` of ${node.size} bytes`} in ${node.blocks} blocks` : node ? `A ${node.kind}` : "A block that is no file or folder";
-  return { value: feed(block.cid, [{ title: `${what}: not read here`, summary: "Only a file whole in one block, or a folder in one block, is read." }]) };
+  if (node?.kind === "file") return { file: node, value: feed(block.cid, [{ title: `A file${node.size === null ? "" : ` of ${node.size} bytes`} in ${node.blocks} blocks`, summary: "Its blocks are fetched and put together when it is opened by its own address." }]) };
+  return { value: feed(block.cid, [{ title: `${node ? `A ${node.kind}` : "A block that is no file or folder"}: not read here`, summary: "Only a file, or a folder in one block, is read." }]) };
 }
 
 /** The record types asked for, by the numbers the name system gives them (IANA's DNS parameters). */

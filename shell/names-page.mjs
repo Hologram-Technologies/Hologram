@@ -14,7 +14,8 @@ import { envelopeOf, linkedOf, openNames, structured } from "./names.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement, FORMATS } from "./views-dom.mjs";
-import { domainNames, embedName, factsName, ipfsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
+import { domainNames, embedName, factsName, ipfsName, searchNames, sourceOf, todayNames, unwrap } from "./sources.mjs";
+import { fileOf } from "./ipfs.mjs";
 import { observer } from "./observe.mjs";
 import { holdAfter, standing } from "./freshness.mjs";
 
@@ -425,18 +426,32 @@ async function showViews(result, started) {
   for (const id of ["views-title", "views", "view-none", "view", "page-row", "view-time"]) $(id).hidden = true;
   $("views").replaceChildren();
   window.names.view = { fit: [], shown: null };
-  const bytes = await opened.store.getBlob(result.kappa);
-  if (bytes === null || showing !== result) return;
+  const fetched = await opened.store.getBlob(result.kappa);
+  if (fetched === null || showing !== result) return;
+  // A block that is, or begins, a file is shown as the file: its own bytes, put together from its blocks when it has
+  // several. Each block is asked by its own address and checked against it like any fixed name, and kept.
+  let bytes = fetched, whole = false, unread = "";
+  const held = unwrap(result.binding?.object.name ?? "", fetched);
+  if (held?.bytes) { bytes = held.bytes; whole = bytes !== fetched; }
+  if (held?.file) {
+    say(`Reading a file of ${held.file.blocks} blocks`, "wait");
+    try {
+      bytes = await fileOf(held.file, async (cid) => opened.store.getBlob((await ask(ipfsName(`/ipfs/${cid}`), "ask")).kappa));
+      whole = true;
+      await opened.store.putBlob(bytes);
+    } catch (error) { unread = `This file was not put together: ${error?.code === "ipfs.file" ? error.message : "one of its blocks did not come, or was not the block its address names"}.`; }
+    if (showing !== result) return;
+  }
   const timed = () => {
     const ms = Math.round(performance.now() - started);
     window.names.view.ms = ms;
-    $("view-time").textContent = `Shown in ${ms} ms, from ${result.from === "store" ? "what this device holds" : "the network"}.`;
+    $("view-time").textContent = `${unread ? `${unread} ` : ""}Shown in ${ms} ms, from ${result.from === "store" ? "what this device holds" : "the network"}.`;
     $("view-time").hidden = false;
   };
   const record = readPage(bytes);
   if (record) return showFront(result.kappa, record, { started });
   leaveFront();
-  const data = dataOf(bytes, result.binding?.object.name ?? "");
+  const data = whole ? dataOf(bytes) : dataOf(bytes, result.binding?.object.name ?? "");
   const fit = viewsFor(data);
   window.names.view.fit = fit;
   $("views-title").hidden = false;
@@ -448,7 +463,8 @@ async function showViews(result, started) {
     window.names.view.shown = entry;
     for (const button of $("views").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.view === entry.view && button.dataset.type === entry.type));
     // A view that is showing can be added to one's own page, under the name it was bound by.
-    $("page-row").hidden = !result.binding;
+    // A file put together from several blocks is not added to a page: a page keeps one name and its bytes.
+    $("page-row").hidden = !result.binding || Boolean(held?.file);
     $("page-add").onclick = () => keepDraft([...draft().filter((part) => part.kappa !== result.kappa), { kappa: result.kappa, name: result.binding.object.name, view: entry.view, type: entry.type, place: draft().length === 0 ? "lead" : "main" }]);
   };
   for (const entry of fit) {

@@ -5,8 +5,9 @@
 // (the form UnixFS files and folders take). The digest inside the CID is the digest the names kernel already checks
 // a fixed name by, so a gateway is not trusted: bytes that do not hash to the CID are refused before anything is shown.
 //
-// Not read: a file spread over several blocks, a folder too large for one block (HAMT), IPNS names, and CIDs hashed
-// any other way. Each is reported as it is, not guessed at.
+// A file spread over several blocks is put together from them (fileOf): each block is fetched by its own CID and
+// checked like any other, so the whole is what the first block's address names. Not read: a folder too large for
+// one block (HAMT), IPNS names, and CIDs hashed any other way. Each is reported as it is, not guessed at.
 
 const B32 = "abcdefghijklmnopqrstuvwxyz234567";
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -68,7 +69,8 @@ export const ENTRIES_MAXIMUM = 512;
 /**
  * A DAG-PB block read as the UnixFS node it is:
  *   { kind: "file", bytes }                 a file whole in this block
- *   { kind: "file", blocks, size }          a file spread over that many blocks (not read)
+ *   { kind: "file", blocks, size, parts }   a file spread over that many blocks: `parts` their CIDs in order, or
+ *                                           null when one of them is a CID not read here
  *   { kind: "folder", entries: [{ name, cid, size }] }
  *   { kind: <other UnixFS kind> }           named, not read
  * or null for bytes that are no such node.
@@ -82,10 +84,55 @@ export function nodeOf(block) {
   if (links.some((link) => !link)) return null;
   if (kind === "file" || kind === "raw") {
     const held = one(inner, 2);
-    return links.length === 0 ? { kind: "file", bytes: held instanceof Uint8Array ? held : new Uint8Array(0) } : { kind: "file", blocks: links.length, size: typeof one(inner, 3) === "number" ? one(inner, 3) : null };
+    return links.length === 0 ? { kind: "file", bytes: held instanceof Uint8Array ? held : new Uint8Array(0) } : { kind: "file", blocks: links.length, size: typeof one(inner, 3) === "number" ? one(inner, 3) : null, parts: links.map((link) => cidText(one(link, 1))).every(Boolean) ? links.map((link) => cidText(one(link, 1))) : null };
   }
   if (kind !== "folder") return { kind };
   const text = new TextDecoder();
   const entries = links.slice(0, ENTRIES_MAXIMUM).map((link) => ({ name: one(link, 2) instanceof Uint8Array ? text.decode(one(link, 2)) : "", cid: cidText(one(link, 1)), size: typeof one(link, 3) === "number" ? one(link, 3) : null })).filter((entry) => entry.cid && entry.name);
   return { kind: "folder", entries };
+}
+
+/** The largest file put together from its blocks, the most blocks fetched for one, and how many are asked at once. */
+export const FILE_MAXIMUM = 32 * 1024 * 1024;
+export const FILE_BLOCKS_MAXIMUM = 256;
+const AT_ONCE = 4;
+const refuse = (reason) => Object.assign(new Error(reason), { code: "ipfs.file" });
+
+/**
+ * A file put together from its blocks. `node` is the file's first block as nodeOf read it; `block(cid)` answers a
+ * block's bytes, already checked against that CID (the caller's part: here nothing is hashed). Blocks are joined in
+ * the order the file names them, through blocks that only name further blocks. Refused, with a reason: a file that
+ * says it is larger than `most`, or needs more than `blocks` blocks, a block that is neither bytes nor a file's
+ * node, and a whole whose length is not the length the file states.
+ */
+export async function fileOf(node, block, { most = FILE_MAXIMUM, blocks = FILE_BLOCKS_MAXIMUM } = {}) {
+  if (node?.kind !== "file" || !node.parts) throw refuse("one of its blocks is named in a way not read here");
+  if (node.size === null) throw refuse("it does not say how long it is");
+  if (node.size > most) throw refuse(`it is ${node.size} bytes, more than the ${most} read here`);
+  let fetched = 0;
+  const gather = async (parts, depth) => {
+    if (depth > 4) throw refuse("its blocks are nested too deep");
+    if ((fetched += parts.length) > blocks) throw refuse(`it needs more than the ${blocks} blocks read here`);
+    const out = new Array(parts.length);
+    let next = 0;
+    const worker = async () => {
+      for (let at = next++; at < parts.length; at = next++) {
+        const bytes = await block(parts[at]);
+        if (!(bytes instanceof Uint8Array)) throw refuse("a block did not come");
+        if (cidOf(parts[at])?.codec === "raw") { out[at] = [bytes]; continue; }
+        const inner = nodeOf(bytes);
+        if (inner?.kind !== "file") throw refuse("a block is no part of a file");
+        out[at] = inner.bytes ? [inner.bytes] : inner.parts ? await gather(inner.parts, depth + 1) : (() => { throw refuse("one of its blocks is named in a way not read here"); })();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, parts.length) }, worker));
+    return out.flat();
+  };
+  const pieces = await gather(node.parts, 1);
+  const length = pieces.reduce((sum, piece) => sum + piece.length, 0);
+  if (length !== node.size) throw refuse(`its blocks are ${length} bytes together, not the ${node.size} it states`);
+  const whole = new Uint8Array(length);
+  let at = 0;
+  for (const piece of pieces) { whole.set(piece, at); at += piece.length; }
+  return whole;
 }
