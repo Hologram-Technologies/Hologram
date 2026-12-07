@@ -358,6 +358,53 @@ Agreed between the two sessions on 2026-12-07, as proposals the owner may overtu
   person's own tools.
 - One Debian 13 disk, built by `shell/machine/debian/root.sh`; a cluster node is a variant of it with no display.
 
+## The app's machine binary: lean, fast, secure, decided by the model
+
+Proposed to the desktop app (Tauri) session on 2026-12-07; its answers are not in yet, so the four items marked
+"asked" are proposals, not agreements.
+
+The rule that keeps the binary small and fast: **the model decides, hand-written Rust moves bytes.** A decision is
+a short question with a named answer (may this call run, may this address be reached). A hot path is code that
+runs per guest instruction, per disk block or per screen row. Rust projected from a LexLean model measured 37
+times slower than hand-written Rust on a numeric workload, so it belongs in the first kind only.
+
+- **One judge, already projected.** `hologram-hv` carries its policy as a LexLean model
+  (`crates/hologram-hv/model/src/Policy.lex.tex`) that `lexlean production build` projects to the
+  `hologram-hv-policy` crate: no standard library, no heap, unsafe code forbidden. Its words cover the engine, the
+  grant, each call, the next state and network reach, and its theorems include that a window is granted only its
+  own machine. The app links that crate. It does not write a second judge by hand, so the app and the monitor
+  cannot disagree.
+- **New decisions go into that model, not into the app.** The screen (`look`), keyboard and pointer (`input`),
+  port forwarding (`forward`) and the display's size limits are added as words with their refusals proved, then
+  projected. The app's commands grow from eight to eleven and each is one call into the judge before it acts.
+- **Two projection targets, one reason each.** Per-call judges stay in the no-heap target: they fit in enums and
+  fixed-width numbers, add a few kilobytes and cannot allocate or panic on memory. Only the listed-names check for
+  `egress` needs strings, so it alone uses the standard-library target.
+- **Live edits while developing.** A change to a model re-projects in 4 to 17 ms in process, and the certified
+  Rust is swapped in when its label matches. That is a development loop; a shipped app carries only projected,
+  pinned code.
+- **What stays hand-written, and why.** The KVM loop, the disk and network devices, the page store and the screen
+  copy. They are measured instead of proved: boot 0.78 s, wake 0.11 s, monitor 3.9 MB, binary 1.23 MB today.
+- **The screen, asked.** A native surface inside the app's window that the monitor's framebuffer is copied to
+  directly, with a graphics-card path second. Routing frames through the web view would add a copy and an encode
+  per frame, which is the cost the app exists to avoid.
+- **Permissions generated, asked.** The app's capability file (which window may call which command) is generated
+  from the model's grant word, so it cannot drift from the proof.
+- **The machine window in the window model, asked.** The window judge in progress (`HologramWindow.lex.tex`)
+  gains the machine window as a kind, so "only Hologram's own window may turn forwarding on" is a theorem.
+- **Order, asked.** The app's local page and command bridge first, then the machine commands; both wait on
+  `hologram-hv` reaching crates.io (still open, item 6).
+
+Size budget proposed for the app with the machine linked: under 6 MB installed, from 3.4 MB today plus the
+1.23 MB monitor and the judge. It is a proposal until the linked build is measured.
+
+## Phase 0 status (2026-12-07)
+
+Not measured yet. The GNOME variant of the Debian 13 root installed its packages in 131.7 s, then failed writing
+its archive because scratch space was in memory; the fix is made (scratch on disk). The rerun has not happened:
+the Windows computer's Linux subsystem stopped answering under memory pressure and needs a restart that would
+interrupt other work, which is the owner's call. No boot, wake, memory or snapshot number for GNOME exists.
+
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
