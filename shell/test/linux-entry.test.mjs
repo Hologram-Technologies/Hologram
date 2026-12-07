@@ -2,7 +2,8 @@
 // refusal says.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entryPlan, MACHINE, manifestHere, progressWords, refusalWords, screenSize } from "../linux-entry.mjs";
+import { readFileSync } from "node:fs";
+import { doorPlan, entryPlan, MACHINE, manifestHere, progressWords, refusalWords, screenSize } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -36,4 +37,17 @@ test("the screen asked for is every device pixel of the box, in whole eights, so
   assert.deepEqual(screenSize(1280, 720, 2), [2560, 1440]);
   assert.deepEqual(screenSize(1280.5, 719.5, 1.5), [1920, 1072]);
   assert.deepEqual(screenSize(10, 10, 1), [320, 200]);
+});
+
+test("the door's rule is the proved model's, on every one of its 32 rows", () => {
+  const table = JSON.parse(readFileSync(new URL("./door-table.json", import.meta.url), "utf8"));
+  assert.equal(table.rows.length, 32);
+  for (const row of table.rows) {
+    const facts = { who: row.who === "in", later: row.later === "yes", bridge: row.bridge === "present", peer: row.peer === "offers", wasm: row.wasm === "ready" };
+    assert.equal(doorPlan(facts), row.answer, row.request);
+  }
+  // A value that is not exactly true opens nothing: the model counts a fact only when it is 1.
+  assert.equal(doorPlan({ who: true, bridge: "yes" }), "web");
+  assert.equal(doorPlan({ who: 1, bridge: true }), "welcome");
+  assert.equal(doorPlan(), "welcome");
 });

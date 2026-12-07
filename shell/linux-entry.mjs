@@ -14,9 +14,29 @@ import { startNativeMachine } from "./machine-native-display.mjs";
 export const MACHINE = "desktop";
 const LATER = "holo.linux-later"; // this tab chose Hologram's own desktop
 
+/**
+ * The door's rule: the one thing the front page shows, from five facts. It is the LexLean model `door` written out
+ * (proved for every input; test/door-table.json is the model's own table, and the test holds this to all 32 rows):
+ *   who     someone is in (signed in or guest)
+ *   later   this tab chose Hologram's own desktop
+ *   bridge  the app's machine bridge is here (the page is inside the app)
+ *   peer    another device of the same Prism ID offers its machine   (never true yet: not built)
+ *   wasm    Linux compiled to WebAssembly can start in this tab      (never true yet: not built)
+ * First match wins: nobody in, welcome; later, web; bridge, here; peer, mine; wasm, tab; otherwise web. A fact counts
+ * only when it is exactly true, so an unknown value never opens a source.
+ */
+export function doorPlan({ who, later, bridge, peer, wasm } = {}) {
+  if (who !== true) return "welcome";
+  if (later === true) return "web";
+  if (bridge === true) return "here";
+  if (peer === true) return "mine";
+  if (wasm === true) return "tab";
+  return "web";
+}
+
 /** What the front door does for someone who is in: `bridge` is the app's machine bridge (absent in a browser). */
 export function entryPlan({ bridge, later }) {
-  return bridge && !later ? "linux" : "nothing";
+  return doorPlan({ who: true, later: Boolean(later), bridge: Boolean(bridge) }) === "here" ? "linux" : "nothing";
 }
 
 /**
