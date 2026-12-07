@@ -16,7 +16,9 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, Runtime, Webview};
@@ -30,6 +32,7 @@ pub const COMMANDS: &[&str] = &[
     "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
     "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
     "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
+    "machine_watch", "machine_watched", "machine_unwatch",
 ];
 
 type Done = Result<Value, Failure>;
@@ -87,6 +90,44 @@ pub fn same_boot(a: &str, b: &str) -> bool {
 pub struct Machines {
     records: Mutex<HashMap<String, Record>>,
     live: Mutex<HashMap<String, Arc<Mutex<engine::Handle>>>>,
+    watches: Mutex<HashMap<String, Arc<Watch>>>,
+}
+
+/// One page watching a machine's screen (`machine_watch`): `stop` ends it; `taken` is whether the page has taken the
+/// last look sent, so at most one is on its way and a slow page gets the newest tiles, never a queue of old ones.
+#[derive(Default)]
+pub struct Watch {
+    stop: AtomicBool,
+    taken: Mutex<bool>,
+    ready: Condvar,
+}
+
+impl Watch {
+    /// Waits until the page has taken the last look, or the watch has stopped; false when it has stopped.
+    fn wait_taken(&self) -> bool {
+        let mut taken = self.taken.lock().unwrap();
+        while !*taken && !self.stop.load(Ordering::Relaxed) {
+            taken = self.ready.wait_timeout(taken, Duration::from_millis(250)).unwrap().0;
+        }
+        *taken = false;
+        !self.stop.load(Ordering::Relaxed)
+    }
+
+    fn take(&self) {
+        *self.taken.lock().unwrap() = true;
+        self.ready.notify_all();
+    }
+
+    fn end(&self) {
+        self.stop.store(true, Ordering::Relaxed);
+        self.ready.notify_all();
+    }
+}
+
+fn unwatch<R: Runtime>(app: &AppHandle<R>, id: &str) {
+    if let Some(w) = app.state::<Machines>().watches.lock().unwrap().remove(id) {
+        w.end();
+    }
 }
 
 /// The snapshot to wake from: the one the page names, else the record's own when this backend made it. The record's
@@ -305,6 +346,9 @@ pub async fn machine_wake<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
 
 #[tauri::command]
 pub async fn machine_sleep<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    if let Ok(id) = id_of(&body) {
+        unwatch(&app, &id);
+    }
     let (id, slept) = with(app.clone(), webview, body, |m, own, _| m.sleep(own)).await?;
     if let Some(label) = slept.get("snapshot").and_then(Value::as_str) {
         remember(&app, &id, label)?;
@@ -314,6 +358,9 @@ pub async fn machine_sleep<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, b
 
 #[tauri::command]
 pub async fn machine_stop<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    if let Ok(id) = id_of(&body) {
+        unwatch(&app, &id);
+    }
     with(app, webview, body, |m, own, _| m.stop(own)).await.map(|_| Value::Bool(true))
 }
 
@@ -376,6 +423,73 @@ pub async fn machine_remove<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, 
 pub async fn machine_look<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Result<tauri::ipc::Response, Failure> {
     let (_, bytes) = with(app, webview, body, |m, own, b| m.look(own, b.get("whole").and_then(Value::as_bool).unwrap_or(false))).await?;
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// The screen pushed to the page: each time the guest finishes a frame, the changed tiles, as the bytes `machine_look`
+/// gives, sent raw over `on_look` (a Tauri channel, no JSON), the first time the whole screen. The next is sent only
+/// once the page says it has taken this one (`machine_watched`), so tiles that change meanwhile arrive together as the
+/// newest. One watch per machine: a new one ends the last; `machine_unwatch`, a sleep or a stop ends it, and so does a
+/// page that has gone. A sleeping machine is never woken by its watch.
+#[tauri::command]
+pub async fn machine_watch<R: Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
+    body: Value,
+    on_look: tauri::ipc::Channel<tauri::ipc::InvokeResponseBody>,
+) -> Done {
+    let own = own(&webview);
+    let (id, h) = handle(&app, &body, own)?;
+    let watch = Arc::new(Watch::default());
+    *watch.taken.lock().unwrap() = true;
+    if let Some(old) = app.state::<Machines>().watches.lock().unwrap().insert(id.clone(), watch.clone()) {
+        old.end();
+    }
+    std::thread::spawn(move || {
+        let mut whole = true;
+        while watch.wait_taken() {
+            let sent = loop {
+                if watch.stop.load(Ordering::Relaxed) {
+                    break None;
+                }
+                let frames = h.lock().unwrap().frames();
+                let Some(frames) = frames else {
+                    std::thread::sleep(Duration::from_millis(50));
+                    continue;
+                };
+                if !whole && !frames.wait(Duration::from_millis(100)) {
+                    continue;
+                }
+                match h.lock().unwrap().look_if_running(own, whole) {
+                    Ok(Some(bytes)) if whole || bytes.len() >= 16 && bytes[12..16] != [0, 0, 0, 0] => break Some(bytes),
+                    Ok(_) => continue,
+                    Err(_) => break None,
+                }
+            };
+            let Some(bytes) = sent else { break };
+            whole = false;
+            if on_look.send(tauri::ipc::InvokeResponseBody::Raw(bytes)).is_err() {
+                break;
+            }
+        }
+        watch.end();
+    });
+    Ok(Value::Bool(true))
+}
+
+/// The page has taken the last look `machine_watch` sent.
+#[tauri::command]
+pub async fn machine_watched<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
+    let id = id_of(&body)?;
+    if let Some(w) = app.state::<Machines>().watches.lock().unwrap().get(&id) {
+        w.take();
+    }
+    Ok(Value::Bool(true))
+}
+
+#[tauri::command]
+pub async fn machine_unwatch<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
+    unwatch(&app, &id_of(&body)?);
+    Ok(Value::Bool(true))
 }
 
 #[tauri::command]
@@ -493,6 +607,15 @@ mod engine {
 
     pub struct Handle(NativeMachine);
 
+    /// Whether the guest has finished a frame (hologram-hv's screen, waited on).
+    pub struct Frames(hologram_hv::virtio::gpu::Display);
+
+    impl Frames {
+        pub fn wait(&self, limit: Duration) -> bool {
+            self.0.wait(limit)
+        }
+    }
+
     impl Handle {
         pub fn new(s: Settings) -> Result<Self, Failure> {
             if !available() {
@@ -589,6 +712,19 @@ mod engine {
             self.0.pointer_image(window(own)).map_err(failed)
         }
 
+        /// The running machine's frame signal, held apart from the handle so a wait never holds its lock.
+        pub fn frames(&self) -> Option<Frames> {
+            self.0.running().map(|e| Frames(e.display()))
+        }
+
+        /// `look`, only while the machine runs: a watch never wakes a sleeping machine.
+        pub fn look_if_running(&mut self, own: bool, whole: bool) -> Result<Option<Vec<u8>>, Failure> {
+            if self.0.running().is_none() {
+                return Ok(None);
+            }
+            self.look(own, whole).map(Some)
+        }
+
         pub fn screen(&mut self, own: bool, width: u32, height: u32) -> Result<(), Failure> {
             self.0.screen(window(own), width, height).map_err(failed)
         }
@@ -636,6 +772,14 @@ mod engine {
 
     pub enum Handle {}
 
+    pub struct Frames;
+
+    impl Frames {
+        pub fn wait(&self, _: std::time::Duration) -> bool {
+            false
+        }
+    }
+
     impl Handle {
         pub fn new(_: Settings) -> Result<Self, Failure> {
             Err(fail("machine.failed", WHY))
@@ -682,6 +826,12 @@ mod engine {
         pub fn pointer_image(&mut self, _: bool) -> Result<Vec<u8>, Failure> {
             match *self {}
         }
+        pub fn frames(&self) -> Option<Frames> {
+            match *self {}
+        }
+        pub fn look_if_running(&mut self, _: bool, _: bool) -> Result<Option<Vec<u8>>, Failure> {
+            match *self {}
+        }
         pub fn screen(&mut self, _: bool, _: u32, _: u32) -> Result<(), Failure> {
             match *self {}
         }
@@ -719,7 +869,25 @@ pub const BRIDGE: &str = r#"(() => {
   const progress = new Set();
   Object.defineProperty(window, "__hologramMachineProgress", { value: (said) => { for (const listener of progress) listener(said); } });
   const onProgress = (listener) => { progress.add(listener); return () => progress.delete(listener); };
-  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole, onProgress }) });
+  // The screen pushed (machine_watch): `watch({ id }, onLook)` hands `onLook` each look's bytes as an ArrayBuffer, the
+  // same bytes `look` gives, and resolves to the function that ends it. Each is acknowledged once `onLook` returns, so
+  // the core sends the next, the newest tiles, only when this page has taken the last.
+  const watch = async (body, onLook) => {
+    const internals = window.__TAURI_INTERNALS__;
+    const done = () => internals.invoke("machine_watched", { body: { id: body.id } });
+    const channel = internals.transformCallback((m) => {
+      if (!m || "end" in m) return;
+      try { onLook(m.message); } finally { done(); }
+    });
+    try {
+      await internals.invoke("machine_watch", { body, onLook: "__CHANNEL__:" + channel });
+    } catch (error) {
+      internals.unregisterCallback?.(channel);
+      throw error;
+    }
+    return () => { internals.unregisterCallback?.(channel); return internals.invoke("machine_unwatch", { body: { id: body.id } }); };
+  };
+  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole, onProgress, watch }) });
 })();"#;
 
 #[cfg(test)]
@@ -773,6 +941,6 @@ mod tests {
         for name in COMMANDS {
             assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
         }
-        assert_eq!(COMMANDS.len(), 19);
+        assert_eq!(COMMANDS.len(), 22);
     }
 }
