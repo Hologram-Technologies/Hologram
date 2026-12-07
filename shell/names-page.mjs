@@ -15,6 +15,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { dataOf, feedOf, pageOf, readPage, viewsFor } from "./views.mjs";
 import { VIEW_NAMES, pageElement, pageSkeleton, viewElement } from "./views-dom.mjs";
 import { embedName, factsName, searchNames, sourceOf, todayNames } from "./sources.mjs";
+import { observer } from "./observe.mjs";
 
 const $ = (id) => document.getElementById(id);
 const say = (text, state) => { $("status").textContent = text; $("status").dataset.state = state; };
@@ -38,6 +39,33 @@ showOffline();
 
 /** What the page holds, for the person's own inspection and for the tests: the names over the store, and the last result. */
 window.names = { ready: false, last: null, error: null };
+// The page as an observer: every asking of a source is recorded as it happens (observe.mjs), and nothing about the
+// asking changes for being watched. `window.names.observed()` is the record as OTLP/JSON.
+const watch = observer();
+window.names.observed = (trace = null) => watch.otlp(trace);
+const hostOfName = (name) => { try { return new URL(name).host; } catch { return ""; } };
+/** A name asked of the web through the names kernel, watched. `why` says what the asking was for. */
+const ask = (name, why, options) => watch.watch(`${why} ${sourceOf(name)?.id ?? (hostOfName(name) || "name")}`, () => opened.names.bind(name, options),
+  { "http.request.method": "GET", "url.full": name, "server.address": hostOfName(name), "hologram.why": why },
+  (result) => ({ "hologram.kappa": result.kappa ?? "", "hologram.from": result.from ?? "", "hologram.answer": result.answer ?? "" }));
+/** The record of one page's askings, as a block for "Checked": when, whom, how long, and the κ of what answered. */
+function observedElement(trace) {
+  const spans = watch.spans(trace).filter((span) => span.end !== null);
+  const node = document.createElement("details");
+  node.className = "p-linked p-observed";
+  const summary = document.createElement("summary");
+  summary.textContent = `What this page observed: ${spans.length} askings (OpenTelemetry, trace ${trace}). Kept in this page only, sent nowhere.`;
+  const table = document.createElement("table");
+  const time = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
+  for (const span of spans.slice(-60)) {
+    const row = table.insertRow();
+    for (const cell of [time.format(new Date(span.start)), span.name, `${Math.round(span.end - span.start)} ms`, span.ok ? (span.attributes["hologram.from"] === "store" ? "from this device" : "from the web") : "no answer", String(span.attributes["hologram.kappa"] ?? "").slice(0, 19)]) row.insertCell().textContent = cell;
+  }
+  const out = document.createElement("output");
+  out.textContent = JSON.stringify(watch.otlp(trace), null, 1);
+  node.append(summary, table, out);
+  return node;
+}
 
 // Every line of the result panel that says what happened is the say word's: a model in the names kernel
 // (tools/kernel-words/names_say.py), one proved line a key. The page asks for a key and places the answer; it holds
@@ -175,6 +203,9 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   if (mine !== front) return;
   const blocks = record.parts.map((part, index) => blockOf(part, held[index], part.kappa, false));
   const state = { kappa, refreshed: false, movable: 0, reached: 0, changed: 0 };
+  // One trace is one page: a page composed just now keeps the trace its sources were asked under.
+  const trace = read ? watch.trace : watch.begin();
+  state.trace = trace;
   window.names.front = state;
   let status = "";
   const paint = () => {
@@ -183,6 +214,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
     const { element, parts, linked } = pageElement(record, blocks, { onEdit: () => editFront(record), onAsk: enter, onOpen: follows, status, kappa });
     state.linked = linked;
     addressThings(linked, element, state);
+    element.append(observedElement(trace));
     if (checked) element.classList.add("p-checked");
     enterFront(element);
     window.names.view = { ...window.names.view, fit: [{ view: "page", type: "page" }], shown: { view: "page", type: "page" }, parts };
@@ -204,7 +236,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
     if (document.visibilityState === "visible") {
       await Promise.allSettled(record.parts.map(async (part, index) => {
         if (!sourceOf(part.name)?.live) return;
-        const result = await opened.names.bind(part.name, { fresh: true });
+        const result = await ask(part.name, "live", { fresh: true });
         if (mine !== front || result.kappa === blocks[index].kappa) return;
         blocks[index] = blockOf(part, await opened.store.getBlob(result.kappa), result.kappa, true);
         state.streamed = (state.streamed ?? 0) + 1;
@@ -219,10 +251,10 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   // The refresh is not waited for: the page is there already.
   (async () => {
     await Promise.allSettled(record.parts.map(async (part, index) => {
-      let result = await opened.names.bind(part.name);
+      let result = await ask(part.name, "open");
       const movable = result.answer === "movable";
       if (movable) state.movable++;
-      if (movable && result.from === "store") result = await opened.names.bind(part.name, { fresh: true });
+      if (movable && result.from === "store") result = await ask(part.name, "again", { fresh: true });
       if (movable) state.reached++;
       // A name that fixes its bytes belongs here only with the κ the page was saved with.
       if (mine !== front || result.kappa === blocks[index].kappa || (!movable && result.kappa !== part.kappa)) return;
@@ -251,6 +283,7 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
   asked++;
   const mine = ++front;
   $("go").disabled = true;
+  watch.begin();
   const started = performance.now();
   enterFront(pageSkeleton());
   document.title = title || "My page";
@@ -277,7 +310,7 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
     const late = (name) => new Promise((_, refuse) => setTimeout(() => refuse(new Error(`${name} did not answer in ${DEADLINE} ms`)), DEADLINE));
     const read = async (entry, index) => {
       try {
-        const reading = opened.names.bind(entry.name);
+        const reading = ask(entry.name, "ask");
         reading.catch(() => {});
         const result = await Promise.race([reading, late(entry.name).catch((error) => { slow.push(reading); throw error; })]);
         const bytes = result.binding ? await opened.store.getBlob(result.kappa) : null;

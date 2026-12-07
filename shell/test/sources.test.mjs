@@ -144,3 +144,8 @@ test("a word's meaning is read from Wiktionary's definitions, one line a part of
   const read = translate(name("wiktionary"), { en: [{ partOfSpeech: "Proper noun", definitions: [{ definition: "" }, { definition: "<span>The</span> Earth&#39;s <a href=\"/wiki/satellite\">satellite</a>." }] }, { partOfSpeech: "Verb", definitions: [{ definition: "To <b>wander</b>." }] }, { partOfSpeech: "Noun", definitions: [] }], fr: [{ partOfSpeech: "Nom", definitions: [{ definition: "x" }] }] });
   assert.deepEqual(read.items, [{ title: "Proper noun: The Earth's satellite." }, { title: "Verb: To wander." }]);
 });
+
+test("a blog post reads as a feed item, with none of its markup", () => {
+  const read = translate(name("blogs"), { posts: [{ title: "Harbor &amp; <i>light</i> &#8211; &#x2014;", site_name: "A blog", date: "2026-11-02T14:09:45+00:00", URL: "https://a.example/harbor" }, { site_name: "No title" }] });
+  assert.deepEqual(read.items, [{ title: "Harbor & light – —", summary: "A blog", date_published: "2026-11-02T14:09:45+00:00", url: "https://a.example/harbor" }]);
+});

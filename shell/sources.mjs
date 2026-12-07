@@ -16,7 +16,7 @@ const feed = (title, items) => ({ version: FEED, title, items: items.filter((ite
 const q = encodeURIComponent;
 const MARKS = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
 /** A post's words: any markup in it removed, the few entities a post has opened, space collapsed. */
-const plain = (value) => text(value).replace(/<[^>]*>/g, " ").replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (whole, name) => MARKS[name]).replace(/\s+/g, " ").replace(/ ([.,;:!?)])/g, "$1").trim();
+const plain = (value) => text(value).replace(/<[^>]*>/g, " ").replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (whole, code) => { const point = code[0] === "x" || code[0] === "X" ? parseInt(code.slice(1), 16) : parseInt(code, 10); return point > 31 && point <= 0x10ffff ? String.fromCodePoint(point) : " "; }).replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (whole, name) => MARKS[name]).replace(/\s+/g, " ").replace(/ ([.,;:!?)])/g, "$1").trim();
 const clip = (words, most = 160) => words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words;
 
 /** The Wikidata entity a page is about, as the linked-data address the web already has for that thing. */
@@ -38,7 +38,7 @@ const wikiPage = (page) => ({
 export const SOURCES = Object.freeze([
   {
     id: "wikipedia", type: "Article", title: "Wikipedia", place: "lead", hosts: ["en.wikipedia.org"], images: ["upload.wikimedia.org", "thumb.wikimedia.org"],
-    search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=6&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=6&format=json&formatversion=2&origin=*`,
+    search: (word) => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q(word)}&gsrlimit=4&prop=pageimages%7Cextracts%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=640&exintro=1&explaintext=1&exsentences=3&exlimit=4&format=json&formatversion=2&origin=*`,
     reads: (url) => url.host === "en.wikipedia.org" && url.pathname === "/w/api.php",
     // A page that only lists other pages of the same name is not a thing to read about.
     read: (value) => feed("Wikipedia", arr(rec(value.query).pages).filter((page) => !/\(disambiguation\)$/.test(text(page.title))).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(wikiPage)),
@@ -167,6 +167,14 @@ export const SOURCES = Object.freeze([
       title: text(video.name), summary: [text(rec(video.channel).displayName), Number.isFinite(video.duration) ? `${Math.floor(video.duration / 60)}:${String(Math.floor(video.duration % 60)).padStart(2, "0")}` : ""].filter(Boolean).join(" · "),
       image: text(video.thumbnailUrl), date_published: text(video.publishedAt), url: text(video.url),
     }))),
+  },
+  {
+    // The independent web: posts on WordPress.com sites, asked of its public reader search. No general index of the
+    // web answers a page without a key (Marginalia, Brave, Mojeek, Stract, YaCy and searx were asked and refused).
+    id: "blogs", type: "BlogPosting", title: "Blogs (WordPress.com)", place: "side", live: true, hosts: ["public-api.wordpress.com"], images: [],
+    search: (word) => `https://public-api.wordpress.com/rest/v1.1/read/search?q=${q(word)}&number=5&fields=title,URL,date,site_name`,
+    reads: (url) => url.host === "public-api.wordpress.com" && url.pathname === "/rest/v1.1/read/search",
+    read: (value) => feed("Blogs (WordPress.com)", arr(value.posts).map(rec).map((post) => ({ title: clip(plain(post.title)), summary: plain(post.site_name), date_published: text(post.date), url: text(post.URL) }))),
   },
   {
     // Published music, asked of the iTunes Search API: each song with its cover, its page, and the half-minute
