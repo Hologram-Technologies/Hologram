@@ -45,9 +45,9 @@
     "appipc",
     "appapi"
    ],
-   "blake3": "blake3:7221ba1081d2f2a76e9ea266305a187478cdc92c48aa4731162ca4d12e289602",
-   "sha256": "sha256:67fd4c09e0a439174762adf36f805e2bb83c75fd1295f288f519aeaa560cb9e2",
-   "vectors": 993,
+   "blake3": "blake3:c513018ce7350d9df1662bcfeb6276ebc49cf189ed19bebf12de5eb5e878d81b",
+   "sha256": "sha256:036dbd8124ba4cd14c25e1e0556d138d10cf54e0b5f36d2f11e8c7ddab836fde",
+   "vectors": 1000,
    "source": "https://gethologram.ai/runtime/app.holo"
   },
   {

@@ -80,4 +80,4 @@ pub fn cases(text: &str) -> Vec<(String, Option<Vec<u64>>, String, String)> {
 }
 
 /// The reasons' codes, as HolospaceAppReasons.lex.tex numbers them.
-pub const REASONS: [&str; 9] = ["allow", "undeclaredRoot", "pathEscapesRoot", "undeclaredOrigin", "undeclaredChannel", "dialogsNotDeclared", "externalNotDeclared", "tooManyWindows", "notSupported"];
+pub const REASONS: [&str; 11] = ["allow", "undeclaredRoot", "pathEscapesRoot", "undeclaredOrigin", "undeclaredChannel", "dialogsNotDeclared", "externalNotDeclared", "tooManyWindows", "notSupported", "deniedRoot", "notGrantedToWindow"];
