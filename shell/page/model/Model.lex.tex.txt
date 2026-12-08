@@ -1,0 +1,1311 @@
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Content}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Node,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: text, fields: [Nat, String]},
+    {name: heading, fields: [Nat, String]},
+    {name: image, fields: [String, Nat, Nat, Nat, String]},
+    {name: video, fields: [String, Nat, Nat, Nat, Nat, String, Nat, String]},
+    {name: audio, fields: [String, Nat, Nat, String]},
+    {name: font, fields: [String, Nat, Nat]},
+    {name: link, fields: [Nat, String, (List Node)]},
+    {name: button, fields: [Nat, Nat, Nat, String]},
+    {name: stamp, fields: [Nat, Nat]},
+    {name: field, fields: [Nat, String, String, String]},
+    {name: box, fields: [Nat, Nat, Nat, (List Node)]},
+    {name: embed, fields: [Nat, String, String]},
+    {name: media, fields: [Nat, Nat, String, Nat, Nat, Nat, Nat, String, Nat, String]}
+  ]
+}
+
+inductive{
+  name: State,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: state, fields: [Nat, Nat, String]}]
+}
+
+definition{
+  name: form,
+  parameters: [allows : Nat],
+  result: Nat,
+  body: (if (allows <? 1) then 0 else (if (allows <? 2) then 1 else (if (allows <? 3) then 4 else 3))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: carries,
+  parameters: [shape : Nat],
+  result: Nat,
+  body: (if (shape <? 2) then 1 else 0),
+  executable: true
+}
+
+definition{
+  name: sound,
+  parameters: [label : String, format : Nat, seconds : Nat, title : String],
+  result: Node,
+  body: (ctor Node.media (form 0) 0 label format 0 0 seconds "" 0 title),
+  executable: true
+}
+
+definition{
+  name: film,
+  parameters: [label : String, format : Nat, wide : Nat, high : Nat, seconds : Nat, poster : String, posterFormat : Nat, title : String],
+  result: Node,
+  body: (ctor Node.media (form 0) 1 label format wide high seconds poster posterFormat title),
+  executable: true
+}
+
+definition{
+  name: playerOf,
+  parameters: [provider : Nat, key : String, title : String],
+  result: Node,
+  body: (ctor Node.media (form 3) 1 key provider 16 9 0 "" 0 title),
+  executable: true
+}
+
+definition{
+  name: pictured,
+  parameters: [own : Nat, named : Nat],
+  result: Nat,
+  body: (if (0 <? own) then 0 else (if (0 <? named) then 1 else 2)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: the_sources_own_picture_is_always_the_one_shown,
+  parameters: [own : Nat, named : Nat],
+  statement: (((own <? 1) || ((pictured own named) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [pictured]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_of_a_named_subject_is_shown_before_a_made_tile,
+  parameters: [own : Nat, named : Nat],
+  statement: (((named <? 1) || ((pictured own named) <? 2)) = true),
+  proof: linear_arithmetic{definitions: [pictured]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_made_tile_is_shown_only_when_there_is_no_picture,
+  parameters: [own : Nat, named : Nat],
+  statement: (((0 <? own) || ((0 <? named) || (1 <? (pictured own named)))) = true),
+  proof: linear_arithmetic{definitions: [pictured]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: heat,
+  parameters: [moved : Nat],
+  result: Nat,
+  body: (if (moved <? 50) then 0 else (if (moved <? 200) then 1 else (if (moved <? 500) then 2 else (if (moved <? 1000) then 3 else 4)))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: span,
+  parameters: [rank : Nat],
+  result: Nat,
+  body: (if (rank <? 2) then 3 else (if (rank <? 8) then 2 else 1)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: calm,
+  parameters: [kind : Nat],
+  result: Nat,
+  body: (if (kind <? 3) then 1 else 5),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: a_calmer_kind_of_price_is_never_scaled_down,
+  parameters: [kind : Nat],
+  statement: ((0 <? (calm kind)) = true),
+  proof: linear_arithmetic{definitions: [calm]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: labelled,
+  parameters: [kind : Nat],
+  result: Nat,
+  body: (if (kind <? 2) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: what_the_page_cannot_read_is_never_shown_as_labelled,
+  parameters: [kind : Nat],
+  statement: (((kind <? 2) || ((labelled kind) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [labelled]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: what_the_page_reads_itself_is_always_labelled,
+  parameters: [kind : Nat],
+  statement: (((1 <? kind) || (0 <? (labelled kind))) = true),
+  proof: linear_arithmetic{definitions: [labelled]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ticket,
+  parameters: [leverage : Nat, top : Nat, notional : Nat, least : Nat, size : Nat, cap : Nat, reduce : Nat, held : Nat],
+  result: Nat,
+  body: (if (top <? leverage) then 1 else (if (notional <? least) then 2 else (if (cap <? size) then 3 else (if (reduce <? 1) then 0 else (if (held <? size) then 4 else 0))))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: an_order_above_the_markets_highest_leverage_is_never_passed,
+  parameters: [leverage : Nat, top : Nat, notional : Nat, least : Nat, size : Nat, cap : Nat, reduce : Nat, held : Nat],
+  statement: (((leverage <? (top + 1)) || (0 <? (ticket leverage top notional least size cap reduce held))) = true),
+  proof: linear_arithmetic{definitions: [ticket]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_order_smaller_than_the_least_the_venue_takes_is_never_passed,
+  parameters: [leverage : Nat, top : Nat, notional : Nat, least : Nat, size : Nat, cap : Nat, reduce : Nat, held : Nat],
+  statement: (((least <? (notional + 1)) || (0 <? (ticket leverage top notional least size cap reduce held))) = true),
+  proof: linear_arithmetic{definitions: [ticket]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_order_larger_than_the_persons_own_limit_is_never_passed,
+  parameters: [leverage : Nat, top : Nat, notional : Nat, least : Nat, size : Nat, cap : Nat, reduce : Nat, held : Nat],
+  statement: (((size <? (cap + 1)) || (0 <? (ticket leverage top notional least size cap reduce held))) = true),
+  proof: linear_arithmetic{definitions: [ticket]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_reduce_only_order_larger_than_what_is_held_is_never_passed,
+  parameters: [leverage : Nat, top : Nat, notional : Nat, least : Nat, size : Nat, cap : Nat, reduce : Nat, held : Nat],
+  statement: (((reduce <? 1) || ((size <? (held + 1)) || (0 <? (ticket leverage top notional least size cap reduce held)))) = true),
+  proof: linear_arithmetic{definitions: [ticket]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: taller,
+  parameters: [best : Nat, next : Nat, want : Nat],
+  result: Nat,
+  body: (if (best <? want) then (if (best <? next) then 1 else 0) else (if (next <? want) then 0 else (if (next <? best) then 1 else 0))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: a_film_tall_enough_is_never_swapped_for_one_too_small,
+  parameters: [best : Nat, next : Nat, want : Nat],
+  statement: (((best <? want) || ((want <? (next + 1)) || ((taller best next want) <? 1))) = true),
+  proof: linear_arithmetic{definitions: [taller]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: while_no_film_is_tall_enough_a_taller_one_is_always_taken,
+  parameters: [best : Nat, next : Nat, want : Nat],
+  statement: (((want <? (best + 1)) || ((next <? (best + 1)) || (0 <? (taller best next want)))) = true),
+  proof: linear_arithmetic{definitions: [taller]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_film_is_never_swapped_for_one_of_the_same_height,
+  parameters: [best : Nat, want : Nat],
+  statement: (((taller best best want) <? 1) = true),
+  proof: linear_arithmetic{definitions: [taller]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_heat_of_a_price_is_always_one_of_five,
+  parameters: [moved : Nat],
+  statement: (((heat moved) <? 5) = true),
+  proof: linear_arithmetic{definitions: [heat]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_larger_move_is_never_drawn_cooler,
+  parameters: [less : Nat, more : Nat],
+  statement: (((more <? less) || ((heat less) <? ((heat more) + 1))) = true),
+  proof: linear_arithmetic{definitions: [heat]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_move_under_half_a_percent_is_drawn_neutral,
+  parameters: [moved : Nat],
+  statement: (((49 <? moved) || ((heat moved) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [heat]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_tile_is_one_two_or_three_wide,
+  parameters: [rank : Nat],
+  statement: (((0 <? (span rank)) && ((span rank) <? 4)) = true),
+  proof: linear_arithmetic{definitions: [span]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: what_the_page_may_read_is_drawn_with_a_label,
+  parameters: [allows : Nat],
+  statement: (((1 <? allows) || ((carries (form allows)) =? 1)) = true),
+  proof: linear_arithmetic{definitions: [carries, form]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: what_the_page_may_not_read_is_drawn_with_no_label,
+  parameters: [allows : Nat],
+  statement: (((allows <? 2) || ((carries (form allows)) =? 0)) = true),
+  proof: linear_arithmetic{definitions: [carries, form]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joined,
+  parameters: [shared : Nat, shorter : Nat, longer : Nat, same : Nat],
+  result: Nat,
+  body: (if (0 <? same) then 0 else (if (shared <? 3) then 0 else (if ((shared + shared) <? shorter) then 0 else (if (((shared + shared) + shared) <? longer) then 0 else 1)))),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+theorem{
+  name: two_headlines_from_one_outlet_are_never_counted_as_two_sources,
+  parameters: [shared : Nat, shorter : Nat, longer : Nat],
+  statement: (((joined shared shorter longer 1) <? 1) = true),
+  proof: linear_arithmetic{definitions: [joined]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: headlines_sharing_fewer_than_three_words_are_never_one_story,
+  parameters: [shared : Nat, shorter : Nat, longer : Nat, same : Nat],
+  statement: (((2 <? shared) || ((joined shared shorter longer same) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [joined]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: headlines_sharing_under_half_the_shorter_one_are_never_one_story,
+  parameters: [shared : Nat, shorter : Nat, longer : Nat, same : Nat],
+  statement: (((shorter <? ((shared + shared) + 1)) || ((joined shared shorter longer same) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [joined]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: headlines_sharing_under_a_third_of_the_longer_one_are_never_one_story,
+  parameters: [shared : Nat, shorter : Nat, longer : Nat, same : Nat],
+  statement: (((longer <? (((shared + shared) + shared) + 1)) || ((joined shared shorter longer same) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [joined]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: two_outlets_sharing_enough_of_both_headlines_are_one_story,
+  parameters: [shared : Nat, shorter : Nat, longer : Nat],
+  statement: (((shared <? 3) || (((shared + shared) <? shorter) || ((((shared + shared) + shared) <? longer) || (0 <? (joined shared shorter longer 0))))) = true),
+  proof: linear_arithmetic{definitions: [joined]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: whole,
+  parameters: [reads : Nat, frames : Nat, framed : Nat],
+  result: Nat,
+  body: (if (0 <? reads) then 1 else (if (0 <? frames) then 2 else (if (0 <? framed) then 3 else 4))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: framing,
+  parameters: [],
+  result: (List String),
+  body: (cons "NPR" (cons "CBS News" (cons "USA Today" (cons "Semafor" (cons "Global News" (cons "New Scientist" (nil String))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: anyhost,
+  parameters: [],
+  result: (List String),
+  body: (cons "pictures" (cons "story text" (cons "story frames" (cons "media" (nil String))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+theorem{
+  name: a_story_whose_text_can_be_read_is_always_shown_whole_here,
+  parameters: [frames : Nat, framed : Nat],
+  statement: ((whole 1 frames framed) = 1),
+  proof: linear_arithmetic{definitions: [whole]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: inside_hologram_a_story_is_never_left_as_a_summary,
+  parameters: [reads : Nat, frames : Nat],
+  statement: (((whole reads frames 1) <? 4) = true),
+  proof: linear_arithmetic{definitions: [whole]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_outlet_that_allows_its_page_to_be_framed_is_never_left_as_a_summary,
+  parameters: [reads : Nat, framed : Nat],
+  statement: (((whole reads 1 framed) <? 3) = true),
+  proof: linear_arithmetic{definitions: [whole]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_summary_alone_is_shown_only_when_no_way_to_the_whole_story_exists,
+  parameters: [reads : Nat, frames : Nat, framed : Nat],
+  statement: ((((whole reads frames framed) <? 4) || (((reads + frames) + framed) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [whole]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: State,
+  body: (ctor State.state 0 580 ""),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+inductive{
+  name: Desk,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: desk, fields: [Nat, Nat, String, Nat, Nat]}]
+}
+
+definition{
+  name: fresh,
+  parameters: [],
+  result: Desk,
+  body: (ctor Desk.desk 0 580 "" 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: columns,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 640) then 4 else (if (width <? 1024) then 8 else 12)),
+  executable: true
+}
+
+definition{
+  name: cardSpan,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 1024) then 4 else 3),
+  executable: true
+}
+
+definition{
+  name: leadSpan,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 640) then 4 else 8),
+  executable: true
+}
+
+definition{
+  name: sideSpan,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 640) then 4 else (if (width <? 1024) then 8 else 4)),
+  executable: true
+}
+
+definition{
+  name: clipSpan,
+  parameters: [width : Nat],
+  result: Nat,
+  body: 4,
+  executable: true
+}
+
+definition{
+  name: level,
+  parameters: [depth : Nat],
+  result: Nat,
+  body: (if (depth =? 0) then 1 else (if (depth =? 1) then 2 else (if (depth =? 2) then 3 else (if (depth =? 3) then 4 else (if (depth =? 4) then 5 else 6))))),
+  executable: true
+}
+
+definition{
+  name: chosenTab,
+  parameters: [asked : Nat],
+  result: Nat,
+  body: (if (asked <? 4) then asked else 0),
+  executable: true
+}
+
+definition{
+  name: nextMinute,
+  parameters: [clock : Nat],
+  result: Nat,
+  body: (if (clock <? 1439) then (clock + 1) else 0),
+  executable: true
+}
+
+definition{
+  name: hourOf,
+  parameters: [clock : Nat],
+  result: Nat,
+  body: (prim quotient clock 60 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: minuteOf,
+  parameters: [clock : Nat],
+  result: Nat,
+  body: (prim remainder clock 60 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: sectionName,
+  parameters: [section : Nat],
+  result: String,
+  body: (if (section =? 1) then "Science" else (if (section =? 2) then "Cities" else (if (section =? 3) then "Culture" else "All"))),
+  executable: true
+}
+
+definition{
+  name: kickerOf,
+  parameters: [section : Nat, kicker : String],
+  result: String,
+  body: (if ((prim length kicker : Nat) =? 0) then (sectionName section) else kicker),
+  executable: true
+}
+
+definition{
+  name: pictureNode,
+  parameters: [picture : Content::Picture],
+  result: Node,
+  body: (match picture | Content::Picture.picture label format width height alt => (ctor Node.image label format width height alt)),
+  executable: true
+}
+
+definition{
+  name: tab,
+  parameters: [chosen : Nat, section : Nat],
+  result: Node,
+  body: (ctor Node.button 0 section (if (chosen =? section) then 1 else 0) (sectionName section)),
+  executable: true
+}
+
+definition{
+  name: bar,
+  parameters: [chosen : Nat, clock : Nat],
+  result: Node,
+  body: (ctor Node.box 1 0 0 (cons (ctor Node.heading (level 0) "The Placeholder")
+    (cons (tab chosen 0) (cons (tab chosen 1) (cons (tab chosen 2) (cons (tab chosen 3)
+    (cons (ctor Node.stamp (hourOf clock) (minuteOf clock)) (nil Node)))))))),
+  executable: true
+}
+
+definition{
+  name: leadBox,
+  parameters: [width : Nat, story : Content::Story],
+  result: Node,
+  body: (match story | Content::Story.story section headline summary picture slug host kicker also =>
+    (ctor Node.box 4 0 (leadSpan width)
+      (cons (ctor Node.box 9 0 0 (cons (pictureNode picture) (cons (ctor Node.text 2 "The same shore at the eighth step of the zoom.") (cons (ctor Node.text 3 "Picture: computed for this page") (nil Node)))))
+      (cons (ctor Node.text 4 (sectionName section))
+      (cons (ctor Node.heading (level 1) headline)
+      (cons (ctor Node.text 1 summary)
+      (cons (ctor Node.link host slug (cons (ctor Node.text 0 "Read the walk") (nil Node)))
+      (nil Node)))))))),
+  executable: true
+}
+
+definition{
+  name: wireItems,
+  parameters: [items : (List Content::Wire)],
+  result: (List Node),
+  body: (match items
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Wire.wire minute section line => (cons (ctor Node.box 8 0 0 (cons (ctor Node.stamp (hourOf minute) (minuteOf minute)) (cons (ctor Node.text 4 (sectionName section)) (cons (ctor Node.text 0 line) (nil Node))))) (wireItems tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sideBox,
+  parameters: [width : Nat, clock : Nat],
+  result: Node,
+  body: (ctor Node.box 5 0 (sideSpan width) (cons (ctor Node.heading (level 1) "Live") (cons (ctor Node.box 7 0 0 (wireItems (Content::wiresAt clock))) (nil Node)))),
+  executable: true
+}
+
+definition{
+  name: mentions,
+  parameters: [query : String, headline : String],
+  result: Bool,
+  body: (if ((prim length query : Nat) =? 0) then true else (match (prim split_exact headline query (400 : UInt32) : (Option (List String)))
+    | Option.none => true
+    | Option.some pieces => (1 <? (prim length pieces : Nat)))),
+  executable: true
+}
+
+definition{
+  name: cards,
+  parameters: [width : Nat, chosen : Nat, query : String, stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (if (((chosen =? 0) || (chosen =? section)) && (mentions query headline))
+        then (cons (ctor Node.box 3 0 (cardSpan width) (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.text 4 (kickerOf section kicker)) (cons (ctor Node.heading (level 2) headline) (cons (ctor Node.text 1 summary) (nil Node)))))) (cards width chosen query tail))
+        else (cards width chosen query tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: tiles,
+  parameters: [width : Nat, clips : (List Content::Clip)],
+  result: (List Node),
+  body: (match clips
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Clip.clip label format wide high seconds poster title => (match poster
+        | Content::Picture.picture posterLabel posterFormat posterWide posterHigh posterAlt => (cons (ctor Node.box 10 0 (clipSpan width) (cons (film label format wide high seconds posterLabel posterFormat title) (cons (ctor Node.heading (level 2) title) (nil Node)))) (tiles width tail))))),
+  executable: true,
+  recursive_argument: clips
+}
+
+definition{
+  name: finder,
+  parameters: [query : String, found : (List Node)],
+  result: Node,
+  body: (ctor Node.field 2 "Find in headlines" query (match found | List.nil => "No headline here has these letters." | List.cons first others => "")),
+  executable: true
+}
+
+definition{
+  name: page,
+  parameters: [width : Nat, chosen : Nat, clock : Nat, query : String],
+  result: Node,
+  body: (ctor Node.box 0 0 0
+    (cons (ctor Node.font "blake3:8d8027f8091fa351180196fd4c99f47049917c170a98117b03c2851e3bee93d2" 7 0)
+    (cons (bar chosen clock)
+    (cons (ctor Node.box 2 (columns width) 0 (cons (leadBox width (Content::lead)) (cons (sideBox width clock) (nil Node))))
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (sectionName chosen)) (cons (finder query (cards width chosen query (Content::stories))) (cons (ctor Node.box 2 (columns width) 0 (cards width chosen query (Content::stories))) (nil Node)))))
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "Watch") (cons (ctor Node.box 2 (columns width) 0 (tiles width (Content::clips))) (nil Node))))
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "Listen") (cons (sound "blake3:61ce2ccfe57a8e0e2817c3a337e1348f23e3ca3a8a20c7956b77cb098e323428" 6 8 "Three notes, eight seconds") (nil Node))))
+    (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "Every word, number and media label on this page is a value of the model on the left.") (nil Node)))
+    (nil Node))))))))),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [width : Nat, state : State],
+  result: Node,
+  body: (match state | State.state chosen clock query => (page width chosen clock query)),
+  executable: true,
+  production: {effects: [allocation, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : State, event : Nat, argument : Nat, text : String],
+  result: State,
+  body: (match state | State.state chosen clock query =>
+    (if (event =? 0) then (ctor State.state (chosenTab argument) clock query)
+    else (if (event =? 1) then (ctor State.state chosen (nextMinute clock) query)
+    else (if (event =? 2) then (ctor State.state chosen clock text)
+    else state)))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: rows,
+  parameters: [total : Nat, offset : Nat],
+  result: Nat,
+  body: (if (total <=? offset) then 0 else (if ((prim subtract total offset : Nat) <? 24) then (prim subtract total offset : Nat) else 24)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: played,
+  parameters: [width : Nat, clips : (List Content::Clip)],
+  result: (List Node),
+  body: (match clips
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Clip.clip label format wide high seconds poster title => (match poster
+        | Content::Picture.picture posterLabel posterFormat posterWide posterHigh posterAlt => (cons (ctor Node.box 10 0 (clipSpan width)
+          (if (format =? 6)
+            then (cons (ctor Node.heading (level 2) title) (cons (sound label format seconds title) (nil Node)))
+            else (cons (film label format wide high seconds posterLabel posterFormat title) (cons (ctor Node.heading (level 2) title) (nil Node))))) (played width tail))))),
+  executable: true,
+  recursive_argument: clips
+}
+
+definition{
+  name: window,
+  parameters: [width : Nat, items : (List Content::Story), clips : (List Content::Clip)],
+  result: Node,
+  body: (ctor Node.box 0 0 0 (cons (ctor Node.heading (level 0) "From outside")
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "What the page played") (cons (ctor Node.box 2 (columns width) 0 (played width clips)) (nil Node))))
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "What the page showed") (cons (ctor Node.box 2 (columns width) 0 (cards width 0 "" items)) (nil Node))))
+    (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: railSpan,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 1024) then 4 else 3),
+  executable: true
+}
+
+definition{
+  name: centreSpan,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 640) then 4 else (if (width <? 1024) then 8 else 6)),
+  executable: true
+}
+
+definition{
+  name: stripColumns,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (if (width <? 640) then 1 else 3),
+  executable: true
+}
+
+definition{
+  name: sourceTab,
+  parameters: [asked : Nat],
+  result: Nat,
+  body: (if (asked <? 9) then asked else 0),
+  executable: true
+}
+
+definition{
+  name: sourceTabs,
+  parameters: [chosen : Nat, names : (List Content::Wire)],
+  result: (List Node),
+  body: (match names
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Wire.wire minute section line => (cons (ctor Node.button 0 section (if (chosen =? section) then 1 else 0) line) (sourceTabs chosen tail)))),
+  executable: true,
+  recursive_argument: names
+}
+
+definition{
+  name: tone,
+  parameters: [section : Nat],
+  result: Nat,
+  body: (if (section <? 9) then (7 + section) else 7),
+  executable: true
+}
+
+definition{
+  name: shown,
+  parameters: [lead : Nat, total : Nat],
+  result: Nat,
+  body: (if (lead <? total) then lead else 0),
+  executable: true
+}
+
+definition{
+  name: after,
+  parameters: [lead : Nat, total : Nat],
+  result: Nat,
+  body: (if ((lead + 1) <? total) then (lead + 1) else 0),
+  executable: true
+}
+
+definition{
+  name: before,
+  parameters: [lead : Nat, total : Nat],
+  result: Nat,
+  body: (if (lead =? 0) then (if (total =? 0) then 0 else (prim subtract total 1 : Nat)) else (prim subtract lead 1 : Nat)),
+  executable: true
+}
+
+definition{
+  name: greeting,
+  parameters: [clock : Nat],
+  result: String,
+  body: (if (clock <? 720) then "Good morning" else (if (clock <? 1080) then "Good afternoon" else "Good evening")),
+  executable: true
+}
+
+definition{
+  name: labelOf,
+  parameters: [section0 : Nat, names : (List Content::Wire)],
+  result: String,
+  body: (match names
+    | List.nil => ""
+    | List.cons head tail => (match head
+      | Content::Wire.wire minute section line => (if (section =? section0) then line else (labelOf section0 tail)))),
+  executable: true,
+  recursive_argument: names
+}
+
+definition{
+  name: count,
+  parameters: [stories : (List Content::Story)],
+  result: Nat,
+  body: (match stories
+    | List.nil => 0
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (1 + (count tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: heroOf,
+  parameters: [at : Nat, lead : Nat, names : (List Content::Wire), stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (if (at =? lead) then (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.box 26 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 1) headline) (nil Node))) (cons (ctor Node.text 1 summary) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (nil Node))))))) (nil Node))) else (heroOf (at + 1) lead names tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: dots,
+  parameters: [at : Nat, lead : Nat, stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.button 3 at (if (at =? lead) then 1 else 0) headline) (dots (at + 1) lead tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: minis,
+  parameters: [stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 16 0 1 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 2) headline) (nil Node))) (cons (ctor Node.text 4 kicker) (nil Node))))) (minis tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: briefItems,
+  parameters: [stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 22 0 0 (cons (ctor Node.box 15 0 0 (cons (ctor Node.text 4 kicker) (cons (ctor Node.link host slug (cons (ctor Node.text 0 headline) (nil Node))) (nil Node)))) (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (nil Node)))) (briefItems tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: popItems,
+  parameters: [stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 23 0 0 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.link host slug (cons (ctor Node.text 0 headline) (nil Node))) (nil Node)))) (popItems tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: entries,
+  parameters: [chosen : Nat, query : String, names : (List Content::Wire), stories : (List Content::Story)],
+  result: (List Node),
+  body: (match stories
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Story.story section headline summary picture slug host kicker also => (if (((chosen =? 0) || (chosen =? section)) && ((mentions query headline) || (mentions query summary))) then (cons (ctor Node.box 17 0 0 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.box 15 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 2) headline) (nil Node))) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (nil Node)))))) (nil Node)))) (entries chosen query names tail)) else (entries chosen query names tail)))),
+  executable: true,
+  recursive_argument: stories
+}
+
+definition{
+  name: dayItems,
+  parameters: [days : (List Content::Day)],
+  result: (List Node),
+  body: (match days
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Day.day name sky high low => (cons (ctor Node.box 19 0 0 (cons (ctor Node.text 4 name) (cons (ctor Node.text 0 sky) (cons (ctor Node.text 5 high) (cons (ctor Node.text 6 low) (nil Node)))))) (dayItems tail)))),
+  executable: true,
+  recursive_argument: days
+}
+
+definition{
+  name: leftRail,
+  parameters: [width : Nat, chosen : Nat, names : (List Content::Wire), trending : (List Content::Story)],
+  result: Node,
+  body: (ctor Node.box 15 0 (railSpan width) (cons (ctor Node.box 5 0 0 (cons (ctor Node.heading (level 1) "Popular now") (cons (ctor Node.box 15 0 0 (popItems trending)) (nil Node)))) (if (width <? 1024) then (nil Node) else (cons (ctor Node.box 24 0 0 (cons (ctor Node.heading (level 1) "Explore") (cons (ctor Node.box 15 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (nil Node)))) (nil Node))))),
+  executable: true
+}
+
+definition{
+  name: weatherRail,
+  parameters: [width : Nat, place : String, days : (List Content::Day)],
+  result: Node,
+  body: (ctor Node.box 18 0 (railSpan width) (cons (ctor Node.heading (level 1) "Weather") (cons (ctor Node.text 6 place) (cons (ctor Node.box 15 0 0 (dayItems days)) (nil Node))))),
+  executable: true
+}
+
+definition{
+  name: centre,
+  parameters: [width : Nat, chosen : Nat, clock : Nat, query : String, lead : Nat, names : (List Content::Wire), top : (List Content::Story), strip : (List Content::Story), stream : (List Content::Story)],
+  result: Node,
+  body: (ctor Node.box 15 0 (centreSpan width) (if (chosen =? 0) then (cons (ctor Node.box 25 0 0 (cons (ctor Node.box 28 0 0 (heroOf 0 (shown lead (count top)) names top)) (cons (ctor Node.box 27 0 0 (cons (ctor Node.button 3 (before (shown lead (count top)) (count top)) 0 "Previous") (cons (ctor Node.box 29 0 0 (dots 0 (shown lead (count top)) top)) (cons (ctor Node.button 3 (after (shown lead (count top)) (count top)) 0 "Next") (nil Node))))) (nil Node)))) (cons (ctor Node.box 2 (stripColumns width) 0 (minis strip)) (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (if (chosen =? 0) then "For you" else (labelOf chosen names))) (cons (ctor Node.text 6 (greeting clock)) (cons (ctor Node.box 15 0 0 (entries chosen query names stream)) (nil Node))))) (nil Node)))) else (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (if (chosen =? 0) then "For you" else (labelOf chosen names))) (cons (ctor Node.text 6 (greeting clock)) (cons (ctor Node.box 15 0 0 (entries chosen query names stream)) (nil Node))))) (nil Node)))),
+  executable: true
+}
+
+definition{
+  name: topBar,
+  parameters: [framed : Nat, clock : Nat, own : Node],
+  result: (List Node),
+  body: (if (framed =? 1)
+    then (cons (ctor Node.heading (level 0) "Hologram") (cons (ctor Node.stamp (hourOf clock) (minuteOf clock)) (nil Node)))
+    else (cons (ctor Node.heading (level 0) "Hologram") (cons own (cons (ctor Node.stamp (hourOf clock) (minuteOf clock)) (nil Node))))),
+  executable: true
+}
+
+definition{
+  name: item,
+  parameters: [state : Desk],
+  result: Nat,
+  body: (match state | Desk.desk chosen clock query lead opened => opened),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: opens,
+  parameters: [event : Nat, argument : Nat, opened : Nat],
+  result: Nat,
+  body: (if (event =? 4) then 0 else (if (event =? 11) then argument else opened)),
+  executable: true
+}
+
+theorem{
+  name: back_closes_whatever_is_open,
+  parameters: [argument : Nat, opened : Nat],
+  statement: ((opens 4 argument opened) = 0),
+  proof: linear_arithmetic{definitions: [opens]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: opening_opens_the_item_asked_for,
+  parameters: [argument : Nat, opened : Nat],
+  statement: ((opens 11 argument opened) = argument),
+  proof: linear_arithmetic{definitions: [opens]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_framed_bar_here_has_no_field_of_its_own,
+  parameters: [],
+  statement: ((prim length (topBar 1 0 (ctor Node.field 2 "" "" "")) : Nat) = 2),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_unframed_bar_here_keeps_its_field,
+  parameters: [],
+  statement: ((prim length (topBar 0 0 (ctor Node.field 2 "" "" "")) : Nat) = 3),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: home,
+  parameters: [width : Nat, framed : Nat, state : Desk, names : (List Content::Wire), briefs : (List Content::Story), top : (List Content::Story), strip : (List Content::Story), trending : (List Content::Story), stream : (List Content::Story), place : String, days : (List Content::Day)],
+  result: Node,
+  body: (match state | Desk.desk chosen clock query lead opened =>
+    (ctor Node.box 0 0 0
+      (cons (ctor Node.box 1 0 0 (topBar framed clock (finder query (entries chosen query names stream))))
+      (if (width <? 1024) then (cons (ctor Node.box 20 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (cons (ctor Node.box 21 0 0 (briefItems briefs)) (cons (ctor Node.box 2 (columns width) 0 (if (width <? 1024) then (cons (centre width chosen clock query lead names top strip stream) (cons (leftRail width chosen names trending) (cons (weatherRail width place days) (nil Node)))) else (cons (leftRail width chosen names trending) (cons (centre width chosen clock query lead names top strip stream) (cons (weatherRail width place days) (nil Node)))))) (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from items read live from their sources. Each headline links to its source.") (nil Node))) (nil Node))))) else (cons (ctor Node.box 21 0 0 (briefItems briefs)) (cons (ctor Node.box 2 (columns width) 0 (if (width <? 1024) then (cons (centre width chosen clock query lead names top strip stream) (cons (leftRail width chosen names trending) (cons (weatherRail width place days) (nil Node)))) else (cons (leftRail width chosen names trending) (cons (centre width chosen clock query lead names top strip stream) (cons (weatherRail width place days) (nil Node)))))) (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from items read live from their sources. Each headline links to its source.") (nil Node))) (nil Node)))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: turn,
+  parameters: [state : Desk, event : Nat, argument : Nat, text : String],
+  result: Desk,
+  body: (match state | Desk.desk chosen clock query lead opened =>
+    (if (event =? 0) then (ctor Desk.desk (sourceTab argument) clock query lead opened)
+    else (if (event =? 1) then (ctor Desk.desk chosen argument query lead opened)
+    else (if (event =? 2) then (ctor Desk.desk chosen clock text lead opened)
+    else (if (event =? 3) then (ctor Desk.desk chosen clock query argument opened)
+    else (ctor Desk.desk chosen clock query lead (opens event argument opened))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: paras,
+  parameters: [lines : (List Content::Wire)],
+  result: (List Node),
+  body: (match lines
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Content::Wire.wire minute section line => (cons (if (section =? 1) then (ctor Node.heading (level 2) line) else (if (section =? 2) then (ctor Node.text 6 line) else (if (section =? 3) then (playerOf 0 line "Video player") else (ctor Node.text 0 line)))) (paras tail)))),
+  executable: true,
+  recursive_argument: lines
+}
+
+definition{
+  name: read,
+  parameters: [width : Nat, story : Content::Story, names : (List Content::Wire), lines : (List Content::Wire), clips : (List Content::Clip), more : (List Content::Story)],
+  result: Node,
+  body: (match story | Content::Story.story section headline summary picture slug host kicker also =>
+    (ctor Node.box 0 0 0
+      (cons (ctor Node.box 1 0 0 (cons (ctor Node.heading (level 0) "Hologram") (cons (ctor Node.button 4 0 0 "Back") (nil Node))))
+      (cons (ctor Node.box 30 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.heading (level 1) headline) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (cons (pictureNode picture) (cons (ctor Node.box 2 (columns width) 0 (played width clips)) (cons (ctor Node.text 1 summary) (cons (ctor Node.box 15 0 0 (paras lines)) (cons (ctor Node.link host slug (cons (ctor Node.text 6 "Open the original at its source") (nil Node))) (nil Node)))))))))))
+      (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "More like this") (cons (ctor Node.box 2 (stripColumns width) 0 (minis more)) (nil Node))))
+      (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from text read live from the source named above.") (nil Node)))
+      (nil Node))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: the_lead_story_shown_is_always_one_that_exists,
+  parameters: [lead : Nat, total : Nat],
+  statement: (((total =? 0) || ((shown lead total) <? total)) = true),
+  proof: linear_arithmetic{definitions: [pictured]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: next_never_points_past_the_last_lead_story,
+  parameters: [lead : Nat, total : Nat],
+  statement: (((total =? 0) || ((after lead total) <? total)) = true),
+  proof: linear_arithmetic{definitions: [after]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: previous_never_points_past_the_last_lead_story,
+  parameters: [lead : Nat, total : Nat],
+  statement: (((total <=? lead) || ((before lead total) <? total)) = true),
+  proof: linear_arithmetic{definitions: [before]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_category_label_always_has_one_of_nine_tones,
+  parameters: [section : Nat],
+  statement: ((((tone section) <? 17) && (6 <? (tone section))) = true),
+  proof: linear_arithmetic{definitions: [tone]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_three_home_columns_fill_a_wide_row_exactly,
+  parameters: [width : Nat],
+  statement: (((width <? 1024) || ((((railSpan width) + (centreSpan width)) + (railSpan width)) =? (columns width))) = true),
+  proof: linear_arithmetic{definitions: [centreSpan, columns, railSpan]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_home_column_is_wider_than_the_grid,
+  parameters: [width : Nat],
+  statement: ((((railSpan width) <=? (columns width)) && ((centreSpan width) <=? (columns width))) = true),
+  proof: linear_arithmetic{definitions: [centreSpan, columns, railSpan]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_chosen_source_is_always_one_of_nine,
+  parameters: [asked : Nat],
+  statement: (((sourceTab asked) <? 9) = true),
+  proof: linear_arithmetic{definitions: [sourceTab]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: never_more_than_twenty_four_outside_items_are_drawn,
+  parameters: [total : Nat, offset : Nat],
+  statement: (((rows total offset) <=? 24) = true),
+  proof: linear_arithmetic{definitions: [rows]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_window_never_reads_past_the_last_item,
+  parameters: [total : Nat, offset : Nat],
+  statement: ((((offset + (rows total offset)) <=? total) || (total <=? offset)) = true),
+  proof: linear_arithmetic{definitions: [rows]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_card_is_never_wider_than_the_grid,
+  parameters: [width : Nat],
+  statement: (((cardSpan width) <=? (columns width)) = true),
+  proof: linear_arithmetic{definitions: [cardSpan, columns]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: lead_and_live_fill_their_rows_exactly,
+  parameters: [width : Nat],
+  statement: (((((leadSpan width) + (sideSpan width)) =? (columns width)) || (((leadSpan width) =? (columns width)) && ((sideSpan width) =? (columns width)))) = true),
+  proof: linear_arithmetic{definitions: [columns, leadSpan, sideSpan]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_column_has_at_least_eighty_pixels,
+  parameters: [width : Nat],
+  statement: (((320 <=? width) && (width <? (prim multiply (columns width) 80 : Nat))) = false),
+  proof: linear_arithmetic{definitions: [columns]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_level_deeper_never_skips_a_heading_level,
+  parameters: [depth : Nat],
+  statement: (((level (depth + 1)) <=? ((level depth) + 1)) = true),
+  proof: linear_arithmetic{definitions: [level]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_chosen_tab_always_exists,
+  parameters: [asked : Nat],
+  statement: (((chosenTab asked) <? 4) = true),
+  proof: linear_arithmetic{definitions: [chosenTab]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_clock_stays_inside_one_day,
+  parameters: [clock : Nat],
+  statement: (((nextMinute clock) <? 1440) = true),
+  proof: linear_arithmetic{definitions: [nextMinute]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_shown_hour_is_below_twenty_four,
+  parameters: [clock : Nat],
+  statement: (((clock <? 1440) && (24 <=? (hourOf clock))) = false),
+  proof: linear_arithmetic{definitions: [hourOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_shown_minute_is_below_sixty,
+  parameters: [clock : Nat],
+  statement: (((minuteOf clock) <? 60) = true),
+  proof: linear_arithmetic{definitions: [minuteOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_live_list_has_one_row_for_each_item,
+  parameters: [items : (List Content::Wire)],
+  statement: ((prim length (wireItems items) : Nat) = (prim length items : Nat)),
+  proof: induction{
+    branches: [
+      {proof: simplify{definitions: [wireItems]}, binders: [], constructor: nil},
+      {proof: simplify{definitions: [hypothesis, wireItems]}, binders: [head, tail, hypothesis], constructor: cons}
+    ],
+    generalizing: [],
+    scrutinee: items
+  },
+  axioms: [Quot.sound, propext]
+}
+inductive{
+  name: Source,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: source, fields: [String, Nat, Nat, Nat, String, String, String, String, String, String, String, String, String, String]}]
+}
+
+definition{
+  name: hosts,
+  parameters: [],
+  result: (List String),
+  body: (cons "itunes.apple.com" (cons "api.audius.co" (cons "archive.org" (cons "api.piped.private.coffee" (cons "invidious.f5.si" (cons "pipedapi.kavin.rocks" (cons "www.theaudiodb.com" (cons "musicbrainz.org" (cons "en.wikipedia.org" (cons "commons.wikimedia.org" (cons "api.listenbrainz.org" (cons "de1.api.radio-browser.info" (cons "lrclib.net" (cons "www.youtube-nocookie.com" (cons "coverartarchive.org" (cons "audius.co" (cons "hacker-news.firebaseio.com" (cons "dev.to" (cons "www.youtube.com" (cons "api.open-meteo.com" (cons "plc.directory" (cons "public.api.bsky.app" (cons "api.gdeltproject.org" (cons "jetstream2.us-east.bsky.network" (cons "rss.nytimes.com" (cons "moxie.foxnews.com" (cons "www.independent.co.uk" (cons "rss.dw.com" (cons "feeds.content.dowjones.io" (cons "www.espn.com" (cons "www.wired.com" (cons "www.nasa.gov" (cons "www.quantamagazine.org" (cons "pitchfork.com" (cons "data-stream.binance.vision" (cons "ws-feed.exchange.coinbase.com" (cons "api.hyperliquid.xyz" (cons "ws.kraken.com" (cons "hn.algolia.com" (cons "dwamdstream102.akamaized.net" (cons "player.twitch.tv" (cons "player.vimeo.com" (cons "live-hls-apps-aje-fa.getaj.net" (cons "live.france24.com" (cons "cdn-euronews.akamaized.net" (cons "www.bloomberg.com" (cons "rbmn-live.akamaized.net" (cons "masterpl.hls.nhkworld.jp" (cons "geo.dailymotion.com" (cons "player.kick.com" (cons "odysee.com" (cons "embed.ted.com" (cons "streamable.com" (cons "www.tiktok.com" (cons "player.bilibili.com" (cons "embed.nicovideo.jp" (cons "data-api.binance.vision" (cons "api.kraken.com" (cons "s.tradingview.com" (cons "www.loom.com" (cons "fast.wistia.net" (cons "rutube.ru" (cons "coub.com" (cons "clips.twitch.tv" (cons "play.vidyard.com" (cons "vkvideo.ru" (cons "player.youku.com" (cons "v.qq.com" (cons "iframe.videodelivery.net" (cons "tv.naver.com" (cons "www.facebook.com" (cons "platform.twitter.com" (cons "drive.google.com" (cons "vimeo.com" (cons "api.streamable.com" (cons "fast.wistia.com" (cons "live-hls-apps-aja-fa.getaj.net" (cons "tagesschau.akamaized.net" (cons "tv-trtworld.medya.trt.com.tr" (cons "tv-trthaber.medya.trt.com.tr" (cons "abc-news-dmd-streams-1.akamaized.net" (cons "live.alarabiya.net" (cons "amdlive-ch01-ctnd-com.akamaized.net" (cons "dogus.daioncdn.net" (cons "dwamdstream104.akamaized.net" (cons "dwamdstream103.akamaized.net" (cons "live-hls-apps-ajm-fa.getaj.net" (cons "cnbc-live.akamaized.net" (nil String))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: sources,
+  parameters: [],
+  result: (List Source),
+  body: (cons (ctor Source.source "Catalogue" 0 2 1000 "/search?media=music&entity=song&limit=LIMIT&term=QUERY" "" "results" "trackName" "artistName" "collectionName" "trackTimeMillis" "trackId" "artworkUrl100" "")
+    (cons (ctor Source.source "Audius" 1 0 1 "/v1/tracks/search?query=QUERY&limit=LIMIT&app_name=hologram-prototype" "/v1/tracks/trending?limit=LIMIT&app_name=hologram-prototype" "data" "title" "user.name" "" "duration" "id" "artwork.480x480" "/v1/tracks/ID/stream?app_name=hologram-prototype")
+    (cons (ctor Source.source "Internet Archive" 2 1 1 "/advancedsearch.php?q=(QUERY) AND mediatype:audio AND licenseurl:*creativecommons* AND format:(FLAC OR VBR MP3) AND -collection:(librivoxaudio) AND -collection:(oldtimeradio) AND -collection:(radioprograms) AND -collection:(podcasts) AND -collection:(audio_bookspoetry)&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&fl[]=format&sort[]=downloads desc&rows=LIMIT&output=json" "" "response.docs" "title" "creator" "" "" "identifier" "/services/img/ID" "/metadata/ID")
+    (nil Source)))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: hostCount,
+  parameters: [names : (List String)],
+  result: Nat,
+  body: (match names
+    | List.nil => 0
+    | List.cons head tail => (1 + (hostCount tail))),
+  executable: true,
+  recursive_argument: names
+}
+
+definition{
+  name: within,
+  parameters: [limit : Nat, items : (List Source)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => (match head
+      | Source.source name host kind scale search trending list title artist album seconds key art play => (if (host <? limit) then (within limit tail) else false))),
+  executable: true,
+  recursive_argument: items
+}
+
+theorem{
+  name: every_source_reads_only_a_granted_host,
+  parameters: [],
+  statement: ((within (hostCount (hosts)) (sources)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: bytes_the_page_may_read_always_get_a_label,
+  parameters: [allows : Nat],
+  statement: (((1 <? allows) || ((form allows) <? 2)) = true),
+  proof: linear_arithmetic{definitions: [form]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: bytes_the_page_may_not_read_never_get_a_label,
+  parameters: [allows : Nat],
+  statement: (((allows <? 2) || (1 <? (form allows))) = true),
+  proof: linear_arithmetic{definitions: [form]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_form_is_always_one_of_five,
+  parameters: [allows : Nat],
+  statement: (((form allows) <? 5) = true),
+  proof: linear_arithmetic{definitions: [form]},
+  axioms: [Quot.sound, propext]
+}
+inductive{
+  name: Ask,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: ask, fields: [String, Nat, String]}]
+}
+
+definition{
+  name: asks,
+  parameters: [],
+  result: (List Ask),
+  body: (cons (ctor Ask.ask "live News · DW English" 39 "/hls/live/2015525/dwstream102/index.m3u8") (cons (ctor Ask.ask "live News · Al Jazeera English" 42 "/AJE/index.m3u8") (cons (ctor Ask.ask "live News · France 24" 43 "/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8") (cons (ctor Ask.ask "live News · Euronews" 44 "/live/eds/euronews-en/25002/index.m3u8") (cons (ctor Ask.ask "live Business · Bloomberg" 45 "/media-manifest/streams/us.m3u8") (cons (ctor Ask.ask "live Sport · Red Bull TV" 46 "/hls/live/590964/BoRB-AT/master.m3u8") (cons (ctor Ask.ask "live Knowledge · NHK World" 47 "/hls/w/live/master.m3u8") (cons (ctor Ask.ask "live News · TRT World" 78 "/master.m3u8") (cons (ctor Ask.ask "live News · ABC News Australia" 80 "/out/v1/701126012d044971b3fa89406a440133/index.m3u8") (cons (ctor Ask.ask "live News · Africanews" 44 "/live/eds/africanews-en/25049/index.m3u8") (cons (ctor Ask.ask "live News · Arirang" 82 "/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8") (cons (ctor Ask.ask "live News · France 24 Français" 43 "/hls/live/2037179-b/F24_FR_HI_HLS/master_5000.m3u8") (cons (ctor Ask.ask "live News · France 24 Español" 43 "/hls/live/2037220-b/F24_ES_HI_HLS/master_5000.m3u8") (cons (ctor Ask.ask "live News · France 24 Arabic" 43 "/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8") (cons (ctor Ask.ask "live News · Euronews Français" 44 "/live/eds/euronews-fr/25026/index.m3u8") (cons (ctor Ask.ask "live News · Euronews Deutsch" 44 "/live/eds/euronews-de/25027/index.m3u8") (cons (ctor Ask.ask "live News · Euronews Español" 44 "/live/eds/euronews-es/25053/index.m3u8") (cons (ctor Ask.ask "live News · Tagesschau24" 77 "/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8") (cons (ctor Ask.ask "live News · DW Español" 84 "/hls/live/2015530/dwstream104/index.m3u8") (cons (ctor Ask.ask "live News · DW Arabic" 85 "/hls/live/2015526/dwstream103/index.m3u8") (cons (ctor Ask.ask "live News · Al Jazeera Arabic" 76 "/AJA/index.m3u8") (cons (ctor Ask.ask "live News · Al Jazeera Mubasher" 86 "/AJM/index.m3u8") (cons (ctor Ask.ask "live News · Al Arabiya" 81 "/alarabiapublish/alarabiya.smil/playlist.m3u8") (cons (ctor Ask.ask "live News · TRT Haber" 79 "/master.m3u8") (cons (ctor Ask.ask "live News · NTV" 83 "/ntv/ntv.m3u8?app=ntv_web") (cons (ctor Ask.ask "live Business · Bloomberg Europe" 45 "/media-manifest/streams/eu.m3u8") (cons (ctor Ask.ask "live Business · Bloomberg Originals" 45 "/media-manifest/streams/qt.m3u8") (cons (ctor Ask.ask "live Business · CNBC Arabiya" 87 "/cnbc/master.m3u8") (cons (ctor Ask.ask "dailymotion player" 48 "/player.html?video=ID") (cons (ctor Ask.ask "kick player" 49 "/ID") (cons (ctor Ask.ask "odysee player" 50 "/$/embed/NAME") (cons (ctor Ask.ask "archive player" 2 "/embed/ID") (cons (ctor Ask.ask "ted player" 51 "/talks/ID") (cons (ctor Ask.ask "streamable player" 52 "/e/ID") (cons (ctor Ask.ask "tiktok player" 53 "/player/v1/ID") (cons (ctor Ask.ask "bilibili player" 54 "/player.html?bvid=ID") (cons (ctor Ask.ask "niconico player" 55 "/watch/ID") (cons (ctor Ask.ask "coin candles" 56 "/api/v3/klines?symbol=ID&interval=STEP&limit=LIMIT") (cons (ctor Ask.ask "currency candles" 57 "/0/public/OHLC?pair=ID&interval=STEP") (cons (ctor Ask.ask "loom player" 59 "/embed/ID?autoplay=1") (cons (ctor Ask.ask "wistia player" 60 "/embed/iframe/ID?autoPlay=true") (cons (ctor Ask.ask "rutube player" 61 "/play/embed/ID") (cons (ctor Ask.ask "coub player" 62 "/embed/ID?autostart=true&muted=false") (cons (ctor Ask.ask "twitch clip" 63 "/embed?clip=ID&parent=HOST&autoplay=true&muted=false") (cons (ctor Ask.ask "vidyard player" 64 "/ID?autoplay=1") (cons (ctor Ask.ask "vk player" 65 "/video_ext.php?oid=OWNER&id=ID&autoplay=1") (cons (ctor Ask.ask "youku player" 66 "/embed/ID") (cons (ctor Ask.ask "tencent player" 67 "/txp/iframe/player.html?vid=ID") (cons (ctor Ask.ask "cloudflare player" 68 "/ID?autoplay=true") (cons (ctor Ask.ask "naver player" 69 "/embed/ID?autoPlay=true") (cons (ctor Ask.ask "facebook player" 70 "/plugins/video.php?href=QUERY&show_text=false&autoplay=true") (cons (ctor Ask.ask "x player" 71 "/embed/Tweet.html?id=ID&theme=dark") (cons (ctor Ask.ask "drive player" 72 "/file/d/ID/preview") (cons (ctor Ask.ask "youtube list" 13 "/embed/videoseries?list=ID&autoplay=1&playsinline=1") (cons (ctor Ask.ask "vimeo card" 73 "/api/oembed.json?url=QUERY") (cons (ctor Ask.ask "tiktok card" 53 "/oembed?url=QUERY") (cons (ctor Ask.ask "streamable card" 74 "/oembed.json?url=QUERY") (cons (ctor Ask.ask "loom card" 59 "/v1/oembed?url=QUERY") (cons (ctor Ask.ask "wistia card" 75 "/oembed?url=QUERY") (cons (ctor Ask.ask "youtube live" 13 "/embed/live_stream?channel=ID&autoplay=1&enablejsapi=1&playsinline=1&origin=ORIGIN") (cons (ctor Ask.ask "full chart" 58 "/widgetembed/?symbol=ID&interval=STEP&theme=dark&style=1&locale=en&hide_side_toolbar=1&allow_symbol_change=1&save_image=0") (cons (ctor Ask.ask "twitch player" 40 "/?channel=ID&parent=HOST&muted=false&autoplay=true") (cons (ctor Ask.ask "twitch recording" 40 "/?video=ID&parent=HOST&muted=false&autoplay=true") (cons (ctor Ask.ask "youtube player" 13 "/embed/ID?autoplay=1&playsinline=1") (cons (ctor Ask.ask "vimeo player" 41 "/video/ID?autoplay=1") (cons (ctor Ask.ask "artists" 0 "/search?media=music&entity=musicArtist&limit=4&term=QUERY") (cons (ctor Ask.ask "albums" 0 "/search?media=music&entity=album&limit=5&term=QUERY") (cons (ctor Ask.ask "songs of" 0 "/lookup?id=ID&entity=song&limit=LIMIT") (cons (ctor Ask.ask "chart" 0 "/LAND/rss/KIND/limit=LIMIT/json") (cons (ctor Ask.ask "chart of genre" 0 "/LAND/rss/KIND/limit=LIMIT/genre=GENRE/json") (cons (ctor Ask.ask "audius page" 15 "NAME") (cons (ctor Ask.ask "archive page" 2 "/details/ID") (cons (ctor Ask.ask "archive picture" 2 "/services/img/ID") (cons (ctor Ask.ask "archive file" 2 "/download/ID/NAME") (cons (ctor Ask.ask "video id a" 3 "/search?q=QUERY&filter=music_songs") (cons (ctor Ask.ask "video id b" 4 "/api/v1/search?q=QUERY&type=video") (cons (ctor Ask.ask "video id c" 5 "/search?q=QUERY&filter=music_songs") (cons (ctor Ask.ask "artist facts" 6 "/api/v1/json/123/search.php?s=QUERY") (cons (ctor Ask.ask "artist tags" 7 "/ws/2/artist?fmt=json&limit=1&query=QUERY") (cons (ctor Ask.ask "story search" 38 "/api/v1/search?query=QUERY&tags=story&hitsPerPage=LIMIT") (cons (ctor Ask.ask "page search" 8 "/w/api.php?action=query&generator=search&gsrlimit=LIMIT&gsrsearch=QUERY&prop=pageimages|extracts|info&piprop=thumbnail&pithumbsize=WIDE&exintro=1&explaintext=1&exchars=280&exlimit=max&inprop=url&format=json&formatversion=2&origin=*") (cons (ctor Ask.ask "share prices" 36 "/info") (cons (ctor Ask.ask "share ticks" 36 "/ws") (cons (ctor Ask.ask "currency ticks" 37 "/v2") (cons (ctor Ask.ask "trends" 21 "/xrpc/app.bsky.unspecced.getTrends?limit=LIMIT") (cons (ctor Ask.ask "crypto ticks" 34 "/ws/!miniTicker@arr") (cons (ctor Ask.ask "crypto ticks second" 35 "/") (cons (ctor Ask.ask "subject picture" 8 "/w/api.php?action=query&titles=QUERY&redirects=1&prop=pageimages|description&piprop=thumbnail&pithumbsize=WIDE&format=json&formatversion=2&origin=*") (cons (ctor Ask.ask "artist text" 8 "/api/rest_v1/page/summary/QUERY") (cons (ctor Ask.ask "open recordings" 9 "/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=6&gsrsearch=filetype:audio QUERY&prop=videoinfo&viprop=url|derivatives|extmetadata&format=json&origin=*") (cons (ctor Ask.ask "most heard" 10 "/1/stats/sitewide/recordings?count=12&range=week") (cons (ctor Ask.ask "cover" 14 "/release/ID/front-250") (cons (ctor Ask.ask "radio" 11 "/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=10&is_https=true&tagList=music") (cons (ctor Ask.ask "lyrics" 12 "/api/get?track_name=TITLE&artist_name=ARTIST") (cons (ctor Ask.ask "player frame" 13 "/embed/ID?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=ORIGIN") (cons (ctor Ask.ask "featured" 8 "/api/rest_v1/feed/featured/NAME") (cons (ctor Ask.ask "article text" 8 "/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&format=json&origin=*&titles=QUERY") (cons (ctor Ask.ask "clips" 9 "/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=LIMIT&gsrsearch=QUERY&prop=videoinfo&viprop=url|mime|size|derivatives|extmetadata&viurlwidth=640&format=json&origin=*") (cons (ctor Ask.ask "top stories" 16 "/v0/topstories.json") (cons (ctor Ask.ask "story" 16 "/v0/item/ID.json") (cons (ctor Ask.ask "top articles" 17 "/api/articles?per_page=LIMIT&top=1") (cons (ctor Ask.ask "article" 17 "/api/articles/ID") (cons (ctor Ask.ask "video page" 18 "/watch?v=ID") (cons (ctor Ask.ask "video card" 18 "/oembed?url=QUERY&format=json") (cons (ctor Ask.ask "weather" 19 "/v1/forecast?latitude=LAT&longitude=LON&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=4&timezone=auto") (cons (ctor Ask.ask "account server" 20 "/ID") (cons (ctor Ask.ask "account posts" 21 "/xrpc/app.bsky.feed.getAuthorFeed?actor=QUERY&limit=50&filter=posts_no_replies") (cons (ctor Ask.ask "news of" 22 "/api/v2/doc/doc?query=domainis:DOMAIN sourcelang:english&mode=artlist&maxrecords=LIMIT&sort=datedesc&format=json") (cons (ctor Ask.ask "new posts" 23 "/subscribe?wantedCollections=app.bsky.feed.post") (cons (ctor Ask.ask "feed nyt" 24 "/services/xml/rss/nyt/NAME.xml") (cons (ctor Ask.ask "feed fox" 25 "/google-publisher/latest.xml") (cons (ctor Ask.ask "feed independent" 26 "/news/uk/rss") (cons (ctor Ask.ask "feed dw" 27 "/rdf/rss-en-all") (cons (ctor Ask.ask "feed marketwatch" 28 "/public/rss/mw_topstories") (cons (ctor Ask.ask "feed espn" 29 "/espn/rss/news") (cons (ctor Ask.ask "feed wired" 30 "/feed/rss") (cons (ctor Ask.ask "feed nasa" 31 "/feed/") (cons (ctor Ask.ask "feed quanta" 32 "/feed/") (cons (ctor Ask.ask "feed pitchfork" 33 "/feed/feed-news/rss") (cons (ctor Ask.ask "film search" 2 "/advancedsearch.php?q=(QUERY) AND mediatype:movies&fl[]=identifier&fl[]=title&fl[]=creator&sort[]=downloads desc&rows=LIMIT&output=json") (nil Ask))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: asksWithin,
+  parameters: [limit : Nat, items : (List Ask)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => (match head
+      | Ask.ask name host path => (if (host <? limit) then (asksWithin limit tail) else false))),
+  executable: true,
+  recursive_argument: items
+}
+
+theorem{
+  name: every_request_reads_only_a_granted_host,
+  parameters: [],
+  statement: ((asksWithin (hostCount (hosts)) (asks)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: the_fresh_desk_after_back_has_nothing_open,
+  parameters: [],
+  statement: ((item (turn (turn (fresh) 11 7 "") 4 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: the_fresh_desk_opens_the_item_asked_for,
+  parameters: [],
+  statement: ((item (turn (fresh) 11 7 "")) = 7),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

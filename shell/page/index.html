@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' blob: https: wss:; frame-src https:; media-src 'self' blob: https:; worker-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace hologram-page">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page from a model</title>
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="shell.css">
+<header>
+  <h1>A web page projected from a LexLean model</h1>
+  <p class="dim">Edit the model on the left. The page on the right is the value the model computes, drawn by a fixed renderer. Only the parts that changed are touched.</p>
+</header>
+<main>
+  <section id="left">
+    <div class="head" role="group" aria-label="Model files">
+      <b>Model</b>
+      <button type="button" id="file-0" aria-pressed="true">Model.lex.tex</button>
+      <button type="button" id="file-1" aria-pressed="false">Content.lex.tex</button>
+      <span class="dim mono" id="textlabel"></span>
+      <button type="button" id="reset" class="push" disabled>Reset</button>
+    </div>
+    <div class="edit"><div id="gutter" aria-hidden="true"></div><textarea id="editor" spellcheck="false" disabled aria-label="LexLean model text"></textarea></div>
+    <ul id="problems"></ul>
+    <div id="status" aria-live="polite">
+      <div id="pills"><span class="pill none">loading</span></div>
+      <p id="evidence">Loading LexLean.</p>
+      <p id="times" class="dim mono"></p>
+      <h2>Claims of this text, judged by Lean's kernel in this tab</h2>
+      <table id="claims"></table>
+      <h2>Checks the renderer ran on the tree now on screen</h2>
+      <table id="checks"></table>
+      <h2>Media named by the tree</h2>
+      <table id="media"></table>
+      <details><summary>Projected TypeScript of <code>view</code> (model part)</summary><pre id="code" class="mono"></pre></details>
+    </div>
+  </section>
+  <section id="right">
+    <div class="head" role="group" aria-label="Rendered page">
+      <b>Rendered page</b>
+      <button type="button" data-width="390">Phone 390</button>
+      <button type="button" data-width="820">Tablet 820</button>
+      <button type="button" data-width="1280">Desktop 1280</button>
+      <button type="button" data-width="0" aria-pressed="true">Fit</button>
+      <span class="dim mono" id="layout"></span>
+      <label class="push"><input type="checkbox" id="clock" checked> clock runs (one minute every 3 s)</label>
+    </div>
+    <div id="stale"></div>
+    <div id="stage"><div id="frame"><div id="page" class="lp"></div></div></div>
+  </section>
+</main>
+<footer>
+  <p><b>What the words mean.</b> <span class="pill projected">projected</span> the page on screen is computed from this exact text. <span class="pill proved">proved</span> Lean's kernel accepted a proof of that claim for this exact text. <span class="pill refused">refused</span> the check, the prover or the kernel did not accept it; the reason is given. <span class="pill checked">checked</span> the renderer tested the one tree on screen; that is a test, not a proof.</p>
+  <p>The TypeScript is never more than projected: ts-std has no preservation certificate, so no proof links the claims to the code that draws this page. <span id="versions"></span></p>
+</footer>
+<script type="module" src="app.mjs"></script>
+</html>

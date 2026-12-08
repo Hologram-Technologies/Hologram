@@ -448,18 +448,20 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     draw();
   }
   // ---- the home page: in the frame, what a new tab shows, where one is set ------------------------------------------
-  // Hologram's home page is a page of its own, projected from its own LexLean model (the HTML projection track); it is
-  // not in this repository yet, so no address is built in and a new tab shows its cards alone. Where this browser was
-  // given one (`holospace.frame.home`, to try it), a new tab shows that page under the cards, opened as `?home&framed`
+  // Hologram's home page is a page of its own, drawn from its own LexLean model (the HTML projection track's, in
+  // shell/page). A new tab shows it under the cards, opened as `?home&framed`
   // so it draws no field of its own. The page and this panel speak by the contract's events: it sends event 10, a link
   // the person pressed, with where it should open (0 this tab, 1 a new tab, 2 a new tab behind), and event 13, whether it
   // has an item open, which makes the bar's Back the page's (sent to it as event 4). Only the page this
   // panel put in the tab is heard, from the origin it was loaded from, and only an address `addressOf` reads as one.
   const HOME_KEY = "holospace.frame.home";
+  // Hologram's home page (shell/page, the HTML projection track's, drawn from its LexLean model): what a new tab shows
+  // unless this browser was given another address to try.
+  const HOME_PAGE = "./page/index.html";
   const HOMES = new Map(); // tab id -> { frame, origin }
   const homeOf = () => {
     if (!framed()) return null;
-    try { const set = globalThis.localStorage?.getItem(HOME_KEY); const to = set ? new URL(set, location.href) : null; return to && /^https?:$/.test(to.protocol) ? to : null; } catch { return null; }
+    try { const set = globalThis.localStorage?.getItem(HOME_KEY); const to = new URL(set || HOME_PAGE, location.href); return to && /^https?:$/.test(to.protocol) ? to : null; } catch { return null; }
   };
   function homeTab(tab, home) {
     let kept = HOMES.get(tab.id);
