@@ -14085,13 +14085,19 @@ function checkSurface(elements) {
     if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse11("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
     if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse11("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
     if (c.within && seen.get(e.parent)?.slot !== c.within) refuse11("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
-    if (e.text !== "" && !c.text) refuse11("surface.text", `${e.slot} ${e.id} holds no text`);
-    if (e.text.length > TEXT_MOST) refuse11("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
-    if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse11("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
-    if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse11("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+    checkFields(e, i);
     seen.set(e.id, e);
   });
   return elements;
+}
+function checkFields(e, i) {
+  for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse11("surface.field", `element ${i} has no ${f}`);
+  const c = CATALOG[e.slot] ?? refuse11("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
+  if (e.text !== "" && !c.text) refuse11("surface.text", `${e.slot} ${e.id} holds no text`);
+  if (e.text.length > TEXT_MOST) refuse11("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
+  if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse11("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+  if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse11("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+  return e;
 }
 function writeSurface({ module: module2, elements }) {
   if (!MODULE.test(module2 ?? "")) refuse11("surface.module", `${JSON.stringify(module2)} is not a module name`);

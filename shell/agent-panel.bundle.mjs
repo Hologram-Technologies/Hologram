@@ -6922,8 +6922,8 @@ var init_verify = __esm({
         const reproved = typeof options?.reprove === "function" ? await reprovedOf(options.reprove, given) : void 0;
         const sources = facts.sourcesPresent || typeof options?.relex === "function" ? await sourcesOf(options?.relex, given, facts.sourcesPresent === true) : void 0;
         for (const claim of wanted.require) {
-          const held = claim === "reproved" ? reproved?.passed === true : sources?.matchesSnapshot === true;
-          if (held) continue;
+          const held2 = claim === "reproved" ? reproved?.passed === true : sources?.matchesSnapshot === true;
+          if (held2) continue;
           passed = false;
           const why = claim === "reproved" ? reproved ? reproved.reason : "the verifier did not run Lean's kernel on the holo (no reprove)" : sources?.present ? sources.matchesSnapshot === null ? "the verifier did not run LexLean on the sources (no relex)" : sources.reason : "the holo carries no sources object";
           reasons.push({ check: `policy.${claim}`, withholds: null, message: sentence(`the policy requires ${ASSURANCE3.CLAIM_NAMES[claim]}, and ${why}`) });
@@ -7800,11 +7800,11 @@ var init_middleware = __esm({
 });
 
 // vendor/prism-code/src/volumes.mjs
-function holdsHostFolder(value, seen = /* @__PURE__ */ new Set()) {
+function holdsHostFolder(value, seen2 = /* @__PURE__ */ new Set()) {
   if (typeof value === "string") return isHostPath(value);
-  if (value === null || typeof value !== "object" || seen.has(value)) return false;
-  seen.add(value);
-  return Object.entries(value).some(([key, entry]) => FOLDER_KEY.test(key.toLowerCase().replace(/[-_]/g, "")) || holdsHostFolder(entry, seen));
+  if (value === null || typeof value !== "object" || seen2.has(value)) return false;
+  seen2.add(value);
+  return Object.entries(value).some(([key, entry]) => FOLDER_KEY.test(key.toLowerCase().replace(/[-_]/g, "")) || holdsHostFolder(entry, seen2));
 }
 function refused(verb, volume, check, message, details = {}) {
   return new CapabilityDeniedError(message, { check, details: { module: "volumes", verb, volume, ...details } });
@@ -9946,7 +9946,7 @@ function localChatProvider({ open }) {
     },
     async *run(request) {
       engine ??= await open();
-      let streamed = "", held = "", stopped = false;
+      let streamed = "", held2 = "", stopped = false;
       const pending = [];
       let wake = null;
       let finished = false;
@@ -9965,13 +9965,13 @@ function localChatProvider({ open }) {
           wake = null;
           continue;
         }
-        held += pending.shift();
+        held2 += pending.shift();
         if (!stopped) {
-          const at = held.search(/<(t|\||$)/);
+          const at = held2.search(/<(t|\||$)/);
           if (at >= 0) {
             if (at > 0) {
-              const piece = held.slice(0, at);
-              held = held.slice(at);
+              const piece = held2.slice(0, at);
+              held2 = held2.slice(at);
               streamed += piece;
               yield { type: "text", text: piece };
             }
@@ -9979,16 +9979,16 @@ function localChatProvider({ open }) {
           }
         }
         if (stopped) continue;
-        const safe = held.length - 12;
+        const safe = held2.length - 12;
         if (safe > 0) {
-          const piece = held.slice(0, safe);
-          held = held.slice(safe);
+          const piece = held2.slice(0, safe);
+          held2 = held2.slice(safe);
           streamed += piece;
           yield { type: "text", text: piece };
         }
       }
       const out = await done;
-      const reply = parseReply(streamed + held, request.body.tools);
+      const reply = parseReply(streamed + held2, request.body.tools);
       const rest = reply.text.startsWith(streamed.trim()) ? reply.text.slice(streamed.trim().length) : reply.text.slice(streamed.length);
       if (rest.trim()) yield { type: "text", text: rest };
       let n = 0;
@@ -10294,23 +10294,29 @@ var TEXT_MOST = 2e3;
 var ACTION = /^[^\n\r]{1,400}$/;
 function checkSurface(elements) {
   if (!Array.isArray(elements) || elements.length === 0) refuse7("surface.empty", "a surface has at least its root");
-  const seen = /* @__PURE__ */ new Map();
+  const seen2 = /* @__PURE__ */ new Map();
   elements.forEach((e, i) => {
     for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse7("surface.field", `element ${i} has no ${f}`);
     if (!ID.test(e.id)) refuse7("surface.id", `${JSON.stringify(e.id)} is not an element id (a-z, 0-9 and -, from a letter)`);
-    if (seen.has(e.id)) refuse7("surface.id", `${e.id} is there twice`);
+    if (seen2.has(e.id)) refuse7("surface.id", `${e.id} is there twice`);
     const c = CATALOG[e.slot] ?? refuse7("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
-    if (i === 0 ? e.parent !== "" : !seen.has(e.parent)) refuse7("surface.parent", i === 0 ? "the first element is the root, with no parent" : `${e.id}'s parent ${JSON.stringify(e.parent)} is not before it`);
-    if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse7("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
-    if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse7("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
-    if (c.within && seen.get(e.parent)?.slot !== c.within) refuse7("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
-    if (e.text !== "" && !c.text) refuse7("surface.text", `${e.slot} ${e.id} holds no text`);
-    if (e.text.length > TEXT_MOST) refuse7("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
-    if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse7("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
-    if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse7("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
-    seen.set(e.id, e);
+    if (i === 0 ? e.parent !== "" : !seen2.has(e.parent)) refuse7("surface.parent", i === 0 ? "the first element is the root, with no parent" : `${e.id}'s parent ${JSON.stringify(e.parent)} is not before it`);
+    if (i > 0 && !CATALOG[seen2.get(e.parent).slot].kids) refuse7("surface.parent", `${seen2.get(e.parent).slot} ${e.parent} holds no elements`);
+    if (i > 0 && CATALOG[seen2.get(e.parent).slot].only && CATALOG[seen2.get(e.parent).slot].only !== e.slot) refuse7("surface.parent", `${seen2.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen2.get(e.parent).slot].only}s`);
+    if (c.within && seen2.get(e.parent)?.slot !== c.within) refuse7("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
+    checkFields(e, i);
+    seen2.set(e.id, e);
   });
   return elements;
+}
+function checkFields(e, i) {
+  for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse7("surface.field", `element ${i} has no ${f}`);
+  const c = CATALOG[e.slot] ?? refuse7("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
+  if (e.text !== "" && !c.text) refuse7("surface.text", `${e.slot} ${e.id} holds no text`);
+  if (e.text.length > TEXT_MOST) refuse7("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
+  if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse7("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+  if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse7("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+  return e;
 }
 var STRING = String.raw`"(?:[^"\\]|\\.)*"`;
 var RECORD = new RegExp(String.raw`\(record SurfaceElement \{` + FIELDS2.map((f) => `${f} := (${STRING})`).join(", ") + String.raw`\}\)`, "g");
@@ -10476,10 +10482,10 @@ init_store();
 var dec12 = new TextDecoder();
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null }) {
   const ended = (record) => Number.isFinite(record?.expires) && now() > record.expires;
-  const seen = /* @__PURE__ */ new Map();
+  const seen2 = /* @__PURE__ */ new Map();
   const prune = () => {
     const t = now();
-    for (const [n, at] of seen) if (t - at > 2 * WINDOW_MS) seen.delete(n);
+    for (const [n, at] of seen2) if (t - at > 2 * WINDOW_MS) seen2.delete(n);
   };
   function attach(socket) {
     let paired = null;
@@ -10530,7 +10536,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         prune();
         const shape = body.id !== void 0 && (typeof body.id === "string" || Number.isSafeInteger(body.id)) && Number.isFinite(body.at) && (msg.t !== "call" || typeof body.tool === "string" && body.args !== null && typeof body.args === "object" && !Array.isArray(body.args));
         const signatureOk = paired !== null && typeof msg.sig === "string" && await verify(paired.publicKey, msg.t, body, msg.sig);
-        const fresh = typeof body.nonce === "string" && NONCE.test(body.nonce) ? seen.has(body.nonce) ? "seen" : "fresh" : "malformed";
+        const fresh = typeof body.nonce === "string" && NONCE.test(body.nonce) ? seen2.has(body.nonce) ? "seen" : "fresh" : "malformed";
         const current = paired === null ? null : await pairings.get(paired.fp);
         const admitted = await ask(kernels, "bridge", {
           key: paired ? "paired" : "unknown",
@@ -10545,7 +10551,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           await reply("result", { id: body.id ?? null, answer: "refused", reason: `bridge ${admitted}` });
           return;
         }
-        seen.set(body.nonce, now());
+        seen2.set(body.nonce, now());
         if (msg.t === "list") {
           await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? mcpToolList() });
           return;
@@ -10603,15 +10609,15 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
   async function connect(port, { approve }) {
     const at = Number(port);
     if (!Number.isInteger(at) || at < 1024 || at > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
-    const held = tools();
-    if (!held) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
+    const held2 = tools();
+    if (!held2) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
     close();
     set({ at: "connecting", port: at });
     const pairings = /* @__PURE__ */ new Map();
     let allowed = null;
     const tab = mcpTab({
       kernels,
-      tools: held,
+      tools: held2,
       keys: await newKeyPair(),
       skill,
       pairings: { get: async (fp) => pairings.get(fp), set: async (fp, value) => {
@@ -10666,26 +10672,201 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
 }
 
 // surface-render.mjs
-var DRAWN = /* @__PURE__ */ new WeakMap();
+var LONG = 1e3;
+var OVERSCAN = 20;
+var FIRST2 = 100;
+var F = 6;
+var STATE = /* @__PURE__ */ new WeakMap();
 function renderSurface(container, elements, { onAction = () => {
 } } = {}) {
-  checkSurface(elements);
-  const doc = container.ownerDocument;
-  const drawn = DRAWN.get(container) ?? /* @__PURE__ */ new Map();
-  DRAWN.set(container, drawn);
+  let s = STATE.get(container);
+  if (!s) STATE.set(container, s = { drawn: /* @__PURE__ */ new Map(), flat: null, at: null, kids: null, lists: /* @__PURE__ */ new Map(), onAction, pending: 0, listening: null });
+  s.onAction = onAction;
+  let count;
+  if (s.flat && Array.isArray(elements) && sameTree(s.flat, elements)) count = drawChanges(s, elements);
+  else {
+    checkSurface(elements);
+    count = drawAll(container, s, elements, onAction);
+  }
+  watch(container, s);
+  return count;
+}
+function redrawInView(container) {
+  const s = STATE.get(container);
+  if (!s || !s.flat || !container.isConnected) return null;
+  let stale = false;
+  for (const [id, list] of s.lists) {
+    const node = s.drawn.get(id)?.node;
+    if (!node) continue;
+    if (!list.h) {
+      stale = measure(list, s) || stale;
+      continue;
+    }
+    const [a, b] = seen(list, node);
+    if (a < list.from || b > list.to) stale = true;
+  }
+  if (!stale) return null;
+  return s.lists.size === 1 ? drawWindow(container, s) : drawAll(container, s, elementsOf(s.flat), s.onAction);
+}
+function sameTree(flat, elements) {
+  if (flat.length !== elements.length * F) return false;
+  for (let i = 0, k = 0; i < elements.length; i += 1, k += F) {
+    const e = elements[i];
+    if (flat[k] !== e?.id || flat[k + 1] !== e.parent || flat[k + 2] !== e.slot) return false;
+  }
+  return true;
+}
+function drawChanges(s, elements) {
   const count = { created: 0, changed: 0, moved: 0, removed: 0, kept: 0 };
-  const wanted = new Set(elements.map((e) => e.id));
-  for (const [id, d] of drawn) if (!wanted.has(id)) {
+  const { flat, drawn } = s;
+  const changes = [];
+  for (let i = 0, k = 0; i < elements.length; i += 1, k += F) {
+    const e = elements[i];
+    if (flat[k + 3] === e.text && flat[k + 4] === e.variant && flat[k + 5] === e.action) continue;
+    checkFields(e, i);
+    changes.push(i);
+  }
+  for (const i of changes) {
+    const e = elements[i], k = i * F;
+    flat[k + 3] = e.text;
+    flat[k + 4] = e.variant;
+    flat[k + 5] = e.action;
+    const d = drawn.get(e.id);
+    if (d && update(d, e, CATALOG[e.slot], () => inForm(s, e.parent))) count.changed += 1;
+  }
+  count.kept = drawn.size - count.changed;
+  return count;
+}
+function inForm(s, parent) {
+  for (let p = s.at.get(parent); p !== void 0; p = s.at.get(s.flat[p * F + 1])) if (s.flat[p * F + 2] === "form") return true;
+  return false;
+}
+function update(d, e, c, formed) {
+  let changed = false;
+  if (d.label && d.label.data !== e.text) {
+    d.label.data = e.text;
+    changed = true;
+  }
+  if (c.placeholder && (d.node.getAttribute("placeholder") ?? "") !== e.text) {
+    if (e.text) d.node.setAttribute("placeholder", e.text);
+    else d.node.removeAttribute("placeholder");
+    changed = true;
+  }
+  if (c.value && d.node.value !== e.action) {
+    d.node.value = e.action;
+    changed = true;
+  }
+  if (c.tag === "button") {
+    const type = !e.action && formed() ? "submit" : "button";
+    if (d.node.getAttribute("type") !== type) {
+      d.node.setAttribute("type", type);
+      changed = true;
+    }
+  }
+  if (c.attr) {
+    const now = d.node.getAttribute(c.attr) ?? "";
+    if (now !== e.variant) {
+      if (e.variant) d.node.setAttribute(c.attr, e.variant);
+      else d.node.removeAttribute(c.attr);
+      changed = true;
+    }
+  }
+  if (!c.value && d.action !== e.action) {
+    d.action = e.action;
+    changed = true;
+  }
+  return changed;
+}
+function make(s, doc, e, onAction) {
+  const c = CATALOG[e.slot];
+  const node = doc.createElement(c.tag);
+  if (!c.plain) node.setAttribute("data-slot", e.slot);
+  node.setAttribute("data-surface-id", e.id);
+  if (c.dom) node.id = e.id;
+  if (c.tag === "input") {
+    node.setAttribute("autocomplete", "off");
+    node.spellcheck = false;
+  }
+  const label = c.text && !c.placeholder ? node.appendChild(doc.createTextNode("")) : null;
+  const d = { node, slot: e.slot, label, action: "" };
+  if (c.action && !c.value) node.addEventListener("click", () => {
+    if (d.action) onAction(d.action, e.id);
+  });
+  s.drawn.set(e.id, d);
+  return d;
+}
+function rowAria(d, list, i) {
+  if (list) {
+    const size = String(list.ids.length), pos = String(i + 1);
+    if (d.node.getAttribute("aria-setsize") !== size) d.node.setAttribute("aria-setsize", size);
+    if (d.node.getAttribute("aria-posinset") !== pos) d.node.setAttribute("aria-posinset", pos);
+  } else if (d.node.hasAttribute("aria-posinset")) {
+    d.node.removeAttribute("aria-setsize");
+    d.node.removeAttribute("aria-posinset");
+  }
+}
+var rowsOf = (list) => {
+  const out = [];
+  for (const p of list.pins) if (p < list.from) out.push(p);
+  for (let i = list.from; i < list.to; i += 1) out.push(i);
+  for (const p of list.pins) if (p >= list.to) out.push(p);
+  return [...new Set(out)].sort((a, b) => a - b);
+};
+function drawAll(container, s, elements, onAction) {
+  const doc = container.ownerDocument;
+  const { drawn } = s;
+  const count = { created: 0, changed: 0, moved: 0, removed: 0, kept: 0 };
+  const flat = new Array(elements.length * F);
+  const at = /* @__PURE__ */ new Map();
+  const kids = /* @__PURE__ */ new Map();
+  for (let i = 0, k = 0; i < elements.length; i += 1, k += F) {
+    const e = elements[i];
+    flat[k] = e.id;
+    flat[k + 1] = e.parent;
+    flat[k + 2] = e.slot;
+    flat[k + 3] = e.text;
+    flat[k + 4] = e.variant;
+    flat[k + 5] = e.action;
+    at.set(e.id, i);
+    if (i > 0) (kids.get(e.parent) ?? kids.set(e.parent, []).get(e.parent)).push(i);
+  }
+  Object.assign(s, { flat, at, kids });
+  const isLong = (id) => elements[at.get(id)]?.slot === "list" && kids.get(id)?.length > LONG;
+  for (const [id, list] of s.lists) if (!isLong(id)) {
+    for (const sp of list.spacers) sp.remove();
+    s.lists.delete(id);
+  }
+  for (const [id, rows] of kids) {
+    if (rows.length <= LONG || !isLong(id)) continue;
+    let list = s.lists.get(id);
+    if (!list) s.lists.set(id, list = { ids: null, index: null, from: 0, to: 0, h: 0, clips: null, spacers: [], pins: [], shown: [] });
+    list.ids = rows.map((i) => elements[i].id);
+    list.index = new Map(list.ids.map((r, i) => [r, i]));
+    const node = drawn.get(id)?.node;
+    const n = list.ids.length;
+    const [a, b] = node && list.h && node.isConnected ? seen(list, node) : [list.from, list.from + FIRST2];
+    if (a < list.from || b > list.to || list.to > n || list.to === 0) {
+      list.from = Math.max(0, Math.min(a, n) - OVERSCAN);
+      list.to = Math.min(n, Math.max(b, a + 1) + OVERSCAN);
+    }
+    list.pins = node ? held(doc, node, list) : [];
+  }
+  const shown = (e) => {
+    const list = s.lists.get(e.parent);
+    if (!list) return true;
+    const i = list.index.get(e.id);
+    return i >= list.from && i < list.to || list.pins.includes(i);
+  };
+  const show = /* @__PURE__ */ new Set();
+  for (const e of elements) if (e.parent === "" || show.has(e.parent) && shown(e)) show.add(e.id);
+  for (const [id, list] of s.lists) list.shown = show.has(id) ? rowsOf(list) : [];
+  for (const [id, d] of drawn) if (!show.has(id)) {
     d.node.remove();
     drawn.delete(id);
     count.removed += 1;
   }
-  const byId = new Map(elements.map((e) => [e.id, e]));
-  const inForm = (e) => {
-    for (let p = byId.get(e.parent); p; p = byId.get(p.parent)) if (p.slot === "form") return true;
-    return false;
-  };
   for (const e of elements) {
+    if (!show.has(e.id)) continue;
     const c = CATALOG[e.slot];
     let d = drawn.get(e.id);
     if (d && d.slot !== e.slot) {
@@ -10695,75 +10876,235 @@ function renderSurface(container, elements, { onAction = () => {
     }
     const made = !d;
     if (!d) {
-      const node = doc.createElement(c.tag);
-      if (!c.plain) node.setAttribute("data-slot", e.slot);
-      node.setAttribute("data-surface-id", e.id);
-      if (c.dom) node.id = e.id;
-      if (c.tag === "input") {
-        node.setAttribute("autocomplete", "off");
-        node.spellcheck = false;
-      }
-      const label = c.text && !c.placeholder ? node.appendChild(doc.createTextNode("")) : null;
-      d = { node, slot: e.slot, label, action: "" };
-      if (c.action && !c.value) node.addEventListener("click", () => {
-        if (d.action) onAction(d.action, e.id);
-      });
-      drawn.set(e.id, d);
+      d = make(s, doc, e, onAction);
       count.created += 1;
     }
-    let changed = false;
-    if (d.label && d.label.data !== e.text) {
-      d.label.data = e.text;
-      changed = true;
-    }
-    if (c.placeholder && (d.node.getAttribute("placeholder") ?? "") !== e.text) {
-      if (e.text) d.node.setAttribute("placeholder", e.text);
-      else d.node.removeAttribute("placeholder");
-      changed = true;
-    }
-    if (c.value && d.node.value !== e.action) {
-      d.node.value = e.action;
-      changed = true;
-    }
-    if (c.tag === "button") {
-      const type = !e.action && inForm(e) ? "submit" : "button";
-      if (d.node.getAttribute("type") !== type) {
-        d.node.setAttribute("type", type);
-        changed = true;
-      }
-    }
-    if (c.attr) {
-      const now = d.node.getAttribute(c.attr) ?? "";
-      if (now !== e.variant) {
-        if (e.variant) d.node.setAttribute(c.attr, e.variant);
-        else d.node.removeAttribute(c.attr);
-        changed = true;
-      }
-    }
-    if (!c.value && d.action !== e.action) {
-      d.action = e.action;
-      changed = true;
-    }
-    if (changed && !made) count.changed += 1;
+    const list = s.lists.get(e.parent);
+    rowAria(d, list, list?.index.get(e.id));
+    if (update(d, e, c, () => inForm(s, e.parent)) && !made) count.changed += 1;
   }
   const focused = container.contains(doc.activeElement) ? doc.activeElement : null;
   const root = drawn.get(elements[0].id).node;
   if (container.firstChild !== root || container.childNodes.length !== 1) container.replaceChildren(root);
   const last = /* @__PURE__ */ new Map();
-  for (const e of elements.slice(1)) {
-    const parent = drawn.get(e.parent);
-    const node = drawn.get(e.id).node;
-    const before = last.get(e.parent);
+  const place = (parent, node) => {
+    const before = last.get(parent);
     const ref = before ? before.nextSibling : parent.label ? parent.label.nextSibling : parent.node.firstChild;
     if (ref !== node) {
       parent.node.insertBefore(node, ref);
-      count.moved += 1;
+      return true;
     }
-    last.set(e.parent, node);
+    return false;
+  };
+  for (const list of s.lists.values()) for (const sp of list.spacers) sp.remove();
+  const gaps = /* @__PURE__ */ new Map();
+  const gap = (list, id, upTo) => {
+    const g = gaps.get(id) ?? gaps.set(id, [0, -1]).get(id);
+    const rowsNot = upTo - g[1] - 1;
+    if (rowsNot > 0) {
+      const sp = list.spacers[g[0]] ?? (list.spacers[g[0]] = spacer(doc));
+      sp.dataset.rows = String(rowsNot);
+      sp.style.height = `${rowsNot * (list.h || 0)}px`;
+      place(drawn.get(id), sp);
+      last.set(drawn.get(id), sp);
+      g[0] += 1;
+    }
+    g[1] = upTo;
+  };
+  for (let i = 1; i < elements.length; i += 1) {
+    const e = elements[i];
+    if (!show.has(e.id)) continue;
+    const parent = drawn.get(e.parent);
+    const list = s.lists.get(e.parent);
+    if (list) gap(list, e.parent, list.index.get(e.id));
+    if (place(parent, drawn.get(e.id).node)) count.moved += 1;
+    last.set(parent, drawn.get(e.id).node);
+  }
+  for (const [id, list] of s.lists) {
+    if (!show.has(id)) {
+      list.spacers.length = 0;
+      continue;
+    }
+    gap(list, id, list.ids.length);
+    list.spacers.length = gaps.get(id)[0];
   }
   if (focused && focused.isConnected && doc.activeElement !== focused) focused.focus({ preventScroll: true });
-  count.kept = elements.length - count.created - count.changed;
+  count.kept = drawn.size - count.created - count.changed;
+  for (const list of s.lists.values()) if (!list.h && measure(list, s)) schedule(container, s);
   return count;
+}
+function drawWindow(container, s) {
+  const doc = container.ownerDocument;
+  const count = { created: 0, changed: 0, moved: 0, removed: 0, kept: 0 };
+  const focused = container.contains(doc.activeElement) ? doc.activeElement : null;
+  const { drawn, flat } = s;
+  const drop = (id) => {
+    drawn.delete(id);
+    for (const k of s.kids.get(id) ?? []) if (drawn.has(flat[k * F])) drop(flat[k * F]);
+  };
+  const makeTree = (i) => {
+    const k = i * F;
+    const e = { id: flat[k], parent: flat[k + 1], slot: flat[k + 2], text: flat[k + 3], variant: flat[k + 4], action: flat[k + 5] };
+    const d = make(s, doc, e, s.onAction);
+    update(d, e, CATALOG[e.slot], () => inForm(s, e.parent));
+    count.created += 1;
+    for (const kid of s.kids.get(e.id) ?? []) d.node.appendChild(makeTree(kid).node);
+    return d;
+  };
+  for (const [id, list] of s.lists) {
+    const listD = drawn.get(id);
+    if (!listD) continue;
+    const n = list.ids.length;
+    const [a, b] = list.h ? seen(list, listD.node) : [list.from, list.from + FIRST2];
+    list.from = Math.max(0, Math.min(a, n) - OVERSCAN);
+    list.to = Math.min(n, Math.max(b, a + 1) + OVERSCAN);
+    list.pins = held(doc, listD.node, list);
+    const want = rowsOf(list);
+    const wanted = new Set(want);
+    for (const r of list.shown) if (!wanted.has(r)) {
+      const d = drawn.get(list.ids[r]);
+      if (d) {
+        d.node.remove();
+        drop(list.ids[r]);
+        count.removed += 1;
+      }
+    }
+    for (const sp of list.spacers) sp.remove();
+    let prev = -1, cursor = null, used = 0;
+    const put = (node) => {
+      const ref = cursor ? cursor.nextSibling : listD.node.firstChild;
+      if (ref !== node) {
+        listD.node.insertBefore(node, ref);
+        return true;
+      }
+      return false;
+    };
+    const gap = (upTo) => {
+      const rowsNot = upTo - prev - 1;
+      if (rowsNot <= 0) return;
+      const sp = list.spacers[used] ?? (list.spacers[used] = spacer(doc));
+      sp.dataset.rows = String(rowsNot);
+      sp.style.height = `${rowsNot * (list.h || 0)}px`;
+      put(sp);
+      cursor = sp;
+      used += 1;
+    };
+    for (const r of want) {
+      gap(r);
+      let d = drawn.get(list.ids[r]);
+      const made = !d;
+      if (!d) {
+        d = makeTree(s.at.get(list.ids[r]));
+        rowAria(d, list, r);
+      }
+      if (put(d.node) && !made) count.moved += 1;
+      cursor = d.node;
+      prev = r;
+    }
+    gap(n);
+    list.spacers.length = used;
+    list.shown = want;
+  }
+  if (focused && focused.isConnected && doc.activeElement !== focused) focused.focus({ preventScroll: true });
+  count.kept = drawn.size - count.created;
+  return count;
+}
+function spacer(doc) {
+  const sp = doc.createElement("li");
+  sp.setAttribute("aria-hidden", "true");
+  sp.setAttribute("data-surface-spacer", "");
+  Object.assign(sp.style, { display: "block", margin: "0", padding: "0", border: "0", listStyle: "none" });
+  return sp;
+}
+function measure(list, s) {
+  const first = s.drawn.get(list.ids[list.from])?.node, end = s.drawn.get(list.ids[list.to - 1])?.node;
+  if (!first?.isConnected || !end) return false;
+  const h = (end.getBoundingClientRect().bottom - first.getBoundingClientRect().top) / (list.to - list.from);
+  if (!(h > 0)) return false;
+  list.h = h;
+  for (const sp of list.spacers) sp.style.height = `${Number(sp.dataset.rows) * h}px`;
+  return true;
+}
+function seen(list, node) {
+  const view = node.ownerDocument.defaultView;
+  if (!list.clips) {
+    list.clips = [];
+    for (let a2 = node.parentElement; a2; a2 = a2.parentElement) if (view.getComputedStyle(a2).overflowY !== "visible") list.clips.push(a2);
+  }
+  let top = 0, bottom = view.innerHeight;
+  for (const a2 of list.clips) {
+    const r2 = a2.getBoundingClientRect();
+    top = Math.max(top, r2.top);
+    bottom = Math.min(bottom, r2.bottom);
+  }
+  const r = node.getBoundingClientRect();
+  const n = list.ids.length;
+  const a = Math.min(n, Math.max(0, Math.floor((top - r.top) / list.h)));
+  const b = Math.min(n, Math.max(a, Math.ceil((bottom - r.top) / list.h)));
+  return [a, b];
+}
+function held(doc, node, list) {
+  const sel = doc.getSelection?.();
+  const out = [];
+  for (const n of [doc.activeElement, sel?.anchorNode, sel?.focusNode]) {
+    let row = n;
+    while (row && row.parentNode !== node) row = row.parentNode;
+    const id = row?.getAttribute?.("data-surface-id");
+    const i = id ? list.index.get(id) : void 0;
+    if (i !== void 0 && !out.includes(i)) out.push(i);
+  }
+  return out;
+}
+function elementsOf(flat) {
+  const out = new Array(flat.length / F);
+  for (let i = 0, k = 0; i < out.length; i += 1, k += F) out[i] = { id: flat[k], parent: flat[k + 1], slot: flat[k + 2], text: flat[k + 3], variant: flat[k + 4], action: flat[k + 5] };
+  return out;
+}
+function schedule(container, s) {
+  if (s.pending) return;
+  const view = container.ownerDocument.defaultView;
+  s.pending = view.requestAnimationFrame(() => {
+    s.pending = 0;
+    redrawInView(container);
+  });
+}
+function watch(container, s) {
+  const doc = container.ownerDocument, view = doc.defaultView;
+  if (s.lists.size && !s.listening) {
+    const again = () => schedule(container, s);
+    const resized = () => {
+      for (const list of s.lists.values()) {
+        list.clips = null;
+        list.h = 0;
+      }
+      again();
+    };
+    const widths = /* @__PURE__ */ new WeakMap();
+    const ro = typeof view.ResizeObserver === "function" ? new view.ResizeObserver((entries) => {
+      let wider = false;
+      for (const { target, contentRect } of entries) if (widths.get(target) !== contentRect.width) {
+        widths.set(target, contentRect.width);
+        wider = true;
+      }
+      if (wider) resized();
+    }) : null;
+    doc.addEventListener("scroll", again, { capture: true, passive: true });
+    view.addEventListener("resize", resized, { passive: true });
+    s.listening = { again, resized, ro, observed: /* @__PURE__ */ new Set() };
+  }
+  if (!s.lists.size && s.listening) {
+    doc.removeEventListener("scroll", s.listening.again, { capture: true });
+    view.removeEventListener("resize", s.listening.resized);
+    s.listening.ro?.disconnect();
+    s.listening = null;
+  }
+  if (s.listening?.ro) for (const id of s.lists.keys()) {
+    const node = s.drawn.get(id)?.node;
+    if (node && !s.listening.observed.has(node)) {
+      s.listening.observed.add(node);
+      s.listening.ro.observe(node);
+    }
+  }
 }
 
 // ui-surfaces.mjs
@@ -11406,14 +11747,14 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     );
     keyList.replaceChildren();
     const names = settings.secrets ?? [];
-    secrets2.list(names).then((held2) => {
-      keyList.replaceChildren(...held2.filter((k) => k.header).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.host} (${k.header})` }), el("button", { type: "button", text: "Remove", "data-key": k.name, on: { click: async () => {
+    secrets2.list(names).then((held3) => {
+      keyList.replaceChildren(...held3.filter((k) => k.header).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.host} (${k.header})` }), el("button", { type: "button", text: "Remove", "data-key": k.name, on: { click: async () => {
         await secrets2.revoke(k.name);
         await save({ ...settings, secrets: names.filter((n) => n !== k.name), models: settings.models.filter((m) => m.secret !== k.name) }, `${k.name} removed, and every model that used it.`);
       } } }))));
-      $("agent-model-key")?.replaceChildren(...held2.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
+      $("agent-model-key")?.replaceChildren(...held3.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
       offer();
-      if (nextKey && held2.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
+      if (nextKey && held3.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
       nextKey = null;
     }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
     modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
@@ -11520,7 +11861,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     $("agent-model-id")?.setAttribute("list", "agent-model-suggest");
     return drawn;
   };
-  let held = surface2;
+  let held2 = surface2;
   const QUARANTINE = "hologram-ui-quarantine";
   const quarantined = () => {
     try {
@@ -11542,7 +11883,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       const drawn = put(elements);
       missing = probe();
       if (!missing.length) {
-        held = elements;
+        held2 = elements;
         return drawn;
       }
     } catch (error) {
@@ -11552,7 +11893,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       localStorage.setItem(QUARANTINE, JSON.stringify([...quarantined(), label].slice(-50)));
     } catch {
     }
-    put(held);
+    put(held2);
     tell(`That change to this screen did not hold (missing: ${missing.join(", ")}); it is back as it was.`);
     return { rolledBack: true, missing };
   };

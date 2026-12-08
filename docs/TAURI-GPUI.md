@@ -177,3 +177,42 @@ Not done, said plainly:
 - **The native machine runs on Linux with KVM and on Windows with WHP only.** Windows needs Windows Hypervisor Platform turned on (the refusal says so); its pointer delay and wake on first touch are not measured or done yet. macOS has no engine. Elsewhere the app refuses by name. The first start fetches and imports the published image (release linux-image-1a0b8a37); it has not yet been run end to end in the app on a real hypervisor.
 - **The installers are unsigned:** SmartScreen and Gatekeeper warn on first open, and there is no updater. Both need the owner's signing identities (decision T6).
 - **Phones:** the core builds for Android and iOS, but no signed phone app is released.
+
+## Step 3c: GPU surfaces
+
+**No surface needs the GPU path today, so the `render/` crate is not built.** After two cheaper changes to the DOM renderer, every size step 1a measured, and a 10,000-line terminal scroll, keeps p95 at or under 2 ms in Chromium, Firefox and WebKit, against the 8.3 ms budget. The GPU path's own bar (p95 at least two times better than the DOM's) has nothing left to win where the DOM is already under a quarter of the budget.
+
+What changed in `shell/surface-render.mjs`:
+- **A redraw of the same tree touches only what changed.** The renderer keeps the six fields it last drew of each element. When a draw has the same ids, parents and components in the same order, it checks and touches only the elements whose text, variant or action differ (`checkFields`, split out of `checkSurface` in `shell/surface.mjs`). It reads no DOM and places nothing. Before, every redraw checked the whole surface and read and placed every node. No per-element blake3 κ is computed: hashing 10,000 elements per draw costs more than comparing their fields, and the fields are what the κ would address.
+- **A list of more than 1,000 rows is drawn only where it is seen.** It draws the rows in view, 20 either side, and any row holding the focus or either end of the selection. Each run of rows not drawn becomes one `aria-hidden` spacer of their height, so the list keeps its full height and scroll. A scroll redraws only that list's rows in the next frame; a row that stays is never moved, so focus, selection and an IME composition in it survive. Drawn rows carry `aria-setsize` and `aria-posinset` for the whole list. No surface Hologram has today holds a list that long, so they draw exactly as before.
+
+Method: `bench/native/render.mjs` (raw results: `bench/native/render.json`), as in step 1a, with each size drawn into a fresh container. Two sizes are new: the 10,000-row list with every change made to a row in view, and a 10,000-line terminal in a 600 px pane scrolled a screen at a time, timing the renderer's redraw and the layout that follows. "Before" is the renderer at `origin/main` `bf2472ca`, served by the same bench (`SURFACE_RENDER`); "after" is commit `23c995cc`. One run per engine of 50 changes or 50 scrolls each, not section 9's 20 repetitions. Paint is not in the timing, as in step 1a. Local run, 2026-12-08, Windows 11 Home, AMD Ryzen AI Max 390, 28 GB, Playwright's headless builds. Firefox and WebKit round to the millisecond.
+
+One change (or one scroll), median / p95 in ms, before → after:
+
+| Engine | AiSettingsSurface | 1,000 rows | 10,000 rows | 10,000 rows, change in view | Terminal, 10,000 lines, scroll |
+|---|---|---|---|---|---|
+| Chromium 141 | 0.2 / 0.9 → 0.1 / 0.3 | 0.6 / 1.4 → 0.2 / 0.4 | 10.1 / 16.4 → 0.1 / 0.2 | 11.6 / 15.1 → 0.1 / 0.2 | n/a → 0.8 / 1.4 |
+| Firefox 142 | 0 / 1 → 0 / 1 | 1 / 2 → 0 / 1 | 7 / 12 → 0 / 1 | 7 / 10 → 0 / 1 | n/a → 1 / 2 |
+| WebKit 26 | 0 / 1 → 0 / 1 | 1 / 3 → 0 / 1 | 11 / 17 → 0 / 1 | 7 / 10 → 0 / 1 | n/a → 2 / 2 |
+
+First draw of the 10,000-row list, before → after: Chromium 91 → 12 ms, Firefox 78 → 13 ms, WebKit 462 → 21 ms, with 51 of its 10,002 elements drawn. The old renderer draws every line of the terminal, so a scroll draws nothing and has no renderer time to compare.
+
+How it is held (`shell/test/surface-long.browser.test.mjs`, each engine, under the shell's Trusted Types policy):
+- the ARIA snapshot of a 2,000-row list's drawn rows equals the snapshot of the same rows drawn as a plain short list, before and after a scroll that holds a row out of the window;
+- a focused button keeps its node and the focus when scrolled far away, and Enter still sends its action;
+- a selection keeps its text across a change and a scroll;
+- an input keeps its node, the focus, the composed text and the caret through a redraw and a scroll in the middle of a composition, with no blur. Chromium composes through CDP's `Input.imeSetComposition`. Firefox and WebKit have no IME a test can drive, so there the composition events are dispatched and the text typed between them;
+- a fast redraw still refuses a change the catalogue does not allow, and draws none of it.
+
+Planted defects, each run in Chromium and restored: no row held for the focus (fails "the focused row stays drawn"), spacers not `aria-hidden` (fails the ARIA comparison), changed fields not checked (fails the refusal). `shell/test/surface.browser.test.mjs` passes unchanged in all three engines.
+
+Which surface would need the GPU path: one whose rows are not uniform DOM text. Candidates are a terminal that draws per-cell colour and glyph runs at 120 Hz, where one line becomes hundreds of spans, or a canvas-like surface (a minimap, a waveform, a large table scrolled horizontally and vertically at once). Neither exists in Hologram today. When one does, it is measured with this bench first, and moves only if it misses 8.3 ms.
+
+Not verified here:
+- Section 9's 20 repetitions with fresh profiles; this is one run per engine on one machine, and no CI run.
+- Paint and compositing time; the timings stop at layout.
+- Rows of different heights. The window assumes the average height of the drawn rows, and the 20-row overscan absorbs the difference. A list with very uneven rows may show a short blank before the next frame fills it.
+- Tab past the last drawn row and the browser's find-in-page reach only drawn rows. A screen reader hears the whole list's size from `aria-setsize`, but can only walk the drawn rows. These are the usual limits of drawing only what is seen, and apply only to lists over 1,000 rows.
+- A real IME in Firefox and WebKit.
+- The Qortara and prism-code checks named in `AGENTS.md`; neither CLI is installed on this machine.

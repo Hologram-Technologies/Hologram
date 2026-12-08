@@ -10,7 +10,7 @@ definition{
   name: nameBreaksUnsoundIsNeverLabel,
   parameters: [scheme : Nat, fragment : Nat],
   result: Bool,
-  body: (((scheme <? 4) && (fragment <? 4)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerLabel)))
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerLabel)))
 }
 
 theorem{
@@ -19,6 +19,7 @@ theorem{
   statement: ((nameBreaksUnsoundIsNeverLabel scheme fragment) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -26,12 +27,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -52,10 +57,60 @@ theorem{
 }
 
 definition{
+  name: nameBreaksUnsoundIsNeverData,
+  parameters: [scheme : Nat, fragment : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: nameUnsoundIsNeverDataHolds,
+  parameters: [scheme : Nat, fragment : Nat],
+  statement: ((nameBreaksUnsoundIsNeverData scheme fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnsoundIsNeverData
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: nameBreaksUnsoundIsNeverPackage,
   parameters: [scheme : Nat, fragment : Nat],
   result: Bool,
-  body: (((scheme <? 4) && (fragment <? 4)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerPackage)))
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerPackage)))
 }
 
 theorem{
@@ -64,6 +119,7 @@ theorem{
   statement: ((nameBreaksUnsoundIsNeverPackage scheme fragment) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -71,12 +127,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -100,7 +160,7 @@ definition{
   name: nameBreaksUnsoundIsNeverPinned,
   parameters: [scheme : Nat, fragment : Nat],
   result: Bool,
-  body: (((scheme <? 4) && (fragment <? 4)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerPinned)))
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerPinned)))
 }
 
 theorem{
@@ -109,6 +169,7 @@ theorem{
   statement: ((nameBreaksUnsoundIsNeverPinned scheme fragment) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -116,12 +177,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -145,7 +210,7 @@ definition{
   name: nameBreaksUnsoundIsNeverUrl,
   parameters: [scheme : Nat, fragment : Nat],
   result: Bool,
-  body: (((scheme <? 4) && (fragment <? 4)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerUrl)))
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -154,6 +219,7 @@ theorem{
   statement: ((nameBreaksUnsoundIsNeverUrl scheme fragment) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -161,12 +227,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -199,6 +269,7 @@ theorem{
   statement: ((nameBreaksUnreadFragmentIsForm scheme body) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -206,12 +277,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -235,7 +310,7 @@ definition{
   name: nameBreaksUnreadSchemeIsForm,
   parameters: [body : Nat, fragment : Nat],
   result: Bool,
-  body: (((body <? 2) && (fragment <? 4)) && (not ((HolospaceName::nameJudge (HolospaceKind::kindSchemeOther) body fragment) =? (HolospaceKind::kindAnswerForm))))
+  body: (((body <? 2) && (fragment <? 5)) && (not ((HolospaceName::nameJudge (HolospaceKind::kindSchemeOther) body fragment) =? (HolospaceKind::kindAnswerForm))))
 }
 
 theorem{
@@ -244,6 +319,7 @@ theorem{
   statement: ((nameBreaksUnreadSchemeIsForm body fragment) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -251,12 +327,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -280,7 +360,7 @@ definition{
   name: nameBreaksDigestIsNeverDropped,
   parameters: [scheme : Nat, body : Nat],
   result: Bool,
-  body: (((scheme <? 4) && (body <? 2)) && (((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentSha256)) =? (HolospaceKind::kindAnswerUrl)) || ((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentSha512)) =? (HolospaceKind::kindAnswerUrl))))
+  body: (((scheme <? 4) && (body <? 2)) && (((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentSha256)) =? (HolospaceKind::kindAnswerUrl)) || (((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentSha512)) =? (HolospaceKind::kindAnswerUrl)) || ((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentData)) =? (HolospaceKind::kindAnswerUrl)))))
 }
 
 theorem{
@@ -289,6 +369,7 @@ theorem{
   statement: ((nameBreaksDigestIsNeverDropped scheme body) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
       HolospaceKind::kindAnswerPackage,
@@ -296,12 +377,16 @@ theorem{
       HolospaceKind::kindAnswerUrl,
       HolospaceKind::kindBodyMalformed,
       HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
