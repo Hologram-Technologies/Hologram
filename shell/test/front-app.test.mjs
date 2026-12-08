@@ -1,0 +1,28 @@
+// The front door's hand-over to the app (front-app.mjs): what is done for someone who has come in.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { APP_LINK, frontPlan } from "../front-app.mjs";
+import { appLink } from "../get-app.mjs";
+
+const windows = appLink({ platform: "Windows", arch: "x86" });
+const phone = appLink({ platform: "Android", ua: "Linux; Android 14" });
+
+test("inside the app nothing is asked; in a browser the app is asked to open on a press, else the prompt is shown", () => {
+  assert.equal(frontPlan({ inApp: true, installer: windows, gesture: true, later: false }), "nothing");
+  assert.equal(frontPlan({ inApp: false, installer: windows, gesture: true, later: false }), "open");
+  assert.equal(frontPlan({ inApp: false, installer: windows, gesture: false, later: false }), "prompt");
+});
+
+test("a system with no app is told so, and Not now is kept for the tab", () => {
+  assert.equal(frontPlan({ inApp: false, installer: phone, gesture: true, later: false }), "none");
+  assert.equal(frontPlan({ inApp: false, installer: windows, gesture: true, later: true }), "nothing");
+  assert.equal(frontPlan({ inApp: false, installer: phone, gesture: false, later: true }), "nothing");
+});
+
+test("the link is one the app maps to a page of its own release", () => {
+  const link = new URL(APP_LINK);
+  assert.equal(link.protocol, "hologram:");
+  assert.equal(link.host, "open");
+  assert.equal(link.pathname, "/index.html");
+  assert.equal(link.search + link.hash, "", "it carries no secret, only the page");
+});

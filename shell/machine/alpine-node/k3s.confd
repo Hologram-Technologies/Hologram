@@ -1,0 +1,5 @@
+# The lean profile measured in docs/COMPUTE-KUBERNETES-PHASE-A.md: no ingress controller, service load balancer,
+# metrics server, local storage, Helm controller, cloud controller or network policy; flannel routes between nodes
+# on one link with no encapsulation.
+K3S_ROLE="server"
+K3S_ARGS="--disable traefik,servicelb,metrics-server,local-storage --disable-helm-controller --disable-cloud-controller --disable-network-policy --flannel-backend=host-gw"

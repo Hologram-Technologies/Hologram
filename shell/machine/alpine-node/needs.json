@@ -1,0 +1,26 @@
+{
+  "schema": "holospace/node-needs/1",
+  "about": "What an Alpine image must carry so that its machine can become a Kubernetes node when asked (holo-node, holo-kube). One list for every image that is to be a node: this folder's own build and the desktop image's bake. shell/test/node-needs.test.mjs holds build.sh and the modules file to it.",
+  "packages": ["alpine-base", "openrc", "kmod", "busybox-mdev-openrc", "util-linux", "iptables", "ip6tables", "conntrack-tools", "podman", "crun", "netavark", "aardvark-dns", "catatonit", "zstd", "ca-certificates"],
+  "modulesAtBoot": ["overlay", "br_netfilter", "bridge", "veth", "nf_tables", "nf_conntrack"],
+  "modulesOnDemand": ["macvlan", "nft_compat", "nft_chain_nat", "nf_nat", "xt_MASQUERADE", "xt_addrtype", "xt_comment", "xt_conntrack", "xt_mark"],
+  "modulesNotNeeded": { "ip_tables": "legacy tables; absent from Alpine's linux-virt 6.18.66, where iptables is the nft variant", "iptable_nat": "as ip_tables", "iptable_filter": "as ip_tables" },
+  "sysctls": { "net.ipv4.ip_forward": 1, "net.bridge.bridge-nf-call-iptables": 1, "net.bridge.bridge-nf-call-ip6tables": 1 },
+  "openrc": { "sysinit": ["devfs", "dmesg", "mdev"], "boot": ["modules", "sysctl", "hostname", "bootmisc", "cgroups", "networking"], "shutdown": ["mount-ro", "killprocs"], "cgroupMode": "unified" },
+  "files": [
+    { "from": "holo-node", "to": "/usr/local/bin/holo-node", "mode": "0755" },
+    { "from": "holo-kube", "to": "/usr/local/bin/holo-kube", "mode": "0755" },
+    { "from": "k3s.initd", "to": "/etc/init.d/k3s", "mode": "0755" },
+    { "from": "k3s.confd", "to": "/etc/conf.d/k3s", "mode": "0644" },
+    { "from": "SHA256SUMS", "to": "/usr/local/share/holo-node/SHA256SUMS", "mode": "0644" }
+  ],
+  "fetchedWhenAsked": {
+    "why": "k3s and its system images are 264 MB; an image that is first a desktop carries only their SHA-256 and fetches them when a person asks for a cluster (holo-kube)",
+    "from": "https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/",
+    "names": ["k3s", "k3s-airgap-images-amd64.tar.zst"],
+    "bytes": 263938656
+  },
+  "disk": { "rootMiB": 8192, "why": "391 MB of tree before k3s, 264 MB for k3s and its system images, the rest for a person's container images; sparse, so it costs what is written" },
+  "memory": { "measured": "lean k3s with a Deployment and a Service used 481 MiB in a 1024 MiB machine, on the Debian 6.12.118 kernel with Alpine userspace and no desktop", "beside a desktop": "not measured" },
+  "notMeasured": ["k3s on Alpine's own linux-virt kernel with the nft backend", "memory beside a running desktop", "holo-kube on a real machine"]
+}

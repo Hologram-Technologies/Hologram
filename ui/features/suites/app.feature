@@ -30,3 +30,11 @@ Feature: app
     Then a page from elsewhere, or a new window, is never shown in Hologram's window, and only a web link leaves for the person's browser
     And no page but Hologram's is given a device, and Hologram's page only the microphone or reading the clipboard
     And the desktop core (desktop-tauri) decides with this judge as LexLean's certified Rust, never a copy of it
+
+  @UI-04 @build
+  Scenario: The desk's windows snap to halves, quarters and thirds with a gap between them, a dropped window is fitted to the desk at least 360 by 260, an app opens one window, and closing the front window focuses the next
+    Given the model in app/src/WindowDesk.lex.tex
+    When prism-code check has Lean's kernel prove its thirteen theorems
+    Then a window dropped at an edge or a corner takes that part of the desk, less half the gap on each inner side
+    And a window dropped anywhere else is fitted to the desk, never smaller than 360 by 260
+    And the shell's test window-desk holds shell/wm.mjs's snaps, apps and each answer the theorems state to the model
