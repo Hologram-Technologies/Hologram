@@ -1,0 +1,1430 @@
+\begin{lexlean}{HolospaceKindProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceKind}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: kindBreaksInv001,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+}
+
+theorem{
+  name: kindInv001Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv002,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: kindInv002Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv003,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: kindInv003Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv004,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv004Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv005,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+}
+
+theorem{
+  name: kindInv005Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv006,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: kindInv006Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv007,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: kindInv007Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv008,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv008Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv009,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv009Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv010,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: kindInv010Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv011,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: kindInv011Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv012,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv012Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv013,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: kindInv013Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv014,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv014Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv015,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: kindInv015Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv016,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: kindInv016Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv016
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv017,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: kindInv017Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv017 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv017
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv018,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: kindInv018Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv018 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv018
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv019,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: kindInv019Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv019 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv019
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv020,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: kindInv020Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv020 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv020
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv021,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData))))
+}
+
+theorem{
+  name: kindInv021Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv021 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv021
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv022,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: kindInv022Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv022 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv022
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv023,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+}
+
+theorem{
+  name: kindInv023Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv023 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv023
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv024,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemePackage))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv024Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv024 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv024
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv025,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeLabel))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv025Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv025 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv025
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv026,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeLabel))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel))))
+}
+
+theorem{
+  name: kindInv026Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv026 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv026
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv027,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemePackage))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage))))
+}
+
+theorem{
+  name: kindInv027Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv027 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv027
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv028,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned))))
+}
+
+theorem{
+  name: kindInv028Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv028 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv028
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv029,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl))))
+}
+
+theorem{
+  name: kindInv029Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv029 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv029
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

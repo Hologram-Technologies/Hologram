@@ -1,0 +1,409 @@
+\begin{lexlean}{HolospaceNameProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceKind}
+\importmodule{HolospaceName}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: nameBreaksUnsoundIsNeverLabel,
+  parameters: [scheme : Nat, fragment : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerLabel)))
+}
+
+theorem{
+  name: nameUnsoundIsNeverLabelHolds,
+  parameters: [scheme : Nat, fragment : Nat],
+  statement: ((nameBreaksUnsoundIsNeverLabel scheme fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnsoundIsNeverLabel
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksUnsoundIsNeverData,
+  parameters: [scheme : Nat, fragment : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: nameUnsoundIsNeverDataHolds,
+  parameters: [scheme : Nat, fragment : Nat],
+  statement: ((nameBreaksUnsoundIsNeverData scheme fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnsoundIsNeverData
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksUnsoundIsNeverPackage,
+  parameters: [scheme : Nat, fragment : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: nameUnsoundIsNeverPackageHolds,
+  parameters: [scheme : Nat, fragment : Nat],
+  statement: ((nameBreaksUnsoundIsNeverPackage scheme fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnsoundIsNeverPackage
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksUnsoundIsNeverPinned,
+  parameters: [scheme : Nat, fragment : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: nameUnsoundIsNeverPinnedHolds,
+  parameters: [scheme : Nat, fragment : Nat],
+  statement: ((nameBreaksUnsoundIsNeverPinned scheme fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnsoundIsNeverPinned
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksUnsoundIsNeverUrl,
+  parameters: [scheme : Nat, fragment : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (fragment <? 5)) && ((HolospaceName::nameJudge scheme (HolospaceKind::kindBodyMalformed) fragment) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: nameUnsoundIsNeverUrlHolds,
+  parameters: [scheme : Nat, fragment : Nat],
+  statement: ((nameBreaksUnsoundIsNeverUrl scheme fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnsoundIsNeverUrl
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksUnreadFragmentIsForm,
+  parameters: [scheme : Nat, body : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (body <? 2)) && (not ((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentMalformed)) =? (HolospaceKind::kindAnswerForm))))
+}
+
+theorem{
+  name: nameUnreadFragmentIsFormHolds,
+  parameters: [scheme : Nat, body : Nat],
+  statement: ((nameBreaksUnreadFragmentIsForm scheme body) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnreadFragmentIsForm
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksUnreadSchemeIsForm,
+  parameters: [body : Nat, fragment : Nat],
+  result: Bool,
+  body: (((body <? 2) && (fragment <? 5)) && (not ((HolospaceName::nameJudge (HolospaceKind::kindSchemeOther) body fragment) =? (HolospaceKind::kindAnswerForm))))
+}
+
+theorem{
+  name: nameUnreadSchemeIsFormHolds,
+  parameters: [body : Nat, fragment : Nat],
+  statement: ((nameBreaksUnreadSchemeIsForm body fragment) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksUnreadSchemeIsForm
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nameBreaksDigestIsNeverDropped,
+  parameters: [scheme : Nat, body : Nat],
+  result: Bool,
+  body: (((scheme <? 4) && (body <? 2)) && (((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentSha256)) =? (HolospaceKind::kindAnswerUrl)) || (((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentSha512)) =? (HolospaceKind::kindAnswerUrl)) || ((HolospaceName::nameJudge scheme body (HolospaceKind::kindFragmentData)) =? (HolospaceKind::kindAnswerUrl)))))
+}
+
+theorem{
+  name: nameDigestIsNeverDroppedHolds,
+  parameters: [scheme : Nat, body : Nat],
+  statement: ((nameBreaksDigestIsNeverDropped scheme body) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      HolospaceName::nameJudge,
+      nameBreaksDigestIsNeverDropped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

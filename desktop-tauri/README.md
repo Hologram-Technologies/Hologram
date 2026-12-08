@@ -1,24 +1,31 @@
 # Hologram desktop, on Tauri v2
 
-Step 2a of `docs/prompts/TAURI-GPUI-PROMPT.md`: Hologram as a desktop app on the system's own webview and a Rust core. It replaces `desktop/` (Electron) at the cut-over in the brief's section 6.4, once its done-means pass.
+Step 2a of `docs/prompts/TAURI-GPUI-PROMPT.md`: Hologram as a desktop app on the system's own webview and a Rust core. It replaced Electron's `desktop/` at the cut-over in the brief's section 6.4.
 
-What it does today, as `desktop/main.cjs` does on Electron, every decision made by Hologram's window model (`ui/app/src/HologramWindow.lex.tex`, UI-03) linked as LexLean's certified Rust (`src-tauri/generated/hologram_window_judge`, held byte for byte to LexLean's output by `projections.yml`'s `window-judge` job):
+What it does, as Electron's `desktop/main.cjs` did, every decision made by Hologram's window model (`ui/app/src/HologramWindow.lex.tex`, UI-03) linked as LexLean's certified Rust (`src-tauri/generated/hologram_window_judge`, held byte for byte to LexLean's output by `projections.yml`'s `window-judge` job):
 - It shows Hologram in one window: the shell release it carries, served by κ on its own scheme (`hologram://localhost`, `http://hologram.localhost` on Windows), so it opens offline on the same shell the site serves. `--site` opens https://gethologram.ai instead, and `--dev` a local build at http://localhost:4173.
 - The release is `dist/`, written by `release.mjs` from the files the site's service worker keeps offline (`shell/precache.json`), with `dist/release.json` naming each by its BLAKE3 label. `build.rs` takes that manifest's κ as the release root. The core serves a file only when the manifest names it and its bytes have the named κ; any other path is not found (`src-tauri/src/release.rs`). A build with no release opens the site.
 - It navigates only within Hologram's origin. A link elsewhere, and any page's request for a new window, opens in the person's own browser.
-- No capability names any page, so Tauri gives none IPC: the page can call nothing in this core.
+- Hologram's Browser: one child webview per Browser tab inside the window, placed where the page says (`src/browser.rs`), each decision made by Hologram's Browser judge (`ui/app/src/HologramBrowser.lex.tex`) linked as certified Rust (`generated/hologram_browser_judge`). No page but the web's loads in a tab, no tab is given a device, a popup becomes a Hologram tab or nothing, and Q goes only to hosts the person granted, asking first when tainted. Tabs keep their own profile, apart from Hologram's storage.
+- Q's hands in a tab: on Windows, WebView2's own DevTools protocol (`src/cdp.rs`), as Electron's are Chromium's, so the snapshot is the engine's accessibility tree and input is trusted. On macOS and Linux, a page agent (`src/browser_agent.js`): the page as Playwright's ARIA snapshot with `[ref=eN]`, and click and type at a ref, refusing password fields. Unlike CDP, the agent reads the DOM rather than the engine's accessibility tree, and its input is DOM events, so a page that checks `isTrusted` sees script.
+- Only the release's own page, labelled `main` on its local origin, may call the Browser's commands (`capabilities/hologram.json`); each command checks its caller again. The site, every Browser tab and any other page get no IPC.
 - Hologram's page may use the microphone and read the clipboard (`may_use`). Every other device request, and any other page's, is denied. Clipboard reading is decided on Windows only; the other platforms' webviews keep their own default, since Tauri does not yet report it there.
 
 ```
 (cd shell && npm run precache) && node desktop-tauri/release.mjs   # the release (dist/)
-node desktop-tauri/probe.mjs <built binary>                       # the exit test: the release's page opens and its script runs
+node desktop-tauri/probe.mjs <built binary> 180 https://example.com/   # the exit test: the release opens, its script runs, its Browser reads a page
 cd desktop-tauri/src-tauri
 cargo test --release
 cargo run --release              # or: cargo run --release -- --dev
 cargo tauri build                # the installer
 ```
 
+- A `hologram:` link from the person's system opens that page of Hologram's origin and nothing else (`src/links.rs`), and a second start brings the window forward, as Electron's app did.
+- A `desktop-v<version>` tag publishes the installers, and copies under the names the site's "Get the app" downloads into the release `desktop-latest` (`desktop-tauri.yml`): Windows x64 and arm64, macOS universal, Linux x86_64 and arm64.
+- The same core on phones (step 2c): `src/lib.rs` `run` is the entry on every OS. `mobile.yml` builds an Android APK (arm64 and x86_64) and the core for iOS. The Browser pane and the single window are the desktop's only.
+
 Not yet:
+- an iOS app bundle (it needs a signing team), and a phone running the shell's vectors in CI;
+- updating itself: Tauri's updater checks each update against a signing key, which the owner must create and keep as a repository secret. Until then a new version is a new download, and Electron installs keep their last version: they do not move to this app by themselves;
 - the core's commands, each decided by the certified app words linked natively (step 1b);
-- the Browser pane;
 - the native machine (step 2d, wrapping `hologram-hv`).

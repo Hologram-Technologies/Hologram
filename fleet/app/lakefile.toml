@@ -1,0 +1,6 @@
+name = "PrismHolospaceFleetKernel"
+version = "0.1.0"
+defaultTargets = ["PrismHolospaceFleetKernel"]
+
+[[lean_lib]]
+name = "PrismHolospaceFleetKernel"

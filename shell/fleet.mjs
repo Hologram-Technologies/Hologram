@@ -1,0 +1,336 @@
+// The fleet kernel's words, as machines and clusters ask them (docs/prompts/COMPUTE-KUBERNETES-PROMPT.md, 6.8).
+//
+// Each word is one request line: the word's fields in order, each one of the values the kernel admits. The labels
+// here are the host's: this module computes each from numbers, addresses and image references, in JavaScript,
+// unproved, and reads the kernel's one-word answer. It decides nothing. A fact that is missing or malformed is not
+// guessed: its label is "?", the kernel answers `invalid`, and every caller here treats that as a refusal. A kernel
+// that cannot be asked is a refusal too.
+//
+// `profile` and `outbound` are specified in docs/LINUX-DESKTOP-EXPLORATION.md ("Shared with the Compute and
+// Kubernetes brief"); `outbound` is that document's `egress`, named apart from the agent kernel's egress (HK-23).
+
+export const FIELDS = Object.freeze({
+  profile: ["engine", "processors", "memory", "disk"],
+  outbound: ["name", "address", "port", "transport"],
+  quota: ["machines", "memory", "storage"],
+  pull: ["registry", "digest", "mirror", "route"],
+  workload: ["privileged", "host", "capabilities", "grant"],
+  share: ["to", "holds", "origin", "grant"],
+  join: ["owner", "image", "seat", "role", "cluster"],
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+  sleep: ["holder", "pool", "storage"],
+  size: ["memory", "processors", "use", "pressure"],
+  attach: ["holder", "use", "place"],
+});
+
+/** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+
+const WORD = /^[a-z]+$/;
+const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
+const count = (n) => Number.isSafeInteger(n) && n >= 0;
+
+/** The request line for `word` from `labels` ({ field: value }). */
+export function lineOf(word, labels) {
+  const fields = FIELDS[word] ?? refuse("fleet.word", `${JSON.stringify(word)} is not a word of the fleet kernel`);
+  return fields.map((name) => (typeof labels?.[name] === "string" && WORD.test(labels[name]) ? labels[name] : "?")).join(" ");
+}
+
+/**
+ * profile's labels. `want` is the machine asked for ({ engine, processors, memoryMiB, diskMiB }); `bounds` is what
+ * this device and engine give ({ processors, memoryMiB, diskMiB }): the device's processors, the engine's memory
+ * ceiling here, and the storage budget for one disk.
+ */
+export function profileLabels(want, bounds) {
+  const ok = count(want?.processors) && want.processors >= 1 && count(bounds?.processors) && bounds.processors >= 1;
+  return {
+    engine: want?.engine === "tab" || want?.engine === "native" ? want.engine : "?",
+    processors: !ok ? "?" : want.processors > bounds.processors ? "over" : want.processors === 1 ? "one" : "more",
+    memory: count(want?.memoryMiB) && want.memoryMiB >= 1 && count(bounds?.memoryMiB) ? (want.memoryMiB <= bounds.memoryMiB ? "within" : "over") : "?",
+    disk: count(want?.diskMiB) && want.diskMiB >= 1 && count(bounds?.diskMiB) ? (want.diskMiB <= bounds.diskMiB ? "within" : "over") : "?",
+  };
+}
+
+const v4 = (text) => {
+  const parts = typeof text === "string" ? text.split(".") : [];
+  if (parts.length !== 4 || !parts.every((p) => /^(0|[1-9]\d{0,2})$/.test(p) && Number(p) <= 255)) return null;
+  return parts.map(Number);
+};
+
+/**
+ * The class of an address a name resolved to: "public", "private", "loopback", "link", or "?" for anything that is
+ * not an address this reads. IPv4 in full. IPv6: loopback (::1), link-local (fe80::/10), unique local (fc00::/7) and
+ * IPv4-mapped (::ffff:a.b.c.d, classed as its IPv4) are read; the unspecified address, multicast and anything
+ * malformed are "?", which the kernel refuses.
+ */
+export function addressClass(text) {
+  const a = v4(text);
+  if (a) {
+    if (a[0] === 127) return "loopback";
+    if (a[0] === 169 && a[1] === 254) return "link";
+    if (a[0] === 10 || (a[0] === 172 && a[1] >= 16 && a[1] <= 31) || (a[0] === 192 && a[1] === 168) || (a[0] === 100 && a[1] >= 64 && a[1] <= 127)) return "private";
+    if (a[0] === 0 || a[0] >= 224) return "?";
+    return "public";
+  }
+  if (typeof text !== "string" || !/^[0-9a-f:.]+$/i.test(text) || !text.includes(":")) return "?";
+  const lower = text.toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
+  if (mapped) return addressClass(mapped[1]);
+  if (lower.includes(".") || (lower.match(/::/g) ?? []).length > 1) return "?";
+  const [head, tail = null] = lower.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail === null ? [] : tail ? tail.split(":") : [];
+  const groups = tail === null ? left : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+  if (groups.length !== 8 || left.length + right.length > (tail === null ? 8 : 7) || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return "?";
+  const n = groups.map((g) => parseInt(g, 16));
+  if (n.every((g) => g === 0)) return "?";
+  if (n.slice(0, 7).every((g) => g === 0) && n[7] === 1) return "loopback";
+  if ((n[0] & 0xffc0) === 0xfe80) return "link";
+  if ((n[0] & 0xfe00) === 0xfc00) return "private";
+  if ((n[0] & 0xff00) === 0xff00) return "?";
+  return "public";
+}
+
+/** outbound's labels. `to` is { name, address, port, transport }; `listed` is the machine's list of names, compared whole and lower-cased. */
+export function outboundLabels(to, listed) {
+  const name = typeof to?.name === "string" ? to.name.toLowerCase().replace(/\.$/, "") : null;
+  const list = listed instanceof Set ? listed : new Set(Array.isArray(listed) ? listed : []);
+  return {
+    name: name && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(name) ? (list.has(name) ? "listed" : "unlisted") : "?",
+    address: addressClass(to?.address),
+    port: count(to?.port) && to.port >= 1 && to.port <= 65535 ? (to.port === 443 ? "https" : "other") : "?",
+    transport: to?.transport === "tcp" || to?.transport === "udp" ? to.transport : "?",
+  };
+}
+
+/** quota's labels. `after` is what there would be with one more machine; `budget` is what the engine and device allow. */
+export function quotaLabels(after, budget) {
+  const room = (a, b) => (count(a) && count(b) ? (a <= b ? "room" : "full") : "?");
+  return { machines: room(after?.machines, budget?.machines), memory: room(after?.memoryMiB, budget?.memoryMiB), storage: room(after?.storageMiB, budget?.storageMiB) };
+}
+
+/**
+ * An OCI image reference, read as upstream writes it: [registry/]repository[:tag][@sha256:<64 hex>]. A first segment
+ * is a registry when it has a dot or a colon or is "localhost"; with none, the registry is docker.io and a
+ * single-segment repository is under library/, as upstream's clients resolve it. Gives { registry, repository, tag,
+ * digest } or null for anything that is not a reference.
+ */
+export function imageReference(text) {
+  if (typeof text !== "string" || !text || /\s/.test(text) || text.length > 512) return null;
+  const at = text.indexOf("@");
+  const digest = at < 0 ? null : text.slice(at + 1);
+  if (digest !== null && !/^sha256:[0-9a-f]{64}$/.test(digest)) return null;
+  let rest = at < 0 ? text : text.slice(0, at);
+  const slash = rest.lastIndexOf("/");
+  const colon = rest.lastIndexOf(":");
+  let tag = null;
+  if (colon > slash) { tag = rest.slice(colon + 1); rest = rest.slice(0, colon); if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(tag)) return null; }
+  const parts = rest.split("/");
+  let registry = "docker.io";
+  if (parts.length > 1 && (parts[0].includes(".") || parts[0].includes(":") || parts[0] === "localhost")) registry = parts.shift().toLowerCase();
+  else if (parts.length === 1) parts.unshift("library");
+  if (!parts.length || !parts.every((p) => /^[a-z0-9]+((\.|_|__|-+)[a-z0-9]+)*$/.test(p))) return null;
+  return { registry, repository: parts.join("/"), tag, digest };
+}
+
+/**
+ * pull's labels. `ref` is an image reference's text; `registries` the cluster's list; `mirrorHas(digest)` whether
+ * the mirror holds those bytes; `route(registry)` gives "direct", "extension" or "none".
+ */
+export function pullLabels(ref, { registries, mirrorHas, route }) {
+  const image = imageReference(ref);
+  const list = registries instanceof Set ? registries : new Set(Array.isArray(registries) ? registries : []);
+  if (!image) return { registry: "?", digest: "?", mirror: "?", route: "?" };
+  const how = typeof route === "function" ? route(image.registry) : null;
+  return {
+    registry: list.has(image.registry) ? "listed" : "unlisted",
+    digest: image.digest ? "pinned" : "floating",
+    mirror: image.digest && typeof mirrorHas === "function" && mirrorHas(image.digest) === true ? "has" : "lacks",
+    route: how === "direct" || how === "extension" || how === "none" ? how : "?",
+  };
+}
+
+/** The capabilities containerd gives a container by default (its `defaultUnixCaps`); asking for any other is "added". */
+export const DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
+
+/**
+ * workload's labels, for one container of a Pod. `pod` is the Pod's spec as the Kubernetes API gives it and
+ * `container` one entry of its containers, initContainers or ephemeralContainers; `grant` is "none", "system" (the
+ * pinned node image ships this workload) or "person" (the person granted it by name). Read, in the Pod's own
+ * fields: securityContext.privileged; hostNetwork, hostPID, hostIPC and hostPort; a hostPath volume the container
+ * mounts; securityContext.capabilities.add. A spec that is not an object, or a field of the wrong type, is "?".
+ */
+export function workloadLabels(pod, container, grant) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const flag = (v) => v === undefined || v === null || typeof v === "boolean";
+  const list = (v) => v === undefined || v === null || Array.isArray(v);
+  const bad = { privileged: "?", host: "?", capabilities: "?", grant: "?" };
+  if (!object(pod) || !object(container)) return bad;
+  const sc = container.securityContext ?? {};
+  const caps = sc.capabilities ?? {};
+  if (!object(sc) || !object(caps) || !flag(sc.privileged) || !list(caps.add) || !list(pod.volumes) || !list(container.volumeMounts) || !list(container.ports)) return bad;
+  if (![pod.hostNetwork, pod.hostPID, pod.hostIPC].every(flag)) return bad;
+  const add = caps.add ?? [];
+  if (!add.every((c) => typeof c === "string")) return bad;
+  const volumes = pod.volumes ?? [];
+  const mounts = container.volumeMounts ?? [];
+  const ports = container.ports ?? [];
+  if (![...volumes, ...mounts, ...ports].every(object)) return bad;
+  const hostPaths = new Set(volumes.filter((v) => v.hostPath !== undefined && v.hostPath !== null).map((v) => v.name));
+  const namespace = pod.hostNetwork === true || pod.hostPID === true || pod.hostIPC === true || ports.some((p) => p.hostPort !== undefined && p.hostPort !== null && p.hostPort !== 0);
+  const plain = (c) => c.toUpperCase().replace(/^CAP_/, "");
+  return {
+    privileged: sc.privileged === true ? "yes" : "no",
+    host: namespace ? "namespace" : mounts.some((m) => hostPaths.has(m.name)) ? "path" : "none",
+    capabilities: add.every((c) => DEFAULT_CAPABILITIES.includes(plain(c))) ? "default" : "added",
+    grant: grant === "none" || grant === "system" || grant === "person" ? grant : "?",
+  };
+}
+
+/**
+ * share's labels. `what` is { to: "self" | "other", holds: "recipe" | "memory", origin: "clean" | "used", approved }.
+ * `origin` is "clean" only when the caller recorded, at the snapshot, that the machine was built unattended from
+ * public images with no Secret and no input from a person; a missing or unknown origin is "used", the safe side.
+ */
+export function shareLabels(what) {
+  return {
+    to: what?.to === "self" || what?.to === "other" ? what.to : "?",
+    holds: what?.holds === "recipe" || what?.holds === "memory" ? what.holds : "?",
+    origin: what?.origin === "clean" ? "clean" : "used",
+    grant: what?.approved === true ? "yes" : "no",
+  };
+}
+
+/** The places a cluster's link has: hologram-hv's seats, 1 to 32 (its model's `hvLinkSeat`). */
+export const SEATS = 32;
+
+/**
+ * join's labels. `machine` is { owner, image, seat, role }: the person it belongs to, the sha256 of the disk it was
+ * started from, the place asked for and "server" or "agent". `cluster` is { owner, image, seats, server }: its
+ * person, the pinned node image's sha256, the places held (an array of numbers) and whether it has its server.
+ * An owner or an image that is missing on either side is "?", never a match.
+ */
+export function joinLabels(machine, cluster) {
+  const text = (v) => typeof v === "string" && v.length > 0;
+  const seats = Array.isArray(cluster?.seats) && cluster.seats.every(Number.isSafeInteger) ? cluster.seats : null;
+  const seat = machine?.seat;
+  return {
+    owner: text(machine?.owner) && text(cluster?.owner) ? (machine.owner === cluster.owner ? "same" : "other") : "?",
+    image: /^[0-9a-f]{64}$/.test(cluster?.image ?? "") && text(machine?.image) ? (machine.image === cluster.image ? "node" : "other") : "?",
+    seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
+    role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
+    cluster: typeof cluster?.server === "boolean" ? (cluster.server ? "formed" : "new") : "?",
+  };
+}
+
+/**
+ * What each size the `size` word names gives a machine. The numbers are the host's; the choice among them is the
+ * kernel's. The engine holds a machine's memory in one region of at most 3072 MiB (hologram-hv layout::MAX_RAM) and
+ * gives less than was asked without saying so, so no size asks for more: large is medium until the engine holds more.
+ */
+export const SIZES = Object.freeze({
+  tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
+  small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
+  medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+  large: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+});
+
+/**
+ * size's labels, from the device a machine would run on. `what` is { memoryGiB, processors, use, pressure }: the
+ * device's memory and processors as the host read them, what the machine is for ("desktop", "node" or "both"), and
+ * whether the device is short of memory now. A fact that was not read is taken on the small side: memory not known
+ * is "low" and processors not known are "few", so a device that tells nothing is never given a large machine.
+ * A browser tells little: where it gives memory at all it stops at 8 GB, so a tab reads at most "mid".
+ */
+export function sizeLabels(what) {
+  const g = what?.memoryGiB, n = what?.processors;
+  const known = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  return {
+    memory: !known(g) || g < 8 ? "low" : g < 16 ? "mid" : g < 32 ? "high" : "top",
+    processors: !known(n) || n <= 2 ? "few" : n < 8 ? "some" : "many",
+    use: what?.use === "desktop" || what?.use === "node" || what?.use === "both" ? what.use : "?",
+    pressure: what?.pressure === true ? "memory" : "none",
+  };
+}
+
+/**
+ * attach's labels, for a volume that would be given to a machine as its second disk. `what` is { volume: { held },
+ * machine: { owner }, owner, node }: whether a machine holds the volume now; the machine and the person the volume's
+ * cluster belongs to; and whether the machine is a node of that cluster. A fact not given is taken as the refusal's
+ * side: a volume not known to be free is held, and a machine not known to be a node is outside.
+ */
+export function attachLabels(what) {
+  const same = typeof what?.owner === "string" && what.owner.length > 0 && what?.machine?.owner === what.owner;
+  return { holder: same ? "same" : "other", use: what?.volume?.held === false ? "free" : "held", place: what?.node === true ? "node" : "outside" };
+}
+
+/**
+ * sleep's labels, for a machine whose running state would be kept. `what` is { machine: { owner }, owner, pool,
+ * quota }: the machine and the person asking; the pool of the machine's node as { spot }, or null when it is no node;
+ * and the quota word's answer for the state's size ("admit" is room; anything else, or none given, is full).
+ */
+export function sleepLabels(what) {
+  const same = typeof what?.owner === "string" && what.owner.length > 0 && what?.machine?.owner === what.owner;
+  const pool = what?.pool;
+  return {
+    holder: same ? "same" : "other",
+    pool: pool === null || pool === undefined ? "none" : typeof pool.spot === "boolean" ? (pool.spot ? "spot" : "standard") : "?",
+    storage: what?.quota === "admit" ? "room" : "full",
+  };
+}
+
+/**
+ * scale's labels, for a pool changing by one node. `what` is { change: "grow" | "shrink", pool: { min, max, spot,
+ * size }, quota, node, pressure }: the pool's bounds, kind and size now; the quota word's answer for one more
+ * machine ("admit" is room; anything else, or none given, is full, the safe side); the node that would go, as
+ * { role, workloads } with `workloads` the count of its Pods that no DaemonSet owns, or null when none is named;
+ * and whether the device is short of memory now (anything but false is taken as short only for `true`).
+ * A count that was not read is never idle: a node whose workloads are unknown is "busy".
+ */
+export function scaleLabels(what) {
+  const p = what?.pool;
+  const sized = count(p?.min) && count(p?.max) && count(p?.size) && p.min <= p.max;
+  const change = what?.change === "grow" || what?.change === "shrink" ? what.change : "?";
+  const after = change === "grow" ? p?.size + 1 : p?.size - 1;
+  const node = what?.node;
+  return {
+    change,
+    bound: !sized || change === "?" ? "?" : after >= p.min && after <= p.max ? "within" : "over",
+    quota: what?.quota === "admit" ? "room" : "full",
+    node: node === null || node === undefined ? "none" : node.role === "server" ? "server" : node.role !== "agent" ? "?" : node.workloads === 0 ? "idle" : "busy",
+    pool: typeof p?.spot === "boolean" ? (p.spot ? "spot" : "standard") : "?",
+    pressure: what?.pressure === true ? "memory" : "none",
+  };
+}
+
+/**
+ * An asker over the opened kernels (`kernels.profile.decide(line)` and the like). Gives:
+ *   ask(word, labels)     the kernel's answer word, "invalid" included; "invalid" when the kernel cannot be asked
+ *   demand(word, labels)  the answer when it is one of GO[word]; otherwise throws `fleet.<word>` with `answer` (the
+ *                         refusal's name) and `line`
+ */
+/**
+ * The size a machine is given on this device: { name, processors, memoryMiB }, chosen by the fleet kernel's `size`
+ * word from `device` ({ memoryGiB, processors, pressure }) and `use`. No person picks processors or memory. The
+ * answer is still put to `profile` and `quota` by whoever makes the machine. Throws `fleet.size` when the word
+ * cannot answer.
+ */
+export async function sizeFor(fleet, device, use) {
+  const name = await fleet.demand("size", sizeLabels({ ...device, use }));
+  return Object.freeze({ name, ...SIZES[name] });
+}
+
+export function fleetKernel(kernels) {
+  const asker = {
+    async ask(word, labels) {
+      const line = lineOf(word, labels);
+      try { return String(await kernels[word].decide(line)); } catch { return "invalid"; }
+    },
+    async demand(word, labels, go = GO[word]) {
+      const answer = await asker.ask(word, labels);
+      if (!go.includes(answer)) refuse(`fleet.${word}`, `the fleet kernel's ${word} word answered ${answer} for ${word} ${lineOf(word, labels)}`, { answer, line: `${word} ${lineOf(word, labels)}` });
+      return answer;
+    },
+  };
+  return asker;
+}

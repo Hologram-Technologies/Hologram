@@ -1,0 +1,50 @@
+#!/bin/sh
+# holo-kube start | stop | status
+#
+# On a machine whose image carries a node's needs (needs.json) but not k3s itself: make this machine a one-node
+# Kubernetes cluster when a person asks for one, and not before. `start` fetches upstream's k3s and its system images
+# by name, admits each only with the SHA-256 the image was baked with, and hands over to holo-node. Nothing runs and
+# nothing is fetched until it is asked.
+#
+# HOLO_K3S_FROM names where the two files come from; left out, it is upstream's release. A host that already holds
+# them can serve them from itself: the bytes are checked the same way wherever they come from. The machine's guest
+# reaches only what the host's `outbound` word admits, so that address must be on its list.
+set -eu
+# HOLO_ROOT and HOLO_NODE are for the test (shell/test/node-needs.test.mjs): a root to work under, and what to hand over to.
+root=${HOLO_ROOT:-}
+sums=$root/usr/local/share/holo-node/SHA256SUMS
+from=${HOLO_K3S_FROM:-https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/}
+bin=$root/usr/local/bin
+images=$root/var/lib/rancher/k3s/agent/images
+state=$root/etc/holo-node
+
+# fetch <name> <place>: the file named <name>, kept at <place> only when its SHA-256 is the one in the baked list.
+fetch() {
+  want=$(awk -v n="$1" '$1 !~ /^#/ && $2 == n { print $1 }' "$sums")
+  [ -n "$want" ] || { echo "holo-kube: $1 is not in $sums" >&2; exit 3; }
+  if [ -f "$2" ] && [ "$(sha256sum "$2" | cut -d' ' -f1)" = "$want" ]; then return 0; fi
+  tmp="$2.part"
+  wget -q -O "$tmp" "$from$1" || { rm -f "$tmp"; echo "holo-kube: $1 could not be fetched from $from" >&2; exit 4; }
+  got=$(sha256sum "$tmp" | cut -d' ' -f1)
+  [ "$got" = "$want" ] || { rm -f "$tmp"; echo "holo-kube: $1 has SHA-256 $got, not the $want this image was baked with; nothing was kept" >&2; exit 5; }
+  mv "$tmp" "$2"
+}
+
+case "${1:-}" in
+  start)
+    mkdir -p "$images" "$state" "$bin"
+    fetch k3s "$bin/k3s"
+    chmod 0755 "$bin/k3s"
+    for l in kubectl crictl ctr; do ln -sf k3s "$bin/$l"; done
+    fetch k3s-airgap-images-amd64.tar.zst "$images/k3s-airgap-images-amd64.tar.zst"
+    # The cluster's token is this machine's secret: made here once, readable by root only.
+    if [ ! -s "$state/token" ]; then ( umask 077; tr -dc 'a-f0-9' < /dev/urandom | head -c 48 > "$state/token" ); fi
+    exec ${HOLO_NODE:-holo-node} 1 server "$(cat "$state/token")" ;;
+  stop)
+    rc-service k3s stop ;;
+  status)
+    [ -x "$bin/k3s" ] || { echo "no cluster: k3s is not here yet (holo-kube start fetches it)"; exit 1; }
+    rc-service k3s status >/dev/null 2>&1 || { echo "the cluster is stopped"; exit 1; }
+    KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl get nodes ;;
+  *) echo "usage: holo-kube start | stop | status" >&2; exit 2 ;;
+esac

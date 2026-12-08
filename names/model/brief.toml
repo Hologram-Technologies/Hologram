@@ -1,0 +1,83 @@
+schema = "prism/brief/1"
+thesis = "A name from the internet is bound to bytes only when its host is admitted, every digest stated for it matches the bytes received, and the label was computed here; a name with no digest is bound as movable, never as fixed; and what follows a # is read as a digest or the name is refused. Each is a theorem Lean's kernel proves."
+audience = "The person who pastes a name at names.html, any agent or program that resolves a name through the shell, and anyone who audits why a name is believed to mean these bytes."
+
+# Defects that must be caught (prism-code defects): each guarantee's plausible bug, planted as one exact edit of the
+# model (tools/kernel-words/names_kernel.py renders bind and kind; a rule's text stays the same when rendered again).
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "Bytes that do not match the digest stated for the name are bound"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule3 request) then (bindAnswerMismatch)"
+replace = "(if (bindRule3 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "A name on a host that is not admitted is bound"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule2 request) then (bindAnswerHost)"
+replace = "(if (bindRule2 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "A bare URL, which can change, is bound as fixed"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule11 request) then (bindAnswerMovable)"
+replace = "(if (bindRule11 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1001"
+defect = "A binding is made with no label computed"
+file = "app/src/HolospaceBind.lex.tex"
+find = "(if (bindRule4 request) then (bindAnswerAbsent)"
+replace = "(if (bindRule4 request) then (bindAnswerFixed)"
+
+[[defect]]
+guarantee = "HK-1007"
+defect = "A URL followed by something that is no digest is read as the bare URL, the fragment dropped"
+file = "app/src/HolospaceKind.lex.tex"
+find = "(if (kindRule3 request) then (kindAnswerForm)"
+replace = "(if (kindRule3 request) then (kindAnswerUrl)"
+
+[[defect]]
+guarantee = "HK-1008"
+defect = "A name longer than the kernel reads is read anyway"
+file = "app/src/HolospaceName.lex.tex"
+find = "(if ((nameMaximum) <? (Foundation.Bytes::byteLength value)) then 0x666f726d else"
+replace = "(if ((nameMaximum) <? 0) then 0x666f726d else"
+
+[[defect]]
+guarantee = "HK-1010"
+defect = "An address that came with a copy, not from its owner, is taken as proof the copy is the owner's data"
+file = "app/src/HolospaceSame.lex.tex"
+find = "(if (sameRule2 request) then (sameAnswerUnverifiable)"
+replace = "(if (sameRule2 request) then (sameAnswerMatch)"
+
+[[defect]]
+guarantee = "HK-1021"
+defect = "A binding the person revoked is still used"
+file = "app/src/HolospaceReady.lex.tex"
+find = "(if (readyRule3 request) then (readyAnswerUnauthorized)"
+replace = "(if (readyRule3 request) then (readyAnswerReady)"
+
+[[defect]]
+guarantee = "HK-1021"
+defect = "A name with no digest, fetched long ago, is used as if current"
+file = "app/src/HolospaceReady.lex.tex"
+find = "(if (readyRule5 request) then (readyAnswerStale)"
+replace = "(if (readyRule5 request) then (readyAnswerReady)"
+
+[[defect]]
+guarantee = "HK-1022"
+defect = "A name refused for a mismatch is shown the line that says it is ready to use"
+file = "app/src/HolospaceSay.lex.tex"
+find = "(if (index =? 25) then 0x54686520627974657320617265206e6f74207468652064696765737420746865206e616d652063617272696573"
+replace = "(if (index =? 25) then 0x526561647920746f20757365"
+
+[[defect]]
+guarantee = "HK-1007"
+defect = "A URL followed by a digest of its data is read as the bare URL, the digest dropped"
+file = "app/src/HolospaceKind.lex.tex"
+find = "(if (kindRule9 request) then (kindAnswerData)"
+replace = "(if (kindRule9 request) then (kindAnswerUrl)"

@@ -929,6 +929,222 @@
      "linked": "blake3:ffb40d5f4f89953449eacf42d1b3f6220b77995247a451c8ce803bb45ab00052"
     }
    ]
+  },
+  {
+   "name": "fleet",
+   "holo": "kernels/holospace-fleet-kernel.holo",
+   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
+   "spec": "lexlean/semantic-module/2",
+   "modules": [
+    {
+     "name": "Foundation.Bytes",
+     "kappa": "blake3:037bbb217b486072e2229e06de30da497b976ee8ac6405d64346667905510912",
+     "linked": "blake3:7884e4230eefce319c6724efa2208439bb9de0b62a5ad756d20b04396bc12131"
+    },
+    {
+     "name": "Foundation.View.Text.V1.Model",
+     "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
+     "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "HolospaceAttach",
+     "kappa": "blake3:e119a9edcb7aab94bec9566ad3e761f7c9f08bd517b28b8b2e5db2252ca033ec",
+     "linked": "blake3:50fd8f5986a399db06a12c7dca7f13ea970d4c2f566fa297178b35736e982141"
+    },
+    {
+     "name": "HolospaceAttachProofs",
+     "kappa": "blake3:0d9605810f44fe236417056b2b352816fe402a2e0001b842e6f14cd553172a9a",
+     "linked": "blake3:6868292776f84a939de0b657987c2e8ac8b1caf56708d51e4c97654251fab433"
+    },
+    {
+     "name": "HolospaceFleet",
+     "kappa": "blake3:76f426803ff75919e736407d2f9ca22eae7867eeb5966cd7ad5cfb5d74b55af9",
+     "linked": "blake3:809929815c5e90355a61e704d016fdb8217aa08fddab378d25bf34be0bb889be"
+    },
+    {
+     "name": "HolospaceJoin",
+     "kappa": "blake3:27d1d47ab2169a59c9deb0fa73517c044fd6fa3dc891d49f23c2d54040212a5f",
+     "linked": "blake3:9326601535bd452008cae13396aa8ed6262029b3e641e50aed66a4790b0bc9d8"
+    },
+    {
+     "name": "HolospaceJoinProofs",
+     "kappa": "blake3:1a71b07a836e684acd96dd2297ea9119182307ed5e502277b5c2de77a52c888e",
+     "linked": "blake3:3a32188e535e256e8b46f6d6921f2cacfa9e14feb6d71eaf61126d93d2f584f2"
+    },
+    {
+     "name": "HolospaceOutbound",
+     "kappa": "blake3:a951866c38fa74f5b28a9d4faf8ce71317d669da3b8069294e2a7c58847968d6",
+     "linked": "blake3:a5672a7aa68464311765c8bd28d29c9c282ea52698b4dfc312c6ee12dea41465"
+    },
+    {
+     "name": "HolospaceOutboundProofs",
+     "kappa": "blake3:12b1780c35a22c9595a909bc1772db3114f1feb05de6e3257b26cc8037e0779f",
+     "linked": "blake3:a9187b00f53fe28d644a1a46f4da13ba0cc522fd7d95d00903e941789217adf3"
+    },
+    {
+     "name": "HolospaceProfile",
+     "kappa": "blake3:e813a90a8ce4436c1bea2243e493cf5a9fb4e815e3cd562dcb7905f7cf008e33",
+     "linked": "blake3:b6bc6ede90e193b0256bae66ac9f8d154599a543d4e112ca3bf138cf4decd6ac"
+    },
+    {
+     "name": "HolospaceProfileProofs",
+     "kappa": "blake3:a9fa7db6850b21fbc3485caa15f16b394f9c8684e293474b43d8270d37e49c52",
+     "linked": "blake3:b12a588a957b9d51ba29595b35bf54da7f6a94bce749237dd118b9578724eaff"
+    },
+    {
+     "name": "HolospacePull",
+     "kappa": "blake3:4ce5cc1f92b5c40fce398b818e78397aae3031b85fd6ca69115e5c2d21e2d1c6",
+     "linked": "blake3:3cb99485c04a8d3160e581439d0db57141474235d574855eb23da101060fe487"
+    },
+    {
+     "name": "HolospacePullProofs",
+     "kappa": "blake3:505eddb092744e4daa8778da53473289c806305b39d39b9c0771ae7504c318c1",
+     "linked": "blake3:2d9019c3b97b4fce6ff5fc492179266eb7abac0245660dac2ec1885ba80cb19c"
+    },
+    {
+     "name": "HolospaceQuota",
+     "kappa": "blake3:37d6ab32e2091e1d0a6a8e209fef2a3cdb95f84c210eaeadd2b94d8e9a8f6ff6",
+     "linked": "blake3:f143ab58c3ed046a8dee0d0633c2cdef2a9c9207bced07d1195b690213b9f73d"
+    },
+    {
+     "name": "HolospaceQuotaProofs",
+     "kappa": "blake3:1acb157470321946ed524b13528901f3173d26f7ee0b82f3fc983476b070f0d5",
+     "linked": "blake3:f7f1f370b701bd71f241eb4489eab5d7e91f08ab4deba7f6605ea91d53881c73"
+    },
+    {
+     "name": "HolospaceScale",
+     "kappa": "blake3:e59c40a8d8fc723472687370d31e9f361f1e971b01f8295eac0c06663fb66194",
+     "linked": "blake3:0ee621e06a3c1c513698fb76e75a539da895899e52f706851700e95e5d9f0c4b"
+    },
+    {
+     "name": "HolospaceScaleProofs",
+     "kappa": "blake3:1600b3b2cac2e00194a1ed81ae3f0f01988af8dc659804913eee86a04259eaa7",
+     "linked": "blake3:60b1381a400fdfe9daacbeca5ddcad2839284acb09bca7932e3a9dd30d7b72f9"
+    },
+    {
+     "name": "HolospaceShare",
+     "kappa": "blake3:e785ff87e39706c7627995ef032eaefde2d5acc9b565e7a1479158489d4c1874",
+     "linked": "blake3:c38605fe21949dd8ea105c09428d9e4ef1d1483c6b55be3d494aea62f7f052c4"
+    },
+    {
+     "name": "HolospaceShareProofs",
+     "kappa": "blake3:3e117414acbe4c807048b9260ab99e33b4fc8ccd1c14a2e6d34ab32c84d89092",
+     "linked": "blake3:0f2c7c4eb2c2b52e8bc31e50e9cc29cc681142ac199b07f55d3ff209e57a3650"
+    },
+    {
+     "name": "HolospaceSize",
+     "kappa": "blake3:8dec086de6eda842d74f3d7e10b3f3510883c1e68e5d3dc46bc5d85f1c1de753",
+     "linked": "blake3:bbaa412e21feed381a1bb303aa114027e6998ec3eb77151418644800a2efb408"
+    },
+    {
+     "name": "HolospaceSizeProofs",
+     "kappa": "blake3:21fb445762f47d3f89bcd2190cf05c84c99e867cf5ebb7d6e1667a51dde1bb2d",
+     "linked": "blake3:0b3cb17383be8008a3107ea42e9f770df25b574c8ebbe0de7078682b14e345c4"
+    },
+    {
+     "name": "HolospaceSleep",
+     "kappa": "blake3:9b10671ab4634b3193a5048701c041cdfef82c922fd60ed3bd9ccbda170b974c",
+     "linked": "blake3:7644c44c17b0e4787b3c5bb8641a1abdee414d443b266e71c406735a3fad0e07"
+    },
+    {
+     "name": "HolospaceSleepProofs",
+     "kappa": "blake3:946ad951d8592eab2eb8fcfb12d46a2e71e475a606bc4c3824babecc0b43dd6f",
+     "linked": "blake3:9f0765a5b841617e80902f66ceb23d75d4befad5596991e7d14ba169e1c7cda9"
+    },
+    {
+     "name": "HolospaceWorkload",
+     "kappa": "blake3:5525056e7481fc82aa27f7dd06a97e7648465f19c8ecdb872696f897812aba87",
+     "linked": "blake3:ced95a444f49d507dd4eeeebe84cccfc2e69962293cb89874bda9483c120a97d"
+    },
+    {
+     "name": "HolospaceWorkloadProofs",
+     "kappa": "blake3:d03a569a6c35134bdaaec0697f1fd360b9146cc3270e121c83129f98529d4843",
+     "linked": "blake3:3360bf4657a828d2f8acd8dc5c787d7f53d56afa362c1324aa3efa612355c3c9"
+    }
+   ]
+  },
+  {
+   "name": "names",
+   "holo": "kernels/holospace-names-kernel.holo",
+   "blake3": "blake3:475c4dd8a9e98e48d0d0c25b851292b7c909396a208e4d30e00aa3bb6275035c",
+   "spec": "lexlean/semantic-module/2",
+   "modules": [
+    {
+     "name": "Foundation.Bytes",
+     "kappa": "blake3:037bbb217b486072e2229e06de30da497b976ee8ac6405d64346667905510912",
+     "linked": "blake3:7884e4230eefce319c6724efa2208439bb9de0b62a5ad756d20b04396bc12131"
+    },
+    {
+     "name": "Foundation.View.Text.V1.Model",
+     "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
+     "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "HolospaceBind",
+     "kappa": "blake3:0346cd23beb3cebc9f9290791086faf93fac375b96a55064d71f7cea1ce7dc98",
+     "linked": "blake3:6b49df222debf6e34af39476c9945d6a846d642c5bf43bd2ff27525f76849490"
+    },
+    {
+     "name": "HolospaceBindProofs",
+     "kappa": "blake3:f5a48e1e9ed9921b5a59ce11e1b663ea9bedbf9a704333fc92e0331e51d48699",
+     "linked": "blake3:8cd88347b31896b5f4aaff9d358a2c0b111fa19c545170137c74a94a48deb3fd"
+    },
+    {
+     "name": "HolospaceKind",
+     "kappa": "blake3:1d0e87f9dc48a0c518a6e1788901989f0c84f6440c0c4dd0eb9b9645bbd1b5f3",
+     "linked": "blake3:1628a6a4a3b2f4d0d804b915a43969b7734f546a3474ed2e9c140edc7e5eee0a"
+    },
+    {
+     "name": "HolospaceKindProofs",
+     "kappa": "blake3:8bee40041970c9d0e9610c80cb08ff38ea8877ab79e5654ae72c48a91e358bdb",
+     "linked": "blake3:a3e84724a73ca116d8b179b95eb4d3924b095895f9f3ff2111da81a3bb5fe0ab"
+    },
+    {
+     "name": "HolospaceName",
+     "kappa": "blake3:19ea477dfcb44e0fe1bcbb51aaf1ac079e90de76cdf07561cace9cca69431d40",
+     "linked": "blake3:f99632a00d903a17a17e7b1aaa58179060e4596d1824e184f18091f856869bb6"
+    },
+    {
+     "name": "HolospaceNameProofs",
+     "kappa": "blake3:7e116bf416607d27cc0ac6b5599c6f5bcfcc75ae907b0b035930a6eebb2ef3cb",
+     "linked": "blake3:2608a54e88058526c982a3e56526f3287a27b00c85f84f3851e2cdd755e3c476"
+    },
+    {
+     "name": "HolospaceNames",
+     "kappa": "blake3:25b7c5c184109ccef1526919dea5ae46a7493dd59a011d7c684c212e814f69e5",
+     "linked": "blake3:5f5390e80e15accfb9922a2d9c5a4b70e6ab30ae23c82e5b1d80e9a2ee6a0d8a"
+    },
+    {
+     "name": "HolospaceReady",
+     "kappa": "blake3:89506ff406ed32a033dc2e3c0f826ae350818eeda12ab0185efd6c8116f3d606",
+     "linked": "blake3:8ce57c0cce947881e83776cf56dbb90601e35518a0a99d4d21860a166d7335fc"
+    },
+    {
+     "name": "HolospaceReadyProofs",
+     "kappa": "blake3:0ac43e508faea8a96303d7429cedd32c80cf76f6d8f04574c5c83ab6c2ffd47e",
+     "linked": "blake3:80c1fae2f20f3e9abed925cc70135cf7f7aebc6f224fe2bd307bd5b4ca5f78d0"
+    },
+    {
+     "name": "HolospaceSame",
+     "kappa": "blake3:d63c7bc8defa0ccecfb9b2c32a287ef3edebdde6b4654933e69cb21b9c8a7704",
+     "linked": "blake3:e04ad00ba0ab6f2912bcf7aed343bf5238a956b326f5c7b9ff96dc39b62631ba"
+    },
+    {
+     "name": "HolospaceSameProofs",
+     "kappa": "blake3:937748be1e3cdd3bf6da42fed57fff7ee4254265ee3e55b9baa490cf6fa224ec",
+     "linked": "blake3:1c3fd7a54171a1f1aa3ce9c469b12dc0aed04022c3f22df397851270b53f021e"
+    },
+    {
+     "name": "HolospaceSay",
+     "kappa": "blake3:af963f021a1859276a66d9f3538887546803b7883a818c9a80d7a4908ddbce1f",
+     "linked": "blake3:077bf0fb11b0434ec3cdc2521a9edd0fa659e2931f32c3ff51d4228b5c30e947"
+    },
+    {
+     "name": "HolospaceSayProofs",
+     "kappa": "blake3:1963f3c11905bf244a2f1d1041c4d5333b433c2b1a40e15290f9dde86cecc7e3",
+     "linked": "blake3:7b9852f4c8fc834f7e55c076985f7632a7bcb9d27bd08d5da405408647ebe0b5"
+    }
+   ]
   }
  ]
 }

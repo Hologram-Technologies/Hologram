@@ -1,0 +1,32 @@
+spec = "lexlean/project/1"
+name = "prism-holospace-names-kernel"
+language = "1.2"
+module_prefix = "PrismHolospaceNamesKernel"
+source_roots = ["src"]
+entrypoints = ["src/HolospaceBind.lex.tex", "src/HolospaceBindProofs.lex.tex", "src/HolospaceKind.lex.tex", "src/HolospaceKindProofs.lex.tex", "src/HolospaceName.lex.tex", "src/HolospaceNameProofs.lex.tex", "src/HolospaceNames.lex.tex", "src/HolospaceReady.lex.tex", "src/HolospaceReadyProofs.lex.tex", "src/HolospaceSame.lex.tex", "src/HolospaceSameProofs.lex.tex", "src/HolospaceSay.lex.tex", "src/HolospaceSayProofs.lex.tex"]
+build_root = ".lexlean"
+lockfile = "lexlean.lock"
+lean_workspace = "."
+lean_toolchain = "leanprover/lean4:v4.32.2"
+
+[[lexicon_source]]
+package = "lexlean.std.nat"
+kind = "builtin"
+
+[[lexicon_source]]
+package = "prism.arch"
+kind = "path"
+path = "language/prism.arch"
+
+[limits]
+max_file_bytes = 4194304
+max_total_source_bytes = 67108864
+max_primitive_atoms = 2000000
+max_token_lattice_edges = 4000000
+max_parse_states = 4000000
+max_ir_nodes = 2000000
+max_scope_depth = 1024
+max_import_depth = 128
+max_diagnostics = 256
+max_child_output_bytes = 16777216
+child_timeout_ms = 300000

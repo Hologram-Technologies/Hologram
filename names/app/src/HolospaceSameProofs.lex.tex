@@ -1,0 +1,489 @@
+\begin{lexlean}{HolospaceSameProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSame}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: sameBreaksInv001,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceNone))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch)))
+}
+
+theorem{
+  name: sameInv001Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv002,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceCopy))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch)))
+}
+
+theorem{
+  name: sameInv002Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv003,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request read) =? (HolospaceSame::sameReadInvalid))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch)))
+}
+
+theorem{
+  name: sameInv003Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv004,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request read) =? (HolospaceSame::sameReadUnsupported))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch)))
+}
+
+theorem{
+  name: sameInv004Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv005,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request address) =? (HolospaceSame::sameAddressDiffers))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch)))
+}
+
+theorem{
+  name: sameInv005Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv006,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request address) =? (HolospaceSame::sameAddressNone))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch)))
+}
+
+theorem{
+  name: sameInv006Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv007,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceNone))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMismatch)))
+}
+
+theorem{
+  name: sameInv007Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv008,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceCopy))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMismatch)))
+}
+
+theorem{
+  name: sameInv008Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv009,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request address) =? (HolospaceSame::sameAddressEqual))) && ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMismatch)))
+}
+
+theorem{
+  name: sameInv009Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv010,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceOwner))) && ((project request read) =? (HolospaceSame::sameReadExact))) && ((project request address) =? (HolospaceSame::sameAddressEqual))) && (not ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMatch))))
+}
+
+theorem{
+  name: sameInv010Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv011,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: ((((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceOwner))) && ((project request read) =? (HolospaceSame::sameReadExact))) && ((project request address) =? (HolospaceSame::sameAddressDiffers))) && (not ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerMismatch))))
+}
+
+theorem{
+  name: sameInv011Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameBreaksInv012,
+  parameters: [request : HolospaceSame::SameRequest],
+  result: Bool,
+  body: (((((((project request reference) <? 3) && ((project request read) <? 3)) && ((project request address) <? 3)) && ((project request reference) =? (HolospaceSame::sameReferenceOwner))) && ((project request read) =? (HolospaceSame::sameReadInvalid))) && (not ((HolospaceSame::sameJudge request) =? (HolospaceSame::sameAnswerInvalid))))
+}
+
+theorem{
+  name: sameInv012Holds,
+  parameters: [request : HolospaceSame::SameRequest],
+  statement: ((sameBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSame::sameAddressDiffers,
+      HolospaceSame::sameAddressEqual,
+      HolospaceSame::sameAddressNone,
+      HolospaceSame::sameAnswerInvalid,
+      HolospaceSame::sameAnswerMatch,
+      HolospaceSame::sameAnswerMismatch,
+      HolospaceSame::sameAnswerUnsupported,
+      HolospaceSame::sameAnswerUnverifiable,
+      HolospaceSame::sameJudge,
+      HolospaceSame::sameReadExact,
+      HolospaceSame::sameReadInvalid,
+      HolospaceSame::sameReadUnsupported,
+      HolospaceSame::sameReferenceCopy,
+      HolospaceSame::sameReferenceNone,
+      HolospaceSame::sameReferenceOwner,
+      HolospaceSame::sameRule1,
+      HolospaceSame::sameRule2,
+      HolospaceSame::sameRule3,
+      HolospaceSame::sameRule4,
+      HolospaceSame::sameRule5,
+      HolospaceSame::sameRule6,
+      sameBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

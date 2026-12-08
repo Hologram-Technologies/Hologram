@@ -1,0 +1,278 @@
+// A machine on the desktop app's native engine as a display attachDisplay draws (machine-display.mjs): the same
+// interface the tab's emulator gives, `frame({ full })` and `send(events)`, over the app's machine commands
+// (window.hologramMachine, desktop-tauri/src-tauri/src/machine.rs, over hologram-hv).
+//
+// nativeDisplay(machine, id) with `machine` the app's bridge and `id` the machine's name. The app hands over the 64-pixel
+// tiles that changed since its last look (hologram-hv keeps one record of tiles shown per screen, so this display must
+// be the machine's only viewer: a new one asks for the whole screen first). `frame` hands those tiles on as they came
+// (`tiles`, each with its place in `data`, the look's own bytes, in the guest's layout B, G, R, unused), so drawing
+// writes only what changed and copies nothing more. The tiles are also kept in one copy of the screen here, from which
+// `pixels` gives the band of whole rows they span, as the emulator's display does, made only if it is read.
+// Where the bridge has `watch`, the app pushes each look as the guest finishes a frame, and `frame` hands over what has
+// come since it was last asked (for a place pushed twice, the later tile); without it, or if it is refused, each
+// `frame` asks for a look as before. Events are evdev tuples [device, type, code, value]; they are sent to the
+// machine as one call per batch: keys and buttons as they are, the tablet's two axes as one move when the batch ends,
+// the wheel in 120ths of a notch.
+
+const EV_KEY = 1, EV_REL = 2, EV_ABS = 3;
+const KEYBOARD = 0;
+const REL_WHEEL = 8;
+const HEADER = 52;
+
+/** A look as the bytes it is. The app hands an ArrayBuffer; where its channel to the page has fallen back to passing
+ * text (a page whose policy does not admit the app's own address), the same bytes come as a list of numbers, which is
+ * read too, slower. Anything else is refused by name. */
+export function bytesOf(given) {
+  if (given instanceof ArrayBuffer) return given;
+  if (ArrayBuffer.isView(given)) return given.buffer.slice(given.byteOffset, given.byteOffset + given.byteLength);
+  if (Array.isArray(given)) return Uint8Array.from(given).buffer;
+  throw new Error("the screen came in a form this page cannot read");
+}
+
+/** The app's answer to `look`: a little-endian header, each tile's place, then their pixels in tile order. */
+export function readLook(given) {
+  const buffer = bytesOf(given);
+  if (buffer.byteLength < HEADER) throw new Error(`the look is short: ${buffer.byteLength} bytes for its header`);
+  const view = new DataView(buffer);
+  const u32 = (i) => view.getUint32(i * 4, true);
+  const [width, height, format, count] = [u32(0), u32(1), u32(2), u32(3)];
+  const pointer = { visible: u32(4) === 1, x: u32(5), y: u32(6), hotX: u32(7), hotY: u32(8), image: Number(view.getBigUint64(44, true)) };
+  const frames = Number(view.getBigUint64(36, true));
+  const rects = [];
+  let offset = HEADER + count * 16;
+  if (offset > buffer.byteLength) throw new Error(`the look is short: ${buffer.byteLength} bytes for ${count} tiles`);
+  for (let i = 0; i < count; i++) {
+    const at = HEADER + i * 16;
+    const [x, y, w, h] = [0, 4, 8, 12].map((d) => view.getUint32(at + d, true));
+    rects.push({ x, y, w, h, offset });
+    offset += w * h * 4;
+  }
+  if (offset > buffer.byteLength) throw new Error(`the look is short: ${buffer.byteLength} bytes for ${offset}`);
+  return { width, height, format, frames, pointer, rects, pixels: new Uint8Array(buffer) };
+}
+
+/** The tiles of a look put into `screen` (width × height × 4 bytes); returns the band of rows they span, or null.
+ * A tile past the screen's right or bottom edge is cut to it. */
+export function patch(screen, width, look) {
+  const height = screen.length / (width * 4);
+  let top = Infinity, bottom = -1;
+  for (const { x, y, w, h, offset } of look.rects) {
+    const [cw, ch] = [Math.min(w, width - x), Math.min(h, height - y)];
+    if (cw <= 0 || ch <= 0) continue;
+    for (let row = 0; row < ch; row++) {
+      const from = offset + row * w * 4;
+      screen.set(look.pixels.subarray(from, from + cw * 4), ((y + row) * width + x) * 4);
+    }
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + ch);
+  }
+  return bottom < 0 ? null : { y0: top, rows: bottom - top };
+}
+
+/** evdev tuples as the app's input events, in order; the tablet's axes become one move. */
+export function eventsOf(tuples, at = { x: 0, y: 0 }) {
+  const out = [];
+  let moved = false;
+  const flush = () => { if (moved) { out.push({ kind: "move", x: at.x, y: at.y }); moved = false; } };
+  for (const [device, type, code, value] of tuples) {
+    if (type === EV_ABS) { if (code === 0) at.x = value; else if (code === 1) at.y = value; moved = true; continue; }
+    flush();
+    if (type === EV_KEY) out.push({ kind: device === KEYBOARD ? "key" : "button", code, down: value !== 0 });
+    else if (type === EV_REL && code === REL_WHEEL) out.push({ kind: "wheel", dx: 0, dy: value * 120 });
+  }
+  flush();
+  return out;
+}
+
+// A look that cannot be read (not bytes, or short) is told to `onFail`, once, and left: the page that draws this
+// display asks for frames and drops what fails, so without it a screen that cannot be read is only a black box.
+export function nativeDisplay(machine, id, { onFail = null } = {}) {
+  let screen = new Uint8Array(0), width = 0, height = 0;
+  const at = { x: 0, y: 0 };
+  // What has come and not been handed over: the changed pieces in the order they came, the rows they span, the last look's pointer.
+  let tiles = new Map(), top = Infinity, bottom = -1, last = null;
+  let waiting = 0;
+  // `blank`: the last look had no size (the guest's screen was off, or not up yet), so this viewer has nothing, while
+  // the app's record may still hold the screen from before: the next look must be the whole screen. A pushed look that
+  // comes with a size first is only what changed, so it is left and the watch begun anew (`renew`).
+  let blank = false, renew = false, pushed = false;
+  let failed = false;
+  const take = (buffer) => {
+    let look;
+    try { look = readLook(buffer); } catch (error) {
+      if (!failed) { failed = true; onFail?.(error); }
+      return;
+    }
+    if (!look.width) { blank = true; return; }
+    if (blank && pushed) { renew = true; return; }
+    blank = false;
+    if (look.width !== width || look.height !== height) {
+      [width, height] = [look.width, look.height];
+      screen = new Uint8Array(width * height * 4);
+      tiles = new Map();
+      [top, bottom, waiting] = [Infinity, -1, 0];
+    }
+    const band = patch(screen, width, look);
+    if (!band) return;
+    // Kept in the order they came. A look's pieces are runs of tiles of any width, so one may lie over part of
+    // another: only a piece of the very same place and size takes an earlier one's place (and moves to the end), and
+    // drawn in this order the later always lands on top. A page that is not drawing (a hidden tab) still takes looks:
+    // past two screens of pixels waiting, they become the kept screen, whole, which later pieces then lie over.
+    for (const tile of look.rects) {
+      const place = (tile.y * width + tile.x) * 65536 + tile.w;
+      if (tiles.delete(place)) waiting -= tile.w * tile.h * 4;
+      tiles.set(place, { ...tile, data: look.pixels });
+      waiting += tile.w * tile.h * 4;
+    }
+    if (waiting > screen.length * 2) {
+      tiles = new Map([[-1, { x: 0, y: 0, w: width, h: height, offset: 0, data: screen }]]);
+      waiting = screen.length;
+    }
+    [top, bottom, last] = [Math.min(top, band.y0), Math.max(bottom, band.y0 + band.rows), look];
+  };
+  const give = () => {
+    if (!last) return null;
+    const [y0, count, given, kept, look] = [top, bottom - top, [...tiles.values()], screen, last];
+    [tiles, top, bottom, last, waiting] = [new Map(), Infinity, -1, null, 0];
+    const start = y0 * width * 4;
+    let rows = null;
+    return {
+      width, height, y0, rows: count, tiles: given,
+      bytes: given.reduce((n, { w, h }) => n + w * h * 4, 0),
+      get pixels() { return (rows ??= kept.slice(start, start + count * width * 4).buffer); },
+      pointer: look.pointer, frames: look.frames,
+    };
+  };
+  // The app's pushed looks. A watch's first look is the whole screen; `given` says a frame of this watch was handed
+  // over. Pushed and asked-for looks are never mixed: the app keeps one record of what a screen's viewer has, and two
+  // answers in flight could arrive out of order and leave an older tile over a newer one.
+  let unwatch = null, given = false, stopped = false;
+  const watch = () => typeof machine.watch === "function"
+    ? machine.watch({ id }, (buffer) => { pushed = true; take(buffer); }).then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false)
+    : Promise.resolve(false);
+  let watching = watch();
+  return {
+    backend: "native",
+    async frame({ full = false } = {}) {
+      if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: full || blank })); }
+      else if ((full && given) || renew) {
+        // The whole screen again: the watch is begun anew, and its first look is that.
+        unwatch();
+        [unwatch, given, tiles, top, bottom, last, blank, renew, waiting] = [null, false, new Map(), Infinity, -1, null, false, false, 0];
+        watching = watch();
+        if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: true })); }
+      }
+      const frame = give();
+      if (frame) given = true;
+      return frame;
+    },
+    stop() { stopped = true; unwatch?.(); unwatch = null; },
+    async send(tuples) {
+      const events = eventsOf(tuples, at);
+      if (events.length) await machine.input({ id, events });
+    },
+  };
+}
+
+/** The screen asked of the machine, at device pixels: within what hologram-hv accepts (320..7680 by 200..4320), at
+ * most 3840 by 2160 for now (7680 by 4320 does not work yet), and rounded down to whole eights (a screen whose size is
+ * not a multiple of 8 never comes up, as linux-entry.mjs's screenSize also rounds). */
+export function screenFor(width, height) {
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, Math.floor((Number(n) || low) / 8) * 8));
+  return [clamp(width, 320, 3840), clamp(height, 200, 2160)];
+}
+
+/**
+ * A machine on the app's native engine, with the interface startMachine (machine-app.mjs) gives for the tab's: for a
+ * page that, finding `window.hologramMachine`, starts the machine here instead of fetching the emulator. `machine` is
+ * the app's bridge; `id` names the machine, `base` its base κ in the app's store (needed the first time only), `allow`
+ * the names its guest may reach, `width` and `height` its screen at device pixels. It wakes from the machine's last
+ * sleep when there is one, else boots; `stop()` puts it to sleep, kept by κ, so the next start wakes it.
+ * Refusals keep their names (machine.grant, machine.busy, machine.call, machine.failed).
+ */
+// What a published disk lacks that its first cold boot sets once, before the first sleep, by the disk's κ (the Linux
+// desktop session's command for release linux-image-1a0b8a37, run there through hologram-hv's run_cmd): Xfce's
+// compositor off, the file manager kept ready at every login, and started now. Run as the guest's root, into holo's
+// session once lightdm has logged holo in (its D-Bus socket under /tmp exists only from then). A disk published with
+// these settings in it has another κ and no entry here.
+export const WARM_UPS = Object.freeze({
+  "blake3:ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb": String.raw`b=$(ls /tmp/dbus-*|head -1);a(){ timeout 6 su holo -c "DISPLAY=:0 XAUTHORITY=/home/holo/.Xauthority DBUS_SESSION_BUS_ADDRESS=unix:path=$b $*" </dev/null >/dev/null 2>&1;};a "xfconf-query -c xfwm4 -p /general/use_compositing -s false";d=/home/holo/.config/autostart;mkdir -p $d;printf '[Desktop Entry]
+Type=Application
+Name=Files
+Exec=thunar --daemon
+'>$d/t.desktop;chown -R holo:holo $d;a "setsid -f thunar --daemon";sleep 2;pgrep -c -i thunar`,
+});
+
+/** Waits for holo's desktop session, then runs `command` once: { ran, out } or { ran: false, why }. */
+export async function warmUp(machine, id, command, { wait = (ms) => new Promise((r) => setTimeout(r, ms)), within = 120_000, every = 2_000 } = {}) {
+  for (let waited = 0; waited <= within; waited += every) {
+    const seen = await machine.run({ id, command: "ls /tmp/dbus-* 2>/dev/null | head -1", timeout_ms: 10_000 }).catch(() => null);
+    if (seen?.stdout?.trim()) {
+      const out = await machine.run({ id, command, timeout_ms: 30_000 }).catch((error) => ({ error }));
+      return out.error ? { ran: false, why: out.error?.message ?? String(out.error) } : { ran: true, out: (out.stdout ?? "").trim() };
+    }
+    await wait(every);
+  }
+  return { ran: false, why: "the desktop session did not start" };
+}
+
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, manifest = null, onProgress = null, onFail = null } = {}) {
+  // The release's machine/native-base.json, when given: the core fetches and imports the published image once
+  // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
+  // once. The machine then wakes by the published base's κ.
+  if (manifest && typeof machine.prepare === "function") {
+    const off = onProgress ? machine.onProgress?.(onProgress) : null;
+    try { await machine.prepare({ manifest }); } finally { off?.(); }
+    base ??= manifest.base;
+  }
+  const listeners = new Set();
+  let printed = "";
+  const unhear = machine.onConsole?.(id, (text) => {
+    printed += text;
+    if (printed.length > 1 << 20) printed = printed.slice(-(1 << 19));
+    for (const listener of listeners) listener(text);
+  });
+  const [w, h] = screenFor(width, height);
+  let woke;
+  try {
+    woke = await machine.wake({ id, base, allow, width: w, height: h });
+  } catch (error) {
+    unhear?.();
+    throw error;
+  }
+  const display = nativeDisplay(machine, id, { onFail });
+  // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so
+  // the snapshot every later start wakes carries it.
+  const warmCommand = !woke.restored && manifest ? WARM_UPS[manifest.parts?.disk] : null;
+  const warmed = warmCommand ? warmUp(machine, id, warmCommand) : Promise.resolve({ ran: false, why: "nothing to warm" });
+  const missing = (error) => (error?.code === "machine.call" ? undefined : Promise.reject(error));
+  return {
+    warmed,
+    native: true,
+    restored: woke.restored,
+    loadMs: woke.ms,
+    resumeMs: woke.ms,
+    hotBytes: null,
+    lazyStatus: async () => ({ native: true, restored: woke.restored }),
+    ready: Promise.resolve({ answered: true }),
+    shared: Object.freeze({
+      list: (path) => machine.files({ id, path }),
+      read: (path) => machine.read({ id, path }).then((bytes) => new Uint8Array(bytes), missing),
+      write: (path, bytes) => machine.write({ id, path, data: Array.from(new Uint8Array(bytes)) }),
+      remove: (path) => machine.remove({ id, path }),
+    }),
+    run: (command) => machine.run({ id, command }).then((out) => out.stdout + out.stderr),
+    output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
+    terminal: (listener) => {
+      listeners.add(listener);
+      listener(printed.slice(-65536));
+      return {
+        write: (text) => machine.type({ id, text: String(text) }),
+        resize: () => Promise.resolve(false),
+        close: () => listeners.delete(listener),
+      };
+    },
+    display,
+    stop: async () => { unhear?.(); display.stop(); await warmed; return machine.sleep({ id }).catch(() => null); },
+  };
+}

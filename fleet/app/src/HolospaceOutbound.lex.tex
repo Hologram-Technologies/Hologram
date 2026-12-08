@@ -1,0 +1,217 @@
+\begin{lexlean}{HolospaceOutbound}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: outboundNameListed, parameters: [], result: Nat, body: 0}
+
+definition{name: outboundNameUnlisted, parameters: [], result: Nat, body: 1}
+
+definition{name: outboundAddressPublic, parameters: [], result: Nat, body: 0}
+
+definition{name: outboundAddressPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: outboundAddressLoopback, parameters: [], result: Nat, body: 2}
+
+definition{name: outboundAddressLink, parameters: [], result: Nat, body: 3}
+
+definition{name: outboundPortHttps, parameters: [], result: Nat, body: 0}
+
+definition{name: outboundPortOther, parameters: [], result: Nat, body: 1}
+
+definition{name: outboundTransportTcp, parameters: [], result: Nat, body: 0}
+
+definition{name: outboundTransportUdp, parameters: [], result: Nat, body: 1}
+
+definition{name: outboundAnswerConnect, parameters: [], result: Nat, body: 0}
+
+definition{name: outboundAnswerName, parameters: [], result: Nat, body: 1}
+
+definition{name: outboundAnswerAddress, parameters: [], result: Nat, body: 2}
+
+definition{name: outboundAnswerPort, parameters: [], result: Nat, body: 3}
+
+definition{name: outboundAnswerTransport, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: OutboundRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: name, type: Nat},
+    {name: address, type: Nat},
+    {name: port, type: Nat},
+    {name: transport, type: Nat}
+  ]
+}
+
+definition{
+  name: outboundByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundParseName,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6973746564 : Bool) then (ctor Option.some [Nat] (outboundNameListed)) else (if (prim equal value 0x756e6c6973746564 : Bool) then (ctor Option.some [Nat] (outboundNameUnlisted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: outboundParseAddress,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7075626c6963 : Bool) then (ctor Option.some [Nat] (outboundAddressPublic)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (outboundAddressPrivate)) else (if (prim equal value 0x6c6f6f706261636b : Bool) then (ctor Option.some [Nat] (outboundAddressLoopback)) else (if (prim equal value 0x6c696e6b : Bool) then (ctor Option.some [Nat] (outboundAddressLink)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: outboundParsePort,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6874747073 : Bool) then (ctor Option.some [Nat] (outboundPortHttps)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (outboundPortOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: outboundParseTransport,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x746370 : Bool) then (ctor Option.some [Nat] (outboundTransportTcp)) else (if (prim equal value 0x756470 : Bool) then (ctor Option.some [Nat] (outboundTransportUdp)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: outboundSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: outboundFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (outboundByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (outboundFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: outboundDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option OutboundRequest),
+  body: (let e : Nat := (outboundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (outboundParseTransport (outboundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [OutboundRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [OutboundRequest] (record OutboundRequest {name := v1, address := v2, port := v3, transport := v4})) else (ctor Option.none [OutboundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option OutboundRequest),
+  body: (let e : Nat := (outboundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (outboundParsePort (outboundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [OutboundRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (outboundDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [OutboundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option OutboundRequest),
+  body: (let e : Nat := (outboundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (outboundParseAddress (outboundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [OutboundRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (outboundDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [OutboundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option OutboundRequest),
+  body: (let e : Nat := (outboundFieldEnd s start (Foundation.Bytes::byteLength s)); (match (outboundParseName (outboundSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [OutboundRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (outboundDecodeField2 s (e + 1) v1) else (ctor Option.none [OutboundRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: outboundRule1,
+  parameters: [request : OutboundRequest],
+  result: Bool,
+  body: ((project request name) =? (outboundNameUnlisted))
+}
+
+definition{
+  name: outboundRule2,
+  parameters: [request : OutboundRequest],
+  result: Bool,
+  body: ((project request address) =? (outboundAddressPrivate))
+}
+
+definition{
+  name: outboundRule3,
+  parameters: [request : OutboundRequest],
+  result: Bool,
+  body: ((project request address) =? (outboundAddressLoopback))
+}
+
+definition{
+  name: outboundRule4,
+  parameters: [request : OutboundRequest],
+  result: Bool,
+  body: ((project request address) =? (outboundAddressLink))
+}
+
+definition{
+  name: outboundRule5,
+  parameters: [request : OutboundRequest],
+  result: Bool,
+  body: ((project request port) =? (outboundPortOther))
+}
+
+definition{
+  name: outboundRule6,
+  parameters: [request : OutboundRequest],
+  result: Bool,
+  body: ((project request transport) =? (outboundTransportUdp))
+}
+
+definition{
+  name: outboundJudge,
+  parameters: [request : OutboundRequest],
+  result: Nat,
+  body: (if (outboundRule1 request) then (outboundAnswerName) else (if (outboundRule2 request) then (outboundAnswerAddress) else (if (outboundRule3 request) then (outboundAnswerAddress) else (if (outboundRule4 request) then (outboundAnswerAddress) else (if (outboundRule5 request) then (outboundAnswerPort) else (if (outboundRule6 request) then (outboundAnswerTransport) else (outboundAnswerConnect)))))))
+}
+
+definition{
+  name: outboundEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (outboundAnswerConnect)) then 0x636f6e6e656374 else (if (code =? (outboundAnswerName)) then 0x6e616d65 else (if (code =? (outboundAnswerAddress)) then 0x61646472657373 else (if (code =? (outboundAnswerPort)) then 0x706f7274 else (if (code =? (outboundAnswerTransport)) then 0x7472616e73706f7274 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: outboundDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (outboundDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (outboundEncodeAnswer (outboundJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

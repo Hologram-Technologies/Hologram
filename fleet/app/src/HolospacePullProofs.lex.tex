@@ -1,0 +1,369 @@
+\begin{lexlean}{HolospacePullProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospacePull}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: pullBreaksInv001,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request registry) =? (HolospacePull::pullRegistryUnlisted))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerMirror)))
+}
+
+theorem{
+  name: pullInv001Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv002,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request registry) =? (HolospacePull::pullRegistryUnlisted))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerRegistry)))
+}
+
+theorem{
+  name: pullInv002Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv003,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request registry) =? (HolospacePull::pullRegistryUnlisted))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerExtension)))
+}
+
+theorem{
+  name: pullInv003Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv004,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request digest) =? (HolospacePull::pullDigestFloating))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerMirror)))
+}
+
+theorem{
+  name: pullInv004Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv005,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request digest) =? (HolospacePull::pullDigestFloating))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerRegistry)))
+}
+
+theorem{
+  name: pullInv005Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv006,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request digest) =? (HolospacePull::pullDigestFloating))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerExtension)))
+}
+
+theorem{
+  name: pullInv006Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv007,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: (((((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request registry) =? (HolospacePull::pullRegistryListed))) && ((project request digest) =? (HolospacePull::pullDigestPinned))) && ((project request mirror) =? (HolospacePull::pullMirrorHas))) && (not ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerMirror))))
+}
+
+theorem{
+  name: pullInv007Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv008,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: ((((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request mirror) =? (HolospacePull::pullMirrorLacks))) && ((project request route) =? (HolospacePull::pullRouteNone))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerRegistry)))
+}
+
+theorem{
+  name: pullInv008Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pullBreaksInv009,
+  parameters: [request : HolospacePull::PullRequest],
+  result: Bool,
+  body: ((((((((project request registry) <? 2) && ((project request digest) <? 2)) && ((project request mirror) <? 2)) && ((project request route) <? 3)) && ((project request mirror) =? (HolospacePull::pullMirrorLacks))) && ((project request route) =? (HolospacePull::pullRouteNone))) && ((HolospacePull::pullJudge request) =? (HolospacePull::pullAnswerExtension)))
+}
+
+theorem{
+  name: pullInv009Holds,
+  parameters: [request : HolospacePull::PullRequest],
+  statement: ((pullBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePull::pullAnswerExtension,
+      HolospacePull::pullAnswerFloating,
+      HolospacePull::pullAnswerMirror,
+      HolospacePull::pullAnswerNoroute,
+      HolospacePull::pullAnswerRegistry,
+      HolospacePull::pullAnswerUnlisted,
+      HolospacePull::pullDigestFloating,
+      HolospacePull::pullDigestPinned,
+      HolospacePull::pullJudge,
+      HolospacePull::pullMirrorHas,
+      HolospacePull::pullMirrorLacks,
+      HolospacePull::pullRegistryListed,
+      HolospacePull::pullRegistryUnlisted,
+      HolospacePull::pullRouteDirect,
+      HolospacePull::pullRouteExtension,
+      HolospacePull::pullRouteNone,
+      HolospacePull::pullRule1,
+      HolospacePull::pullRule2,
+      HolospacePull::pullRule3,
+      HolospacePull::pullRule4,
+      HolospacePull::pullRule5,
+      pullBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

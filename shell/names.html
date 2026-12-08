@@ -1,0 +1,58 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' blob: 'wasm-unsafe-eval';style-src 'self';img-src 'self' blob: cdn.jsdelivr.net huggingface.co cdn-thumbnails.huggingface.co upload.wikimedia.org thumb.wikimedia.org images-assets.nasa.gov covers.openlibrary.org cdn.bsky.app files.mastodon.social sepiasearch.org is1-ssl.mzstatic.com i.ytimg.com static01.nyt.com a57.foxnews.com images.mktw.net assets.science.nasa.gov www.nasa.gov www.quantamagazine.org archive.org *.us.archive.org;media-src blob: upload.wikimedia.org audio-ssl.itunes.apple.com;connect-src 'self' registry.npmjs.org cdn.jsdelivr.net huggingface.co en.wikipedia.org en.wiktionary.org images-api.nasa.gov openlibrary.org commons.wikimedia.org hn.algolia.com api.openalex.org api.github.com query.wikidata.org api.bsky.app mastodon.social sepiasearch.org public-api.wordpress.com itunes.apple.com all.api.radio-browser.info www.youtube.com publish.twitter.com api.stackexchange.com api.crossref.org dev.to geocoding-api.open-meteo.com api.open-meteo.com dns.google rss.nytimes.com rss.dw.com moxie.foxnews.com feeds.content.dowjones.io www.espn.com www.wired.com www.nasa.gov www.quantamagazine.org pitchfork.com ipfs.filebase.io;worker-src 'self' blob:;form-action 'none';base-uri 'none';object-src 'none';require-trusted-types-for 'script';trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Names · Hologram</title>
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./names.css">
+</head>
+<body>
+<div id="front" hidden></div>
+<main>
+  <h1>Names</h1>
+  <p id="status" data-state="wait">Opening the kernels</p>
+  <form id="bind">
+    <label for="name">A word, or a name from the internet: an <code>https://</code> address, a package (<code>pkg:npm/left-pad@1.3.0</code>), an address followed by <code>#sha256-</code> and the digest of its bytes or <code>#data-sha256-</code> and the digest of its data, or a <code>blake3:</code> label. Several names, separated by spaces, open as one page</label>
+    <input id="name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="moon">
+    <button id="go" type="submit" disabled>Go</button> <button id="today" type="button">Today</button>
+  </form>
+  <p id="asked-of">A word is sent, as typed, to these public services, which answer any page without a key or an account: en.wikipedia.org, images-api.nasa.gov, openlibrary.org, commons.wikimedia.org, hn.algolia.com, api.openalex.org, api.github.com, api.bsky.app, mastodon.social (as a tag), sepiasearch.org, en.wiktionary.org, public-api.wordpress.com, itunes.apple.com, api.stackexchange.com, api.crossref.org, dev.to (as a tag), all.api.radio-browser.info and geocoding-api.open-meteo.com. When the word is the name of a town of 50,000 people or more, that town's weather is asked of api.open-meteo.com, by its position to two decimal places. When the first answer names the thing it is about, that thing's facts are asked of query.wikidata.org. Their images come from upload.wikimedia.org, thumb.wikimedia.org, images-assets.nasa.gov and covers.openlibrary.org, which passes a cover on to archive.org, and from cdn.bsky.app, files.mastodon.social, sepiasearch.org and is1-ssl.mzstatic.com. Sound is played, only when you press play, from upload.wikimedia.org (whole recordings) and audio-ssl.itunes.apple.com (half-minute previews). The address of a YouTube video or of a post on X is asked of www.youtube.com or publish.twitter.com (oEmbed), with a still from i.ytimg.com; Instagram answers a page nothing, so it is not asked. A domain typed alone (such as example.com) is sent to dns.google, a public resolver, which answers what the name system holds under it, and to public-api.wordpress.com, which answers what the site published if it is one it knows. An ipfs:// address is asked, one block at a time, of ipfs.filebase.io, a public gateway, and a block that does not hash to its address is refused. Today also asks huggingface.co, and reads the news feeds of nine outlets as they publish them, sending nothing: rss.nytimes.com, rss.dw.com, moxie.foxnews.com, feeds.content.dowjones.io (MarketWatch), www.espn.com, www.wired.com, www.nasa.gov, www.quantamagazine.org and pitchfork.com, with pictures from static01.nyt.com, a57.foxnews.com, images.mktw.net, assets.science.nasa.gov, www.nasa.gov and www.quantamagazine.org. Nothing else is contacted, and what answers is kept on this device under its κ.</p>
+  <nav id="kept" hidden aria-label="Pages opened on this device"><h2>Your pages</h2><ul id="kept-list"></ul></nav>
+  <p id="refusal" data-state="bad" hidden></p>
+  <section id="result" hidden>
+    <h2><output id="kappa"></output></h2>
+    <p id="ready" hidden></p>
+    <p id="warning" hidden></p>
+    <details id="checked"><summary>How it was checked</summary>
+      <ul id="facts"></ul>
+      <p id="reason"></p>
+    </details>
+    <p id="export-row"><button id="export" type="button">Export</button> <a id="export-link" hidden></a></p>
+    <h2 id="views-title" hidden>Your view</h2>
+    <p id="views" hidden></p>
+    <p id="view-none" hidden>No view fits: this is not text, an image, sound or video, and it carries no structured data (schema.org) this page reads.</p>
+    <section id="view" hidden></section>
+    <p id="view-time" hidden></p>
+    <p id="page-row" hidden><button id="page-add" type="button">Add to my page</button></p>
+    <h2 id="same-title" hidden>The same data, in other bytes</h2>
+    <ul id="same"></ul>
+    <details id="linked" hidden><summary>As linked data (JSON-LD, RDF)</summary><output id="linked-text"></output></details>
+    <h2 id="bindings-title" hidden>Bound to this label</h2>
+    <ul id="bindings"></ul>
+  </section>
+  <section id="page" hidden>
+    <h2>My page</h2>
+    <p><label for="page-title">Title</label> <input id="page-title" autocomplete="off" placeholder="My page"></p>
+    <ol id="page-parts"></ol>
+    <p><button id="page-save" type="button">Save page</button> <button id="page-clear" type="button">Start over</button></p>
+    <p id="page-saved" hidden>Saved on this device under its own κ: <output id="page-kappa"></output> <button id="page-open" type="button">Open it</button></p>
+  </section>
+  <p id="offline" hidden>Offline. A name bound before still opens.</p>
+</main>
+<script type="module" src="./names-page.mjs"></script>
+</body>
+</html>

@@ -78,7 +78,7 @@ What this means:
 
 ## Still missing from step 1a
 
-- The Electron desktop app's installer size, cold start and memory on each OS.
+- (Measured: see "Step 2a: Tauri and Electron on each OS" below.)
 - The Electron app launch.
 - Hologram's Linux machine on each OS, in the tab and native.
 - Making κ_live itself in the tab (`encodeProgram` and `linkGuest`). The build log says only "nothing is compiled".
@@ -99,6 +99,30 @@ What this means:
 - **On Windows, memory is not lower in this reading.** WebView2 ran six processes against Electron's four. The brief's target (under half of Electron's idle memory) is not met here and stays open. It needs repeated runs and the same event on both sides, and macOS and Linux readings.
 - **The two start times measure different moments,** so they are not compared. Tauri's at its first painted frame is still to be measured.
 
+## Step 2a: Tauri and Electron on each OS (section 9's desktop table)
+
+`desktop-bench.yml` (`bench/native/desktop.mjs`), run 47819066307 at commit `998888b4`, 2026-12-07, on GitHub's hosted runners. Each app was started 20 times, alternating the two, and both showed https://gethologram.ai/agents.html over the network.
+- **Start:** from spawning the app to the main frame having finished loading (Electron's `did-finish-load`, Tauri's `PageLoadEvent::Finished`), the same event on both sides.
+- **Memory:** taken 8 s later over the app's whole process tree. On Windows it is private working set. On Linux it is PSS, so shared pages count once. On macOS it is RSS, which counts a shared page twice, with WebKit's XPC processes counted as Tauri's.
+- **Installer:** the file `cargo tauri build` or electron-builder writes. **App:** what is installed.
+
+Medians, with p95 in brackets.
+
+| OS (runner) | Installer, Tauri / Electron | App on disk, Tauri / Electron | Start ms, Tauri / Electron | Memory MB, Tauri / Electron | Processes, Tauri / Electron |
+|---|---|---|---|---|---|
+| Windows (4 vCPU EPYC, 16 GB) | 1.2 MB / 113 MB | 3.4 MB / 327 MB | 386 (3,274) / 239 (1,080) | 105.5 (115.7) / 111.9 (116.1) | 7 / 4 |
+| macOS (3 vCPU M1, virtual, 7 GB) | 1.8 MB / 109 MB | 3.3 MB / 566 MB | 1,868 (3,171) / 1,005 (2,527) | 238 (261) / 449 (465) | 3 / 4 |
+| Linux (4 vCPU EPYC, 15.6 GB) | 78 MB / 99 MB | 4.6 MB / 282 MB | 768 (2,426) / 256 (449) | 416 (440) / 321 (329) | 3 / 7 |
+
+What this means, plainly:
+- **Size: Tauri wins everywhere.** The installer is about 90 times smaller on Windows and 60 times smaller on macOS. The installed app is 60 to 170 times smaller. Linux's AppImage is the exception at 78 MB, because it carries WebKitGTK's libraries. The binary itself is 4.6 MB.
+- **Start: Tauri is slower on all three OSes** in this measurement: 1.6 times on Windows, 1.9 times on macOS and 3 times on Linux. Electron starts its own Chromium, which is already loaded once spawned. Tauri starts the system's webview, whose processes start after the window. The page is fetched over the network on both sides, so the bundled release (step 2a, served by κ from the binary) may change Tauri's number. That is to be measured, not assumed.
+- **Memory: it depends on the OS.**
+  - On macOS, Tauri uses about half of Electron's. This meets the brief's target, though RSS over-counts both sides.
+  - On Windows the two are within 6% of each other, so the target (under half) is not met. WebView2 runs seven processes against Electron's four.
+  - On Linux, Tauri uses 30% more, because WebKitGTK's web process holds more than Chromium's renderer for this page. The target is not met.
+- **So "leaner" holds for disk and download on every OS, and for memory on macOS only. "Faster to start" does not hold yet on any OS.** Section 9's start and memory targets stay open on Windows and Linux. The next measurements are the same bench with the bundled release, and the first painted frame instead of the load event.
+
 ## Browser parity: the desktop app adds nothing a tab lacks
 
 The rule: the browser is the first-class path, and the desktop app is the same Hologram made faster, never a requirement. It is the same Hologram as https://gethologram.ai. Nothing in Hologram requires the app. Everything the app adds either works the same way in a plain browser tab or is refused there by name. No server is introduced.
@@ -114,7 +138,7 @@ The list is `desktop-tauri/parity.json`. Two tests hold it:
 | A web link to another origin, or a new window, opens in the person's own browser | the tab is the person's browser (`window.open`) | yes | yes | yes |
 | Hologram's page may use the microphone | `getUserMedia`, the browser asks; refused as `voice.microphone` where a browser gives a page none | yes | yes | refused by name |
 | Hologram's page may read the clipboard | `navigator.clipboard.readText`, the browser asks | yes | yes | yes |
-| The native machine (step 2d, not built yet) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
+| The native machine (step 2d: `src/machine.rs` over hologram-hv; Linux with KVM, Windows with WHP) | the app offers no emulator (the owner, 2026-12-07): where the native engine cannot start, `machine_list` answers engine "none" with the reason and the page shows the named refusal. The tab's emulator (`machine-app.mjs` `startMachine`) stays in the browser for now, much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
 | Commands the page can invoke in the core | none: no capability names the page, and `withGlobalTauri` is off | - | - | - |
 | The `opener` plugin | the core's own; the page cannot reach it | - | - | - |
 
@@ -122,4 +146,73 @@ Planted defects, each caught by the node test: an unlisted command (`machine_wak
 
 Found while writing the test: in a browser that gives a page no microphone, `openMicrophone` failed with an unnamed `TypeError`. Now it refuses as `voice.microphone`.
 
-When step 2d lands, the `machine` plugin's commands go under `commands` with the tab form above. `machine-native.mjs` (#143) is already listed as a host module, with its fallback to the emulator.
+Step 2d's commands are under `commands`, each held to the `machine` entry and its tab form above, and granted by `capabilities/machine.json` to Hologram's own page alone. The core decides nothing about them: every call names its window and hologram-hv's proved policy answers it (`machine.grant`, `machine.busy`, `machine.call`, `machine.failed`). A machine is kept by κ: the core records its base, its last sleep and the backend that slept it, wakes it from that sleep on the next start, and never offers one backend's sleep to another. `machine_look` returns the changed 64-pixel tiles as bytes, the plugin being the one caller of `look` for a machine. hologram-hv is pinned by commit; its engine runs on Linux with KVM and on Windows with the Windows Hypervisor Platform (hologram-compute PR 202, backend `whp`; a WHP sleep is never offered to KVM, or the reverse), and elsewhere each call is refused as `machine.failed` with the reason. The page's side is `shell/machine-native-display.mjs`: `startNativeMachine` gives the interface `startMachine` gives the tab, its display hands `attachDisplay` the changed tiles as whole rows, and the console reaches the page as the guest writes it. The engine word comes from the core (`machine_list`), never from the page, and the app offers no emulator.
+
+The first start makes the published Linux image ready once (`machine_prepare`, `src/machine_base.rs`). The page hands the core the release's `machine/native-base.json`; the core fetches its two files from this repository's releases only (HTTPS through rustls on ring), checks each file's length and SHA-256 as it arrives, unpacks the disk from zstd as it streams, and runs hologram-hv's own import. The image is used only when the import gives the kernel, initrd and disk κ the manifest names. The base record's own κ holds the disk's local path, so the core keeps a map from the published base to its own import, and a wake by the published κ opens that. Progress reaches the page as `hologramMachine.onProgress({ stage, done, total })`. Every wake reads the sleep's pages in behind the guest (`HV_PREFETCH=all`, hologram-compute PR 208, KVM): the first open after a wake no longer waits on the store, at the cost of about 920 MB held by the monitor instead of about 270 MB.
+
+## Phase 2: where it ends
+
+Released as `desktop-v0.3.0`, the first Tauri release: installers for Windows (x64, arm64), macOS (universal) and Linux (x86-64, arm64) on that release and under the stable names in `desktop-latest` that gethologram.ai links to.
+
+| Step | What it gave | PR |
+|---|---|---|
+| 2a | The Tauri core decides through the window model as certified Rust; carries the shell release and serves it by κ; the Browser pane (CDP on Windows, page hands on macOS and Linux); Electron's `desktop/` removed | #151, #162, #163, #169 |
+| 2b | One grant for Tauri apps, Electron apps and Hologram's windows, decided by the same proved words | #145 |
+| 2c | A window moves between devices with its state equal by κ; the core built as a library for Android and iOS | #168, #170 |
+| 2d | The machine plugin over hologram-hv: 18 commands, a machine kept by κ, the page's display and console, no emulator in the app | #172 |
+| Parity | Everything the app adds works in a plain tab or is refused there by name, held by tests in three engines | #152 |
+| Measured | Size, start and memory against Electron on each OS | #154 |
+
+The bench at #169's head (run 47867932739, 20 alternating starts, hosted runners), median start ms and memory MB:
+
+| OS | Installer MB, Tauri / Electron | Start, Tauri / Electron | Memory, Tauri / Electron |
+|---|---|---|---|
+| Windows | 1.2 / 108.0 | 421 / 249 | 107.7 / 112.5 |
+| macOS | 1.8 / 104.1 | 2,099 / 994 | 240.5 / 450.8 |
+| Linux | 74.4 / 94.9 | 707 / 196 | 419.9 / 321.4 |
+
+Not done, said plainly:
+- **Start is slower than Electron on all three OSes,** 1.7 to 3.6 times to page loaded. The core now writes its own start timeline (`HOLOGRAM_BENCH`), so the next bench names where the time goes.
+- **Memory is under half of Electron's on macOS only.**
+- **The native machine runs on Linux with KVM and on Windows with WHP only.** Windows needs Windows Hypervisor Platform turned on (the refusal says so); its pointer delay and wake on first touch are not measured or done yet. macOS has no engine. Elsewhere the app refuses by name. The first start fetches and imports the published image (release linux-image-1a0b8a37); it has not yet been run end to end in the app on a real hypervisor.
+- **The installers are unsigned:** SmartScreen and Gatekeeper warn on first open, and there is no updater. Both need the owner's signing identities (decision T6).
+- **Phones:** the core builds for Android and iOS, but no signed phone app is released.
+
+## Step 3c: GPU surfaces
+
+**No surface needs the GPU path today, so the `render/` crate is not built.** After two cheaper changes to the DOM renderer, every size step 1a measured, and a 10,000-line terminal scroll, keeps p95 at or under 2 ms in Chromium, Firefox and WebKit, against the 8.3 ms budget. The GPU path's own bar (p95 at least two times better than the DOM's) has nothing left to win where the DOM is already under a quarter of the budget.
+
+What changed in `shell/surface-render.mjs`:
+- **A redraw of the same tree touches only what changed.** The renderer keeps the six fields it last drew of each element. When a draw has the same ids, parents and components in the same order, it checks and touches only the elements whose text, variant or action differ (`checkFields`, split out of `checkSurface` in `shell/surface.mjs`). It reads no DOM and places nothing. Before, every redraw checked the whole surface and read and placed every node. No per-element blake3 κ is computed: hashing 10,000 elements per draw costs more than comparing their fields, and the fields are what the κ would address.
+- **A list of more than 1,000 rows is drawn only where it is seen.** It draws the rows in view, 20 either side, and any row holding the focus or either end of the selection. Each run of rows not drawn becomes one `aria-hidden` spacer of their height, so the list keeps its full height and scroll. A scroll redraws only that list's rows in the next frame; a row that stays is never moved, so focus, selection and an IME composition in it survive. Drawn rows carry `aria-setsize` and `aria-posinset` for the whole list. No surface Hologram has today holds a list that long, so they draw exactly as before.
+
+Method: `bench/native/render.mjs` (raw results: `bench/native/render.json`), as in step 1a, with each size drawn into a fresh container. Two sizes are new: the 10,000-row list with every change made to a row in view, and a 10,000-line terminal in a 600 px pane scrolled a screen at a time, timing the renderer's redraw and the layout that follows. "Before" is the renderer at `origin/main` `bf2472ca`, served by the same bench (`SURFACE_RENDER`); "after" is commit `23c995cc`. One run per engine of 50 changes or 50 scrolls each, not section 9's 20 repetitions. Paint is not in the timing, as in step 1a. Local run, 2026-12-08, Windows 11 Home, AMD Ryzen AI Max 390, 28 GB, Playwright's headless builds. Firefox and WebKit round to the millisecond.
+
+One change (or one scroll), median / p95 in ms, before → after:
+
+| Engine | AiSettingsSurface | 1,000 rows | 10,000 rows | 10,000 rows, change in view | Terminal, 10,000 lines, scroll |
+|---|---|---|---|---|---|
+| Chromium 141 | 0.2 / 0.9 → 0.1 / 0.3 | 0.6 / 1.4 → 0.2 / 0.4 | 10.1 / 16.4 → 0.1 / 0.2 | 11.6 / 15.1 → 0.1 / 0.2 | n/a → 0.8 / 1.4 |
+| Firefox 142 | 0 / 1 → 0 / 1 | 1 / 2 → 0 / 1 | 7 / 12 → 0 / 1 | 7 / 10 → 0 / 1 | n/a → 1 / 2 |
+| WebKit 26 | 0 / 1 → 0 / 1 | 1 / 3 → 0 / 1 | 11 / 17 → 0 / 1 | 7 / 10 → 0 / 1 | n/a → 2 / 2 |
+
+First draw of the 10,000-row list, before → after: Chromium 91 → 12 ms, Firefox 78 → 13 ms, WebKit 462 → 21 ms, with 51 of its 10,002 elements drawn. The old renderer draws every line of the terminal, so a scroll draws nothing and has no renderer time to compare.
+
+How it is held (`shell/test/surface-long.browser.test.mjs`, each engine, under the shell's Trusted Types policy):
+- the ARIA snapshot of a 2,000-row list's drawn rows equals the snapshot of the same rows drawn as a plain short list, before and after a scroll that holds a row out of the window;
+- a focused button keeps its node and the focus when scrolled far away, and Enter still sends its action;
+- a selection keeps its text across a change and a scroll;
+- an input keeps its node, the focus, the composed text and the caret through a redraw and a scroll in the middle of a composition, with no blur. Chromium composes through CDP's `Input.imeSetComposition`. Firefox and WebKit have no IME a test can drive, so there the composition events are dispatched and the text typed between them;
+- a fast redraw still refuses a change the catalogue does not allow, and draws none of it.
+
+Planted defects, each run in Chromium and restored: no row held for the focus (fails "the focused row stays drawn"), spacers not `aria-hidden` (fails the ARIA comparison), changed fields not checked (fails the refusal). `shell/test/surface.browser.test.mjs` passes unchanged in all three engines.
+
+Which surface would need the GPU path: one whose rows are not uniform DOM text. Candidates are a terminal that draws per-cell colour and glyph runs at 120 Hz, where one line becomes hundreds of spans, or a canvas-like surface (a minimap, a waveform, a large table scrolled horizontally and vertically at once). Neither exists in Hologram today. When one does, it is measured with this bench first, and moves only if it misses 8.3 ms.
+
+Not verified here:
+- Section 9's 20 repetitions with fresh profiles; this is one run per engine on one machine, and no CI run.
+- Paint and compositing time; the timings stop at layout.
+- Rows of different heights. The window assumes the average height of the drawn rows, and the 20-row overscan absorbs the difference. A list with very uneven rows may show a short blank before the next frame fills it.
+- Tab past the last drawn row and the browser's find-in-page reach only drawn rows. A screen reader hears the whole list's size from `aria-setsize`, but can only walk the drawn rows. These are the usual limits of drawing only what is seen, and apply only to lists over 1,000 rows.
+- A real IME in Firefox and WebKit.
+- The Qortara and prism-code checks named in `AGENTS.md`; neither CLI is installed on this machine.

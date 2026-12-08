@@ -70,6 +70,21 @@ export const SPECS = {
   serve: "./specs/serve.json",
   flow: "./specs/flow.json",
   reach: "./specs/reach.json",
+  profile: "./specs/profile.json",
+  outbound: "./specs/outbound.json",
+  quota: "./specs/quota.json",
+  pull: "./specs/pull.json",
+  workload: "./specs/workload.json",
+  share: "./specs/share.json",
+  join: "./specs/join.json",
+  scale: "./specs/scale.json",
+  sleep: "./specs/sleep.json",
+  size: "./specs/size.json",
+  attach: "./specs/attach.json",
+  bind: "./specs/bind.json",
+  kind: "./specs/kind.json",
+  ready: "./specs/ready.json",
+  same: "./specs/same.json",
 };
 
 export const pinned = await json("../kernels/kernel.json");

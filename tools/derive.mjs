@@ -38,13 +38,16 @@ export const KERNELS = Object.freeze([
   { name: "agent", dir: "agent", render: "agent_kernel.py", check: "agent" },
   { name: "voice", dir: "voice", render: "voice_kernel.py", check: "voice" },
   { name: "net", dir: "net", render: "net_kernel.py", check: null },
+  { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
+  { name: "names", dir: "names", render: "names_kernel.py", check: "names" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
 export const DERIVED = Object.freeze([
   "shell/kernels/*.holo", "shell/kernels/kernel.json", "shell/kernel-modules.json", "shell/*.bundle.mjs",
   "CONFORMANCE.md", "*/CONFORMANCE.md",
-  "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex",
+  "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex", "fleet/app/src/HolospaceFleet.lex.tex",
+  "names/app/src/HolospaceNames.lex.tex",
 ]);
 const derived = (path) => DERIVED.some((glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`).test(path));
 
@@ -129,8 +132,14 @@ function derive() {
   const json = pins(), was = JSON.parse(baseFile("shell/kernels/kernel.json") ?? "{}");
   const tally = { built: [], reused: [], base: [] }, started = Date.now();
   for (const k of KERNELS) {
+    // A kernel the pin file does not name yet is new on this branch: its entry is written here, after the last
+    // on-demand kernel's, so no pin is ever written by hand. Its holo and its source are named as that one's are.
+    if (!entryOf(json, k.name)) {
+      const last = json.onDemand.at(-1);
+      json.onDemand.push({ name: k.name, holo: last.holo.replace(`-${last.name}-`, `-${k.name}-`), words: [], blake3: null, sha256: null, vectors: null, source: last.source.replace(`/${last.name}/`, `/${k.name}/`) });
+    }
     const entry = entryOf(json, k.name);
-    if (sameAsBase(k.dir)) {
+    if (entry.blake3 !== null && sameAsBase(k.dir)) {
       // The base's sources build the base's holo: keep its bytes and its pin.
       const pinned = entryOf(was, k.name);
       if (pinned && pinned.blake3 !== entry.blake3) {

@@ -1,0 +1,237 @@
+\begin{lexlean}{HolospaceJoin}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: joinOwnerSame, parameters: [], result: Nat, body: 0}
+
+definition{name: joinOwnerOther, parameters: [], result: Nat, body: 1}
+
+definition{name: joinImageNode, parameters: [], result: Nat, body: 0}
+
+definition{name: joinImageOther, parameters: [], result: Nat, body: 1}
+
+definition{name: joinSeatFree, parameters: [], result: Nat, body: 0}
+
+definition{name: joinSeatTaken, parameters: [], result: Nat, body: 1}
+
+definition{name: joinSeatNone, parameters: [], result: Nat, body: 2}
+
+definition{name: joinRoleServer, parameters: [], result: Nat, body: 0}
+
+definition{name: joinRoleAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: joinClusterNew, parameters: [], result: Nat, body: 0}
+
+definition{name: joinClusterFormed, parameters: [], result: Nat, body: 1}
+
+definition{name: joinAnswerJoin, parameters: [], result: Nat, body: 0}
+
+definition{name: joinAnswerOwner, parameters: [], result: Nat, body: 1}
+
+definition{name: joinAnswerImage, parameters: [], result: Nat, body: 2}
+
+definition{name: joinAnswerSeat, parameters: [], result: Nat, body: 3}
+
+definition{name: joinAnswerRole, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: JoinRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: owner, type: Nat},
+    {name: image, type: Nat},
+    {name: seat, type: Nat},
+    {name: role, type: Nat},
+    {name: cluster, type: Nat}
+  ]
+}
+
+definition{
+  name: joinByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinParseOwner,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73616d65 : Bool) then (ctor Option.some [Nat] (joinOwnerSame)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (joinOwnerOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: joinParseImage,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6465 : Bool) then (ctor Option.some [Nat] (joinImageNode)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (joinImageOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: joinParseSeat,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x66726565 : Bool) then (ctor Option.some [Nat] (joinSeatFree)) else (if (prim equal value 0x74616b656e : Bool) then (ctor Option.some [Nat] (joinSeatTaken)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (joinSeatNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: joinParseRole,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x736572766572 : Bool) then (ctor Option.some [Nat] (joinRoleServer)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (joinRoleAgent)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: joinParseCluster,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6577 : Bool) then (ctor Option.some [Nat] (joinClusterNew)) else (if (prim equal value 0x666f726d6564 : Bool) then (ctor Option.some [Nat] (joinClusterFormed)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: joinSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: joinFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (joinByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (joinFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: joinDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option JoinRequest),
+  body: (let e : Nat := (joinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (joinParseCluster (joinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [JoinRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [JoinRequest] (record JoinRequest {owner := v1, image := v2, seat := v3, role := v4, cluster := v5})) else (ctor Option.none [JoinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option JoinRequest),
+  body: (let e : Nat := (joinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (joinParseRole (joinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [JoinRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (joinDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [JoinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option JoinRequest),
+  body: (let e : Nat := (joinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (joinParseSeat (joinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [JoinRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (joinDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [JoinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option JoinRequest),
+  body: (let e : Nat := (joinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (joinParseImage (joinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [JoinRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (joinDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [JoinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option JoinRequest),
+  body: (let e : Nat := (joinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (joinParseOwner (joinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [JoinRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (joinDecodeField2 s (e + 1) v1) else (ctor Option.none [JoinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinRule1,
+  parameters: [request : JoinRequest],
+  result: Bool,
+  body: ((project request owner) =? (joinOwnerOther))
+}
+
+definition{
+  name: joinRule2,
+  parameters: [request : JoinRequest],
+  result: Bool,
+  body: ((project request image) =? (joinImageOther))
+}
+
+definition{
+  name: joinRule3,
+  parameters: [request : JoinRequest],
+  result: Bool,
+  body: ((project request seat) =? (joinSeatTaken))
+}
+
+definition{
+  name: joinRule4,
+  parameters: [request : JoinRequest],
+  result: Bool,
+  body: ((project request seat) =? (joinSeatNone))
+}
+
+definition{
+  name: joinRule5,
+  parameters: [request : JoinRequest],
+  result: Bool,
+  body: (((project request role) =? (joinRoleServer)) && ((project request cluster) =? (joinClusterFormed)))
+}
+
+definition{
+  name: joinRule6,
+  parameters: [request : JoinRequest],
+  result: Bool,
+  body: (((project request role) =? (joinRoleAgent)) && ((project request cluster) =? (joinClusterNew)))
+}
+
+definition{
+  name: joinJudge,
+  parameters: [request : JoinRequest],
+  result: Nat,
+  body: (if (joinRule1 request) then (joinAnswerOwner) else (if (joinRule2 request) then (joinAnswerImage) else (if (joinRule3 request) then (joinAnswerSeat) else (if (joinRule4 request) then (joinAnswerSeat) else (if (joinRule5 request) then (joinAnswerRole) else (if (joinRule6 request) then (joinAnswerRole) else (joinAnswerJoin)))))))
+}
+
+definition{
+  name: joinEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (joinAnswerJoin)) then 0x6a6f696e else (if (code =? (joinAnswerOwner)) then 0x6f776e6572 else (if (code =? (joinAnswerImage)) then 0x696d616765 else (if (code =? (joinAnswerSeat)) then 0x73656174 else (if (code =? (joinAnswerRole)) then 0x726f6c65 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: joinDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (joinDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (joinEncodeAnswer (joinJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

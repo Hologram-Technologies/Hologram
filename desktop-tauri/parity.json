@@ -5,9 +5,114 @@
   "opener": {
    "reach": "core",
    "why": "the core opens a web link in the person's own browser; no capability gives the page this plugin"
+  },
+  "deep_link": {
+   "reach": "core",
+   "why": "the core opens a hologram: link from the person's system as a page of Hologram's origin (src/links.rs); no capability gives the page this plugin"
+  },
+  "single_instance": {
+   "reach": "core",
+   "why": "a second start brings Hologram's window forward; the page never reaches it"
   }
  },
- "commands": {},
+ "commands": {
+  "browser_open": {
+   "capability": "browser.live-tab"
+  },
+  "browser_navigate": {
+   "capability": "browser.live-tab"
+  },
+  "browser_show": {
+   "capability": "browser.live-tab"
+  },
+  "browser_hide": {
+   "capability": "browser.live-tab"
+  },
+  "browser_back": {
+   "capability": "browser.live-tab"
+  },
+  "browser_forward": {
+   "capability": "browser.live-tab"
+  },
+  "browser_reload": {
+   "capability": "browser.live-tab"
+  },
+  "browser_close": {
+   "capability": "browser.live-tab"
+  },
+  "browser_snapshot": {
+   "capability": "browser.live-tab"
+  },
+  "browser_act": {
+   "capability": "browser.live-tab"
+  },
+  "machine_list": {
+   "capability": "machine"
+  },
+  "machine_state": {
+   "capability": "machine"
+  },
+  "machine_wake": {
+   "capability": "machine"
+  },
+  "machine_sleep": {
+   "capability": "machine"
+  },
+  "machine_stop": {
+   "capability": "machine"
+  },
+  "machine_run": {
+   "capability": "machine"
+  },
+  "machine_type": {
+   "capability": "machine"
+  },
+  "machine_console": {
+   "capability": "machine"
+  },
+  "machine_files": {
+   "capability": "machine"
+  },
+  "machine_read": {
+   "capability": "machine"
+  },
+  "machine_write": {
+   "capability": "machine"
+  },
+  "machine_remove": {
+   "capability": "machine"
+  },
+  "machine_look": {
+   "capability": "machine"
+  },
+  "machine_pointer": {
+   "capability": "machine"
+  },
+  "machine_screen": {
+   "capability": "machine"
+  },
+  "machine_input": {
+   "capability": "machine"
+  },
+  "machine_forward": {
+   "capability": "machine"
+  },
+  "machine_unforward": {
+   "capability": "machine"
+  },
+  "machine_prepare": {
+   "capability": "machine"
+  },
+  "machine_watch": {
+   "capability": "machine"
+  },
+  "machine_watched": {
+   "capability": "machine"
+  },
+  "machine_unwatch": {
+   "capability": "machine"
+  }
+ },
  "capabilities": [
   {
    "id": "window.link-elsewhere",
@@ -45,9 +150,21 @@
    }
   },
   {
+   "id": "browser.live-tab",
+   "capability": "hologram-browser",
+   "app": "a web page live in a Browser tab, one child webview per tab inside Hologram's window, read and driven by Q through a page agent; each request decided by ui/app/src/HologramBrowser.lex.tex (desktop-tauri/src-tauri/src/browser.rs)",
+   "browser": {
+    "form": "module",
+    "module": "web-page.mjs",
+    "export": "webFetch",
+    "how": "with the router extension, the site live in a sandboxed frame of the Browser tab, Q reading it through the extension's in-frame hands; without it, the reader view: the page fetched and drawn by Hologram, which Q reads and acts on (agents-aside.mjs)",
+    "cost": "none with the router extension (the browser's own rendering); without it, no site scripts run: the reader view shows the page's text, links and forms as Hologram draws them"
+   }
+  },
+  {
    "id": "machine",
-   "status": "planned, step 2d (the machine plugin over hologram-hv)",
-   "app": "Hologram's Linux machine on the host's hypervisor, through the core's machine plugin, held by Hologram's own window only",
+   "capability": "hologram-machine",
+   "app": "Hologram's Linux machine on the host's own hypervisor (hologram-hv, pinned by commit), through the core's machine commands (desktop-tauri/src-tauri/src/machine.rs): wake by κ, run, type, files, look at the screen by changed tiles, input, forward, sleep to a κ; each call decided by hologram-hv's proved policy, which grants Hologram's own window only. On Linux with KVM today; elsewhere refused as machine.failed until hologram-hv has that engine",
    "browser": {
     "form": "module",
     "module": "machine-app.mjs",

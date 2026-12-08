@@ -12,6 +12,8 @@
 import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
+import { startFrontApp } from "./front-app.mjs";
+import { startLinuxEntry } from "./linux-entry.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -27,6 +29,8 @@ import { startEnterprise } from "./enterprise.mjs";
 import { startFeedback } from "./feedback.mjs";
 
 const CONSOLE_LINK = /^#(blake3:[0-9a-f]{64}|sha256:[0-9a-f]{64}@https:\/\/[^\s@]{1,2000})$/;
+// An external name after #, a package or an https address, is names.html's to bind (names.mjs).
+const NAME_LINK = /^#(pkg:npm\/|https:\/\/)\S{1,1016}$/;
 
 /** Where the root sends a visit that names something, with its query and fragment unchanged; null boots the homepage. */
 export function home({ search = "", hash = "" } = {}) {
@@ -34,7 +38,7 @@ export function home({ search = "", hash = "" } = {}) {
   try { name = decodeURIComponent(hash); } catch { /* not a console link */ }
   if (hash === "" || hash === "#") return null;
   if (/^#link=[a-z]+(&|$)/.test(hash)) return `./agents.html${search}${hash}`;
-  return `./${CONSOLE_LINK.test(name) ? "console.html" : "space.html"}${search}${hash}`;
+  return `./${CONSOLE_LINK.test(name) ? "console.html" : NAME_LINK.test(name) ? "names.html" : "space.html"}${search}${hash}`;
 }
 
 /** Each dot of the mark: when it surfaces (by its distance from the centre) and when the sweep passes it (by height). */
@@ -311,6 +315,10 @@ function boot() {
       "boot-log": () => panels.open("boot-log"),
     },
   });
+  const frontApp = startFrontApp({ layer: document.getElementById("front-app") });
+  globalThis.hologramFrontApp = frontApp;
+  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry") });
+  globalThis.hologramLinuxEntry = linux;
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
@@ -321,11 +329,17 @@ function boot() {
       if (inSession && wasIn === false && document.body.classList.contains("up")) {
         welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
       }
+      const justIn = inSession && wasIn === false;
       wasIn = inSession;
       // The Earth behind the sign-in page plays only there, and not for someone who asks for less motion.
       const earth = document.getElementById("signin-video");
       if (earth) { if (inSession || matchMedia("(prefers-reduced-motion: reduce)").matches) earth.pause(); else earth.play().catch(() => {}); }
       document.body.classList.toggle("in-session", inSession);
+      // The Linux desktop is the app's: someone who comes in is handed over to it, or told how to get it (front-app.mjs).
+      // Inside the app, coming in leads straight to Linux, the machine's own screen over the page (linux-entry.mjs).
+      if (!inSession) { linux.leave(); frontApp.leave(); }
+      else if (linux.can) linux.enter();
+      else frontApp.enter(justIn);
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();

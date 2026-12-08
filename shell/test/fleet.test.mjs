@@ -1,0 +1,216 @@
+// The fleet kernel's host (fleet.mjs): the labels it computes, held to a reference written again by hand here, and
+// the pinned kernel's answers for real facts. The kernel is held to each word's rule table on every request by
+// kernels.test.mjs; this file holds what is JavaScript and unproved.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { kernels } from "./helpers.mjs";
+import { GO, SEATS, SIZES, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
+
+const fleet = fleetKernel(kernels);
+const D = `sha256:${"ab".repeat(32)}`;
+
+test("an address is classed as the ranges are written, and anything unread is refused", () => {
+  const want = {
+    "8.8.8.8": "public", "1.1.1.1": "public", "100.63.255.255": "public", "100.128.0.0": "public", "172.15.0.1": "public", "172.32.0.1": "public", "169.253.0.1": "public", "192.167.1.1": "public",
+    "10.0.2.2": "private", "10.255.255.255": "private", "172.16.0.1": "private", "172.31.255.255": "private", "192.168.1.1": "private", "100.64.0.1": "private", "100.127.255.255": "private",
+    "127.0.0.1": "loopback", "127.255.255.255": "loopback", "169.254.169.254": "link", "169.254.0.1": "link",
+    "0.0.0.0": "?", "224.0.0.1": "?", "255.255.255.255": "?", "256.1.1.1": "?", "1.2.3": "?", "01.2.3.4": "?", "1.2.3.4.5": "?", "": "?", "example.com": "?",
+    "::1": "loopback", "0:0:0:0:0:0:0:1": "loopback", "fe80::1": "link", "febf::1": "link", "fec0::1": "public", "fc00::1": "private", "fdff::1": "private", "fe00::1": "public",
+    "2606:4700:4700::1111": "public", "::ffff:10.0.0.1": "private", "::ffff:8.8.8.8": "public", "::ffff:127.0.0.1": "loopback", "::": "?", "ff02::1": "?", "1::2::3": "?", "12345::1": "?", "1:2:3:4:5:6:7:8:9": "?", "g::1": "?",
+  };
+  for (const [text, cls] of Object.entries(want)) assert.equal(addressClass(text), cls, text);
+  for (const bad of [null, undefined, 7, {}, ["1.1.1.1"]]) assert.equal(addressClass(bad), "?");
+});
+
+test("an image reference is read as upstream writes it", () => {
+  assert.deepEqual(imageReference("nginx"), { registry: "docker.io", repository: "library/nginx", tag: null, digest: null });
+  assert.deepEqual(imageReference("nginx:1.27"), { registry: "docker.io", repository: "library/nginx", tag: "1.27", digest: null });
+  assert.deepEqual(imageReference("rancher/mirrored-pause:3.6"), { registry: "docker.io", repository: "rancher/mirrored-pause", tag: "3.6", digest: null });
+  assert.deepEqual(imageReference(`registry.k8s.io/pause@${D}`), { registry: "registry.k8s.io", repository: "pause", tag: null, digest: D });
+  assert.deepEqual(imageReference(`ghcr.io/a/b/c:v1@${D}`), { registry: "ghcr.io", repository: "a/b/c", tag: "v1", digest: D });
+  assert.deepEqual(imageReference("localhost:5000/x"), { registry: "localhost:5000", repository: "x", tag: null, digest: null });
+  assert.deepEqual(imageReference("Quay.IO/a/b"), { registry: "quay.io", repository: "a/b", tag: null, digest: null });
+  for (const bad of ["", " nginx", "nginx@sha256:abc", "nginx@md5:" + "a".repeat(32), "UPPER/case", "a//b", "nginx:", "nginx:-x", "a b", null, 3, "x".repeat(600)]) assert.equal(imageReference(bad), null, String(bad));
+});
+
+test("profile: the tab runs one processor, and each refusal names what did not fit", async () => {
+  const device = { processors: 12, memoryMiB: 3584, diskMiB: 8192 };
+  assert.equal(await fleet.demand("profile", profileLabels({ engine: "tab", processors: 1, memoryMiB: 2048, diskMiB: 1536 }, device)), "admit");
+  assert.equal(await fleet.demand("profile", profileLabels({ engine: "native", processors: 4, memoryMiB: 2048, diskMiB: 1536 }, device)), "admit");
+  assert.equal(await fleet.ask("profile", profileLabels({ engine: "tab", processors: 2, memoryMiB: 2048, diskMiB: 1536 }, device)), "processors");
+  assert.equal(await fleet.ask("profile", profileLabels({ engine: "native", processors: 13, memoryMiB: 2048, diskMiB: 1536 }, device)), "processors");
+  assert.equal(await fleet.ask("profile", profileLabels({ engine: "native", processors: 12, memoryMiB: 3585, diskMiB: 1536 }, device)), "memory");
+  assert.equal(await fleet.ask("profile", profileLabels({ engine: "tab", processors: 1, memoryMiB: 3584, diskMiB: 8193 }, device)), "disk");
+  await assert.rejects(fleet.demand("profile", profileLabels({ engine: "tab", processors: 2, memoryMiB: 1, diskMiB: 1 }, device)), (e) => e.code === "fleet.profile" && e.answer === "processors");
+  for (const bad of [{ engine: "cloud", processors: 1, memoryMiB: 1, diskMiB: 1 }, { engine: "tab", processors: 0, memoryMiB: 1, diskMiB: 1 }, { engine: "tab", processors: 1.5, memoryMiB: 1, diskMiB: 1 }, { engine: "tab", processors: 1, memoryMiB: -1, diskMiB: 1 }, { engine: "tab", processors: 1, memoryMiB: 1 }, null]) {
+    assert.equal(await fleet.ask("profile", profileLabels(bad, device)), "invalid", JSON.stringify(bad));
+  }
+  assert.equal(await fleet.ask("profile", profileLabels({ engine: "tab", processors: 1, memoryMiB: 1, diskMiB: 1 }, null)), "invalid");
+});
+
+test("outbound: a guest connects only to a listed name at a public address, on 443, over TCP", async () => {
+  const listed = ["registry-1.docker.io", "registry.k8s.io"];
+  const ok = { name: "registry.k8s.io", address: "34.96.108.209", port: 443, transport: "tcp" };
+  assert.equal(await fleet.demand("outbound", outboundLabels(ok, listed)), "connect");
+  assert.equal(await fleet.demand("outbound", outboundLabels({ ...ok, name: "Registry.K8s.io." }, new Set(listed))), "connect");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, name: "evil.example" }, listed)), "name");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, name: "k8s.io" }, listed)), "name");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, name: "x.registry.k8s.io" }, listed)), "name");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, address: "10.0.2.2" }, listed)), "address");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, address: "127.0.0.1" }, listed)), "address");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, address: "169.254.169.254" }, listed)), "address");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, address: "::ffff:192.168.0.1" }, listed)), "address");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, port: 80 }, listed)), "port");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, transport: "udp" }, listed)), "transport");
+  assert.equal(await fleet.ask("outbound", outboundLabels({ ...ok, name: "evil.example", address: "127.0.0.1", port: 22, transport: "udp" }, listed)), "name");
+  for (const bad of [{ ...ok, address: "0.0.0.0" }, { ...ok, address: "nope" }, { ...ok, port: 0 }, { ...ok, port: 70000 }, { ...ok, transport: "sctp" }, { ...ok, name: "bad name" }, { ...ok, name: "" }, null]) {
+    assert.equal(await fleet.ask("outbound", outboundLabels(bad, listed)), "invalid", JSON.stringify(bad));
+  }
+  assert.equal(await fleet.ask("outbound", outboundLabels(ok, null)), "name", "with no list, nothing is listed");
+});
+
+test("quota: one more machine only while each budget has room", async () => {
+  const budget = { machines: 3, memoryMiB: 6144, storageMiB: 16384 };
+  assert.equal(await fleet.demand("quota", quotaLabels({ machines: 3, memoryMiB: 6144, storageMiB: 16384 }, budget)), "admit");
+  assert.equal(await fleet.ask("quota", quotaLabels({ machines: 4, memoryMiB: 1, storageMiB: 1 }, budget)), "machines");
+  assert.equal(await fleet.ask("quota", quotaLabels({ machines: 1, memoryMiB: 6145, storageMiB: 1 }, budget)), "memory");
+  assert.equal(await fleet.ask("quota", quotaLabels({ machines: 1, memoryMiB: 1, storageMiB: 16385 }, budget)), "storage");
+  assert.equal(await fleet.ask("quota", quotaLabels({ machines: 1, memoryMiB: 1 }, budget)), "invalid");
+  assert.equal(await fleet.ask("quota", quotaLabels({ machines: 1, memoryMiB: 1, storageMiB: 1 }, {})), "invalid");
+});
+
+test("pull: only a listed registry, only by digest, the mirror first", async () => {
+  const registries = ["docker.io", "registry.k8s.io"];
+  const has = (digest) => digest === D;
+  const other = `sha256:${"cd".repeat(32)}`;
+  const facts = (route) => ({ registries, mirrorHas: has, route: () => route });
+  assert.equal(await fleet.demand("pull", pullLabels(`registry.k8s.io/pause@${D}`, facts("none"))), "mirror");
+  assert.equal(await fleet.demand("pull", pullLabels(`registry.k8s.io/pause@${other}`, facts("direct"))), "registry");
+  assert.equal(await fleet.demand("pull", pullLabels(`nginx@${other}`, facts("extension"))), "extension");
+  assert.equal(await fleet.ask("pull", pullLabels(`registry.k8s.io/pause@${other}`, facts("none"))), "noroute");
+  assert.equal(await fleet.ask("pull", pullLabels(`evil.example/pause@${D}`, facts("direct"))), "unlisted");
+  assert.equal(await fleet.ask("pull", pullLabels("registry.k8s.io/pause:3.10", facts("direct"))), "floating");
+  assert.equal(await fleet.ask("pull", pullLabels("nginx", facts("direct"))), "floating");
+  assert.equal(await fleet.ask("pull", pullLabels("not a ref", facts("direct"))), "invalid");
+  assert.equal(await fleet.ask("pull", pullLabels(`nginx@${other}`, { registries, mirrorHas: has, route: () => "carrier-pigeon" })), "invalid");
+  await assert.rejects(fleet.demand("pull", pullLabels("nginx:latest", facts("direct"))), (e) => e.code === "fleet.pull" && e.answer === "floating" && e.line === "pull listed floating lacks direct");
+});
+
+test("workload: nothing of the node without a grant, and each refusal names what was asked", async () => {
+  const plain = { name: "web", image: "nginx" };
+  const pod = { containers: [plain] };
+  assert.equal(await fleet.demand("workload", workloadLabels(pod, plain, "none")), "admit");
+  assert.equal(await fleet.demand("workload", workloadLabels(pod, { ...plain, securityContext: { privileged: false, capabilities: { add: ["NET_BIND_SERVICE", "cap_chown"], drop: ["ALL"] } } }, "none")), "admit");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, securityContext: { privileged: true } }, "none")), "privileged");
+  assert.equal(await fleet.ask("workload", workloadLabels({ ...pod, hostNetwork: true }, plain, "none")), "host");
+  assert.equal(await fleet.ask("workload", workloadLabels({ ...pod, hostPID: true }, plain, "none")), "host");
+  assert.equal(await fleet.ask("workload", workloadLabels({ ...pod, hostIPC: true }, plain, "none")), "host");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, ports: [{ containerPort: 80, hostPort: 80 }] }, "none")), "host");
+  const disk = { ...pod, volumes: [{ name: "d", hostPath: { path: "/var/lib" } }, { name: "e", emptyDir: {} }] };
+  assert.equal(await fleet.ask("workload", workloadLabels(disk, { ...plain, volumeMounts: [{ name: "d", mountPath: "/x" }] }, "none")), "host");
+  assert.equal(await fleet.demand("workload", workloadLabels(disk, { ...plain, volumeMounts: [{ name: "e", mountPath: "/x" }] }, "none")), "admit", "a hostPath volume another container mounts is not this container's");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, securityContext: { capabilities: { add: ["SYS_ADMIN"] } } }, "none")), "capabilities");
+  assert.equal(await fleet.ask("workload", workloadLabels(pod, { ...plain, securityContext: { capabilities: { add: ["CAP_NET_ADMIN"] } } }, "none")), "capabilities");
+  const all = { ...plain, securityContext: { privileged: true, capabilities: { add: ["SYS_ADMIN"] } }, volumeMounts: [{ name: "d", mountPath: "/x" }] };
+  assert.equal(await fleet.ask("workload", workloadLabels(disk, all, "none")), "privileged");
+  assert.equal(await fleet.demand("workload", workloadLabels(disk, all, "person")), "admit");
+  assert.equal(await fleet.demand("workload", workloadLabels(disk, all, "system")), "admit");
+  await assert.rejects(fleet.demand("workload", workloadLabels(disk, all, "none")), (e) => e.code === "fleet.workload" && e.answer === "privileged" && e.line === "workload yes path added none");
+  for (const [p, c, g] of [[null, plain, "none"], [pod, null, "none"], [pod, plain, "admin"], [pod, plain, undefined], [pod, { ...plain, securityContext: { privileged: "true" } }, "none"], [{ ...pod, hostNetwork: "yes" }, plain, "none"], [pod, { ...plain, securityContext: { capabilities: { add: "SYS_ADMIN" } } }, "none"], [pod, { ...plain, securityContext: { capabilities: { add: [7] } } }, "none"], [{ ...pod, volumes: {} }, plain, "none"], [[], plain, "none"]]) {
+    assert.equal(await fleet.ask("workload", workloadLabels(p, c, g)), "invalid", JSON.stringify([p, c, g]));
+  }
+});
+
+test("share: a person's own devices always; another person only a recipe or a clean snapshot, approved", async () => {
+  assert.equal(await fleet.demand("share", shareLabels({ to: "self", holds: "memory", origin: "used" })), "share");
+  assert.equal(await fleet.demand("share", shareLabels({ to: "self", holds: "recipe" })), "share");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "used", approved: true })), "private");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", approved: true })), "private", "an origin nobody recorded is used");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "spotless", approved: true })), "private");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "clean" })), "grant");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "memory", origin: "clean", approved: "yes" })), "grant", "approval is true, nothing else");
+  assert.equal(await fleet.demand("share", shareLabels({ to: "other", holds: "memory", origin: "clean", approved: true })), "share");
+  assert.equal(await fleet.ask("share", shareLabels({ to: "other", holds: "recipe", origin: "used" })), "grant");
+  assert.equal(await fleet.demand("share", shareLabels({ to: "other", holds: "recipe", origin: "used", approved: true })), "share");
+  for (const bad of [{ to: "everyone", holds: "memory" }, { to: "other", holds: "disk" }, {}, null]) assert.equal(await fleet.ask("share", shareLabels(bad)), "invalid", JSON.stringify(bad));
+  await assert.rejects(fleet.demand("share", shareLabels({ to: "other", holds: "memory", origin: "used", approved: true })), (e) => e.code === "fleet.share" && e.answer === "private");
+});
+
+test("join: a person's own machine from the node image, at a free seat, the server first", async () => {
+  const image = "cd".repeat(32);
+  const cluster = { owner: "ada", image, seats: [1, 2], server: true };
+  const node = { owner: "ada", image, seat: 3, role: "agent" };
+  assert.equal(await fleet.demand("join", joinLabels(node, cluster)), "join");
+  assert.equal(await fleet.demand("join", joinLabels({ ...node, seat: 1, role: "server" }, { ...cluster, seats: [], server: false })), "join");
+  assert.equal(await fleet.demand("join", joinLabels({ ...node, seat: SEATS }, cluster)), "join");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, owner: "eve" }, cluster)), "owner");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, image: "ef".repeat(32) }, cluster)), "image");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, seat: 2 }, cluster)), "seat");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, seat: 0 }, cluster)), "seat");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, seat: SEATS + 1 }, cluster)), "seat");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, role: "server" }, cluster)), "role");
+  assert.equal(await fleet.ask("join", joinLabels(node, { ...cluster, seats: [], server: false })), "role");
+  // Another person's machine is refused as such, whatever else is wrong.
+  assert.equal(await fleet.ask("join", joinLabels({ owner: "eve", image: "x", seat: 2, role: "server" }, cluster)), "owner");
+  await assert.rejects(fleet.demand("join", joinLabels({ ...node, seat: 2 }, cluster)), (e) => e.code === "fleet.join" && e.answer === "seat");
+  // A fact that is missing or malformed is never a match.
+  for (const [m, c] of [[{ ...node, owner: undefined }, cluster], [node, { ...cluster, owner: "" }], [{ ...node, image: null }, cluster], [node, { ...cluster, image: "short" }],
+    [{ ...node, seat: 2.5 }, cluster], [{ ...node, seat: "3" }, cluster], [node, { ...cluster, seats: null }], [node, { ...cluster, seats: ["1"] }], [{ ...node, role: "master" }, cluster],
+    [node, { ...cluster, server: "yes" }], [null, cluster], [node, null]]) {
+    assert.equal(await fleet.ask("join", joinLabels(m, c)), "invalid", JSON.stringify([m, c]));
+  }
+});
+
+test("scale: a pool stays in its bounds, grows only with room, and gives up only an idle node", async () => {
+  const pool = { min: 1, max: 3, spot: false, size: 2 };
+  const idle = { role: "agent", workloads: 0 };
+  const busy = { role: "agent", workloads: 4 };
+  assert.equal(await fleet.demand("scale", scaleLabels({ change: "grow", pool, quota: "admit", node: null })), "scale");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "grow", pool: { ...pool, size: 3 }, quota: "admit", node: null })), "bound");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "grow", pool, quota: "storage", node: null })), "quota");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "grow", pool, node: null })), "quota");
+  assert.equal(await fleet.demand("scale", scaleLabels({ change: "shrink", pool, quota: "admit", node: idle })), "scale");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool: { ...pool, size: 1 }, quota: "admit", node: idle })), "bound");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: null })), "node");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: { role: "server", workloads: 0 } })), "server");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: busy })), "busy");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: busy, pressure: true })), "busy");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool: { ...pool, spot: true }, node: busy })), "busy");
+  assert.equal(await fleet.demand("scale", scaleLabels({ change: "shrink", pool: { ...pool, spot: true }, node: busy, pressure: true })), "scale");
+  // Workloads that were not read, or read as anything but a count of zero, are never idle.
+  for (const workloads of [undefined, null, "0", -1, 0.5, NaN]) assert.equal(scaleLabels({ change: "shrink", pool, node: { role: "agent", workloads } }).node, "busy", String(workloads));
+  assert.equal(scaleLabels({ change: "shrink", pool, node: idle, pressure: "yes" }).pressure, "none");
+  for (const bad of [{ change: "double", pool, node: null }, { change: "grow", pool: { ...pool, min: 4 }, node: null }, { change: "grow", pool: { ...pool, size: -1 }, node: null }, { change: "grow", pool: { min: 1, max: 3, size: 2 }, node: null },
+    { change: "shrink", pool, node: { role: "master", workloads: 0 } }, { change: "grow", pool: null, node: null }, null]) {
+    assert.equal(await fleet.ask("scale", scaleLabels(bad)), "invalid", JSON.stringify(bad));
+  }
+});
+
+test("size: a machine's size comes from the device, and what was not read is taken on the small side", async () => {
+  // Defects: a large machine on a small or pressed device; an unknown device treated as a big one; a size with no numbers.
+  const size = (memoryGiB, processors, use, pressure = false) => sizeFor(fleet, { memoryGiB, processors, pressure }, use).then((s) => s.name);
+  assert.equal(await size(4, 2, "desktop"), "small");
+  assert.equal(await size(8, 8, "desktop"), "small");
+  assert.equal(await size(16, 8, "both"), "medium");
+  assert.equal(await size(16, 2, "both"), "small", "few processors");
+  assert.equal(await size(64, 16, "desktop"), "large");
+  assert.equal(await size(64, 16, "desktop", true), "small", "short of memory now");
+  assert.equal(await size(64, 16, "node"), "small");
+  assert.equal(await size(4, 16, "node"), "tiny");
+  assert.equal(await size(undefined, undefined, "desktop"), "small", "a device that tells nothing");
+  assert.equal(await size(NaN, -1, "node"), "tiny");
+  assert.deepEqual(sizeLabels({ memoryGiB: 8, processors: 4, use: "both" }), { memory: "mid", processors: "some", use: "both", pressure: "none" });
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 });
+  await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.size");
+  assert.deepEqual(Object.keys(SIZES), GO.size, "every size the word can answer has its numbers");
+  for (const s of Object.values(SIZES)) assert.ok(s.processors >= 1 && s.memoryMiB >= 1024);
+});
+
+test("a word that is not the fleet kernel's is refused, and every go answer is an outcome of its word", async () => {
+  assert.throws(() => lineOf("egress", {}), (e) => e.code === "fleet.word");
+  for (const [word, go] of Object.entries(GO)) {
+    const spec = JSON.parse(await (await import("node:fs/promises")).readFile(new URL(`./specs/${word}.json`, import.meta.url), "utf8"));
+    for (const answer of go) assert.ok(spec.outcomes.includes(answer), `${word} ${answer}`);
+    assert.deepEqual(spec.fields.map((f) => f.name), (await import("../fleet.mjs")).FIELDS[word], word);
+  }
+});
