@@ -1,0 +1,29 @@
+# The Plasma session on the machine's own screen, for the user `holo`, with no display manager: logind gives the
+# session seat0 through tty1, and KWin draws on the machine's virtio screen with Mesa's software renderer.
+[Unit]
+Description=Hologram: the KDE Plasma session on the machine's screen
+After=systemd-user-sessions.service systemd-logind.service dbus.socket
+Conflicts=getty@tty1.service
+
+[Service]
+User=holo
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_SESSION_CLASS=user
+Environment=XDG_CURRENT_DESKTOP=KDE
+Environment=XDG_SESSION_DESKTOP=KDE
+ExecStart=/usr/bin/startplasma-wayland
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target
