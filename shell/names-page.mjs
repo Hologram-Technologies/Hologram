@@ -400,15 +400,16 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
  * `entries` are { name, place? }; a place given (a source's) is kept, else the first feed leads and the rest go aside.
  */
 const DEADLINE = 4000;
-async function compose(entries, title = $("page-title").value.trim(), { replace = false } = {}) {
+async function compose(entries, title = $("page-title").value.trim(), { replace = false, under = false } = {}) {
   asked++;
-  const mine = ++front;
+  // Made under a page already shown (`under`, that page's κ), the page shown stays the one in front, its askings
+  // join that page's trace, and nothing is drawn unless what is made differs from it.
+  const mine = under ? front : ++front;
   $("go").disabled = true;
-  watch.begin();
+  if (!under) watch.begin();
   const started = performance.now();
-  enterFront(pageSkeleton());
+  if (!under) { enterFront(pageSkeleton()); say("Reading the names", "wait"); }
   document.title = title || "My page";
-  say("Reading the names", "wait");
   try {
     const found = entries.map(() => null), left = [], slow = [];
     let done = 0;
@@ -454,7 +455,7 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
       done++;
       // Shown as it arrives: the page is not held back by its slowest source.
       const parts = partsNow();
-      if (mine !== front || parts.length === 0 || done === entries.length) return;
+      if (under || mine !== front || parts.length === 0 || done === entries.length) return;
       const { element } = pageElement({ title, parts }, parts.map((part) => blockOf(part, part.bytes, part.kappa, true)), { onAsk: enter, onOpen: follows, status: `${done} of ${entries.length} sources have answered.` });
       enterFront(element);
     };
@@ -466,6 +467,7 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
     const record = pageOf(parts, title);
     if (!record) throw Object.assign(new Error("none of these leads to something this page has a view for"), { code: "page.empty" });
     const bytes = new TextEncoder().encode(canonical(record));
+    if (under === labelOf(bytes)) return;
     await opened.store.putBlob(bytes);
     // A page made by hand is kept in the composer; a word's page is its own, opened again by the word or from Your pages.
     if (!entries.some((entry) => entry.source)) keepDraft(parts);
@@ -479,12 +481,40 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
     const shownAs = front;
     if (slow.length) Promise.allSettled(slow).then((late) => { if (front === shownAs && late.some((one) => one.status === "fulfilled")) compose(entries, title, { replace: true }); });
   } catch (error) {
-    if (mine !== front) return;
+    // Under a page already shown, a page that could not be made leaves the one shown where it is.
+    if (mine !== front || under) return;
     leaveFront();
     await showRefusal(error);
     say(await line("status-refused"), "bad");
     window.names.error = { code: error?.code ?? null, message: String(error?.message ?? error) };
   } finally { $("go").disabled = false; }
+}
+
+/**
+ * A word asked before: the page this device kept for it is shown at once, from its own bytes, with no source waited
+ * for, and each of its parts is then asked again in place (showFront). When a source the word is asked of is not in
+ * it (left out last time), the word's page is also made again under the one shown, and takes its place only when it
+ * differs.
+ */
+async function wordPage(text, title) {
+  const names = searchNames(text);
+  const before = kept().find((one) => one.title === title);
+  if (before) {
+    const started = performance.now();
+    let record = null;
+    try { const bytes = await opened.store.getBlob(before.kappa); record = bytes ? readPage(bytes) : null; } catch { record = null; }
+    if (record && record.parts.length > 0) {
+      const whole = names.every((entry) => record.parts.some((part) => part.name === entry.name));
+      asked++;
+      await showFront(before.kappa, record, { started });
+      window.names.error = null;
+      window.names.page = { kappa: before.kappa, record };
+      say("Ready", "good");
+      if (whole) return;
+      return compose(names, title, { replace: true, under: before.kappa });
+    }
+  }
+  return compose(names, title);
 }
 
 /**
@@ -506,7 +536,7 @@ function enter(text) {
   if (tokens.length === 1 && domainNames(tokens[0]) && handOff(`https://${tokens[0].toLowerCase()}/`)) { say("Opened as the site itself.", "good"); return; }
   if (tokens.length === 1 && domainNames(tokens[0])) return compose(domainNames(tokens[0]), tokens[0].toLowerCase());
   if (tokens.every(isName)) return compose(tokens.map((name) => ({ name })));
-  return compose(searchNames(text), text.trim().replace(/\s+/g, " "));
+  return wordPage(text, text.trim().replace(/\s+/g, " "));
 }
 
 async function showViews(result, started) {

@@ -37,11 +37,14 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 await hashReady;
 
 let down = false;
+// Paths the test itself answers, for the framed test: a page standing in for the app's, and the app's list of hosts.
+const served = new Map();
 const server = createServer(async (request, response) => {
   if (down) return request.socket.destroy();
   try {
     const pathname = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
     if (pathname === "/ide.json" || pathname === "/origin.json") { response.statusCode = 404; return response.end("none"); }
+    if (served.has(pathname)) { const [type, body] = served.get(pathname); response.setHeader("content-type", type); return response.end(body); }
     const path = resolve(root, "." + pathname);
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
     const body = await readFile(path);
@@ -529,5 +532,70 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js").then((r) => r.ok, () => false)), true, "an admitted host is reached");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
+  });
+
+  test(`${name}: names.html framed by a page of its own origin: a named host is read by the app and kept only under its κ; anything else is handed over to open as the site`, { timeout: 180_000 }, async () => {
+    const STORY = new TextEncoder().encode("<!doctype html><html><head><title>A story</title><meta property=\"og:title\" content=\"A story\"><meta property=\"og:description\" content=\"Told once.\"></head><body><script>window.ran = true</script></body></html>");
+    served.set("/web-hosts.json", ["application/json", JSON.stringify([{ host: "named.example", why: "the test's" }])]);
+    // The stand-in for the app's page: it frames names.html as the Browser tab does, records what the frame posts,
+    // and answers a read with the story's bytes under their κ, or under another's when told to lie.
+    served.set("/framed-stand-in.html", ["text/html", `<!doctype html><meta charset="utf-8"><title>stand-in</title>
+<iframe id="f" src="names.html" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" style="width:100%;height:90vh"></iframe>
+<script type="module">
+import { labelOf } from "./store.mjs";
+import { ready } from "./hash.mjs";
+await ready;
+const frame = document.getElementById("f");
+window.got = []; window.lie = false;
+addEventListener("message", (event) => {
+  const m = event.data;
+  if (event.origin !== location.origin || event.source !== frame.contentWindow || typeof m?.type !== "string") return;
+  window.got.push({ type: m.type, url: m.url });
+  if (m.type !== "hologram.read") return;
+  const bytes = new Uint8Array(${JSON.stringify([...STORY])});
+  const kappa = window.lie ? labelOf(new Uint8Array([1])) : labelOf(bytes);
+  event.source.postMessage({ type: "hologram.read.answer", ask: m.ask, bytes: bytes.buffer, media: "text/html", url: m.url, kappa }, location.origin);
+});
+window.up = true;
+</script>`]);
+    const { browser, page, errors, web } = await browse(name);
+    try {
+      await page.goto(`${url}framed-stand-in.html`);
+      await page.waitForFunction(() => window.up === true, null, { timeout: 60_000 });
+      const frame = page.frames().find((one) => one !== page.mainFrame());
+      await frame.waitForFunction(READY, null, { timeout: 60_000 });
+      assert.equal(await frame.evaluate(() => window.names.framed), true);
+      const enter = async (text, heard) => {
+        await page.evaluate(() => { window.got = []; });
+        await frame.evaluate(() => { window.names.last = null; window.names.error = null; });
+        await frame.fill("#name", text);
+        await frame.click("#go");
+        await page.waitForFunction((type) => window.got.some((one) => one.type === type), heard, { timeout: 60_000 });
+        return page.evaluate(() => window.got);
+      };
+
+      // A host the app's list names: asked of the app, never of the network by the page, kept under the κ of its bytes.
+      const read = await enter("https://named.example/story", "hologram.read");
+      assert.deepEqual(read, [{ type: "hologram.read", url: "https://named.example/story" }]);
+      await frame.waitForFunction(() => window.names.last !== null, null, { timeout: 60_000 });
+      assert.equal(await frame.evaluate(() => window.names.last.kappa), labelOf(STORY));
+      assert.equal(await frame.evaluate(async (kappa) => (await window.names.store.getBlob(kappa)) !== null, labelOf(STORY)), true);
+      assert.match(await frame.evaluate(() => document.getElementById("status").textContent), /Read by the app/);
+      assert.equal(await frame.evaluate(() => window.ran === true), false, "the publisher's script does not run");
+
+      // Bytes that are not the bytes their κ names are not kept: the address is opened as the site instead.
+      await page.evaluate(() => { window.lie = true; });
+      const lied = await enter("https://named.example/other", "hologram.open");
+      assert.deepEqual(lied, [{ type: "hologram.read", url: "https://named.example/other" }, { type: "hologram.open", url: "https://named.example/other" }]);
+      assert.equal(await frame.evaluate(async (kappa) => (await window.names.store.getBlob(kappa)) === null, labelOf(new Uint8Array([1]))), true);
+
+      // A host on no list is never asked of the app: it is opened as the site.
+      assert.deepEqual(await enter("https://unnamed.example/x", "hologram.open"), [{ type: "hologram.open", url: "https://unnamed.example/x" }]);
+      // A domain typed alone is the site.
+      assert.deepEqual(await enter("unnamed.example", "hologram.open"), [{ type: "hologram.open", url: "https://unnamed.example/" }]);
+
+      assert.ok(!web.asked.some((address) => address.includes("named.example")), "the page reached neither host itself");
+      assert.deepEqual(errors, []);
+    } finally { served.clear(); await browser.close(); }
   });
 }
