@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { doorPlan, entryPlan, MACHINE, manifestHere, progressWords, refusalWords, screenSize } from "../linux-entry.mjs";
+import { doorPlan, entryPlan, MACHINE, manifestHere, progressWords, refusalWords, screenSize, screenWords } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -50,4 +50,9 @@ test("the door's rule is the proved model's, on every one of its 32 rows", () =>
   assert.equal(doorPlan({ who: true, bridge: "yes" }), "web");
   assert.equal(doorPlan({ who: 1, bridge: true }), "welcome");
   assert.equal(doorPlan(), "welcome");
+});
+
+test("a machine whose screen cannot be read is said so in words, never left as a black box", () => {
+  assert.equal(screenWords(new Error("the screen came in a form this page cannot read")), "Linux started, but its screen could not be shown: the screen came in a form this page cannot read");
+  assert.equal(screenWords(), "Linux started, but its screen could not be shown.");
 });

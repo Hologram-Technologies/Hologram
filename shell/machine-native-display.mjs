@@ -19,8 +19,19 @@ const KEYBOARD = 0;
 const REL_WHEEL = 8;
 const HEADER = 52;
 
+/** A look as the bytes it is. The app hands an ArrayBuffer; where its channel to the page has fallen back to passing
+ * text (a page whose policy does not admit the app's own address), the same bytes come as a list of numbers, which is
+ * read too, slower. Anything else is refused by name. */
+export function bytesOf(given) {
+  if (given instanceof ArrayBuffer) return given;
+  if (ArrayBuffer.isView(given)) return given.buffer.slice(given.byteOffset, given.byteOffset + given.byteLength);
+  if (Array.isArray(given)) return Uint8Array.from(given).buffer;
+  throw new Error("the screen came in a form this page cannot read");
+}
+
 /** The app's answer to `look`: a little-endian header, each tile's place, then their pixels in tile order. */
-export function readLook(buffer) {
+export function readLook(given) {
+  const buffer = bytesOf(given);
   if (buffer.byteLength < HEADER) throw new Error(`the look is short: ${buffer.byteLength} bytes for its header`);
   const view = new DataView(buffer);
   const u32 = (i) => view.getUint32(i * 4, true);
@@ -73,7 +84,9 @@ export function eventsOf(tuples, at = { x: 0, y: 0 }) {
   return out;
 }
 
-export function nativeDisplay(machine, id) {
+// A look that cannot be read (not bytes, or short) is told to `onFail`, once, and left: the page that draws this
+// display asks for frames and drops what fails, so without it a screen that cannot be read is only a black box.
+export function nativeDisplay(machine, id, { onFail = null } = {}) {
   let screen = new Uint8Array(0), width = 0, height = 0;
   const at = { x: 0, y: 0 };
   // What has come and not been handed over: the changed pieces in the order they came, the rows they span, the last look's pointer.
@@ -83,8 +96,13 @@ export function nativeDisplay(machine, id) {
   // the app's record may still hold the screen from before: the next look must be the whole screen. A pushed look that
   // comes with a size first is only what changed, so it is left and the watch begun anew (`renew`).
   let blank = false, renew = false, pushed = false;
+  let failed = false;
   const take = (buffer) => {
-    const look = readLook(buffer);
+    let look;
+    try { look = readLook(buffer); } catch (error) {
+      if (!failed) { failed = true; onFail?.(error); }
+      return;
+    }
     if (!look.width) { blank = true; return; }
     if (blank && pushed) { renew = true; return; }
     blank = false;
@@ -198,7 +216,7 @@ export async function warmUp(machine, id, command, { wait = (ms) => new Promise(
   return { ran: false, why: "the desktop session did not start" };
 }
 
-export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, manifest = null, onProgress = null } = {}) {
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, manifest = null, onProgress = null, onFail = null } = {}) {
   // The release's machine/native-base.json, when given: the core fetches and imports the published image once
   // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
   // once. The machine then wakes by the published base's κ.
@@ -222,7 +240,7 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
     unhear?.();
     throw error;
   }
-  const display = nativeDisplay(machine, id);
+  const display = nativeDisplay(machine, id, { onFail });
   // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so
   // the snapshot every later start wakes carries it.
   const warmCommand = !woke.restored && manifest ? WARM_UPS[manifest.parts?.disk] : null;

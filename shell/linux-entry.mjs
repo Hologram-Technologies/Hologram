@@ -58,6 +58,12 @@ export function refusalWords(error) {
   return why ? `Linux could not start on this computer: ${why}` : "Linux could not start on this computer.";
 }
 
+/** One plain sentence for a machine that runs while its screen cannot be read here. */
+export function screenWords(error) {
+  const why = typeof error === "string" ? error : error?.message ?? "";
+  return why ? `Linux started, but its screen could not be shown: ${why}` : "Linux started, but its screen could not be shown.";
+}
+
 /** The image the machine is made from, as the release names it (machine/native-base.json), or null when it names none. */
 export async function manifestHere(get = fetch) {
   try {
@@ -105,17 +111,42 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     layer.replaceChildren(box);
   };
 
+  const refuse = (words) => {
+    state.phase = "refused";
+    state.reason = words;
+    const row = el("div", { className: "linux-row" });
+    row.append(
+      el("button", { type: "button", textContent: "Try again", onclick: enter }),
+      el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); state.phase = "idle"; hide(); } }),
+    );
+    note(words, row);
+  };
+  // The machine's screen came in a form that cannot be read: said in words, the machine put to sleep, in place of a
+  // black box. It may come before the canvas is up (`broken` is kept until then).
+  let broken = null;
+  const unseen = (error) => {
+    broken = error;
+    if (state.phase !== "linux") return;
+    removeEventListener("resize", resize);
+    clearTimeout(resizing);
+    view?.stop();
+    machine?.stop();
+    [view, machine] = [null, null];
+    refuse(screenWords(error));
+  };
+
   const enter = async () => {
     if (state.phase === "waking" || state.phase === "linux") return;
     state.phase = "waking";
     state.reason = "";
+    broken = null;
     layer.hidden = false;
     note("Starting Linux");
     try {
       const [width, height] = size();
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
       const onProgress = (progress) => { if (state.phase === "waking") note(progressWords(progress)); };
-      machine = await start(bridge, { id: MACHINE, manifest: await manifest(), onProgress, width, height });
+      machine = await start(bridge, { id: MACHINE, manifest: await manifest(), onProgress, onFail: unseen, width, height });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
@@ -125,16 +156,10 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       (view.canvas ?? canvas).focus();
       addEventListener("resize", resize);
       state.phase = "linux";
+      if (broken) unseen(broken);
     } catch (error) {
       if (state.phase !== "waking") return;
-      state.phase = "refused";
-      state.reason = refusalWords(error);
-      const row = el("div", { className: "linux-row" });
-      row.append(
-        el("button", { type: "button", textContent: "Try again", onclick: enter }),
-        el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); state.phase = "idle"; hide(); } }),
-      );
-      note(state.reason, row);
+      refuse(refusalWords(error));
     }
   };
 
