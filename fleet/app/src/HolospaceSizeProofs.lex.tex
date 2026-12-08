@@ -1,0 +1,581 @@
+\begin{lexlean}{HolospaceSizeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSize}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: sizeBreaksInv001,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request memory) =? (HolospaceSize::sizeMemoryLow))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerLarge)))
+}
+
+theorem{
+  name: sizeInv001Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv002,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request memory) =? (HolospaceSize::sizeMemoryLow))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerMedium)))
+}
+
+theorem{
+  name: sizeInv002Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv003,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request memory) =? (HolospaceSize::sizeMemoryMid))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerLarge)))
+}
+
+theorem{
+  name: sizeInv003Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv004,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request processors) =? (HolospaceSize::sizeProcessorsFew))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerLarge)))
+}
+
+theorem{
+  name: sizeInv004Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv005,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request processors) =? (HolospaceSize::sizeProcessorsFew))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerMedium)))
+}
+
+theorem{
+  name: sizeInv005Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv006,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request pressure) =? (HolospaceSize::sizePressureMemory))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerLarge)))
+}
+
+theorem{
+  name: sizeInv006Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv007,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request pressure) =? (HolospaceSize::sizePressureMemory))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerMedium)))
+}
+
+theorem{
+  name: sizeInv007Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv008,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request use) =? (HolospaceSize::sizeUseNode))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerLarge)))
+}
+
+theorem{
+  name: sizeInv008Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv009,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: (((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request use) =? (HolospaceSize::sizeUseNode))) && ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerMedium)))
+}
+
+theorem{
+  name: sizeInv009Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv010,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: ((((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request use) =? (HolospaceSize::sizeUseNode))) && ((project request memory) =? (HolospaceSize::sizeMemoryLow))) && (not ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerTiny))))
+}
+
+theorem{
+  name: sizeInv010Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv011,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: ((((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request use) =? (HolospaceSize::sizeUseDesktop))) && ((project request memory) =? (HolospaceSize::sizeMemoryLow))) && (not ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerSmall))))
+}
+
+theorem{
+  name: sizeInv011Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv012,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: ((((((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request memory) =? (HolospaceSize::sizeMemoryTop))) && ((project request processors) =? (HolospaceSize::sizeProcessorsMany))) && ((project request use) =? (HolospaceSize::sizeUseDesktop))) && ((project request pressure) =? (HolospaceSize::sizePressureNone))) && (not ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerLarge))))
+}
+
+theorem{
+  name: sizeInv012Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeBreaksInv013,
+  parameters: [request : HolospaceSize::SizeRequest],
+  result: Bool,
+  body: ((((((((((project request memory) <? 4) && ((project request processors) <? 3)) && ((project request use) <? 3)) && ((project request pressure) <? 2)) && ((project request memory) =? (HolospaceSize::sizeMemoryHigh))) && ((project request processors) =? (HolospaceSize::sizeProcessorsSome))) && ((project request use) =? (HolospaceSize::sizeUseBoth))) && ((project request pressure) =? (HolospaceSize::sizePressureNone))) && (not ((HolospaceSize::sizeJudge request) =? (HolospaceSize::sizeAnswerMedium))))
+}
+
+theorem{
+  name: sizeInv013Holds,
+  parameters: [request : HolospaceSize::SizeRequest],
+  statement: ((sizeBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      sizeBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
