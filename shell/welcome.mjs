@@ -14,31 +14,29 @@ export function cellFor(width, style = "dots") {
   return Math.max(style === "grain" ? 4 : 7, Math.min(style === "characters" ? 14 : 12, Math.round(width / across)));
 }
 
-/** A colour's light, 0 to 255, by the usual weights, in whole numbers. */
-export const light = (r, g, b) => Math.round((2126 * r + 7152 * g + 722 * b) / 10000);
+// The values below are the glyph model's own (source ID blake3:ea018619e2a1...16d5fd, HTML projection notes), given by
+// that session on 2026-12-08, so these stand-ins answer as the model does for every light.
+/** A colour's light, 0 to 255. */
+export const light = (r, g, b) => (54 * r + 183 * g + 19 * b) >> 8;
 
 export const RAMP = " .:-=+*#%@";
-/** Which of the ten marks a light gets: 0 (nothing) to 9. A brighter cell never gets a fainter mark. */
-export const mark = (l) => Math.min(9, Math.floor(Math.sqrt(Math.max(0, l) / 255) * 10));
-/** A dot's size, 0 to 4, never wider than its cell; brighter is never smaller. */
-export const size = (l) => Math.min(4, Math.floor(Math.sqrt(Math.max(0, l) / 255) * 5));
-const PATTERN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // ordered, 4 by 4
-/** Grain: whether a cell is lit. Black never is, white always is, and a cell lit at one light stays lit at a brighter one. */
-export const lit = (l, x, y) => l > 0 && l * 16 > PATTERN[(y & 3) * 4 + (x & 3)] * 255;
+const cuts = (list) => (l) => list.reduce((n, cut) => n + (l >= cut), 0);
+/** Which of the ten marks a light gets, 0 (nothing) to 9: the number of cuts it is at or above. */
+export const mark = cuts([26, 51, 77, 102, 128, 153, 179, 204, 230]);
+/** A dot's size, 0 to 4; lines and diamonds take their size from it too. */
+export const size = cuts([51, 102, 153, 204]);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // ordered, 4 by 4
+/** A cell's edge in the grain pattern: the light it must be above to be lit. */
+export const edge = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] * 16 + 8;
+/** Grain: whether a cell is lit. Black never is, white always is, and a lit cell stays lit at every brighter light. */
+export const lit = (l, x, y) => edge(x, y) < l;
 /** A cell keeps the light it had until the true one has moved 12 or more, so a film does not shimmer. */
-export const held = (before, l) => Math.abs(l - before) >= 12 ? l : before;
+export const held = (before, l) => l < before + 12 && before < l + 12 ? before : l;
 
 /** How far a cell has grown, 0 to 1, when the reveal is at `shown` (0 to 1): a sweep from the lower left. */
 export function grown(x, y, cols, rows, shown) {
   const at = (x / cols + (1 - y / rows)) / 2;
   return Math.max(0, Math.min(1, (shown * 1.1 - at) / 0.1));
-}
-
-/** The light a pointer adds to a cell: 90 at the pointer, none 14 cells away. */
-export function near(x, y, px, py) {
-  if (px == null) return 0;
-  const d = Math.hypot(x - px, y - py);
-  return d >= 14 ? 0 : Math.round(90 * (1 - d / 14) ** 2);
 }
 
 const DRAW = {
@@ -79,17 +77,15 @@ function start() {
   const read = small.getContext("2d", { willReadFrequently: true });
   const poster = new Image();
   poster.src = video.poster;
-  let cell = 9, cols = 0, rows = 0, ratio = 1, kept = new Uint8Array(0), px = null, py = null;
+  let cell = 9, cols = 0, rows = 0, ratio = 1, kept = new Int16Array(0);
   const sized = () => {
     ratio = Math.min(2, devicePixelRatio || 1);
     cell = cellFor(innerWidth, style);
     cols = Math.ceil(innerWidth / cell) + 1; rows = Math.ceil(innerHeight / cell) + 1;
     canvas.width = Math.round(innerWidth * ratio); canvas.height = Math.round(innerHeight * ratio);
     small.width = cols; small.height = rows;
-    kept = new Uint8Array(cols * rows);
+    kept = new Int16Array(cols * rows).fill(-1);
   };
-  addEventListener("pointermove", (e) => { px = e.clientX / cell; py = e.clientY / cell; });
-  addEventListener("pointerleave", () => { px = py = null; });
   const mono = style === "grain";
   const began = performance.now();
   let last = 0;
@@ -113,13 +109,13 @@ function start() {
         for (let x = 0; x < cols; x += 1) {
           const i = (y * cols + x) * 4, k = y * cols + x;
           const r = data[i], g = data[i + 1], b = data[i + 2];
-          const l = kept[k] = held(kept[k], light(r, g, b));
-          const lifted = Math.min(255, l + near(x, y, px, py));
-          if (lifted < 9) continue;
+          const true_ = light(r, g, b);
+          const l = kept[k] = kept[k] < 0 ? true_ : held(kept[k], true_);
+          if (l < 9) continue;
           const gr = grown(x, y, cols, rows, shown);
           if (gr === 0) continue;
-          if (!mono) { const up = lifted / Math.max(l, 24) * 1.3; pen.fillStyle = `rgb(${Math.min(255, r * up + (lifted - l) * 0.5)},${Math.min(255, g * up + (lifted - l) * 0.5)},${Math.min(255, b * up + (lifted - l) * 0.6)})`; }
-          paint(pen, x, y, cell, lifted, gr);
+          if (!mono) pen.fillStyle = `rgb(${Math.min(255, r * 1.3)},${Math.min(255, g * 1.3)},${Math.min(255, b * 1.3)})`;
+          paint(pen, x, y, cell, l, gr);
         }
       }
       if (still) return;

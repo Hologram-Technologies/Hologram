@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STYLES, cellFor, grown, held, light, lit, mark, near, size, styleOf } from "../welcome.mjs";
+import { STYLES, cellFor, edge, grown, held, light, lit, mark, size, styleOf } from "../welcome.mjs";
 
 const lights = Array.from({ length: 256 }, (_, l) => l);
 
 test("light: black is 0, white is 255, green weighs most", () => {
   assert.equal(light(0, 0, 0), 0);
   assert.equal(light(255, 255, 255), 255);
+  assert.equal(light(100, 150, 200), (54 * 100 + 183 * 150 + 19 * 200) >> 8);
   assert.ok(light(0, 255, 0) > light(255, 0, 0) && light(255, 0, 0) > light(0, 0, 255));
 });
 
@@ -37,10 +38,23 @@ test("grain: black is never lit, white always is, and a cell lit at one light st
   assert.ok(on >= 7 && on <= 9);
 });
 
+test("the stand-ins answer as the glyph model does at its cuts", () => {
+  assert.deepEqual([0, 25, 26, 51, 229, 230, 255].map(mark), [0, 0, 1, 2, 8, 9, 9]);
+  assert.deepEqual([0, 50, 51, 102, 153, 203, 204, 255].map(size), [0, 0, 1, 2, 3, 3, 4, 4]);
+  assert.equal(edge(0, 0), 8);
+  assert.equal(edge(0, 3), 248);
+  assert.equal(edge(4, 7), 248);
+  assert.equal(lit(8, 0, 0), false);
+  assert.equal(lit(9, 0, 0), true);
+});
+
 test("held: the kept light is never 12 or more from the true one", () => {
   for (const before of [0, 40, 128, 250]) for (const l of lights) assert.ok(Math.abs(held(before, l) - l) < 12);
-  assert.equal(held(100, 105), 100);
+  assert.equal(held(100, 111), 100);
   assert.equal(held(100, 112), 112);
+  assert.equal(held(100, 89), 100);
+  assert.equal(held(100, 88), 88);
+  for (const l of lights) assert.equal(held(l, l), l);
 });
 
 test("the reveal sweeps from the lower left: nothing at 0, the lower left first, every cell full by 1", () => {
@@ -48,13 +62,6 @@ test("the reveal sweeps from the lower left: nothing at 0, the lower left first,
   assert.ok(grown(0, 3, 4, 4, 0.2) > 0);
   assert.equal(grown(3, 0, 4, 4, 0.2), 0);
   for (let y = 0; y < 4; y += 1) for (let x = 0; x < 4; x += 1) assert.equal(grown(x, y, 4, 4, 1), 1);
-});
-
-test("a pointer lifts the cells near it and none 14 cells away; no pointer lifts nothing", () => {
-  assert.equal(near(10, 10, 10, 10), 90);
-  assert.ok(near(13, 10, 10, 10) > 0 && near(13, 10, 10, 10) < 90);
-  assert.equal(near(24, 10, 10, 10), 0);
-  assert.equal(near(10, 10, null, null), 0);
 });
 
 test("five versions, chosen by the address; an unknown one is dots; the grid stays within its bounds", () => {
