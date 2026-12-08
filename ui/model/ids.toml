@@ -91,3 +91,35 @@ statement = "A panel ask whose numbers do not decode is refused with the words t
 theorems = ["App.a_panel_ask_without_its_numbers_is_refused"]
 failure = "refused: ask panel with its numbers"
 negative = "UI-07"
+
+[[id]]
+id = "UI-08"
+level = "build"
+suite = "app"
+statement = "The home sidebar's model decides its sections, folds, pins and menus: a project is folded unless it is the current one, a project moved by its menu into a section the person names is drawn there, a name left empty makes no section, the Projects section is never deleted and a deleted one gives its projects back to Projects, a pinned project is drawn first under Pinned, and a folded section shows no projects"
+theorems = ["SideProjects.every_sidebar_say_has_its_words", "SideProjects.a_sidebar_look_asks_nothing_and_a_second_changes_nothing", "SideProjects.a_sidebar_look_asks_no_effect", "SideProjects.a_project_is_folded_unless_it_is_current", "SideProjects.a_project_moved_to_a_new_section_is_drawn_there", "SideProjects.a_name_left_empty_makes_no_section", "SideProjects.the_projects_section_is_never_deleted", "SideProjects.a_deleted_section_gives_its_projects_back_to_projects", "SideProjects.a_pinned_project_is_drawn_first_under_pinned", "SideProjects.a_folded_section_shows_no_projects", "SideProjects.the_sidebar_answer_is_the_view_of_its_step", "SideProjects.an_encoded_sidebar_ask_decodes_to_itself"]
+
+[[id]]
+id = "UI-09"
+level = "build"
+suite = "app"
+statement = "A sidebar ask whose numbers do not decode is refused with the words to ask the sidebar"
+theorems = ["App.a_sidebar_ask_without_its_numbers_is_refused"]
+failure = "refused: ask side with its numbers"
+negative = "UI-09"
+
+[[id]]
+id = "UI-10"
+level = "build"
+suite = "app"
+statement = "The agents list's card is decided by its model: Q is never renamed or deleted, a second press while the card works asks nothing, a name LexLean refuses is said and the card stays open, deleting the open agent goes home, details offer write only when Q holds it, and Q is current when no agent is open"
+theorems = ["AgentCard.every_card_say_has_its_words", "AgentCard.a_card_look_asks_nothing_and_a_second_changes_nothing", "AgentCard.a_card_look_asks_no_effect", "AgentCard.a_second_press_while_the_card_works_asks_nothing", "AgentCard.a_name_lexlean_refuses_is_said_and_the_card_stays_open", "AgentCard.deleting_the_open_agent_goes_home", "AgentCard.q_is_never_renamed_or_deleted", "AgentCard.details_offer_write_only_when_q_holds_it", "AgentCard.q_is_current_when_no_agent_is_open", "AgentCard.the_card_answer_is_the_view_of_its_step", "AgentCard.an_encoded_card_ask_decodes_to_itself"]
+
+[[id]]
+id = "UI-11"
+level = "build"
+suite = "app"
+statement = "A card ask whose numbers do not decode is refused with the words to ask the card"
+theorems = ["App.a_card_ask_without_its_numbers_is_refused"]
+failure = "refused: ask card with its numbers"
+negative = "UI-11"

@@ -1139,9 +1139,14 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:29ad7530b570a9f52d0c7069bb9a2021e7c8ce703584c6f99d7b6d86ad1cc6f9",
+   "blake3": "blake3:7483998d935d0ecb247e50055c7258f6c13def3500ed85f4fa5cbea312594d8d",
    "spec": "lexlean/semantic-module/2",
    "modules": [
+    {
+     "name": "AgentCard",
+     "kappa": "blake3:7046f675b4c67a30e9b06af9ccb8c31b88c8dc48027ddd4f0ce144fdf5ed7c64",
+     "linked": "blake3:b81c2d65962d4e9fe8805becebe7c5a452627f542ccc2967f4e05af3937c6bdd"
+    },
     {
      "name": "AgentDesk",
      "kappa": "blake3:9b92950c1cf65f6ef107a5a9ed49f750f8942ca447fdc4e0f807f1727ffd1245",
@@ -1184,8 +1189,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:f89ae396eb08f13ce6063eb695a7ed0099b376d602091ed4d23300f0bb50708e",
-     "linked": "blake3:0f661038140a9f9595ff2ae80c394adbce9dc4bf3911e950a09991cd3a701656"
+     "kappa": "blake3:2be5bc7b57d47f2b65f3bd4ac59967f0febe0d8ebf44abffd8ce471f846752e6",
+     "linked": "blake3:0302c5bfff66bb236ac3f130514d29336e22f71fe438c56b9b5c4af3982152a1"
     },
     {
      "name": "BrowserViews",
@@ -1231,6 +1236,11 @@
      "name": "QHandsProofs",
      "kappa": "blake3:48cb5185ca5ce07663a5cea5b13dac67591713b044b9b65bc59511719169281e",
      "linked": "blake3:1aabb3e85b1c1ed165399f2bec62bc0f44dfc1f988d35f3a0fb6584fd4b417e4"
+    },
+    {
+     "name": "SideProjects",
+     "kappa": "blake3:a53afc8ac2d8315aa603e5b591087234adb398aba7aa9438bed92616a90c9dde",
+     "linked": "blake3:7fe9869d95afacae81211310fffef123360ffbd98cf119659fd5a40c175d26fd"
     },
     {
      "name": "WindowDesk",

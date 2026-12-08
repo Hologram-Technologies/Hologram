@@ -170,11 +170,13 @@
    "holo": "kernels/hologram-ui.holo",
    "words": [
     "desk",
-    "panel"
+    "panel",
+    "side",
+    "card"
    ],
-   "blake3": "blake3:29ad7530b570a9f52d0c7069bb9a2021e7c8ce703584c6f99d7b6d86ad1cc6f9",
-   "sha256": "sha256:5c86e37dab47e5cf82ae6135926c69259996307ebe5e83b41c4f7489bbc8963e",
-   "vectors": 11,
+   "blake3": "blake3:7483998d935d0ecb247e50055c7258f6c13def3500ed85f4fa5cbea312594d8d",
+   "sha256": "sha256:4a4b5311bd148a041777bfd127be6003cfadef98bd68cc6dce704f063de97ab9",
+   "vectors": 17,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

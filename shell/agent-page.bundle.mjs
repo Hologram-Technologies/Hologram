@@ -15915,6 +15915,32 @@ var PANEL_SAYS = Object.freeze([
   "{name}: {why}"
 ]);
 var PANEL_CODES = Object.freeze({ "on": { "look": 0, "paint": 1, "keyProvider": 2, "modelProvider": 3, "keysListed": 4, "submit": 5, "request": 6, "choice": 7, "done": 8, "installFile": 9, "item": 10, "addSkill": 11, "keysFailed": 12, "bridgeState": 13, "pairAsked": 14, "connectFailed": 15, "pairAnswered": 16, "connect": 17, "disconnect": 18, "drawAsked": 19 }, "form": { "key": 1, "model": 2, "skills": 3, "limits": 4, "server": 5, "page": 6, "search": 7, "ipfs": 8, "github": 9 }, "request": { "file": 1, "kit": 2, "stop": 3 }, "item": { "skill": 1, "plugin": 2, "doc": 3, "host": 4, "key": 5, "model": 6, "class": 7, "server": 8 }, "do": { "grantKey": 1, "grantLocal": 2, "grantModel": 3, "searchSkills": 4, "saveLimits": 5, "addServer": 6, "addPage": 7, "grantSearch": 8, "keepIpfs": 9, "grantGithub": 10, "chooseFile": 11, "installKit": 12, "stopPublishing": 13, "keepChoice": 14, "installFile": 15, "addSkill": 16, "itemSkill": 21, "itemPlugin": 22, "itemDoc": 23, "itemHost": 24, "itemKey": 25, "itemModel": 26, "itemClass": 27, "itemServer": 28, "settleNone": 30, "settleRead": 31, "settleWrite": 32, "connect": 33, "disconnect": 34, "putSurface": 40, "restoreSurface": 41 }, "outcome": { "done": 1, "failed": 2, "unsaved": 3 }, "bridge": { "off": 0, "connecting": 1, "unreachable": 2, "pairing": 3, "paired": 4, "refused": 5 }, "pick": { "none": 0, "providerKey": 1, "keptKey": 2 }, "paint": { "nothing": 0, "settings": 1, "plugins": 2 }, "row": { "key": 1, "model": 2, "result": 3, "plugin": 4 }, "eventNumbers": 5, "stateNumbers": 18, "viewNumbers": 15, "rowNumbers": 4 });
+var SIDE_SAYS = Object.freeze([
+  "Pinned",
+  "Projects",
+  "A project begins with your first message.",
+  "Drag a project here.",
+  "Pin",
+  "Unpin",
+  "Move to",
+  "New section\u2026",
+  "Remove from the sidebar",
+  "Rename",
+  "Delete the section",
+  "Section name",
+  "More for {name}",
+  "More for the section {name}",
+  "Show the chats of {name}",
+  "Hide the chats of {name}",
+  "Q is working",
+  "Q answered",
+  "{n} file changed on Q's branch",
+  "{n} files changed on Q's branch",
+  "More"
+]);
+var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
+var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
+var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
 
 // agent-helpers.mjs
 var refuse22 = (code, message, extra = {}) => {
