@@ -104,6 +104,7 @@ const keepSoon = () => { if (keeping || home.reading) return; keeping = setTimeo
 
 // ---- projected TypeScript -> callable functions ----
 const names = Object.keys(RUNTIME), values = names.map((n) => RUNTIME[n]);
+let liveMake = null;        // the maker in live.mjs of a function from projected text; loaded only in the live mode
 let made = null;            // the functions of the module made ahead, by root; null in the live mode
 let runtimeSeen = null;      // the runtime text last admitted, so an unchanged runtime is compared, not labelled again
 function compile(roots) {
@@ -117,8 +118,9 @@ function compile(roots) {
       runtimeSeen = p.runtime;
     }
     // Code made ahead arrives as a module whose bytes were checked against their address: nothing is evaluated from text.
-    // Only the live mode (?live), which compiles in this tab, turns projected text into a function here.
-    fns[root] = made ? made[root](...values) : new Function(...names, `"use strict";\n${eraseModelPart(p.model)}\nreturn run;`)(...values);
+    // Only the live mode (?live), which compiles in this tab, turns projected text into a function, in live.mjs, a file
+    // that a copy under the security policy leaves out.
+    fns[root] = made ? made[root](...values) : liveMake(names, values, eraseModelPart(p.model));
     if (root === "view") fns.source = p.model;
   }
   fns.compileMs = performance.now() - t0;
@@ -1115,6 +1117,7 @@ function fromWorker({ data }) {
 // The home page runs code LexLean projected ahead of time (model/ahead.json, checked against its BLAKE3 address), so no
 // compiler and no kernel are downloaded. `?live` keeps the older way: both run in the tab, and the model can be edited.
 const AHEAD = homeMode && !new URLSearchParams(location.search).has("live");
+if (!AHEAD) liveMake = (await import("./live.mjs")).make;
 const prover = AHEAD ? { postMessage() {} } : new Worker(scriptURL(new URL("./prove-worker.mjs", import.meta.url)), { type: "module" });
 function prove(job) {
   if (!kernel.open || kernel.busy) { kernel.waiting = job; return; }

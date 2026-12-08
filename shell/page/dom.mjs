@@ -11,7 +11,8 @@ let policy = null;
 try { policy = globalThis.trustedTypes?.createPolicy?.("hologram-page", { createHTML: (text) => text, createScriptURL: sameOrigin }) ?? null; } catch { policy = null; }
 
 /** An inert document read from text. `type` is "text/html" or "application/xml". */
-export const readDoc = (text, type = "text/html") => new DOMParser().parseFromString(policy ? policy.createHTML(String(text ?? "")) : String(text ?? ""), type);
+const trusted = (text) => (policy ? policy.createHTML(text) : text);
+export const readDoc = (text, type = "text/html") => new DOMParser().parseFromString(trusted(String(text ?? "")), type);
 /** Replaces an element's children with nodes made from markup written in this page's own code. */
 export function setMarkup(element, markup) { element.replaceChildren(...document.importNode(readDoc(`<body>${markup}`).body, true).childNodes); return element; }
 /** The address of one of this page's own script files, as a worker or a script element takes it. */
