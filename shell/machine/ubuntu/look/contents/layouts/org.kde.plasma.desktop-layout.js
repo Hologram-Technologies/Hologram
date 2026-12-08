@@ -1,0 +1,45 @@
+// Hologram's arrangement of Plasma's own parts, read once when a person's desktop is first made: a thin bar on top
+// (the application dashboard, the clock in the middle, the system tray), a floating dock below that is only as wide
+// as its icons, a photograph from Plasma's own wallpapers, and a large clock on the desktop. Every widget is one
+// Plasma ships; nothing here draws anything itself. WALLPAPER is written by look.sh when the disk is made.
+var bar = new Panel
+bar.location = "top"
+bar.height = Math.round(gridUnit * 1.6)
+bar.floating = false
+bar.addWidget("org.kde.plasma.kickerdash")
+bar.addWidget("org.kde.plasma.panelspacer")
+bar.addWidget("org.kde.plasma.digitalclock")
+bar.addWidget("org.kde.plasma.panelspacer")
+bar.addWidget("org.kde.plasma.systemtray")
+
+var dock = new Panel
+dock.location = "bottom"
+dock.height = Math.round(gridUnit * 3)
+dock.alignment = "center"
+dock.lengthMode = "fit"
+dock.floating = true
+dock.hiding = "none"
+var tasks = dock.addWidget("org.kde.plasma.icontasks")
+tasks.currentConfigGroup = ["General"]
+tasks.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "applications:org.kde.konsole.desktop",
+    "applications:org.kde.kate.desktop",
+    "applications:systemsettings.desktop",
+    "applications:org.kde.plasma-systemmonitor.desktop"
+])
+
+var all = desktops()
+for (var i = 0; i < all.length; i++) {
+    var d = all[i]
+    d.wallpaperPlugin = "org.kde.image"
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"]
+    d.writeConfig("Image", "WALLPAPER")
+    d.writeConfig("FillMode", 2)
+    var w = Math.round(gridUnit * 22), h = Math.round(gridUnit * 7)
+    var clock = d.addWidget("org.kde.plasma.digitalclock",
+        Math.round((screenGeometry(d.screen).width - w) / 2), Math.round(screenGeometry(d.screen).height * 0.42), w, h)
+    clock.currentConfigGroup = ["Appearance"]
+    clock.writeConfig("showSeconds", 2)
+    clock.writeConfig("showDate", false)
+}

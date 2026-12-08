@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "ai.hologram.desktop",
+        "Name": "Hologram",
+        "Description": "Hologram's arrangement of KDE Plasma: a bar on top, a floating dock below, Breeze Dark.",
+        "Version": "1.0",
+        "License": "MIT"
+    },
+    "X-Plasma-APIVersion": "2"
+}
