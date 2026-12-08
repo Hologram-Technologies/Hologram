@@ -185,7 +185,11 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       const onProgress = (progress) => { if (state.phase === "waking") note(progressWords(progress)); };
       // The machine's size is asked before it starts: a machine that slept wakes only with the memory it slept with.
       const sized = sizeOf && image.sized ? await sizeKept(image.id, () => sizeOf(bridge), sizes()) : null;
-      machine = await start(bridge, { id: image.id, manifest: await manifest(undefined, image.manifest), onProgress, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
+      // Only Alpine may start with no record here (the app holds its own): any other image started without its record
+      // would come up as whatever the app has, under the wrong name.
+      const record = await manifest(undefined, image.manifest);
+      if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
+      machine = await start(bridge, { id: image.id, manifest: record, onProgress, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
       if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});

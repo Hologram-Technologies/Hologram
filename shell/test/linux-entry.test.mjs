@@ -123,6 +123,12 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     assert.deepEqual(asked, ["size"]);
     await Promise.resolve();
     assert.deepEqual(ran, [["ubuntu", "holo-scale 2"]]);
+    // Without its record Ubuntu is refused in words, never started as whatever the app has.
+    const none = startLinuxEntry({ layer, bridge: {}, manifest: async () => null, start, attach: () => ({ stop() {} }), image: "ubuntu" });
+    await none.enter();
+    assert.equal(none.state.phase, "refused");
+    assert.equal(none.state.reason, "Linux could not start on this computer: the record of the Ubuntu image is not here");
+    assert.equal(starts.length, 2);
   } finally {
     globalThis.document = saved.document;
     globalThis.addEventListener = saved.add;
