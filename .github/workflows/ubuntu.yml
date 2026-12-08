@@ -120,7 +120,7 @@ jobs:
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
             --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 --sleep \
-            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; systemd-analyze critical-chain holo-desktop.service 2>&1 | tail -7; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
+            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; systemd-analyze critical-chain holo-desktop.service 2>&1 | tail -7; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 SHELL=/bin/bash setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
             > screen.txt 2> console.log || echo "hv_screen_exit $?" >> screen.txt
           cat screen.txt
           tail -n 60 console.log

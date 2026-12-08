@@ -31,3 +31,6 @@ CONF
 printf '[Theme]\nname=breeze-dark\n' > "$root/etc/xdg/plasmarc"
 printf '[KSplash]\nEngine=none\nTheme=None\n' > "$root/etc/xdg/ksplashrc"
 printf '[Basic Settings]\nIndexing-Enabled=false\n' > "$root/etc/xdg/baloofilerc"
+# Applications take their colours from kdeglobals itself, not from the scheme's name: the dark scheme's own colours,
+# as Plasma ships them, go in whole, or toolbars stay light under a dark desktop.
+sed -e '/^\[General\]/,/^$/d' "$root/usr/share/color-schemes/BreezeDark.colors" >> "$root/etc/xdg/kdeglobals"
