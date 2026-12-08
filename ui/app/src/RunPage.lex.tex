@@ -1,0 +1,328 @@
+\begin{lexlean}{RunPage}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onAsked, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onOpened, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onEnded, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onFailed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: phaseWait, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: phaseOpen, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: phaseEnded, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: phaseRefused, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doOpen, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayOpening, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayPulled, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayKept, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayMinimal, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayEnded, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayRefused, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: sayNoApp, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: runEventNumbers, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: runStateNumbers, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: runViewNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: runSays,
+  parameters: [],
+  result: (List String),
+  body: (cons "Opening the app" (cons "Pulled from the registry and opened in {ms} ms" (cons "Opened from this browser's store in {ms} ms" (cons " · minimal grant" (cons "The app ended (exit {code})" (cons "Not opened: {why}" (cons "This link names no app: run.html#blake3:<64 hex digits>" (nil String))))))))
+}
+
+definition{
+  name: runWordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (runWordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: RunState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: phase, type: Nat},
+    {name: why, type: Nat},
+    {name: pulled, type: Nat},
+    {name: minimal, type: Nat},
+    {name: effect, type: Nat}
+  ]
+}
+
+structure{
+  name: RunEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: a, type: Nat},
+    {name: b, type: Nat}
+  ]
+}
+
+definition{
+  name: initialRun,
+  parameters: [],
+  result: RunState,
+  body: (record RunState {phase := 0, why := 0, pulled := 0, minimal := 0, effect := 0}),
+  executable: true
+}
+
+definition{name: isSet, parameters: [k : Nat], result: Bool, body: (0 <? k), executable: true}
+
+definition{name: isOn, parameters: [e : RunEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{name: isIn, parameters: [s : RunState, k : Nat], result: Bool, body: ((project s phase) =? k), executable: true}
+
+definition{
+  name: noApp,
+  parameters: [s : RunState, e : RunEvent],
+  result: Bool,
+  body: ((isOn e (onAsked)) && ((isIn s (phaseWait)) && (not (isSet (project e a))))),
+  executable: true
+}
+
+definition{
+  name: opens,
+  parameters: [s : RunState, e : RunEvent],
+  result: Bool,
+  body: ((isOn e (onOpened)) && (isIn s (phaseWait))),
+  executable: true
+}
+
+definition{
+  name: sayOf,
+  parameters: [s : RunState],
+  result: Nat,
+  body: (if (isIn s (phaseOpen)) then (if (isSet (project s pulled)) then (sayPulled) else (sayKept)) else (if (isIn s (phaseEnded)) then (sayEnded) else (if (isIn s (phaseRefused)) then (if (isSet (project s why)) then (project s why) else (sayRefused)) else (sayOpening)))),
+  executable: true
+}
+
+definition{
+  name: stepOn,
+  parameters: [s : RunState, e : RunEvent],
+  result: RunState,
+  body: (record RunState {
+    phase := (if ((noApp s e) || ((isOn e (onFailed)) && (not (isIn s (phaseRefused))))) then (phaseRefused) else (if (opens s e) then (phaseOpen) else (if ((isOn e (onEnded)) && (isIn s (phaseOpen))) then (phaseEnded) else (project s phase)))),
+    why := (if (noApp s e) then (sayNoApp) else (if ((isOn e (onFailed)) && (not (isIn s (phaseRefused)))) then 0 else (project s why))),
+    pulled := (if (opens s e) then (WindowDesk::natOfBool (isSet (project e a))) else (project s pulled)),
+    minimal := (if (opens s e) then (WindowDesk::natOfBool (isSet (project e b))) else (project s minimal)),
+    effect := (if (((isOn e (onAsked)) && (isIn s (phaseWait))) && (isSet (project e a))) then (doOpen) else 0)
+  }),
+  executable: true
+}
+
+definition{
+  name: settled,
+  parameters: [s : RunState],
+  result: RunState,
+  body: (record RunState {phase := (project s phase), why := (project s why), pulled := (project s pulled), minimal := (project s minimal), effect := 0}),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [s : RunState, e : RunEvent],
+  result: RunState,
+  body: (if (isOn e 0) then (settled s) else (stepOn s e)),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : RunState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (sayOf s) (cons (if ((isIn s (phaseOpen)) && (isSet (project s minimal))) then (sayMinimal) else 0) (cons (project s effect) tail)))),
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : RunState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (project s why) (cons (project s pulled) (cons (project s minimal) (cons (project s effect) tail))))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : RunEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e a) (cons (project e b) tail))),
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: RunState,
+  body: (record RunState {phase := (WindowDesk::nthOr list 0), why := (WindowDesk::nthOr list 1), pulled := (WindowDesk::nthOr list 2), minimal := (WindowDesk::nthOr list 3), effect := (WindowDesk::nthOr list 4)}),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: RunEvent,
+  body: (record RunEvent {kind := (WindowDesk::nthOr list 0), a := (WindowDesk::nthOr list 1), b := (WindowDesk::nthOr list 2)}),
+  executable: true
+}
+
+structure{
+  name: RunAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: RunEvent},
+    {name: state, type: RunState}
+  ]
+}
+
+definition{
+  name: decodeRun,
+  parameters: [list : (List Nat)],
+  result: (Option RunAsk),
+  body: (if ((WindowDesk::numsLength list) =? (runEventNumbers)) then (ctor Option.some [RunAsk] (record RunAsk {event := (eventAt list), state := (initialRun)})) else (if ((WindowDesk::numsLength list) =? ((runEventNumbers) + (runStateNumbers))) then (ctor Option.some [RunAsk] (record RunAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (runEventNumbers)))})) else (ctor Option.none [RunAsk]))),
+  executable: true
+}
+
+definition{
+  name: runAnswerNums,
+  parameters: [ask : RunAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat))),
+  executable: true
+}
+
+definition{name: runRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2072756e207769746820697473206e756d62657273}
+
+definition{
+  name: runAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeRun (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (runRefusal)
+    | Option.some ask => (WindowDesk::numsText (runAnswerNums ask))) else (runRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_run_page_say_has_its_words,
+  parameters: [],
+  statement: ((runWordsCount (runSays)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_run_page_look_asks_nothing_and_a_second_changes_nothing,
+  parameters: [s : RunState],
+  statement: ((step (step s (record RunEvent {kind := 0, a := 0, b := 0})) (record RunEvent {kind := 0, a := 0, b := 0})) = (step s (record RunEvent {kind := 0, a := 0, b := 0}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_run_page_look_leaves_no_effect,
+  parameters: [s : RunState],
+  statement: ((project (step s (record RunEvent {kind := 0, a := 0, b := 0})) effect) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_link_that_names_no_app_opens_nothing_and_says_so,
+  parameters: [],
+  statement: ((((project (step (initialRun) (record RunEvent {kind := 1, a := 0, b := 0})) phase) =? (phaseRefused)) && (((project (step (initialRun) (record RunEvent {kind := 1, a := 0, b := 0})) why) =? (sayNoApp)) && ((project (step (initialRun) (record RunEvent {kind := 1, a := 0, b := 0})) effect) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_named_app_is_opened,
+  parameters: [],
+  statement: ((((project (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) effect) =? (doOpen)) && ((project (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 2, a := 1, b := 1})) phase) =? (phaseOpen))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_app_pulled_from_the_registry_says_so_and_one_kept_says_so,
+  parameters: [],
+  statement: ((((sayOf (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 2, a := 1, b := 0}))) =? (sayPulled)) && ((sayOf (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 2, a := 0, b := 0}))) =? (sayKept))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_minimal_grant_is_said_only_for_an_open_app,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 2, a := 0, b := 1})) (nil Nat)) 2) =? (sayMinimal)) && ((WindowDesk::nthOr (view (step (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 2, a := 0, b := 1})) (record RunEvent {kind := 3, a := 0, b := 0})) (nil Nat)) 2) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_app_ends_only_once_it_is_open,
+  parameters: [],
+  statement: ((((project (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 3, a := 0, b := 0})) phase) =? (phaseWait)) && ((project (step (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 2, a := 0, b := 0})) (record RunEvent {kind := 3, a := 0, b := 0})) phase) =? (phaseEnded))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_refusal_keeps_its_reason,
+  parameters: [],
+  statement: ((((project (step (step (initialRun) (record RunEvent {kind := 1, a := 0, b := 0})) (record RunEvent {kind := 4, a := 0, b := 0})) why) =? (sayNoApp)) && (((project (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 4, a := 0, b := 0})) phase) =? (phaseRefused)) && ((sayOf (step (step (initialRun) (record RunEvent {kind := 1, a := 1, b := 0})) (record RunEvent {kind := 4, a := 0, b := 0}))) =? (sayRefused)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_run_page_answer_is_the_view_of_its_step,
+  parameters: [ask : RunAsk],
+  statement: ((runAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_run_page_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeRun (eventNums (record RunEvent {kind := 1, a := 2, b := 3}) (stateNums (record RunState {phase := 2, why := 3, pulled := 4, minimal := 5, effect := 6}) (nil Nat)))) = (ctor Option.some [RunAsk] (record RunAsk {event := (record RunEvent {kind := 1, a := 2, b := 3}), state := (record RunState {phase := 2, why := 3, pulled := 4, minimal := 5, effect := 6})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

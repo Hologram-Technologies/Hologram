@@ -17,6 +17,8 @@ import { isAgentPanel, readAgentPanel } from "./agent-panel-read.mjs";
 import { isSideProjects, readSideProjects } from "./side-projects-read.mjs";
 import { isAgentCard, readAgentCard } from "./agent-card-read.mjs";
 import { isBootPage, readBootPage } from "./boot-page-read.mjs";
+import { isRunPage, readRunPage } from "./run-page-read.mjs";
+import { isVoicePage, readVoicePage } from "./voice-page-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -31,6 +33,8 @@ export async function projection() {
   let side = { says: [], codes: {} };
   let card = { says: [], codes: {} };
   let boot = { says: [], codes: {} };
+  let runWords = { says: [], codes: {} };
+  let talkWords = { says: [], codes: {} };
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
@@ -47,6 +51,10 @@ export async function projection() {
     if (isAgentCard(text)) { card = readAgentCard(text); continue; }
     // The boot page (BootPage.lex.tex): its words and codes; its step and view are asked.
     if (isBootPage(text)) { boot = readBootPage(text); continue; }
+    // The run page (RunPage.lex.tex): its words and codes; its step and view are asked.
+    if (isRunPage(text)) { runWords = readRunPage(text); continue; }
+    // The voice test page (VoicePage.lex.tex): its words and codes; its step and view are asked.
+    if (isVoicePage(text)) { talkWords = readVoicePage(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);
@@ -84,6 +92,10 @@ export const CARD_SAYS = Object.freeze(${JSON.stringify(card.says)});
 export const CARD_CODES = Object.freeze(${JSON.stringify(card.codes)});
 export const BOOT_SAYS = Object.freeze(${JSON.stringify(boot.says)});
 export const BOOT_CODES = Object.freeze(${JSON.stringify(boot.codes)});
+export const RUN_SAYS = Object.freeze(${JSON.stringify(runWords.says)});
+export const RUN_CODES = Object.freeze(${JSON.stringify(runWords.codes)});
+export const TALK_SAYS = Object.freeze(${JSON.stringify(talkWords.says)});
+export const TALK_CODES = Object.freeze(${JSON.stringify(talkWords.codes)});
 `;
 }
 

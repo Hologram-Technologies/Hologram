@@ -1139,7 +1139,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:5b15df6819a5e2376632ec296ec2eefe74cf6e9adbb16b384c2398ffbbbf0fec",
+   "blake3": "blake3:3fbbb83cd036d0825e2c0caa462721a69ab8e38130b83f489ba2f931097fd140",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1189,8 +1189,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:3796c3f5535f3c12f4ad14692af83cc47c0b7dfa3589a0b1216184f660fdf6ee",
-     "linked": "blake3:fa1722bf0a3ec9e2157b24eb35221e48216dd15f77b2ac34fbb482d78210fffd"
+     "kappa": "blake3:fe323f3cd9e0f15eceac2f3d46d5a3fda761e814d1fc3826f7d04c830fc9a224",
+     "linked": "blake3:2fd666bcd35ec9321cdea5e9654ecc451a41a05458b338bb4cd0bce12b1d63c2"
     },
     {
      "name": "BootPage",
@@ -1243,9 +1243,19 @@
      "linked": "blake3:1aabb3e85b1c1ed165399f2bec62bc0f44dfc1f988d35f3a0fb6584fd4b417e4"
     },
     {
+     "name": "RunPage",
+     "kappa": "blake3:23e360f4e73ef6c6327a4458094311a9d32aa08b45b8d5b75a98110cb40e5379",
+     "linked": "blake3:c7635414cbf4b450615c91b306c18c880629b8be90cfbec4aa456c214e658450"
+    },
+    {
      "name": "SideProjects",
      "kappa": "blake3:a53afc8ac2d8315aa603e5b591087234adb398aba7aa9438bed92616a90c9dde",
      "linked": "blake3:7fe9869d95afacae81211310fffef123360ffbd98cf119659fd5a40c175d26fd"
+    },
+    {
+     "name": "VoicePage",
+     "kappa": "blake3:18c20d2f9e6fbda11e9e5e846b02e7bbf06ea94be191bb50f36d4d968ba9998f",
+     "linked": "blake3:89ba4da605e4222aac8fab15b6c17f699f810040aeaf3eac1dccd9ad04a6d497"
     },
     {
      "name": "WindowDesk",
