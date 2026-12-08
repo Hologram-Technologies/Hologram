@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com; media-src 'self' blob: https:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types hologram-page">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Video</title>
+<link rel="stylesheet" href="video.css">
+<script src="../vendor/hologram/holo-gpu.js" defer></script>
+<script src="../holo-audio.js" defer></script>
+<script type="module" src="video.mjs"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>Video</h1>
+  <nav id="ways" aria-label="Video">
+    <button type="button" data-way="home" aria-pressed="true">Home</button>
+    <button type="button" data-way="discover" aria-pressed="false">Discover</button>
+    <button type="button" data-way="library" aria-pressed="false">Library</button>
+    <button type="button" data-way="calendar" aria-pressed="false">Calendar</button>
+    <button type="button" data-way="addons" aria-pressed="false">Add-ons</button>
+  </nav>
+  <input id="find" type="search" placeholder="Find a title, or paste an address" aria-label="Find a film or a series, or paste the address of an add-on or a video file" autocomplete="off" spellcheck="false">
+  <button id="done" type="button" hidden>Close</button>
+</header>
+<main>
+  <section id="home">
+    <div id="lead"></div>
+    <div id="rows"></div>
+    <p id="empty" class="quiet" hidden></p>
+  </section>
+  <section id="found" hidden></section>
+  <section id="discover" hidden>
+    <div id="filters"><select id="pickType" aria-label="Kind"></select><select id="pickCatalogue" aria-label="Catalogue"></select><select id="pickGenre" aria-label="Genre"></select></div>
+    <div id="discovered"></div>
+    <button id="more" type="button" class="more" hidden>More</button>
+  </section>
+  <section id="library" hidden></section>
+  <section id="calendar" hidden><h1 class="page">Calendar</h1><div id="calendarList"></div></section>
+  <section id="title" hidden><button id="up" type="button" class="up">Back</button><div id="detail"></div></section>
+  <section id="addons" hidden><div id="addonList"></div><p class="quiet" id="kept"></p>
+    <div id="carry"><h2>Another device</h2><p class="quiet">Your library, watch state and add-on list as one file, named by the BLAKE3 address of its content. No account and no server: carry the file yourself.</p><button id="carryOut" type="button">Save to a file</button><button id="carryIn" type="button">Load from a file</button><input id="carryFile" type="file" accept=".json,application/json" hidden><p class="quiet" id="carrySaid" role="status"></p></div></section>
+  <aside id="card" hidden></aside>
+</main>
+<div id="player" hidden tabindex="-1" role="dialog" aria-label="Player"></div>
+</body>
+</html>

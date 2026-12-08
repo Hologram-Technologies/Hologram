@@ -1,0 +1,251 @@
+{
+ "profile": "hologram/wallet-model/1",
+ "build": "8cc842abbc",
+ "certified": false,
+ "code": "blake3:0f0d22e9c6de81dedeb88c6452db08df460cc4bc1ee3f75038532a3cdbafeeae",
+ "codeBytes": 111877,
+ "text": "blake3:8885f200b438bcee870802b3bb999fd4d4d3dae732ff12ac225e6e95c84d370e",
+ "sourceId": "blake3:70fd0663f682f79f197141db3a1252ec87c632ac3f7bf718245bb3b5bd7539b2",
+ "semanticId": "blake3:6ddb26155cbd8a7003ee17bd98b572be3de775e014fe2c62618b587aca8dfcb7",
+ "roots": [
+  "activity",
+  "affords",
+  "approvable",
+  "arrives",
+  "assets",
+  "bridgebox",
+  "card",
+  "cheaper",
+  "earnbox",
+  "forgetbox",
+  "gate",
+  "homefoot",
+  "homehead",
+  "keepbox",
+  "nextscreen",
+  "offers",
+  "pagetop",
+  "permits",
+  "receivebox",
+  "restorable",
+  "restorebox",
+  "reviewable",
+  "savable",
+  "sendform",
+  "setupbox",
+  "sheet",
+  "signable",
+  "signbox",
+  "signing",
+  "signs",
+  "start",
+  "step",
+  "takeback",
+  "trusts",
+  "walletbar",
+  "wants",
+  "within",
+  "wordsbox"
+ ],
+ "verdict": {
+  "judged": 49,
+  "theorems": [
+   {
+    "name": "Demo.Model.nothing_is_signed_without_an_approval",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.nothing_is_signed_without_a_quote_from_the_signer",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.more_than_is_held_is_never_put_up_for_review",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.nothing_is_put_up_for_review_without_a_recipient",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_network_the_person_cannot_use_is_never_chosen",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_fresh_wallet_asks_nothing_of_the_device",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_quote_alone_signs_nothing",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.approving_a_quote_asks_the_signer_for_exactly_that_quote",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.changing_the_amount_after_a_quote_throws_the_quote_away",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.changing_the_recipient_after_a_quote_throws_the_quote_away",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_refusal_leaves_nothing_approved",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_second_press_while_the_signer_is_asked_changes_nothing",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.after_a_transfer_is_sent_nothing_stays_approved",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.more_than_is_held_asks_for_no_quote",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.with_main_networks_off_only_a_test_network_is_signed",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_network_whose_balance_was_not_read_is_never_offered",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_network_that_cannot_send_yet_is_never_offered",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.an_address_of_another_network_is_never_offered",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_fee_above_what_was_shown_is_never_signed",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.without_a_hologram_login_there_is_no_wallet",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.without_a_device_that_checks_the_person_there_is_no_wallet",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.approve_cannot_be_pressed_without_a_quote",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.approve_cannot_be_pressed_twice_at_once",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_the_home_screen",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_receive",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_without_a_quote",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.back_never_opens_the_approval_screen",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_token_that_names_itself_differently_is_never_trusted",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_token_that_counts_differently_is_never_trusted",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.more_of_a_token_than_is_held_is_never_quoted",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_token_is_never_quoted_without_the_coin_for_its_fee",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_coin_and_its_fee_beyond_the_balance_are_never_quoted",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_contact_is_never_saved_without_a_name",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.an_address_that_fits_no_network_is_never_saved",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.an_address_already_saved_is_never_saved_twice",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_the_recovery_words",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.more_than_is_lent_is_never_taken_back",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.nothing_is_never_taken_back",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_earn_without_a_quote",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_wallet_is_never_restored_from_too_few_words",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_wallet_is_never_restored_from_too_many_words",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_restore",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_bridge_never_promises_more_than_is_sent",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_bridge_never_loses_more_than_the_slack",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_bridge_without_a_quote",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.an_empty_message_is_never_signed",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_message_is_never_signed_twice_at_once",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.a_message_too_long_is_never_signed",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.the_approval_screen_never_opens_from_signing_a_message",
+    "status": "proved"
+   }
+  ]
+ }
+}

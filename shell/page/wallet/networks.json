@@ -1,0 +1,124 @@
+{
+ "profile": "hologram/wallet-networks/1",
+ "mode": "test",
+ "note": "TEST NETWORKS ONLY. Money here has no value. Main networks are not listed and the signer refuses them (lib/signer.worker.js, MAIN = false). Turning them on is the owner's own change: this file, the signer's constant, and the page's connect-src. A token is listed by its contract; the network itself is asked for the contract's symbol and decimals before a balance is believed, and the signer keeps its own list of the same contracts. The USDT0 bridge exists only on main networks, so no network here lists one (a network would carry \"bridge\": { name, asset, adapter, to: { eid, name, peer } }); the signer's own list names it under Ethereum, which it refuses while MAIN is false.",
+ "networks": [
+  {
+   "id": "sepolia",
+   "name": "Ethereum Sepolia",
+   "kind": "evm",
+   "chain": "ethereum",
+   "chainId": 11155111,
+   "rpc": "https://ethereum-sepolia-rpc.publicnode.com",
+   "reads": true,
+   "sends": true,
+   "assets": [
+    {
+     "id": "eth",
+     "name": "Test Ether",
+     "symbol": "ETH",
+     "decimals": 18,
+     "price": "0.00"
+    },
+    {
+     "id": "usdt",
+     "name": "Test USDT",
+     "symbol": "USDT",
+     "decimals": 6,
+     "price": "0.00",
+     "token": "0xaa8e23fb1079ea71e0a56f48a2aa51851d8433d0"
+    }
+   ],
+   "earn": {
+    "name": "Aave",
+    "asset": "usdt",
+    "pool": "0x6ae43d3271ff6888e7fc43fd7321a503ff738951",
+    "receipt": "0xaf0f6e8b0dc5c913bbf4d14c22b4e78dd14310b6"
+   }
+  },
+  {
+   "id": "nile",
+   "name": "Tron Nile",
+   "kind": "tron",
+   "chain": "tron",
+   "api": "https://nile.trongrid.io",
+   "genesis": "0000000000000000d698d4192c56cb6be724a558448e2684802de4d6cd8690dc",
+   "reads": true,
+   "sends": true,
+   "assets": [
+    {
+     "id": "trx",
+     "name": "Test TRX",
+     "symbol": "TRX",
+     "decimals": 6,
+     "price": "0.00"
+    },
+    {
+     "id": "usdt",
+     "name": "Test USDT",
+     "symbol": "USDT",
+     "decimals": 6,
+     "price": "0.00",
+     "token": "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf"
+    }
+   ]
+  },
+  {
+   "id": "devnet",
+   "name": "Solana Devnet",
+   "kind": "solana",
+   "chain": "solana",
+   "rpc": "https://api.devnet.solana.com",
+   "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+   "reads": true,
+   "sends": true,
+   "assets": [
+    {
+     "id": "sol",
+     "name": "Test SOL",
+     "symbol": "SOL",
+     "decimals": 9,
+     "price": "0.00"
+    }
+   ]
+  },
+  {
+   "id": "btc-testnet4",
+   "name": "Bitcoin Testnet",
+   "kind": "btc",
+   "chain": "bitcoin",
+   "api": "https://mempool.space/testnet4/api",
+   "genesis": "00000000da84f2bafbbc53dee25a72ae507ff4914b867c565be350b0da8bf043",
+   "reads": true,
+   "sends": true,
+   "assets": [
+    {
+     "id": "btc",
+     "name": "Test Bitcoin",
+     "symbol": "BTC",
+     "decimals": 8,
+     "price": "0.00"
+    }
+   ]
+  },
+  {
+   "id": "ton-testnet",
+   "name": "TON Testnet",
+   "kind": "ton",
+   "chain": "ton",
+   "api": "https://testnet.toncenter.com/api/v2",
+   "reads": true,
+   "sends": true,
+   "assets": [
+    {
+     "id": "ton",
+     "name": "Test Toncoin",
+     "symbol": "TON",
+     "decimals": 9,
+     "price": "0.00"
+    }
+   ],
+   "genesis": "Z+IKwYS54DmmJmesw/nAD5DzWadnOCMzee+kdgSYDOg="
+  }
+ ]
+}

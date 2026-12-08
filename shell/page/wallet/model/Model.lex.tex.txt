@@ -1,0 +1,942 @@
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Attr,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: flag, fields: [Nat]},
+    {name: num, fields: [Nat, Nat]},
+    {name: tok, fields: [Nat, Nat]},
+    {name: txt, fields: [Nat, String]},
+    {name: ref, fields: [Nat, Nat]},
+    {name: addr, fields: [Nat, Nat, String]},
+    {name: kappa, fields: [Nat, String]},
+    {name: on, fields: [Nat, Nat, Nat]},
+    {name: tone, fields: [Nat, Nat]},
+    {name: key, fields: [Nat]}
+  ]
+}
+
+inductive{
+  name: Draw,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: ink, fields: [Nat, Nat]},
+    {name: rect, fields: [Nat, Nat, Nat, Nat]},
+    {name: disc, fields: [Nat, Nat, Nat]},
+    {name: line, fields: [Nat, Nat, Nat, Nat, Nat]},
+    {name: words, fields: [Nat, Nat, Nat, String]},
+    {name: glow, fields: [Nat, Nat, Nat]},
+    {name: blend, fields: [Nat]}
+  ]
+}
+
+inductive{
+  name: Node,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: text, fields: [Nat, String]},
+    {name: heading, fields: [Nat, String]},
+    {name: image, fields: [String, Nat, Nat, Nat, String]},
+    {name: video, fields: [String, Nat, Nat, Nat, Nat, String, Nat, String]},
+    {name: audio, fields: [String, Nat, Nat, String]},
+    {name: font, fields: [String, Nat, Nat]},
+    {name: link, fields: [Nat, String, (List Node)]},
+    {name: button, fields: [Nat, Nat, Nat, String]},
+    {name: stamp, fields: [Nat, Nat]},
+    {name: field, fields: [Nat, String, String, String]},
+    {name: box, fields: [Nat, Nat, Nat, (List Node)]},
+    {name: embed, fields: [Nat, String, String]},
+    {name: media, fields: [Nat, Nat, String, Nat, Nat, Nat, Nat, String, Nat, String]},
+    {name: place, fields: [Nat, Nat]},
+    {name: el, fields: [Nat, String, (List Attr), (List Node)]},
+    {name: scene, fields: [Nat, Nat, String, (List Draw)]}
+  ]
+}
+
+inductive{
+  name: Want,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: ask, fields: [Nat, Nat, String, String]}]
+}
+
+inductive{
+  name: Quote,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: quote, fields: [Nat, String, String]}]
+}
+
+inductive{
+  name: Wallet,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: wallet, fields: [Nat, Nat, Nat, String, Nat, Quote, Nat, Nat, Nat, String, String]}]
+}
+
+definition{
+  name: noQuote,
+  parameters: [],
+  result: Quote,
+  body: (ctor Quote.quote 0 "" ""),
+  executable: true
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Wallet,
+  body: (ctor Wallet.wallet 0 0 0 "" 0 (noQuote) 0 0 0 "" ""),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: reviewable,
+  parameters: [units : Nat, held : Nat, toLength : Nat],
+  result: Nat,
+  body: (if (units =? 0) then 0
+    else (if (held <? units) then 0
+    else (if (toLength =? 0) then 0 else 1))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: permits,
+  parameters: [isMain : Nat, isTest : Nat],
+  result: Nat,
+  body: (if (0 <? isTest) then 1 else (if (0 <? isMain) then 1 else 0)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: offers,
+  parameters: [seen : Nat, sends : Nat, fits : Nat],
+  result: Nat,
+  body: (if (0 <? seen) then (if (0 <? sends) then (if (0 <? fits) then 1 else 0) else 0) else 0),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: within,
+  parameters: [fee : Nat, ceiling : Nat],
+  result: Nat,
+  body: (if (ceiling <? fee) then 0 else 1),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: gate,
+  parameters: [device : Nat, login : Nat, has : Nat],
+  result: Nat,
+  body: (if (device =? 0) then 0 else (if (login =? 0) then 0 else (if (has =? 0) then 1 else 2))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: signing,
+  parameters: [approved : Nat, want : Nat, digestLength : Nat],
+  result: Nat,
+  body: (if (want =? 23) then (if (0 <? approved) then (if (0 <? digestLength) then 1 else 0) else 0) else 0),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: cheaper,
+  parameters: [hasFirst : Nat, feeFirst : Nat, hasSecond : Nat, feeSecond : Nat],
+  result: Nat,
+  body: (if (hasFirst =? 0) then (if (hasSecond =? 0) then 0 else 2)
+    else (if (hasSecond =? 0) then 1
+    else (if (feeSecond <? feeFirst) then 2 else 1))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: digestOf,
+  parameters: [q : Quote],
+  result: String,
+  body: (match q | Quote.quote fee digest words => digest),
+  executable: true
+}
+
+definition{
+  name: answered,
+  parameters: [state : Wallet, event : Nat, argument : Nat, text : String],
+  result: Wallet,
+  body: (match state | Wallet.wallet ready asset units to held q approved asked want why done =>
+    (if (event =? 84) then (ctor Wallet.wallet ready asset units to held q approved asked want text done)
+    else (if (event =? 85) then (if (want =? 22) then (match q | Quote.quote fee digest words => (ctor Wallet.wallet ready asset units to held (ctor Quote.quote argument text words) approved asked want why done)) else state)
+    else (if (event =? 86) then (if (want =? 22) then (match q | Quote.quote fee digest words => (ctor Wallet.wallet ready asset units to held (ctor Quote.quote fee digest text) approved asked want why done)) else state)
+    else (if (event =? 81) then (ctor Wallet.wallet ready asset units to held (noQuote) 0 asked 0 why done)
+    else (if (event =? 80) then
+      (if (want =? 20) then (ctor Wallet.wallet 1 asset units to held q approved asked 0 "" done)
+      else (if (want =? 22) then (ctor Wallet.wallet ready asset units to held q 0 asked 0 "" done)
+      else (if (want =? 23) then (ctor Wallet.wallet ready asset 0 "" held (noQuote) 0 asked 0 "" text)
+      else (ctor Wallet.wallet ready asset units to held q approved asked 0 "" done))))
+    else state)))))),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [state : Wallet, event : Nat, argument : Nat, text : String],
+  result: Wallet,
+  body: (match state | Wallet.wallet ready asset units to held q approved asked want why done =>
+    (if (0 <? want) then (answered state event argument text)
+    else (if (event =? 100) then (ctor Wallet.wallet ready argument 0 to 0 (noQuote) 0 asked 0 why done)
+    else (if (event =? 101) then (ctor Wallet.wallet ready asset units text held (noQuote) 0 asked 0 why done)
+    else (if (event =? 102) then (ctor Wallet.wallet ready asset argument to held (noQuote) 0 asked 0 why done)
+    else (if (event =? 110) then (ctor Wallet.wallet ready asset units to argument (noQuote) 0 asked 0 why done)
+    else (if (event =? 103) then (if ((reviewable units held (prim length to : Nat)) =? 1) then (ctor Wallet.wallet ready asset units to held (noQuote) 0 (asked + 1) 22 "" done) else state)
+    else (if (event =? 104) then (if (0 <? (prim length (digestOf q) : Nat)) then (ctor Wallet.wallet ready asset units to held q 1 (asked + 1) 23 "" done) else state)
+    else (if (event =? 105) then (ctor Wallet.wallet ready asset units to held (noQuote) 0 asked 0 why done)
+    else (if (event =? 106) then (ctor Wallet.wallet ready asset units to held q approved (asked + 1) 21 "" done)
+    else (if (event =? 107) then (ctor Wallet.wallet ready asset units to held q approved (asked + 1) 25 "" done)
+    else (if (event =? 108) then (ctor Wallet.wallet ready asset units to held q approved (asked + 1) 20 "" done)
+    else state)))))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: signs,
+  parameters: [state : Wallet],
+  result: Nat,
+  body: (match state | Wallet.wallet ready asset units to held q approved asked want why done =>
+    (signing approved want (prim length (digestOf q) : Nat))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: wants,
+  parameters: [state : Wallet],
+  result: (List Want),
+  body: (match state | Wallet.wallet ready asset units to held q approved asked want why done =>
+    (if (want =? 0) then (nil Want)
+    else (if (want =? 23) then (if ((signs state) =? 1) then (cons (ctor Want.ask asked 23 (digestOf q) "") (nil Want)) else (nil Want))
+    else (if (want =? 22) then (cons (ctor Want.ask asked 22 to "") (nil Want))
+    else (cons (ctor Want.ask asked want "" "") (nil Want)))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: quotedState,
+  parameters: [],
+  result: Wallet,
+  body: (step (step (step (step (step (step (step (start) 110 500 "") 102 100 "") 101 0 "an-address") 103 0 "") 85 3 "blake3:digest") 86 0 "Send 100 to an-address, fee 3") 80 0 ""),
+  executable: true
+}
+
+inductive{
+  name: Holding,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: holding, fields: [String, String, String, String, String]}]
+}
+
+inductive{
+  name: Act,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: act, fields: [Nat, String, String, String]}]
+}
+
+inductive{
+  name: Line,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: line, fields: [String, String, String]}]
+}
+
+definition{
+  name: holdingNodes,
+  parameters: [rows : (List Holding), n : Nat],
+  result: (List Node),
+  body: (match rows
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Holding.holding assetId sign title detail worth => (cons (ctor Node.el 27 "" (cons (ctor Attr.on 0 120 n) (cons (ctor Attr.txt 69 title) (nil Attr))) (cons (ctor Node.el 33 sign (cons (ctor Attr.txt 71 assetId) (nil Attr)) (nil Node)) (cons (ctor Node.el 1 "" (nil Attr) (cons (ctor Node.el 36 title (nil Attr) (nil Node)) (cons (ctor Node.el 37 detail (nil Attr) (nil Node)) (nil Node)))) (cons (ctor Node.el 1 worth (nil Attr) (nil Node)) (nil Node))))) (holdingNodes tail (n + 1))))),
+  executable: true,
+  recursive_argument: rows
+}
+
+definition{
+  name: assets,
+  parameters: [rows : (List Holding)],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (holdingNodes rows 0)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: card,
+  parameters: [total : String, tag : String, rows : (List Holding)],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 6 "" (nil Attr) (cons (ctor Node.el 1 "Wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 36 total (nil Attr) (nil Node)) (nil Node)))) (cons (ctor Node.el 0 "" (nil Attr) (holdingNodes rows 0)) (cons (if ((prim length tag : Nat) =? 0) then (ctor Node.el 1 "" (nil Attr) (nil Node)) else (ctor Node.el 37 tag (nil Attr) (nil Node))) (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: actNodes,
+  parameters: [acts : (List Act)],
+  result: (List Node),
+  body: (match acts
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Act.act way who day amount => (cons (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 33 (if (way =? 1) then "↓" else "↑") (cons (ctor Attr.txt 71 (if (way =? 1) then "in" else "out")) (nil Attr)) (nil Node)) (cons (ctor Node.el 1 "" (nil Attr) (cons (ctor Node.el 36 (if (way =? 1) then "From" else "To") (nil Attr) (nil Node)) (cons (ctor Node.el 36 who (nil Attr) (nil Node)) (cons (ctor Node.el 37 day (nil Attr) (nil Node)) (nil Node))))) (cons (ctor Node.el 1 amount (cons (ctor Attr.txt 71 (if (way =? 1) then "in" else "out")) (nil Attr)) (nil Node)) (nil Node))))) (actNodes tail)))),
+  executable: true,
+  recursive_argument: acts
+}
+
+definition{
+  name: activity,
+  parameters: [acts : (List Act)],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (actNodes acts)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: lineNodes,
+  parameters: [lines : (List Line)],
+  result: (List Node),
+  body: (match lines
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Line.line label worth note => (cons (ctor Node.el 61 label (nil Attr) (nil Node)) (cons (ctor Node.el 62 worth (nil Attr) (cons (ctor Node.el 37 note (nil Attr) (nil Node)) (nil Node))) (lineNodes tail))))),
+  executable: true,
+  recursive_argument: lines
+}
+
+definition{
+  name: approvable,
+  parameters: [digestLength : Nat, busy : Nat],
+  result: Nat,
+  body: (if (digestLength =? 0) then 0 else (if (0 <? busy) then 0 else 1)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: sheet,
+  parameters: [lines : (List Line), sentence : String, digestLength : Nat, busy : Nat, said : String],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 60 "" (nil Attr) (lineNodes lines)) (cons (ctor Node.el 2 sentence (nil Attr) (nil Node)) (cons (if ((approvable digestLength busy) =? 1) then (ctor Node.el 27 "Approve" (cons (ctor Attr.on 0 104 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Approve" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: setupbox,
+  parameters: [gateIs : Nat, said : String],
+  result: Node,
+  body: (if (gateIs =? 1) then (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Set up your wallet" (cons (ctor Attr.on 0 108 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (cons (ctor Node.el 27 "I have recovery words" (cons (ctor Attr.on 0 143 0) (nil Attr)) (nil Node)) (nil Node))))) else (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+inductive{
+  name: Choice,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: choice, fields: [String, String]}]
+}
+
+definition{
+  name: nextscreen,
+  parameters: [screen : Nat, event : Nat, quoted : Nat],
+  result: Nat,
+  body: (if (event =? 130) then 1
+    else (if (event =? 131) then 3
+    else (if (event =? 135) then 4
+    else (if (event =? 137) then 5
+    else (if (event =? 138) then 7
+    else (if (event =? 139) then 8
+    else (if (event =? 143) then 6
+    else (if (event =? 132) then (if (screen =? 2) then 1 else 0)
+    else (if (event =? 133) then (if (screen =? 1) then (if (0 <? quoted) then 2 else 1) else (if (screen =? 5) then (if (0 <? quoted) then 2 else 5) else (if (screen =? 7) then (if (0 <? quoted) then 2 else 7) else screen)))
+    else (if (event =? 134) then 0 else screen)))))))))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: optionNodes,
+  parameters: [rows : (List Choice), n : Nat, chosen : Nat],
+  result: (List Node),
+  body: (match rows
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Choice.choice worth label => (cons (if (n =? chosen) then (ctor Node.el 24 label (cons (ctor Attr.txt 71 worth) (cons (ctor Attr.flag 8) (nil Attr))) (nil Node)) else (ctor Node.el 24 label (cons (ctor Attr.txt 71 worth) (nil Attr)) (nil Node))) (optionNodes tail (n + 1) chosen)))),
+  executable: true,
+  recursive_argument: rows
+}
+
+definition{
+  name: chipNodes,
+  parameters: [names : (List String), n : Nat],
+  result: (List Node),
+  body: (match names
+    | List.nil => (nil Node)
+    | List.cons head tail => (cons (ctor Node.el 27 head (cons (ctor Attr.on 0 122 n) (nil Attr)) (nil Node)) (chipNodes tail (n + 1)))),
+  executable: true,
+  recursive_argument: names
+}
+
+definition{
+  name: walletbar,
+  parameters: [tag : String],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 76 "Wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 1 tag (nil Attr) (nil Node)) (cons (ctor Node.el 27 "Close" (cons (ctor Attr.on 0 134 0) (nil Attr)) (nil Node)) (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: pagetop,
+  parameters: [title : String],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 title (nil Attr) (nil Node)) (nil Node)))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: homehead,
+  parameters: [total : String],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 2 "Total" (nil Attr) (nil Node)) (cons (ctor Node.el 2 total (nil Attr) (nil Node)) (cons (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Send" (cons (ctor Attr.on 0 130 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Receive" (cons (ctor Attr.on 0 131 0) (nil Attr)) (nil Node)) (nil Node)))) (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: sendform,
+  parameters: [to : String, chosen : Nat, chosenId : String, amount : String, options : (List Choice), people : (List String), said : String, units : Nat, held : Nat, toLength : Nat, busy : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Send" (nil Attr) (nil Node)) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "To" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.txt 70 "A name or an address") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.tok 54 0) (cons (ctor Attr.txt 71 to) (cons (ctor Attr.on 1 121 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (ctor Node.el 0 "" (nil Attr) (chipNodes people 0)) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Asset" (nil Attr) (nil Node)) (cons (ctor Node.el 23 "" (cons (ctor Attr.txt 71 chosenId) (cons (ctor Attr.on 2 123 0) (nil Attr))) (optionNodes options 0 chosen)) (nil Node)))) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Amount" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.tok 46 2) (cons (ctor Attr.txt 70 "0") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.txt 71 amount) (cons (ctor Attr.on 1 124 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (cons (if ((reviewable units held toLength) =? 1) then (if (0 <? busy) then (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Review" (cons (ctor Attr.on 0 103 0) (nil Attr)) (nil Node))) else (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node))) (nil Node)))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: receivebox,
+  parameters: [chosen : Nat, chosenId : String, options : (List Choice), nets : (List Choice), netChosen : Nat, netId : String, address : String, note : String, side : Nat, box : String, dots : String, blank : String],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Receive" (nil Attr) (nil Node)) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Asset" (nil Attr) (nil Node)) (cons (ctor Node.el 23 "" (cons (ctor Attr.txt 71 chosenId) (cons (ctor Attr.on 2 125 0) (nil Attr))) (optionNodes options 0 chosen)) (nil Node)))) (cons (match nets | List.nil => (ctor Node.el 1 "" (nil Attr) (nil Node)) | List.cons head tail => (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Network" (nil Attr) (nil Node)) (cons (ctor Node.el 23 "" (cons (ctor Attr.txt 71 netId) (cons (ctor Attr.on 2 129 0) (nil Attr))) (optionNodes nets 0 netChosen)) (nil Node))))) (cons (if (side =? 0) then (ctor Node.el 0 blank (cons (ctor Attr.tok 56 5) (cons (ctor Attr.txt 69 "A code for this address") (nil Attr))) (nil Node)) else (ctor Node.el 0 "" (cons (ctor Attr.tok 56 5) (cons (ctor Attr.txt 69 "A code for this address") (nil Attr))) (cons (ctor Node.el 82 "" (cons (ctor Attr.txt 79 box) (nil Attr)) (cons (ctor Node.el 85 "" (cons (ctor Attr.num 27 side) (cons (ctor Attr.num 28 side) (nil Attr))) (nil Node)) (cons (ctor Node.el 84 "" (cons (ctor Attr.txt 77 dots) (nil Attr)) (nil Node)) (nil Node)))) (nil Node)))) (cons (ctor Node.el 2 address (nil Attr) (nil Node)) (cons (ctor Node.el 27 "Copy address" (cons (ctor Attr.on 0 126 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 2 note (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: trusts,
+  parameters: [sameSymbol : Nat, sameDecimals : Nat],
+  result: Nat,
+  body: (if (0 <? sameSymbol) then (if (0 <? sameDecimals) then 1 else 0) else 0),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: affords,
+  parameters: [isToken : Nat, held : Nat, units : Nat, coin : Nat, fee : Nat],
+  result: Nat,
+  body: (if (0 <? isToken) then (if (held <? units) then 0 else (if (coin <? fee) then 0 else 1))
+    else (if (coin <? (units + fee)) then 0 else 1)),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+definition{
+  name: savable,
+  parameters: [nameLength : Nat, fits : Nat, known : Nat],
+  result: Nat,
+  body: (if (nameLength =? 0) then 0 else (if (0 <? fits) then (if (0 <? known) then 0 else 1) else 0)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: wordNodes,
+  parameters: [words : (List String)],
+  result: (List Node),
+  body: (match words
+    | List.nil => (nil Node)
+    | List.cons head tail => (cons (ctor Node.el 58 head (nil Attr) (nil Node)) (wordNodes tail))),
+  executable: true,
+  recursive_argument: words
+}
+
+definition{
+  name: homefoot,
+  parameters: [gateIs : Nat, earns : Nat, bridges : Nat],
+  result: Node,
+  body: (if (gateIs =? 2) then (ctor Node.el 0 "" (nil Attr) (if (0 <? earns) then (cons (ctor Node.el 27 "Earn" (cons (ctor Attr.on 0 137 0) (nil Attr)) (nil Node)) (if (0 <? bridges) then (cons (ctor Node.el 27 "Bridge" (cons (ctor Attr.on 0 138 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Sign a message" (cons (ctor Attr.on 0 139 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Recovery words" (cons (ctor Attr.on 0 135 0) (nil Attr)) (nil Node)) (nil Node)))) else (cons (ctor Node.el 27 "Sign a message" (cons (ctor Attr.on 0 139 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Recovery words" (cons (ctor Attr.on 0 135 0) (nil Attr)) (nil Node)) (nil Node))))) else (if (0 <? bridges) then (cons (ctor Node.el 27 "Bridge" (cons (ctor Attr.on 0 138 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Sign a message" (cons (ctor Attr.on 0 139 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Recovery words" (cons (ctor Attr.on 0 135 0) (nil Attr)) (nil Node)) (nil Node)))) else (cons (ctor Node.el 27 "Sign a message" (cons (ctor Attr.on 0 139 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 27 "Recovery words" (cons (ctor Attr.on 0 135 0) (nil Attr)) (nil Node)) (nil Node)))))) else (ctor Node.el 0 "" (nil Attr) (nil Node))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: wordsbox,
+  parameters: [words : (List String), said : String, busy : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Recovery words" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "These words are your wallet. Anyone who has them can take everything in it. Write them on paper and keep it safe. Never type them into a website and never send them to anyone." (nil Attr) (nil Node)) (cons (match words
+        | List.nil => (if (0 <? busy) then (ctor Node.el 27 "Show my words" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Show my words" (cons (ctor Attr.on 0 107 0) (nil Attr)) (nil Node)))
+        | List.cons head tail => (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 57 "" (nil Attr) (wordNodes words)) (cons (ctor Node.el 27 "Hide" (cons (ctor Attr.on 0 136 0) (nil Attr)) (nil Node)) (nil Node))))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: keepbox,
+  parameters: [show : Nat, name : String, fits : Nat, known : Nat, said : String],
+  result: Node,
+  body: (if (show =? 0) then (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))) else (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Save this address as" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.txt 70 "A name") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.tok 54 0) (cons (ctor Attr.num 22 40) (cons (ctor Attr.txt 71 name) (cons (ctor Attr.on 1 127 0) (nil Attr)))))))) (nil Node)) (nil Node)))) (cons (if ((savable (prim length name : Nat) fits known) =? 1) then (ctor Node.el 27 "Save" (cons (ctor Attr.on 0 128 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Save" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: takeback,
+  parameters: [lent : Nat, units : Nat],
+  result: Nat,
+  body: (if (units =? 0) then 0 else (if (lent <? units) then 0 else 1)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: earnbox,
+  parameters: [lent : String, have : String, amount : String, said : String, units : Nat, held : Nat, lentUnits : Nat, busy : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Earn" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Lend your USDT to Aave and take it back when you like. While it is lent, Aave holds it, not this wallet." (nil Attr) (nil Node)) (cons (ctor Node.el 60 "" (nil Attr) (cons (ctor Node.el 61 "Lent" (nil Attr) (nil Node)) (cons (ctor Node.el 62 lent (nil Attr) (nil Node)) (cons (ctor Node.el 61 "In your wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 62 have (nil Attr) (nil Node)) (nil Node)))))) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Amount" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.tok 46 2) (cons (ctor Attr.txt 70 "0") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.txt 71 amount) (cons (ctor Attr.on 1 140 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (ctor Node.el 0 "" (nil Attr) (cons (if (0 <? busy) then (ctor Node.el 27 "Lend" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((reviewable units held 1) =? 1) then (ctor Node.el 27 "Lend" (cons (ctor Attr.on 0 141 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Lend" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (cons (if (0 <? busy) then (ctor Node.el 27 "Take back" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((takeback lentUnits units) =? 1) then (ctor Node.el 27 "Take back" (cons (ctor Attr.on 0 142 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Take back" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (nil Node)))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: restorable,
+  parameters: [count : Nat, busy : Nat],
+  result: Nat,
+  body: (if (0 <? busy) then 0 else (if (count =? 24) then 1 else (if (count =? 12) then 1 else 0))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: restorebox,
+  parameters: [typed : String, count : Nat, counted : String, said : String, busy : Nat, test : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Restore your wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 2 (if (0 <? test) then "This wallet works on test networks only for now. Do not type the words of a wallet that holds real money: use only words this test wallet gave you. Type them in order, with a space between each." else "Type your recovery words here, in order, with a space between each. Only do this inside Hologram. Nobody from Hologram will ever ask you for them.") (nil Attr) (nil Node)) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Recovery words" (nil Attr) (nil Node)) (cons (ctor Node.el 26 "" (cons (ctor Attr.num 18 4) (cons (ctor Attr.tok 45 0) (cons (ctor Attr.tok 54 0) (cons (ctor Attr.txt 71 typed) (cons (ctor Attr.on 1 144 0) (nil Attr)))))) (nil Node)) (nil Node)))) (cons (ctor Node.el 2 counted (nil Attr) (nil Node)) (cons (if ((restorable count busy) =? 1) then (ctor Node.el 27 "Restore" (cons (ctor Attr.on 0 145 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Restore" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: arrives,
+  parameters: [units : Nat, least : Nat, slack : Nat],
+  result: Nat,
+  body: (if (units <? least) then 0 else (if ((least + slack) <? units) then 0 else 1)),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+definition{
+  name: bridgebox,
+  parameters: [have : String, goes : String, amount : String, said : String, units : Nat, held : Nat, busy : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Bridge" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Move your USDT to another network. It arrives at your own address there as USDT0, the same dollar on that network." (nil Attr) (nil Node)) (cons (ctor Node.el 60 "" (nil Attr) (cons (ctor Node.el 61 "In your wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 62 have (nil Attr) (nil Node)) (cons (ctor Node.el 61 "Goes to" (nil Attr) (nil Node)) (cons (ctor Node.el 62 goes (nil Attr) (nil Node)) (nil Node)))))) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Amount" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.tok 46 2) (cons (ctor Attr.txt 70 "0") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.txt 71 amount) (cons (ctor Attr.on 1 146 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (if (0 <? busy) then (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((reviewable units held 1) =? 1) then (ctor Node.el 27 "Review" (cons (ctor Attr.on 0 147 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: forgetbox,
+  parameters: [show : Nat, line : String],
+  result: Node,
+  body: (if (0 <? show) then (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 2 line (nil Attr) (nil Node)) (cons (ctor Node.el 27 "Remove" (cons (ctor Attr.on 0 148 0) (nil Attr)) (nil Node)) (nil Node)))) else (ctor Node.el 0 "" (nil Attr) (nil Node))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: signable,
+  parameters: [length : Nat, busy : Nat],
+  result: Nat,
+  body: (if (0 <? busy) then 0 else (if (length =? 0) then 0 else (if (1000 <? length) then 0 else 1))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: signbox,
+  parameters: [typed : String, length : Nat, address : String, signature : String, signed : Nat, said : String, busy : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Sign a message" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Shows that this wallet's Ethereum address is yours. Signing sends nothing. Sign only words you wrote or understand: a site can take a signed message as your agreement, on any network." (nil Attr) (nil Node)) (cons (ctor Node.el 2 address (nil Attr) (nil Node)) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Message" (nil Attr) (nil Node)) (cons (ctor Node.el 26 "" (cons (ctor Attr.num 18 4) (cons (ctor Attr.num 22 1000) (cons (ctor Attr.txt 71 typed) (cons (ctor Attr.on 1 149 0) (nil Attr))))) (nil Node)) (nil Node)))) (cons (if ((signable length busy) =? 1) then (ctor Node.el 27 "Sign" (cons (ctor Attr.on 0 150 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Sign" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node))) (cons (if (0 <? signed) then (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 2 signature (nil Attr) (nil Node)) (cons (ctor Node.el 27 "Copy" (cons (ctor Attr.on 0 151 0) (nil Attr)) (nil Node)) (nil Node)))) else (ctor Node.el 0 "" (nil Attr) (nil Node))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: nothing_is_signed_without_an_approval,
+  parameters: [approved : Nat, want : Nat, digestLength : Nat],
+  statement: (((0 <? approved) || ((signing approved want digestLength) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [signing]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: nothing_is_signed_without_a_quote_from_the_signer,
+  parameters: [approved : Nat, want : Nat, digestLength : Nat],
+  statement: (((0 <? digestLength) || ((signing approved want digestLength) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [signing]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: more_than_is_held_is_never_put_up_for_review,
+  parameters: [units : Nat, held : Nat, toLength : Nat],
+  statement: (((units <? (held + 1)) || ((reviewable units held toLength) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [reviewable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: nothing_is_put_up_for_review_without_a_recipient,
+  parameters: [units : Nat, held : Nat, toLength : Nat],
+  statement: (((0 <? toLength) || ((reviewable units held toLength) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [reviewable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_network_the_person_cannot_use_is_never_chosen,
+  parameters: [feeFirst : Nat, hasSecond : Nat, feeSecond : Nat],
+  statement: ((((cheaper 0 feeFirst hasSecond feeSecond) <? 1) || (1 <? (cheaper 0 feeFirst hasSecond feeSecond))) = true),
+  proof: linear_arithmetic{definitions: [cheaper]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_fresh_wallet_asks_nothing_of_the_device,
+  parameters: [],
+  statement: ((wants (start)) = (nil Want)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: a_quote_alone_signs_nothing,
+  parameters: [],
+  statement: ((signs (quotedState)) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: approving_a_quote_asks_the_signer_for_exactly_that_quote,
+  parameters: [],
+  statement: ((wants (step (quotedState) 104 0 "")) = (cons (ctor Want.ask 2 23 "blake3:digest" "") (nil Want))),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: changing_the_amount_after_a_quote_throws_the_quote_away,
+  parameters: [],
+  statement: ((wants (step (step (quotedState) 102 7 "") 104 0 "")) = (nil Want)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: changing_the_recipient_after_a_quote_throws_the_quote_away,
+  parameters: [],
+  statement: ((wants (step (step (quotedState) 101 0 "another-address") 104 0 "")) = (nil Want)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: a_refusal_leaves_nothing_approved,
+  parameters: [],
+  statement: ((signs (step (step (step (quotedState) 104 0 "") 84 0 "wallet.cancelled") 81 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: a_second_press_while_the_signer_is_asked_changes_nothing,
+  parameters: [],
+  statement: ((wants (step (step (quotedState) 104 0 "") 104 0 "")) = (cons (ctor Want.ask 2 23 "blake3:digest" "") (nil Want))),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: after_a_transfer_is_sent_nothing_stays_approved,
+  parameters: [],
+  statement: ((wants (step (step (step (quotedState) 104 0 "") 80 0 "blake3:sent") 104 0 "")) = (nil Want)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: more_than_is_held_asks_for_no_quote,
+  parameters: [],
+  statement: ((wants (step (step (step (step (start) 110 50 "") 102 100 "") 101 0 "an-address") 103 0 "")) = (nil Want)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: with_main_networks_off_only_a_test_network_is_signed,
+  parameters: [isTest : Nat],
+  statement: (((0 <? isTest) || ((permits 0 isTest) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [permits]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_network_whose_balance_was_not_read_is_never_offered,
+  parameters: [seen : Nat, sends : Nat, fits : Nat],
+  statement: (((0 <? seen) || ((offers seen sends fits) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [offers]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_network_that_cannot_send_yet_is_never_offered,
+  parameters: [seen : Nat, sends : Nat, fits : Nat],
+  statement: (((0 <? sends) || ((offers seen sends fits) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [offers]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: an_address_of_another_network_is_never_offered,
+  parameters: [seen : Nat, sends : Nat, fits : Nat],
+  statement: (((0 <? fits) || ((offers seen sends fits) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [offers]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_fee_above_what_was_shown_is_never_signed,
+  parameters: [fee : Nat, ceiling : Nat],
+  statement: (((fee <? (ceiling + 1)) || ((within fee ceiling) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [within]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: without_a_hologram_login_there_is_no_wallet,
+  parameters: [device : Nat, has : Nat],
+  statement: (((gate device 0 has) <? 1) = true),
+  proof: linear_arithmetic{definitions: [gate]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: without_a_device_that_checks_the_person_there_is_no_wallet,
+  parameters: [login : Nat, has : Nat],
+  statement: (((gate 0 login has) <? 1) = true),
+  proof: linear_arithmetic{definitions: [gate]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: approve_cannot_be_pressed_without_a_quote,
+  parameters: [busy : Nat],
+  statement: (((approvable 0 busy) <? 1) = true),
+  proof: linear_arithmetic{definitions: [approvable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: approve_cannot_be_pressed_twice_at_once,
+  parameters: [digestLength : Nat, busy : Nat],
+  statement: (((busy <? 1) || ((approvable digestLength busy) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [approvable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_the_home_screen,
+  parameters: [event : Nat, quoted : Nat],
+  statement: ((((nextscreen 0 event quoted) <? 2) || (2 <? (nextscreen 0 event quoted))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_receive,
+  parameters: [event : Nat, quoted : Nat],
+  statement: ((((nextscreen 3 event quoted) <? 2) || (2 <? (nextscreen 3 event quoted))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_without_a_quote,
+  parameters: [event : Nat],
+  statement: ((((nextscreen 1 event 0) <? 2) || (2 <? (nextscreen 1 event 0))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: back_never_opens_the_approval_screen,
+  parameters: [screen : Nat, quoted : Nat],
+  statement: (((nextscreen screen 132 quoted) <? 2) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_token_that_names_itself_differently_is_never_trusted,
+  parameters: [sameSymbol : Nat, sameDecimals : Nat],
+  statement: (((0 <? sameSymbol) || ((trusts sameSymbol sameDecimals) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [trusts]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_token_that_counts_differently_is_never_trusted,
+  parameters: [sameSymbol : Nat, sameDecimals : Nat],
+  statement: (((0 <? sameDecimals) || ((trusts sameSymbol sameDecimals) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [trusts]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: more_of_a_token_than_is_held_is_never_quoted,
+  parameters: [held : Nat, units : Nat, coin : Nat, fee : Nat],
+  statement: (((units <? (held + 1)) || ((affords 1 held units coin fee) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [affords]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_token_is_never_quoted_without_the_coin_for_its_fee,
+  parameters: [held : Nat, units : Nat, coin : Nat, fee : Nat],
+  statement: (((fee <? (coin + 1)) || ((affords 1 held units coin fee) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [affords]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_coin_and_its_fee_beyond_the_balance_are_never_quoted,
+  parameters: [held : Nat, units : Nat, coin : Nat, fee : Nat],
+  statement: ((((units + fee) <? (coin + 1)) || ((affords 0 held units coin fee) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [affords]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_contact_is_never_saved_without_a_name,
+  parameters: [fits : Nat, known : Nat],
+  statement: (((savable 0 fits known) <? 1) = true),
+  proof: linear_arithmetic{definitions: [savable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: an_address_that_fits_no_network_is_never_saved,
+  parameters: [nameLength : Nat, fits : Nat, known : Nat],
+  statement: (((0 <? fits) || ((savable nameLength fits known) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [savable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: an_address_already_saved_is_never_saved_twice,
+  parameters: [nameLength : Nat, fits : Nat, known : Nat],
+  statement: (((known <? 1) || ((savable nameLength fits known) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [savable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_the_recovery_words,
+  parameters: [event : Nat, quoted : Nat],
+  statement: ((((nextscreen 4 event quoted) <? 2) || (2 <? (nextscreen 4 event quoted))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: more_than_is_lent_is_never_taken_back,
+  parameters: [lent : Nat, units : Nat],
+  statement: (((units <? (lent + 1)) || ((takeback lent units) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [takeback]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: nothing_is_never_taken_back,
+  parameters: [lent : Nat],
+  statement: (((takeback lent 0) <? 1) = true),
+  proof: linear_arithmetic{definitions: [takeback]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_earn_without_a_quote,
+  parameters: [event : Nat],
+  statement: ((((nextscreen 5 event 0) <? 2) || (2 <? (nextscreen 5 event 0))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_wallet_is_never_restored_from_too_few_words,
+  parameters: [count : Nat, busy : Nat],
+  statement: (((11 <? count) || ((restorable count busy) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [restorable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_wallet_is_never_restored_from_too_many_words,
+  parameters: [count : Nat, busy : Nat],
+  statement: (((count <? 25) || ((restorable count busy) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [restorable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_restore,
+  parameters: [event : Nat, quoted : Nat],
+  statement: ((((nextscreen 6 event quoted) <? 2) || (2 <? (nextscreen 6 event quoted))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_bridge_never_promises_more_than_is_sent,
+  parameters: [units : Nat, least : Nat, slack : Nat],
+  statement: (((least <? (units + 1)) || ((arrives units least slack) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [arrives]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_bridge_never_loses_more_than_the_slack,
+  parameters: [units : Nat, least : Nat, slack : Nat],
+  statement: (((units <? ((least + slack) + 1)) || ((arrives units least slack) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [arrives]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_bridge_without_a_quote,
+  parameters: [event : Nat],
+  statement: ((((nextscreen 7 event 0) <? 2) || (2 <? (nextscreen 7 event 0))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: an_empty_message_is_never_signed,
+  parameters: [busy : Nat],
+  statement: (((signable 0 busy) <? 1) = true),
+  proof: linear_arithmetic{definitions: [signable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_message_is_never_signed_twice_at_once,
+  parameters: [length : Nat, busy : Nat],
+  statement: (((busy <? 1) || ((signable length busy) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [signable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: a_message_too_long_is_never_signed,
+  parameters: [length : Nat, busy : Nat],
+  statement: (((length <? 1001) || ((signable length busy) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [signable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: the_approval_screen_never_opens_from_signing_a_message,
+  parameters: [event : Nat, quoted : Nat],
+  statement: ((((nextscreen 8 event quoted) <? 2) || (2 <? (nextscreen 8 event quoted))) = true),
+  proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://nile.trongrid.io https://api.devnet.solana.com https://mempool.space https://testnet.toncenter.com; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; require-trusted-types-for 'script'; trusted-types hologram-wallet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Wallet</title>
+<link rel="stylesheet" href="wallet.css">
+<script type="module" src="wallet.mjs"></script>
+</head>
+<body>
+<!-- Sample data (shelf.json) until the signed-in person makes a wallet; then test networks only (networks.json). -->
+<aside id="card" hidden aria-label="Wallet"></aside>
+<div id="full" hidden>
+  <!-- Every part below is a place the wallet's model draws into. The two list titles and the notice are the only words written here. -->
+  <header id="bar"></header>
+  <main>
+    <section id="home">
+      <div id="head"></div>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div id="setupBox" class="setup" hidden></div>
+      <h2>Assets</h2>
+      <div id="assets" class="list"></div>
+      <h2 id="activityTitle">Activity</h2>
+      <div id="activity" class="list"></div>
+      <div id="foot"></div>
+    </section>
+    <section id="send" hidden><div id="form"></div><div id="forget"></div></section>
+    <section id="confirm" hidden><div id="confirmTop"></div><div id="sheet"></div><div id="keep"></div></section>
+    <section id="receive" hidden><div id="receiveBox"></div></section>
+    <section id="earn" hidden><div id="earnBox"></div></section>
+    <section id="bridge" hidden><div id="bridgeBox"></div></section>
+    <section id="sign" hidden><div id="signBox"></div></section>
+    <section id="restore" hidden><div id="restoreBox"></div></section>
+    <section id="words" hidden><div id="wordsBox"></div></section>
+  </main>
+</div>
+</body>
+</html>

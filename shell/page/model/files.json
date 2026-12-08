@@ -1,0 +1,9 @@
+{
+ "src/Content.lex.tex": "Content.lex.tex.txt",
+ "src/Model.lex.tex": "Model.lex.tex.txt",
+ "lexlean.toml": "lexlean.toml.txt",
+ "lexlean.lock": "lexlean.lock.txt",
+ "lakefile.toml": "lakefile.toml.txt",
+ "lean-toolchain": "lean-toolchain.txt",
+ "lake-manifest.json": "lake-manifest.json"
+}
