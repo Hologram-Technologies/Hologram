@@ -580,10 +580,18 @@ definition{
 }
 
 definition{
+  name: settled,
+  parameters: [s : PanelState],
+  result: PanelState,
+  body: (record PanelState {say := (project s say), said := 0, keyProvider := (project s keyProvider), modelProvider := (project s modelProvider), pick := 0, kept := (project s kept), preset := 0, clear := 0, effect := 0, paint := 0, bridge := (project s bridge), bridgeWrite := (project s bridgeWrite), bridgeReason := (project s bridgeReason), bridgeFailed := (project s bridgeFailed), asking := (project s asking), held := (project s held), trying := (project s trying), publishing := (project s publishing)}),
+  executable: true
+}
+
+definition{
   name: step,
   parameters: [s : PanelState, e : PanelEvent],
   result: PanelState,
-  body: (if (isOn e (onLook)) then s else (stepOn s e)),
+  body: (if (isOn e (onLook)) then (settled s) else (stepOn s e)),
   executable: true
 }
 
@@ -738,9 +746,25 @@ theorem{
 }
 
 theorem{
-  name: a_look_leaves_the_panel_as_it_is,
+  name: a_look_asks_nothing_and_a_second_changes_nothing,
   parameters: [s : PanelState],
-  statement: ((step s (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) = s),
+  statement: ((step (step s (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) = (step s (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_look_keeps_what_the_panel_says,
+  parameters: [s : PanelState],
+  statement: ((project (step s (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) say) = (project s say)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_look_asks_no_effect,
+  parameters: [s : PanelState],
+  statement: ((project (step s (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) effect) = 0),
   proof: reflexivity{},
   axioms: []
 }

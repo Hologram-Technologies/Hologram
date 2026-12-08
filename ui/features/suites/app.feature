@@ -52,8 +52,8 @@ Feature: app
   @UI-06 @build
   Scenario: The AI settings panel's model decides what it says, offers, picks, shows and does: a key typed for another provider or none at all is never kept, a server without HTTPS is never added, a kept key turns the model form to it, a failed save says so, a bridge that stops pairing withdraws its question, and a screen change that did not hold is put back while a quarantined one is never drawn
     Given the model in app/src/AgentPanel.lex.tex
-    When prism-code check has Lean's kernel prove its thirteen theorems
-    Then the panel word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 leaves the state as it is
+    When prism-code check has Lean's kernel prove its fifteen theorems
+    Then the panel word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 keeps what the panel says, asks no effect, and a second changes nothing
     And a refused form names its refusal and asks no effect, and an accepted one asks the effect that carries it out
     And prism-code build replays the panel's first draw and a key refused for another provider, each answered with the model's numbers
     And the shell's test agent-panel holds the screen shell/agent-panel.mjs draws to the view of the state it holds, and catches a host that keeps its own disconnect button
