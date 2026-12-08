@@ -445,6 +445,44 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     tab.url = undefined; tab.words = words; tab.path = `${NAMES}${words}`; tab.title = words || "New tab";
     draw();
   }
+  // ---- the home page: in the frame, what a new tab shows, where one is set ------------------------------------------
+  // Hologram's home page is a page of its own, projected from its own LexLean model (the HTML projection track); it is
+  // not in this repository yet, so no address is built in and a new tab shows its cards alone. Where this browser was
+  // given one (`holospace.frame.home`, to try it), a new tab shows that page under the cards, opened as `?home&framed`
+  // so it draws no field of its own. The page and this panel speak by the contract's events: it sends event 10, a link
+  // the person pressed, with where it should open (0 this tab, 1 a new tab, 2 a new tab behind). Only the page this
+  // panel put in the tab is heard, from the origin it was loaded from, and only an address `addressOf` reads as one.
+  const HOME_KEY = "holospace.frame.home";
+  const HOMES = new Map(); // tab id -> { frame, origin }
+  const homeOf = () => {
+    if (!framed()) return null;
+    try { const set = globalThis.localStorage?.getItem(HOME_KEY); const to = set ? new URL(set, location.href) : null; return to && /^https?:$/.test(to.protocol) ? to : null; } catch { return null; }
+  };
+  function homeTab(tab, home) {
+    let kept = HOMES.get(tab.id);
+    if (!kept || kept.href !== home.href) {
+      const frame = el("iframe", { class: "aside-home-page", title: "Hologram's home page", src: `${home.href}${home.search ? "&" : "?"}home&framed` });
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+      kept = { frame, origin: home.origin, href: home.href };
+      HOMES.set(tab.id, kept);
+    }
+    return el("div", { class: "aside-home" }, cards(tab), kept.frame);
+  }
+  globalThis.addEventListener("message", (event) => {
+    const m = event.data;
+    if (m?.hologram !== 1 || m.event !== 10 || typeof m.text !== "string") return;
+    const entry = [...HOMES].find(([, h]) => h.frame.contentWindow === event.source && h.origin === event.origin);
+    const tab = entry && tabs.find((t) => t.id === entry[0] && t.kind === "new");
+    const to = tab && addressOf(m.text, null);
+    if (!to) return;
+    if (m.argument === 0) { HOMES.delete(tab.id); tab.kind = "web"; active = tabs.indexOf(tab); navigate(tab, to); return; }
+    const was = active;
+    const made = { id: (seq += 1), kind: "web", title: TITLES.web ?? "Browser" };
+    tabs.push(made);
+    if (m.argument === 1) active = tabs.length - 1;
+    navigate(made, to);
+    if (m.argument !== 1) { active = was; draw(); }
+  });
   const WORDS = new Map(); // tab id -> { words, frame }
   function wordsTab(tab) {
     const words = tab.words ?? "";
@@ -1010,7 +1048,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     paintBar();
     showFrame(tab);
     if (!tab) { for (const c of [...body.children]) if (c !== frames) c.remove(); return; }
-    const made = tab.kind === "new" ? cards(tab) : tab.kind === "session" ? sessionTab() : tab.kind === "changes" ? await changesTab() : tab.kind === "web" ? await webTab(tab)
+    const home = tab.kind === "new" ? homeOf() : null;
+    const made = tab.kind === "new" ? (home ? homeTab(tab, home) : cards(tab)) : tab.kind === "session" ? sessionTab() : tab.kind === "changes" ? await changesTab() : tab.kind === "web" ? await webTab(tab)
       : tab.kind === "file" ? await file(tab)
       : tab.kind === "preview" ? await preview(tab)
       : tab.kind === "app" ? await app(tab)
@@ -1044,6 +1083,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   function close(i) {
     WORDS.delete(tabs[i]?.id);
+    HOMES.delete(tabs[i]?.id);
     tabs.splice(i, 1);
     active = Math.min(active > i ? active - 1 : active, tabs.length - 1);
     // As the window's frame there is always a tab, as in a browser: the last one closed leaves a new one.

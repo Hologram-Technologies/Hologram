@@ -248,6 +248,12 @@
   .aside-frames { position: absolute; top: 2.05rem; left: 0; right: 0; bottom: 0; background: #fff; }
   .aside-frames[hidden], .aside-live[hidden] { display: none; }
   .aside-words { display: flex; flex-direction: column; height: 100%; }
+  /* A new tab with Hologram's home page: the tab kinds as one slim row, the page below, edge to edge. */
+  .aside-home { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .aside-home .aside-cards { margin: 0; padding: 0.375rem 0.5rem; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .aside-home .aside-card { flex: none; flex-direction: row; height: auto; gap: 0.4rem; padding: 0.3rem 0.7rem; border: 0; border-radius: 999px; font-size: 0.8125rem; color: var(--text-2); }
+  .aside-home .aside-card:hover { color: var(--text); }
+  .aside-home-page { flex: 1 1 0; min-height: 0; width: 100%; border: 0; background: var(--bg); }
   .aside-names { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; }
   .aside-live { width: 100%; height: 100%; border: 0; display: block; background: #fff; color-scheme: normal; }
   .aside-path.live { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.75rem; }
