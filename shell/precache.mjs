@@ -13,6 +13,10 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // view.html is the page a View is mounted in (view.mjs, mountView); trusted-types.mjs the pages' Trusted Types policy.
 const ROOT_FILES = ["index.html", "home.mjs", "home.css", "desktop.mjs", "get-app.mjs", "front-app.mjs", "wallpaper.mjs", "account.mjs", "login.mjs", "qr.mjs", "wm.mjs", "desk.mjs", "q.mjs", "q/orb.mjs", "q/commands.mjs", "q/orb-192.webp", "q/orb-512.webp", "device.mjs", "panels.mjs", "lockscreen.mjs", "polite-locks.mjs", "enterprise.mjs", "feedback.mjs", "frame/source/identity/prism-id.mjs", "plymouth.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs"];
 const TREES = ["kernels", "vendor/xterm", "plymouth/hologram"];
+// The root page's modules that reach further than it lists: the desk's windows ask the ui kernel (desk-kernel.mjs,
+// kernel.mjs; its worker, desk-worker.mjs, is started by address) and draw what ui-surfaces.mjs projects, so everything
+// wm.mjs and that worker can reach is kept.
+const ROOT_ENTRIES = ["wm.mjs", "desk-worker.mjs"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
 // the worker controls it would otherwise never be kept, and the page itself is a navigation, which is
@@ -65,7 +69,7 @@ async function walk(dir) {
 /** The paths kept, sorted. It reads no generated file, so it answers before the bundles are built. */
 export async function listed() {
   const frame = existsSync(join(root, FRAME)) ? (await walk(join(root, FRAME))).filter((file) => !file.startsWith(`${FRAME}/backdrops/`)) : [];
-  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...(await closure(HOST_ENTRIES)), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
+  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...(await closure([...HOST_ENTRIES, ...ROOT_ENTRIES])), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
 }
 
 /** The paths kept when first used (LATER), sorted: those the site has (the bundles are made by bundle.mjs). */

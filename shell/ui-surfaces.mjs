@@ -281,3 +281,17 @@ export const DESK = Object.freeze({
   "budget.full": "Every helper slot is busy. Q waits for one to finish.",
   "budget.idle": "No helper is running.",
 });
+export const APPS = Object.freeze([
+  Object.freeze({"id":"assistant","title":"Q","url":"./agents.html","icon":"#i-spark"}),
+  Object.freeze({"id":"editor","title":"Code Editor","url":"./space.html#new","icon":"#i-code"}),
+  Object.freeze({"id":"projects","title":"Projects","url":"./space.html","icon":"#i-folder"}),
+  Object.freeze({"id":"console","title":"System Console","url":"./console.html","icon":"#i-terminal"}),
+]);
+export const SNAP_NAMES = Object.freeze(["full","left","right","top-left","top-right","bottom-left","bottom-right","left-third","middle-third","right-third","left-two-thirds","right-two-thirds"]);
+export const DESK_CODES = Object.freeze({"events":{"launch":1,"focus":2,"close":3,"minimise":4,"toggleMax":5,"drop":6,"openView":7,"grab":8,"move":9,"release":10,"snapTo":11,"dock":12,"refit":13,"restore":14,"offer":15,"withdraw":16},"grips":{"move":1,"east":2,"south":3,"west":4,"southEast":5,"southWest":6},"eventNumbers":15,"deskNumbers":12,"windowNumbers":9});
+export const LAYOUTS = Object.freeze([
+  Object.freeze(["left","right"]),
+  Object.freeze(["left-two-thirds","right-third"]),
+  Object.freeze(["left-third","middle-third","right-third"]),
+  Object.freeze(["top-left","top-right","bottom-left","bottom-right"]),
+]);

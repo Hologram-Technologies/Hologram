@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { isSurface, readSurface } from "./surface.mjs";
 import { isRoles, readRoles } from "./helper-roles.mjs";
 import { isDesk, readDesk } from "./desk-words.mjs";
+import { isWindowDesk, readWindowDesk } from "./window-desk-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -21,12 +22,15 @@ export async function projection() {
   const surfaces = [];
   let roles = [];
   let desk = [];
+  let windows = { apps: [], snaps: [], layouts: [], codes: {} };
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
     if (isRoles(text)) { roles = readRoles(text); continue; }
     // The words of Q's desk (AgentDesk.lex.tex), read the same way.
     if (isDesk(text)) { desk = readDesk(text); continue; }
+    // The desk's windows (WindowDesk.lex.tex): its apps, its snaps' names and its layouts; its step and view are asked.
+    if (isWindowDesk(text)) { windows = readWindowDesk(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);
@@ -44,6 +48,14 @@ ${roles.map((r) => `  Object.freeze(${JSON.stringify(r)}),`).join("\n")}
 export const DESK = Object.freeze({
 ${desk.map((w) => `  ${JSON.stringify(w.key)}: ${JSON.stringify(w.text)},`).join("\n")}
 });
+export const APPS = Object.freeze([
+${windows.apps.map((a) => `  Object.freeze(${JSON.stringify(a)}),`).join("\n")}
+]);
+export const SNAP_NAMES = Object.freeze(${JSON.stringify(windows.snaps)});
+export const DESK_CODES = Object.freeze(${JSON.stringify(windows.codes)});
+export const LAYOUTS = Object.freeze([
+${windows.layouts.map((row) => `  Object.freeze(${JSON.stringify(row)}),`).join("\n")}
+]);
 `;
 }
 
