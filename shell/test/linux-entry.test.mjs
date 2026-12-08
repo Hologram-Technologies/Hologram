@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { doorPlan, entryPlan, imageOf, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, startLinuxEntry } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, startLinuxEntry } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -101,7 +101,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     const starts = [], ran = [], slept = [], asked = [];
     const start = async (bridge, options) => { starts.push(options); return { display: {}, run: async (command) => { ran.push([options.id, command]); }, stop: async () => { slept.push(options.id); } }; };
     const manifest = async (get, file) => ({ base: "blake3:ab", file });
-    const size = async (image) => { asked.push(image); return { processors: 4, memoryMiB: 3072 }; };
+    const size = async () => { asked.push("size"); return { name: "medium", processors: 4, memoryMiB: 3072 }; };
     const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
     await entry.enter();
     assert.equal(entry.state.phase, "linux");
@@ -118,7 +118,9 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     assert.equal(starts[1].manifest.file, "./machine/ubuntu-base.json");
     assert.deepEqual(starts[1].allow, [...IMAGES.ubuntu.allow]);
     assert.deepEqual([starts[1].memory, starts[1].vcpus], [3072, 4]);
-    assert.deepEqual(asked, ["alpine", "ubuntu"]);
+    // Alpine keeps the engine's own size; only Ubuntu's is asked.
+    assert.deepEqual([starts[0].memory, starts[0].vcpus], [undefined, undefined]);
+    assert.deepEqual(asked, ["size"]);
     await Promise.resolve();
     assert.deepEqual(ran, [["ubuntu", "holo-scale 2"]]);
   } finally {
@@ -137,4 +139,37 @@ test("a size given for the first boot reaches the app's wake as memory and vcpus
   await startNativeMachine(bridge, { id: "desktop", base: "blake3:b", width: 1920, height: 1080, memory: "lots" });
   assert.deepEqual(woke[0], { id: "ubuntu", base: "blake3:b", allow: [], width: 1920, height: 1080, memory: 3072, vcpus: 4 });
   assert.deepEqual(woke[1], { id: "desktop", base: "blake3:b", allow: [], width: 1920, height: 1080 });
+});
+
+test("a machine's size is asked once and kept: later starts use the kept one, whatever the word would say now", async () => {
+  const kept = new Map();
+  const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  let asks = 0;
+  const first = await sizeKept("ubuntu", async () => { asks++; return { name: "medium", processors: 4, memoryMiB: 3072 }; }, store);
+  const later = await sizeKept("ubuntu", async () => { asks++; return { name: "small", processors: 2, memoryMiB: 2048 }; }, store);
+  assert.deepEqual(first, { processors: 4, memoryMiB: 3072 });
+  assert.deepEqual(later, first);
+  assert.equal(asks, 1);
+  // A word that cannot be asked, or an answer that is no size, gives none and keeps nothing.
+  assert.equal(await sizeKept("other", async () => { throw new Error("fleet.size"); }, store), null);
+  assert.equal(await sizeKept("other", async () => ({ processors: 0, memoryMiB: "2048" }), store), null);
+  assert.equal(kept.has("holo.linux-size:other"), false);
+  // No store at all still gives the answer.
+  assert.deepEqual(await sizeKept("ubuntu", async () => ({ processors: 2, memoryMiB: 2048 }), null), { processors: 2, memoryMiB: 2048 });
+});
+
+test("the device is what the app says it has, else what the page sees", async () => {
+  assert.deepEqual(await deviceHere({ device: async () => ({ memoryGiB: 32, processors: 16 }) }, {}), { memoryGiB: 32, processors: 16 });
+  assert.deepEqual(await deviceHere({}, { deviceMemory: 8, hardwareConcurrency: 12 }), { memoryGiB: 8, processors: 12 });
+  assert.deepEqual(await deviceHere({ device: async () => { throw new Error("no"); } }, { deviceMemory: 4, hardwareConcurrency: 2 }), { memoryGiB: 4, processors: 2 });
+});
+
+test("the size word, asked for a desktop as the page asks it, gives a desktop at least 2 processors and 2048 MiB", async () => {
+  const { fleetKernel, sizeFor } = await import("../fleet.mjs");
+  const { kernels } = await import("./helpers.mjs");
+  const fleet = fleetKernel(kernels);
+  for (const device of [{ memoryGiB: 8, processors: 4 }, { memoryGiB: 32, processors: 16 }, {}]) {
+    const size = await sizeFor(fleet, device, "desktop");
+    assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 3072, JSON.stringify(size));
+  }
 });

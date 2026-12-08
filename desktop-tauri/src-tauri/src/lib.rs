@@ -37,7 +37,7 @@ mod cdp;
 mod links;
 #[cfg(desktop)]
 mod machine;
-#[cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))]
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
 mod window_model;
@@ -172,7 +172,7 @@ const PROBE: &str = r#"(() => {
   const look = () => {
     const booted = !!document.getElementById("new-chat");
     if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
-    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker };
+    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
     const url = __BROWSE__;
     // The machine's commands reach the page, and a machine named with no base is refused by name.
     const machine = async () => {
@@ -264,7 +264,10 @@ pub fn run() {
             machine::machine_input,
             machine::machine_forward,
             machine::machine_unforward,
-            machine::machine_prepare
+            machine::machine_prepare,
+            machine::machine_watch,
+            machine::machine_watched,
+            machine::machine_unwatch
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())

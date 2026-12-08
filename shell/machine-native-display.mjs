@@ -156,10 +156,11 @@ export function nativeDisplay(machine, id) {
   };
 }
 
-/** The screen asked of the machine, at device pixels: within what hologram-hv accepts (320..7680 by 200..4320), and at
- * most 3840 by 2160 for now (7680 by 4320 does not work yet). */
+/** The screen asked of the machine, at device pixels: within what hologram-hv accepts (320..7680 by 200..4320), at
+ * most 3840 by 2160 for now (7680 by 4320 does not work yet), and rounded down to whole eights (a screen whose size is
+ * not a multiple of 8 never comes up, as linux-entry.mjs's screenSize also rounds). */
 export function screenFor(width, height) {
-  const clamp = (n, low, high) => Math.max(low, Math.min(high, Math.round(Number(n) || low)));
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, Math.floor((Number(n) || low) / 8) * 8));
   return [clamp(width, 320, 3840), clamp(height, 200, 2160)];
 }
 
@@ -171,6 +172,32 @@ export function screenFor(width, height) {
  * sleep when there is one, else boots; `stop()` puts it to sleep, kept by κ, so the next start wakes it.
  * Refusals keep their names (machine.grant, machine.busy, machine.call, machine.failed).
  */
+// What a published disk lacks that its first cold boot sets once, before the first sleep, by the disk's κ (the Linux
+// desktop session's command for release linux-image-1a0b8a37, run there through hologram-hv's run_cmd): Xfce's
+// compositor off, the file manager kept ready at every login, and started now. Run as the guest's root, into holo's
+// session once lightdm has logged holo in (its D-Bus socket under /tmp exists only from then). A disk published with
+// these settings in it has another κ and no entry here.
+export const WARM_UPS = Object.freeze({
+  "blake3:ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb": String.raw`b=$(ls /tmp/dbus-*|head -1);a(){ timeout 6 su holo -c "DISPLAY=:0 XAUTHORITY=/home/holo/.Xauthority DBUS_SESSION_BUS_ADDRESS=unix:path=$b $*" </dev/null >/dev/null 2>&1;};a "xfconf-query -c xfwm4 -p /general/use_compositing -s false";d=/home/holo/.config/autostart;mkdir -p $d;printf '[Desktop Entry]
+Type=Application
+Name=Files
+Exec=thunar --daemon
+'>$d/t.desktop;chown -R holo:holo $d;a "setsid -f thunar --daemon";sleep 2;pgrep -c -i thunar`,
+});
+
+/** Waits for holo's desktop session, then runs `command` once: { ran, out } or { ran: false, why }. */
+export async function warmUp(machine, id, command, { wait = (ms) => new Promise((r) => setTimeout(r, ms)), within = 120_000, every = 2_000 } = {}) {
+  for (let waited = 0; waited <= within; waited += every) {
+    const seen = await machine.run({ id, command: "ls /tmp/dbus-* 2>/dev/null | head -1", timeout_ms: 10_000 }).catch(() => null);
+    if (seen?.stdout?.trim()) {
+      const out = await machine.run({ id, command, timeout_ms: 30_000 }).catch((error) => ({ error }));
+      return out.error ? { ran: false, why: out.error?.message ?? String(out.error) } : { ran: true, out: (out.stdout ?? "").trim() };
+    }
+    await wait(every);
+  }
+  return { ran: false, why: "the desktop session did not start" };
+}
+
 export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, memory, vcpus, manifest = null, onProgress = null } = {}) {
   // The release's machine/native-base.json, when given: the core fetches and imports the published image once
   // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
@@ -198,8 +225,13 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
     throw error;
   }
   const display = nativeDisplay(machine, id);
+  // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so
+  // the snapshot every later start wakes carries it.
+  const warmCommand = !woke.restored && manifest ? WARM_UPS[manifest.parts?.disk] : null;
+  const warmed = warmCommand ? warmUp(machine, id, warmCommand) : Promise.resolve({ ran: false, why: "nothing to warm" });
   const missing = (error) => (error?.code === "machine.call" ? undefined : Promise.reject(error));
   return {
+    warmed,
     native: true,
     restored: woke.restored,
     loadMs: woke.ms,
@@ -225,6 +257,6 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
       };
     },
     display,
-    stop: () => { unhear?.(); display.stop(); return machine.sleep({ id }).catch(() => null); },
+    stop: async () => { unhear?.(); display.stop(); await warmed; return machine.sleep({ id }).catch(() => null); },
   };
 }

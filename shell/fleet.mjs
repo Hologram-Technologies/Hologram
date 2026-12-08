@@ -16,10 +16,14 @@ export const FIELDS = Object.freeze({
   pull: ["registry", "digest", "mirror", "route"],
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
+  join: ["owner", "image", "seat", "role", "cluster"],
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+  sleep: ["holder", "pool", "storage"],
+  size: ["memory", "processors", "use", "pressure"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -196,12 +200,114 @@ export function shareLabels(what) {
   };
 }
 
+/** The places a cluster's link has: hologram-hv's seats, 1 to 32 (its model's `hvLinkSeat`). */
+export const SEATS = 32;
+
+/**
+ * join's labels. `machine` is { owner, image, seat, role }: the person it belongs to, the sha256 of the disk it was
+ * started from, the place asked for and "server" or "agent". `cluster` is { owner, image, seats, server }: its
+ * person, the pinned node image's sha256, the places held (an array of numbers) and whether it has its server.
+ * An owner or an image that is missing on either side is "?", never a match.
+ */
+export function joinLabels(machine, cluster) {
+  const text = (v) => typeof v === "string" && v.length > 0;
+  const seats = Array.isArray(cluster?.seats) && cluster.seats.every(Number.isSafeInteger) ? cluster.seats : null;
+  const seat = machine?.seat;
+  return {
+    owner: text(machine?.owner) && text(cluster?.owner) ? (machine.owner === cluster.owner ? "same" : "other") : "?",
+    image: /^[0-9a-f]{64}$/.test(cluster?.image ?? "") && text(machine?.image) ? (machine.image === cluster.image ? "node" : "other") : "?",
+    seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
+    role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
+    cluster: typeof cluster?.server === "boolean" ? (cluster.server ? "formed" : "new") : "?",
+  };
+}
+
+/**
+ * What each size the `size` word names gives a machine. The numbers are the host's; the choice among them is the
+ * kernel's. The engine holds a machine's memory in one region of at most 3072 MiB (hologram-hv layout::MAX_RAM) and
+ * gives less than was asked without saying so, so no size asks for more: large is medium until the engine holds more.
+ */
+export const SIZES = Object.freeze({
+  tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
+  small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
+  medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+  large: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+});
+
+/**
+ * size's labels, from the device a machine would run on. `what` is { memoryGiB, processors, use, pressure }: the
+ * device's memory and processors as the host read them, what the machine is for ("desktop", "node" or "both"), and
+ * whether the device is short of memory now. A fact that was not read is taken on the small side: memory not known
+ * is "low" and processors not known are "few", so a device that tells nothing is never given a large machine.
+ * A browser tells little: where it gives memory at all it stops at 8 GB, so a tab reads at most "mid".
+ */
+export function sizeLabels(what) {
+  const g = what?.memoryGiB, n = what?.processors;
+  const known = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  return {
+    memory: !known(g) || g < 8 ? "low" : g < 16 ? "mid" : g < 32 ? "high" : "top",
+    processors: !known(n) || n <= 2 ? "few" : n < 8 ? "some" : "many",
+    use: what?.use === "desktop" || what?.use === "node" || what?.use === "both" ? what.use : "?",
+    pressure: what?.pressure === true ? "memory" : "none",
+  };
+}
+
+/**
+ * sleep's labels, for a machine whose running state would be kept. `what` is { machine: { owner }, owner, pool,
+ * quota }: the machine and the person asking; the pool of the machine's node as { spot }, or null when it is no node;
+ * and the quota word's answer for the state's size ("admit" is room; anything else, or none given, is full).
+ */
+export function sleepLabels(what) {
+  const same = typeof what?.owner === "string" && what.owner.length > 0 && what?.machine?.owner === what.owner;
+  const pool = what?.pool;
+  return {
+    holder: same ? "same" : "other",
+    pool: pool === null || pool === undefined ? "none" : typeof pool.spot === "boolean" ? (pool.spot ? "spot" : "standard") : "?",
+    storage: what?.quota === "admit" ? "room" : "full",
+  };
+}
+
+/**
+ * scale's labels, for a pool changing by one node. `what` is { change: "grow" | "shrink", pool: { min, max, spot,
+ * size }, quota, node, pressure }: the pool's bounds, kind and size now; the quota word's answer for one more
+ * machine ("admit" is room; anything else, or none given, is full, the safe side); the node that would go, as
+ * { role, workloads } with `workloads` the count of its Pods that no DaemonSet owns, or null when none is named;
+ * and whether the device is short of memory now (anything but false is taken as short only for `true`).
+ * A count that was not read is never idle: a node whose workloads are unknown is "busy".
+ */
+export function scaleLabels(what) {
+  const p = what?.pool;
+  const sized = count(p?.min) && count(p?.max) && count(p?.size) && p.min <= p.max;
+  const change = what?.change === "grow" || what?.change === "shrink" ? what.change : "?";
+  const after = change === "grow" ? p?.size + 1 : p?.size - 1;
+  const node = what?.node;
+  return {
+    change,
+    bound: !sized || change === "?" ? "?" : after >= p.min && after <= p.max ? "within" : "over",
+    quota: what?.quota === "admit" ? "room" : "full",
+    node: node === null || node === undefined ? "none" : node.role === "server" ? "server" : node.role !== "agent" ? "?" : node.workloads === 0 ? "idle" : "busy",
+    pool: typeof p?.spot === "boolean" ? (p.spot ? "spot" : "standard") : "?",
+    pressure: what?.pressure === true ? "memory" : "none",
+  };
+}
+
 /**
  * An asker over the opened kernels (`kernels.profile.decide(line)` and the like). Gives:
  *   ask(word, labels)     the kernel's answer word, "invalid" included; "invalid" when the kernel cannot be asked
  *   demand(word, labels)  the answer when it is one of GO[word]; otherwise throws `fleet.<word>` with `answer` (the
  *                         refusal's name) and `line`
  */
+/**
+ * The size a machine is given on this device: { name, processors, memoryMiB }, chosen by the fleet kernel's `size`
+ * word from `device` ({ memoryGiB, processors, pressure }) and `use`. No person picks processors or memory. The
+ * answer is still put to `profile` and `quota` by whoever makes the machine. Throws `fleet.size` when the word
+ * cannot answer.
+ */
+export async function sizeFor(fleet, device, use) {
+  const name = await fleet.demand("size", sizeLabels({ ...device, use }));
+  return Object.freeze({ name, ...SIZES[name] });
+}
+
 export function fleetKernel(kernels) {
   const asker = {
     async ask(word, labels) {

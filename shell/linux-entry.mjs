@@ -18,13 +18,14 @@ const IMAGE = "holo.linux-image"; // the image this person chose, kept on this d
 /**
  * The Linux images a person can choose, Alpine first and the one used when nothing is chosen. Each is its own machine
  * (`id`), so one's sleep is never woken as the other; `manifest` is the release's record of its published image,
- * `allow` the names its guest may reach, and `scale` whether the image draws larger on a dense display by its own
- * `holo-scale` (Ubuntu's Plasma; KWin does the scaling).
+ * `allow` the names its guest may reach, `scale` whether the image draws larger on a dense display by its own
+ * `holo-scale` (Ubuntu's Plasma; KWin does the scaling), and `sized` whether its processors and memory are the fleet
+ * kernel's choice for this device (Alpine keeps the engine's own size, as its sleeping machines have).
  */
 export const IMAGES = Object.freeze({
-  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", allow: Object.freeze([]), scale: false }),
+  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", allow: Object.freeze([]), scale: false, sized: false }),
   ubuntu: Object.freeze({
-    id: "ubuntu", name: "Ubuntu", manifest: "./machine/ubuntu-base.json", scale: true,
+    id: "ubuntu", name: "Ubuntu", manifest: "./machine/ubuntu-base.json", scale: true, sized: true,
     // What apt and snap need, each host by name (shell/machine/ubuntu, measured in its workflow).
     allow: Object.freeze(["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]),
   }),
@@ -76,6 +77,41 @@ export function screenSize(width, height, ratio = 1) {
   return [whole(width, 320), whole(height, 200)];
 }
 
+/**
+ * What this device has, for the size word: the app's own answer when its bridge gives one, else what the page can
+ * see. A page sees at most 8 GB of memory whatever the device has, so without the app's answer the size is small.
+ */
+export async function deviceHere(bridge, nav = globalThis.navigator) {
+  try { const told = await bridge?.device?.(); if (told && typeof told === "object") return told; } catch { /* the page's view */ }
+  return { memoryGiB: nav?.deviceMemory, processors: nav?.hardwareConcurrency };
+}
+
+/**
+ * The size of a desktop machine on this device, { name, processors, memoryMiB }: the fleet kernel's `size` word
+ * (fleet.mjs, proved), asked with use "desktop", which never answers under 2 processors and 2048 MiB.
+ */
+export async function sizeHere(bridge = globalThis.hologramMachine) {
+  const [{ openPinnedKernels }, { fleetKernel, sizeFor }] = await Promise.all([import("./api.mjs"), import("./fleet.mjs")]);
+  return sizeFor(fleetKernel(await openPinnedKernels()), await deviceHere(bridge), "desktop");
+}
+
+/**
+ * The size a machine starts with: the one kept from its first start when there is one (a machine that slept wakes
+ * only with the memory it slept with), else `ask`'s answer, kept. `store` is localStorage's shape. Null when the
+ * word cannot be asked or answers nothing usable: the engine's own size is used then.
+ */
+export async function sizeKept(id, ask, store) {
+  const key = `holo.linux-size:${id}`;
+  const whole = (size) => Number.isSafeInteger(size?.processors) && Number.isSafeInteger(size?.memoryMiB) && size.processors > 0 && size.memoryMiB > 0;
+  try { const kept = JSON.parse(store?.getItem(key) ?? "null"); if (whole(kept)) return kept; } catch { /* asked afresh */ }
+  let size = null;
+  try { size = await ask(); } catch { return null; }
+  if (!whole(size)) return null;
+  const { processors, memoryMiB } = size;
+  try { store?.setItem(key, JSON.stringify({ processors, memoryMiB })); } catch { /* asked again next time */ }
+  return { processors, memoryMiB };
+}
+
 /** One plain sentence for a refusal (the app names them: machine.grant, machine.busy, machine.call, machine.failed). */
 export function refusalWords(error) {
   const code = error?.code ?? "";
@@ -104,13 +140,14 @@ export function progressWords({ stage, done = 0, total = 0 } = {}) {
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
+const sizes = () => { try { return localStorage; } catch { return null; } };
 const chosen = () => { try { return imageOf(localStorage.getItem(IMAGE)); } catch { return "alpine"; } };
 
 /**
  * Start the entry in `layer` (an empty element over the page, under the top bar). Gives { state, can, enter(), leave() }.
  * state.phase: idle | waking | linux | refused; state.image: the image in use (a name of IMAGES). `start` and `attach`
- * are the machine's and the display's (given for tests). `size`, when given, answers { processors, memoryMiB } for a
- * machine's first boot (the fleet kernel's size word for a desktop); without it the engine's own size is used.
+ * are the machine's and the display's (given for tests). `size`, when given (sizeHere), answers { processors, memoryMiB } for
+ * the first start of an image that is `sized`; the answer is kept and used for that machine from then on.
  */
 export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen() }) {
   const state = { phase: "idle", reason: "", image: imageOf(first) };
@@ -147,7 +184,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
       const onProgress = (progress) => { if (state.phase === "waking") note(progressWords(progress)); };
       // The machine's size is asked before it starts: a machine that slept wakes only with the memory it slept with.
-      const sized = sizeOf ? await Promise.resolve(sizeOf(state.image)).catch(() => null) : null;
+      const sized = sizeOf && image.sized ? await sizeKept(image.id, () => sizeOf(bridge), sizes()) : null;
       machine = await start(bridge, { id: image.id, manifest: await manifest(undefined, image.manifest), onProgress, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.

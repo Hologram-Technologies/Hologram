@@ -1,0 +1,156 @@
+// The agent's machine and cluster tools (agent-machines.mjs), over a driver written here: a caller with a network
+// grant forms a cluster, applies a Deployment and reads its Pods; with a read or a write grant every changing call
+// is refused by the tool word, by name; the fleet kernel's refusals come back by name and make nothing. The driver
+// here is a stand-in: it runs no machine. The same calls over real machines are in docs/COMPUTE-KUBERNETES-PHASE-B.md.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { memoryBacking, openStore } from "../store.mjs";
+import { createVfs } from "../vfs.mjs";
+import { openBranch } from "../agent-branch.mjs";
+import { agentTools } from "../agent-tools.mjs";
+import { MACHINE_TOOLS, machineTools } from "../agent-machines.mjs";
+import { fleetKernel } from "../fleet.mjs";
+
+import { kernels } from "./helpers.mjs";
+const fleet = fleetKernel(kernels);
+
+const IMAGE = "cd".repeat(32);
+const TOKEN = "t".repeat(32);
+/** A driver that records what it was asked and runs nothing. */
+function driver({ owner = "ada", image = IMAGE, fail = null } = {}) {
+  const state = { machines: new Map(), record: null, ran: [], n: 0 };
+  return {
+    state,
+    list: async () => [...state.machines.values()].map((m) => ({ ...m, secret: "never shown" })),
+    create: async ({ kind, seat, size }) => { const id = `m${++state.n}`; state.machines.set(id, { id, state: "awake", kind, seat, size }); return { id, owner, image }; },
+    run: async (id, command, { stdin } = {}) => { state.ran.push({ id, command, stdin }); return fail?.(command) ?? { status: 0, out: `ran ${command.replaceAll(TOKEN, "<token>")}\n` }; },
+    remove: async (id) => state.machines.delete(id),
+    node: async () => ({ owner: "ada", image: IMAGE }),
+    record: async () => state.record,
+    keep: async (r) => { state.record = r; },
+    token: async () => TOKEN,
+  };
+}
+async function tools(machines) {
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "mc" });
+  return agentTools({ kernels, branch, store, machines });
+}
+// The person said yes to call "c".
+const caller = (allowed, consent = ["c"]) => ({ granted: true, live: true, signed: true, bound: true, scope: "all", allowed, consent: new Set(consent) });
+const one = async (t, name, input, allowed = "network", consent) => (await t.call([{ id: "c", name, input }], caller(allowed, consent)))[0];
+const web = (extra = {}) => ({ apiVersion: "apps/v1", kind: "Deployment", metadata: { name: "web" }, spec: { replicas: 2, selector: { matchLabels: { app: "web" } }, template: { metadata: { labels: { app: "web" } }, spec: { containers: [{ name: "web", image: "busybox", ...extra }] } } } });
+
+test("with a network grant: a cluster is formed, a Deployment applied, its Pods read", async () => {
+  const d = driver();
+  const t = await tools(d);
+  const made = await one(t, "cluster.create", { nodes: 3 });
+  assert.equal(made.answer, "ok", JSON.stringify(made));
+  assert.deepEqual(made.result.nodes.map((n) => [n.seat, n.role, n.name, n.address]), [[1, "server", "node-1", "10.0.3.1"], [2, "agent", "node-2", "10.0.3.2"], [3, "agent", "node-3", "10.0.3.3"]]);
+  assert.deepEqual(d.state.ran.map((r) => [r.id, r.command]), [["m1", `holo-node 1 server ${TOKEN}`], ["m2", `holo-node 2 agent 1 ${TOKEN}`], ["m3", `holo-node 3 agent 1 ${TOKEN}`]]);
+  assert.ok(!JSON.stringify(made).includes(TOKEN) && !JSON.stringify(d.state.record).includes(TOKEN), "the token is in no result and not in the record");
+
+  // The session has now reached a network, so the next changing call waits for the person's yes.
+  assert.equal((await one(t, "cluster.apply", { manifest: web() }, "network", [])).answer, "ask");
+  assert.equal(d.state.ran.length, 3);
+  const applied = await one(t, "cluster.apply", { manifest: web() });
+  assert.equal(applied.answer, "ok", JSON.stringify(applied));
+  assert.deepEqual([d.state.ran.at(-1).id, d.state.ran.at(-1).command, JSON.parse(d.state.ran.at(-1).stdin).kind], ["m1", "kubectl apply -f -", "Deployment"]);
+
+  const pods = await one(t, "cluster.pods", { namespace: "default" }, "read");
+  assert.equal(pods.answer, "ok");
+  assert.equal(d.state.ran.at(-1).command, "kubectl get pods -n default -o wide");
+  assert.equal((await one(t, "cluster.status", {}, "read")).result.nodes.length, 3);
+  assert.deepEqual((await one(t, "machine.list", {}, "read")).result, [1, 2, 3].map((n) => ({ id: `m${n}`, state: "awake", kind: "node" })));
+
+  // A lost node is removed and replaced: the seat is free again and the new machine takes it.
+  assert.deepEqual((await one(t, "cluster.remove", { seat: 2 })).result, { removed: "node-2", seat: 2 });
+  assert.ok(!d.state.machines.has("m2") && d.state.ran.some((r) => r.command === "kubectl delete node node-2 --ignore-not-found"));
+  assert.deepEqual((await one(t, "cluster.add", {})).result, { added: "node-2", seat: 2 });
+  assert.equal(d.state.ran.at(-1).command, `holo-node 2 agent 1 ${TOKEN}`);
+  assert.equal((await one(t, "cluster.remove", { seat: 1 })).result.error, "cluster.server");
+  assert.equal((await one(t, "cluster.create", { nodes: 1 })).result.error, "cluster.exists");
+});
+
+test("with a read or a write grant every changing call is refused by name, and nothing is made", async () => {
+  const changing = Object.entries(MACHINE_TOOLS).filter(([, row]) => row.effect !== "read").map(([name]) => name);
+  assert.deepEqual(changing.sort(), ["cluster.add", "cluster.apply", "cluster.create", "cluster.remove"]);
+  for (const allowed of ["read", "write"]) {
+    const d = driver();
+    const t = await tools(d);
+    for (const name of changing) {
+      const out = await one(t, name, { nodes: 3, seat: 1, manifest: web() }, allowed);
+      assert.equal(out.answer, "effectBeyondGrant", `${name} with ${allowed}: ${JSON.stringify(out)}`);
+      assert.equal(out.result, undefined);
+    }
+    assert.equal(d.state.machines.size, 0);
+    assert.deepEqual(d.state.ran, []);
+    // Reading is allowed, and says there is nothing yet.
+    assert.equal((await one(t, "machine.list", {}, allowed)).answer, "ok");
+    assert.equal((await one(t, "cluster.status", {}, allowed)).result.error, "cluster.none");
+  }
+});
+
+test("the fleet kernel's refusals come back by name", async () => {
+  // A machine that is another person's, or not from the node image, never becomes a node.
+  for (const [opts, answer] of [[{ owner: "eve" }, "owner"], [{ image: "ef".repeat(32) }, "image"]]) {
+    const d = driver(opts);
+    const made = await one(await tools(d), "cluster.create", { nodes: 2 });
+    assert.deepEqual([made.result.error, made.result.answer], ["fleet.join", answer]);
+    assert.deepEqual(d.state.ran, [], "nothing was run in a machine that may not join");
+    assert.equal(d.state.record, null);
+  }
+  const d = driver();
+  const t = await tools(d);
+  assert.equal((await one(t, "cluster.create", { nodes: 1 })).answer, "ok");
+  const before = d.state.ran.length;
+  for (const [extra, answer] of [[{ securityContext: { privileged: true } }, "privileged"], [{ securityContext: { capabilities: { add: ["NET_ADMIN"] } } }, "capabilities"], [{ ports: [{ containerPort: 80, hostPort: 80 }] }, "host"]]) {
+    const out = await one(t, "cluster.apply", { manifest: web(extra) });
+    assert.deepEqual([out.result.error, out.result.answer], ["fleet.workload", answer]);
+  }
+  const hostPath = web({ volumeMounts: [{ name: "disk", mountPath: "/host" }] });
+  hostPath.spec.template.spec.volumes = [{ name: "disk", hostPath: { path: "/" } }];
+  assert.equal((await one(t, "cluster.apply", { manifest: hostPath })).result.answer, "host");
+  // A List is judged whole: one refused container and nothing is applied.
+  assert.equal((await one(t, "cluster.apply", { manifest: { kind: "List", items: [web(), web({ securityContext: { privileged: true } })] } })).result.answer, "privileged");
+  for (const [manifest, error] of [[{ kind: "Secret" }, "cluster.kind"], [{ kind: "ClusterRoleBinding" }, "cluster.kind"], [{ kind: "List", items: [] }, "cluster.manifest"], [{ kind: "Pod", spec: {} }, "cluster.manifest"], [{ kind: "Deployment" }, "cluster.manifest"]]) {
+    assert.equal((await one(t, "cluster.apply", { manifest })).result.error, error, JSON.stringify(manifest));
+  }
+  assert.equal((await one(t, "cluster.pods", { namespace: "x; reboot" }, "read")).result.error, "cluster.namespace");
+  assert.equal(d.state.ran.length, before, "nothing refused reached a machine");
+  assert.equal((await one(t, "cluster.apply", { manifest: { kind: "List", items: [{ kind: "ConfigMap", metadata: { name: "c" } }, web()] } })).answer, "ok");
+});
+
+test("a full cluster, a node that does not start, and a host with no machines", async () => {
+  const d = driver();
+  const t = await tools(d);
+  assert.equal((await one(t, "cluster.create", { nodes: 32 })).result.nodes.length, 32);
+  assert.deepEqual([(await one(t, "cluster.add", {})).result.error, (await one(t, "cluster.add", {})).result.answer], ["fleet.join", "seat"]);
+  assert.equal(d.state.machines.size, 32);
+  assert.equal((await one(await tools(driver()), "cluster.create", { nodes: 33 })).result.error, "cluster.nodes");
+
+  const bad = driver({ fail: (command) => (command.includes(" agent ") ? { status: 1, out: "no route to the server" } : null) });
+  const out = await one(await tools(bad), "cluster.create", { nodes: 2 });
+  assert.deepEqual([out.result.error, out.result.seat], ["cluster.node", 2]);
+
+  // Where the host runs no machine the tools are not offered, and a call to one is no tool at all.
+  const none = await tools(null);
+  assert.ok(!none.list().some((x) => x.name.startsWith("cluster.") || x.name.startsWith("machine.")));
+  assert.notEqual((await one(none, "cluster.create", { nodes: 1 })).answer, "ok");
+  const some = await tools(driver());
+  assert.deepEqual(some.list().map((x) => x.name).filter((n) => MACHINE_TOOLS[n]).sort(), Object.keys(MACHINE_TOOLS).sort());
+});
+
+test("a node's size is the kernel's choice from the device: the least when the device tells nothing, never more than small", async () => {
+  // Defects: a caller choosing processors or memory; a device that reports nothing given a large machine.
+  const silent = driver();
+  await machineTools({ fleet, machines: silent }).run("cluster.create", { nodes: 1 });
+  assert.deepEqual([...silent.state.machines.values()][0].size, { name: "tiny", processors: 1, memoryMiB: 1024 });
+  const big = { ...driver(), device: async () => ({ memoryGiB: 64, processors: 16, pressure: false }) };
+  await machineTools({ fleet, machines: big }).run("cluster.create", { nodes: 2 });
+  assert.deepEqual([...big.state.machines.values()].map((m) => m.size.name), ["small", "small"], "a node is never more than small");
+  const pressed = { ...driver(), device: async () => ({ memoryGiB: 64, processors: 16, pressure: true }) };
+  await machineTools({ fleet, machines: pressed }).run("cluster.create", { nodes: 1 });
+  assert.equal([...pressed.state.machines.values()][0].size.name, "tiny");
+});
