@@ -172,6 +172,17 @@
     "how": "the same machine in the tab's emulator, by the same label",
     "cost": "much slower in the tab: Debian 13 boots to a shell in 39 s in the tab against 4.35 s under a native hypervisor (QEMU+KVM in WSL2), and the tab's reference workload runs 217 to 289 times slower (docs/prompts/TAURI-GPUI-PROMPT.md step 1a, from docs/NATIVE-MACHINE.md). The app's own numbers come with step 2d."
    }
+  },
+  {
+   "id": "window.frame",
+   "capability": "hologram-window",
+   "app": "Hologram's window has no system title bar on Windows and Linux (an overlay on macOS); its own page draws minimise, maximise and close and drags the window from the frame's tab row, through Tauri's window commands, granted to that page alone (desktop-tauri/src-tauri/src/window.rs)",
+   "browser": {
+    "form": "api",
+    "api": "window.close",
+    "how": "the tab sits in the person's own browser window, whose title bar moves, minimises, maximises and closes it; window.hologramWindow is absent there, so the frame draws no window buttons and marks no drag region",
+    "cost": "none: the browser's own window"
+   }
   }
  ],
  "hostModules": {
