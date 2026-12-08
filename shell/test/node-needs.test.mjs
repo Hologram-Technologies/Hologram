@@ -33,7 +33,8 @@ test("the needs list is the measured build's: its packages, boot modules, sysctl
 const sh = spawnSync("sh", ["-c", "command -v wget && command -v sha256sum"], { encoding: "utf8" });
 const can = process.platform !== "win32" && sh.status === 0;
 test("holo-kube keeps a file only with the baked SHA-256, fetches once, makes the token once, and hands over to holo-node", { skip: can ? false : "needs a POSIX sh with wget and sha256sum" }, async () => {
-  // Defects: a file with other bytes kept; a second start fetching again; a token readable by others or made anew.
+  // Defects: a file with other bytes kept; a second start fetching again; a token readable by others or made anew;
+  // a comment in the baked list read as a hash (found on a real machine, where the right k3s was refused).
   const files = { k3s: Buffer.from("#!/bin/sh\necho k3s\n"), "k3s-airgap-images-amd64.tar.zst": Buffer.from("images") };
   let served = 0, wrong = false;
   const server = createServer((request, response) => { served++; const body = files[request.url.slice(1)]; if (!body) return response.writeHead(404).end(); response.end(wrong ? Buffer.from("other bytes") : body); });
@@ -41,7 +42,7 @@ test("holo-kube keeps a file only with the baked SHA-256, fetches once, makes th
   try {
     const root = mkdtempSync(join(tmpdir(), "holo-kube-"));
     mkdirSync(join(root, "usr/local/share/holo-node"), { recursive: true });
-    writeFileSync(join(root, "usr/local/share/holo-node/SHA256SUMS"), Object.entries(files).map(([name, body]) => `${createHash("sha256").update(body).digest("hex")}  ${name}\n`).join(""));
+    writeFileSync(join(root, "usr/local/share/holo-node/SHA256SUMS"), "# k3s for amd64: a comment whose second word is a file's name, as the baked list has\n" + Object.entries(files).map(([name, body]) => `${createHash("sha256").update(body).digest("hex")}  ${name}\n`).join(""));
     const said = join(root, "handed-over");
     const node = join(root, "node.sh");
     writeFileSync(node, `#!/bin/sh\necho "$@" > "${said}"\n`); chmodSync(node, 0o755);
