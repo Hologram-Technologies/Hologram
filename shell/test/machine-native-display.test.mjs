@@ -186,3 +186,26 @@ test("a refused prepare is the refusal, and nothing wakes", async () => {
   await assert.rejects(startNativeMachine(bridge, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32) } }), (e) => e.code === "machine.failed");
   assert.equal(woke, false);
 });
+
+test("after a look of no size the whole screen is asked for, since this viewer has nothing", async () => {
+  const asked = [];
+  const answers = [look({ width: 0, height: 0, tiles: [] }), look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 5 }] }), look({ width: 64, height: 64, tiles: [] })];
+  const display = nativeDisplay({ look: async (body) => { asked.push(body.whole); return answers.shift(); } }, "alpine");
+  assert.equal(await display.frame({ full: true }), null);
+  assert.equal((await display.frame()).tiles.length, 1);
+  await display.frame();
+  assert.deepEqual(asked, [true, true, false]);
+});
+
+test("a watch whose first look had no size is begun anew when the screen comes, never drawn from what changed", async () => {
+  let push, watches = 0;
+  const display = nativeDisplay({ watch: async (_, onLook) => { watches++; push = onLook; return () => {}; } }, "alpine");
+  assert.equal(await display.frame({ full: true }), null);
+  push(look({ width: 0, height: 0, tiles: [] }));
+  assert.equal(await display.frame(), null);
+  push(look({ width: 128, height: 64, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
+  assert.equal(await display.frame(), null, "what changed is not drawn: the rest of the screen was never sent");
+  assert.equal(watches, 2);
+  push(look({ width: 128, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 2 }, { x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
+  assert.equal((await display.frame()).tiles.length, 2);
+});
