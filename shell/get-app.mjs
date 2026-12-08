@@ -138,7 +138,7 @@ export async function startGetApp(button) {
   if (kept() && href !== RELEASE_PAGE) {
     button.href = OPEN_APP;
     button.removeAttribute("target"); button.removeAttribute("download");
-    if (label) label.textContent = label.textContent === "Get Hologram" ? "Open Hologram" : "Open the app";
+    if (label) label.textContent = label.textContent === "Download" ? "Open app" : "Open the app";
     button.title = "Open Hologram's desktop app";
     // An arrow out of a box, where the download arrow was: the button opens, now.
     const icon = button.querySelector("svg");

@@ -618,10 +618,9 @@ body:not(.in-session) .foot-links { display: none; }
 @media (prefers-reduced-motion: reduce) { #signin-video { visibility: hidden; } }
 
 /* Download, at the bar's right before Hologram on X: the site's links' own type, its arrow beside it. */
-/* Getting the app is the page's one solid button, top right; the hero keeps Log in and guest. */
-.login > .download { position: fixed; top: 16px; right: 60px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #fff; border-radius: 4px; background: #fff; color: #000; text-decoration: none; font: 700 12px/1 var(--din); letter-spacing: 0.09em; text-transform: uppercase; transition: background 0.2s, color 0.2s; }
-.login > .download svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.login > .download:hover, .login > .download:focus-visible { background: transparent; color: #fff; }
+.login > .download { position: fixed; top: 24px; right: 60px; display: inline-flex; align-items: center; gap: 7px; color: rgba(240, 240, 250, 0.9); text-decoration: none; font: 700 13px/19px var(--din); letter-spacing: 0.09em; text-transform: uppercase; transition: color 0.2s; }
+.login > .download svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.login > .download:hover, .login > .download:focus-visible { color: #fff; }
 .login > .download[hidden] { display: none; }
 @media (min-width: 768px) { .login > .download { right: 84px; } }
 @media (max-width: 480px) { .login > .download span { display: none; } }

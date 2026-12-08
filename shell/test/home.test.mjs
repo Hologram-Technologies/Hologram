@@ -45,7 +45,7 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
   // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
   assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
-  assert.match(html, /<a class="download get-app-link" [^>]*>.*<span>Get Hologram<\/span><\/a>/);
+  assert.match(html, /<a class="download get-app-link" [^>]*>.*<span>Download<\/span><\/a>/);
   assert.doesNotMatch(html, /id="cta-app"/);
   assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
   assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
