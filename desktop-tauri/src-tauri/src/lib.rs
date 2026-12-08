@@ -264,7 +264,10 @@ pub fn run() {
             machine::machine_input,
             machine::machine_forward,
             machine::machine_unforward,
-            machine::machine_prepare
+            machine::machine_prepare,
+            machine::machine_watch,
+            machine::machine_watched,
+            machine::machine_unwatch
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())
