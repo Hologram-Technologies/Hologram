@@ -37,6 +37,8 @@ mod cdp;
 mod links;
 #[cfg(desktop)]
 mod machine;
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
+mod machine_base;
 mod release;
 mod window_model;
 
@@ -170,7 +172,7 @@ const PROBE: &str = r#"(() => {
   const look = () => {
     const booted = !!document.getElementById("new-chat");
     if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
-    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker };
+    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
     const url = __BROWSE__;
     // The machine's commands reach the page, and a machine named with no base is refused by name.
     const machine = async () => {
@@ -210,6 +212,13 @@ pub struct Home(pub Url);
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     STARTED.get_or_init(std::time::Instant::now);
+    // A wake reads every page the sleep named in behind the guest (hologram-hv PR 208), so the first open of anything
+    // after a wake does not wait on the store: the owner's "must feel instant". It costs memory: the monitor holds about
+    // 920 MB instead of about 270 MB (measured by the Linux desktop session, KVM). Set here, before any thread, unless
+    // the person set it themselves.
+    if std::env::var_os("HV_PREFETCH").is_none() {
+        std::env::set_var("HV_PREFETCH", "all");
+    }
     mark("run");
     let args: Vec<String> = std::env::args().collect();
     let dev = args.iter().any(|a| a == "--dev");
@@ -254,7 +263,11 @@ pub fn run() {
             machine::machine_screen,
             machine::machine_input,
             machine::machine_forward,
-            machine::machine_unforward
+            machine::machine_unforward,
+            machine::machine_prepare,
+            machine::machine_watch,
+            machine::machine_watched,
+            machine::machine_unwatch
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())

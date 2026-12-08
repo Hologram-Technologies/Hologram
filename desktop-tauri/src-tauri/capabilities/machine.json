@@ -8,6 +8,10 @@
   ],
   "permissions": [
     "allow-machine-list",
+    "allow-machine-prepare",
+    "allow-machine-watch",
+    "allow-machine-watched",
+    "allow-machine-unwatch",
     "allow-machine-state",
     "allow-machine-wake",
     "allow-machine-sleep",
