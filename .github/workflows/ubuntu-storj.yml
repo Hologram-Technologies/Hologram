@@ -1,0 +1,58 @@
+# A second place for the published Ubuntu image: the files of release linux-image-ubuntu-<base> copied, unchanged
+# and under the same names, into the owner's Storj bucket (holo-linux), in a folder named as the release is. Asked
+# for by the owner, 2026-12-08: "we can also publish to my storj bucket". The copies are then read back through the
+# bucket's public link and held to the SHA-256 the release's manifest records. The app does not read from here yet.
+name: ubuntu image to storj
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release to copy"
+        default: "linux-image-ubuntu-0acb66cc"
+  push:
+    branches: ["ubuntu/**"]
+    paths: [".github/workflows/ubuntu-storj.yml"]
+permissions:
+  contents: read
+env:
+  TAG: ${{ inputs.tag || 'linux-image-ubuntu-0acb66cc' }}
+  BUCKET: holo-linux
+  ENDPOINT: https://gateway.storjshare.io
+  LINK: https://link.storjshare.io/raw/jviqukosdpcw3lo5z65stozgufhq/holo-linux
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: The release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir files && cd files
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
+          ls -l
+      - name: Copy to the bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.STORJ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STORJ_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] || { echo "the Storj secrets are not set"; exit 1; }
+          aws s3 cp files "s3://$BUCKET/$TAG/" --recursive --endpoint-url "$ENDPOINT" --only-show-errors
+          aws s3 ls "s3://$BUCKET/$TAG/" --endpoint-url "$ENDPOINT"
+      # Read back as anyone would, with no key: each copy has the bytes the manifest names.
+      - name: Read back through the public link, held to the manifest
+        run: |
+          cd files
+          m=$(ls ubuntu-native-base-*.json)
+          check() { # name, sha256
+            got=$(curl -sSL --fail --retry 3 "$LINK/$TAG/$1" | sha256sum | cut -d' ' -f1)
+            echo "$1 $got"
+            [ "$got" = "$2" ]
+          }
+          check "$(basename "$(jq -r .files.boot.url "$m")")" "$(jq -r .files.boot.sha256 "$m")"
+          check "$(basename "$(jq -r .files.disk.url "$m")")" "$(jq -r .files.disk.sha256 "$m")"
+          check "$m" "$(sha256sum "$m" | cut -d' ' -f1)"
+          echo "copied and verified: $LINK/$TAG/" | tee -a "$GITHUB_STEP_SUMMARY"
