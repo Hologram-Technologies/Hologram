@@ -160,3 +160,16 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_project_ask_without_its_numbers_is_refused
     Then the answer to project with too few numbers is exactly: refused: ask project with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-20 @build
+  Scenario: The System Console's verdict is decided by its model: kernels that open offer the registry and kernels that fail offer nothing, an app being opened hides the verdict, a verified app runs and offers its link, an unverified app is blocked with no link and no view, a Hologram archive does not run, signed statements that cannot be judged block and are counted, a stateful app runs as a session and a signer is named, skipped vectors are said and are not good, the build is said only for a verified app, and an app that could not be opened says where it came from
+    Given the model in app/src/ConsolePage.lex.tex
+    When prism-code check has Lean's kernel prove its 16 theorems
+    Then every theorem holds, so the console's status, facts, verdict, link and view are its model's
+
+  @UI-21 @build @rejects
+  Scenario: A console ask whose numbers do not decode is refused with the words to ask the System Console
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_console_ask_without_its_numbers_is_refused
+    Then the answer to console with too few numbers is exactly: refused: ask console with its numbers
+    And prism-code build replays an acceptance vector answered with that text

@@ -1,0 +1,544 @@
+\begin{lexlean}{ConsolePage}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onKernels, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onKernelsFailed, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onOpening, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onOpened, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: onFailed, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: phaseIdle, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: phaseOpening, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: phaseOpen, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: phaseBlocked, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: phaseFailed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: kernelsWait, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: kernelsOpen, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: kernelsFailed, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: vectorsFailed, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: vectorsPassed, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: vectorsSkipped, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: signatureBad, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: signatureAbsent, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: signatureValid, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: signatureUnjudged, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: errorNone, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: errorHologram, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: errorUnjudged, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: errorSignature, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: errorOther, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: routeNone, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: routeSdk, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: routeEvaluator, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: routeOther, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: shownNone, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: shownWait, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: shownGood, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: shownBad, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doOpened, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayOpening, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayOpen, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayBlocked, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayCouldNot, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayCouldNotLink, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayKernels, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: sayLater, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: sayNoKernels, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: saySealYes, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: saySealNo, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: sayMembersYes, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: sayMembersNo, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: sayProvenanceYes, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: sayProvenanceNo, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: sayVectorsYes, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: sayVectorsNo, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: sayVectorsSkipped, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: saySignatureAbsent, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: saySignatureNo, parameters: [], result: Nat, body: 19, executable: true}
+
+definition{name: saySignatureValid, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{name: saySignatureUnjudged, parameters: [], result: Nat, body: 21, executable: true}
+
+definition{name: sayHologram, parameters: [], result: Nat, body: 22, executable: true}
+
+definition{name: sayUnjudgedOne, parameters: [], result: Nat, body: 23, executable: true}
+
+definition{name: sayUnjudgedMany, parameters: [], result: Nat, body: 24, executable: true}
+
+definition{name: saySignatureBad, parameters: [], result: Nat, body: 25, executable: true}
+
+definition{name: saySession, parameters: [], result: Nat, body: 26, executable: true}
+
+definition{name: sayVerified, parameters: [], result: Nat, body: 27, executable: true}
+
+definition{name: sayUnverified, parameters: [], result: Nat, body: 28, executable: true}
+
+definition{name: saySigned, parameters: [], result: Nat, body: 29, executable: true}
+
+definition{name: sayNoSigner, parameters: [], result: Nat, body: 30, executable: true}
+
+definition{name: saySdk, parameters: [], result: Nat, body: 31, executable: true}
+
+definition{name: sayEvaluator, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{name: sayNoRecord, parameters: [], result: Nat, body: 33, executable: true}
+
+definition{name: sayBuilt, parameters: [], result: Nat, body: 34, executable: true}
+
+definition{name: sayNamed, parameters: [], result: Nat, body: 35, executable: true}
+
+definition{name: sayStoreOnly, parameters: [], result: Nat, body: 36, executable: true}
+
+definition{name: sayKernelsWait, parameters: [], result: Nat, body: 37, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 37, executable: true}
+
+definition{name: consoleEventNumbers, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: consoleStateNumbers, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: consoleViewNumbers, parameters: [], result: Nat, body: 26, executable: true}
+
+definition{
+  name: consoleSays,
+  parameters: [],
+  result: (List String),
+  body: (cons "Opening" (cons "Open" (cons "Blocked" (cons "Could not open it: {error}" (cons "Could not open the linked app: {error}" (cons "Kernel open: {count} kernels in one proved holo, {vectors} of its own vectors replayed" (cons "; {later} more opened when first asked" (cons "The kernels did not open, so nothing can be opened: {error}" (cons "The archive's seal recomputes to the stated one" (cons "The archive's seal does not recompute" (cons "Every member matches its identity" (cons "A member does not match its identity" (cons "Manifest and provenance agree" (cons "Manifest and provenance disagree" (cons "Every acceptance vector gives its stated answer" (cons "The acceptance vectors did not all pass" (cons "The acceptance vectors were not replayed" (cons "It carries no signed statements, so it claims no signer" (cons "A signed statement it carries does not verify" (cons "Every signed statement it carries verifies: signed by {signers}" (cons "Its signed statements could not be checked here" (cons "This is a Hologram archive, not a Prism app. This shell opens Prism apps only, so it does not run." (cons "Blocked: it carries {attestations} signed statement about its build, and they could not be checked here. A signature that cannot be judged is not passed off as good. It does not run." (cons "Blocked: it carries {attestations} signed statements about its build, and they could not be checked here. A signature that cannot be judged is not passed off as good. It does not run." (cons "Blocked: a signed statement it carries about its build does not verify ({error}). It does not run." (cons "Verified: {passed} of {total} session steps pass. {signer} It keeps state between steps, and runs as a session." (cons "Verified: {passed} of {total} vectors pass. {signer} It may run." (cons "Unverified. It does not run." (cons "Signed by {signers}; nothing here says whether that signer is one to trust." (cons "It claims no signer." (cons "Its record says the Prism SDK built it: Lean elaborated the model and its export was compiled to the guest." (cons "Its record says {builder} built it: the model's program is run by one pinned evaluator guest, and nothing was compiled." (cons "Its record does not say how it was built." (cons "{how} Verified is about these bytes and the answers they give. That the guest follows its model is tested by its vectors, not proved." (cons "It names the app by SHA-256, so the bytes are checked wherever it is opened." (cons "It opens from this browser's store only." (cons "Opening the kernels" (nil String))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: consoleWordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (consoleWordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: ConsoleState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: phase, type: Nat},
+    {name: kernels, type: Nat},
+    {name: later, type: Nat},
+    {name: linked, type: Nat},
+    {name: seal, type: Nat},
+    {name: members, type: Nat},
+    {name: provenance, type: Nat},
+    {name: vectors, type: Nat},
+    {name: signature, type: Nat},
+    {name: verified, type: Nat},
+    {name: error, type: Nat},
+    {name: stateful, type: Nat},
+    {name: route, type: Nat},
+    {name: named, type: Nat},
+    {name: hasView, type: Nat},
+    {name: single, type: Nat},
+    {name: effect, type: Nat}
+  ]
+}
+
+structure{
+  name: ConsoleEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: seal, type: Nat},
+    {name: members, type: Nat},
+    {name: provenance, type: Nat},
+    {name: vectors, type: Nat},
+    {name: signature, type: Nat},
+    {name: verified, type: Nat},
+    {name: error, type: Nat},
+    {name: stateful, type: Nat},
+    {name: route, type: Nat},
+    {name: named, type: Nat},
+    {name: hasView, type: Nat},
+    {name: single, type: Nat},
+    {name: later, type: Nat},
+    {name: linked, type: Nat}
+  ]
+}
+
+definition{
+  name: initialConsole,
+  parameters: [],
+  result: ConsoleState,
+  body: (record ConsoleState {phase := 0, kernels := 0, later := 0, linked := 0, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, effect := 0}),
+  executable: true
+}
+
+definition{name: isSet, parameters: [k : Nat], result: Bool, body: (0 <? k), executable: true}
+
+definition{name: isOn, parameters: [e : ConsoleEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{name: isIn, parameters: [s : ConsoleState, k : Nat], result: Bool, body: ((project s phase) =? k), executable: true}
+
+definition{name: runs, parameters: [s : ConsoleState], result: Bool, body: ((isSet (project s verified)) && ((project s error) =? (errorNone))), executable: true}
+
+definition{name: goodOrBad, parameters: [ok : Bool], result: Nat, body: (if ok then (shownGood) else (shownBad)), executable: true}
+
+definition{
+  name: statusSay,
+  parameters: [s : ConsoleState],
+  result: Nat,
+  body: (if (isIn s (phaseOpening)) then (sayOpening) else (if (isIn s (phaseOpen)) then (sayOpen) else (if (isIn s (phaseBlocked)) then (sayBlocked) else (if (isIn s (phaseFailed)) then (if (isSet (project s linked)) then (sayCouldNotLink) else (sayCouldNot)) else (if ((project s kernels) =? (kernelsOpen)) then (sayKernels) else (if ((project s kernels) =? (kernelsFailed)) then (sayNoKernels) else (sayKernelsWait))))))),
+  executable: true
+}
+
+definition{
+  name: statusShown,
+  parameters: [s : ConsoleState],
+  result: Nat,
+  body: (if (isIn s (phaseOpening)) then (shownWait) else (if (isIn s (phaseOpen)) then (shownGood) else (if ((isIn s (phaseBlocked)) || (isIn s (phaseFailed))) then (shownBad) else (if ((project s kernels) =? (kernelsOpen)) then (shownGood) else (if ((project s kernels) =? (kernelsFailed)) then (shownBad) else (shownWait)))))),
+  executable: true
+}
+
+definition{
+  name: verdictSay,
+  parameters: [s : ConsoleState],
+  result: Nat,
+  body: (if ((project s error) =? (errorHologram)) then (sayHologram) else (if ((project s error) =? (errorUnjudged)) then (if (isSet (project s single)) then (sayUnjudgedOne) else (sayUnjudgedMany)) else (if ((project s error) =? (errorSignature)) then (saySignatureBad) else (if (isSet (project s verified)) then (if (isSet (project s stateful)) then (saySession) else (sayVerified)) else (sayUnverified))))),
+  executable: true
+}
+
+definition{
+  name: vectorsSay,
+  parameters: [s : ConsoleState],
+  result: Nat,
+  body: (if ((project s vectors) =? (vectorsPassed)) then (sayVectorsYes) else (if ((project s vectors) =? (vectorsSkipped)) then (sayVectorsSkipped) else (sayVectorsNo))),
+  executable: true
+}
+
+definition{
+  name: signatureSay,
+  parameters: [s : ConsoleState],
+  result: Nat,
+  body: (if ((project s signature) =? (signatureAbsent)) then (saySignatureAbsent) else (if ((project s signature) =? (signatureValid)) then (saySignatureValid) else (if ((project s signature) =? (signatureUnjudged)) then (saySignatureUnjudged) else (saySignatureNo)))),
+  executable: true
+}
+
+definition{
+  name: howSay,
+  parameters: [s : ConsoleState],
+  result: Nat,
+  body: (if ((project s route) =? (routeSdk)) then (saySdk) else (if ((project s route) =? (routeEvaluator)) then (sayEvaluator) else (if ((project s route) =? (routeOther)) then (sayNoRecord) else 0))),
+  executable: true
+}
+
+definition{name: verdictShown, parameters: [s : ConsoleState], result: Bool, body: ((isIn s (phaseOpen)) || (isIn s (phaseBlocked))), executable: true}
+
+definition{
+  name: stepOn,
+  parameters: [s : ConsoleState, e : ConsoleEvent],
+  result: ConsoleState,
+  body: (record ConsoleState {
+    phase := (if (isOn e (onOpening)) then (phaseOpening) else (if (isOn e (onOpened)) then (if ((isSet (project e verified)) && ((project e error) =? (errorNone))) then (phaseOpen) else (phaseBlocked)) else (if (isOn e (onFailed)) then (phaseFailed) else (project s phase)))),
+    kernels := (if (isOn e (onKernels)) then (kernelsOpen) else (if (isOn e (onKernelsFailed)) then (kernelsFailed) else (project s kernels))),
+    later := (if (isOn e (onKernels)) then (WindowDesk::natOfBool (isSet (project e later))) else (project s later)),
+    linked := (if (isOn e (onFailed)) then (WindowDesk::natOfBool (isSet (project e linked))) else (project s linked)),
+    seal := (if (isOn e (onOpened)) then (project e seal) else (if (isOn e (onOpening)) then 0 else (project s seal))),
+    members := (if (isOn e (onOpened)) then (project e members) else (if (isOn e (onOpening)) then 0 else (project s members))),
+    provenance := (if (isOn e (onOpened)) then (project e provenance) else (if (isOn e (onOpening)) then 0 else (project s provenance))),
+    vectors := (if (isOn e (onOpened)) then (project e vectors) else (if (isOn e (onOpening)) then 0 else (project s vectors))),
+    signature := (if (isOn e (onOpened)) then (project e signature) else (if (isOn e (onOpening)) then 0 else (project s signature))),
+    verified := (if (isOn e (onOpened)) then (project e verified) else (if (isOn e (onOpening)) then 0 else (project s verified))),
+    error := (if (isOn e (onOpened)) then (project e error) else (if (isOn e (onOpening)) then 0 else (project s error))),
+    stateful := (if (isOn e (onOpened)) then (project e stateful) else (if (isOn e (onOpening)) then 0 else (project s stateful))),
+    route := (if (isOn e (onOpened)) then (project e route) else (if (isOn e (onOpening)) then 0 else (project s route))),
+    named := (if (isOn e (onOpened)) then (project e named) else (if (isOn e (onOpening)) then 0 else (project s named))),
+    hasView := (if (isOn e (onOpened)) then (project e hasView) else (if (isOn e (onOpening)) then 0 else (project s hasView))),
+    single := (if (isOn e (onOpened)) then (project e single) else (if (isOn e (onOpening)) then 0 else (project s single))),
+    effect := (if (isOn e (onOpened)) then (doOpened) else 0)
+  }),
+  executable: true
+}
+
+definition{
+  name: settled,
+  parameters: [s : ConsoleState],
+  result: ConsoleState,
+  body: (record ConsoleState {phase := (project s phase), kernels := (project s kernels), later := (project s later), linked := (project s linked), seal := (project s seal), members := (project s members), provenance := (project s provenance), vectors := (project s vectors), signature := (project s signature), verified := (project s verified), error := (project s error), stateful := (project s stateful), route := (project s route), named := (project s named), hasView := (project s hasView), single := (project s single), effect := 0}),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [s : ConsoleState, e : ConsoleEvent],
+  result: ConsoleState,
+  body: (if (isOn e 0) then (settled s) else (stepOn s e)),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : ConsoleState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (statusSay s) (cons (if ((isIn s (phaseIdle)) && (((project s kernels) =? (kernelsOpen)) && (isSet (project s later)))) then (sayLater) else 0) (cons (statusShown s) (cons (WindowDesk::natOfBool (verdictShown s)) (cons (verdictSay s) (cons (goodOrBad (runs s)) (cons (if ((project s signature) =? (signatureValid)) then (saySigned) else (sayNoSigner)) (cons (if ((project s seal) =? 1) then (saySealYes) else (saySealNo)) (cons (if ((project s members) =? 1) then (sayMembersYes) else (sayMembersNo)) (cons (if ((project s provenance) =? 1) then (sayProvenanceYes) else (sayProvenanceNo)) (cons (vectorsSay s) (cons (signatureSay s) (cons (goodOrBad ((project s seal) =? 1)) (cons (goodOrBad ((project s members) =? 1)) (cons (goodOrBad ((project s provenance) =? 1)) (cons (goodOrBad ((project s vectors) =? (vectorsPassed))) (cons (goodOrBad (((project s signature) =? (signatureAbsent)) || ((project s signature) =? (signatureValid)))) (cons (if (isSet (project s verified)) then (sayBuilt) else 0) (cons (if (isSet (project s verified)) then (howSay s) else 0) (cons (WindowDesk::natOfBool ((isIn s (phaseOpen)) && (runs s))) (cons (if (isSet (project s named)) then (sayNamed) else (sayStoreOnly)) (cons (WindowDesk::natOfBool ((isIn s (phaseOpen)) && (runs s))) (cons (WindowDesk::natOfBool ((verdictShown s) && ((isSet (project s verified)) && (isSet (project s hasView))))) (cons (WindowDesk::natOfBool ((verdictShown s) && (isSet (project s verified)))) (cons (WindowDesk::natOfBool ((project s kernels) =? (kernelsOpen))) (cons (project s effect) tail)))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : ConsoleState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (project s kernels) (cons (project s later) (cons (project s linked) (cons (project s seal) (cons (project s members) (cons (project s provenance) (cons (project s vectors) (cons (project s signature) (cons (project s verified) (cons (project s error) (cons (project s stateful) (cons (project s route) (cons (project s named) (cons (project s hasView) (cons (project s single) (cons (project s effect) tail))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : ConsoleEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e seal) (cons (project e members) (cons (project e provenance) (cons (project e vectors) (cons (project e signature) (cons (project e verified) (cons (project e error) (cons (project e stateful) (cons (project e route) (cons (project e named) (cons (project e hasView) (cons (project e single) (cons (project e later) (cons (project e linked) tail))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: ConsoleState,
+  body: (record ConsoleState {phase := (WindowDesk::nthOr list 0), kernels := (WindowDesk::nthOr list 1), later := (WindowDesk::nthOr list 2), linked := (WindowDesk::nthOr list 3), seal := (WindowDesk::nthOr list 4), members := (WindowDesk::nthOr list 5), provenance := (WindowDesk::nthOr list 6), vectors := (WindowDesk::nthOr list 7), signature := (WindowDesk::nthOr list 8), verified := (WindowDesk::nthOr list 9), error := (WindowDesk::nthOr list 10), stateful := (WindowDesk::nthOr list 11), route := (WindowDesk::nthOr list 12), named := (WindowDesk::nthOr list 13), hasView := (WindowDesk::nthOr list 14), single := (WindowDesk::nthOr list 15), effect := (WindowDesk::nthOr list 16)}),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: ConsoleEvent,
+  body: (record ConsoleEvent {kind := (WindowDesk::nthOr list 0), seal := (WindowDesk::nthOr list 1), members := (WindowDesk::nthOr list 2), provenance := (WindowDesk::nthOr list 3), vectors := (WindowDesk::nthOr list 4), signature := (WindowDesk::nthOr list 5), verified := (WindowDesk::nthOr list 6), error := (WindowDesk::nthOr list 7), stateful := (WindowDesk::nthOr list 8), route := (WindowDesk::nthOr list 9), named := (WindowDesk::nthOr list 10), hasView := (WindowDesk::nthOr list 11), single := (WindowDesk::nthOr list 12), later := (WindowDesk::nthOr list 13), linked := (WindowDesk::nthOr list 14)}),
+  executable: true
+}
+
+structure{
+  name: ConsoleAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: ConsoleEvent},
+    {name: state, type: ConsoleState}
+  ]
+}
+
+definition{
+  name: decodeConsole,
+  parameters: [list : (List Nat)],
+  result: (Option ConsoleAsk),
+  body: (if ((WindowDesk::numsLength list) =? (consoleEventNumbers)) then (ctor Option.some [ConsoleAsk] (record ConsoleAsk {event := (eventAt list), state := (initialConsole)})) else (if ((WindowDesk::numsLength list) =? ((consoleEventNumbers) + (consoleStateNumbers))) then (ctor Option.some [ConsoleAsk] (record ConsoleAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (consoleEventNumbers)))})) else (ctor Option.none [ConsoleAsk]))),
+  executable: true
+}
+
+definition{
+  name: consoleAnswerNums,
+  parameters: [ask : ConsoleAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat))),
+  executable: true
+}
+
+definition{name: consoleRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20636f6e736f6c65207769746820697473206e756d62657273}
+
+definition{
+  name: consoleAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeConsole (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (consoleRefusal)
+    | Option.some ask => (WindowDesk::numsText (consoleAnswerNums ask))) else (consoleRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_console_page_say_has_its_words,
+  parameters: [],
+  statement: ((consoleWordsCount (consoleSays)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_console_page_look_asks_nothing_and_a_second_changes_nothing,
+  parameters: [s : ConsoleState],
+  statement: ((step (step s (record ConsoleEvent {kind := 0, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 0, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) = (step s (record ConsoleEvent {kind := 0, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_console_page_look_leaves_no_effect,
+  parameters: [s : ConsoleState],
+  statement: ((project (step s (record ConsoleEvent {kind := 0, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) effect) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_kernel_that_opens_says_so_and_offers_the_registry,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 0) =? (sayKernels)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 1) =? 0) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 3, linked := 0})) (nil Nat)) 1) =? (sayLater)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 2) =? (shownGood)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 24) =? 1))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_kernel_that_fails_offers_nothing,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (initialConsole) (nil Nat)) 0) =? (sayKernelsWait)) && (((WindowDesk::nthOr (view (initialConsole) (nil Nat)) 2) =? (shownWait)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 2, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 0) =? (sayNoKernels)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 2, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 2) =? (shownBad)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 2, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 24) =? 0))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_app_opening_hides_the_verdict,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (step (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 0) =? (sayOpening)) && (((WindowDesk::nthOr (view (step (step (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 3) =? 0) && (((WindowDesk::nthOr (view (step (step (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 19) =? 0) && ((WindowDesk::nthOr (view (step (step (step (initialConsole) (record ConsoleEvent {kind := 1, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 21) =? 0)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_verified_app_runs_and_offers_its_link,
+  parameters: [],
+  statement: ((((project (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 1, hasView := 1, single := 0, later := 0, linked := 0})) phase) =? (phaseOpen)) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 1, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 19) =? 1) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 1, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 20) =? (sayNamed)) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 1, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 22) =? 1) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 1, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 25) =? (doOpened)) && ((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 4) =? (sayVerified))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unverified_app_is_blocked_with_no_link_and_no_view,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 0) =? (sayBlocked)) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 4) =? (sayUnverified)) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 5) =? (shownBad)) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 19) =? 0) && (((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 1, single := 0, later := 0, linked := 0})) (nil Nat)) 22) =? 0) && ((WindowDesk::nthOr (view (step (step (initialConsole) (record ConsoleEvent {kind := 3, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 17) =? 0)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_hologram_archive_does_not_run,
+  parameters: [],
+  statement: ((((project (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 1, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) phase) =? (phaseBlocked)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 1, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 4) =? (sayHologram)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 1, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 21) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: statements_that_cannot_be_judged_block_and_are_counted,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 3, verified := 1, error := 2, stateful := 0, route := 0, named := 0, hasView := 0, single := 1, later := 0, linked := 0})) (nil Nat)) 4) =? (sayUnjudgedOne)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 3, verified := 1, error := 2, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 4) =? (sayUnjudgedMany)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 3, verified := 1, error := 2, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 11) =? (saySignatureUnjudged)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 3, verified := 1, error := 2, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 16) =? (shownBad)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 0, verified := 1, error := 3, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 4) =? (saySignatureBad)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_stateful_app_runs_as_a_session_and_a_signer_is_named,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 1, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 4) =? (saySession)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 2, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 6) =? (saySigned)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 2, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 16) =? (shownGood)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 6) =? (sayNoSigner))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: skipped_vectors_are_said_and_are_not_good,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 2, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 10) =? (sayVectorsSkipped)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 2, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 15) =? (shownBad)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 0, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 10) =? (sayVectorsNo)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_build_is_said_only_for_a_verified_app,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 1, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 17) =? (sayBuilt)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 1, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 18) =? (saySdk)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 2, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 18) =? (sayEvaluator)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 0, error := 0, stateful := 0, route := 2, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 18) =? 0) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 4, seal := 1, members := 1, provenance := 1, vectors := 1, signature := 1, verified := 1, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 18) =? 0))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_app_that_could_not_be_opened_says_where_it_came_from,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 5, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 0) =? (sayCouldNot)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 5, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 1})) (nil Nat)) 0) =? (sayCouldNotLink)) && (((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 5, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 2) =? (shownBad)) && ((WindowDesk::nthOr (view (step (initialConsole) (record ConsoleEvent {kind := 5, seal := 0, members := 0, provenance := 0, vectors := 0, signature := 0, verified := 0, error := 0, stateful := 0, route := 0, named := 0, hasView := 0, single := 0, later := 0, linked := 0})) (nil Nat)) 3) =? 0)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_console_page_answer_is_the_view_of_its_step,
+  parameters: [ask : ConsoleAsk],
+  statement: ((consoleAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_console_page_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeConsole (eventNums (record ConsoleEvent {kind := 1, seal := 2, members := 3, provenance := 4, vectors := 5, signature := 6, verified := 7, error := 8, stateful := 9, route := 10, named := 11, hasView := 12, single := 13, later := 14, linked := 15}) (stateNums (record ConsoleState {phase := 2, kernels := 3, later := 4, linked := 5, seal := 6, members := 7, provenance := 8, vectors := 9, signature := 10, verified := 11, error := 12, stateful := 13, route := 14, named := 15, hasView := 16, single := 17, effect := 18}) (nil Nat)))) = (ctor Option.some [ConsoleAsk] (record ConsoleAsk {event := (record ConsoleEvent {kind := 1, seal := 2, members := 3, provenance := 4, vectors := 5, signature := 6, verified := 7, error := 8, stateful := 9, route := 10, named := 11, hasView := 12, single := 13, later := 14, linked := 15}), state := (record ConsoleState {phase := 2, kernels := 3, later := 4, linked := 5, seal := 6, members := 7, provenance := 8, vectors := 9, signature := 10, verified := 11, error := 12, stateful := 13, route := 14, named := 15, hasView := 16, single := 17, effect := 18})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
