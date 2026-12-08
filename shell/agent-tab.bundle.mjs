@@ -2332,6 +2332,9 @@ var init_agent_kernel = __esm({
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
       arrive: ["party", "proof", "revoked", "scope", "consent"],
+      field: ["text", "frame"],
+      frame: ["window", "asked", "kept"],
+      beside: ["q", "width"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
@@ -13078,6 +13081,9 @@ var init_kernel = __esm({
       door: "door",
       account: "account",
       arrive: "arrive",
+      field: "field",
+      frame: "frame",
+      beside: "beside",
       extend: "extend",
       improve: "improve",
       roster: "roster",
@@ -18778,7 +18784,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:f50c76a3cb22dcec610f7227b55ceaabd92c7104702db228d22a3a2a6015f471") ? "blake3:f50c76a3cb22dcec610f7227b55ceaabd92c7104702db228d22a3a2a6015f471" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:09909d99831336eaedc9e20700e372555e3ad8caa23d66efa50a79671854713d") ? "blake3:09909d99831336eaedc9e20700e372555e3ad8caa23d66efa50a79671854713d" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);

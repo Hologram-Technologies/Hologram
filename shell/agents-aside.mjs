@@ -24,9 +24,19 @@ import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-p
 
 /** A Browser tab's history entry for the names page about some words: this, then the words. */
 const NAMES = "names:";
-// Text in one of the forms the names page reads (a package, a BLAKE3 label, an address with its digest): as the window's
-// frame, such text goes to the names page, which decides by the names kernel; other words are searched for.
-const NAMED = /^(pkg:|blake3:)|#sha256-/i;
+import { ask as askWord } from "./agent-kernel.mjs";
+import { namesKernel } from "./names-kernel.mjs";
+
+/**
+ * What a text typed in the field is, as one of the `field` word's kinds. This reads; it decides nothing: an address is
+ * what web-page.mjs's `addressOf` reads as one, a name is what the names kernel's `name` word reads as one, and any
+ * other text is words. A names kernel that cannot be asked leaves the text a name: the names page then says what it is.
+ */
+export async function textKind(kernels, typed) {
+  if (!typed.trim()) return "empty";
+  if (addressOf(typed, null)) return "address";
+  try { await namesKernel(kernels).read(typed); return "name"; } catch (error) { return error?.code === "name.form" ? "words" : "name"; }
+}
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
@@ -61,7 +71,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
-  extension = () => null, keepPage = async () => {},
+  extension = () => null, keepPage = async () => {}, kernels = () => null,
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
@@ -973,7 +983,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (tab?.kind === "web" || (framed() && tab?.kind === "new")) {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
       const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null) ?? (framed() && !NAMED.test(typed) ? addressOf(typed) : null); if (typed) tab.kind = "web"; if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); submit(tab, event.currentTarget.value.trim()); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
@@ -1020,6 +1030,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" });
     active = tabs.length - 1;
     if (root.hidden) show(true); else draw();
+  }
+  // Where a submitted text goes is the agent kernel's `field` word's to say (HK-1051): open, names, search or nothing.
+  // A kernel that cannot be asked gives no answer, and the text goes to the names page, as before the frame.
+  async function submit(tab, typed) {
+    const text = await textKind(kernels(), typed);
+    const said = await askWord(kernels(), "field", { text, frame: framed() ? "on" : "off" }).catch(() => "names");
+    if (said === "nothing") return;
+    tab.kind = "web";
+    if (said === "open") navigate(tab, addressOf(typed, null));
+    else if (said === "search") navigate(tab, addressOf(typed));
+    else showWords(tab, typed);
   }
   function close(i) {
     WORDS.delete(tabs[i]?.id);

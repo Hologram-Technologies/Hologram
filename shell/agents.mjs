@@ -685,6 +685,7 @@ window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.meta
 $("new-chat").addEventListener("click", () => choose(""));
 // The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
 const panel = aside({
+  kernels: () => state.h?.kernels ?? null,
   root: $("aside"),
   project: () => state.open,
   toolchain: () => state.toolchain,

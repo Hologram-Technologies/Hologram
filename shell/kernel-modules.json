@@ -364,7 +364,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:7f81659dc2acba8a15d069dc9be2b26fd0d8237199e4bfdc9318a2ece25fc4cf",
+   "blake3": "blake3:3689690a03abc3ce8b8856954192d204a824139b204342afcc5c006d46a00735",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -389,8 +389,8 @@
     },
     {
      "name": "HolospaceAgent",
-     "kappa": "blake3:f113e97657c11e20320d4434be2ae99b1c75d8c713497697437d4b4bde686040",
-     "linked": "blake3:b4608bcf5053380211c9fb369fbccb646da4e0d366475e28a3727afaae04b870"
+     "kappa": "blake3:6211c6c900e47a7e001da8fdb1553e257eff10e4d2fbc9875c680e210420bca7",
+     "linked": "blake3:f85430bafe7fc956833c7af305895f440db8f027368d0f2b88d5f8fbcae57511"
     },
     {
      "name": "HolospaceApply",
@@ -411,6 +411,16 @@
      "name": "HolospaceArriveProofs",
      "kappa": "blake3:139a8fac7788f8ddca6cd3e08a6181a3d2ea2fbd93992c36491202f573a7df96",
      "linked": "blake3:b244a78250eabd025d1310c7221dc16a20d215ae35daadc3b442f80febc1d81b"
+    },
+    {
+     "name": "HolospaceBeside",
+     "kappa": "blake3:890e64fa084405fa4d5d5e4d0328d5b5f18873316cebcead7dba3acf3515ff0e",
+     "linked": "blake3:708c853130434dcabc451365542551f43a10ae7152175cafe75f0e7a61284185"
+    },
+    {
+     "name": "HolospaceBesideProofs",
+     "kappa": "blake3:3631992a19274a2a91805f42f1509ff7f93a70dce9461cb920e2c765c636ef35",
+     "linked": "blake3:555fabf9701eeee63d9955c79447b412af7aa5aaeabd86442e240e7576a6c26e"
     },
     {
      "name": "HolospaceBridge",
@@ -531,6 +541,26 @@
      "name": "HolospaceExtractProofs",
      "kappa": "blake3:3304106e95eed6e8ad6b712887913460fb06ab28bd0b0f33f4617d61605fb1e8",
      "linked": "blake3:cde0c572a960da12d8ad99eafc17df48d515fb30124a76379aadb81f43c255a7"
+    },
+    {
+     "name": "HolospaceField",
+     "kappa": "blake3:68eb7a50e5cafbaac7bf205df7c6775f0166700d19b3a098b420fa78711cf15f",
+     "linked": "blake3:3267ac7aebd86660fde71da8aa97ad7831123b36575828490267b862a83fd179"
+    },
+    {
+     "name": "HolospaceFieldProofs",
+     "kappa": "blake3:57bac25fd4b7baa3cd38fe29c24a67a3c38960c4bd421d21a4bcdeacebb7ed3e",
+     "linked": "blake3:079a658a2f58e577602d426e81607b5c6620ca1dc30e2d88480380c7a58f9ddb"
+    },
+    {
+     "name": "HolospaceFrame",
+     "kappa": "blake3:772ac7d7d7aa6f6e2436ed8ded37b7b5e6c3eecdca2573e6307b04ccd0a7a1cd",
+     "linked": "blake3:35e15ac601c0c6425c14d21965db13bf78ede5005abca5015c27f05fa98d5d4e"
+    },
+    {
+     "name": "HolospaceFrameProofs",
+     "kappa": "blake3:a445aa06acd66801198a67becb39d6e580295dd968df62c9e8c9e40d8077f677",
+     "linked": "blake3:da02351a7354713e09719a6ce69c0c027e68c752e047df197e9b39a073d7cd66"
     },
     {
      "name": "HolospaceGhost",

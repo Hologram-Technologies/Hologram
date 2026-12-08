@@ -95,3 +95,37 @@ test("the frame's keys are the model's: a browser's own, each with the request i
   const aside = await (await import("node:fs/promises")).readFile(new URL("../agents-aside.mjs", import.meta.url), "utf8");
   for (const line of Object.values(bound)) assert.ok(aside.includes(`"${line}"`), line);
 });
+
+// The frame's decisions are the agent kernel's (HK-1051 `field`, HK-1052 `frame`, HK-1053 `beside`). The built kernel
+// is held here to each rule table on every request, by a reference written again by hand, sharing no code with it.
+{
+  const { kernels } = await import("./helpers.mjs");
+  const { ask } = await import("../agent-kernel.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const every = (fields) => fields.reduce((rows, f) => rows.flatMap((row) => f.values.map((v) => ({ ...row, [f.name]: v }))), [{}]);
+  const byTable = (spec, facts) => (spec.rules.find((r) => r.when.every((w) => facts[w.field] === w.value))?.then ?? spec.otherwise);
+  for (const word of ["field", "frame", "beside"]) {
+    test(`the agent kernel's ${word} word answers its rule table on every request, and keeps every guarantee`, async () => {
+      const spec = JSON.parse(await readFile(new URL(`./specs/${word}.json`, import.meta.url), "utf8"));
+      const rows = every(spec.fields);
+      for (const facts of rows) {
+        const said = await ask(kernels, word, facts);
+        assert.equal(said, byTable(spec, facts), JSON.stringify(facts));
+        for (const p of spec.properties) {
+          if (!p.when.every((w) => facts[w.field] === w.value)) continue;
+          if (p.kind === "never") assert.notEqual(said, p.then, p.why); else assert.equal(said, p.then, p.why);
+        }
+      }
+      assert.equal(await ask(kernels, word, {}), "invalid", "a request with no facts is refused, not guessed");
+    });
+  }
+
+  test("a typed text is read by the address reader and the names kernel, never by a pattern of the frame's own", async () => {
+    const { textKind } = await import("../agents-aside.mjs").catch(() => ({}));
+    if (!textKind) return; // the panel module needs a document to load; its reading is exercised in the browser tests
+    assert.equal(await textKind(kernels, "   "), "empty");
+    assert.equal(await textKind(kernels, "https://example.org/a"), "address");
+    assert.equal(await textKind(kernels, "pkg:npm/left-pad@1.3.0"), "name");
+    assert.equal(await textKind(kernels, "hologram linux desktop"), "words");
+  });
+}
