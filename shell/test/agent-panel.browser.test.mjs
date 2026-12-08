@@ -197,7 +197,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
 // An ask of the panel word in Chromium: the ui kernel in its own worker (desk-kernel.mjs), as the panel asks it. Each
 // ask is a distinct request (one number of the state varies), so none is answered from a memo.
-test("chromium: an ask of the panel word, in its worker, is fast enough for a click", { timeout: 120_000 }, async (t) => {
+test("chromium: an ask of the panel word, in its worker, is fast enough for a click", { timeout: 120_000, skip: !(process.env.BROWSERS ?? "chromium").split(",").includes("chromium") && "this job has no Chromium" }, async (t) => {
   const browser = await playwright.chromium.launch();
   try {
     const page = await (await browser.newContext()).newPage();

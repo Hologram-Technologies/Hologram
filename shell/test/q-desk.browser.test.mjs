@@ -117,6 +117,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       });
 
       // ---- the agents: Q is primary, and an agent is made by naming it ------------------------------------------------
+      await page.waitForSelector("#agents .row .name", { timeout: 30_000 }); // the rows are drawn once the card word has answered
       assert.equal(await page.textContent("#agents-title"), DESK["agents.title"]);
       assert.deepEqual(await page.$$eval("#agents .row .name", (all) => all.map((x) => x.textContent)), ["Q"]);
       assert.equal(await page.textContent('#agents [data-agent="Q"] .age'), DESK["agents.primary"]);

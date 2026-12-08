@@ -32,7 +32,7 @@ test.after(() => server.close());
 
 const refused = BOOT_SAYS[3].replace("{error}", BOOT_SAYS[4]);
 
-for (const engine of ["chromium", "firefox", "webkit"]) {
+for (const engine of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${engine}: a link that names no machine is refused by the model, and said`, async () => {
     const browser = await playwright[engine].launch();
     try {
