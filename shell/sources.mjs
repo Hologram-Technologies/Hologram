@@ -315,6 +315,20 @@ export const SOURCES = Object.freeze([
       })) };
     },
   },
+  // Today's news: each outlet's own feed (RSS 2.0 or RSS 1.0), asked for as it is with nothing sent, and read by
+  // views-feed.mjs as any feed is: words only, an item's markup never run. Each answered a page of another origin
+  // when it was asked on 8 December 2026. A source here has no `read`: its answer is not JSON.
+  ...[
+    ["nyt", "The New York Times", "lead", "rss.nytimes.com", "/services/xml/rss/nyt/HomePage.xml", ["static01.nyt.com"]],
+    ["dw", "Deutsche Welle", "main", "rss.dw.com", "/rdf/rss-en-all", []],
+    ["fox", "Fox News", "main", "moxie.foxnews.com", "/google-publisher/latest.xml", ["a57.foxnews.com"]],
+    ["marketwatch", "MarketWatch", "side", "feeds.content.dowjones.io", "/public/rss/mw_topstories", ["images.mktw.net"]],
+    ["espn", "ESPN", "side", "www.espn.com", "/espn/rss/news", []],
+    ["wired", "WIRED", "main", "www.wired.com", "/feed/rss", []],
+    ["nasa", "NASA", "main", "www.nasa.gov", "/feed/", ["assets.science.nasa.gov", "www.nasa.gov"]],
+    ["quanta", "Quanta Magazine", "main", "www.quantamagazine.org", "/feed/", ["www.quantamagazine.org"]],
+    ["pitchfork", "Pitchfork", "side", "pitchfork.com", "/feed/feed-news/rss", []],
+  ].map(([id, title, place, host, path, images]) => ({ id: `news-${id}`, type: "NewsArticle", title, place, hosts: [host], images, today: () => `https://${host}${path}`, reads: (url) => url.host === host && url.pathname === path && url.search === "" })),
   {
     // Content named by its own bytes (IPFS): one block asked of a public gateway and checked against its name.
     id: "ipfs", type: "Thing", title: "IPFS", place: "lead", hosts: ["ipfs.filebase.io"], images: [],

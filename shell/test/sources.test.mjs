@@ -225,3 +225,21 @@ test("more like a thing is one asking of the encyclopedia, read by the same read
   assert.deepEqual(translate(name, { query: { pages: [{ index: 2, title: "Atoll", extract: "A ring." }, { index: 1, title: "Reef" }] } }).items.map((item) => item.title), ["Reef", "Atoll"]);
   for (const no of [["", 0], ["   ", 0], [null, 0], ["x".repeat(201), 0], ["Reef", -1], ["Reef", 1.5], ["Reef", 9001]]) assert.equal(moreName(...no), null, JSON.stringify(no).slice(0, 40));
 });
+
+test("today's news: nine outlets' own feeds, each asked with nothing sent and read as a feed, and no other address of those hosts is a source's", () => {
+  const news = todayNames("2026-12-08").filter((entry) => entry.source.startsWith("news-"));
+  assert.deepEqual(news.map((entry) => entry.name), [
+    "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", "https://rss.dw.com/rdf/rss-en-all", "https://moxie.foxnews.com/google-publisher/latest.xml",
+    "https://feeds.content.dowjones.io/public/rss/mw_topstories", "https://www.espn.com/espn/rss/news", "https://www.wired.com/feed/rss", "https://www.nasa.gov/feed/",
+    "https://www.quantamagazine.org/feed/", "https://pitchfork.com/feed/feed-news/rss",
+  ]);
+  for (const entry of news) {
+    assert.equal(sourceOf(entry.name)?.id, entry.source);
+    assert.equal(sourceOf(`${entry.name}?x=1`), null, "an address with a question is not the feed");
+    assert.equal(translate(entry.name, { items: [] }), null, "a feed is not read as JSON");
+    assert.ok(SOURCE_HOSTS.includes(new URL(entry.name).host));
+  }
+  assert.equal(sourceOf("https://www.wired.com/story/anything"), null);
+  assert.equal(searchNames("map").some((entry) => entry.source.startsWith("news-")), false, "a word is never sent to an outlet");
+  for (const host of ["static01.nyt.com", "a57.foxnews.com", "images.mktw.net", "assets.science.nasa.gov"]) assert.ok(SOURCE_IMAGE_HOSTS.includes(host));
+});
