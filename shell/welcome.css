@@ -18,3 +18,9 @@ html, body { height: 100%; margin: 0; background: #000; color: var(--fg); overfl
 .enter:hover svg, .enter:focus-visible svg { transform: translateX(4px); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .welcome > * { animation: none; } .enter svg { transition: none; } }
+/* The prototype's chooser of versions, bottom right. */
+.styles { position: fixed; right: clamp(16px, 3vw, 40px); bottom: clamp(16px, 4vh, 36px); display: flex; gap: 4px; padding: 4px; border: 1px solid rgba(240, 240, 250, 0.16); border-radius: 6px; background: rgba(0, 0, 0, 0.6); }
+.styles a { padding: 7px 10px; border-radius: 3px; color: rgba(240, 240, 250, 0.6); text-decoration: none; font: 700 11px/1 var(--din); letter-spacing: 0.09em; text-transform: uppercase; }
+.styles a:hover, .styles a:focus-visible { color: #fff; outline: none; background: rgba(240, 240, 250, 0.1); }
+.styles a[aria-current] { background: #fff; color: #000; }
+@media (max-width: 640px) { .styles { left: 16px; right: 16px; justify-content: space-between; bottom: 10px; } .styles a { padding: 7px 6px; font-size: 10px; } .welcome { bottom: 72px; } }

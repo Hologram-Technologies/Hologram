@@ -1,40 +1,76 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cellFor, dots } from "../welcome.mjs";
+import { STYLES, cellFor, grown, held, light, lit, mark, near, size, styleOf } from "../welcome.mjs";
 
-const px = (...cells) => Uint8ClampedArray.from(cells.flatMap(([r, g, b]) => [r, g, b, 255]));
+const lights = Array.from({ length: 256 }, (_, l) => l);
 
-test("a dark cell draws nothing; a bright one draws a larger dot than a dim one, in the picture's colour", () => {
-  const out = dots(px([0, 0, 0], [40, 40, 40], [255, 255, 255], [0, 0, 0]), 2, 2);
-  assert.deepEqual(out.map(([x, y]) => [x, y]), [[1, 0], [0, 1]]);
-  assert.ok(out[1][2] > out[0][2]);
-  assert.equal(out[1][2], 1);
-  assert.deepEqual(out[1].slice(3), [255, 255, 255]);
+test("light: black is 0, white is 255, green weighs most", () => {
+  assert.equal(light(0, 0, 0), 0);
+  assert.equal(light(255, 255, 255), 255);
+  assert.ok(light(0, 255, 0) > light(255, 0, 0) && light(255, 0, 0) > light(0, 0, 255));
 });
 
-test("the reveal sweeps from the lower left: nothing at 0, the lower left first, every cell by 1", () => {
-  const white = px(...Array(16).fill([255, 255, 255]));
-  assert.equal(dots(white, 4, 4, 0).length, 0);
-  const early = dots(white, 4, 4, 0.2);
-  assert.ok(early.length > 0 && early.length < 16);
-  assert.ok(early.some(([x, y]) => x === 0 && y === 3));
-  assert.ok(!early.some(([x, y]) => x === 3 && y === 0));
-  assert.equal(dots(white, 4, 4, 1).length, 16);
-  assert.ok(dots(white, 4, 4, 1).every((d) => d[2] === 1));
+test("mark: always one of the ten, black gets none, white the heaviest, and a brighter cell never a fainter mark", () => {
+  for (const l of lights) assert.ok(mark(l) >= 0 && mark(l) <= 9 && Number.isInteger(mark(l)));
+  assert.equal(mark(0), 0);
+  assert.equal(mark(255), 9);
+  for (const l of lights.slice(1)) assert.ok(mark(l) >= mark(l - 1));
 });
 
-test("the dot grid stays between 7 and 12 pixels a cell", () => {
-  assert.equal(cellFor(390), 7);
-  assert.equal(cellFor(1440), 10);
-  assert.equal(cellFor(3840), 12);
+test("size: 0 to 4, black 0, white 4, and brighter is never smaller", () => {
+  for (const l of lights) assert.ok(size(l) >= 0 && size(l) <= 4 && Number.isInteger(size(l)));
+  assert.equal(size(0), 0);
+  assert.equal(size(255), 4);
+  for (const l of lights.slice(1)) assert.ok(size(l) >= size(l - 1));
 });
 
-test("the page takes no script or style from outside itself, and its one link enters the app's frame", () => {
+test("grain: black is never lit, white always is, and a cell lit at one light stays lit at every brighter one", () => {
+  for (let y = 0; y < 4; y += 1) for (let x = 0; x < 4; x += 1) {
+    assert.equal(lit(0, x, y), false);
+    assert.equal(lit(255, x, y), true);
+    for (const l of lights.slice(1)) if (lit(l - 1, x, y)) assert.equal(lit(l, x, y), true);
+  }
+  // Mid grey lights about half the pattern.
+  let on = 0;
+  for (let y = 0; y < 4; y += 1) for (let x = 0; x < 4; x += 1) on += lit(128, x, y);
+  assert.ok(on >= 7 && on <= 9);
+});
+
+test("held: the kept light is never 12 or more from the true one", () => {
+  for (const before of [0, 40, 128, 250]) for (const l of lights) assert.ok(Math.abs(held(before, l) - l) < 12);
+  assert.equal(held(100, 105), 100);
+  assert.equal(held(100, 112), 112);
+});
+
+test("the reveal sweeps from the lower left: nothing at 0, the lower left first, every cell full by 1", () => {
+  assert.equal(grown(0, 3, 4, 4, 0), 0);
+  assert.ok(grown(0, 3, 4, 4, 0.2) > 0);
+  assert.equal(grown(3, 0, 4, 4, 0.2), 0);
+  for (let y = 0; y < 4; y += 1) for (let x = 0; x < 4; x += 1) assert.equal(grown(x, y, 4, 4, 1), 1);
+});
+
+test("a pointer lifts the cells near it and none 14 cells away; no pointer lifts nothing", () => {
+  assert.equal(near(10, 10, 10, 10), 90);
+  assert.ok(near(13, 10, 10, 10) > 0 && near(13, 10, 10, 10) < 90);
+  assert.equal(near(24, 10, 10, 10), 0);
+  assert.equal(near(10, 10, null, null), 0);
+});
+
+test("five versions, chosen by the address; an unknown one is dots; the grid stays within its bounds", () => {
+  assert.deepEqual(STYLES, ["dots", "characters", "grain", "lines", "diamonds"]);
+  assert.equal(styleOf("?style=grain"), "grain");
+  assert.equal(styleOf("?style=nonsense"), "dots");
+  assert.equal(styleOf(""), "dots");
+  for (const style of STYLES) for (const w of [320, 1440, 5120]) assert.ok(cellFor(w, style) >= 4 && cellFor(w, style) <= 14);
+});
+
+test("the page takes no script or style from outside itself, offers every version, and its button enters the frame", () => {
   const html = readFileSync(new URL("../welcome.html", import.meta.url), "utf8");
   assert.match(html, /script-src 'self'; style-src 'self'/);
   assert.match(html, /require-trusted-types-for 'script'/);
   assert.doesNotMatch(html, /https?:\/\//);
   assert.match(html, /<a class="enter" id="enter" href="\.\/agents\.html\?frame">/);
   assert.match(html, /<p>Self-verifying agentic operating system\.<\/p>/);
+  for (const style of STYLES) assert.match(html, new RegExp(`<a data-style="${style}" href="\\?style=${style}">`));
 });
