@@ -57,7 +57,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --dpkgopt='path-exclude=/usr/share/locale/*' --dpkgopt='path-include=/usr/share/locale/en*' \
   --dpkgopt='path-include=/usr/share/locale/locale.alias' \
   --aptopt='Acquire::Check-Valid-Until "false"' \
-  --aptopt='Acquire::Retries "8"' --aptopt='Acquire::https::Timeout "60"' 
+  --aptopt='Acquire::Retries "8"' --aptopt='Acquire::https::Timeout "60"' \
   --include="$base,$desktop" \
   --customize-hook='echo holo-ubuntu > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-ubuntu\n" > "$1/etc/hosts"' \
