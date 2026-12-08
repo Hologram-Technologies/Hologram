@@ -53,7 +53,7 @@ mkdir -p "$out"
 
 # apt is named: mmdebstrap's smallest variant of resolute does not bring it (measured: the first root had none).
 base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
-desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core,plymouth,plymouth-label
+desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core,plymouth,plymouth-label,plymouth-theme-spinner
 
 # Documentation, manual pages and translations other than English are left out, as Debian's own slim images do.
 set -f

@@ -11,7 +11,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 dir=/usr/share/plymouth/themes/hologram
 grep -qx "ModuleName=two-step" "$theme/hologram.plymouth" || { echo "$theme/hologram.plymouth: ModuleName is not two-step"; exit 65; }
 grep -qx "ImageDir=$dir" "$theme/hologram.plymouth" || { echo "$theme/hologram.plymouth: ImageDir is not $dir"; exit 65; }
-# The plugin the theme names must be in the root: without it plymouthd falls back to text.
+# The plugin the theme names must be in the root (Ubuntu ships two-step in plymouth-theme-spinner): without it
+# plymouthd falls back to text.
 find "$root/usr/lib" -path '*/plymouth/two-step.so' | grep -q . || { echo "this root has no two-step plymouth plugin"; exit 65; }
 mkdir -p "$root$dir"
 cp -R "$theme/." "$root$dir/"
