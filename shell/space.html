@@ -45,6 +45,9 @@
   html.ide-open #ide-mount:not([hidden]) { position: fixed; inset: var(--prism-window-top, 3.5rem) 0 0 0; z-index: 5; background: var(--background); }
   html.ide-open #ide { height: 100%; border: 0; border-radius: 0; }
   html.ide-open body { overflow: hidden; }
+  /* The AI settings asked for from the editor: drawn over the editor and the app, since the page under them cannot be
+     reached while they fill the window. Closing the section puts it back in the page. */
+  html.settings-over #agent:not([hidden]) { position: fixed; top: var(--prism-window-top, 3.5rem); right: 0; bottom: 0; width: min(30rem, 100%); z-index: 9; margin: 0; padding: 0.75rem 1rem; box-sizing: border-box; overflow: auto; background: var(--background); border-left: var(--border-width, 1px) solid var(--border); }
   html:not(.ide-open) #ide-mount { display: none; }
   /* Warmed (asked for before it is shown): the IDE boots out of sight, at full size, so the press that shows it is instant. */
   html.ide-warm:not(.ide-open) #ide-mount:not([hidden]) { display: block; position: fixed; inset: 0; visibility: hidden; pointer-events: none; z-index: -1; }

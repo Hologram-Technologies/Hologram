@@ -900,8 +900,18 @@ async function begin() {
         // A new project's IDE is handed no app to take a model from (no holo, no site it came from): it opens on the
         // project's workspace as it is, empty until something is put there, and on a project once init writes one.
         connect: { space: { id: space.id, address }, app: newProject !== null ? null : { address, name: opened.name, from: published, holo: bytes, ...(linux.screen ? { screen: true } : {}) }, limits: container ? container.limits : null, store: { writable: h.store.writable } },
-        // Ctrl/Cmd+Shift+J in the editor (Cursor's key for its settings): this page's own AI settings are shown.
-        showSettings: () => { const panel = $("agent"); panel.open = true; panel.scrollIntoView?.({ block: "nearest" }); },
+        // The editor's "AI Settings" (its status bar item, its command, and Ctrl/Cmd+Shift+J where the browser does not
+        // take that key for itself): this page's own AI settings, drawn over the editor until the person closes them.
+        showSettings: () => {
+          const panel = $("agent");
+          if (!panel.dataset.over) {
+            panel.dataset.over = "1";
+            panel.addEventListener("toggle", () => { if (!panel.open) document.documentElement.classList.remove("settings-over"); });
+          }
+          document.documentElement.classList.add("settings-over");
+          panel.open = true;
+          panel.querySelector("summary")?.focus?.();
+        },
         onWritable: (listener) => h.store.onWritable(listener),
         // The editor's terminal panel is this holospace's shell: the same shell, toolchain and files as the holospace's own
         // terminal, drawn by the editor (ide-bridge.mjs). The session's code is loaded when a terminal is first opened.
