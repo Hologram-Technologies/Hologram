@@ -1139,7 +1139,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:5b15df6819a5e2376632ec296ec2eefe74cf6e9adbb16b384c2398ffbbbf0fec",
+   "blake3": "blake3:7ede1dc08f4f6111db9105ce1694bac2be674d8a412fcc960611a66a41434c53",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1189,8 +1189,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:3796c3f5535f3c12f4ad14692af83cc47c0b7dfa3589a0b1216184f660fdf6ee",
-     "linked": "blake3:fa1722bf0a3ec9e2157b24eb35221e48216dd15f77b2ac34fbb482d78210fffd"
+     "kappa": "blake3:a5a1bbbf2a1ea98db1e7feae7512f0559cbac18ed1bc2df25291bf33419d3846",
+     "linked": "blake3:7afbf2922e68b702563d2fbdf549be3d2a818ef563eeb95fc55e354045af325f"
     },
     {
      "name": "BootPage",
@@ -1241,6 +1241,11 @@
      "name": "QHandsProofs",
      "kappa": "blake3:48cb5185ca5ce07663a5cea5b13dac67591713b044b9b65bc59511719169281e",
      "linked": "blake3:1aabb3e85b1c1ed165399f2bec62bc0f44dfc1f988d35f3a0fb6584fd4b417e4"
+    },
+    {
+     "name": "RunPage",
+     "kappa": "blake3:23e360f4e73ef6c6327a4458094311a9d32aa08b45b8d5b75a98110cb40e5379",
+     "linked": "blake3:c7635414cbf4b450615c91b306c18c880629b8be90cfbec4aa456c214e658450"
     },
     {
      "name": "SideProjects",
