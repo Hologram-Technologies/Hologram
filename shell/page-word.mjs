@@ -6,8 +6,12 @@
 export function readAnswer(word, codes, text) {
   if (!/^\d+( \d+)*$/.test(text)) throw Object.assign(new Error(`the ${word} word answered ${text}`), { code: `${word}.answer` });
   const nums = text.split(" ").map(Number);
-  if (nums.length !== codes.stateNumbers + codes.viewNumbers) throw Object.assign(new Error(`the ${word} word answered ${nums.length} numbers`), { code: `${word}.answer` });
-  return { state: nums.slice(0, codes.stateNumbers).join(" "), view: nums.slice(codes.stateNumbers) };
+  // A model with rows (codes.rowNumbers) ends its state with a count and that many numbers, and its view with the
+  // count and that many rows of rowNumbers each.
+  const rows = codes.rowNumbers ? nums[codes.stateNumbers] ?? 0 : 0;
+  const stateLength = codes.rowNumbers ? codes.stateNumbers + 1 + rows : codes.stateNumbers;
+  if (nums.length !== stateLength + codes.viewNumbers + rows * (codes.rowNumbers ?? 0)) throw Object.assign(new Error(`the ${word} word answered ${nums.length} numbers`), { code: `${word}.answer` });
+  return { state: nums.slice(0, stateLength).join(" "), view: nums.slice(stateLength) };
 }
 
 /** Say `n` of a model's words (1-based; 0 is nothing), its {fills} filled in. */
