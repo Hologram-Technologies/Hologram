@@ -1855,6 +1855,35 @@ function run(a0) {
 
 return run;
 },
+"loud": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+function f0(v0) {
+  const v1 = (v0 < 1n);
+  if (v1) {
+    return 1n;
+  } else {
+    return 0n;
+  }
+}
+const ck0 = (x) => isNat(x);
+function run(a0) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  return f0(a0);
+}
+
+return run;
+},
+"opening": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+function f0() {
+  return "AOCQp6lAfEE";
+}
+function run() {
+  return f0();
+}
+
+return run;
+},
 "pictured": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
 
 function f0(v0, v1) {
@@ -3195,6 +3224,24 @@ function run(a0, a1) {
   if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
   if (!ck1(a1)) refuse("run: argument 1 is not a value of its type");
   return f0(a0, a1);
+}
+
+return run;
+},
+"welcome": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+function f0(v0) {
+  const v1 = (v0 < 1n);
+  if (v1) {
+    return 1n;
+  } else {
+    return 0n;
+  }
+}
+const ck0 = (x) => isNat(x);
+function run(a0) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  return f0(a0);
 }
 
 return run;

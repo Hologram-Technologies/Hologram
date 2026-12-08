@@ -101,7 +101,12 @@ export async function mount(frame, anchorOf) {
 
   // Sound is on from the start. A browser lets a page start sound only after the person's first press or key; before
   // that the film starts silent, and the sound comes on at that first press. Sound a person turned off stays off.
-  let hush = false, held = false, ducked = false;
+  let hush = false, held = false, ducked = false, wantLoud = false;
+  // A framed film asked to start with sound. A browser may refuse sound before the person has touched the page; the
+  // player then stays stopped. After 2 s without a playing report it is started without sound, and the sound is
+  // turned on at the person's first press or key anywhere on the page.
+  const unquiet = () => { const c = cur; if (!c?.quietHeld || !c.say) return; c.quietHeld = false; c.say({ event: "command", func: "unMute", args: [] }); c.say({ event: "command", func: "setVolume", args: [100] }); stat.loud = { ...(stat.loud ?? {}), freedMs: Math.round(performance.now() - c.t0) }; };
+  for (const name of ["pointerdown", "keydown"]) addEventListener(name, unquiet, true);
   const start = () => video.play().catch((e) => { if (e.name === "NotAllowedError" && !video.muted) { video.muted = true; held = true; video.play().catch(() => {}); } });
   const free = (e) => { if (!held || e.target?.closest?.(".f-sound")) return; held = false; if (cur && !hush) video.muted = false; };
   addEventListener("pointerdown", free, true); addEventListener("keydown", free, true);
@@ -329,7 +334,8 @@ export async function mount(frame, anchorOf) {
     f.src = where(it.media.frame.ask, it.media.frame.words); f.title = it.headline ?? "Film"; f.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
     f.addEventListener("load", () => { if (c === cur && c.s.firstFrameMs === null) { c.s.firstFrameMs = Math.round(performance.now() - c.t0); paint(); }
       // YouTube's player says, when asked, whether the film is playing or refuses to play outside YouTube
-      if (c === cur && /^(player frame|youtube live)$/.test(it.media.frame.ask)) { const to = `https://${hostOf("player frame")}`, say = (m) => f.contentWindow?.postMessage(JSON.stringify({ ...m, id: 1, channel: "widget" }), to); c.frame = f; say({ event: "listening" }); for (const name of ["onError", "onStateChange"]) say({ event: "command", func: "addEventListener", args: [name] }); } });
+      if (c === cur && /^(player frame|youtube live)$/.test(it.media.frame.ask)) { const to = `https://${hostOf("player frame")}`, say = (m) => f.contentWindow?.postMessage(JSON.stringify({ ...m, id: 1, channel: "widget" }), to); c.frame = f; c.say = say; say({ event: "listening" });
+        if (wantLoud) { c.loud = true; stat.loud = { asked: true, withSound: null }; setTimeout(() => { if (c !== cur) return; if (c.s.playingMs != null) { stat.loud.withSound = true; return; } stat.loud.withSound = false; c.quietHeld = true; say({ event: "command", func: "mute", args: [] }); say({ event: "command", func: "playVideo", args: [] }); }, 2000); } for (const name of ["onError", "onStateChange"]) say({ event: "command", func: "addEventListener", args: [name] }); } });
     c.host = hostOf(it.media.frame.ask); own.append(f); paint();
   }
   // A film its own site will not play inside another page: say so plainly and give one way to it.
@@ -597,7 +603,7 @@ export async function mount(frame, anchorOf) {
     open(it, way = {}) {
       const m = it?.media ?? {}, rungs = (m.rungs ?? []).filter((r) => window.MediaSource?.isTypeSupported(r.type));
       if (!m.frame && !m.list && !m.direct && !rungs.length) return false;
-      last = [it, way]; noteWatched(it); back.hidden = true; box.hidden = false; note.hidden = true; $(".f-k").setAttribute("aria-expanded", "false"); place(); wake();
+      wantLoud = !!way.loud; last = [it, way]; noteWatched(it); back.hidden = true; box.hidden = false; note.hidden = true; $(".f-k").setAttribute("aria-expanded", "false"); place(); wake();
       $(".f-name").textContent = it.headline ?? ""; video.muted = hush || ducked; $(".f-next").hidden = !way.next; $(".f-next").onclick = way.next ?? null;
       const ready = (list) => { if (!cur) return; cur.rungs = list; cur.auto = true; cur.kick = way.kick ?? ""; paint(); };
       if (m.frame) { loadFrame(it); ready(null); }

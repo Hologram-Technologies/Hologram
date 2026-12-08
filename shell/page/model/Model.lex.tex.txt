@@ -1547,5 +1547,55 @@ definition{
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
 }
+definition{
+  name: welcome,
+  parameters: [visits : Nat],
+  result: Nat,
+  body: (if (visits <? 1) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: loud,
+  parameters: [visits : Nat],
+  result: Nat,
+  body: (if (visits <? 1) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: opening,
+  parameters: [],
+  result: String,
+  body: "AOCQp6lAfEE",
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+theorem{
+  name: a_returning_person_is_never_played_the_opening_film,
+  parameters: [visits : Nat],
+  statement: (((visits <? 1) || ((welcome visits) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [welcome]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_first_visit_is_always_played_the_opening_film,
+  parameters: [visits : Nat],
+  statement: (((0 <? visits) || (0 <? (welcome visits))) = true),
+  proof: linear_arithmetic{definitions: [welcome]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_opening_film_always_starts_with_sound,
+  parameters: [visits : Nat],
+  statement: (((welcome visits) <? ((loud visits) + 1)) = true),
+  proof: linear_arithmetic{definitions: [loud, welcome]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

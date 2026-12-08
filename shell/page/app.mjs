@@ -23,7 +23,7 @@ import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, yo
 
 const BUILD = { wasm: "lexlean-8cc842abbc.wasm", commit: "8cc842abbc", prism: "0.11.14", lean: "4.32.2" };
 const FILES = ["src/Model.lex.tex", "src/Content.lex.tex"];
-const ROOTS = ["anyhost", "asks", "calm", "chart", "charted", "form", "framing", "fresh", "heat", "home", "hosts", "item", "joined", "labelled", "pictured", "read", "rows", "sources", "span", "start", "step", "taller", "ticked", "ticket", "turn", "view", "whole", "window"];
+const ROOTS = ["anyhost", "asks", "calm", "chart", "charted", "form", "framing", "fresh", "heat", "home", "hosts", "item", "joined", "labelled", "loud", "opening", "pictured", "read", "rows", "sources", "span", "start", "step", "taller", "ticked", "ticket", "turn", "view", "welcome", "whole", "window"];
 const HOSTS = ["example.org", "example.net"];         // the granted list. Reserved names: nothing real is linked.
 const TICK_MS = 3000;
 const $ = (id) => document.getElementById(id);
@@ -840,7 +840,8 @@ if (homeMode) import("./live/video.mjs").then((m) => m.mount($("frame"), centre)
 // The film in the centre frame is always one of the category that is on. In order: a live channel the model names for
 // that category; a film the page already holds in it; a film found for its name at the one source a page may search
 // for films. It starts without sound. A film a person presses stays until the category changes.
-const watch = { key: null, shut: null, timer: 0, found: new Map(), failed: new Set(), channel: null, turn: {}, many: false, last: null, list: [], name: "" };
+const VISITS_KEY = "hologram.home.visits";
+const watch = { welcomed: false, key: null, shut: null, timer: 0, found: new Map(), failed: new Set(), channel: null, turn: {}, many: false, last: null, list: [], name: "" };
 const bestFilm = (list) => { watch.next = films(list); return watch.next[0] ?? null; };
 const films = (list) => list.filter((it) => it.media?.rungs?.length).sort((a, b) => { const fit = (it) => (it.media.seconds >= 15 && it.media.seconds <= 1500 ? 1 : 0), top = (it) => it.media.rungs[it.media.rungs.length - 1].h; return fit(b) - fit(a) || top(b) - top(a); });
 async function filmOf(name, cat, words) {
@@ -860,6 +861,23 @@ function matchFilm() {
   const words = home.query.trim(), cat = home.chosen, name = words || (cat ? CATEGORIES[cat - 1] : "For you"), key = `${cat}|${words.toLowerCase()}`;
   if (key === watch.key) return;
   const t0 = performance.now();
+  // A first visit is played the opening film, with sound: which visit, which film and whether it is loud are the model's
+  // (roots `welcome`, `opening`, `loud`; three claims). The page counts the visits on this device and asks.
+  if (!watch.welcomed) {
+    watch.welcomed = true;
+    const fns = s.code.fns; let visits = 0; try { visits = Number(localStorage.getItem(VISITS_KEY)) || 0; localStorage.setItem(VISITS_KEY, String(visits + 1)); } catch {}
+    if (fns.welcome && fns.opening && Number(fns.welcome(BigInt(visits))) === 1 && centre()) {
+      const id = fns.opening(), loud = fns.loud ? Number(fns.loud(BigInt(visits))) === 1 : false;
+      watch.key = key; watch.shut = null; watch.name = "Welcome"; watch.list = [];
+      const it = { headline: "", url: where("video page", { ID: id }), section: 7, media: { kind: "video", frame: { ask: "player frame", words: { ID: id, ORIGIN: location.origin } } } };
+      timed(youtube("YouTube", [id]).read(), 1200).then((r) => { it.headline = r.items[0]?.headline ?? ""; }).catch(() => {}).then(() => {
+        if (watch.key !== key) return;
+        film.open(it, { quiet: true, loud, kick: "Welcome" });
+        watch.last = { name: "Welcome", film: it.headline, source: "opening film", loud, visits, ms: Math.round(performance.now() - t0) };
+      });
+      return;
+    }
+  }
   filmOf(name, cat, words).then((it) => {
     if (watch.timer || key !== `${home.chosen}|${home.query.trim().toLowerCase()}`) return;
     if (!it && !cat && !words) return;                  // "For you" before anything is read: asked again when the items are in

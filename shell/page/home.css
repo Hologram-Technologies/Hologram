@@ -691,12 +691,17 @@ body.homeonly .lp.home { padding-bottom: 24px; }
 #games .g-row:hover, #games .g-row:focus-visible { background: rgb(255 255 255 / .07); outline: none; }
 #games .g-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #games .g-rank { font: 600 12px var(--sans, inherit); color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
-#games .g-pic { width: 40px; height: 40px; border-radius: 8px; background: var(--lift); display: block; }
+#games .g-pic { width: 40px; height: 40px; border-radius: 8px; background: var(--lift); display: block; object-fit: cover; }
+#games .g-pic:not([src]) { visibility: hidden; }
 #games .g-game { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 #games .g-game b { font: 600 13.5px var(--sans, inherit); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #games .g-game i { font: 400 12px var(--sans, inherit); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#games-stage { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 60; background: #000; visibility: hidden; pointer-events: none; }
-#games-stage.open { visibility: visible; pointer-events: auto; }
+#games-stage { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 60; background: #0c0d10; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .16s ease, visibility 0s linear .16s; }
+#games-stage.open { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .16s ease; }
+@media (prefers-reduced-motion: reduce) { #games-stage, #games-stage.open { transition: none; } }
+#games .g-all { position: absolute; right: 14px; top: 18px; padding: 6px 11px; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: 600 12px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background .12s, color .12s; }
+#games .g-all:hover { background: var(--lift); color: var(--ink); }
+#games .g-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Arranging the home page's side cards: a grip over each card while editing, a tray for cards put away. */
 #player.arr-off.idle, #games.arr-off, #markets.arr-off { display: none !important; }
@@ -733,3 +738,19 @@ body.arr-dragging { user-select: none; cursor: grabbing; }
 #arrange-says { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes arr-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { body.arranging .arr-block, #arrange-layer .arr-grip { transition: none; } #arrange-tray { animation: none; } }
+
+/* ---- Games in Explore and in the find field (games.mjs) ---- */
+.lp.home .explore .tab.games { width: 100%; background: none; cursor: pointer; font-family: inherit; --tone: #b48cff; --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%2220%22%20height%3D%2211%22%20rx%3D%225%22/%3E%3Cpath%20d%3D%22M7%2011v3M5.5%2012.5h3M15.5%2011.5h.01M18%2013.5h.01%22/%3E%3C/svg%3E"); }
+.lp.home .explore .tab.games:hover { background: var(--lift); }
+#games-found { position: absolute; z-index: 20; box-sizing: border-box; padding: 8px; border-radius: 16px; background: rgb(22 24 29 / .96); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(0 0 0 / .8); color: #f4f5f7; font: 14px/1.35 Inter, system-ui, sans-serif; --lift: #1f232a; }
+#games-found[hidden] { display: none; }
+#games-found .gf-head { padding: 4px 8px 6px; font: 650 11px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8b8d94; }
+#games-found .gf-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#games-found .gf-row:hover, #games-found .gf-more:hover { background: #1f232a; }
+#games-found .g-pic { width: 40px; height: 40px; border-radius: 8px; background: #1f232a; object-fit: cover; flex: none; }
+#games-found .g-pic:not([src]) { visibility: hidden; }
+#games-found .g-game { display: flex; flex-direction: column; min-width: 0; }
+#games-found .g-game b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#games-found .g-game i { font-style: normal; font-size: 12.5px; color: #a3a9b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#games-found .gf-more { display: block; width: 100%; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: #5aa2ff; font: 600 13px/1 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+#games-found button:focus-visible { outline: 2px solid #5aa2ff; outline-offset: 1px; }
