@@ -1,0 +1,48 @@
+{
+ "note": "Tauri's own scripts, byte for byte as the tag holds them (MIT or Apache-2.0, the Tauri Programme within The Commons Conservancy; LICENSE-MIT, LICENSE-APACHE-2.0). The shim runs them unchanged and supplies only what they call on window.__TAURI_INTERNALS__. shell/test/tauri.test.mjs holds each file to its sha256.",
+ "licence": "MIT OR Apache-2.0",
+ "files": {
+  "core.js": {
+   "repository": "https://github.com/tauri-apps/tauri",
+   "tag": "@tauri-apps/api-v2.13.0",
+   "commit": "fa3ee9f3994658b4c3553fbae2a992ea2ee8fe30",
+   "path": "crates/tauri/scripts/core.js",
+   "sha256": "71056442a732cca1f03572ccae96d68e16104c3a591c64de9618cd304e063070"
+  },
+  "bundle.global.js": {
+   "repository": "https://github.com/tauri-apps/tauri",
+   "tag": "@tauri-apps/api-v2.13.0",
+   "commit": "fa3ee9f3994658b4c3553fbae2a992ea2ee8fe30",
+   "path": "crates/tauri/scripts/bundle.global.js",
+   "sha256": "81587d9c9e61909b879e37e1b6ee04d32339e86e23267d95d6ef6660def85887"
+  },
+  "plugin-fs.js": {
+   "repository": "https://github.com/tauri-apps/plugins-workspace",
+   "tag": "fs-v2.8.0",
+   "commit": "f1718bfee399f8ec865f2dad418346c6a0804b05",
+   "path": "plugins/fs/api-iife.js",
+   "sha256": "7a4e555809b16225748cade61162a2b8cc192c7c9425c27a05d978c168486fda"
+  },
+  "plugin-dialog.js": {
+   "repository": "https://github.com/tauri-apps/plugins-workspace",
+   "tag": "dialog-v2.9.0",
+   "commit": "f1718bfee399f8ec865f2dad418346c6a0804b05",
+   "path": "plugins/dialog/api-iife.js",
+   "sha256": "de776dfd4433e353fc78aa3d7ce67a4f0d9b205245e0e8d507105850636ec85f"
+  },
+  "plugin-http.js": {
+   "repository": "https://github.com/tauri-apps/plugins-workspace",
+   "tag": "http-v2.10.0",
+   "commit": "f1718bfee399f8ec865f2dad418346c6a0804b05",
+   "path": "plugins/http/api-iife.js",
+   "sha256": "cb20eb227a18f1aa30776f49237eb6e1d08dfc163917cf3638583f3fb7b620ce"
+  },
+  "plugin-opener.js": {
+   "repository": "https://github.com/tauri-apps/plugins-workspace",
+   "tag": "opener-v2.7.3",
+   "commit": "8c588be430d803019702f401e80b7cd5f1949aea",
+   "path": "plugins/opener/api-iife.js",
+   "sha256": "51ec09887edf6813c83d51df1c04aeb684fd4bed0043893c9afb35fb26a55997"
+  }
+ }
+}
