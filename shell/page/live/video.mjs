@@ -53,6 +53,7 @@ function parse(text, base) {
 const kinds = (codecs) => { const all = String(codecs || "").split(",").map((x) => x.trim()).filter(Boolean); return { v: all.find((x) => /^(avc|hvc|hev|av01|vp0|dvh)/.test(x)) ?? "", a: all.find((x) => /^(mp4a|ac-3|ec-3|opus|flac)/.test(x)) ?? "" }; };
 const indexAt = (pl, t) => { let at = 0; for (let i = 0; i < pl.segs.length; i++) { if (at + pl.segs[i].dur > t) return i; at += pl.segs[i].dur; } return Math.max(0, pl.segs.length - 1); };
 
+const LINES = { tiny: 144, small: 240, medium: 360, large: 480, hd720: 720, hd1080: 1080, hd1440: 1440, hd2160: 2160, hd2880: 2880, highres: 4320 };
 export async function mount(frame, anchorOf) {
   await table.ready;
   if (!table.taller || !table.labelled) throw new Error("the model has no taller or labelled rule");
@@ -335,6 +336,9 @@ export async function mount(frame, anchorOf) {
     f.addEventListener("load", () => { if (c === cur && c.s.firstFrameMs === null) { c.s.firstFrameMs = Math.round(performance.now() - c.t0); paint(); }
       // YouTube's player says, when asked, whether the film is playing or refuses to play outside YouTube
       if (c === cur && /^(player frame|youtube live)$/.test(it.media.frame.ask)) { const to = `https://${hostOf("player frame")}`, say = (m) => f.contentWindow?.postMessage(JSON.stringify({ ...m, id: 1, channel: "widget" }), to); c.frame = f; c.say = say; say({ event: "listening" });
+        // Captions are off unless the person turns them on in the player: YouTube may switch them on by itself (its
+        // own setting, or auto-made captions), so its captions part is unloaded now and again once the film plays.
+        c.plain = () => { for (const part of ["captions", "cc"]) say({ event: "command", func: "unloadModule", args: [part] }); }; c.plain();
         if (wantLoud) { c.loud = true; stat.loud = { asked: true, withSound: null }; setTimeout(() => { if (c !== cur) return; if (c.s.playingMs != null) { stat.loud.withSound = true; return; } stat.loud.withSound = false; c.quietHeld = true; say({ event: "command", func: "mute", args: [] }); say({ event: "command", func: "playVideo", args: [] }); }, 2000); } for (const name of ["onError", "onStateChange"]) say({ event: "command", func: "addEventListener", args: [name] }); } });
     c.host = hostOf(it.media.frame.ask); own.append(f); paint();
   }
@@ -357,8 +361,33 @@ export async function mount(frame, anchorOf) {
   addEventListener("message", (e) => {
     const c = cur; if (!c?.frame || e.source !== c.frame.contentWindow) return; let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
     if (m?.event === "onError") outside(c, "Watch it on YouTube", `no player: YouTube refuses to play this one outside YouTube (code ${m.info})`);
-    else if ((m?.event === "onStateChange" && m.info === 1) || (m?.event === "infoDelivery" && m.info?.playerState === 1)) { if (c.s.playingMs == null) { c.s.playingMs = Math.round(performance.now() - c.t0); paint(); } }
+    else if ((m?.event === "onStateChange" && m.info === 1) || (m?.event === "infoDelivery" && m.info?.playerState === 1)) { if (c.s.playingMs == null) { c.s.playingMs = Math.round(performance.now() - c.t0); paint(); c.plain?.(); setTimeout(() => { if (c === cur) c.plain?.(); }, 1200); } }
     else if (m?.event === "onStateChange" && m.info === 0) handle.onEnd?.(c.it);
+    // Sharpness of a framed film. YouTube's player says which levels the film offers; the model's `finest` rule names
+    // the one to ask for: every line the screen physically has, or all the film offers when that is fewer (two claims).
+    // The ask is sent once per film; the level the player then reports is recorded beside it, since the player may
+    // decide otherwise.
+    if (m?.event === "infoDelivery" && m.info) {
+      const levels = m.info.availableQualityLevels, now = m.info.playbackQuality;
+      if (now) { // the level the player reports, checked against the model's rule for the lines the frame actually shows
+        const boxLines = Math.round((c.frame?.getBoundingClientRect().height ?? 0) * (devicePixelRatio || 1)), top = c.quality?.top;
+        c.quality = { ...(c.quality ?? {}), playing: now, boxLines, enough: top && boxLines && table.finest ? (LINES[now] ?? 0) >= table.finest(top, boxLines) : null }; stat.quality = c.quality; }
+      if (Array.isArray(levels) && levels.length && !c.quality?.asked && table.finest) {
+        const offered = levels.map((n) => LINES[n]).filter(Boolean), top = Math.max(0, ...offered), screenLines = Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 1)) || 4321;   // a page not on screen reports no size: all the film offers is asked for
+        if (top) { const want = table.finest(top, screenLines), name = Object.keys(LINES).find((n) => LINES[n] === want) ?? levels[0];
+          c.quality = { ...(c.quality ?? {}), offered: levels.filter((n) => LINES[n]), top, screenLines, asked: name }; stat.quality = c.quality;
+          // YouTube's player picks its level by the size of its frame and ignores a request (measured). So the frame
+          // is laid out with as many lines as the level asked for (the model's `roomy` rule, two claims) and shown
+          // scaled down to its place: the player then fetches that level and the picture is drawn from more lines
+          // than the place has.
+          if (table.roomy && c.frame) { const f = c.frame, room = () => { if (c !== cur || !f.isConnected) return; const dpr = devicePixelRatio || 1, box = f.parentElement.getBoundingClientRect(), shown = Math.round(box.height * dpr); if (!shown) return;
+              const laid = table.roomy(want, shown), k = laid / shown; c.quality = { ...(c.quality ?? {}), laidLines: laid }; stat.quality = c.quality;
+              if (k > 1) Object.assign(f.style, { inset: "0 auto auto 0", width: `${box.width * k}px`, height: `${box.height * k}px`, transformOrigin: "0 0", transform: `scale(${1 / k})` }); else Object.assign(f.style, { inset: "", width: "", height: "", transformOrigin: "", transform: "" }); };
+            room(); new ResizeObserver(room).observe(f.parentElement); }
+          c.say?.({ event: "command", func: "setVolume", args: [100] });
+          c.say?.({ event: "command", func: "setPlaybackQualityRange", args: [name, name] }); c.say?.({ event: "command", func: "setPlaybackQuality", args: [name] }); }
+      }
+    }
   });
   // ---- kind 3: a file only the browser's own reader may open
   function loadDirect(it) {

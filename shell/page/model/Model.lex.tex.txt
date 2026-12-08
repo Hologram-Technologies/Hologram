@@ -1597,5 +1597,61 @@ theorem{
   proof: linear_arithmetic{definitions: [loud, welcome]},
   axioms: [Quot.sound, propext]
 }
+definition{
+  name: rung,
+  parameters: [lines : Nat],
+  result: Nat,
+  body: (if (lines <? 361) then 360 else (if (lines <? 481) then 480 else (if (lines <? 721) then 720 else (if (lines <? 1081) then 1080 else (if (lines <? 1441) then 1440 else (if (lines <? 2161) then 2160 else 4320)))))),
+  executable: true
+}
+
+definition{
+  name: finest,
+  parameters: [top : Nat, lines : Nat],
+  result: Nat,
+  body: (if (top <? (rung lines)) then top else (rung lines)),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: a_film_is_never_asked_for_more_lines_than_it_offers,
+  parameters: [top : Nat, lines : Nat],
+  statement: (((finest top lines) <? (top + 1)) = true),
+  proof: linear_arithmetic{definitions: [finest, rung]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_film_is_asked_for_every_line_the_screen_has_or_for_all_it_offers,
+  parameters: [top : Nat, lines : Nat],
+  statement: (((lines <? ((finest top lines) + 1)) || ((top <? ((finest top lines) + 1)) || (4320 <? lines))) = true),
+  proof: linear_arithmetic{definitions: [finest, rung]},
+  axioms: [Quot.sound, propext]
+}
+definition{
+  name: roomy,
+  parameters: [want : Nat, place : Nat],
+  result: Nat,
+  body: (if (place <? want) then want else place),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+theorem{
+  name: a_film_frame_always_has_room_for_every_line_asked_for,
+  parameters: [want : Nat, place : Nat],
+  statement: ((want <? ((roomy want place) + 1)) = true),
+  proof: linear_arithmetic{definitions: [roomy]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_film_frame_is_never_laid_out_smaller_than_it_is_shown,
+  parameters: [want : Nat, place : Nat],
+  statement: ((place <? ((roomy want place) + 1)) = true),
+  proof: linear_arithmetic{definitions: [roomy]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

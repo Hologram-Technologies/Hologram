@@ -23,7 +23,7 @@ import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, yo
 
 const BUILD = { wasm: "lexlean-8cc842abbc.wasm", commit: "8cc842abbc", prism: "0.11.14", lean: "4.32.2" };
 const FILES = ["src/Model.lex.tex", "src/Content.lex.tex"];
-const ROOTS = ["anyhost", "asks", "calm", "chart", "charted", "form", "framing", "fresh", "heat", "home", "hosts", "item", "joined", "labelled", "loud", "opening", "pictured", "read", "rows", "sources", "span", "start", "step", "taller", "ticked", "ticket", "turn", "view", "welcome", "whole", "window"];
+const ROOTS = ["anyhost", "asks", "calm", "chart", "charted", "finest", "form", "framing", "fresh", "heat", "home", "hosts", "item", "joined", "labelled", "loud", "opening", "pictured", "read", "roomy", "rows", "sources", "span", "start", "step", "taller", "ticked", "ticket", "turn", "view", "welcome", "whole", "window"];
 const HOSTS = ["example.org", "example.net"];         // the granted list. Reserved names: nothing real is linked.
 const TICK_MS = 3000;
 const $ = (id) => document.getElementById(id);
