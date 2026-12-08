@@ -196,7 +196,7 @@
   {
    "name": "runtime",
    "holo": "kernels/holospace-runtime-kernel.holo",
-   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
+   "blake3": "blake3:c513018ce7350d9df1662bcfeb6276ebc49cf189ed19bebf12de5eb5e878d81b",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -305,6 +305,16 @@
      "linked": "blake3:0e4d0863de15fb01dc25e6b63765d6b78cf7e94688ee6228c60a4cedcc20d861"
     },
     {
+     "name": "HolospaceFormat",
+     "kappa": "blake3:4e2f3eaeec3d289ae4f303ae27a4e32c38af5431e3e58dbafbe18af879177033",
+     "linked": "blake3:c866118a4e8d7d6183214b381f1bcc7ea143b1797fd2715d44094293555cea83"
+    },
+    {
+     "name": "HolospaceFormatProofs",
+     "kappa": "blake3:ca80f699d487ede08f49f7d28767b17b6d0d037290b26b20c7141c386c9e09ad",
+     "linked": "blake3:96a5f881d508e43714aaa868f3e4e3e3bab32854ae98a3cbb3baec7e3fa7a9a6"
+    },
+    {
      "name": "HolospaceInstall",
      "kappa": "blake3:c9c0bcfbf1b1f933488400ecf42829b6929d2352cd874c44261bd765d19909e6",
      "linked": "blake3:87c5fe65d5d5c77f9a357488791bbd84d73ee9e230afaaa7de369ec9624f4eee"
@@ -326,8 +336,8 @@
     },
     {
      "name": "HolospaceRuntime",
-     "kappa": "blake3:6f8add81e72a7e896e286852134489d013b41ae392424a9d98bad649dbc4fd4b",
-     "linked": "blake3:a81814dc364518587620a50326c58aca286ede453bfd0c5428b59bcc5b3596ef"
+     "kappa": "blake3:99558746bb777c6aed8a4a616004cd6b5509c99c6ccd664f93d512244844f80e",
+     "linked": "blake3:445ca2ff0bf8183dd943ef0d4c0ff6e663915b90062efa96278f6bc284da80a1"
     },
     {
      "name": "HolospaceSemver",

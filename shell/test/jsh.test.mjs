@@ -15,7 +15,7 @@ import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
 import { kernels } from "./helpers.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 const read = (line) => kernels.commandLine.decide(line);
 const BASH = process.env.JSH_BASH ?? (process.platform === "win32" ? "C:/Program Files/Git/bin/bash.exe" : "/bin/bash");
 

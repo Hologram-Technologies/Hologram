@@ -21,8 +21,8 @@ const failure = (code, message, more = {}) => Object.assign(new Error(message), 
  * `from` is the importing file's path and mode "require" or "import"; it answers { kind: "builtin", name } or
  * { kind: "file", path, format } (format "commonjs", "module" or "json"), or throws with Node's code.
  */
-export function moduleResolver({ vfs, root = "/", decide, table: given = null, provided = [...BUILTINS, ...PREFIX_ONLY] }) {
-  if (typeof decide !== "function" && !given) throw failure("resolve.decide", "a resolver needs the runtime kernel's resolve word, or its table of answers");
+export function moduleResolver({ vfs, root = "/", decide, format: decideFormat, table: given = null, provided = [...BUILTINS, ...PREFIX_ONLY] }) {
+  if ((typeof decide !== "function" || typeof decideFormat !== "function") && !given) throw failure("resolve.decide", "a resolver needs the runtime kernel's resolve and format words, or its table of answers");
   let table = given;
   let reading = null;
   const answerOf = (line) => { const answer = table.get(line); if (answer === undefined) throw failure("resolve.table", `no answer of the kernel's for "${line}"`); return answer; };
@@ -53,12 +53,11 @@ export function moduleResolver({ vfs, root = "/", decide, table: given = null, p
       if (dir === "/") return null;
     }
   };
+  // How a file is read (HK-41 format): the runtime kernel's answer for its extension and its package's type.
   const formatOf = (path) => {
-    if (path.endsWith(".mjs")) return "module";
-    if (path.endsWith(".cjs")) return "commonjs";
-    if (path.endsWith(".json")) return "json";
-    if (path.endsWith(".js")) return scopeOf(path)?.json?.type === "module" ? "module" : "commonjs";
-    return "commonjs";
+    const ext = /\.(mjs|cjs|json|js)$/.exec(path)?.[1] ?? "other";
+    const type = ext === "js" ? scopeOf(path)?.json?.type : undefined;
+    return answerOf(formatRequest(ext, type));
   };
 
   // ---- exports and imports maps (Node's PACKAGE_*_RESOLVE) ----
@@ -202,7 +201,7 @@ export function moduleResolver({ vfs, root = "/", decide, table: given = null, p
 
   const api = {
     /** Reads the kernel's answer to every request once; resolveSync may be used after it settles. */
-    ready: () => (table ? Promise.resolve(table) : (reading ??= decisionTable(decide).then((t) => (table = t)))),
+    ready: () => (table ? Promise.resolve(table) : (reading ??= decisionTable(decide, decideFormat).then((t) => (table = t)))),
     /** The answers as read, for a worker that resolves without the kernel at hand. */
     table: () => table,
     async resolve(specifier, options) { await api.ready(); return api.resolveSync(specifier, options); },
@@ -233,12 +232,20 @@ export function moduleResolver({ vfs, root = "/", decide, table: given = null, p
 }
 
 /** Every request HK-20's resolve word takes: kind, whether a built-in is provided, whether it stays inside, whether a map names it. */
+/** Every request of the format word (HK-41): a file's extension, and its package's type ("none" when it names none). */
+export const FORMAT_REQUESTS = Object.freeze(["mjs", "cjs", "json", "js", "other"].flatMap((ext) => ["module", "commonjs", "none"].map((type) => `${ext} ${type}`)));
+// A package's type as the word takes it: module or commonjs as written, anything else none (Node reads only those two).
+const formatRequest = (ext, type) => `format ${ext} ${type === "module" || type === "commonjs" ? type : "none"}`;
 export const RESOLVE_REQUESTS = Object.freeze(["builtin", "relative", "absolute", "bare", "hash", "url"].flatMap((kind) => ["yes", "no"].flatMap((provided) => ["yes", "no"].flatMap((inside) => ["yes", "no", "none"].map((mapped) => `${kind} ${provided} ${inside} ${mapped}`)))));
 /**
  * The kernel's answer to each of those requests, asked once each: a Map from request to answer. A resolution then
  * takes the kernel's own answers synchronously, as `require` must; nothing is answered that the kernel did not.
  */
-export async function decisionTable(decide) {
-  const answers = await Promise.all(RESOLVE_REQUESTS.map(async (line) => [line, String(await decide(line)).trim()]));
+export async function decisionTable(decide, format) {
+  if (typeof format !== "function") throw failure("resolve.format", "the table needs the runtime kernel's format word too (HK-41)");
+  const answers = await Promise.all([
+    ...RESOLVE_REQUESTS.map(async (line) => [line, String(await decide(line)).trim()]),
+    ...FORMAT_REQUESTS.map(async (line) => [`format ${line}`, String(await format(line)).trim()]),
+  ]);
   return new Map(answers);
 }
