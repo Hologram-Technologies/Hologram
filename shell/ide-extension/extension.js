@@ -126,6 +126,12 @@ function activate(context) {
   const paintTab = () => { tabItem.text = tabOn ? "Holo Tab" : "$(circle-slash) Holo Tab"; tabItem.tooltip = tabOn ? "Tab is on: click to snooze" : "Tab is off: click to turn on"; tabItem.command = "holospace.toggleTab"; tabItem.show(); };
   paintTab();
   sub(status); sub(tabItem);
+  // The AI settings are the holospace's own page, where keys, models and outside agents are set. Ctrl+Shift+J is a
+  // browser's own key for its console, so the way there is also an item that is clicked.
+  const settingsItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 96);
+  settingsItem.text = "$(gear) AI Settings"; settingsItem.name = "Holospace: AI Settings";
+  settingsItem.tooltip = "Keys, models, limits and outside agents"; settingsItem.command = "holospace.settings";
+  settingsItem.show(); sub(settingsItem);
   sub(vscode.languages.registerInlineCompletionItemProvider({ pattern: "**" }, {
     provideInlineCompletionItems: async (doc, position, _ctx, token) => {
       if (!tabOn || doc.uri.scheme !== "file" || relOf(doc.uri) === null) return [];

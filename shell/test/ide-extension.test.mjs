@@ -370,6 +370,10 @@ test("Cursor's keys: the selection to a new chat or the open one, cancel, the ne
   await w.commands.get("holospace.nextMode")();
   assert.deepEqual(posted.filter((m) => m.type === "stop" || m.type === "cycle"), [{ type: "stop" }, { type: "cycle", what: "mode" }]);
 
+  // A browser takes Ctrl+Shift+J for its console, so the settings are also an item that is clicked.
+  const settingsItem = w.providers.status.find((x) => /AI Settings/.test(x.text ?? ""));
+  assert.ok(settingsItem?.shown, "the status bar shows AI Settings");
+  assert.equal(settingsItem.command, "holospace.settings");
   // Ctrl+Shift+J: the settings are the shell's page. A holospace that shows none says so, and the person is told.
   await w.commands.get("holospace.settings")();
   assert.ok(w.shown.some((x) => /AI settings/.test(x.warning ?? "")), JSON.stringify(w.shown));

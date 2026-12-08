@@ -91,7 +91,7 @@ test("the bridge process: another site's page is refused; the person's holospace
   } finally { child.kill(); }
 });
 
-test("the bridge process with no --origin admits the published site at gethologram.ai and at github.io, and nothing else", async () => {
+test("the bridge process with no --origin admits the published site at gethologram.ai and at github.io, the app's own page, and nothing else", async () => {
   const dir = await mkdtemp(join(tmpdir(), "hs-bridge-"));
   const port = PORT + 1000;
   const child = spawn(process.execPath, [bridgePath, "--port", String(port), "--key", join(dir, "key.json")], { stdio: ["pipe", "pipe", "pipe"] });
@@ -108,6 +108,10 @@ test("the bridge process with no --origin admits the published site at gethologr
     await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); resolve(); } }; child.stderr.on("data", check); check(); });
     assert.equal(await status("https://gethologram.ai"), 101);
     assert.equal(await status("https://hologram-technologies.github.io"), 101);
+    assert.equal(await status("http://hologram.localhost"), 101, "the app's page on Windows");
+    assert.equal(await status("hologram://localhost"), 101, "the app's page on macOS and Linux");
+    assert.notEqual(await status("http://hologram.localhost:8080"), 101, "a page another program serves on a port is not the app's");
+    assert.notEqual(await status("http://localhost"), 101, "a local page is admitted only when the person names it");
     assert.notEqual(await status("https://evil.example"), 101);
     assert.notEqual(await status("https://www.gethologram.ai"), 101, "www redirects to the apex, so no page runs there");
   } finally { child.kill(); }
