@@ -226,7 +226,7 @@ jobs:
             echo "| base disk bytes read by a boot and the workload | $(v base_disk_bytes_read bench.txt) |"
           } | tee summary.md >> "$GITHUB_STEP_SUMMARY"
           # The stage holds only if the desktop drew, apt and snap installed, and an unlisted name was refused.
-          grep -q '^app| splash_shown 1' screen.txt && [ -n "$settled" ] && grep -q '^setup| APT-OK' net.txt && grep -q '^setup| SNAP-OK' net.txt && grep -q '^setup| UNLISTED-REFUSED' net.txt
+          grep -q '^app| splash_shown 1' screen.txt && grep -q '^app| splash_unit active' screen.txt && [ -n "$settled" ] && grep -q '^setup| APT-OK' net.txt && grep -q '^setup| SNAP-OK' net.txt && grep -q '^setup| UNLISTED-REFUSED' net.txt
       # Asked for by the owner (2026-12-08, "Yes, publish"); only by hand or by a commit that says
       # "[publish ubuntu image]" (a workflow not yet on main cannot be started by hand), and only after everything above
       # held: the image as a release, in the shape of the Alpine one (linux-image-1a0b8a37). Every file carries
