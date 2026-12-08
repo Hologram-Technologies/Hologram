@@ -9,7 +9,8 @@ node shell/mcp-bridge/bridge.mjs --port 7358 --origin https://gethologram.ai
 ```
 
 With no `--origin` it admits https://gethologram.ai and https://hologram-technologies.github.io, the published
-site's two addresses.
+site's two addresses, and the Hologram app's own page (http://hologram.localhost on Windows, hologram://localhost on
+macOS and Linux).
 
 With Claude Code: `claude mcp add holospace -- node /path/to/shell/mcp-bridge/bridge.mjs`.
 

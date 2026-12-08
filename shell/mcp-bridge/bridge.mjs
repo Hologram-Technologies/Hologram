@@ -20,7 +20,11 @@ import { dirname, join } from "node:path";
 import { b64, fingerprint, importPublic, nonce, rawPublic, sign, unb64, verify, WINDOW_MS } from "../mcp-frame.mjs";
 import { mcpServe } from "../mcp-serve.mjs";
 
-export const DEFAULT_ORIGINS = Object.freeze(["https://gethologram.ai", "https://hologram-technologies.github.io"]);
+// The pages admitted with no --origin: the published site's two addresses, and the Hologram app's own page, which
+// its custom scheme serves as http://hologram.localhost on Windows and hologram://localhost on macOS and Linux. The
+// app shows the same shell from files inside it, so the person pairs there as on the site. An Origin header decides
+// only which page may open the socket; nothing is paired until the person compares the fingerprint and presses.
+export const DEFAULT_ORIGINS = Object.freeze(["https://gethologram.ai", "https://hologram-technologies.github.io", "http://hologram.localhost", "hologram://localhost"]);
 /**
  * What an agent is told when it connects, before any tab is paired: where it is, and where the skill is. The skill
  * itself is the pinned prism-code release's own text, handed over by the tab as prompts; nothing of it is restated here.
