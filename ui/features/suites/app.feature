@@ -1,8 +1,8 @@
 Feature: app
 
   Hologram's interface in app/: its surfaces, Q's desk words, its window, the
-  desk's windows, the AI settings panel, the home sidebar, the agents' card, the boot page, the run page and the voice test page, whose step and view the
-  app's one entry answers as the desk, panel, side, card, boot, run and talk words.
+  desk's windows, the AI settings panel, the home sidebar, the agents' card, the boot page, the run page, the voice test page and the project page, whose
+  step and view the app's one entry answers as the desk, panel, side, card, boot, run, talk and project words.
 
   @APP-01 @build @rejects
   Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
@@ -143,4 +143,20 @@ Feature: app
     Given the model in app/src/App.lex.tex
     When prism-code check has Lean's kernel prove App.a_talk_ask_without_its_numbers_is_refused
     Then the answer to talk with too few numbers is exactly: refused: ask talk with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-18 @build
+  Scenario: The SDK's project page is decided by its model: a project given before the click waits for it, only the first project given is started, one port is served, a file opened twice is one tab and current, only an open file is made current, the preview moves only with a server, a server that stops is said and an end with a server is not, a project that is not node shows its files only, the scripts named are run else dev else start, the terminal's height is kept between ten and ninety, and an unknown theme is dark and an unknown view the default
+    Given the model in app/src/ProjectPage.lex.tex
+    When prism-code check has Lean's kernel prove its 16 theorems
+    Then the project word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
+    And starting, serving, showing a file, the preview, installing and isolating are the host's effects, carried out only when the view names them
+    And prism-code build replays a project given, a click to load, a server ready, a second file opened and the scripts chosen, each answered with the model's numbers
+    And the shell's test project-page holds the screen shell/project.mjs draws to the view of the state it holds, and catches a host that keeps its own tabs
+
+  @UI-19 @build @rejects
+  Scenario: A project ask whose numbers do not decode is refused with the words to ask the project page
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_project_ask_without_its_numbers_is_refused
+    Then the answer to project with too few numbers is exactly: refused: ask project with its numbers
     And prism-code build replays an acceptance vector answered with that text

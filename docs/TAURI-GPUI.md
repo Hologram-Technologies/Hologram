@@ -424,7 +424,7 @@ Node 22, 200 distinct asks, uncached: the run word, median 0.14 ms, p95 0.28 ms,
 
 #### Not done, and why
 
-- The SDK's project page (`project.mjs`): its model, `ui/app/src/ProjectPage.lex.tex` (UI-18, sixteen theorems; UI-19, the refusal), passes `check`, `build` and `verify` (131 theorems, 41 vectors). It is committed on the branch `claude/phase3a-apps2-project` only. Its derived files were not written and `project.mjs` is not yet its host, because builds were stopped when the C: drive fell below the 3 GB line.
+- The SDK's project page (`project.mjs`): moved in the third part, below.
 - The System Console (`shell.mjs`, 526 lines) is not moved, for the same reason. It is the largest host, and its browser tests boot Linux machines.
 
 #### Not verified
@@ -432,3 +432,34 @@ Node 22, 200 distinct asks, uncached: the run word, median 0.14 ms, p95 0.28 ms,
 - The voice loop with its models: this checkout has no language model, so a real press, transcript and answer were driven only by the Node test's fake loop.
 - An ask's time in a browser.
 - Other browser test files after these changes.
+
+### Step 3a.4, third part: the SDK's project page
+
+`shell/project.mjs` (`project.html`, the page `@holospace/sdk` embeds and opens) is a projection of `ui/app/src/ProjectPage.lex.tex` through the ui kernel's `project` word. Its state is 16 numbers, then the open files (a count and each file's number); its view is 13 numbers, then a row (file, selected) per tab. The host numbers files in the order it first meets their paths, reads facts for the model (a parameter, a file exists, a script is named, a port, an exit code), carries out the effect the view names and draws the view. `projectPage({ doc, win, WebContainer, ask })` is exported for tests; the page runs it only in a browser.
+
+- The model decides the layout (theme, view, sidebar, navigation, the terminal's height kept between 10 and 90 percent), the tabs and the current file (a file opened twice is one tab; only an open file is made current), the server and the status line (13 words, `PROJECT_SAYS`; `{port}`, `{github}`, `{scripts}`, `{code}`, `{template}` filled in by the page), when a project given is started (the first only; on a click to load, held until the click), the one port served, which files open first (those asked, else `package.json`, else the first), which scripts run (those named, else `dev`, else `start`), the not-node note, and when the page isolates itself. UI-18 has sixteen theorems; UI-19 is the refusal `refused: ask project with its numbers`.
+- `shell/page-word.mjs` now reads an answer whose state and view end in rows (`rowNumbers`); the run and talk words have none and read as before.
+- `page-word.mjs` was not in the list `pages.yml` copies to the site, though the run page already imported it (PR 216); `site.test.mjs` caught it here, and it is now in the list.
+- `prism-code` 0.11.14 in `ui/`: `check`, `build` and `verify` pass with 131 theorems and 41 vectors (6 for the project word).
+
+The survey was read again on 2026-12-08: no open PR touches `project.mjs`, `project.html` or `ProjectPage.lex.tex`. PR 166 touches `api.mjs`, which the page imports; it was not edited.
+
+#### Lines that decide or hold UI state, before and after
+
+Method as for 3a.1. Before is `origin/main` at bf2472ca.
+
+| Host | Code lines before | Deciding before | Code lines after | Deciding after |
+|---|---|---|---|---|
+| `project.mjs` | 206 | 48 | 245 | 1 |
+
+The 48 before: the `ui` object and its setting from the parameters (34, 40 to 44); the current file and tabs (64, 67, 70, 75, 76); the server, its status and the preview path (118 to 120, 122); the files opened first, the not-node note, no manifest, the scripts chosen, installing, running or installed, ended (134, 136, 140, 143, 146, 148, 149); a changed current file shown again (162); the six editor and preview calls (172 to 177); connected, given, waiting and held, and what `take` decides (191, 192, 194, 195, 197 to 200); one port (208, 209); where a project comes from (217 to 220); when to isolate and the line said (226, 228, 231); click to load (236, 237).
+
+The one deciding line after: `isolate` combines four facts (not isolated already, a service worker, not embedded, a project in the URL) into the one fact `could` the model is asked with; the model decides from it and from whether the page tried before. What is closest to a decision otherwise, said plainly: `perform` maps the view's effect and its argument to what is done (which list of files or scripts, which project); the file numbers and `servers` (each port's address) are data the model's numbers are drawn with; `previewPath` and `pendingPath` hold the path asked until the model says the preview moves; a terminal height that is not a number sets no height (before, `NaN%`); a fractional height is now rounded.
+
+#### An ask's time
+
+Node 22, 200 distinct asks, uncached: the project word, median 0.41 ms, p95 0.68 ms, max 2.68 ms (one run).
+
+#### Planted defect
+
+`shell/test/project-page.test.mjs`, "a host that keeps its own list of tabs is caught". The planted copy draws the tabs from a list it fills from `editor.openFile`, as the page before it kept `ui.open`; the file the page opened first (`src/a.js`) is missing from its tabs. The real host passes, 6 of 6, over a page and a machine kept in memory: the layout, the status line, the tabs and the current file are the model's view.

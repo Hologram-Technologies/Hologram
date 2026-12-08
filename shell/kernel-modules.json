@@ -1139,7 +1139,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:3fbbb83cd036d0825e2c0caa462721a69ab8e38130b83f489ba2f931097fd140",
+   "blake3": "blake3:a51338ffc7bf7758d2fe9d2efff86acc99ea169cecf11517216b59c66254f2a6",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1189,8 +1189,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:fe323f3cd9e0f15eceac2f3d46d5a3fda761e814d1fc3826f7d04c830fc9a224",
-     "linked": "blake3:2fd666bcd35ec9321cdea5e9654ecc451a41a05458b338bb4cd0bce12b1d63c2"
+     "kappa": "blake3:df0058b4e9e8c26eb387bfcb122db9a814a7eff1ec913275dd70e68181dffa5b",
+     "linked": "blake3:26e639ed6784df4ae217b253959f8ec9ff8ae407968d5f96722bd775d6b130a9"
     },
     {
      "name": "BootPage",
@@ -1231,6 +1231,11 @@
      "name": "HologramWindow",
      "kappa": "blake3:bd86b9f10133ad6ebb9a6b9ee2dbeab32be0819b2b98d9d8382b88e0d25fdd86",
      "linked": "blake3:334d8e08c295872dab92d178f8570f2400116fef74e078aa5cbac3c492baa50e"
+    },
+    {
+     "name": "ProjectPage",
+     "kappa": "blake3:0ee2d4f5bd020d840973fbe25b0cd7564db8df809f6693d4a250393f74d4304a",
+     "linked": "blake3:2e3b0338daefaa7394e11f1020d321baaf8eab416d9225bbed75162b2f6c5fde"
     },
     {
      "name": "QHands",

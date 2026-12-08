@@ -43,7 +43,8 @@ export const KERNELS = Object.freeze([
   // sidebar's step and view, shell/agents-side.mjs's model) and the card word (the agents list's card, shell/agents-roster.mjs's)
   // and the boot word (the boot page's progress, shell/boot.mjs's).
   // The run word (the run page, electron/run-page.mjs's model) and the talk word (the voice test page, voice-demo.mjs's).
-  { name: "ui", dir: "ui", render: null, check: null, words: ["desk", "panel", "side", "card", "boot", "run", "talk"], holo: "kernels/hologram-ui.holo" },
+  // The project word: the SDK's project page, project.mjs's model.
+  { name: "ui", dir: "ui", render: null, check: null, words: ["desk", "panel", "side", "card", "boot", "run", "talk", "project"], holo: "kernels/hologram-ui.holo" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
