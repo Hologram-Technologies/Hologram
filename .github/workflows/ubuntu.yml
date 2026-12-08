@@ -200,7 +200,7 @@ jobs:
           v() { sed -n "s/^$1 //p" "$2" 2>/dev/null | head -n 1; }
           settled=$(v desktop_settled_s screen.txt)
           seen_cpus=$(sed -n 's/^app| seen_cpus //p' screen.txt | head -n 1)
-          seen_kib=$(sed -n 's/^app| seen_MemTotal: *\([0-9]*\) kB.*//p' screen.txt | head -n 1)
+          seen_kib=$(sed -n 's/^app| seen_MemTotal: *\([0-9]*\) kB.*/\1/p' screen.txt | head -n 1)
           {
             echo "## Ubuntu 26.04 on hologram-hv (KVM on this runner)"
             echo
