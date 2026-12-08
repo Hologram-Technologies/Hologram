@@ -144,7 +144,7 @@ definition{name: projectEventNumbers, parameters: [], result: Nat, body: 5, exec
 
 definition{name: projectStateNumbers, parameters: [], result: Nat, body: 16, executable: true}
 
-definition{name: projectViewNumbers, parameters: [], result: Nat, body: 12, executable: true}
+definition{name: projectViewNumbers, parameters: [], result: Nat, body: 13, executable: true}
 
 definition{name: projectRowNumbers, parameters: [], result: Nat, body: 2, executable: true}
 
@@ -411,7 +411,7 @@ definition{
   name: view,
   parameters: [s : ProjectState, tail : (List Nat)],
   result: (List Nat),
-  body: (cons (project s theme) (cons (project s view) (cons (project s sideHidden) (cons (project s navHidden) (cons (project s term) (cons (project s current) (cons (project s server) (cons (project s status) (cons (project s code) (cons (project s effect) (cons (project s effectArg) (cons (numsCount (project s open)) (tabsShown s (project s open) tail))))))))))))),
+  body: (cons (project s theme) (cons (project s view) (cons (project s sideHidden) (cons (project s navHidden) (cons (project s term) (cons (project s current) (cons (project s server) (cons (project s status) (cons (project s code) (cons (project s effect) (cons (project s effectArg) (cons (project s waiting) (cons (numsCount (project s open)) (tabsShown s (project s open) tail)))))))))))))),
   executable: true
 }
 
