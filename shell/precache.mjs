@@ -15,8 +15,9 @@ const ROOT_FILES = ["index.html", "home.mjs", "home.css", "desktop.mjs", "get-ap
 const TREES = ["kernels", "vendor/xterm", "plymouth/hologram"];
 // The root page's modules that reach further than it lists: the desk's windows ask the ui kernel (desk-kernel.mjs,
 // kernel.mjs; its worker, desk-worker.mjs, is started by address) and draw what ui-surfaces.mjs projects, so everything
-// wm.mjs and that worker can reach is kept.
-const ROOT_ENTRIES = ["wm.mjs", "desk-worker.mjs"];
+// wm.mjs and that worker can reach is kept. The System Console (shell.mjs) asks the same kernel (its console word), so
+// what it reaches is kept too.
+const ROOT_ENTRIES = ["wm.mjs", "desk-worker.mjs", "shell.mjs"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
 // the worker controls it would otherwise never be kept, and the page itself is a navigation, which is

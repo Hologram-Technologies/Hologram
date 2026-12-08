@@ -39,7 +39,7 @@ profile: "profile", outbound: "outbound", quota: "quota", pull: "pull", workload
 bind: "bind", kind: "kind", name: "name", ready: "ready", same: "same", say: "say",
 voice: "voice", turn: "turn", relay: "relay", place: "place", hear: "hear", speak: "speak", end: "end", manner: "manner",
 appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi",
-desk: "desk", panel: "panel", side: "side", card: "card", boot: "boot", run: "run", talk: "talk", project: "project" });
+desk: "desk", panel: "panel", side: "side", card: "card", boot: "boot", run: "run", talk: "talk", project: "project", console: "console" });
 
 /** The κ-label of bytes: BLAKE3, as everywhere in the store. */
 export const kappa = (bytes) => `blake3:${blake3Hex(bytes)}`;

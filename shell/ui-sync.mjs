@@ -20,6 +20,7 @@ import { isBootPage, readBootPage } from "./boot-page-read.mjs";
 import { isRunPage, readRunPage } from "./run-page-read.mjs";
 import { isVoicePage, readVoicePage } from "./voice-page-read.mjs";
 import { isProjectPage, readProjectPage } from "./project-page-read.mjs";
+import { isConsolePage, readConsolePage } from "./console-page-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -37,6 +38,7 @@ export async function projection() {
   let runWords = { says: [], codes: {} };
   let talkWords = { says: [], codes: {} };
   let projectWords = { says: [], codes: {} };
+  let consoleWords = { says: [], codes: {} };
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
@@ -59,6 +61,8 @@ export async function projection() {
     if (isVoicePage(text)) { talkWords = readVoicePage(text); continue; }
     // The project page (ProjectPage.lex.tex): its words and codes; its step and view are asked.
     if (isProjectPage(text)) { projectWords = readProjectPage(text); continue; }
+    // The System Console (ConsolePage.lex.tex): its words and codes; its step and view are asked.
+    if (isConsolePage(text)) { consoleWords = readConsolePage(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);
@@ -102,6 +106,8 @@ export const TALK_SAYS = Object.freeze(${JSON.stringify(talkWords.says)});
 export const TALK_CODES = Object.freeze(${JSON.stringify(talkWords.codes)});
 export const PROJECT_SAYS = Object.freeze(${JSON.stringify(projectWords.says)});
 export const PROJECT_CODES = Object.freeze(${JSON.stringify(projectWords.codes)});
+export const CONSOLE_SAYS = Object.freeze(${JSON.stringify(consoleWords.says)});
+export const CONSOLE_CODES = Object.freeze(${JSON.stringify(consoleWords.codes)});
 `;
 }
 
