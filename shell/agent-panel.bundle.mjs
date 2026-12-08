@@ -11216,6 +11216,8 @@ var BOOT_SAYS = Object.freeze(["Fetching the machine {name}\u2026", "Booting Deb
 var BOOT_CODES = Object.freeze({ "on": { "look": 0, "asked": 1, "fetched": 2, "frame": 3, "prompt": 4, "failed": 5 }, "phase": { "fetching": 0, "splash": 1, "booted": 2, "failed": 3 }, "do": { "fetch": 1, "start": 2 }, "eventNumbers": 2, "stateNumbers": 3, "viewNumbers": 4 });
 var RUN_SAYS = Object.freeze(["Opening the app", "Pulled from the registry and opened in {ms} ms", "Opened from this browser's store in {ms} ms", " \xB7 minimal grant", "The app ended (exit {code})", "Not opened: {why}", "This link names no app: run.html#blake3:<64 hex digits>"]);
 var RUN_CODES = Object.freeze({ "on": { "look": 0, "asked": 1, "opened": 2, "ended": 3, "failed": 4 }, "phase": { "wait": 0, "open": 1, "ended": 2, "refused": 3 }, "do": { "open": 1 }, "eventNumbers": 3, "stateNumbers": 5, "viewNumbers": 4 });
+var TALK_SAYS = Object.freeze(["Opening the kernels\u2026", "{status}", "Press Talk and speak. Press Stop to end.", "Failed: {error}", "the language model is still downloading ({have} of {size} MB); reload when it is done", "Talk", "Stop", "Save {n} recording", "Save {n} recordings", "the voice kernel did not open the microphone", "(nothing heard)", "interrupted"]);
+var TALK_CODES = Object.freeze({ "on": { "look": 0, "status": 1, "sized": 2, "ready": 3, "failed": 4, "press": 5, "pressed": 6, "stopped": 7, "kept": 8, "thinking": 9, "heard": 10, "bargeIn": 11 }, "phase": { "opening": 0, "ready": 1, "failed": 2 }, "do": { "press": 1, "openMic": 2, "stop": 3, "answer": 4 }, "eventNumbers": 2, "stateNumbers": 7, "viewNumbers": 10 });
 
 // agent-panel.mjs
 init_store();
@@ -11349,7 +11351,8 @@ var WORDS = Object.freeze({
   side: "side",
   card: "card",
   boot: "boot",
-  run: "run"
+  run: "run",
+  talk: "talk"
 });
 var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
 var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;

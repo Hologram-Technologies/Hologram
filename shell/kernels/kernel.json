@@ -174,11 +174,12 @@
     "side",
     "card",
     "boot",
-    "run"
+    "run",
+    "talk"
    ],
-   "blake3": "blake3:7ede1dc08f4f6111db9105ce1694bac2be674d8a412fcc960611a66a41434c53",
-   "sha256": "sha256:f1e2abd2bc6c43b818cc6457930d5a776a8be11ae0bf8696da3dfd86fa5aa4fe",
-   "vectors": 29,
+   "blake3": "blake3:3fbbb83cd036d0825e2c0caa462721a69ab8e38130b83f489ba2f931097fd140",
+   "sha256": "sha256:fcc366ed33465a622baa22e85c7ffb5d03d86568962079d4bbaa9e92bfe6b9a4",
+   "vectors": 35,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
