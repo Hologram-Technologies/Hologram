@@ -596,6 +596,15 @@ window.up = true;
       // A domain typed alone is the site.
       assert.deepEqual(await enter("unnamed.example", "hologram.open"), [{ type: "hologram.open", url: "https://unnamed.example/" }]);
 
+      // The same way in for a program (window.names.ask): what was shown, as data, and a refusal as a refusal.
+      await page.evaluate(() => { window.lie = false; });
+      assert.deepEqual(await frame.evaluate(() => window.names.ask("https://unnamed.example/y")), { ok: true, kind: "site", url: "https://unnamed.example/y" });
+      const asked = await frame.evaluate(() => window.names.ask("https://named.example/story"));
+      assert.deepEqual([asked.ok, asked.kind, asked.kappa], [true, "name", labelOf(STORY)]);
+      assert.deepEqual(await frame.evaluate(() => window.names.ask("  ")), { ok: false, error: { code: "ask.nothing", message: "nothing was entered" } });
+      const [first, second] = await frame.evaluate(() => Promise.all([window.names.ask("https://unnamed.example/a"), window.names.ask("https://unnamed.example/b")]));
+      assert.deepEqual([first.ok, first.error?.code, second.kind, second.url], [false, "ask.overtaken", "site", "https://unnamed.example/b"]);
+
       assert.ok(!web.asked.some((address) => address.includes("named.example")), "the page reached neither host itself");
       assert.deepEqual(errors, []);
     } finally { served.clear(); await browser.close(); }

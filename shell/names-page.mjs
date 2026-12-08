@@ -234,6 +234,8 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   const calm = () => ![...$("front").querySelectorAll("audio")].some((audio) => !audio.paused) && !(document.activeElement?.closest?.(".p-ask") && document.activeElement.value !== (record.title ?? ""));
   let waiting = false;
   state.calm = calm;
+  state.title = record.title ?? "";
+  state.parts = record.parts.map((part) => ({ ...part }));
   // One trace is one page: a page composed just now keeps the trace its sources were asked under.
   const trace = read ? watch.trace : watch.begin();
   state.trace = trace;
@@ -340,6 +342,8 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   window.names.view.ms = ms;
   document.title = record.title || "My page";
   keep(kappa, record.title || "My page");
+  // The framing page is told what is shown, so its tab can be named for it.
+  if (framed) window.parent.postMessage({ type: "hologram.at", title: record.title || "My page", kappa }, location.origin);
   if (location.hash !== `#${PAGE_HASH}${kappa}`) history[replace ? "replaceState" : "pushState"](null, "", `#${PAGE_HASH}${kappa}`);
   at = location.hash;
   // The web moves: while this page is the one in front and seen, the sources that carry posts as of now are asked
@@ -502,18 +506,20 @@ async function wordPage(text, title) {
   const names = searchNames(text);
   const before = kept().find((one) => one.title === title);
   if (before) {
-    const started = performance.now();
+    const started = performance.now(), mine = ++asked;
     let record = null;
     try { const bytes = await opened.store.getBlob(before.kappa); record = bytes ? readPage(bytes) : null; } catch { record = null; }
+    // Something entered since is not drawn over by this.
+    if (mine !== asked) return;
     if (record && record.parts.length > 0) {
       const whole = names.every((entry) => record.parts.some((part) => part.name === entry.name));
-      asked++;
       await showFront(before.kappa, record, { started });
       window.names.error = null;
       window.names.page = { kappa: before.kappa, record };
       say("Ready", "good");
-      if (whole) return;
-      return compose(names, title, { replace: true, under: before.kappa });
+      // Not waited for: the page is there already.
+      if (!whole) compose(names, title, { replace: true, under: before.kappa }).catch(() => {});
+      return;
     }
   }
   return compose(names, title);
@@ -770,8 +776,50 @@ function handOff(address) {
   try { url = new URL(String(address).trim()); } catch { return false; }
   if (!shows || url.protocol !== "https:" || url.hash.startsWith("#sha256-") || url.hash.startsWith("#data-sha256-") || url.origin === location.origin) return false;
   window.parent.postMessage({ type: "hologram.open", url: url.href }, location.origin);
+  handed = url.href;
   return true;
 }
+let handed = null;
+
+/**
+ * The one way in for a program: an agent driving this page, or the page that frames it. It is the way a person has,
+ * no other: the text is entered as if typed, the same page is shown to whoever is looking, and the answer says what
+ * was shown, as data.
+ *   { ok: true, kind: "page", kappa, title, parts: [{ name, kappa, view, type, place }], things, linked, trace }
+ *   { ok: true, kind: "name", kappa, answer, from, binding }      one name, bound
+ *   { ok: true, kind: "site", url }                               handed to the app to open as the site itself
+ *   { ok: false, error: { code, message } }                       refused, or overtaken by a later asking
+ * `linked` is the page as schema.org data, each thing with the κ of its own record. Nothing is said to have
+ * succeeded that did not: a refusal comes back as the refusal the person sees.
+ */
+let programs = 0;
+window.names.ask = async (text) => {
+  const mine = ++programs, before = window.names.front;
+  if (!opened) return { ok: false, error: { code: "names.closed", message: "the page is not ready" } };
+  handed = null;
+  window.names.error = null;
+  window.names.last = null;
+  try { await enter(String(text ?? "")); } catch (error) { return { ok: false, error: { code: error?.code ?? null, message: String(error?.message ?? error) } }; }
+  if (mine !== programs) return { ok: false, error: { code: "ask.overtaken", message: "a later asking took this one's place" } };
+  if (handed) return { ok: true, kind: "site", url: handed };
+  if (window.names.error) return { ok: false, error: window.names.error };
+  const state = window.names.front;
+  if (state && state !== before && !$("front").hidden) {
+    // Each thing's own address is worked out just after the page is drawn: waited for, briefly.
+    for (let waited = 0; state.things === undefined && waited < 2000; waited += 20) await new Promise((done) => setTimeout(done, 20));
+    return { ok: true, kind: "page", kappa: state.kappa, title: state.title, parts: state.parts, things: state.things ?? 0, linked: state.linked ?? null, trace: state.trace };
+  }
+  const last = window.names.last;
+  if (last) return { ok: true, kind: "name", kappa: last.kappa, answer: last.answer ?? null, from: last.from ?? null, binding: last.binding ?? null };
+  return { ok: false, error: { code: "ask.nothing", message: "nothing was entered" } };
+};
+// The same, asked by message by the page that frames this one: { type: "hologram.ask", ask, text } from this origin,
+// answered { type: "hologram.ask.answer", ask, ...the answer above }.
+if (framed) addEventListener("message", async (event) => {
+  if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "hologram.ask" || typeof event.data.text !== "string") return;
+  const answer = await window.names.ask(event.data.text);
+  window.parent.postMessage(JSON.parse(JSON.stringify({ type: "hologram.ask.answer", ask: event.data.ask ?? null, ...answer })), location.origin);
+});
 // ---- Through the app: a page on a host the app's list names, read by the app's core for this page ----
 // The framing page (Hologram's own, in the app) passes the asking to the core, which fetches only hosts named in
 // web-hosts.json: no cookies, no sign-in. This page reads the same list, so it asks for nothing the core would refuse,
