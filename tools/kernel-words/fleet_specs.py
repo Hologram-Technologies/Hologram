@@ -278,5 +278,26 @@ spec("size", "HK-1000", "What size a machine is given on this device",
   ("top few both none", "small"), ("top some node memory", "tiny")],
  "A machine's size is chosen from the device: never more than the small size on a device with under 16 GB, few processors or short of memory, never more than the small size for a node, and the least for a node on a small or pressed device.")
 
+# HK-1041 attach
+spec("attach", "HK-1041", "Whether a volume is given to a machine",
+ "decide, before a machine is started with a volume as its second disk, whether the volume may be given to it",
+ [("holder", ["same", "other"], "whether the volume and the machine are the same person's"),
+  ("use", ["free", "held"], "whether the volume is given to no machine now, or is held by one"),
+  ("place", ["node", "outside"], "whether the machine is a node of the cluster the volume belongs to, or is outside it")],
+ ["attach", "owner", "cluster", "held"],
+ [([("holder", "other")], "owner", "a volume is given only to its person's own machine"),
+  ([("place", "outside")], "cluster", "a cluster's volume is given only to a node of that cluster"),
+  ([("use", "held")], "held", "a volume is held by one machine at a time")],
+ "attach", "the person's own volume, held by no machine, to a node of its cluster",
+ [("never", [("holder", "other")], "attach", "no volume is given to another person's machine"),
+  ("never", [("place", "outside")], "attach", "no volume is given to a machine outside its cluster"),
+  ("never", [("use", "held")], "attach", "no volume is given to two machines at once"),
+  ("always", [("holder", "same"), ("use", "free"), ("place", "node")], "attach", "a person's own free volume is always given to a node of its cluster"),
+  ("always", [("holder", "other")], "owner", "another person's machine is refused as such, whatever else is wrong"),
+  ("always", [("holder", "same"), ("place", "node"), ("use", "held")], "held", "a held volume is refused as held to a node that could otherwise have it")],
+ [("same free node", "attach"), ("other free node", "owner"), ("same held node", "held"), ("same free outside", "cluster"),
+  ("other held outside", "owner"), ("same held outside", "cluster")],
+ "A volume is given to a machine only when both are the same person's, the machine is a node of the volume's cluster, and no machine holds the volume now.")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

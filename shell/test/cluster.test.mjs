@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
 import { fleetKernel } from "../fleet.mjs";
-import { clusterOf, freeSeat, grow, join, leave, maySleep, newToken, nodeCommand, poolOf, poolSize, serverOf, shrink, withPool } from "../cluster.mjs";
+import { attach, clusterOf, detach, freeSeat, grow, join, leave, maySleep, newToken, nodeCommand, poolOf, poolSize, reimage, replace, serverOf, shrink, stale, volumeManifest, volumeOf, withPool, withVolume } from "../cluster.mjs";
 
 const fleet = fleetKernel(kernels);
 const image = "cd".repeat(32);
@@ -19,9 +19,9 @@ test("a cluster forms server first, each node at the lowest free seat", async ()
   c = await join(fleet, c, machine("m2", "agent"));
   c = await join(fleet, c, machine("m3", "agent"));
   assert.deepEqual(c.nodes, [
-    { id: "m1", seat: 1, role: "server", name: "node-1", address: "10.0.3.1", pool: "default" },
-    { id: "m2", seat: 2, role: "agent", name: "node-2", address: "10.0.3.2", pool: "default" },
-    { id: "m3", seat: 3, role: "agent", name: "node-3", address: "10.0.3.3", pool: "default" },
+    { id: "m1", seat: 1, role: "server", name: "node-1", address: "10.0.3.1", pool: "default", image },
+    { id: "m2", seat: 2, role: "agent", name: "node-2", address: "10.0.3.2", pool: "default", image },
+    { id: "m3", seat: 3, role: "agent", name: "node-3", address: "10.0.3.3", pool: "default", image },
   ]);
   assert.equal(serverOf(c).id, "m1");
   assert.equal(freeSeat(c), 4);
@@ -72,8 +72,8 @@ test("a node's command is the node image's own, and the token is letters and dig
   const token = newToken();
   assert.match(token, /^[0-9a-f]{48}$/);
   assert.notEqual(token, newToken());
-  assert.deepEqual(nodeCommand(c, 5, token), { link: { seat: 5 }, command: `holo-node 5 server ${token}` });
-  assert.deepEqual(nodeCommand(c, 1, token), { link: { seat: 1 }, command: `holo-node 1 agent 5 ${token}` });
+  assert.deepEqual(nodeCommand(c, 5, token), { link: { seat: 5 }, volume: null, command: `holo-node 5 server ${token}` });
+  assert.deepEqual(nodeCommand(c, 1, token), { link: { seat: 1 }, volume: null, command: `holo-node 1 agent 5 ${token}` });
   // A node of a named pool is started with the pool's name, which the node image makes its label.
   const p = await grow(fleet, withPool(c, { name: "work", min: 0, max: 3 }), { id: "m3", owner: "ada", image, pool: "work" }, { quota: "admit" });
   assert.equal(nodeCommand(p, 2, token).command, `holo-node 2 agent 5 ${token} work`);
@@ -149,4 +149,76 @@ test("a spot node's running state is never kept; a standard node's and a lone ma
   await refused(() => maySleep(fleet, c, { id: "m1", owner: "eve" }, { quota: "admit" }), "owner");
   await refused(() => maySleep(fleet, c, { id: "m1", owner: "ada" }, { quota: "storage" }), "quota");
   await refused(() => maySleep(fleet, c, { id: "m1", owner: "ada" }, {}), "quota");
+});
+
+test("a volume is held by one node of its cluster at a time, only on the attach word's yes, and follows its node's seat free", async () => {
+  // Defects: a volume given to two machines; one given to a machine outside the cluster; a lost node keeping it.
+  const no = (answer) => (e) => e.code === "fleet.attach" && e.answer === answer;
+  let c = await join(fleet, clusterOf({ owner: "ada", image }), machine("m1", "server"));
+  c = await join(fleet, c, machine("m2", "agent"));
+  c = await join(fleet, c, machine("m3", "agent"));
+  assert.throws(() => withVolume(c, { name: "Data", sizeMiB: 256 }), (e) => e.code === "cluster.volume");
+  assert.throws(() => withVolume(c, { name: "data", sizeMiB: 8 }), (e) => e.code === "cluster.volume");
+  c = withVolume(c, { name: "data", sizeMiB: 256 });
+  assert.throws(() => withVolume(c, { name: "data", sizeMiB: 256 }), (e) => e.code === "cluster.volume");
+  assert.deepEqual(c.volumes, [{ name: "data", sizeMiB: 256, seat: null }]);
+  assert.equal(nodeCommand(c, 2, "a".repeat(48)).volume, null);
+
+  await assert.rejects(attach(fleet, c, "data", { id: "m9", owner: "ada" }), no("cluster"));
+  await assert.rejects(attach(fleet, c, "data", { id: "m2", owner: "eve" }), no("owner"));
+  await assert.rejects(attach(fleet, c, "none", { id: "m2", owner: "ada" }), (e) => e.code === "cluster.volume");
+  c = await attach(fleet, c, "data", { id: "m2", owner: "ada" });
+  assert.equal(volumeOf(c, "data").seat, 2);
+  await assert.rejects(attach(fleet, c, "data", { id: "m3", owner: "ada" }), no("held"));
+  assert.deepEqual(nodeCommand(c, 2, "a".repeat(48)), { link: { seat: 2 }, volume: "data", command: `holo-node 2 agent 1 ${"a".repeat(48)} - data` });
+  assert.equal(nodeCommand(c, 3, "a".repeat(48)).command, `holo-node 3 agent 1 ${"a".repeat(48)}`);
+
+  // The node is lost: the volume is free, and another node may have it.
+  c = leave(c, 2);
+  assert.equal(volumeOf(c, "data").seat, null);
+  c = await attach(fleet, c, "data", { id: "m3", owner: "ada" });
+  assert.equal(volumeOf(c, "data").seat, 3);
+  c = withVolume(c, { name: "more", sizeMiB: 64 });
+  await assert.rejects(attach(fleet, c, "more", { id: "m3", owner: "ada" }), (e) => e.code === "cluster.volume");
+  assert.equal(volumeOf(detach(c, "data"), "data").seat, null);
+
+  // The server's volume, and a pool's node with one.
+  c = await attach(fleet, c, "more", { id: "m1", owner: "ada" });
+  assert.equal(nodeCommand(c, 1, "a".repeat(48)).command, `holo-node 1 server ${"a".repeat(48)} more`);
+  const claim = volumeManifest(c, "data");
+  assert.equal(claim.kind, "PersistentVolume");
+  assert.equal(claim.spec.local.path, "/mnt/holo-volume/data");
+  assert.deepEqual(claim.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0], { key: "hologram.volume/data", operator: "In", values: ["held"] });
+  assert.equal(claim.spec.capacity.storage, "256Mi");
+});
+
+test("an upgrade names a new image, lists the nodes still from the old one agents first, and replaces each in its seat on the join word's yes", async () => {
+  // Defects: the server replaced before its agents; a replacement from an image the cluster does not name; a node losing its seat, pool or volume.
+  const next = "ef".repeat(32);
+  let c = await join(fleet, clusterOf({ owner: "ada", image }), machine("m1", "server"));
+  c = withPool(c, { name: "work", min: 0, max: 3 });
+  c = await join(fleet, c, machine("m2", "agent", { pool: "work" }));
+  c = await join(fleet, c, machine("m3", "agent"));
+  c = await attach(fleet, withVolume(c, { name: "state", sizeMiB: 512 }), "state", { id: "m1", owner: "ada" });
+  assert.deepEqual(stale(c), []);
+  assert.throws(() => reimage(c, "new"), (e) => e.code === "cluster.image");
+  c = reimage(c, next);
+  assert.deepEqual(stale(c).map((n) => n.name), ["node-2", "node-3", "node-1"]);
+
+  // A machine from the old image may not replace a node; one from the new image may.
+  await assert.rejects(replace(fleet, c, 2, { id: "n2", owner: "ada", image }), refused("image"));
+  await assert.rejects(replace(fleet, c, 2, { id: "n2", owner: "eve", image: next }), refused("owner"));
+  await assert.rejects(replace(fleet, c, 2, { id: "m3", owner: "ada", image: next }), (e) => e.code === "cluster.machine");
+  await assert.rejects(replace(fleet, c, 9, { id: "n9", owner: "ada", image: next }), (e) => e.code === "cluster.node");
+  c = await replace(fleet, c, 2, { id: "n2", owner: "ada", image: next });
+  assert.deepEqual(c.nodes.find((n) => n.seat === 2), { id: "n2", seat: 2, role: "agent", name: "node-2", address: "10.0.3.2", pool: "work", image: next });
+  c = await replace(fleet, c, 3, { id: "n3", owner: "ada", image: next });
+  assert.deepEqual(stale(c).map((n) => n.name), ["node-1"]);
+  // The server is replaced in place: same seat and address, and it keeps the volume its state is on.
+  c = await replace(fleet, c, 1, { id: "n1", owner: "ada", image: next });
+  assert.equal(serverOf(c).id, "n1");
+  assert.equal(volumeOf(c, "state").seat, 1);
+  assert.equal(nodeCommand(c, 1, "a".repeat(48)).command, `holo-node 1 server ${"a".repeat(48)} state`);
+  assert.deepEqual(stale(c), []);
+  assert.equal(c.nodes.length, 3);
 });
