@@ -46,3 +46,17 @@ Feature: holospace
     When prism-code check proves its 6 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with share are answered by the fleet kernel, by HolospaceShare
+
+  @HK-997 @build
+  Scenario: A machine joins a cluster only when both are the same person's, it was started from the pinned node image, and the place it asks for on the cluster's link is free: as the server only when the cluster has none, and as a node only when the cluster has its server.
+    Given the model in app/src/HolospaceJoinProofs.lex.tex
+    When prism-code check proves its 9 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with join are answered by the fleet kernel, by HolospaceJoin
+
+  @HK-998 @build
+  Scenario: A pool of nodes changes by one only within the bounds the person set: it grows only while the budgets have room, and it gives up only a node that is named, is not the cluster's server and runs no workload, except that a spot node is taken back, workloads or not, when the device is short of memory.
+    Given the model in app/src/HolospaceScaleProofs.lex.tex
+    When prism-code check proves its 10 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with scale are answered by the fleet kernel, by HolospaceScale
