@@ -1,38 +1,62 @@
 {
  "schema": "holospace/bench-render/1",
- "date": "2026-12-06T21:01:09.904Z",
+ "date": "2026-12-08T17:24:30.565Z",
  "runs": 50,
+ "renderer": "shell/surface-render.mjs at 23c995cc",
+ "machine": "Windows 11 Home, AMD Ryzen AI Max 390, 28 GB; Playwright browsers, headless, one engine per process",
  "engines": {
   "chromium 141.0.7390.37": {
    "AiSettingsSurface (120 elements)": {
     "elements": 120,
-    "first": 35.5,
+    "drawn": 120,
+    "first": 41.1,
     "change": {
-     "median": 0.2,
-     "p95": 0.5
+     "median": 0.1,
+     "p95": 0.3
     }
    },
    "list of 1,000 rows": {
     "elements": 1002,
-    "first": 13.6,
+    "drawn": 1002,
+    "first": 12.2,
     "change": {
-     "median": 0.7,
-     "p95": 1.7
+     "median": 0.2,
+     "p95": 0.4
     }
    },
    "list of 10,000 rows": {
     "elements": 10002,
-    "first": 104.9,
+    "drawn": 51,
+    "first": 12.1,
     "change": {
-     "median": 9.8,
-     "p95": 14.9
+     "median": 0.1,
+     "p95": 0.2
+    }
+   },
+   "list of 10,000 rows, the change in view": {
+    "elements": 10002,
+    "drawn": 51,
+    "first": 13.3,
+    "change": {
+     "median": 0.1,
+     "p95": 0.2
+    }
+   },
+   "terminal of 10,000 lines, scrolled a screen at a time": {
+    "elements": 10002,
+    "drawn": 68,
+    "scrolledTo": 30000,
+    "scroll": {
+     "median": 0.8,
+     "p95": 1.4
     }
    }
   },
   "firefox 142.0.1": {
    "AiSettingsSurface (120 elements)": {
     "elements": 120,
-    "first": 11,
+    "drawn": 120,
+    "first": 10,
     "change": {
      "median": 0,
      "p95": 1
@@ -40,25 +64,46 @@
    },
    "list of 1,000 rows": {
     "elements": 1002,
-    "first": 9,
+    "drawn": 1002,
+    "first": 10,
     "change": {
-     "median": 1,
+     "median": 0,
      "p95": 1
     }
    },
    "list of 10,000 rows": {
     "elements": 10002,
-    "first": 97,
+    "drawn": 51,
+    "first": 13,
     "change": {
-     "median": 6,
-     "p95": 13
+     "median": 0,
+     "p95": 1
+    }
+   },
+   "list of 10,000 rows, the change in view": {
+    "elements": 10002,
+    "drawn": 51,
+    "first": 13,
+    "change": {
+     "median": 0,
+     "p95": 1
+    }
+   },
+   "terminal of 10,000 lines, scrolled a screen at a time": {
+    "elements": 10002,
+    "drawn": 68,
+    "scrolledTo": 30000,
+    "scroll": {
+     "median": 1,
+     "p95": 2
     }
    }
   },
   "webkit 26.0": {
    "AiSettingsSurface (120 elements)": {
     "elements": 120,
-    "first": 30,
+    "drawn": 120,
+    "first": 39,
     "change": {
      "median": 0,
      "p95": 1
@@ -66,18 +111,170 @@
    },
    "list of 1,000 rows": {
     "elements": 1002,
-    "first": 19,
+    "drawn": 1002,
+    "first": 24,
     "change": {
-     "median": 1,
+     "median": 0,
      "p95": 1
     }
    },
    "list of 10,000 rows": {
     "elements": 10002,
-    "first": 461,
+    "drawn": 51,
+    "first": 21,
     "change": {
-     "median": 7,
-     "p95": 11
+     "median": 0,
+     "p95": 1
+    }
+   },
+   "list of 10,000 rows, the change in view": {
+    "elements": 10002,
+    "drawn": 51,
+    "first": 9,
+    "change": {
+     "median": 0,
+     "p95": 1
+    }
+   },
+   "terminal of 10,000 lines, scrolled a screen at a time": {
+    "elements": 10002,
+    "drawn": 68,
+    "scrolledTo": 30000,
+    "scroll": {
+     "median": 2,
+     "p95": 2
+    }
+   }
+  }
+ },
+ "before": {
+  "date": "2026-12-08T17:21:24.113Z",
+  "renderer": "shell/surface-render.mjs at origin/main bf2472ca, served by the same bench through SURFACE_RENDER",
+  "engines": {
+   "chromium 141.0.7390.37": {
+    "AiSettingsSurface (120 elements)": {
+     "elements": 120,
+     "drawn": 120,
+     "first": 78.4,
+     "change": {
+      "median": 0.2,
+      "p95": 0.9
+     }
+    },
+    "list of 1,000 rows": {
+     "elements": 1002,
+     "drawn": 1002,
+     "first": 8.7,
+     "change": {
+      "median": 0.6,
+      "p95": 1.4
+     }
+    },
+    "list of 10,000 rows": {
+     "elements": 10002,
+     "drawn": 10002,
+     "first": 90.9,
+     "change": {
+      "median": 10.1,
+      "p95": 16.4
+     }
+    },
+    "list of 10,000 rows, the change in view": {
+     "elements": 10002,
+     "drawn": 10002,
+     "first": 87,
+     "change": {
+      "median": 11.6,
+      "p95": 15.1
+     }
+    },
+    "terminal of 10,000 lines, scrolled a screen at a time": {
+     "elements": 10002,
+     "scroll": "not applicable: this renderer draws every line, and a scroll draws nothing"
+    }
+   },
+   "firefox 142.0.1": {
+    "AiSettingsSurface (120 elements)": {
+     "elements": 120,
+     "drawn": 120,
+     "first": 11,
+     "change": {
+      "median": 0,
+      "p95": 1
+     }
+    },
+    "list of 1,000 rows": {
+     "elements": 1002,
+     "drawn": 1002,
+     "first": 8,
+     "change": {
+      "median": 1,
+      "p95": 2
+     }
+    },
+    "list of 10,000 rows": {
+     "elements": 10002,
+     "drawn": 10002,
+     "first": 78,
+     "change": {
+      "median": 7,
+      "p95": 12
+     }
+    },
+    "list of 10,000 rows, the change in view": {
+     "elements": 10002,
+     "drawn": 10002,
+     "first": 80,
+     "change": {
+      "median": 7,
+      "p95": 10
+     }
+    },
+    "terminal of 10,000 lines, scrolled a screen at a time": {
+     "elements": 10002,
+     "scroll": "not applicable: this renderer draws every line, and a scroll draws nothing"
+    }
+   },
+   "webkit 26.0": {
+    "AiSettingsSurface (120 elements)": {
+     "elements": 120,
+     "drawn": 120,
+     "first": 14,
+     "change": {
+      "median": 0,
+      "p95": 1
+     }
+    },
+    "list of 1,000 rows": {
+     "elements": 1002,
+     "drawn": 1002,
+     "first": 20,
+     "change": {
+      "median": 1,
+      "p95": 3
+     }
+    },
+    "list of 10,000 rows": {
+     "elements": 10002,
+     "drawn": 10002,
+     "first": 462,
+     "change": {
+      "median": 11,
+      "p95": 17
+     }
+    },
+    "list of 10,000 rows, the change in view": {
+     "elements": 10002,
+     "drawn": 10002,
+     "first": 486,
+     "change": {
+      "median": 7,
+      "p95": 10
+     }
+    },
+    "terminal of 10,000 lines, scrolled a screen at a time": {
+     "elements": 10002,
+     "scroll": "not applicable: this renderer draws every line, and a scroll draws nothing"
     }
    }
   }
