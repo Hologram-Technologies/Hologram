@@ -1,0 +1,349 @@
+\begin{lexlean}{HolospaceFieldProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceField}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: fieldBreaksInv001,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextName))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+}
+
+theorem{
+  name: fieldInv001Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv002,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextName))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerOpen)))
+}
+
+theorem{
+  name: fieldInv002Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv003,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextEmpty))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerOpen)))
+}
+
+theorem{
+  name: fieldInv003Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv004,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextEmpty))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+}
+
+theorem{
+  name: fieldInv004Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv005,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextEmpty))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerNames)))
+}
+
+theorem{
+  name: fieldInv005Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv006,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextAddress))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+}
+
+theorem{
+  name: fieldInv006Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv007,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request frame) =? (HolospaceField::fieldFrameOff))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+}
+
+theorem{
+  name: fieldInv007Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv008,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextAddress))) && (not ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerOpen))))
+}
+
+theorem{
+  name: fieldInv008Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv009,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: ((((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextWords))) && ((project request frame) =? (HolospaceField::fieldFrameOn))) && (not ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch))))
+}
+
+theorem{
+  name: fieldInv009Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fieldBreaksInv010,
+  parameters: [request : HolospaceField::FieldRequest],
+  result: Bool,
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextName))) && (not ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerNames))))
+}
+
+theorem{
+  name: fieldInv010Holds,
+  parameters: [request : HolospaceField::FieldRequest],
+  statement: ((fieldBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceField::fieldAnswerNames,
+      HolospaceField::fieldAnswerNothing,
+      HolospaceField::fieldAnswerOpen,
+      HolospaceField::fieldAnswerSearch,
+      HolospaceField::fieldFrameOff,
+      HolospaceField::fieldFrameOn,
+      HolospaceField::fieldJudge,
+      HolospaceField::fieldRule1,
+      HolospaceField::fieldRule2,
+      HolospaceField::fieldRule3,
+      HolospaceField::fieldRule4,
+      HolospaceField::fieldTextAddress,
+      HolospaceField::fieldTextEmpty,
+      HolospaceField::fieldTextName,
+      HolospaceField::fieldTextWords,
+      fieldBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

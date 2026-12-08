@@ -1,0 +1,137 @@
+\begin{lexlean}{HolospaceBeside}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: besideQHidden, parameters: [], result: Nat, body: 0}
+
+definition{name: besideQShown, parameters: [], result: Nat, body: 1}
+
+definition{name: besideWidthWide, parameters: [], result: Nat, body: 0}
+
+definition{name: besideWidthNarrow, parameters: [], result: Nat, body: 1}
+
+definition{name: besideAnswerPage, parameters: [], result: Nat, body: 0}
+
+definition{name: besideAnswerBoth, parameters: [], result: Nat, body: 1}
+
+definition{name: besideAnswerQ, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: BesideRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: q, type: Nat},
+    {name: width, type: Nat}
+  ]
+}
+
+definition{
+  name: besideByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: besideParseQ,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x68696464656e : Bool) then (ctor Option.some [Nat] (besideQHidden)) else (if (prim equal value 0x73686f776e : Bool) then (ctor Option.some [Nat] (besideQShown)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: besideParseWidth,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77696465 : Bool) then (ctor Option.some [Nat] (besideWidthWide)) else (if (prim equal value 0x6e6172726f77 : Bool) then (ctor Option.some [Nat] (besideWidthNarrow)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: besideSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: besideFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (besideByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (besideFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: besideDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option BesideRequest),
+  body: (let e : Nat := (besideFieldEnd s start (Foundation.Bytes::byteLength s)); (match (besideParseWidth (besideSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BesideRequest])
+    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [BesideRequest] (record BesideRequest {q := v1, width := v2})) else (ctor Option.none [BesideRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: besideDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option BesideRequest),
+  body: (let e : Nat := (besideFieldEnd s start (Foundation.Bytes::byteLength s)); (match (besideParseQ (besideSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [BesideRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (besideDecodeField2 s (e + 1) v1) else (ctor Option.none [BesideRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: besideRule1,
+  parameters: [request : BesideRequest],
+  result: Bool,
+  body: ((project request q) =? (besideQHidden))
+}
+
+definition{
+  name: besideRule2,
+  parameters: [request : BesideRequest],
+  result: Bool,
+  body: ((project request width) =? (besideWidthNarrow))
+}
+
+definition{
+  name: besideJudge,
+  parameters: [request : BesideRequest],
+  result: Nat,
+  body: (if (besideRule1 request) then (besideAnswerPage) else (if (besideRule2 request) then (besideAnswerQ) else (besideAnswerBoth)))
+}
+
+definition{
+  name: besideEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (besideAnswerPage)) then 0x70616765 else (if (code =? (besideAnswerBoth)) then 0x626f7468 else (if (code =? (besideAnswerQ)) then 0x71 else 0x696e76616c6964)))
+}
+
+definition{
+  name: besideDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (besideDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (besideEncodeAnswer (besideJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

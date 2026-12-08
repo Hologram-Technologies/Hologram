@@ -384,6 +384,27 @@ statement = "A key is paired with a runtime only when it proved whose it is and 
 theorems = ["HolospaceArriveProofs.arriveInv001Holds", "HolospaceArriveProofs.arriveInv002Holds", "HolospaceArriveProofs.arriveInv003Holds", "HolospaceArriveProofs.arriveInv004Holds", "HolospaceArriveProofs.arriveInv005Holds", "HolospaceArriveProofs.arriveInv006Holds", "HolospaceArriveProofs.arriveInv007Holds", "HolospaceArriveProofs.arriveInv008Holds", "HolospaceArriveProofs.arriveInv009Holds", "HolospaceArriveProofs.arriveInv010Holds", "HolospaceArriveProofs.arriveInv011Holds", "HolospaceArriveProofs.arriveInv012Holds"]
 
 [[id]]
+id = "HK-1051"
+level = "build"
+suite = "holospace"
+statement = "A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are searched for only in the frame, and nothing typed goes nowhere"
+theorems = ["HolospaceFieldProofs.fieldInv001Holds", "HolospaceFieldProofs.fieldInv002Holds", "HolospaceFieldProofs.fieldInv003Holds", "HolospaceFieldProofs.fieldInv004Holds", "HolospaceFieldProofs.fieldInv005Holds", "HolospaceFieldProofs.fieldInv006Holds", "HolospaceFieldProofs.fieldInv007Holds", "HolospaceFieldProofs.fieldInv008Holds", "HolospaceFieldProofs.fieldInv009Holds", "HolospaceFieldProofs.fieldInv010Holds"]
+
+[[id]]
+id = "HK-1052"
+level = "build"
+suite = "holospace"
+statement = "The frame is on in every window the app took the system's frame from, and in a plain browser only when the address asks for it or an earlier ask was kept"
+theorems = ["HolospaceFrameProofs.frameInv001Holds", "HolospaceFrameProofs.frameInv002Holds", "HolospaceFrameProofs.frameInv003Holds", "HolospaceFrameProofs.frameInv004Holds"]
+
+[[id]]
+id = "HK-1053"
+level = "build"
+suite = "holospace"
+statement = "Below its tabs and bar the frame shows the page alone, Q alone in a narrow window, or both in a wide one; Q is shown exactly when asked for"
+theorems = ["HolospaceBesideProofs.besideInv001Holds", "HolospaceBesideProofs.besideInv002Holds", "HolospaceBesideProofs.besideInv003Holds", "HolospaceBesideProofs.besideInv004Holds"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"

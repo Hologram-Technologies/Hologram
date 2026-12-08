@@ -334,6 +334,27 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with arrive are answered by the agent kernel, by HolospaceArrive
 
+  @HK-1051 @build
+  Scenario: A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are searched for only in the frame, and nothing typed goes nowhere
+    Given the model in app/src/HolospaceFieldProofs.lex.tex
+    When prism-code check proves its 10 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with field are answered by the agent kernel, by HolospaceField
+
+  @HK-1052 @build
+  Scenario: The frame is on in every window the app took the system's frame from, and in a plain browser only when the address asks for it or an earlier ask was kept
+    Given the model in app/src/HolospaceFrameProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with frame are answered by the agent kernel, by HolospaceFrame
+
+  @HK-1053 @build
+  Scenario: Below its tabs and bar the frame shows the page alone, Q alone in a narrow window, or both in a wide one; Q is shown exactly when asked for
+    Given the model in app/src/HolospaceBesideProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with beside are answered by the agent kernel, by HolospaceBeside
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

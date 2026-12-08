@@ -1,0 +1,173 @@
+\begin{lexlean}{HolospaceFrame}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: frameWindowBare, parameters: [], result: Nat, body: 0}
+
+definition{name: frameWindowSystem, parameters: [], result: Nat, body: 1}
+
+definition{name: frameAskedNone, parameters: [], result: Nat, body: 0}
+
+definition{name: frameAskedOn, parameters: [], result: Nat, body: 1}
+
+definition{name: frameAskedOff, parameters: [], result: Nat, body: 2}
+
+definition{name: frameKeptNo, parameters: [], result: Nat, body: 0}
+
+definition{name: frameKeptYes, parameters: [], result: Nat, body: 1}
+
+definition{name: frameAnswerOn, parameters: [], result: Nat, body: 0}
+
+definition{name: frameAnswerOff, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: FrameRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: window, type: Nat},
+    {name: asked, type: Nat},
+    {name: kept, type: Nat}
+  ]
+}
+
+definition{
+  name: frameByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameParseWindow,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x62617265 : Bool) then (ctor Option.some [Nat] (frameWindowBare)) else (if (prim equal value 0x73797374656d : Bool) then (ctor Option.some [Nat] (frameWindowSystem)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: frameParseAsked,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (frameAskedNone)) else (if (prim equal value 0x6f6e : Bool) then (ctor Option.some [Nat] (frameAskedOn)) else (if (prim equal value 0x6f6666 : Bool) then (ctor Option.some [Nat] (frameAskedOff)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: frameParseKept,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (frameKeptNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (frameKeptYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: frameSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: frameFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (frameByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (frameFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: frameDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option FrameRequest),
+  body: (let e : Nat := (frameFieldEnd s start (Foundation.Bytes::byteLength s)); (match (frameParseKept (frameSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FrameRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [FrameRequest] (record FrameRequest {window := v1, asked := v2, kept := v3})) else (ctor Option.none [FrameRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option FrameRequest),
+  body: (let e : Nat := (frameFieldEnd s start (Foundation.Bytes::byteLength s)); (match (frameParseAsked (frameSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FrameRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (frameDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [FrameRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option FrameRequest),
+  body: (let e : Nat := (frameFieldEnd s start (Foundation.Bytes::byteLength s)); (match (frameParseWindow (frameSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FrameRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (frameDecodeField2 s (e + 1) v1) else (ctor Option.none [FrameRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameRule1,
+  parameters: [request : FrameRequest],
+  result: Bool,
+  body: ((project request window) =? (frameWindowBare))
+}
+
+definition{
+  name: frameRule2,
+  parameters: [request : FrameRequest],
+  result: Bool,
+  body: ((project request asked) =? (frameAskedOff))
+}
+
+definition{
+  name: frameRule3,
+  parameters: [request : FrameRequest],
+  result: Bool,
+  body: ((project request asked) =? (frameAskedOn))
+}
+
+definition{
+  name: frameRule4,
+  parameters: [request : FrameRequest],
+  result: Bool,
+  body: ((project request kept) =? (frameKeptYes))
+}
+
+definition{
+  name: frameJudge,
+  parameters: [request : FrameRequest],
+  result: Nat,
+  body: (if (frameRule1 request) then (frameAnswerOn) else (if (frameRule2 request) then (frameAnswerOff) else (if (frameRule3 request) then (frameAnswerOn) else (if (frameRule4 request) then (frameAnswerOn) else (frameAnswerOff)))))
+}
+
+definition{
+  name: frameEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (frameAnswerOn)) then 0x6f6e else (if (code =? (frameAnswerOff)) then 0x6f6666 else 0x696e76616c6964))
+}
+
+definition{
+  name: frameDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (frameDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (frameEncodeAnswer (frameJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

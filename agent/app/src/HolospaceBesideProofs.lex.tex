@@ -1,0 +1,125 @@
+\begin{lexlean}{HolospaceBesideProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceBeside}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: besideBreaksInv001,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  result: Bool,
+  body: (((((project request q) <? 2) && ((project request width) <? 2)) && ((project request q) =? (HolospaceBeside::besideQHidden))) && (not ((HolospaceBeside::besideJudge request) =? (HolospaceBeside::besideAnswerPage))))
+}
+
+theorem{
+  name: besideInv001Holds,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  statement: ((besideBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBeside::besideAnswerBoth,
+      HolospaceBeside::besideAnswerPage,
+      HolospaceBeside::besideAnswerQ,
+      HolospaceBeside::besideJudge,
+      HolospaceBeside::besideQHidden,
+      HolospaceBeside::besideQShown,
+      HolospaceBeside::besideRule1,
+      HolospaceBeside::besideRule2,
+      HolospaceBeside::besideWidthNarrow,
+      HolospaceBeside::besideWidthWide,
+      besideBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: besideBreaksInv002,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  result: Bool,
+  body: ((((((project request q) <? 2) && ((project request width) <? 2)) && ((project request q) =? (HolospaceBeside::besideQShown))) && ((project request width) =? (HolospaceBeside::besideWidthNarrow))) && ((HolospaceBeside::besideJudge request) =? (HolospaceBeside::besideAnswerBoth)))
+}
+
+theorem{
+  name: besideInv002Holds,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  statement: ((besideBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBeside::besideAnswerBoth,
+      HolospaceBeside::besideAnswerPage,
+      HolospaceBeside::besideAnswerQ,
+      HolospaceBeside::besideJudge,
+      HolospaceBeside::besideQHidden,
+      HolospaceBeside::besideQShown,
+      HolospaceBeside::besideRule1,
+      HolospaceBeside::besideRule2,
+      HolospaceBeside::besideWidthNarrow,
+      HolospaceBeside::besideWidthWide,
+      besideBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: besideBreaksInv003,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  result: Bool,
+  body: (((((project request q) <? 2) && ((project request width) <? 2)) && ((project request q) =? (HolospaceBeside::besideQShown))) && ((HolospaceBeside::besideJudge request) =? (HolospaceBeside::besideAnswerPage)))
+}
+
+theorem{
+  name: besideInv003Holds,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  statement: ((besideBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBeside::besideAnswerBoth,
+      HolospaceBeside::besideAnswerPage,
+      HolospaceBeside::besideAnswerQ,
+      HolospaceBeside::besideJudge,
+      HolospaceBeside::besideQHidden,
+      HolospaceBeside::besideQShown,
+      HolospaceBeside::besideRule1,
+      HolospaceBeside::besideRule2,
+      HolospaceBeside::besideWidthNarrow,
+      HolospaceBeside::besideWidthWide,
+      besideBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: besideBreaksInv004,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  result: Bool,
+  body: ((((((project request q) <? 2) && ((project request width) <? 2)) && ((project request q) =? (HolospaceBeside::besideQShown))) && ((project request width) =? (HolospaceBeside::besideWidthWide))) && (not ((HolospaceBeside::besideJudge request) =? (HolospaceBeside::besideAnswerBoth))))
+}
+
+theorem{
+  name: besideInv004Holds,
+  parameters: [request : HolospaceBeside::BesideRequest],
+  statement: ((besideBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceBeside::besideAnswerBoth,
+      HolospaceBeside::besideAnswerPage,
+      HolospaceBeside::besideAnswerQ,
+      HolospaceBeside::besideJudge,
+      HolospaceBeside::besideQHidden,
+      HolospaceBeside::besideQShown,
+      HolospaceBeside::besideRule1,
+      HolospaceBeside::besideRule2,
+      HolospaceBeside::besideWidthNarrow,
+      HolospaceBeside::besideWidthWide,
+      besideBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

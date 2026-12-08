@@ -1,0 +1,141 @@
+\begin{lexlean}{HolospaceFrameProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceFrame}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: frameBreaksInv001,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: ((((((project request window) <? 2) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowBare))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
+}
+
+theorem{
+  name: frameInv001Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameBreaksInv002,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: (((((((project request window) <? 2) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedOff))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn)))
+}
+
+theorem{
+  name: frameInv002Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameBreaksInv003,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: ((((((((project request window) <? 2) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedNone))) && ((project request kept) =? (HolospaceFrame::frameKeptNo))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn)))
+}
+
+theorem{
+  name: frameInv003Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameBreaksInv004,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: (((((((project request window) <? 2) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedOn))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
+}
+
+theorem{
+  name: frameInv004Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

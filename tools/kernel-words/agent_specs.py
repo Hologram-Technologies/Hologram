@@ -1051,6 +1051,65 @@ spec("arrive", "HK-95", "Whether a key that arrives is paired with a runtime",
   ("owner invalid no within fresh", "refuse"), ("delegate valid yes within none", "refuse"), ("agent none no within fresh", "refuse")],
  "A key is paired with a runtime only when it proved whose it is and was not removed: the runtime's own id at once, a delegate inside its delegation at once, another id's agent only on the person's fresh yes, and a stranger never")
 
+# The window as a frame (shell/frame.mjs, the panel's tabs and bar; HK-1051 to HK-1053): its decisions as rule tables,
+# so the page asks and does not decide. The host reads a typed text into its kind, and a window's width into wide or
+# narrow; no text and no number reaches the kernel.
+spec("field", "HK-1051", "What a text submitted in the frame's field leads to",
+ "decide where a text the person submitted in the address field goes, by what kind of text the host read it as and whether the window is laid out as the frame",
+ [("text", ["address", "name", "words", "empty"], "what the host read the text as: a web address; a name of Hologram's own (pkg:, blake3:, #sha256-); any other words; nothing but spaces"),
+  ("frame", ["on", "off"], "whether the window is laid out as the frame")],
+ ["open", "names", "search", "nothing"],
+ [([("text", "empty")], "nothing", "nothing typed goes nowhere"),
+  ([("text", "address")], "open", "an address is opened as typed"),
+  ([("text", "name")], "names", "a name is put to the names page, which says what it is bound to"),
+  ([("text", "words"), ("frame", "on")], "search", "in the frame, words are searched for, as in a browser")],
+ "names", "words outside the frame are put to the names page, as before the frame",
+ [("never", [("text", "name")], "search", "a name is never sent to a search"),
+  ("never", [("text", "name")], "open", "nor opened as an address"),
+  ("never", [("text", "empty")], "open", "nothing typed is never opened"),
+  ("never", [("text", "empty")], "search", "nor searched for"),
+  ("never", [("text", "empty")], "names", "nor put to the names page"),
+  ("never", [("text", "address")], "search", "an address is never searched for"),
+  ("never", [("frame", "off")], "search", "nothing is searched for outside the frame"),
+  ("always", [("text", "address")], "open", "an address is always opened"),
+  ("always", [("text", "words"), ("frame", "on")], "search", "words in the frame are always searched for"),
+  ("always", [("text", "name")], "names", "a name always goes to the names page")],
+ [("address on", "open"), ("address off", "open"), ("name on", "names"), ("words on", "search"), ("words off", "names"), ("empty on", "nothing")],
+ "A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are searched for only in the frame, and nothing typed goes nowhere")
+
+spec("frame", "HK-1052", "Whether the window is laid out as the frame",
+ "decide whether the page lays itself out as the window's frame, by whether the app took the system's frame from the window, what the address asks, and what this browser kept",
+ [("window", ["bare", "system"], "whether the app's core took the system's title bar and buttons from the window (bare), or the window still has them, as any browser tab does (system)"),
+  ("asked", ["none", "on", "off"], "what the address asks for, to try the frame in a plain browser"),
+  ("kept", ["no", "yes"], "whether this browser kept an earlier ask for the frame")],
+ ["on", "off"],
+ [([("window", "bare")], "on", "a window with no frame of the system's has this one, whatever the address says"),
+  ([("asked", "off")], "off", "the address turns it off"),
+  ([("asked", "on")], "on", "or on"),
+  ([("kept", "yes")], "on", "and an earlier ask is kept")],
+ "off", "a plain browser tab is not laid out as a window",
+ [("always", [("window", "bare")], "on", "a window with no title bar always has its tabs, bar and buttons"),
+  ("never", [("window", "system"), ("asked", "off")], "on", "the address's no holds in a plain browser"),
+  ("never", [("window", "system"), ("asked", "none"), ("kept", "no")], "on", "nothing asked and nothing kept leaves the page as it was"),
+  ("always", [("window", "system"), ("asked", "on")], "on", "the address's yes holds")],
+ [("bare none no", "on"), ("bare off no", "on"), ("system none no", "off"), ("system on no", "on"), ("system off yes", "off"), ("system none yes", "on")],
+ "The frame is on in every window the app took the system's frame from, and in a plain browser only when the address asks for it or an earlier ask was kept")
+
+spec("beside", "HK-1053", "What the frame shows below its bar",
+ "decide what fills the frame below its tabs and bar, by whether Q's panel is shown and whether the window is wide enough for two",
+ [("q", ["hidden", "shown"], "whether the person asked for Q's panel"),
+  ("width", ["wide", "narrow"], "whether the window is at least sixty times its text size wide, read by the host")],
+ ["page", "both", "q"],
+ [([("q", "hidden")], "page", "with Q hidden the tab's page has the whole width"),
+  ([("width", "narrow")], "q", "a narrow window has room for one: Q, as it was asked for")],
+ "both", "a wide window shows the page with Q beside it",
+ [("always", [("q", "hidden")], "page", "the page is always shown when Q is hidden"),
+  ("never", [("q", "shown"), ("width", "narrow")], "both", "two are never squeezed into a narrow window"),
+  ("never", [("q", "shown")], "page", "Q asked for is always shown"),
+  ("always", [("q", "shown"), ("width", "wide")], "both", "a wide window always keeps the page beside Q")],
+ [("hidden wide", "page"), ("hidden narrow", "page"), ("shown wide", "both"), ("shown narrow", "q")],
+ "Below its tabs and bar the frame shows the page alone, Q alone in a narrow window, or both in a wide one; Q is shown exactly when asked for")
+
 
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)
