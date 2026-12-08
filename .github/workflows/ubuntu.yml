@@ -38,7 +38,7 @@ jobs:
           ls -l /dev/kvm
           grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
       - name: The tools that make an Ubuntu root
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap ubuntu-keyring e2fsprogs zstd xz-utils
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap ubuntu-keyring e2fsprogs zstd xz-utils b3sum jq
       - name: Ubuntu 26.04's root and kernel
         working-directory: shell
         run: |
@@ -76,11 +76,42 @@ jobs:
           one=$(zstd -12 --long=27 -T0 -c disk.img | wc -c)
           mkdir pieces && split -b 1M -d -a 5 disk.img pieces/
           n=$(ls pieces | wc -l)
+          ( cd pieces && ls | xargs b3sum --no-names ) > ubuntu.b3
           ls pieces | xargs -P "$(nproc)" -I{} zstd -q -12 --rm "pieces/{}"
           framed=$(du -sb --apparent-size pieces | cut -f1)
           rm -rf pieces
           printf 'disk_bytes %s\npieces %s\nzstd12_one_stream_bytes %s\nzstd12_one_frame_per_piece_bytes %s\n' \
             "$(stat -c %s disk.img)" "$n" "$one" "$framed" | tee pack.txt
+      # What κ naming gives and does not give, counted: a piece is 1 MiB of the disk named by its BLAKE3. Pieces
+      # of all zeros are never fetched or kept; pieces the Alpine image (the published one) also has would be kept
+      # once in a store both images share. Alpine's disk is read as a stream and only its names are kept.
+      - name: The disk's pieces by κ, against Alpine's
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          zero=$(head -c 1048576 /dev/zero | b3sum --no-names)
+          curl -sSL --fail --retry 3 "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-1a0b8a37/disk-ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb.img.zst" \
+            | zstd -dc --long=27 | split -b 1M --filter='b3sum --no-names' - > alpine.b3 || echo "alpine_fetch_failed" >> kappa.txt
+          grep -v "^$zero" ubuntu.b3 | sort -u > u.set
+          grep -v "^$zero" alpine.b3 | sort -u > a.set
+          {
+            echo "ubuntu_pieces $(wc -l < ubuntu.b3)"
+            echo "ubuntu_zero_pieces $(grep -c "^$zero" ubuntu.b3)"
+            echo "ubuntu_distinct_pieces $(wc -l < u.set)"
+            echo "alpine_pieces $(wc -l < alpine.b3)"
+            echo "alpine_distinct_pieces $(wc -l < a.set)"
+            echo "pieces_in_both $(comm -12 u.set a.set | wc -l)"
+          } | tee -a kappa.txt
+          rm -f u.set a.set
+      # The image as the app's machine_prepare reads one (desktop-tauri's native-base.json), without the places the
+      # files would be fetched from: nothing is published until the owner has confirmed Canonical's terms.
+      - name: The manifest the app would read
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          v() { sed -n "s/^$1 //p" import.txt; }
+          jq -n --arg base "$(v base)" --arg kernel "$(v kernel)" --arg initrd "$(v initrd)" --arg disk "$(v disk)" \
+            --arg rel "$(cat kernel-release.txt)" --arg sha "$(sed -n 's/  disk.img$//p' SHA256SUMS)" --argjson bytes "$(stat -c %s disk.img)" \
+            '{comment: "Ubuntu 26.04 for hologram-hv, as built by this run. Not published: no file has a place to be fetched from.", base: $base, arch: "x86_64", system: ("Ubuntu 26.04 LTS, KDE Plasma 6.6, linux " + $rel), parts: {kernel: $kernel, initrd: $initrd, disk: $disk}, files: {disk: {unpacked: {bytes: $bytes, sha256: $sha}}}}' \
+            | tee ubuntu-native-base.json
       # Cold boot to the desktop with nothing else asked of the machine: these are the stage's timings. The command
       # after the measurement says what drew the screen and opens a terminal for the second picture.
       - name: Boot to the desktop, measure
@@ -107,6 +138,30 @@ jobs:
             cat "wake$n.txt"
           done
           sudo chown "$USER" wake*.png 2>/dev/null || true
+      # A dense display: the machine's screen at 3840x2160 with Plasma drawing at twice the size (holo-scale 2), so
+      # text is as sharp as the display allows. The woken machine takes the new size by itself (KWin, no rule of
+      # ours). The drawing is still Mesa's software renderer, and these are its frame rates at that size.
+      - name: 3840x2160 at twice the size
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          snap=$(sed -n 's/^snapshot //p' screen.txt)
+          [ -n "$snap" ] || { echo "no snapshot was taken"; exit 0; }
+          sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap" \
+            --disk disk.img --screen 3840x2160 --setup 'holo-scale 2; sleep 2; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 kscreen-doctor -o 2>&1 | sed "s/\x1b\[[0-9;]*m//g" | head -12' \
+            --png "$RUNNER_TEMP/ubuntu/uhd" --measure 4 > uhd.txt 2> uhd.log || echo "hv_screen_exit $?" >> uhd.txt
+          cat uhd.txt
+          sudo chown "$USER" uhd*.png 2>/dev/null || true
+      # The smallest size the fleet kernel's size word may give a desktop (shell/fleet.mjs, SIZES.small): 2 processors
+      # and 2048 MiB. Whether Ubuntu's desktop comes up in it, and how long it takes.
+      - name: The small size, 2 processors and 2048 MiB
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          sudo env HV_SECCOMP=kill timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
+            --screen "$SCREEN" --mem 2048 --cpus 2 --png "$RUNNER_TEMP/ubuntu/small" --measure 2 \
+            --app 'free -m | sed -n 2p; echo small-done' > small.txt 2> small.log || echo "hv_screen_exit $?" >> small.txt
+          grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|idle_guest_resident_bytes|idle_host_cpu_percent|app\||hv_)" small.txt
+          sudo chown "$USER" small*.png 2>/dev/null || true
       # The same base booted again (the first run's writes are gone with its overlay): apt and snap through the
       # named hosts only, and a name that is not listed refused.
       - name: apt and snap through the named hosts
@@ -148,6 +203,10 @@ jobs:
             echo "| sleep: seconds, bytes written | $(v sleep_s screen.txt), $(v sleep_bytes_written screen.txt) |"
             echo "| wake to first frame, s (first, again) | $(v first_frame_s wake1.txt), $(v first_frame_s wake2.txt) |"
             echo "| wake: agent answers, s (first, again) | $(v agent_ready_s wake1.txt), $(v agent_ready_s wake2.txt) |"
+            echo "| 3840x2160 at 2x: window drag, frames a second / key to frame, ms | $(v drag_guest_fps uhd.txt) / $(v key_to_frame_ms_median uhd.txt) |"
+            echo "| 3840x2160: size taken by the guest, s | $(v size_adopted_s uhd.txt) |"
+            echo "| small size (2 processors, 2048 MiB): desktop settled, s | $(v desktop_settled_s small.txt) |"
+            echo "| pieces: all, zero, distinct / also in Alpine | $(v ubuntu_pieces kappa.txt), $(v ubuntu_zero_pieces kappa.txt), $(v ubuntu_distinct_pieces kappa.txt) / $(v pieces_in_both kappa.txt) |"
             echo "| guest memory resident, idle, bytes | $(v idle_guest_resident_bytes screen.txt) |"
             echo "| idle host processor, % of one | $(v idle_host_cpu_percent screen.txt) |"
             echo "| apt install | $(grep -c '^setup| APT-OK' net.txt 2>/dev/null) |"
@@ -171,4 +230,5 @@ jobs:
             ${{ runner.temp }}/ubuntu/*.txt
             ${{ runner.temp }}/ubuntu/*.log
             ${{ runner.temp }}/ubuntu/summary.md
+            ${{ runner.temp }}/ubuntu/ubuntu-native-base.json
             ${{ runner.temp }}/ubuntu/SHA256SUMS
