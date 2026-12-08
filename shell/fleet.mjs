@@ -20,10 +20,11 @@ export const FIELDS = Object.freeze({
   scale: ["change", "bound", "quota", "node", "pool", "pressure"],
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
+  attach: ["holder", "use", "place"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -250,6 +251,17 @@ export function sizeLabels(what) {
     use: what?.use === "desktop" || what?.use === "node" || what?.use === "both" ? what.use : "?",
     pressure: what?.pressure === true ? "memory" : "none",
   };
+}
+
+/**
+ * attach's labels, for a volume that would be given to a machine as its second disk. `what` is { volume: { held },
+ * machine: { owner }, owner, node }: whether a machine holds the volume now; the machine and the person the volume's
+ * cluster belongs to; and whether the machine is a node of that cluster. A fact not given is taken as the refusal's
+ * side: a volume not known to be free is held, and a machine not known to be a node is outside.
+ */
+export function attachLabels(what) {
+  const same = typeof what?.owner === "string" && what.owner.length > 0 && what?.machine?.owner === what.owner;
+  return { holder: same ? "same" : "other", use: what?.volume?.held === false ? "free" : "held", place: what?.node === true ? "node" : "outside" };
 }
 
 /**
