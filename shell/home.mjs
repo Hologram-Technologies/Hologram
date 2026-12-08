@@ -12,6 +12,7 @@
 import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
+import { startFrontApp } from "./front-app.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -313,6 +314,8 @@ function boot() {
       "boot-log": () => panels.open("boot-log"),
     },
   });
+  const frontApp = startFrontApp({ layer: document.getElementById("front-app") });
+  globalThis.hologramFrontApp = frontApp;
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
@@ -323,11 +326,14 @@ function boot() {
       if (inSession && wasIn === false && document.body.classList.contains("up")) {
         welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
       }
+      const justIn = inSession && wasIn === false;
       wasIn = inSession;
       // The Earth behind the sign-in page plays only there, and not for someone who asks for less motion.
       const earth = document.getElementById("signin-video");
       if (earth) { if (inSession || matchMedia("(prefers-reduced-motion: reduce)").matches) earth.pause(); else earth.play().catch(() => {}); }
       document.body.classList.toggle("in-session", inSession);
+      // The Linux desktop is the app's: someone who comes in is handed over to it, or told how to get it (front-app.mjs).
+      if (inSession) frontApp.enter(justIn); else frontApp.leave();
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();

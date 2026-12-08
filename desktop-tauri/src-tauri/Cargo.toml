@@ -1,10 +1,15 @@
 [package]
 name = "hologram-desktop"
-version = "0.1.0"
+version = "0.3.0"
 description = "Hologram as a desktop app on Tauri v2: the site in a window of its own (docs/prompts/TAURI-GPUI-PROMPT.md, step 2a)."
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
+
+# The core is a library so the phones can link it (step 2c): Android loads it as a shared library, iOS as a static one.
+[lib]
+name = "hologram_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }
@@ -18,7 +23,6 @@ tauri = { version = "=2.13.0", features = ["unstable"] }
 tauri-plugin-opener = "=2.7.3"
 # hologram: links open Hologram's page (src/links.rs), and a second start brings the window forward, as desktop/ did.
 tauri-plugin-deep-link = "=2.6.3"
-tauri-plugin-single-instance = { version = "=2.5.5", features = ["deep-link"] }
 # Hologram's window judge as LexLean's certified Rust (ui/app/src/HologramWindow.lex.tex): this repository's own
 # generated crate, held byte for byte to LexLean's certified output by projections.yml's window-judge job.
 hologram_window_judge = { path = "generated/hologram_window_judge" }
@@ -29,6 +33,17 @@ blake3 = "=1.8.7"
 serde_json = "=1.0.156"
 # The Browser's refusals, as the page reads them (src/browser.rs `Failure`).
 serde = { version = "=1.0.229", features = ["derive"] }
+
+# Hologram's Linux machine on the host's hypervisor (src/machine.rs, step 2d): hologram-compute's hologram-hv, pinned by
+# commit (PR 200's merge: look by changed tiles, input, screen, forward). Its KVM engine is Linux on x86-64 only; Windows
+# through WHP joins when hologram-compute PR 202 lands, and macOS has no engine yet. Elsewhere the commands refuse by
+# name.
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "601e3835dfe145ca1514b1e8173adb01bc1e64ab" }
+
+# A second start brings the window forward: the desktop's only, a phone's OS keeps one instance itself.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = { version = "=2.5.5", features = ["deep-link"] }
 
 # Q's hands on Windows: WebView2's DevTools protocol (src/cdp.rs), at the versions Tauri's own WebView2 layer locks.
 [target.'cfg(windows)'.dependencies]

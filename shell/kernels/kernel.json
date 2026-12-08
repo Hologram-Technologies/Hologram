@@ -138,11 +138,13 @@
     "quota",
     "pull",
     "workload",
-    "share"
+    "share",
+    "join",
+    "scale"
    ],
-   "blake3": "blake3:d0c4cc2b117fcf1a13d60e2a74850dd218898aa91abe1797b9dd248841057755",
-   "sha256": "sha256:b81c4cb7da9246d282afda82ae80c643dc67f6bb33f7488fe61db9589456693e",
-   "vectors": 70,
+   "blake3": "blake3:853db75569be3fc4e763d6c008f8e0b6097ee9dfe9ccf80b4af54776fc2c371c",
+   "sha256": "sha256:1b8ad21709f8a3c2bca7bb7947c50f81723156673760168a10162fa7d7557161",
+   "vectors": 102,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
