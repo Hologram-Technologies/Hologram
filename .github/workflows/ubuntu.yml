@@ -27,9 +27,9 @@ permissions:
   contents: write
 env:
   # hologram-compute's commit: the one holospace PR 183 pins for the app (Alpine's kernel, look_tiles, read-ahead).
-  HV_COMMIT: eba76f8c47b2c080b37396a16235b2c0cbd17f8e
+  HV_COMMIT: 119417c746bd4909005f6bc8569c4decf3d5e052
   SCREEN: ${{ inputs.screen || '1920x1080' }}
-  MEM_MIB: ${{ inputs.mem_mib || '3072' }}
+  MEM_MIB: ${{ inputs.mem_mib || '8192' }}
   CPUS: ${{ inputs.cpus || '4' }}
   # The names Ubuntu's apt and snapd need (Canonical's own lists); hologram-hv lets a listed name's subdomains through.
   ALLOW: archive.ubuntu.com,security.ubuntu.com,api.snapcraft.io,dashboard.snapcraft.io,login.ubuntu.com,snapcraftcontent.com
