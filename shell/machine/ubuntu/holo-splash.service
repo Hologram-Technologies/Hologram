@@ -1,0 +1,25 @@
+# Plymouth's own daemon (Ubuntu's package, unchanged) showing Hologram's theme from the moment the machine has a
+# screen until the desktop takes it. Ubuntu's plymouth-start.service is not used: it starts only when the kernel
+# was told `splash`, and hologram-hv's boot line is fixed and does not say it. plymouthd reads the same word to
+# decide between a theme and plain text, so it is given the line it would have read (--kernel-command-line).
+# The screen is the virtio one, whose driver is a module on Ubuntu's kernel: it is loaded here by name, so the
+# splash does not wait for udev to reach it. holo-desktop.service ends it (plymouth quit --retain-splash), which
+# leaves the last frame up until KWin draws.
+[Unit]
+Description=Hologram: the boot splash on the machine's screen
+DefaultDependencies=no
+After=systemd-udevd.service systemd-tmpfiles-setup-dev.service
+Before=sysinit.target holo-desktop.service
+ConditionPathExists=/usr/share/plymouth/themes/hologram/hologram.plymouth
+
+[Service]
+Type=forking
+RemainAfterExit=yes
+KillMode=mixed
+SendSIGKILL=no
+ExecStartPre=-/usr/sbin/modprobe virtio-gpu
+ExecStart=/usr/sbin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session --kernel-command-line="quiet splash"
+ExecStartPost=-/usr/bin/plymouth show-splash
+
+[Install]
+WantedBy=sysinit.target

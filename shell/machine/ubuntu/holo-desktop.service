@@ -22,6 +22,8 @@ Environment=SHELL=/bin/bash
 Environment=XDG_SESSION_CLASS=user
 Environment=XDG_CURRENT_DESKTOP=KDE
 Environment=XDG_SESSION_DESKTOP=KDE
+# The boot splash gives up the screen, its last frame left on it until KWin draws (+: as root, not as holo).
+ExecStartPre=+-/usr/bin/plymouth quit --retain-splash
 ExecStart=/usr/bin/startplasma-wayland
 Restart=on-failure
 RestartSec=2

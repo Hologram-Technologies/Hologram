@@ -23,6 +23,8 @@
 # - Plasma's own parts do the work Hologram would otherwise write: KWin takes a new screen size when the app's
 #   window changes (no rule of ours), scales by any factor so a dense display is sharp (holo-scale names the
 #   factor, kscreen applies it), and Discover with its snap backend is the place to install software.
+# - The wait for the desktop shows Hologram's mark, drawn by Ubuntu's own plymouthd with Hologram's theme
+#   (splash.sh, holo-splash.service), from the moment the screen's driver loads until KWin draws.
 # - The timers that would wake an idle machine to maintain a disk it does not own are masked, as for Debian.
 #
 # writes <out-folder>/vmlinuz, disk.img, root.tar, modules/<release>/ (the kernel's modules and modules.dep, for
@@ -42,12 +44,16 @@ net=$here/../debian/net
 uuid=0f0e0d0c-0b0a-4908-8706-0504030201a0
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mirror=https://snapshot.ubuntu.com/ubuntu/$snapshot
+# Hologram's plymouth theme: the folder SPLASH_THEME names (frames made for a screen by plymouth/build.mjs --size),
+# or the website's own files.
+theme=${SPLASH_THEME:-$here/../../plymouth/hologram}
+[ -f "$theme/hologram.plymouth" ] || { echo "no hologram.plymouth in $theme (SPLASH_THEME names the theme's folder)"; exit 66; }
 root=$(mktemp -d)
 mkdir -p "$out"
 
 # apt is named: mmdebstrap's smallest variant of resolute does not bring it (measured: the first root had none).
 base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
-desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core
+desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core,plymouth,plymouth-label
 
 # Documentation, manual pages and translations other than English are left out, as Debian's own slim images do.
 set -f
@@ -71,7 +77,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
 " > "$1/etc/default/locale"' \
   --customize-hook='sh "'"$here"'/look.sh" "$1"' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
-  --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
+  --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
