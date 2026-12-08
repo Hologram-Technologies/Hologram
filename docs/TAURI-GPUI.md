@@ -177,3 +177,49 @@ Not done, said plainly:
 - **The native machine runs on Linux with KVM and on Windows with WHP only.** Windows needs Windows Hypervisor Platform turned on (the refusal says so); its pointer delay and wake on first touch are not measured or done yet. macOS has no engine. Elsewhere the app refuses by name. The first start fetches and imports the published image (release linux-image-1a0b8a37); it has not yet been run end to end in the app on a real hypervisor.
 - **The installers are unsigned:** SmartScreen and Gatekeeper warn on first open, and there is no updater. Both need the owner's signing identities (decision T6).
 - **Phones:** the core builds for Android and iOS, but no signed phone app is released.
+
+## Phase 3
+
+### Step 3a.1: the desk's windows, a projection of their model
+
+`shell/wm.mjs` no longer decides anything about a window. Its model is `ui/app/src/WindowDesk.lex.tex`: `step(desk, event)` and `view(desk, area, narrow)`, with the snaps, fitting, placement, focus, minimise, maximise, close and the next window in front, and now also the drag (grab, move, release, with the snap under the pointer), the resize grips, the layouts the maximise button offers, opening a view at a size, the dock's click, refitting on a resize and restoring an account's windows. `ui/app/src/App.lex.tex` `dispatch`, the ui project's one entry, answers `desk <numbers>`: the event's 15 numbers, then the desk's (12, then 9 per window; none at all for the model's initial desk). It decodes them, runs `step`, then `view` of the next desk, and answers both as decimal numbers. Any other request is refused with `refused: ask desk with its numbers`.
+
+prism-code 0.11.14 builds `ui/` into `shell/kernels/hologram-ui.holo`, pinned in `shell/kernels/kernel.json` as the on-demand kernel `ui` with the word `desk` (`tools/derive.mjs` builds and pins it like every kernel). On a page, the kernel answers in a worker of its own (`shell/desk-worker.mjs`), so the page's policy need not allow WebAssembly to compile. The host (`wm.mjs`) holds the desk only as the model's last answer. It sends each event with that desk through the desk word and draws the view that comes back. `APPS`, the snap names, the layouts and the desk word's codes are written into `shell/ui-surfaces.mjs` from the model by `shell/ui-sync.mjs` (`shell/window-desk-read.mjs` reads them), the same projection that writes the surfaces.
+
+Proved by Lean's kernel (`prism-code check`, 36 theorems in `ui/`). UI-04's thirteen theorems are restated over the new event. UI-05 adds three: the desk word's answer is the numbers of `step`, then of `view` of the next desk; a desk of two windows, one held, and an event decode from their own numbers to themselves; a window dragged by its title bar to the left edge shows the left half. APP-01 proves the refusal of a request without the desk word. `prism-code build` replays 8 acceptance vectors: a launch, a second launch, a grab, a move and a release, each answered with the model's numbers, and three refusals (`hello`, `desk`, `desk 1 2`). The desk holds at most 27 windows: a 28th does not open, and a request of 27 windows fits the bounds the model declares (request 4096 bytes, answer 8192, guest allocation 16384). The longest measured was a request of 832 bytes and an answer of 1,545.
+
+#### Lines that decide or hold UI state, before and after
+
+Method: read `shell/wm.mjs` line by line, leaving out blank lines and comments. A line counts if it computes a window's place, size, order or flags, holds one of those (a field, a counter, a map of windows), or chooses an outcome (which window is in front, what a click or a drop does). Drawing (setting styles and classes from a view), DOM wiring, input and storage effects, and carrying numbers to and from the kernel do not count.
+
+| | Code lines | Decide or hold UI state |
+|---|---|---|
+| Before (`origin/main` at db41a1a3) | 363 | 127 |
+| After | 307 | 0 |
+
+The 127 lines before were these (line numbers of `origin/main`'s `shell/wm.mjs`). The constants were 15 to 19. `SNAPS`, `LAYOUTS` and `APPS` were 21 to 65. `snapBox`, `snapAt`, `appForLink`, `fit` and `placeNew` were 37 to 98. The area, the window map, the z counter and narrowness were 102 to 105. The front test was 120 and the placement 125 and 127. Focus, close (and the next window in front), minimise and toggle were 134 to 165. The drag was 24 lines between 173 and 215, the picker's state and click 243 to 257, a new window's box and flags 311 to 313, and launch 321. `openView`'s box was 328 to 337 and the retitle 346. The dock click was 391, the resize 394, restore 404 to 407, and `front`, `snapTo` and `list`'s order 415 to 427.
+
+What the host keeps after is the model's last answer (the desk and its view), each window's DOM nodes, and the number that names each view (apps are numbered by their place in the model's `apps`). The hover timers wait before the host sends offer or withdraw. A move that is not yet sent is replaced by the next. Two things are closest to a decision, said plainly. The picker's tile art, as fractions, is drawing only: `shell/test/window-desk.test.mjs` holds each tile to where the model snaps a window. `appForLink`, which app a link of this site opens, is a lookup of the link's page among the model's app URLs; it stays in the host and is not yet in the model.
+
+#### An ask's time
+
+Node 22 (`node --test shell/test/window-desk.test.mjs`), each move a distinct request on a fresh guest instance: with 4 windows the median is 0.66 ms and p95 0.99 ms; with 27 windows, median 2.79 ms and p95 3.76 ms. An answer asked again comes from the kernel's memo, in 3.4 to 6.4 µs.
+
+Chromium (Playwright), the desk in its own worker, two asks per sample at a pointer's pace (8 ms apart), 200 samples: median 1.6 ms, p95 2.4 ms, max 4 ms. A worker is ended after 32 guest instances (each holds about 10 GiB of address space until the worker's collector takes it). The next worker is always opened and warmed beside it. Without that warm worker, every 32nd ask waited about 100 ms for the kernel to open again.
+
+#### Planted defect
+
+The gate is in `shell/test/window-desk.test.mjs`: "the screen wm.mjs draws is view(state)". It drives the real host over a fake page: launch three apps, maximise one, minimise one, snap one, open a view, close one. It then asks the kernel for the view of the desk the host holds (an event of kind 0 leaves the desk as it is), and requires every drawn window's box, z, hidden, max and snapped flags to equal that view.
+
+- Defect: a host that keeps one piece of UI state of its own, a stacking counter. The test writes a copy of `wm.mjs` whose draw sets `zIndex` from `++ownZ`, not from the model's `z`.
+- Command: `node --test shell/test/window-desk.test.mjs`, the test "a host that keeps its own z order is caught".
+- Diagnostic: on the planted host, `screenIsTheView` fails with `the screen is not the model's view of the desk the host holds`: the z values drawn are 31, 30 and 29 where the model's view says 16, 14 and 13 (the test prints them). The test asserts that rejection.
+- Restored: the real host passes the same check, 7 of 7 tests in the file.
+
+#### Not verified
+
+- The desktop in a real browser session with a person's pointer; Playwright drives `startWindows` (electron.browser.test) but no browser test drags a window yet.
+- Firefox and WebKit timings of an ask.
+- `appForLink` is not in the model (above).
+- Firefox fails one test in each of `q-desk.browser.test.mjs` and `agents.browser.test.mjs`. Both fail on a click inside `agents.html`, after the desktop step has passed; that page loads none of the desk's code. Chromium and WebKit pass both files. This was not compared against `main` on the same machine.
+- `shell/test/compat.test.mjs` needs `shell/corpus/`, which is not in the repository; it was not run.
