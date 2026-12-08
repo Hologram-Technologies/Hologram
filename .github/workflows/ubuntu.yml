@@ -13,11 +13,15 @@ on:
       mem_mib:
         description: "The machine's RAM, MiB (hologram-hv holds at most 3072)"
         default: "3072"
+      publish:
+        description: "Make a release of the image if everything holds (yes or no)"
+        default: "no"
   push:
     branches: ["ubuntu/**"]
     paths: ["shell/machine/ubuntu/**", "shell/machine/debian/net/**", ".github/workflows/ubuntu.yml"]
+# Writing is for the one step that makes a release, which runs only when asked for by hand.
 permissions:
-  contents: read
+  contents: write
 env:
   # hologram-compute's commit: the one holospace PR 183 pins for the app (Alpine's kernel, look_tiles, read-ahead).
   HV_COMMIT: eba76f8c47b2c080b37396a16235b2c0cbd17f8e
@@ -220,6 +224,68 @@ jobs:
           } | tee summary.md >> "$GITHUB_STEP_SUMMARY"
           # The stage holds only if the desktop drew, apt and snap installed, and an unlisted name was refused.
           [ -n "$settled" ] && grep -q '^setup| APT-OK' net.txt && grep -q '^setup| SNAP-OK' net.txt && grep -q '^setup| UNLISTED-REFUSED' net.txt
+      # Asked for by the owner (2026-12-08, "Yes, publish"); only by hand or by a commit that says
+      # "[publish ubuntu image]" (a workflow not yet on main cannot be started by hand), and only after everything above
+      # held: the image as a release, in the shape of the Alpine one (linux-image-1a0b8a37). Every file carries
+      # the BLAKE3 name `hv import` gives it, and the boot files are imported again from what is published, so
+      # a release whose import gives another base is never made.
+      - name: Publish the image as a release
+        if: inputs.publish == 'yes' || contains(github.event.head_commit.message, '[publish ubuntu image]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          rel=$(cat kernel-release.txt)
+          k() { sed -n "s/^$1 blake3://p" import.txt; }
+          base=$(k base); disk=$(k disk)
+          [ -n "$base" ] && [ -n "$disk" ]
+          mkdir -p "boot/lib/modules/$rel"
+          cp vmlinuz boot/vmlinuz && cp "$RUNNER_TEMP/bin/agent" boot/agent
+          cp "modules/$rel/modules.dep" "boot/lib/modules/$rel/"
+          # hologram-hv's boot::NEEDED, each with what modules.dep says it depends on (a built-in has no line).
+          for m in crc32c_generic ext4 virtio_mmio virtio_blk vmw_vsock_virtio_transport 9p 9pnet_virtio virtio_net; do
+            pat=$(echo "$m" | sed 's/_/[_-]/g')
+            grep -E "/$pat\.ko[^:]*:" "modules/$rel/modules.dep" || true
+          done | tr -d ':' | tr ' ' '\n' | sort -u | while read -r f; do
+            [ -z "$f" ] || install -D "modules/$rel/$f" "boot/lib/modules/$rel/$f"
+          done
+          find boot -type f | sort
+          sudo "$RUNNER_TEMP/bin/hv" import --store "$RUNNER_TEMP/store" --vmlinuz boot/vmlinuz --agent boot/agent \
+            --modules "boot/lib/modules/$rel/kernel" --disk disk.img > import-published.txt
+          cmp import.txt import-published.txt
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "boot-$base.tar" -C boot .
+          zstd -q -15 --long=27 -T0 disk.img -o "disk-$disk.img.zst"
+          cp packages.txt "packages-$base.txt"
+          sha() { sha256sum "$1" | cut -d' ' -f1; }
+          tag="linux-image-ubuntu-$(echo "$base" | cut -c1-8)"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+          jq --arg url "$url" --arg boot "boot-$base.tar" --arg bootsha "$(sha "boot-$base.tar")" --argjson bootbytes "$(stat -c %s "boot-$base.tar")" \
+            --arg dz "disk-$disk.img.zst" --arg dzsha "$(sha "disk-$disk.img.zst")" --argjson dzbytes "$(stat -c %s "disk-$disk.img.zst")" \
+            '.comment = "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image." | .files.boot = {url: ($url + "/" + $boot), bytes: $bootbytes, sha256: $bootsha} | .files.disk.packed = {url: ($url + "/" + $dz), bytes: $dzbytes, sha256: $dzsha, how: "zstd --long=27"}' \
+            ubuntu-native-base.json > "ubuntu-native-base-$base.json"
+          cat > notes.md <<NOTES
+          Ubuntu 26.04 LTS with KDE Plasma 6.6 on Ubuntu's own kernel $rel, x86-64, for Hologram's app to boot on the computer's own hypervisor (hologram-hv). Alpine stays the default image; this is a second one a person can choose.
+
+          This is not an official Ubuntu image and Canonical has not certified or approved it. Ubuntu is a trademark of Canonical Ltd. The disk is built from Canonical's own packages as they were on 2026-12-01 (snapshot.ubuntu.com), none rebuilt or patched; Hologram adds settings, one user and a Plasma arrangement (shell/machine/ubuntu in this repository at $GITHUB_SHA).
+
+          Base record: blake3:$base
+
+          | File | What it is | Check |
+          |---|---|---|
+          | boot-$base.tar | the kernel (vmlinuz), hologram-hv's guest agent (agent) and the kernel modules the import needs, with modules.dep | SHA-256 $(sha "boot-$base.tar") |
+          | disk-$disk.img.zst | the root disk, a raw ext4 image of $(stat -c %s disk.img) bytes, compressed with zstd (--long=27) | decompressed SHA-256 $(sha disk.img) |
+          | packages-$base.txt | every Ubuntu package in the disk, with its version | |
+          | ubuntu-native-base-$base.json | the same, as the app reads it | |
+
+          hv import --vmlinuz vmlinuz --agent agent --modules lib/modules/$rel/kernel --disk disk.img on these files gives kernel blake3:$(k kernel), initrd blake3:$(k initrd), disk blake3:$disk and the base record above; a copy whose import gives other names is not this image.
+
+          The disk logs one user in (holo) with no password and is meant to run only inside hologram-hv. Each package is under its own licence; sources are Ubuntu's archive for 26.04 at the versions listed.
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "$tag" "boot-$base.tar" "disk-$disk.img.zst" "packages-$base.txt" "ubuntu-native-base-$base.json" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Linux image ubuntu $(echo "$base" | cut -c1-8) (Ubuntu 26.04 with KDE Plasma, for hologram-hv)" --notes-file notes.md
+          echo "published $url" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the pictures and what was printed
         if: always()
         uses: actions/upload-artifact@v4
