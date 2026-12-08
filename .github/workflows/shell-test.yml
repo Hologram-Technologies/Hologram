@@ -133,7 +133,10 @@ jobs:
     needs: [plan, shell]
     if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # A healthy browser job takes 11 to 15 minutes, setup included (main, 2026-12-08). A test that freezes ends its step
+    # at 20 minutes, so a frozen run fails in about 25 and frees the runner, never 90. The job keeps 45 for a run that
+    # rebuilds the Linux machine on a cache miss.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       # The x86-64 machine's boot to Alpine (test/browser.test.mjs, v64) takes about ten minutes alone, more than half
@@ -233,11 +236,13 @@ jobs:
           npx playwright install --with-deps ${{ matrix.browser }}
       - name: The browser tests, in ${{ matrix.browser }}
         if: matrix.part == 'rest'
+        timeout-minutes: 20
         env:
           BROWSERS: ${{ matrix.browser }}
         run: npm run test:browser -- "--test-skip-pattern=${V64}"
       - name: The x86-64 machine's boot, in ${{ matrix.browser }}
         if: matrix.part == 'v64'
+        timeout-minutes: 20
         env:
           BROWSERS: ${{ matrix.browser }}
         run: |
