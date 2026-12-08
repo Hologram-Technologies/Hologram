@@ -394,7 +394,7 @@ jobs:
           grep -v '^#' site-files.txt | xargs cp -r -t _site/
           # The WASI test suite's cases and tools are made by npm test, for the tests only: the site does not carry them.
           rm -rf _site/fixtures/wasi-suite/cases _site/fixtures/wasi-suite/tools
-          mkdir -p _site/machine && cp -r machine/base.json machine/native-base.json machine/sources.json machine/dist _site/machine/
+          mkdir -p _site/machine && cp -r machine/base.json machine/native-base.json machine/ubuntu-base.json machine/sources.json machine/dist _site/machine/
           # The frame every holospace shows (frame/build.mjs, run by npm run precache): its loader and what it published.
           mkdir -p _site/frame && cp -r frame/mount.mjs frame/published _site/frame/
           # The agent's entry (docs/AGENTS-MCP.md 8e): its page, how to connect, and the UOR MCP core it serves by its pinned label.
