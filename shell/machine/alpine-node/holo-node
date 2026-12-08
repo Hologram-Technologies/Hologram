@@ -10,7 +10,7 @@
 # [volume] names the volume this machine was started with (hologram-hv's --volume, /dev/vdb), given only on the
 # `attach` word's yes. A volume that is all zeros is made an ext4 filesystem with the volume's name as its label; one
 # with another label is refused, and nothing is written to it. The server keeps the cluster's state on its volume
-# (/var/lib/rancher/k3s/server), so a server from a new image finds the cluster it left. A node mounts its volume at
+# (/var/lib/rancher/k3s/server) with its own node identity, so a server from a new image finds the cluster it left. A node mounts its volume at
 # /mnt/holo-volume/<name> and carries the label hologram.volume/<name>=held, which is how a workload's volume claim
 # follows the volume to whichever node holds it.
 set -eu
@@ -47,7 +47,12 @@ lean="--disable traefik,servicelb,metrics-server,local-storage --disable-helm-co
 case "$role" in
   server)
     token=$3
-    [ -z "${4:-}" ] || volume "$4" /var/lib/rancher/k3s/server
+    if [ -n "${4:-}" ]; then
+      volume "$4" /var/lib/rancher/k3s/server
+      # The node's own name and password go with the state, so a server from a new image is the node the cluster knows.
+      mkdir -p /var/lib/rancher/k3s/server/holo-node-id /etc/rancher
+      [ -L /etc/rancher/node ] || { rm -rf /etc/rancher/node; ln -s /var/lib/rancher/k3s/server/holo-node-id /etc/rancher/node; }
+    fi
     printf 'K3S_ROLE="server"\nK3S_ARGS="%s %s --advertise-address %s --token %s"\n' "$lean" "$common" "$ip" "$token" > /etc/conf.d/k3s ;;
   agent)
     server=$3; token=$4; pool=${5:-}
