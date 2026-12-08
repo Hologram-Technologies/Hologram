@@ -124,26 +124,53 @@ export const weather = (place, latitude, longitude) => ({
 const BLOCKS = "p, h2, h3, h4, li, blockquote, pre";
 const blocks = (html) => [...readDoc(String(html ?? ""), "text/html").body.querySelectorAll(BLOCKS)].filter((e) => !e.parentElement.closest(BLOCKS))
   .map((e) => ({ kind: /^H\d$/.test(e.tagName) ? 1 : 0, text: e.textContent.replace(/\s+/g, " ").trim() })).filter((b) => b.text.length > 1);
+/** An outlet's post often carries a short link that no page can follow. Where the outlet's own front page can be read
+ *  (a named request of the model, "front <outlet>"), the story's real address is the link there whose words match the
+ *  headline: at least two thirds of the headline's longer words. Null when there is no such request or no such link. */
+const fronts = new Map();
+const wordsIn = (text) => new Set(String(text).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length > 3));
+export async function located(source, headline) {
+  await table.ready;
+  const name = `front ${source}`; if (!table.asks.has(name)) return null;
+  let kept = fronts.get(name);
+  if (!kept || Date.now() - kept.at > 300000) { kept = { at: Date.now(), links: ask(name, {}, "text").then((text) => { const base = where(name); return [...readDoc(text, "text/html").querySelectorAll("a[href]")].map((a) => { let url = null; try { url = new URL(a.getAttribute("href"), base); } catch {} return url && url.protocol === "https:" && /\/\d{4}\/\d\d\/\d\d\//.test(url.pathname) ? { url: url.href, words: wordsIn(a.textContent) } : null; }).filter((l) => l && l.words.size > 2); }).catch(() => []) }; fronts.set(name, kept); }
+  const want = wordsIn(headline), links = await kept.links; if (want.size < 3) return null;
+  let best = null, most = 0;
+  for (const l of links) { let n = 0; for (const w of want) if (l.words.has(w)) n++; if (n > most) { most = n; best = l; } }
+  return best && most * 3 >= want.size * 2 ? best.url : null;
+}
+
 /** The whole text of a story read from its own address, for an outlet that lets any page read its pages (it answers a
  *  cross-origin read; most outlets do not, and then this throws and nothing is shown that was not given). The text is
  *  what the outlet marks as the article: its own structured data first, else the paragraphs inside its article element.
  *  Nothing is sent but the request for the page: no cookie, no referrer. */
+/** The story inside one page's markup, as blocks; [] when under 600 characters are found. The markup is read into a
+ *  document that is never shown and runs nothing. Used for a page this tab fetched and for one the app fetched for it. */
+export function extract(text) {
+  const doc = readDoc(text, "text/html");
+  const root = doc.querySelector("article") ?? doc.querySelector("main") ?? doc.body;
+  for (const junk of root.querySelectorAll("script, style, nav, aside, footer, form, figure, figcaption, button, [aria-hidden=true], [class*=related i], [class*=newsletter i], [class*=promo i], [class*=share i], [class*=comment i], [class*=caption i], [class*=credit i], [class*=byline i], [class*=slug i], [class*=tags i], [class*=breadcrumb i], [class*=dateblock i], [class*=enlarge i], [class*=bucket i], [class*=internallink i], [class*=recommend i], [class*=related i], [class*=read-more i], [class*=readmore i], time")) junk.remove();
+  // a heading that is nothing but a link is a pointer to another story, not a part of this one
+  for (const h of root.querySelectorAll("h2, h3, h4")) { const link = h.querySelector("a"); if (link && link.textContent.trim().length * 5 >= h.textContent.trim().length * 4) h.remove(); }
+  let out = [...root.querySelectorAll(BLOCKS)].filter((e) => !e.parentElement.closest(BLOCKS)).map((e) => ({ kind: /^H\d$/.test(e.tagName) ? 1 : 0, text: e.textContent.replace(/\s+/g, " ").trim() })).filter((b) => b.kind === 1 ? b.text.length > 2 : b.text.length > 40);
+  // a heading is kept only when text follows it: one before the first paragraph, or with no paragraph before the
+  // next heading or the end, is the outlet's own labelling (a section name, "Related"), not part of the story
+  out = out.filter((b, i) => b.kind === 0 || (out.slice(0, i).some((x) => x.kind === 0) && out[i + 1]?.kind === 0));
+  out = out.filter((b) => !/(hide|toggle) caption$/i.test(b.text));
+  const size = (list) => list.reduce((n, b) => n + b.text.length, 0);
+  {
+    // the outlet's own structured data names the article's text; the longer of the two readings is taken
+    const walk = (v) => { if (!v || typeof v !== "object") return null; if (typeof v.articleBody === "string" && v.articleBody.length > 600) return v.articleBody; for (const k of Object.values(v)) { const got = walk(k); if (got) return got; } return null; };
+    for (const tag of doc.querySelectorAll('script[type="application/ld+json"]')) { let text = null; try { text = walk(JSON.parse(tag.textContent)); } catch {} if (text) { const named = text.split(/\n+/).map((t) => ({ kind: 0, text: plain(t) })).filter((b) => b.text.length > 1); if (size(named) > size(out)) out = named; break; } }
+  }
+  return size(out) >= 600 ? out : [];
+}
 export async function article(url) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 7000);
   try {
     const answer = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal });
     if (!answer.ok || !/html/.test(answer.headers.get("content-type") ?? "")) return [];
-    const doc = readDoc(await answer.text(), "text/html");
-    const root = doc.querySelector("article") ?? doc.querySelector("main") ?? doc.body;
-    for (const junk of root.querySelectorAll("script, style, nav, aside, footer, form, figure, figcaption, button, [aria-hidden=true], [class*=related i], [class*=newsletter i], [class*=promo i], [class*=share i], [class*=comment i]")) junk.remove();
-    let out = [...root.querySelectorAll(BLOCKS)].filter((e) => !e.parentElement.closest(BLOCKS)).map((e) => ({ kind: /^H\d$/.test(e.tagName) ? 1 : 0, text: e.textContent.replace(/\s+/g, " ").trim() })).filter((b) => b.kind === 1 ? b.text.length > 2 : b.text.length > 40);
-    const size = (list) => list.reduce((n, b) => n + b.text.length, 0);
-    {
-      // the outlet's own structured data names the article's text; the longer of the two readings is taken
-      const walk = (v) => { if (!v || typeof v !== "object") return null; if (typeof v.articleBody === "string" && v.articleBody.length > 600) return v.articleBody; for (const k of Object.values(v)) { const got = walk(k); if (got) return got; } return null; };
-      for (const tag of doc.querySelectorAll('script[type="application/ld+json"]')) { let text = null; try { text = walk(JSON.parse(tag.textContent)); } catch {} if (text) { const named = text.split(/\n+/).map((t) => ({ kind: 0, text: plain(t) })).filter((b) => b.text.length > 1); if (size(named) > size(out)) out = named; break; } }
-    }
-    return size(out) >= 600 ? out : [];
+    return extract(await answer.text());
   } finally { clearTimeout(timer); }
 }
 

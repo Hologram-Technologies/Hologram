@@ -17,7 +17,7 @@ import { canonical, recordAddress } from "./kappa.mjs";
 import { sender, receiver } from "./stream.mjs";
 import { search as musicSearch, albumTracks, videoFor, player } from "./music.mjs";
 import { table, where } from "./table.mjs";
-import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, youtube, weather, body, article, bluesky, gdelt, matchesCid, live, opened, commons } from "./sources.mjs";
+import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, youtube, weather, body, article, extract, located, bluesky, gdelt, matchesCid, live, opened, commons } from "./sources.mjs";
 
 const BUILD = { wasm: "lexlean-8cc842abbc.wasm", commit: "8cc842abbc", prism: "0.11.14", lean: "4.32.2" };
 const FILES = ["src/Model.lex.tex", "src/Content.lex.tex"];
@@ -612,7 +612,7 @@ function readTree(fns) {
 // ---- the whole story. The text is read once, from the story's own address or from another outlet's report of the same
 // story, made a record, given its BLAKE3 address and kept on this device under that address. Opened again it comes from
 // the device, is checked against its address before it is shown, and needs no network. ----
-const TEXT_KEY = "hologram.read.kept";
+const TEXT_KEY = "hologram.read.kept.3";
 const noRead = new Map();   // outlet -> times in a row its story could not be read by this page
 // Stories on screen are read ahead, three at a time, so that opening one shows its whole text at once.
 const ahead = { queue: [], running: 0, done: 0, kept: 0 };
@@ -633,6 +633,23 @@ function storyFrame() {
   const t0 = performance.now(); f.addEventListener("load", () => { if (home.reading === r) r.frameMs = Math.round(performance.now() - t0); }, { once: true });
   const after = story.querySelector(":scope > .stack"); if (after) after.after(f); else story.append(f);
 }
+// hosts that only pass a reader on to a story: a page cannot follow them, so the story is looked for on the outlet's own front page
+const SHORT = /^(n\.pr|reut\.rs|bit\.ly|nbcnews\.to|apne\.ws|wapo\.st|nyti\.ms|cnn\.it|bbc\.in|trib\.al|on\.wsj\.com|aje\.io|t\.co|ow\.ly|buff\.ly|dlvr\.it)$/;
+// Event 15: ask the frame to read one address. The answer is { hologram: 1, answer: 15, argument: <the same number>,
+// text: <markup> | null, url: <the address after redirects> }. Waits 6 s at most; at most 3 at once are outstanding
+// because the caller (reading, read-ahead) runs 3 at once.
+const frameAsks = new Map(); let frameAskNext = 1;
+const frameStat = { asked: 0, answered: 0, empty: 0, late: 0, ms: [] };
+function frameRead(url) {
+  if (!framed) return Promise.resolve(null);
+  return new Promise((done) => {
+    const n = frameAskNext++, t0 = performance.now(); frameStat.asked++;
+    const timer = setTimeout(() => { frameAsks.delete(n); frameStat.late++; done(null); }, 6000);
+    frameAsks.set(n, (m) => { clearTimeout(timer); frameAsks.delete(n); frameStat.ms.push(Math.round(performance.now() - t0)); if (typeof m.text === "string" && m.text.length && m.text.length <= 4000000) { frameStat.answered++; done({ text: m.text, url: typeof m.url === "string" && /^https:/.test(m.url) ? m.url : null }); } else { frameStat.empty++; done(null); } });
+    parent.postMessage({ hologram: 1, event: 15, argument: n, text: url }, "*");
+  });
+}
+if (framed) addEventListener("message", (e) => { if (e.source !== parent) return; const m = e.data; if (m && m.hologram === 1 && m.answer === 15) frameAsks.get(m.argument)?.(m); });
 const keptIndex = () => { try { return JSON.parse(localStorage.getItem(TEXT_KEY)) ?? {}; } catch { return {}; } };
 const sizeOf = (blocks) => blocks.reduce((n, b) => n + b.text.length, 0);
 async function wholeText(it) {
@@ -643,13 +660,17 @@ async function wholeText(it) {
     delete index[it.url];   // what the device held is not what the address names: read it again
   }
   for (const from of [it, ...(it.others ?? [])]) {
-    if ((noRead.get(from.source) ?? 0) >= 2 && !from.body && !from.devId && !from.hnId) continue;   // this outlet refused twice: not asked again this session
+    if (!framed && (noRead.get(from.source) ?? 0) >= 2 && !from.body && !from.devId && !from.hnId) continue;   // this outlet refused twice: not asked again this session
     let blocks = from === it ? await body(it).catch(() => []) : [];
     // a feed often carries only the opening of a story: the story's own page is read too, and the longer text is kept
-    if (!(from === it && (it.devId || it.hnId || /(^|\.)wikipedia\.org$/.test(new URL(it.url).host))) && sizeOf(blocks) < 6000) { const page = await article(from.url).catch(() => []); if (sizeOf(page) > sizeOf(blocks)) blocks = page; }
+    if (!(from === it && (it.devId || it.hnId || /(^|\.)wikipedia\.org$/.test(new URL(it.url).host))) && sizeOf(blocks) < 6000) { const short = SHORT.test(new URL(from.url).host), at = short ? await located(from.source, from.headline).catch(() => null) : from.url; if (at) { const page = await article(at).catch(() => []); if (sizeOf(page) > sizeOf(blocks)) { blocks = page; from.at = at; } } }
+    // Inside the Hologram app, a page this tab may not read is read by the app itself (event 15 of the contract): the
+    // app fetches the address as any browser tab would, with no sign-in, and hands back the markup. The same extractor
+    // then takes the story out of it. A plain browser tab has no such reader and stops at the summary.
+    if (!blocks.length && framed) { const got = await frameRead(from.url); if (got) { const page = extract(got.text); if (page.length) { blocks = page; from.at = got.url ?? from.url; from.byApp = true; } } }
     if (!blocks.length) { noRead.set(from.source, (noRead.get(from.source) ?? 0) + 1); continue; }
     noRead.delete(from.source);
-    const record = { profile: "hologram/story-text/1", url: from.url, source: from.source, headline: from.headline, blocks: blocks.slice(0, 400).map((b) => ({ kind: b.kind, text: b.text })) }, address = recordAddress(record);
+    const record = { profile: "hologram/story-text/1", url: from.at ?? from.url, post: from.url, readBy: from.byApp ? "app" : "page", source: from.source, headline: from.headline, blocks: blocks.slice(0, 400).map((b) => ({ kind: b.kind, text: b.text })) }, address = recordAddress(record);
     if (store) { await store.put(`/kappa/${address}`, new Response(JSON.stringify(record), { headers: { "content-type": "application/json" } })).catch(() => {}); index[it.url] = address; const keys = Object.keys(index); for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete index[k]; try { localStorage.setItem(TEXT_KEY, JSON.stringify(index)); } catch {} }
     return { record, address, device: false, ms: Math.round(performance.now() - t0) };
   }
@@ -664,7 +685,7 @@ function openStory(it, push = true) {
   const more = [...(it.others ?? []).filter((x) => x.value), ...[...home.seen.values()].filter((x) => x.value && x !== it && !x.under && x.section === it.section && x.pic).sort((x, y) => y.at - x.at)].slice(0, 6).map((x) => x.value);
   const tube = /^https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?(?:.*&)?v=([\w-]{11})/.exec(it.url) ?? /^https:\/\/youtu\.be\/([\w-]{11})/.exec(it.url);
   const head = [...(it.licence ? [wire(2, `Licence stated by the source: ${it.licence}.`)] : [])];
-  const r = home.reading = { it, head, clips: [], played: null, lines: [...head, wire(2, `Reading the text from ${new URL(it.url).host}.`)], more, from, openMs: 0, textMs: null, blocks: 0 };
+  const r = home.reading = { it, head, clips: [], played: null, lines: [...head, wire(2, "Loading the full story")], more, from, openMs: 0, textMs: null, blocks: 0 };
   if (tube) playerItem("YouTube", tube[1]).then((address) => { if (home.reading !== r) return; const line = wire(3, address); r.head.unshift(line); r.lines.unshift(line); r.item = address; draw("read"); render(); });
   if (push) history.pushState({ read: it.url }, "", `#read=${encodeURIComponent(it.url)}`);
   draw("read"); render();
@@ -678,13 +699,13 @@ function openStory(it, push = true) {
     if (home.reading !== r || it.music) return;
     // which way the whole story is shown is the model's `whole` rule: 1 its text here, 2 the site's own page shown by
     // Hologram's frame, 3 (a plain tab that cannot read the text) the summary and the way to the original.
-    if (!framingList) { framingList = new Set(); for (let l = s.code.fns.framing(); l; l = l.t) framingList.add(l.h); }
-    const way = Number(s.code.fns.whole(got ? 1n : 0n, framingList.has(it.source) ? 1n : 0n, framed ? 1n : 0n)), host = new URL(it.url).host.replace(/^www\./, "");
+    // No outlet's page is shown inside this one (the owner: "all Hologram native"), so the rule is asked with no frame.
+    const way = Number(s.code.fns.whole(got ? 1n : 0n, 0n, framed ? 1n : 0n)), host = new URL(it.url).host.replace(/^www\./, "");
     r.blocks = got ? got.record.blocks.length : 0; r.way = way; r.text = got ? { address: got.address, fromDevice: got.device, ms: got.ms, chars: sizeOf(got.record.blocks), source: got.record.source } : null;
-    const other = got && got.record.url !== it.url ? [wire(2, `${it.source} does not let a page read this story. This is the whole of ${got.record.source}'s report of it: ${got.record.headline}`)] : [];
+    const other = got && got.record.source !== it.source ? [wire(2, `Full report from ${got.record.source}`)] : [];
     const text = got ? got.record.blocks.flatMap((b) => (b.kind === 1 ? [wire(1, b.text)] : pieces(b.text).map((t) => wire(0, t)))) : [];
-    r.lines = [...head, ...other, ...(way === 1 ? text : way === 2 ? [wire(2, `The whole story, shown in ${it.source}'s own page.`)] : way === 3 ? [wire(2, `Opening the whole story from ${it.source}.`)] : [wire(2, `${it.source} lets no other page show this story, so only its summary is here. In the Hologram app it opens whole in this tab.`)]), ...(address ? [address] : [])];
-    r.frame = way === 2 ? it.url : null;
+    r.lines = [...head, ...other, ...(way === 1 ? text : way === 3 ? [wire(2, `Opening the full story from ${it.source}`)] : [wire(2, `${it.source} publishes the full story on its own site only`)]), ...(address ? [address] : [])];
+    r.frame = null;
     if (way === 3) linkOut(0, it.url);   // inside Hologram the app shows the original itself, whole, in this tab
     r.textMs = Math.round(performance.now() - t0);
     draw("read"); render();
@@ -858,7 +879,7 @@ $("page").addEventListener("click", (e) => {
   /* inside Hologram too the story opens here first: the model's `whole` rule then shows its text, or hands the original to the app */   // no full text here: the app shows the original itself, in this tab
   onEvent(11, numberOf(it), "");                     // open in place: the model records which item is open
 });
-lab.read = { ahead: () => ({ waiting: ahead.queue.length, running: ahead.running, done: ahead.done, kept: ahead.kept, refusing: [...noRead].filter(([, n]) => n >= 2).map(([k]) => k) }), full: (url) => { const it = home.seen.get(url); return it ? fullHere(it) : null; }, state: () => home.reading && { way: home.reading.way ?? null, frame: home.reading.frame ?? null, frameMs: home.reading.frameMs ?? null, text: home.reading.text ?? null, url: home.reading.it.url, address: home.reading.it.kappa, openMs: home.reading.openMs, textMs: home.reading.textMs, blocks: home.reading.blocks, played: home.reading.played, embed: !!home.reading.head.find((w) => w.f1 === 3n), video: home.reading.video ?? null, lines: home.reading.lines.length, more: home.reading.more.length }, open: (url) => { const it = home.seen.get(url); if (it?.value) onEvent(11, numberOf(it), ""); }, close: () => onEvent(4, 0, "") };
+lab.read = { frame: () => ({ ...frameStat, ms: [...frameStat.ms] }), ahead: () => ({ waiting: ahead.queue.length, running: ahead.running, done: ahead.done, kept: ahead.kept, refusing: [...noRead].filter(([, n]) => n >= 2).map(([k]) => k) }), full: (url) => { const it = home.seen.get(url); return it ? fullHere(it) : null; }, state: () => home.reading && { way: home.reading.way ?? null, frame: home.reading.frame ?? null, frameMs: home.reading.frameMs ?? null, text: home.reading.text ?? null, url: home.reading.it.url, address: home.reading.it.kappa, openMs: home.reading.openMs, textMs: home.reading.textMs, blocks: home.reading.blocks, played: home.reading.played, embed: !!home.reading.head.find((w) => w.f1 === 3n), video: home.reading.video ?? null, lines: home.reading.lines.length, more: home.reading.more.length }, open: (url) => { const it = home.seen.get(url); if (it?.value) onEvent(11, numberOf(it), ""); }, close: () => onEvent(4, 0, "") };
 lab.home = { gathered: () => ({ ...home.gathered, list: home.all.filter((it) => it.others?.length).map((it) => [it.source, it.headline.slice(0, 70), it.others.map((x) => [x.source, x.headline.slice(0, 70)]), { drawn: !!it.value, picture: it.pic === null ? "none" : it.pic ? "held" : "loading", section: it.section, place: stream.items.indexOf(it.value) }]) }), live: () => ({ hackerNewsPushes: home.hnPushes ?? 0, hackerNewsOpen: home.hn?.readyState === 1, blueskyPushes: home.pushes, reads: home.reads, rail: home.all.filter((it) => it.group === "trending" && it.pic).sort((x, y) => (y.live ? 1 : 0) - (x.live ? 1 : 0)).slice(0, 5).map((it) => [it.source, it.headline.slice(0, 40), it.pic.f4.split(".")[0].slice(0, 30)]) }), pictures: () => { const kinds = [0, 0, 0], sizes = []; for (const it of home.all) { if (it.picKind != null) kinds[it.picKind]++; if (it.pic) sizes.push(Number(it.pic.f2)); } sizes.sort((x, y) => x - y); return { ...home.pics, keptMs: Math.round(home.pics.keptMs), wallMs: Math.round((home.pics.to ?? 0) - (home.pics.from ?? 0)), items: home.all.length, own: kinds[0], named: kinds[1], tile: kinds[2], rule: table.pictured ? "model" : "built in", medianWide: sizes[sizes.length >> 1] ?? 0, under600: sizes.filter((w) => w < 600).length, examples: home.all.filter((it) => it.picKind === 1).slice(0, 8).map((it) => [it.headline.slice(0, 50), it.pic.f4.split(".")[0]]) }; }, kappa: () => { const two = [...home.routes.entries()].filter(([, v]) => v.size > 1), split = [...home.values.entries()].filter(([, v]) => v.size > 1); return { values: home.routes.size, reachedByTwoRoutes: two.length, example: two[0] && { kappa: two[0][0].slice(0, 23), routes: [...two[0][1]] }, addressesWithTwoValues: split.length, bindings: home.bindings.length, binding: home.bindings[0] }; }, tabs: () => Object.fromEntries(Object.entries(tabReadings).map(([k, r]) => [k, { site: r.data.site, items: r.data.items.length, evidence: r.evidence, recomputedHere: String(r.here).slice(0, 23), url: r.url }])), forgetTabs: () => localStorage.removeItem(TABS_KEY), open: () => ({ slow: home.slow, cidGood: home.cidGood ?? 0, cidBad: home.cidBad ?? 0, watching: home.watching ?? 0, pushes: home.pushes, socket: home.ws?.readyState }), refresh, counts: () => { const c = {}; for (const it of home.seen.values()) { const k = `${CATEGORIES[it.section - 1]}/${it.source}/${it.value ? (it.pic ? 'pictured' : 'tile') : 'no value'}`; c[k] = (c[k] ?? 0) + 1; } return c; }, state: () => ({ on: home.on, reads: home.reads, last: home.last, stream: stream.items.length, offset: stream.offset, filtered: home.filtered }) };
 if (homeMode) {
   const begin = async () => { if (!s.code?.fns || width === 0) { setTimeout(begin, 30); return; } await refresh(); setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS); };

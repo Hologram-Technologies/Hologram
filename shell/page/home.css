@@ -596,8 +596,6 @@ body.homeonly .lp.home { padding-bottom: 24px; }
 #page.home article.hero .over .t.also { color: rgb(255 255 255 / .8); }
 @media (max-width: 700px) { #page.home article.hero .over .t.summary { display: none; } }
 
-/* The outlet's own page inside the story, where the outlet allows it. */
-#story-frame { width: 100%; height: min(82vh, 1100px); border: 0; border-radius: 14px; background: #fff; margin-top: 6px; }
 
 /* The music card while nothing plays: the three songs at the top of the chart now. */
 #player .p-chart { display: none; }
@@ -639,3 +637,31 @@ body.homeonly .lp.home { padding-bottom: 24px; }
 #film .f-card .f-still { width: 100%; }
 #film .f-card b, #film .f-card i { max-width: 100%; min-width: 0; align-self: stretch; }
 #film .f-card i { display: block; }
+
+/* The story view (2026-12-08, second pass): one quiet reading column. Everything here is the page's own; no outlet's
+   page is shown inside it. Order: section, headline, source and age, other sources, picture, summary, text, original. */
+.lp.home .story { max-width: 720px; margin: 34px auto 0; padding: 0 24px; gap: 0; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.lp.home .story > .t[class*="label"] { font: 700 11.5px var(--sans); letter-spacing: .09em; text-transform: uppercase; margin: 0 0 12px; }
+.lp.home .story > h2 { font-size: clamp(30px, 2.4cqw + 14px, 46px); line-height: 1.07; letter-spacing: -0.028em; text-wrap: balance; margin: 0; }
+.lp.home .story > .t.kicker { font: 500 13.5px var(--sans); color: var(--soft); margin: 16px 0 0; }
+.lp.home .story > .t.also { margin: 8px 0 0; font-size: 12.5px; }
+.lp.home .story > .media { margin: 26px 0 0; border-radius: 14px; max-height: min(62vh, 480px); box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 18px 40px -24px rgb(0 0 0 / .55); }
+.lp.home .story > .grid { margin-top: 18px; }
+.lp.home .story > .t.summary { font-size: 20px; line-height: 1.5; font-weight: 500; letter-spacing: -0.008em; margin: 28px 0 0; padding-left: 18px; border-left: 3px solid var(--accent); text-wrap: pretty; }
+.lp.home .story > .t.summary:empty { display: none; }
+.lp.home .story > .stack { gap: 20px; margin-top: 26px; }
+.lp.home .story > .stack .t.body { font-size: 18px; line-height: 1.72; color: color-mix(in srgb, var(--ink) 90%, var(--paper)); text-wrap: pretty; hyphens: auto; }
+.lp.home .story > .stack h3 { font-size: 23px; line-height: 1.2; letter-spacing: -0.02em; margin-top: 16px; text-wrap: balance; }
+.lp.home .story > .stack .t.note { display: flex; align-items: center; gap: 12px; font: 650 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 0; }
+.lp.home .story > .stack .t.note::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.lp.home .story > .stack .t.note:only-child { animation: story-wait 1.1s ease-in-out infinite alternate; }
+.lp.home .story > .link { margin-top: 34px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; padding: 12px 22px; background: var(--ink); transition: transform .12s ease, opacity .12s ease; }
+.lp.home .story > .link .t.note { font: 650 14.5px var(--sans); color: var(--paper); margin: 0; }
+.lp.home .story > .link::after { content: ""; width: 7px; height: 7px; border: solid var(--paper); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.lp.home .story > .link:hover { transform: translateY(-1px); opacity: .92; }
+.lp.home .story > .link:hover .t.note { color: var(--paper); }
+.lp.home .story > .link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lp.home .story + .part { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--rule); }
+@keyframes story-wait { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lp.home .story > .stack .t.note:only-child { animation: none; } .lp.home .story > .link { transition: none; } }
+@container (max-width: 640px) { .lp.home .story { padding: 0 18px; margin-top: 22px; } .lp.home .story > .stack .t.body { font-size: 17px; } .lp.home .story > .t.summary { font-size: 18px; } }
