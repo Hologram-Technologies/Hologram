@@ -56,7 +56,7 @@ for (var i = 0; i < all.length; i++) {
     d.writeConfig("FillMode", 2)
     var w = Math.round(gridUnit * 22), h = Math.round(gridUnit * 7)
     var clock = d.addWidget("org.kde.plasma.digitalclock",
-        Math.round((screenGeometry(d.screen).width - w) / 2), Math.round(screenGeometry(d.screen).height * 0.42), w, h)
+        Math.round((screenGeometry(d.screen).width - w) / 2), Math.round(screenGeometry(d.screen).height * 0.2), w, h)
     clock.currentConfigGroup = ["Appearance"]
     // No seconds: a clock that ticks redraws the screen every second, which doubled the idle processor use (measured).
     clock.writeConfig("showDate", false)
