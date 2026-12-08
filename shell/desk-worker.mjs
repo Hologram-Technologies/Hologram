@@ -1,7 +1,7 @@
-// The ui kernel, opened in a worker of its own for the desk's windows (desk-kernel.mjs). Opening it compiles its
-// WebAssembly, which a worker may do whatever the page's policy says. It opens the kernel by the same fixed rule as
+// The ui kernel, opened in a worker of its own for the desk's windows and the AI settings panel (desk-kernel.mjs).
+// Opening it compiles its WebAssembly, which a worker may do whatever the page's policy says. It opens the kernel by the same fixed rule as
 // anywhere (its pin in kernels/kernel.json beside it, both names, a verifying holo), asks it once so the first event
-// finds it open, says it is ready, and answers each `{ id, line }` with the desk word's answer. It decides nothing.
+// finds it open, says it is ready, and answers each `{ id, word, line }` with that word's answer. It decides nothing.
 import { onDemandKernel, onDemandOf } from "./kernel.mjs";
 
 const base = new URL("./", import.meta.url);
@@ -21,6 +21,6 @@ const opening = (async () => {
   return kernel;
 })();
 opening.then(() => self.postMessage({ ready: true }), (error) => self.postMessage({ failed: failure(error) }));
-self.onmessage = async ({ data: { id, line } }) => {
-  try { self.postMessage({ id, answer: await (await opening).ask("desk", line) }); } catch (error) { self.postMessage({ id, error: failure(error) }); }
+self.onmessage = async ({ data: { id, word = "desk", line } }) => {
+  try { self.postMessage({ id, answer: await (await opening).ask(word, line) }); } catch (error) { self.postMessage({ id, error: failure(error) }); }
 };

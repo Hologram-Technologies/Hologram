@@ -38,8 +38,9 @@ export const KERNELS = Object.freeze([
   { name: "net", dir: "net", render: "net_kernel.py", check: null },
   { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
   { name: "names", dir: "names", render: "names_kernel.py", check: "names" },
-  // Hologram's interface model: its one entry answers the desk word (the desk's step and view, shell/wm.mjs's model).
-  { name: "ui", dir: "ui", render: null, check: null, words: ["desk"], holo: "kernels/hologram-ui.holo" },
+  // Hologram's interface model: its one entry answers the desk word (the desk's step and view, shell/wm.mjs's model)
+  // and the panel word (the AI settings panel's step and view, shell/agent-panel.mjs's model).
+  { name: "ui", dir: "ui", render: null, check: null, words: ["desk", "panel"], holo: "kernels/hologram-ui.holo" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */

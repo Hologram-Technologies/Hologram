@@ -1,5 +1,6 @@
-// The desk word: the ui kernel (ui/, Hologram's interface model, built by prism-code into a pinned holo) asked for the
-// desk's next state and view (WindowDesk.lex.tex `step` and `view`, through App.lex.tex `dispatch`). The kernel is
+// The ui kernel's words: the ui kernel (ui/, Hologram's interface model, built by prism-code into a pinned holo) asked
+// for a model's next state and view, through App.lex.tex `dispatch`: the desk word for the desk's windows
+// (WindowDesk.lex.tex `step` and `view`), the panel word for the AI settings panel (AgentPanel.lex.tex). The kernel is
 // opened by the fixed rule every on-demand kernel is (kernel.mjs): pinned bytes by both names, verified as a holo,
 // its vectors settled by its pin. Nothing here decides anything; it carries the request and the answer.
 import { onDemandKernel, onDemandOf } from "./kernel.mjs";
@@ -19,8 +20,8 @@ const RECYCLE_AFTER = 32;
 // Answers kept by request: the kernel is the pinned holo, so an answer is fixed by the request's bytes.
 const KEPT = 512;
 
-/** The desk word answered by the ui kernel in workers of its own (desk-worker.mjs), or null where none can start. */
-async function deskInWorkers() {
+/** `word` answered by the ui kernel in workers of its own (desk-worker.mjs), or null where none can start. */
+async function inWorkers(word) {
   const { scriptURL } = await import("./trusted-types.mjs");
   let next = 0;
   const start = () => {
@@ -61,7 +62,7 @@ async function deskInWorkers() {
     await one.ready;
     const id = (next += 1);
     const answer = new Promise((resolve, reject) => one.waiting.set(id, { resolve, reject }));
-    one.worker.postMessage({ id, line });
+    one.worker.postMessage({ id, word, line });
     return answer;
   };
   return (line) => {
@@ -75,26 +76,32 @@ async function deskInWorkers() {
   };
 }
 
-/** The ui kernel opened here, by `bytes(path)` of shell/. */
-function deskHere(bytes) {
+/** The ui kernel opened here, by `bytes(path)` of shell/, asked `word`. */
+function opened(word, bytes) {
   const kernel = (async () => {
     const pinned = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
-    const entry = onDemandOf(pinned, bytes).find((k) => k.words?.includes("desk"));
-    if (!entry) throw Object.assign(new Error("no kernel in kernels/kernel.json answers the desk word"), { code: "desk.kernel" });
+    const entry = onDemandOf(pinned, bytes).find((k) => k.words?.includes(word));
+    if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
     return onDemandKernel(entry);
   })();
   kernel.catch(() => {});
-  return (line) => kernel.then((k) => k.ask("desk", line));
+  return (line) => kernel.then((k) => k.ask(word, line));
 }
 
 /**
- * The desk word as a function: `line` (the event's numbers, then the desk's) in, the kernel's answer text out. On a
- * page, the kernel answers in workers of its own, so the page's policy need not allow WebAssembly to compile; where
- * no worker starts, and in Node, it is opened here. `bytes(path)` reads a path of shell/ (a test reads the files).
+ * One of the ui kernel's words as a function: `line` (the event's numbers, then the model's) in, the kernel's answer
+ * text out. On a page, the kernel answers in workers of its own, so the page's policy need not allow WebAssembly to
+ * compile; where no worker starts, and in Node, it is opened here. `bytes(path)` reads a path of shell/ (a test reads
+ * the files).
  */
-export function openDesk({ bytes = null } = {}) {
-  if (bytes || typeof window !== "object" || typeof Worker !== "function") return deskHere(bytes ?? fetched);
-  const asking = deskInWorkers().then((ask) => ask ?? deskHere(fetched));
+export function openWord(word, { bytes = null } = {}) {
+  if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened(word, bytes ?? fetched);
+  const asking = inWorkers(word).then((ask) => ask ?? opened(word, fetched));
   asking.catch(() => {});
   return (line) => asking.then((ask) => ask(line));
 }
+
+/** The desk word (wm.mjs): the desk's windows. */
+export const openDesk = (options) => openWord("desk", options);
+/** The panel word (agent-panel.mjs): the AI settings panel. */
+export const openPanel = (options) => openWord("panel", options);

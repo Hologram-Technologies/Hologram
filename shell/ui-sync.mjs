@@ -13,6 +13,7 @@ import { isSurface, readSurface } from "./surface.mjs";
 import { isRoles, readRoles } from "./helper-roles.mjs";
 import { isDesk, readDesk } from "./desk-words.mjs";
 import { isWindowDesk, readWindowDesk } from "./window-desk-read.mjs";
+import { isAgentPanel, readAgentPanel } from "./agent-panel-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -23,6 +24,7 @@ export async function projection() {
   let roles = [];
   let desk = [];
   let windows = { apps: [], snaps: [], layouts: [], codes: {} };
+  let panel = { says: [], codes: {} };
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
@@ -31,6 +33,8 @@ export async function projection() {
     if (isDesk(text)) { desk = readDesk(text); continue; }
     // The desk's windows (WindowDesk.lex.tex): its apps, its snaps' names and its layouts; its step and view are asked.
     if (isWindowDesk(text)) { windows = readWindowDesk(text); continue; }
+    // The AI settings panel (AgentPanel.lex.tex): what it may say and its codes; its step and view are asked.
+    if (isAgentPanel(text)) { panel = readAgentPanel(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);
@@ -56,6 +60,10 @@ export const DESK_CODES = Object.freeze(${JSON.stringify(windows.codes)});
 export const LAYOUTS = Object.freeze([
 ${windows.layouts.map((row) => `  Object.freeze(${JSON.stringify(row)}),`).join("\n")}
 ]);
+export const PANEL_SAYS = Object.freeze([
+${panel.says.map((t) => `  ${JSON.stringify(t)},`).join("\n")}
+]);
+export const PANEL_CODES = Object.freeze(${JSON.stringify(panel.codes)});
 `;
 }
 

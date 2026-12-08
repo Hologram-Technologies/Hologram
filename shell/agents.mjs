@@ -352,7 +352,7 @@ async function followSelf(consent = "none") {
     const said = accepted && isSurface(text) ? await decideDoor(h.kernels, { reversible: "yes", core: "no", principal: "person", consent, checks: "passed", alternative: "offered" }) : "refuse";
     if (said !== "go") { out.push({ path, label, drawn: false, why: accepted ? `the door word answered ${said}` : "LexLean does not accept the model as it is kept" }); say(`Hologram's own screen stays as it is: ${out.at(-1).why}.`); continue; }
     let drew = null;
-    try { drew = screen.surface(projected.elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
+    try { drew = await screen.surface(projected.elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
     selfDrawn.set(path, label);
     out.push({ path, label, drawn: !drew?.refused, ...(drew?.refused ? { why: drew.refused } : {}) });
   }
