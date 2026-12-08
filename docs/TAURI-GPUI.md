@@ -267,3 +267,57 @@ The gate is in `shell/test/agent-panel.test.mjs`: "the screen agent-panel.mjs dr
 - Firefox and WebKit timings of an ask.
 - `shell/test/self-edit.browser.test.mjs`: Chromium passes all 4; on Firefox and WebKit the first test (Q changes the interface model) fails, and the run did not exit after its last test. Not compared against the base branch.
 - `agent-panel.bundle.mjs` now carries `kernel.mjs` and `desk-kernel.mjs` to ask the panel word; its size was not measured against a budget.
+
+### Step 3a.3: the sidebar's projects and the agents' card, projections of their models
+
+Two hosts moved. `shell/agents-side.mjs`'s projects (sections, folds, pins, the project and section menus, naming a section, dropping a project) is a projection of `ui/app/src/SideProjects.lex.tex`, asked through the ui kernel's `side` word. `shell/agents-roster.mjs`'s list and card (New agent, Rename, Delete, Details, Pin, each act's outcome and what follows it) is a projection of `ui/app/src/AgentCard.lex.tex`, asked through the `card` word. `App.lex.tex` `dispatch` routes `side <numbers>` and `card <numbers>` beside `desk` and `panel`. A request whose numbers do not decode is refused with `refused: ask side with its numbers` (UI-09) or `refused: ask card with its numbers` (UI-11). The words and codes are written into `shell/ui-surfaces.mjs` (`SIDE_SAYS`, `SIDE_CODES`, `CARD_SAYS`, `CARD_CODES`) by `shell/ui-sync.mjs`, read by `shell/side-projects-read.mjs` and `shell/agent-card-read.mjs` through the panel's shared reader. The ui kernel is pinned with the words `desk`, `panel`, `side` and `card`.
+
+Proved by Lean's kernel (`prism-code check`, 77 theorems in `ui/`). UI-08 has twelve (folds, pins, menus, naming, drops, the view's form) and UI-10 eleven (each card's opening, a refused and a failed act, what an allowed act asks next, the list's rows). `prism-code build` replays 17 acceptance vectors, among them both refusals, the sidebar's first draw and one with a project, the card's first draw and New agent.
+
+#### The survey
+
+| Host | Surface or state | Decision |
+|---|---|---|
+| `shell/agents-side.mjs` | AgentsSideSurface chrome; the projects' sections, folds, pins, menus | Moved |
+| `shell/agents-roster.mjs` | the agents' list and card | Moved |
+| `shell/agents-aside.mjs` | AgentsPanelSurface, AgentsPanelMenuSurface, AgentsSessionSurface, AgentsChangesSurface | Excluded: PR 196 and the pinned-tab PR touch it; it is step 3a.2b |
+| `shell/account.mjs`, `shell/login.mjs` | the account and sign-in | Excluded: the owner is not established; not edited |
+| `shell/wm.mjs`, `shell/agent-panel.mjs` | the desk's windows, AiSettingsSurface | Done in 3a.1 and 3a.2a |
+| `shell/agents.mjs` | back and forward, the open agent | Excluded: PRs 196, 174, 143 and 108 touch it |
+| `shell/agent-tab.mjs` | the agent's tab | Excluded: PR 108 |
+| `shell/home.mjs` | the home page | Excluded: PRs 204, 199 and 182 |
+| `shell/desktop.mjs` | the desktop | Excluded: PR 204 |
+| names page | the named hosts | Excluded: PRs 179 and 174 |
+| projects page | the projects list | Excluded: PR 191 |
+| `shell/agent-helpers.mjs` | none (not UI) | Not a host |
+
+The other apps (machines, project, boot, shell, voice) are step 4. The shared derived files (`ui-surfaces.mjs`, `kernel.json`, `ids.toml`, `app.feature`) are also touched by PRs 196 and 108; this change adds to them and may need a rebase.
+
+#### Lines that decide or hold UI state, before and after
+
+Method as for 3a.1 and 3a.2a, read line by line.
+
+| Host | Code lines before (`origin/main` at 1ddfa3b4) | Deciding before | Code lines after | Deciding after |
+|---|---|---|---|---|
+| `agents-side.mjs` projects | 152 | 50 | 219 | 0 |
+| `agents-roster.mjs` list and card | 138 | 18 | 194 | 0 |
+
+The sidebar's 50 lines before were 47, 61, 65, 67, 76 to 78, 80 to 82, 86, 90, 97, 99, 104, 105, 107, 111, 114, 116, 117, 120 to 122, 124, 126 to 128, 130, 131, 133, 134, 136, 137, 142, 144, 145, 147, 148, 153, 157, 162, 164 to 167, 170, 171, 173 and 174. The roster's 18 were 83, 85, 89, 92, 102, 108, 109, 122, 128, 137, 140, 144, 153 and 162 to 166.
+
+What is closest to a decision after, said plainly. In the sidebar: line 47 (the chrome's back and forward disabled before `agents.mjs` decides them) stays, since `agents.mjs` is excluded; a section's DOM attribute is labelled by its kind; `changes.get ?? p.changed ?? 0` chooses which count is current; a pointerdown sends closeMenu or nameEnd only when a menu or name field is open; the old layout's migration and a stale state's recovery read storage; the menu's position is clamped to the window. In the roster: the element helper (6 lines) and the roster word's storage helpers (6 lines) are unchanged; `perform` carries out the effect the view names; `paint` compares the view with the one before to know a card was opened, and leaves out a row whose agent is not listed.
+
+#### An ask's time
+
+Node 22, uncached, a fresh guest each: the side word with 20 projects, median about 2.7 ms, p95 3.6 to 3.8 ms, max 4.6 to 5.9 ms; the card word with 12 agents, median 0.9 to 1.05 ms, p95 1.5 to 1.7 ms, max about 3 ms.
+
+#### Planted defects
+
+- Sidebar: `shell/test/agents-side.test.mjs`, "a host that keeps its own folds is caught". The planted copy keeps `ownFolded` and draws a section's fold by it. Diagnostic: `folded: true` drawn where the model says `false`. The real host passes, 6 of 6.
+- Card: `shell/test/agents-roster.test.mjs`, the planted host keeps `ownBusy`, set on a press and cleared only when the card closes. Diagnostic: `+ busy: true, - busy: false`. The real host passes, 5 of 5.
+
+#### Not verified
+
+- Firefox: `q-desk.browser.test.mjs` fails at line 124 (`#new-agent` not found within 30 s), and `agents.browser.test.mjs` at line 132 (the `.suggest` click). Both are clicks inside `agents.html`, as 3a.1 recorded; neither was compared against the base on this machine, so the roster's change is not ruled out for the first. Chromium passes both after the last change; WebKit passes `q-desk` after it and `agents.browser` before the roster moved (not re-run after).
+- `self-edit.browser.test.mjs` was not run (only Chromium is allowed for it).
+- Firefox and WebKit timings of an ask.
+- The hosts excluded above.
