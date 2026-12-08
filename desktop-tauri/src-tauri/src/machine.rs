@@ -299,10 +299,17 @@ pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, b
     // Which engine carries a machine here: hologram-hv's proved word `hvEngine` (native only in the app, where a
     // hypervisor is present and the person allowed it), asked with the page's `permitted`. The page decides nothing.
     // The app offers no emulator (the owner, 2026-12-07): where the word is not native, the answer is "none" with the
-    // refusal's reason, never a way to the emulated machine.
+    // refusal's reason, never a way to the emulated machine. A page that does not say `permitted` did not ask which
+    // engine: `engine` and `why` are then null, never a refusal it did not earn (a list read while machines ran
+    // answered "the person has not allowed the machine", 2026-12-08).
     let available = engine::available();
-    let permitted = body.get("permitted").and_then(Value::as_bool).unwrap_or(false);
-    let (word, why) = engine::engine(available, permitted);
+    let (word, why) = match body.get("permitted").and_then(Value::as_bool) {
+        Some(permitted) => {
+            let (word, why) = engine::engine(available, permitted);
+            (Some(word), why)
+        }
+        None => (None, None),
+    };
     Ok(json!({ "backend": BACKEND, "available": available, "engine": word, "why": why, "machines": records }))
 }
 

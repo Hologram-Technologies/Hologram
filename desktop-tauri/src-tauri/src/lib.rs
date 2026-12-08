@@ -179,7 +179,7 @@ const PROBE: &str = r#"(() => {
       const m = window.hologramMachine;
       if (!m) return { error: "no machine bridge" };
       try {
-        const list = await m.list();
+        const list = await m.list({ permitted: false });
         const refused = await m.wake({ id: "probe" }).then(() => false, (e) => e.code);
         return { backend: list.backend, available: list.available, engine: list.engine, why: list.why, console: typeof m.onConsole, refused };
       } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
