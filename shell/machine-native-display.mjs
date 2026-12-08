@@ -76,8 +76,9 @@ export function eventsOf(tuples, at = { x: 0, y: 0 }) {
 export function nativeDisplay(machine, id) {
   let screen = new Uint8Array(0), width = 0, height = 0;
   const at = { x: 0, y: 0 };
-  // What has come and not been handed over: the changed tiles by place, the rows they span, the last look's pointer.
+  // What has come and not been handed over: the changed pieces in the order they came, the rows they span, the last look's pointer.
   let tiles = new Map(), top = Infinity, bottom = -1, last = null;
+  let waiting = 0;
   // `blank`: the last look had no size (the guest's screen was off, or not up yet), so this viewer has nothing, while
   // the app's record may still hold the screen from before: the next look must be the whole screen. A pushed look that
   // comes with a size first is only what changed, so it is left and the watch begun anew (`renew`).
@@ -91,17 +92,30 @@ export function nativeDisplay(machine, id) {
       [width, height] = [look.width, look.height];
       screen = new Uint8Array(width * height * 4);
       tiles = new Map();
-      [top, bottom] = [Infinity, -1];
+      [top, bottom, waiting] = [Infinity, -1, 0];
     }
     const band = patch(screen, width, look);
     if (!band) return;
-    for (const tile of look.rects) tiles.set(tile.y * width + tile.x, { ...tile, data: look.pixels });
+    // Kept in the order they came. A look's pieces are runs of tiles of any width, so one may lie over part of
+    // another: only a piece of the very same place and size takes an earlier one's place (and moves to the end), and
+    // drawn in this order the later always lands on top. A page that is not drawing (a hidden tab) still takes looks:
+    // past two screens of pixels waiting, they become the kept screen, whole, which later pieces then lie over.
+    for (const tile of look.rects) {
+      const place = (tile.y * width + tile.x) * 65536 + tile.w;
+      if (tiles.delete(place)) waiting -= tile.w * tile.h * 4;
+      tiles.set(place, { ...tile, data: look.pixels });
+      waiting += tile.w * tile.h * 4;
+    }
+    if (waiting > screen.length * 2) {
+      tiles = new Map([[-1, { x: 0, y: 0, w: width, h: height, offset: 0, data: screen }]]);
+      waiting = screen.length;
+    }
     [top, bottom, last] = [Math.min(top, band.y0), Math.max(bottom, band.y0 + band.rows), look];
   };
   const give = () => {
     if (!last) return null;
     const [y0, count, given, kept, look] = [top, bottom - top, [...tiles.values()], screen, last];
-    [tiles, top, bottom, last] = [new Map(), Infinity, -1, null];
+    [tiles, top, bottom, last, waiting] = [new Map(), Infinity, -1, null, 0];
     const start = y0 * width * 4;
     let rows = null;
     return {
@@ -126,7 +140,7 @@ export function nativeDisplay(machine, id) {
       else if ((full && given) || renew) {
         // The whole screen again: the watch is begun anew, and its first look is that.
         unwatch();
-        [unwatch, given, tiles, top, bottom, last, blank, renew] = [null, false, new Map(), Infinity, -1, null, false, false];
+        [unwatch, given, tiles, top, bottom, last, blank, renew, waiting] = [null, false, new Map(), Infinity, -1, null, false, false, 0];
         watching = watch();
         if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: true })); }
       }

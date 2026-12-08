@@ -209,3 +209,39 @@ test("a watch whose first look had no size is begun anew when the screen comes, 
   push(look({ width: 128, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 2 }, { x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
   assert.equal((await display.frame()).tiles.length, 2);
 });
+
+test("pieces that overlap are handed over in the order they came, so the later is drawn on top", async () => {
+  let push;
+  const display = nativeDisplay({ watch: async (_, onLook) => { push = onLook; return () => {}; } }, "alpine");
+  await display.frame({ full: true });
+  push(look({ width: 256, height: 64, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 192, h: 64, fill: 2 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const { tiles } = await display.frame();
+  assert.deepEqual(tiles.map((t) => [t.x, t.w, t.data[t.offset]]), [[0, 192, 2], [64, 64, 3]]);
+});
+
+test("a narrow piece never takes the place of a wider one that began where it does", async () => {
+  let push;
+  const display = nativeDisplay({ watch: async (_, onLook) => { push = onLook; return () => {}; } }, "alpine");
+  await display.frame({ full: true });
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 256, h: 64, fill: 1 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 2 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const { tiles } = await display.frame();
+  assert.deepEqual(tiles.map((t) => [t.x, t.w, t.data[t.offset]]), [[0, 256, 1], [0, 64, 3]]);
+});
+
+test("looks that wait undrawn past two screens become the kept screen, whole, with later pieces over it", async () => {
+  let push;
+  const display = nativeDisplay({ watch: async (_, onLook) => { push = onLook; return () => {}; } }, "alpine");
+  await display.frame({ full: true });
+  const one = (x, w, fill) => push(look({ width: 192, height: 64, tiles: [{ x, y: 0, w, h: 64, fill }] }));
+  for (const [x, w] of [[0, 192], [0, 64], [64, 64], [128, 64], [0, 128], [64, 128]]) one(x, w, 4);
+  one(0, 64, 7);
+  const { tiles } = await display.frame();
+  assert.deepEqual(tiles.map((t) => [t.x, t.w, t.h, t.offset]), [[0, 192, 64, 0], [64, 128, 64, 52 + 16], [0, 64, 64, 52 + 16]]);
+  assert.equal(tiles[0].data.length, 192 * 64 * 4, "the kept screen");
+  assert.equal(tiles[0].data[64 * 4], 4);
+  assert.equal(tiles[2].data[tiles[2].offset], 7);
+});
