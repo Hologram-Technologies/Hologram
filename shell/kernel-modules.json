@@ -1139,7 +1139,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:7483998d935d0ecb247e50055c7258f6c13def3500ed85f4fa5cbea312594d8d",
+   "blake3": "blake3:5b15df6819a5e2376632ec296ec2eefe74cf6e9adbb16b384c2398ffbbbf0fec",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1189,8 +1189,13 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:2be5bc7b57d47f2b65f3bd4ac59967f0febe0d8ebf44abffd8ce471f846752e6",
-     "linked": "blake3:0302c5bfff66bb236ac3f130514d29336e22f71fe438c56b9b5c4af3982152a1"
+     "kappa": "blake3:3796c3f5535f3c12f4ad14692af83cc47c0b7dfa3589a0b1216184f660fdf6ee",
+     "linked": "blake3:fa1722bf0a3ec9e2157b24eb35221e48216dd15f77b2ac34fbb482d78210fffd"
+    },
+    {
+     "name": "BootPage",
+     "kappa": "blake3:3756de3b43c3abeaddfd3e3954e691b3dac12c7aca5d7b34a111e9ba908620f8",
+     "linked": "blake3:29e81c1980d17b2082d32b15ab57cd3178a14965c5c7a8d993dc0ed9d2d09936"
     },
     {
      "name": "BrowserViews",
