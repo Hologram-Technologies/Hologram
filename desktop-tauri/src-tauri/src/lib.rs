@@ -206,6 +206,18 @@ fn open_link<R: tauri::Runtime>(app: &tauri::AppHandle<R>, link: Option<&str>) {
     }
 }
 
+/// The window's size when it is not maximised, in logical pixels: 1480 by 940, cut to the work area of the screen it
+/// opens on, less a margin, so it never runs onto a second screen. The window opens maximised (the owner's decision,
+/// 2026-12-08: "Maximised"); this is the size it restores to.
+#[cfg(desktop)]
+fn opening_size(monitor: Option<tauri::Monitor>) -> (f64, f64) {
+    let Some(monitor) = monitor else { return (1480.0, 940.0) };
+    let scale = monitor.scale_factor().max(0.5);
+    let area = monitor.work_area().size;
+    let fit = |want: f64, room: u32| want.min((f64::from(room) / scale - 48.0).max(320.0));
+    (fit(1480.0, area.width), fit(940.0, area.height))
+}
+
 /// Hologram's own address: the window's home, set once at start.
 pub struct Home(pub Url);
 
@@ -299,7 +311,9 @@ pub fn run() {
             let probing = probe.clone();
             let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
+            let (wide, tall) = opening_size(app.primary_monitor().ok().flatten());
+            #[cfg(desktop)]
+            let window = window.inner_size(wide, tall).min_inner_size(900.0_f64.min(wide), 600.0_f64.min(tall)).center().maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,
