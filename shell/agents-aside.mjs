@@ -1078,9 +1078,14 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // Where a submitted text goes is the agent kernel's `field` word's to say (HK-1051): open, names, search or nothing.
   // A kernel that cannot be asked gives no answer, and the text goes to the names page, as before the frame.
   async function submit(tab, typed) {
+    // The line under the bar says at once that the text was taken, as navigate does, while the word is asked: where the
+    // text goes is still the word's to say, and an answer of nothing puts the line back as it was.
+    const line = typed && tabs[active] === tab ? body.querySelector(".aside-path") : null;
+    const was = line ? [line.textContent, line.classList.contains("loading")] : null;
+    if (line) { line.textContent = "…"; line.classList.add("loading"); }
     const text = await textKind(kernels(), typed);
     const said = await askWord(kernels(), "field", { text, frame: framed() ? "on" : "off" }).catch(() => "names");
-    if (said === "nothing") return;
+    if (said === "nothing") { if (line?.isConnected) { line.textContent = was[0]; line.classList.toggle("loading", was[1]); } return; }
     tab.kind = "web";
     if (said === "open") navigate(tab, addressOf(typed, null));
     else if (said === "search") navigate(tab, addressOf(typed));
