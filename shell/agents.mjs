@@ -745,7 +745,7 @@ const agentsList = agentsSide({
   changed: () => shown(),
 });
 // The window as a browser-like frame, where it is asked for (frame.mjs): the same panel and chat, laid out the other way.
-startFrame({ panel });
+startFrame({ panel, kernels: async () => (await library()).kernels });
 
 // The sidebar's icons: hide it, search, and back and forward between the chats visited.
 const sideHidden = (on) => { document.body.classList.toggle("side-hidden", on); $("side-show").hidden = !on; };

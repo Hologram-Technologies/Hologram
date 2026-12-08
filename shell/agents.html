@@ -129,12 +129,13 @@
   /* The window as a browser-like frame (frame.mjs): the panel's tabs across the top, its bar under them, the tab's page
      edge to edge, Q's chat at the side when asked for. The same elements as above, in another order. */
   body.frame, body.frame.aside-open, body.frame.side-hidden.aside-open { grid-template-columns: minmax(0, 1fr); }
-  body.frame.q-open, body.frame.q-open.aside-open { grid-template-columns: minmax(0, 1fr) 15rem minmax(20rem, 26rem); }
-  body.frame.q-open.side-hidden, body.frame.q-open.side-hidden.aside-open { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
+  body.frame[data-shows="both"], body.frame[data-shows="both"].aside-open { grid-template-columns: minmax(0, 1fr) 15rem minmax(20rem, 26rem); }
+  body.frame[data-shows="both"].side-hidden, body.frame[data-shows="both"].side-hidden.aside-open { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
   body.frame #aside { order: 1; border-left: 0; }
   body.frame #side { order: 2; border-left: 1px solid var(--line); }
   body.frame #main { order: 3; border-left: 1px solid var(--line); }
-  body.frame:not(.q-open) #main, body.frame:not(.q-open) #side { display: none; }
+  /* What is shown below the bar is the kernel's answer (frame.mjs, the beside word): the page alone until it says otherwise. */
+  body.frame:not([data-shows="both"]):not([data-shows="q"]) #main, body.frame:not([data-shows="both"]):not([data-shows="q"]) #side { display: none; }
   body.frame .aside-grip, body.frame .aside-back, body.frame [data-surface-id="panel-controls"], body.frame #aside-toggle { display: none; }
   /* The tabs' row is the window's title bar: the app leaves room at its end for the window's own buttons. */
   body.frame [data-surface-id="panel-tabs-bar"] { min-height: 2.625rem; padding: 0.375rem 0 0 calc(0.5rem + var(--frame-inset-left, 0px)); align-items: flex-end; gap: 0.25rem; background: var(--surface); user-select: none; }
@@ -161,14 +162,12 @@
   .frame-window [data-frame-button="close"]:hover { background-color: #c42b1c; }
   .frame-q { font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text-2); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.2rem 0.7rem; cursor: pointer; }
   .frame-q:hover, .frame-q[aria-pressed="true"] { color: var(--text); background: var(--surface-2); }
-  /* A narrow window has room for one of the two: with Q asked for, the tabs and the bar stay and Q's chat takes the page's place. */
-  @media (max-width: 60rem) {
-    body.frame.q-open, body.frame.q-open.aside-open, body.frame.q-open.side-hidden, body.frame.q-open.side-hidden.aside-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    body.frame.q-open #aside { height: auto; overflow: visible; }
-    body.frame.q-open .aside-chrome, body.frame.q-open .aside-chrome > [data-surface-id="panel"] { flex: none; }
-    body.frame.q-open .aside-body, body.frame.q-open .aside-tools, body.frame.q-open #side { display: none; }
-    body.frame.q-open.aside-open #main { display: flex; border-left: 0; }
-  }
+  /* A narrow window has room for one of the two: where the kernel answers q, the tabs and the bar stay and Q's chat takes the page's place. */
+  body.frame[data-shows="q"], body.frame[data-shows="q"].aside-open, body.frame[data-shows="q"].side-hidden, body.frame[data-shows="q"].side-hidden.aside-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  body.frame[data-shows="q"] #aside { height: auto; overflow: visible; }
+  body.frame[data-shows="q"] .aside-chrome, body.frame[data-shows="q"] .aside-chrome > [data-surface-id="panel"] { flex: none; }
+  body.frame[data-shows="q"] .aside-body, body.frame[data-shows="q"] .aside-tools, body.frame[data-shows="q"] #side { display: none; }
+  body.frame[data-shows="q"].aside-open #main { display: flex; border-left: 0; }
   #aside-toggle, .aside-icon { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--text-2); background: none; border: 0; border-radius: 6px; cursor: pointer; }
   #aside-toggle:hover, #aside-toggle[aria-pressed="true"], .aside-icon:hover, .aside-icon[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
   #aside-toggle svg, #aside svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

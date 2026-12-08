@@ -2,38 +2,59 @@
 // page below, edge to edge, and Q's chat as a panel at the side. It is the same panel (agents-aside.mjs) and the same
 // chat, laid out the other way round: no tab, button or rule of its own. The layout is agents.html's `body.frame`.
 //
-// On in the desktop app whenever its core gives `hologramWindow`, which it does only when it has taken the system's
-// frame from the window (not built yet: desktop-tauri/). In a plain browser it is off unless asked for, to try it:
-// `?frame` in the address turns it on and keeps it on for this browser, `?frame=0` turns it off.
+// Whether it is on, and what it shows below its bar, are the agent kernel's to say, never this module's: the `frame`
+// word (HK-1052) from whether the app took the system's frame from the window (it gives `hologramWindow` when it has),
+// what the address asks (`?frame`, `?frame=0`, to try it in a plain browser) and what this browser kept; the `beside`
+// word (HK-1053) from whether Q was asked for and whether the window is narrow. This module reads those facts, asks,
+// and sets the answer on the page: `body.frame`, and `data-shows` (page, both or q), which the stylesheet lays out.
+import { ask, lineOf } from "./agent-kernel.mjs";
 
 export const KEY = "holospace.frame";
 const Q_KEY = "holospace.frame.q";
+// The kernel's own answers, kept by the request each answered, so the window is laid out in its first frame and not
+// when the kernel has opened (measured in a browser: first paint at 60 ms, the kernel's answer at 361 ms). A kept
+// answer is only ever one the kernel gave; the kernel is asked again every time, and where it now says otherwise its
+// answer is kept and the page is laid out again.
+export const SAID = "holospace.frame.said";
+/** The width under which a window has room for one of the page and Q: the stylesheet's sixty times the text size. */
+export const NARROW = "(max-width: 60rem)";
 
-/** Whether the frame is on: always in the app's frameless window; else the address (`?frame`, `?frame=0`), else what this browser kept. */
-export function frameOn({ search = "", stored = null, app = false } = {}) {
-  if (app) return true; // the app's window has no frame of the system's: this is its frame, whatever the address says
+/** The `frame` word's facts, read from the window, the address and what was kept. */
+export function frameFacts({ search = "", stored = null, app = false } = {}) {
   const asked = new URLSearchParams(search).get("frame");
-  if (asked === "0") return false;
-  if (asked !== null) return true;
-  return stored === "1";
+  return { window: app ? "bare" : "system", asked: asked === null ? "none" : asked === "0" ? "off" : "on", kept: stored === "1" ? "yes" : "no" };
 }
 
 const keep = (storage, key, value) => { try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch {} };
 const kept = (storage, key) => { try { return storage.getItem(key); } catch { return null; } };
+const saidBefore = (storage, word, facts) => { try { return JSON.parse(kept(storage, SAID) ?? "{}")[`${word} ${lineOf(word, facts)}`] ?? null; } catch { return null; } };
+const keepSaid = (storage, word, facts, answer) => { try { keep(storage, SAID, JSON.stringify({ ...JSON.parse(kept(storage, SAID) ?? "{}"), [`${word} ${lineOf(word, facts)}`]: answer })); } catch {} };
 
 /**
- * Lays the page out as the frame, when it is on. `panel` is agents-aside's: { isOpen(), toggle() }. Gives whether it
- * is on. The tabs' row is the window's drag region (Tauri reads `data-tauri-drag-region`); a press on a tab or a button
- * in it is that tab's or button's, as the attribute is on the row alone.
+ * Lays the page out as the frame, when the kernel says it is on. `panel` is agents-aside's: { isOpen(), toggle() };
+ * `kernels` gives the open kernels, or a promise of them. Gives whether it is on. The tabs' row is the window's drag
+ * region (Tauri reads `data-tauri-drag-region`); a press on a tab or a button in it is that tab's or button's, as the
+ * attribute is on the row alone.
+ *
+ * A kernel that cannot be asked gives no answer. A plain browser tab is then left as it is. A window the app took the
+ * system's frame from is laid out all the same: with no answer and no frame it would have nothing to close it by.
  */
-export function startFrame({ panel, doc = globalThis.document, storage = globalThis.localStorage, search = globalThis.location?.search ?? "" }) {
+export async function startFrame({ panel, kernels = () => null, doc = globalThis.document, storage = globalThis.localStorage, search = globalThis.location?.search ?? "", narrow = globalThis.matchMedia?.(NARROW) ?? null, again = () => globalThis.location?.reload?.() }) {
   const asked = new URLSearchParams(search).has("frame");
   const app = Boolean(globalThis.hologramWindow);
-  const on = frameOn({ search, stored: kept(storage, KEY), app });
+  const open = async () => kernels();
+  const facts = frameFacts({ search, stored: kept(storage, KEY), app });
+  const before = saidBefore(storage, "frame", facts);
+  const asking = open().then((k) => ask(k, "frame", facts)).catch(() => null);
+  const said = before ?? await asking;
+  if (before) asking.then((now) => { if ((now === "on" || now === "off") && now !== before) { keepSaid(storage, "frame", facts, now); again(); } });
+  else if (said === "on" || said === "off") keepSaid(storage, "frame", facts, said);
+  const on = said === "on" || (said === null && app);
   if (asked && !app) keep(storage, KEY, on ? "1" : null);
   if (!on) return false;
   const body = doc.body;
   body.classList.add("frame", "side-hidden");
+  globalThis.performance?.mark?.("frame-on"); // when the frame was laid out, for whoever measures the first paint
   if (!panel.isOpen()) panel.toggle();
   const bar = doc.querySelector('[data-surface-id="panel-tabs-bar"]');
   bar?.setAttribute("data-tauri-drag-region", "");
@@ -46,10 +67,25 @@ export function startFrame({ panel, doc = globalThis.document, storage = globalT
   q.textContent = "Q";
   q.title = "Q, beside the page";
   q.setAttribute("aria-label", "Show Q beside the page");
-  const show = (open) => { body.classList.toggle("q-open", open); q.setAttribute("aria-pressed", String(open)); keep(storage, Q_KEY, open ? "1" : null); globalThis.dispatchEvent?.(new Event("resize")); };
+  // What is shown below the bar is the `beside` word's answer to what was asked for and the window's width; the last
+  // question asked is the one whose answer is set. With no answer, what is shown stays as it was.
+  let turn = 0;
+  const lay = async () => {
+    const mine = (turn += 1);
+    const facts = { q: body.classList.contains("q-open") ? "shown" : "hidden", width: narrow?.matches ? "narrow" : "wide" };
+    const set = (shows) => { if (body.getAttribute?.("data-shows") === shows) return; body.setAttribute("data-shows", shows); globalThis.dispatchEvent?.(new Event("resize")); };
+    const before = saidBefore(storage, "beside", facts);
+    if (before) set(before);
+    const shows = await open().then((k) => ask(k, "beside", facts)).catch(() => null);
+    if (!["page", "both", "q"].includes(shows)) return;
+    keepSaid(storage, "beside", facts, shows);
+    if (mine === turn) set(shows);
+  };
+  const show = (wanted) => { body.classList.toggle("q-open", wanted); q.setAttribute("aria-pressed", String(wanted)); keep(storage, Q_KEY, wanted ? "1" : null); return lay(); };
   q.addEventListener("click", () => show(!body.classList.contains("q-open")));
+  narrow?.addEventListener?.("change", lay);
   doc.querySelector('[data-surface-id="panel-bar"]')?.append(q);
-  show(kept(storage, Q_KEY) === "1");
+  await show(kept(storage, Q_KEY) === "1");
   // The window's own buttons, where the app's window has none of the system's (Windows and Linux): the core gives
   // `hologramWindow`, and a Mac keeps the system's buttons, so it gives none to draw. Each is named for the core's hit
   // test (Windows 11's snap menu is found by `data-frame-button="maximize"`).
