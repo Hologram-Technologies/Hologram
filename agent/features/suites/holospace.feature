@@ -209,16 +209,16 @@ Feature: holospace
     And requests that begin with door are answered by the agent kernel, by HolospaceDoor
 
   @HK-79 @build
-  Scenario: Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes, a skill the agent learned only once it checks and builds and the person says yes, and nothing that reaches wider than the person's grant
+  Scenario: Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes to that plugin, a skill the agent learned only once it checks and builds and the person says yes, to that skill or as their standing yes, and nothing that reaches wider than the person's grant
     Given the model in app/src/HolospaceExtendProofs.lex.tex
-    When prism-code check proves its 11 theorems with Lean's kernel
+    When prism-code check proves its 13 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with extend are answered by the agent kernel, by HolospaceExtend
 
   @HK-93 @build
-  Scenario: A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent changes its own improver, and without the person's yes only when self-improvement is on and it measured better
+  Scenario: A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent or an outside agent changes the improver, and without the person's yes only when self-improvement is on, it measured better, the session is not tainted and it was not proposed for an outside agent
     Given the model in app/src/HolospaceImproveProofs.lex.tex
-    When prism-code check proves its 9 theorems with Lean's kernel
+    When prism-code check proves its 12 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with improve are answered by the agent kernel, by HolospaceImprove
 
