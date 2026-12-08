@@ -76,7 +76,7 @@ test(`resolve.mjs answers as Node ${process.versions.node} does, in ${CASES.leng
   const vfs = createVfs();
   vfs.fs.mkdir("/w");
   for (const [path, text] of Object.entries(TREE)) { vfs.fs.mkdir(`/w/${dirname(path)}`, { recursive: true }); vfs.fs.writeFile(`/w/${path}`, text); }
-  const resolver = moduleResolver({ vfs, root: "/w", decide: (line) => kernels.resolve.decide(line) });
+  const resolver = moduleResolver({ vfs, root: "/w", decide: (line) => kernels.resolve.decide(line), format: (line) => kernels.format.decide(line) });
   const wrong = [];
   for (let i = 0; i < CASES.length; i += 1) {
     const [from, spec, mode] = CASES[i];
@@ -98,7 +98,7 @@ test("the kernel refuses what Node would take: a URL, a built-in the runtime lac
   vfs.fs.writeFile("/outside/secret.js", "");
   vfs.fs.symlink("/outside", "/w/node_modules/escape");
   vfs.fs.writeFile("/w/index.js", "");
-  const resolver = moduleResolver({ vfs, root: "/w", decide: (line) => kernels.resolve.decide(line), provided: ["fs", "path"] });
+  const resolver = moduleResolver({ vfs, root: "/w", decide: (line) => kernels.resolve.decide(line), format: (line) => kernels.format.decide(line), provided: ["fs", "path"] });
   await assert.rejects(resolver.resolve("https://example.org/x.js", { from: "/w/index.js", mode: "import" }), { code: "ERR_UNSUPPORTED_ESM_URL_SCHEME", line: "url yes yes none", answer: "refuse" });
   await assert.rejects(resolver.resolve("data:text/javascript,1", { from: "/w/index.js", mode: "import" }), { code: "ERR_UNSUPPORTED_ESM_URL_SCHEME" });
   await assert.rejects(resolver.resolve("node:http", { from: "/w/index.js" }), { code: "resolve.refused", line: "builtin no yes none" });

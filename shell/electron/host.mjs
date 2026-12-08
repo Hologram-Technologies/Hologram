@@ -507,7 +507,7 @@ async function previewWindows({ zones, serve }) {
 async function pinnedTable() {
   const kernels = await pinnedKernels();
   const { decisionTable } = await import("../resolve.mjs");
-  return decisionTable((line) => kernels.resolve.decide(line));
+  return decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 }
 
 /** The app words' answers to every request (decide.mjs's appAnswers), from the kernels the shell pins. */
