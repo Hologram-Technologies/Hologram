@@ -156,6 +156,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-yes");
       await until("the refusal of a taken name", async () => (await page.textContent("#agent-note")) === DESK["roster.taken"]);
       await page.press("#agent-name", "Escape");
+      // The card closes when the card's model answers (the card word, in its worker).
+      await page.waitForSelector("#agent-card", { state: "hidden" });
       assert.equal(await page.isHidden("#agent-card"), true);
 
       // ---- a task that edits a LexLean module and builds it; the panel follows ---------------------------------------

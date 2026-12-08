@@ -212,20 +212,20 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
         glyph(AGENT_ICON), el("span", { class: "dot", hidden: !r.dot }), el("span", { class: "name", text: ag.name }),
         r.markSay === SAY_PRIMARY ? el("span", { class: "age", text: deskSay(r.markSay) }) : r.markSay ? el("span", { class: "age pinned", text: "•", title: deskSay(r.markSay) }) : null);
       if (!r.pinSay) return row;
-      const more = el("button", { type: "button", class: "side-icon agent-more", "aria-label": sayWith(DESK, "agents.more", { name: ag.name }), title: sayWith(DESK, "agents.more", { name: ag.name }), "aria-haspopup": "dialog", "aria-expanded": "false", on: { click: () => menu(more, () => actions(r, ag)) } }, glyph(ICON.more));
+      const more = el("button", { type: "button", class: "side-icon agent-more", "aria-label": sayWith(DESK, "agents.more", { name: ag.name }), title: sayWith(DESK, "agents.more", { name: ag.name }), "aria-haspopup": "dialog", "aria-expanded": "false", on: { click: () => menu(more, () => actions(r.n, ag)) } }, glyph(ICON.more));
       return el("div", { class: "agent-row" }, row, more);
     }).filter(Boolean), el("button", { type: "button", class: "row", id: "new-agent", on: { click: create } }, glyph(ICON.plus), DESK["agents.new"]));
   }
 
   /** "New agent": a name, and it is made. What it is for is the first message. */
   const create = () => send(ON.create);
-  /** What an agent's menu offers, as the page's picker takes it. */
-  const actions = (r, a) => [{ title: a.name, options: [
+  /** What an agent's menu offers, as the page's picker takes it, from the view as it is when the menu opens. */
+  const actions = (n, a) => { const r = view.rows.find((x) => x.n === n) ?? { n, pinSay: 0 }; return [{ title: a.name, options: [
     { name: DESK["agents.details"], icon: ICON.more, pick: () => send(ON.details, r.n) },
     { name: DESK["agents.rename"], icon: ICON.edit, pick: () => send(ON.rename, r.n) },
     { name: deskSay(r.pinSay), icon: ICON.pin, pick: () => send(ON.pin, r.n) },
     { name: DESK["agents.delete"], icon: ICON.trash, pick: () => send(ON.remove, r.n) },
-  ] }];
+  ] }]; };
 
   /** The list as the roster word gives it (Q first, pinned ones next), sent for the model to draw. */
   function draw() {
