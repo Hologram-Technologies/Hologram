@@ -38,7 +38,8 @@ peer: "peer", carry: "carry", serve: "serve", flow: "flow", reach: "reach",
 profile: "profile", outbound: "outbound", quota: "quota", pull: "pull", workload: "workload", share: "share", join: "join", scale: "scale", sleep: "sleep", size: "size",
 bind: "bind", kind: "kind", name: "name", ready: "ready", same: "same", say: "say",
 voice: "voice", turn: "turn", relay: "relay", place: "place", hear: "hear", speak: "speak", end: "end", manner: "manner",
-appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi" });
+appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi",
+desk: "desk" });
 
 /** The κ-label of bytes: BLAKE3, as everywhere in the store. */
 export const kappa = (bytes) => `blake3:${blake3Hex(bytes)}`;
@@ -144,7 +145,7 @@ async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) 
  * Holospace kernel, its vectors settled by its pin's count or a replay. Every ask waits on that one opening; one that
  * failed is tried again at the next ask, and until it succeeds nothing is answered.
  */
-function onDemandKernel(kernel, memo = null) {
+export function onDemandKernel(kernel, memo = null) {
   let opening = null;
   const open = () => {
     opening ??= (async () => {

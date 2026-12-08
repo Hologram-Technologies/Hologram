@@ -163,6 +163,17 @@
    "sha256": "sha256:3d631e31747956f8ee34f1a922482be0deb1166d6b494a3ad7396a4997f5e6df",
    "vectors": 133,
    "source": "https://gethologram.ai/names/app.holo"
+  },
+  {
+   "name": "ui",
+   "holo": "kernels/hologram-ui.holo",
+   "words": [
+    "desk"
+   ],
+   "blake3": "blake3:0fc6cc95a7498e7dce559383942a363afb831184f8a967e6895e470b738d494d",
+   "sha256": "sha256:91f86ecefba41bd15db15968141f9b33e0d6319f366a6a667758c356e8ac25b4",
+   "vectors": 8,
+   "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
 }

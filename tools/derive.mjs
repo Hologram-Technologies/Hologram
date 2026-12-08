@@ -38,6 +38,8 @@ export const KERNELS = Object.freeze([
   { name: "net", dir: "net", render: "net_kernel.py", check: null },
   { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
   { name: "names", dir: "names", render: "names_kernel.py", check: "names" },
+  // Hologram's interface model: its one entry answers the desk word (the desk's step and view, shell/wm.mjs's model).
+  { name: "ui", dir: "ui", render: null, check: null, words: ["desk"], holo: "kernels/hologram-ui.holo" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
@@ -79,7 +81,7 @@ function derive() {
     // on-demand kernel's, so no pin is ever written by hand. Its holo and its source are named as that one's are.
     if (!entryOf(json, k.name)) {
       const last = json.onDemand.at(-1);
-      json.onDemand.push({ name: k.name, holo: last.holo.replace(`-${last.name}-`, `-${k.name}-`), words: [], blake3: null, sha256: null, vectors: null, source: last.source.replace(`/${last.name}/`, `/${k.name}/`) });
+      json.onDemand.push({ name: k.name, holo: k.holo ?? last.holo.replace(`-${last.name}-`, `-${k.name}-`), words: [], blake3: null, sha256: null, vectors: null, source: last.source.replace(`/${last.name}/`, `/${k.name}/`) });
     }
     const entry = entryOf(json, k.name);
     if (entry.blake3 !== null && sameAsBase(k.dir)) {
@@ -106,6 +108,7 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
     const bytes = readFileSync(built);
     const kappa = parseArchive(bytes).kappa;
     Object.assign(entry, { blake3: kappa, sha256: `sha256:${createHash("sha256").update(bytes).digest("hex")}`, vectors: report.summary.vectorsPassed });
+    if (k.words) entry.words = [...k.words];
     if (k.render) {
       const words = JSON.parse(/^WORDS = (\[.*\])$/m.exec(readFileSync(join(ROOT, "tools/kernel-words", k.render), "utf8"))?.[1] ?? "null");
       if (words) entry.words = words;
