@@ -83,7 +83,9 @@ impl Provider {
         if let Some(n) = self.target.lock().unwrap().get(id) {
             return Ok(*n);
         }
-        let n = self.nodes(id).await?.len() as i32;
+        // Counted by name, so a node the cluster has not yet given a provider id is still one of the pool's.
+        let sel = format!("{LABEL}={id}");
+        let n = kubectl(&["get", "nodes", "-l", &sel, "-o", "name"]).await?.lines().filter(|l| !l.is_empty()).count() as i32;
         Ok(*self.target.lock().unwrap().entry(id.to_string()).or_insert(n))
     }
     fn say(&self, line: &str) {

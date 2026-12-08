@@ -87,3 +87,17 @@ level = "build"
 suite = "holospace"
 statement = "A pool of nodes changes by one only within the bounds the person set: it grows only while the budgets have room, and it gives up only a node that is named, is not the cluster's server and runs no workload, except that a spot node is taken back, workloads or not, when the device is short of memory."
 theorems = ["HolospaceScaleProofs.scaleInv001Holds", "HolospaceScaleProofs.scaleInv002Holds", "HolospaceScaleProofs.scaleInv003Holds", "HolospaceScaleProofs.scaleInv004Holds", "HolospaceScaleProofs.scaleInv005Holds", "HolospaceScaleProofs.scaleInv006Holds", "HolospaceScaleProofs.scaleInv007Holds", "HolospaceScaleProofs.scaleInv008Holds", "HolospaceScaleProofs.scaleInv009Holds", "HolospaceScaleProofs.scaleInv010Holds"]
+
+[[id]]
+id = "HK-999"
+level = "build"
+suite = "holospace"
+statement = "A machine's running state is kept only when the machine is the person's own, it is not a spot node, and the storage budget has room."
+theorems = ["HolospaceSleepProofs.sleepInv001Holds", "HolospaceSleepProofs.sleepInv002Holds", "HolospaceSleepProofs.sleepInv003Holds", "HolospaceSleepProofs.sleepInv004Holds", "HolospaceSleepProofs.sleepInv005Holds", "HolospaceSleepProofs.sleepInv006Holds", "HolospaceSleepProofs.sleepInv007Holds"]
+
+[[id]]
+id = "HK-1000"
+level = "build"
+suite = "holospace"
+statement = "A machine's size is chosen from the device: never more than the small size on a device with under 16 GB, few processors or short of memory, never more than the small size for a node, and the least for a node on a small or pressed device."
+theorems = ["HolospaceSizeProofs.sizeInv001Holds", "HolospaceSizeProofs.sizeInv002Holds", "HolospaceSizeProofs.sizeInv003Holds", "HolospaceSizeProofs.sizeInv004Holds", "HolospaceSizeProofs.sizeInv005Holds", "HolospaceSizeProofs.sizeInv006Holds", "HolospaceSizeProofs.sizeInv007Holds", "HolospaceSizeProofs.sizeInv008Holds", "HolospaceSizeProofs.sizeInv009Holds", "HolospaceSizeProofs.sizeInv010Holds", "HolospaceSizeProofs.sizeInv011Holds", "HolospaceSizeProofs.sizeInv012Holds", "HolospaceSizeProofs.sizeInv013Holds"]

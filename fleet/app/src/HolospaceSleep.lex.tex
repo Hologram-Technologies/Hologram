@@ -1,0 +1,170 @@
+\begin{lexlean}{HolospaceSleep}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: sleepHolderSame, parameters: [], result: Nat, body: 0}
+
+definition{name: sleepHolderOther, parameters: [], result: Nat, body: 1}
+
+definition{name: sleepPoolNone, parameters: [], result: Nat, body: 0}
+
+definition{name: sleepPoolStandard, parameters: [], result: Nat, body: 1}
+
+definition{name: sleepPoolSpot, parameters: [], result: Nat, body: 2}
+
+definition{name: sleepStorageRoom, parameters: [], result: Nat, body: 0}
+
+definition{name: sleepStorageFull, parameters: [], result: Nat, body: 1}
+
+definition{name: sleepAnswerSleep, parameters: [], result: Nat, body: 0}
+
+definition{name: sleepAnswerOwner, parameters: [], result: Nat, body: 1}
+
+definition{name: sleepAnswerSpot, parameters: [], result: Nat, body: 2}
+
+definition{name: sleepAnswerQuota, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: SleepRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: holder, type: Nat},
+    {name: pool, type: Nat},
+    {name: storage, type: Nat}
+  ]
+}
+
+definition{
+  name: sleepByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepParseHolder,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73616d65 : Bool) then (ctor Option.some [Nat] (sleepHolderSame)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (sleepHolderOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: sleepParsePool,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (sleepPoolNone)) else (if (prim equal value 0x7374616e64617264 : Bool) then (ctor Option.some [Nat] (sleepPoolStandard)) else (if (prim equal value 0x73706f74 : Bool) then (ctor Option.some [Nat] (sleepPoolSpot)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: sleepParseStorage,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x726f6f6d : Bool) then (ctor Option.some [Nat] (sleepStorageRoom)) else (if (prim equal value 0x66756c6c : Bool) then (ctor Option.some [Nat] (sleepStorageFull)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: sleepSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: sleepFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (sleepByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (sleepFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: sleepDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option SleepRequest),
+  body: (let e : Nat := (sleepFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sleepParseStorage (sleepSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SleepRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SleepRequest] (record SleepRequest {holder := v1, pool := v2, storage := v3})) else (ctor Option.none [SleepRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SleepRequest),
+  body: (let e : Nat := (sleepFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sleepParsePool (sleepSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SleepRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (sleepDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [SleepRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SleepRequest),
+  body: (let e : Nat := (sleepFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sleepParseHolder (sleepSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SleepRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (sleepDecodeField2 s (e + 1) v1) else (ctor Option.none [SleepRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepRule1,
+  parameters: [request : SleepRequest],
+  result: Bool,
+  body: ((project request holder) =? (sleepHolderOther))
+}
+
+definition{
+  name: sleepRule2,
+  parameters: [request : SleepRequest],
+  result: Bool,
+  body: ((project request pool) =? (sleepPoolSpot))
+}
+
+definition{
+  name: sleepRule3,
+  parameters: [request : SleepRequest],
+  result: Bool,
+  body: ((project request storage) =? (sleepStorageFull))
+}
+
+definition{
+  name: sleepJudge,
+  parameters: [request : SleepRequest],
+  result: Nat,
+  body: (if (sleepRule1 request) then (sleepAnswerOwner) else (if (sleepRule2 request) then (sleepAnswerSpot) else (if (sleepRule3 request) then (sleepAnswerQuota) else (sleepAnswerSleep))))
+}
+
+definition{
+  name: sleepEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (sleepAnswerSleep)) then 0x736c656570 else (if (code =? (sleepAnswerOwner)) then 0x6f776e6572 else (if (code =? (sleepAnswerSpot)) then 0x73706f74 else (if (code =? (sleepAnswerQuota)) then 0x71756f7461 else 0x696e76616c6964))))
+}
+
+definition{
+  name: sleepDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (sleepDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (sleepEncodeAnswer (sleepJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

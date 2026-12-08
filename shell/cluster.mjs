@@ -10,7 +10,7 @@
 // its own NAT and allow-list, and the link carries only what the engine's model lets onto it. A node's place on the
 // link is its seat, 1 to 32; seat n is 10.0.3.n. The record never holds the cluster's token: it is a secret, handed
 // to `nodeCommand` at the moment a node is started and kept by whoever keeps the person's secrets.
-import { SEATS, joinLabels, scaleLabels } from "./fleet.mjs";
+import { SEATS, joinLabels, scaleLabels, sleepLabels } from "./fleet.mjs";
 
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -101,6 +101,19 @@ export async function shrink(fleet, cluster, seat, facts = {}) {
   const pool = poolOf(cluster, node?.pool ?? "default");
   await fleet.demand("scale", scaleLabels({ change: "shrink", pool: { ...pool, size: poolSize(cluster, pool.name) }, quota: "admit", node: node && { role: node.role, workloads: facts.workloads }, pressure: facts.pressure }));
   return leave(cluster, seat);
+}
+
+/**
+ * Asked before a machine's running state is kept so it can wake later: the fleet kernel's `sleep` word. `machine` is
+ * { id, owner }; `facts` is { quota }, the quota word's answer for the state's size. A machine that is a node of
+ * `cluster` is asked with its pool, so a spot node's state is never kept: it comes back as a new node or not at all.
+ * Gives true, or throws `fleet.sleep` (owner, spot, quota), by name. It keeps nothing itself: the host does, on a yes.
+ */
+export async function maySleep(fleet, cluster, machine, facts = {}) {
+  const node = cluster ? nodesOf(cluster).find((n) => n.id === machine?.id) ?? null : null;
+  const pool = node ? poolOf(cluster, node.pool ?? "default") : null;
+  await fleet.demand("sleep", sleepLabels({ machine, owner: cluster?.owner ?? facts.owner, pool, quota: facts.quota }));
+  return true;
 }
 
 /**
