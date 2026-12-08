@@ -3,8 +3,8 @@
 // chat, laid out the other way round: no tab, button or rule of its own. The layout is agents.html's `body.frame`.
 //
 // Whether it is on, and what it shows below its bar, are the agent kernel's to say, never this module's: the `frame`
-// word (HK-1052) from whether this is the app's window and whether the app took the system's frame from it (it gives
-// `hologramWindow` when it has; in the app at all it gives `hologramBrowser`),
+// word (HK-1052) from whether this is the app's window (the core gives `hologramBrowser`) and whether the app took the
+// system's frame from it (`hologramWindow.bare`),
 // what the address asks (`?frame`, `?frame=0`, to try it in a plain browser) and what this browser kept; the `beside`
 // word (HK-1053) from whether Q was asked for and whether the window is narrow. This module reads those facts, asks,
 // and sets the answer on the page: `body.frame`, and `data-shows` (page, both or q), which the stylesheet lays out.
@@ -42,7 +42,9 @@ const keepSaid = (storage, word, facts, answer) => { try { keep(storage, SAID, J
  */
 export async function startFrame({ panel, kernels = () => null, doc = globalThis.document, storage = globalThis.localStorage, search = globalThis.location?.search ?? "", narrow = globalThis.matchMedia?.(NARROW) ?? null, again = () => globalThis.location?.reload?.() }) {
   const asked = new URLSearchParams(search).has("frame");
-  const app = Boolean(globalThis.hologramWindow);
+  // The app's core gives `hologramWindow` in every window of the app (the page tells it when it has painted, below);
+  // it says `bare: true` where it took the system's title bar and buttons from the window.
+  const app = globalThis.hologramWindow?.bare === true;
   // In the app's window, with the system's title bar still above the page: the app's core gives the page its Browser
   // bridge (`hologramBrowser`), which is how the front page knows it is in the app too (front-app.mjs).
   const inApp = Boolean(globalThis.hologramBrowser);
@@ -94,7 +96,7 @@ export async function startFrame({ panel, kernels = () => null, doc = globalThis
   // `hologramWindow`, and a Mac keeps the system's buttons, so it gives none to draw. Each is named for the core's hit
   // test (Windows 11's snap menu is found by `data-frame-button="maximize"`).
   const win = globalThis.hologramWindow;
-  if (win && win.buttons !== false && bar) {
+  if (win?.bare === true && win.buttons !== false && bar) {
     const box = doc.createElement("div");
     box.className = "frame-window";
     for (const [name, label, call] of [["minimize", "Minimise", "minimize"], ["maximize", "Maximise", "toggleMaximize"], ["close", "Close", "close"]]) {
@@ -109,4 +111,13 @@ export async function startFrame({ panel, kernels = () => null, doc = globalThis
     bar.append(box);
   }
   return true;
+}
+
+/**
+ * Tells the app's core the page has painted, once: the core builds its window hidden, in the page's background colour,
+ * and shows it on this call, so no blank or half-drawn window is ever seen. Called after the first frame that follows
+ * the first layout. Outside the app, and in a core that has no such call, it does nothing.
+ */
+export function painted({ frame = globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 0)), win = () => globalThis.hologramWindow } = {}) {
+  return new Promise((done) => frame(() => frame(() => { try { Promise.resolve(win()?.painted?.()).catch(() => {}); } catch {} done(); })));
 }

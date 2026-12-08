@@ -1,7 +1,7 @@
 // The window as a browser-like frame (shell/frame.mjs): when it is on, and what turning it on does to the page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { KEY, SAID, frameFacts, startFrame } from "../frame.mjs";
+import { KEY, SAID, frameFacts, painted, startFrame } from "../frame.mjs";
 import { kernels } from "./helpers.mjs";
 
 test("the frame's facts are read from the window, the address and what was kept; the kernel says whether it is on", async () => {
@@ -70,7 +70,7 @@ test("the window's buttons are drawn only where the app gives them, and each cal
   await startFrame({ kernels: () => kernels, panel, doc, storage, search: "?frame" });
   assert.equal(rows["panel-tabs-bar"].kids.length, 0);
   const called = [];
-  globalThis.hologramWindow = { minimize: () => called.push("minimize"), toggleMaximize: () => called.push("toggleMaximize"), close: () => called.push("close") };
+  globalThis.hologramWindow = { bare: true, minimize: () => called.push("minimize"), toggleMaximize: () => called.push("toggleMaximize"), close: () => called.push("close") };
   try {
     const next = page();
     await startFrame({ kernels: () => kernels, panel, doc: next.doc, storage: next.storage, search: "?frame" });
@@ -81,7 +81,7 @@ test("the window's buttons are drawn only where the app gives them, and each cal
     const plain = page();
     assert.equal(await startFrame({ kernels: () => kernels, panel, doc: plain.doc, storage: plain.storage, search: "" }), true); // the app: no ?frame needed
     assert.equal(plain.kept.has(KEY), false); // and no ask kept
-    globalThis.hologramWindow = { buttons: false };
+    globalThis.hologramWindow = { bare: true, buttons: false };
     const mac = page();
     await startFrame({ kernels: () => kernels, panel, doc: mac.doc, storage: mac.storage, search: "?frame" });
     assert.equal(mac.rows["panel-tabs-bar"].kids.length, 0);
@@ -110,7 +110,7 @@ test("a narrow window shows Q in the page's place, and a kernel that cannot be a
   const none = page();
   assert.equal(await startFrame({ kernels: () => null, panel, doc: none.doc, storage: none.storage, search: "?frame" }), false);
   assert.equal(none.classes.size, 0);
-  globalThis.hologramWindow = { buttons: false };
+  globalThis.hologramWindow = { bare: true, buttons: false };
   try {
     const bare = page();
     assert.equal(await startFrame({ kernels: () => { throw new Error("no kernel"); }, panel, doc: bare.doc, storage: bare.storage, search: "" }), true);
@@ -150,6 +150,19 @@ test("in the app the frame is on at launch, with nothing asked and nothing kept"
     assert.equal(app.kept.has(KEY), false, "nothing is kept as an ask: the app needs none");
     assert.equal(app.rows["panel-tabs-bar"].kids.length, 0, "the system's title bar has the window's buttons: none drawn");
   } finally { delete globalThis.hologramBrowser; }
+});
+
+test("the core is told the page has painted after two frames, once; its bridge alone does not make the window bare", async () => {
+  const order = [];
+  await painted({ frame: (f) => { order.push("frame"); f(); }, win: () => ({ painted: () => order.push("painted") }) });
+  assert.deepEqual(order, ["frame", "frame", "painted"]);
+  await painted({ frame: (f) => f(), win: () => undefined }); // outside the app: nothing to tell
+  await painted({ frame: (f) => f(), win: () => ({ painted: () => { throw new Error("gone"); } }) }); // a core that fails is not the page's error
+  globalThis.hologramWindow = { painted() {} }; // the bridge is there in every window of the app
+  try {
+    const plain = page();
+    assert.equal(await startFrame({ kernels: () => kernels, panel: { isOpen: () => true, toggle() {} }, doc: plain.doc, storage: plain.storage, search: "" }), false);
+  } finally { delete globalThis.hologramWindow; }
 });
 
 // The frame's decisions are the agent kernel's (HK-1051 `field`, HK-1052 `frame`, HK-1053 `beside`). The built kernel
