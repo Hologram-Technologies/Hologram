@@ -30,8 +30,7 @@ ls "$root$dir" | grep -v '^progress-' | tr '
 # A theme with no end animation must say its progress frames span the whole boot. Left at plymouth's 0.9, two-step
 # divides the boot's progress by it, so the last tenth asks for a frame past the last one: plymouthd then stops on
 # an assertion when told to quit, and the desktop waits 30 s for it (measured: desktop at 46 to 50 s, not 16).
-grep -q '^ShowAnimationPercent=' "$root$dir/hologram.plymouth" || sed -i 's/^\[two-step\]$/[two-step]
-ShowAnimationPercent=1.0/' "$root$dir/hologram.plymouth"
+grep -q '^ShowAnimationPercent=' "$root$dir/hologram.plymouth" || sed -i '/^\[two-step\]$/a ShowAnimationPercent=1.0' "$root$dir/hologram.plymouth"
 grep -qx 'ShowAnimationPercent=1.0' "$root$dir/hologram.plymouth" || { echo "the theme does not say ShowAnimationPercent=1.0"; exit 65; }
 chmod -R u=rwX,go=rX "$root$dir"
 mkdir -p "$root/etc/plymouth"
