@@ -59,7 +59,8 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='printf "holo ALL=(ALL) NOPASSWD:ALL\n" > "$1/etc/sudoers.d/holo" && chmod 440 "$1/etc/sudoers.d/holo"' \
   --customize-hook='install -D -m 644 "'"$here"'/holo-desktop.service" "$1/etc/systemd/system/holo-desktop.service" && chroot "$1" systemctl enable holo-desktop.service && chroot "$1" systemctl set-default graphical.target && chroot "$1" systemctl mask getty@tty1.service' \
   --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc"' \
-  --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && chroot "$1" apt-mark hold linux-image-virtual "linux-image-$rel" "linux-modules-$rel" > /dev/null && echo "$rel" > "'"$out"'/kernel-release.txt"' \
+  --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
+" linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
   --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
   --customize-hook='mkdir -p "'"$out"'/modules" && cp -a "$1"/usr/lib/modules/* "'"$out"'/modules/"' \
