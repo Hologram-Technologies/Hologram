@@ -17,7 +17,7 @@ rm -rf "$out"; mkdir -p "$out/root"
 docker rm -f holo-alpine-node >/dev/null 2>&1 || true
 docker run --name holo-alpine-node alpine:3.24 sh -c '
 set -e
-apk add -q alpine-base openrc kmod busybox-mdev-openrc util-linux iptables ip6tables conntrack-tools \
+apk add -q alpine-base openrc kmod busybox-mdev-openrc util-linux e2fsprogs blkid iptables ip6tables conntrack-tools \
   podman crun netavark aardvark-dns catatonit zstd ca-certificates
 for s in devfs dmesg mdev; do rc-update add $s sysinit; done
 for s in modules sysctl hostname bootmisc cgroups networking; do rc-update add $s boot; done
