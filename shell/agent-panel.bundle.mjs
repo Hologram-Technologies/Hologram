@@ -11621,12 +11621,13 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
   let keeping = Promise.resolve();
   const inflight = /* @__PURE__ */ new Set();
   let lastKept = null;
-  const send = (kind, facts = [], { rows = [], drawRows = null, data = {}, fill = {}, bridgeSaid = null } = {}) => {
+  const send = (kind, facts = [], { rows = [], drawRows = null, data = {}, fill = {}, bridgeSaid = null, written = null } = {}) => {
     const answered = chain2.then(async () => {
       const event = [kind, ...typeof facts === "function" ? facts() : facts, 0, 0, 0, 0, 0].slice(0, EVENT_NUMBERS);
       const answer = readPanelAnswer(await ask2([...event, ...state ? [state, ...rows] : []].join(" ")));
       state = answer.state;
       view = answer.view;
+      if (written) settings = written;
       if (view.said) statusFill = fill;
       if (bridgeSaid) bridgeFill = { ...bridgeFill, ...bridgeSaid };
       drawRows?.(answer);
@@ -11647,11 +11648,10 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     if (plugins) next2 = { ...next2, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
     try {
       await writeSettings(store, space, next2);
-      settings = next2;
     } catch (error) {
       return done(effect, OUT.unsaved, 0, { why: why(error) });
     }
-    return done(effect, OUT.done, fact, fill);
+    return done(effect, OUT.done, fact, fill, { written: next2 });
   };
   const install = async (effect, bytes, name) => {
     const out = await plugins.install(bytes, { origin: "user", consent: true }).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));

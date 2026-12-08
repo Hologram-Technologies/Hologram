@@ -148,12 +148,14 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
    * sent; `rows` are sent after the state, and `drawRows(answer)` draws them before the view is drawn. Once drawn, the
    * effect the view names is carried out with `data`; what is given back is the answer, once that effect is done.
    */
-  const send = (kind, facts = [], { rows = [], drawRows = null, data = {}, fill = {}, bridgeSaid = null } = {}) => {
+  const send = (kind, facts = [], { rows = [], drawRows = null, data = {}, fill = {}, bridgeSaid = null, written = null } = {}) => {
     const answered = chain.then(async () => {
       const event = [kind, ...(typeof facts === "function" ? facts() : facts), 0, 0, 0, 0, 0].slice(0, EVENT_NUMBERS);
       const answer = readPanelAnswer(await ask([...event, ...(state ? [state, ...rows] : [])].join(" ")));
       state = answer.state;
       view = answer.view;
+      // Settings a save wrote become the panel's as the model's answer to that save is drawn, not before.
+      if (written) settings = written;
       if (view.said) statusFill = fill;
       if (bridgeSaid) bridgeFill = { ...bridgeFill, ...bridgeSaid };
       drawRows?.(answer);
@@ -171,8 +173,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   /** The settings written as `next` (the plugins' records kept as the registry wrote them), then told as `effect`'s end. */
   const saved = async (effect, next, fill = {}, fact = 0) => {
     if (plugins) next = { ...next, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
-    try { await writeSettings(store, space, next); settings = next; } catch (error) { return done(effect, OUT.unsaved, 0, { why: why(error) }); }
-    return done(effect, OUT.done, fact, fill);
+    try { await writeSettings(store, space, next); } catch (error) { return done(effect, OUT.unsaved, 0, { why: why(error) }); }
+    return done(effect, OUT.done, fact, fill, { written: next });
   };
 
   // Each effect the model may name, carried out with what the event that asked it read.
