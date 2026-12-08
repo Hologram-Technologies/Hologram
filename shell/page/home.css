@@ -665,3 +665,59 @@ body.homeonly .lp.home { padding-bottom: 24px; }
 @keyframes story-wait { from { opacity: .45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .lp.home .story > .stack .t.note:only-child { animation: none; } .lp.home .story > .link { transition: none; } }
 @container (max-width: 640px) { .lp.home .story { padding: 0 18px; margin-top: 22px; } .lp.home .story > .stack .t.body { font-size: 17px; } .lp.home .story > .t.summary { font-size: 18px; } }
+
+/* The Games card: under the Music card, as wide, never shorter; the same header and the same three rows. */
+#games { --ink: #f4f5f7; --soft: #a3a9b3; --faint: #727883; --card: #16181d; --lift: #1f232a; --accent: #5aa2ff; position: absolute; z-index: 2; box-sizing: border-box; display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "open what" "list list"; align-content: start; align-items: center; gap: 10px 8px; padding: 14px; border-radius: 18px; background: var(--card, #17191e); color: var(--ink); font: 14px/1.35 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; cursor: pointer; transition: background .2s ease; }
+#games[hidden] { display: none; }
+#games:hover { background: var(--lift, #1f232a); }
+#games .g-open { grid-area: open; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--lift); color: inherit; cursor: pointer; position: relative; }
+#games:hover .g-open { background: #2a2f38; }
+#games .g-open::before { content: ""; position: absolute; inset: 9px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%2220%22%20height%3D%2211%22%20rx%3D%225%22/%3E%3Cpath%20d%3D%22M7%2010.5v4M5%2012.5h4M15.5%2011.5h.01M18%2013.5h.01%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%2220%22%20height%3D%2211%22%20rx%3D%225%22/%3E%3Cpath%20d%3D%22M7%2010.5v4M5%2012.5h4M15.5%2011.5h.01M18%2013.5h.01%22/%3E%3C/svg%3E") center / contain no-repeat; }
+#games .g-what { grid-area: what; min-width: 0; }
+#games .g-title { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+#games .g-by { color: var(--soft); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#games .g-list { grid-area: list; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px -4px; }
+#games .g-list:empty { display: none; }
+#games .g-row { display: grid; grid-template-columns: 16px 40px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+#games .g-row:hover, #games .g-row:focus-visible { background: rgb(255 255 255 / .07); outline: none; }
+#games .g-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#games .g-rank { font: 600 12px var(--sans, inherit); color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
+#games .g-pic { width: 40px; height: 40px; border-radius: 8px; background: var(--lift); display: block; }
+#games .g-game { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+#games .g-game b { font: 600 13.5px var(--sans, inherit); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#games .g-game i { font: 400 12px var(--sans, inherit); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#games-stage { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 60; background: #000; visibility: hidden; pointer-events: none; }
+#games-stage.open { visibility: visible; pointer-events: auto; }
+
+/* Arranging the home page's side cards: a grip over each card while editing, a tray for cards put away. */
+#player.arr-off.idle, #games.arr-off, #markets.arr-off { display: none !important; }
+body.arranging .arr-block { transition: transform .2s cubic-bezier(.2, .8, .2, 1), left .2s cubic-bezier(.2, .8, .2, 1), top .2s cubic-bezier(.2, .8, .2, 1); }
+body.arranging .arr-block.arr-held { transition: none; z-index: 30; box-shadow: 0 28px 60px -18px rgb(0 0 0 / .75), 0 0 0 1px rgb(255 255 255 / .12); border-radius: 18px; }
+#arrange-layer { position: absolute; inset: 0; z-index: 31; pointer-events: none; }
+#arrange-layer[hidden] { display: none; }
+#arrange-layer .arr-grip { position: absolute; box-sizing: border-box; border-radius: 18px; border: 1.5px dashed rgb(255 255 255 / .28); background: rgb(12 13 16 / .18); cursor: grab; pointer-events: auto; touch-action: none; transition: left .2s cubic-bezier(.2, .8, .2, 1), top .2s cubic-bezier(.2, .8, .2, 1), border-color .12s, background .12s; }
+#arrange-layer .arr-grip:hover, #arrange-layer .arr-grip:focus-visible { border-color: #5aa2ff; background: rgb(90 162 255 / .08); outline: none; }
+#arrange-layer .arr-grip.held { cursor: grabbing; transition: none; border-style: solid; border-color: #5aa2ff; background: rgb(90 162 255 / .10); z-index: 2; }
+#arrange-layer .arr-name { position: absolute; left: 12px; top: -11px; padding: 2px 9px; border-radius: 999px; background: #5aa2ff; color: #0c0d10; font: 650 11.5px/1.4 Inter, system-ui, sans-serif; letter-spacing: .01em; opacity: 0; transition: opacity .12s; pointer-events: none; }
+#arrange-layer .arr-grip:hover .arr-name, #arrange-layer .arr-grip:focus-visible .arr-name, #arrange-layer .arr-grip.held .arr-name { opacity: 1; }
+#arrange-layer .arr-x { position: absolute; right: -9px; top: -9px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #f4f5f7; color: #0c0d10; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / .5); }
+#arrange-layer .arr-x::before, #arrange-layer .arr-x::after { content: ""; position: absolute; left: 7px; right: 7px; top: 12px; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
+#arrange-layer .arr-x::after { transform: rotate(-45deg); }
+#arrange-layer .arr-x:hover { background: #ff6b5e; color: #fff; }
+#arrange-layer .arr-x:focus-visible, #arrange-tray button:focus-visible, #arrange-open:focus-visible { outline: 2px solid #5aa2ff; outline-offset: 2px; }
+body.arr-dragging { user-select: none; cursor: grabbing; }
+#arrange-open { position: fixed; right: 18px; bottom: 18px; z-index: 25; padding: 9px 16px; border: 1px solid rgb(255 255 255 / .12); border-radius: 999px; background: rgb(22 24 29 / .86); backdrop-filter: blur(14px) saturate(1.4); color: #f4f5f7; font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; opacity: .78; transition: opacity .15s, transform .15s; }
+#arrange-open:hover { opacity: 1; transform: translateY(-1px); }
+#arrange-open[hidden], #arrange-tray[hidden] { display: none; }
+#arrange-tray { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); padding: 8px 10px 8px 16px; border: 1px solid rgb(255 255 255 / .12); border-radius: 999px; background: rgb(22 24 29 / .92); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 24px 60px -18px rgb(0 0 0 / .8); color: #f4f5f7; font: 500 13px/1.2 Inter, system-ui, sans-serif; animation: arr-in .16s ease-out; }
+#arrange-tray .arr-hint { color: #a3a9b3; white-space: nowrap; }
+#arrange-tray button { border: 0; border-radius: 999px; padding: 8px 14px; font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+#arrange-tray .arr-add { background: #1f232a; color: #f4f5f7; }
+#arrange-tray .arr-add::before { content: "+ "; color: #5aa2ff; }
+#arrange-tray .arr-add:hover { background: #2a2f38; }
+#arrange-tray .arr-reset { background: transparent; color: #a3a9b3; }
+#arrange-tray .arr-reset:hover { color: #f4f5f7; }
+#arrange-tray .arr-done { background: #f4f5f7; color: #0c0d10; }
+#arrange-says { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes arr-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { body.arranging .arr-block, #arrange-layer .arr-grip { transition: none; } #arrange-tray { animation: none; } }

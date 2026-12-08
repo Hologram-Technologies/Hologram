@@ -9,6 +9,7 @@
 // status is read only from answers whose label equals the label of the text now on screen.
 import { setMarkup, scriptURL } from "./dom.mjs";
 import { politeFetch, politeState } from "./polite.mjs";
+import { createArrange } from "./arrange.mjs";
 import { kappa } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
 import { eraseModelPart, parts } from "./erase.mjs";
 import { RUNTIME, RUNTIME_KAPPA, RUNTIME_LENGTH } from "./ts-runtime.mjs";
@@ -797,7 +798,11 @@ async function playMusic(it, r, address) {
   } catch (error) { say([[2, `This could not be played here (${String(error.message).slice(0, 60)}).`]]); }
 }
 lab.music = { widget: player, find: musicFind, last: () => home.musicLast, player: player.state, pause: player.pause, keepNow: player.keepNow };
-if (homeMode) { player.mount(document.body); player.dock($("frame"), () => document.querySelector("#page aside.weather")); }
+// the side cards are blocks a person can move, remove and put back (arrange.mjs); each card asks it where to sit
+const arrange = homeMode ? createArrange($("frame")) : null;
+if (homeMode) { player.mount(document.body); player.dock($("frame"), () => arrange.anchor("music", () => document.querySelector("#page aside.weather"))); }
+// the Games card sits under the Music card (or under the weather when the Music card is the bar at the foot)
+if (homeMode) import("./games.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("games", () => document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.gamesError = String(e.message); });
 // What a made category looks for is also asked of the sources that can be searched: stories, pages and films with
 // those words. What comes back joins the items the page holds; the model's own rule still decides what is listed.
 const looked = new Map();
@@ -867,7 +872,7 @@ function matchFilm() {
 function matchFilmSoon() { if (watch.timer) return; watch.timer = setTimeout(() => { watch.timer = 0; matchFilm(); }, home.query ? 350 : 0); }
 lab.watch = watch;
 // The live map of prices beside the page: pushed by the exchange, drawn by the model's heat and span rules.
-if (homeMode) import("./live/markets.mjs").then((m) => m.mount($("frame"), () => document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather"))).catch((e) => { lab.marketsError = String(e.message); });
+if (homeMode) import("./live/markets.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("markets", () => document.querySelector("#frame > #games:not([hidden])") ?? document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.marketsError = String(e.message); });
 // Opt-in (?marks): a band of moving characters above the page, its rules projected from a model, on the addressed stream.
 if (homeMode && new URLSearchParams(location.search).has("marks")) import("./marks/band.mjs").then((m) => m.mount($("page"))).catch((e) => { lab.marksError = String(e.message); });
 function closeStory() {
