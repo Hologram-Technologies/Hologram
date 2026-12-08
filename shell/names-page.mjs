@@ -342,8 +342,8 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   window.names.view.ms = ms;
   document.title = record.title || "My page";
   keep(kappa, record.title || "My page");
-  // The framing page is told what is shown, so its tab can be named for it.
-  if (framed) window.parent.postMessage({ type: "hologram.at", title: record.title || "My page", kappa }, location.origin);
+  // The framing page is told what is shown, so its tab can be named for it: `words` open this page again when typed.
+  if (framed) window.parent.postMessage({ type: "hologram.at", title: record.title || "My page", words: record.title ?? "", kappa }, location.origin);
   if (location.hash !== `#${PAGE_HASH}${kappa}`) history[replace ? "replaceState" : "pushState"](null, "", `#${PAGE_HASH}${kappa}`);
   at = location.hash;
   // The web moves: while this page is the one in front and seen, the sources that carry posts as of now are asked
