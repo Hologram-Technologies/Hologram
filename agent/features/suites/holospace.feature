@@ -342,9 +342,9 @@ Feature: holospace
     And requests that begin with field are answered by the agent kernel, by HolospaceField
 
   @HK-1052 @build
-  Scenario: The frame is on in every window the app took the system's frame from, and in a plain browser only when the address asks for it or an earlier ask was kept
+  Scenario: The frame is on in every window of the app, with or without the system's title bar, and in a plain browser only when the address asks for it or an earlier ask was kept
     Given the model in app/src/HolospaceFrameProofs.lex.tex
-    When prism-code check proves its 4 theorems with Lean's kernel
+    When prism-code check proves its 5 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with frame are answered by the agent kernel, by HolospaceFrame
 

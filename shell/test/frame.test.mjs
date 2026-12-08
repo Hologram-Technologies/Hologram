@@ -11,6 +11,8 @@ test("the frame's facts are read from the window, the address and what was kept;
   assert.deepEqual(frameFacts({ search: "?frame=0", stored: "1" }), { window: "system", asked: "off", kept: "yes" });
   assert.deepEqual(frameFacts({ search: "?other=1" }), { window: "system", asked: "none", kept: "no" });
   assert.deepEqual(frameFacts({ app: true, search: "?frame=0" }), { window: "bare", asked: "off", kept: "no" });
+  assert.deepEqual(frameFacts({ inApp: true }), { window: "app", asked: "none", kept: "no" });
+  assert.deepEqual(frameFacts({ app: true, inApp: true }), { window: "bare", asked: "none", kept: "no" });
 });
 
 // A page of just what startFrame touches: the body's classes, the panel's two rows, and a button made for Q.
@@ -136,6 +138,18 @@ test("a kept answer of the kernel lays the window out at once; the kernel is sti
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(again, 1);
   assert.equal(JSON.parse(stale.kept.get(SAID))["frame system none no"], "off");
+});
+
+test("in the app the frame is on at launch, with nothing asked and nothing kept", async () => {
+  const panel = { isOpen: () => true, toggle() {} };
+  globalThis.hologramBrowser = {};
+  try {
+    const app = page();
+    assert.equal(await startFrame({ kernels: () => kernels, panel, doc: app.doc, storage: app.storage, search: "" }), true);
+    assert.ok(app.classes.has("frame"));
+    assert.equal(app.kept.has(KEY), false, "nothing is kept as an ask: the app needs none");
+    assert.equal(app.rows["panel-tabs-bar"].kids.length, 0, "the system's title bar has the window's buttons: none drawn");
+  } finally { delete globalThis.hologramBrowser; }
 });
 
 // The frame's decisions are the agent kernel's (HK-1051 `field`, HK-1052 `frame`, HK-1053 `beside`). The built kernel

@@ -3,7 +3,8 @@
 // chat, laid out the other way round: no tab, button or rule of its own. The layout is agents.html's `body.frame`.
 //
 // Whether it is on, and what it shows below its bar, are the agent kernel's to say, never this module's: the `frame`
-// word (HK-1052) from whether the app took the system's frame from the window (it gives `hologramWindow` when it has),
+// word (HK-1052) from whether this is the app's window and whether the app took the system's frame from it (it gives
+// `hologramWindow` when it has; in the app at all it gives `hologramBrowser`),
 // what the address asks (`?frame`, `?frame=0`, to try it in a plain browser) and what this browser kept; the `beside`
 // word (HK-1053) from whether Q was asked for and whether the window is narrow. This module reads those facts, asks,
 // and sets the answer on the page: `body.frame`, and `data-shows` (page, both or q), which the stylesheet lays out.
@@ -20,9 +21,9 @@ export const SAID = "holospace.frame.said";
 export const NARROW = "(max-width: 60rem)";
 
 /** The `frame` word's facts, read from the window, the address and what was kept. */
-export function frameFacts({ search = "", stored = null, app = false } = {}) {
+export function frameFacts({ search = "", stored = null, app = false, inApp = false } = {}) {
   const asked = new URLSearchParams(search).get("frame");
-  return { window: app ? "bare" : "system", asked: asked === null ? "none" : asked === "0" ? "off" : "on", kept: stored === "1" ? "yes" : "no" };
+  return { window: app ? "bare" : inApp ? "app" : "system", asked: asked === null ? "none" : asked === "0" ? "off" : "on", kept: stored === "1" ? "yes" : "no" };
 }
 
 const keep = (storage, key, value) => { try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch {} };
@@ -42,15 +43,18 @@ const keepSaid = (storage, word, facts, answer) => { try { keep(storage, SAID, J
 export async function startFrame({ panel, kernels = () => null, doc = globalThis.document, storage = globalThis.localStorage, search = globalThis.location?.search ?? "", narrow = globalThis.matchMedia?.(NARROW) ?? null, again = () => globalThis.location?.reload?.() }) {
   const asked = new URLSearchParams(search).has("frame");
   const app = Boolean(globalThis.hologramWindow);
+  // In the app's window, with the system's title bar still above the page: the app's core gives the page its Browser
+  // bridge (`hologramBrowser`), which is how the front page knows it is in the app too (front-app.mjs).
+  const inApp = Boolean(globalThis.hologramBrowser);
   const open = async () => kernels();
-  const facts = frameFacts({ search, stored: kept(storage, KEY), app });
+  const facts = frameFacts({ search, stored: kept(storage, KEY), app, inApp });
   const before = saidBefore(storage, "frame", facts);
   const asking = open().then((k) => ask(k, "frame", facts)).catch(() => null);
   const said = before ?? await asking;
   if (before) asking.then((now) => { if ((now === "on" || now === "off") && now !== before) { keepSaid(storage, "frame", facts, now); again(); } });
   else if (said === "on" || said === "off") keepSaid(storage, "frame", facts, said);
   const on = said === "on" || (said === null && app);
-  if (asked && !app) keep(storage, KEY, on ? "1" : null);
+  if (asked && !app && !inApp) keep(storage, KEY, on ? "1" : null);
   if (!on) return false;
   const body = doc.body;
   body.classList.add("frame", "side-hidden");

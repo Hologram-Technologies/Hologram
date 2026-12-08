@@ -1078,22 +1078,24 @@ spec("field", "HK-1051", "What a text submitted in the frame's field leads to",
  "A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are searched for only in the frame, and nothing typed goes nowhere")
 
 spec("frame", "HK-1052", "Whether the window is laid out as the frame",
- "decide whether the page lays itself out as the window's frame, by whether the app took the system's frame from the window, what the address asks, and what this browser kept",
- [("window", ["bare", "system"], "whether the app's core took the system's title bar and buttons from the window (bare), or the window still has them, as any browser tab does (system)"),
+ "decide whether the page lays itself out as the window's frame, by whether it is in the app's window and whether that window still has the system's frame, what the address asks, and what this browser kept",
+ [("window", ["bare", "app", "system"], "the app's window with the system's title bar and buttons taken from it by the app's core (bare); the app's window with the system's title bar still above the page (app); any other window, as a browser's tab (system)"),
   ("asked", ["none", "on", "off"], "what the address asks for, to try the frame in a plain browser"),
   ("kept", ["no", "yes"], "whether this browser kept an earlier ask for the frame")],
  ["on", "off"],
  [([("window", "bare")], "on", "a window with no frame of the system's has this one, whatever the address says"),
+  ([("window", "app")], "on", "the app opens as the frame, as the owner decided on 2026-12-08, under the system's title bar until the core takes it"),
   ([("asked", "off")], "off", "the address turns it off"),
   ([("asked", "on")], "on", "or on"),
   ([("kept", "yes")], "on", "and an earlier ask is kept")],
  "off", "a plain browser tab is not laid out as a window",
  [("always", [("window", "bare")], "on", "a window with no title bar always has its tabs, bar and buttons"),
+  ("always", [("window", "app")], "on", "the app always opens as the frame"),
   ("never", [("window", "system"), ("asked", "off")], "on", "the address's no holds in a plain browser"),
   ("never", [("window", "system"), ("asked", "none"), ("kept", "no")], "on", "nothing asked and nothing kept leaves the page as it was"),
   ("always", [("window", "system"), ("asked", "on")], "on", "the address's yes holds")],
- [("bare none no", "on"), ("bare off no", "on"), ("system none no", "off"), ("system on no", "on"), ("system off yes", "off"), ("system none yes", "on")],
- "The frame is on in every window the app took the system's frame from, and in a plain browser only when the address asks for it or an earlier ask was kept")
+ [("bare none no", "on"), ("bare off no", "on"), ("app none no", "on"), ("app off yes", "on"), ("system none no", "off"), ("system on no", "on"), ("system off yes", "off"), ("system none yes", "on")],
+ "The frame is on in every window of the app, with or without the system's title bar, and in a plain browser only when the address asks for it or an earlier ask was kept")
 
 spec("beside", "HK-1053", "What the frame shows below its bar",
  "decide what fills the frame below its tabs and bar, by whether Q's panel is shown and whether the window is wide enough for two",

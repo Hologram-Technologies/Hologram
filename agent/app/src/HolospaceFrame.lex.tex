@@ -8,7 +8,9 @@
 \begin{semanticmodule}
 definition{name: frameWindowBare, parameters: [], result: Nat, body: 0}
 
-definition{name: frameWindowSystem, parameters: [], result: Nat, body: 1}
+definition{name: frameWindowApp, parameters: [], result: Nat, body: 1}
+
+definition{name: frameWindowSystem, parameters: [], result: Nat, body: 2}
 
 definition{name: frameAskedNone, parameters: [], result: Nat, body: 0}
 
@@ -49,7 +51,7 @@ definition{
   name: frameParseWindow,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x62617265 : Bool) then (ctor Option.some [Nat] (frameWindowBare)) else (if (prim equal value 0x73797374656d : Bool) then (ctor Option.some [Nat] (frameWindowSystem)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x62617265 : Bool) then (ctor Option.some [Nat] (frameWindowBare)) else (if (prim equal value 0x617070 : Bool) then (ctor Option.some [Nat] (frameWindowApp)) else (if (prim equal value 0x73797374656d : Bool) then (ctor Option.some [Nat] (frameWindowSystem)) else (ctor Option.none [Nat]))))
 }
 
 definition{
@@ -129,18 +131,25 @@ definition{
   name: frameRule2,
   parameters: [request : FrameRequest],
   result: Bool,
-  body: ((project request asked) =? (frameAskedOff))
+  body: ((project request window) =? (frameWindowApp))
 }
 
 definition{
   name: frameRule3,
   parameters: [request : FrameRequest],
   result: Bool,
-  body: ((project request asked) =? (frameAskedOn))
+  body: ((project request asked) =? (frameAskedOff))
 }
 
 definition{
   name: frameRule4,
+  parameters: [request : FrameRequest],
+  result: Bool,
+  body: ((project request asked) =? (frameAskedOn))
+}
+
+definition{
+  name: frameRule5,
   parameters: [request : FrameRequest],
   result: Bool,
   body: ((project request kept) =? (frameKeptYes))
@@ -150,7 +159,7 @@ definition{
   name: frameJudge,
   parameters: [request : FrameRequest],
   result: Nat,
-  body: (if (frameRule1 request) then (frameAnswerOn) else (if (frameRule2 request) then (frameAnswerOff) else (if (frameRule3 request) then (frameAnswerOn) else (if (frameRule4 request) then (frameAnswerOn) else (frameAnswerOff)))))
+  body: (if (frameRule1 request) then (frameAnswerOn) else (if (frameRule2 request) then (frameAnswerOn) else (if (frameRule3 request) then (frameAnswerOff) else (if (frameRule4 request) then (frameAnswerOn) else (if (frameRule5 request) then (frameAnswerOn) else (frameAnswerOff))))))
 }
 
 definition{
