@@ -179,3 +179,45 @@ test("the size word, asked for a desktop as the page asks it, gives a desktop at
     assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 3072, JSON.stringify(size));
   }
 });
+
+test("a splash is told the wait's sentence and how far it is in one box, and is ended once, by the screen or by a refusal", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener };
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1280, height: 720 }) };
+    const calls = []; let ended = 0;
+    const splash = (box, words, progress) => { calls.push([box, words, progress]); return () => { ended += 1; }; };
+    const start = async (bridge, options) => {
+      options.onProgress({ stage: "disk", done: 50e6, total: 200e6 });
+      options.onProgress({ stage: "import" });
+      assert.equal(layer.children[0], calls[0][0]);
+      assert.equal(layer.children[0].children[0].textContent, "Getting Linux ready. This happens once.");
+      return { display: {}, stop: async () => {} };
+    };
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest: async () => ({ base: "blake3:ab" }), start, attach: () => ({ stop() {} }), image: "alpine", splash });
+    await entry.enter();
+    assert.deepEqual(calls.map(([, words, progress]) => [words, progress]), [["Starting Linux", null], ["Getting Linux, this once: 50 of 200 MB", 0.25], ["Getting Linux ready. This happens once.", null]]);
+    assert.ok(calls.every(([box]) => box === calls[0][0]));
+    assert.equal(entry.state.phase, "linux");
+    assert.equal(ended, 1);
+    await entry.leave();
+    assert.equal(ended, 1);
+
+    // A refusal ends it once too, and a splash that throws leaves the plain sentence.
+    let ends = 0;
+    const refused = startLinuxEntry({ layer, bridge: {}, manifest: async () => ({ base: "blake3:ab" }), start: async () => { throw Object.assign(new Error("no"), { code: "machine.failed" }); }, attach: () => ({ stop() {} }), image: "alpine", splash: () => () => { ends += 1; } });
+    await refused.enter();
+    assert.equal(refused.state.phase, "refused");
+    assert.equal(ends, 1);
+    let said = "";
+    const plain = startLinuxEntry({ layer, bridge: {}, manifest: async () => ({ base: "blake3:ab" }), start: async () => { said = layer.children[0].children[0].textContent; return { display: {}, stop: async () => {} }; }, attach: () => ({ stop() {} }), image: "alpine", splash: () => { throw new Error("broken"); } });
+    await plain.enter();
+    assert.equal(said, "Starting Linux");
+    assert.equal(plain.state.phase, "linux");
+  } finally {
+    globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
+  }
+});

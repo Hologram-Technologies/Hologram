@@ -148,8 +148,13 @@ const chosen = () => { try { return imageOf(localStorage.getItem(IMAGE)); } catc
  * state.phase: idle | waking | linux | refused; state.image: the image in use (a name of IMAGES). `start` and `attach`
  * are the machine's and the display's (given for tests). `size`, when given (sizeHere), answers { processors, memoryMiB } for
  * the first start of an image that is `sized`; the answer is kept and used for that machine from then on.
+ * `splash`, when given, draws over the wait: splash(box, words, progress) is called each time the wait's sentence or its
+ * numbers change, with box the wait's `div.linux-note` (the same element through one wait, its sentence in a <p>),
+ * words the sentence and progress 0..1, or null when it is not known. It may return a function, called once when the
+ * wait ends (the screen is shown, a refusal is said, or the person leaves); the last one returned is the one called.
+ * A splash that throws changes nothing: the plain sentence stays.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen() }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null }) {
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
@@ -161,7 +166,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     const edge = (room, used) => `${Math.max(0, Math.floor((room * r - used) / 2)) / r}px`;
     Object.assign(canvas.style, { width: `${width / r}px`, height: `${height / r}px`, marginLeft: edge(box.width, width), marginTop: edge(box.height, height) });
   };
-  const hide = () => { layer.hidden = true; layer.replaceChildren(); };
+  let waitBox = null, waitEnd = null;
+  const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
+  const hide = () => { waitOver(); layer.hidden = true; layer.replaceChildren(); };
   const resize = () => {
     clearTimeout(resizing);
     resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); const canvas = layer.querySelector("canvas"); if (canvas) fit(canvas, [width, height]); bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {}); } }, 150);
@@ -169,20 +176,29 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const note = (words, ...rest) => {
     const box = el("div", { className: "linux-note" });
     box.append(el("p", { textContent: words }), ...rest);
+    waitOver();
     layer.replaceChildren(box);
   };
+  // The wait's sentence, in one box for the whole wait, so what a splash draws there is not thrown away at each number.
+  const waiting = (words, progress = null) => {
+    if (!waitBox) { waitBox = el("div", { className: "linux-note" }); waitBox.append(el("p", {})); layer.replaceChildren(waitBox); }
+    waitBox.children[0].textContent = words;
+    if (!splash) return;
+    try { const end = splash(waitBox, words, progress); if (typeof end === "function") waitEnd = end; } catch { /* the plain sentence stays */ }
+  };
+  const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
 
   const enter = async () => {
     if (state.phase === "waking" || state.phase === "linux") return;
     state.phase = "waking";
     state.reason = "";
     layer.hidden = false;
-    note("Starting Linux");
+    waiting("Starting Linux");
     try {
       const [width, height] = size();
       const image = IMAGES[state.image];
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
-      const onProgress = (progress) => { if (state.phase === "waking") note(progressWords(progress)); };
+      const onProgress = (progress) => { if (state.phase === "waking") waiting(progressWords(progress), share(progress)); };
       // The machine's size is asked before it starts: a machine that slept wakes only with the memory it slept with.
       const sized = sizeOf && image.sized ? await sizeKept(image.id, () => sizeOf(bridge), sizes()) : null;
       // Only Alpine may start with no record here (the app holds its own): any other image started without its record
@@ -196,6 +212,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
       fit(canvas, [width, height]);
+      waitOver();
       layer.replaceChildren(canvas);
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();
