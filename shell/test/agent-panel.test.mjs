@@ -96,7 +96,7 @@ function fakePage() {
     get isConnected() { return true; }
     get textContent() { return this.childNodes.map((c) => c.textContent).join(""); }
     set textContent(v) { this.replaceChildren(new Text(String(v))); }
-    setAttribute(k, v) { this.attrs.set(k, String(v)); } getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; } removeAttribute(k) { this.attrs.delete(k); }
+    setAttribute(k, v) { this.attrs.set(k, String(v)); } getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; } removeAttribute(k) { this.attrs.delete(k); } hasAttribute(k) { return this.attrs.has(k); }
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
     fire(type, init = {}) { const e = { target: this, preventDefault() {}, ...init }; for (const fn of this.listeners[type] ?? []) fn(e); }
     click() { this.fire("click"); }
