@@ -20,7 +20,7 @@ state=$root/etc/holo-node
 
 # fetch <name> <place>: the file named <name>, kept at <place> only when its SHA-256 is the one in the baked list.
 fetch() {
-  want=$(awk -v n="$1" '$2 == n { print $1 }' "$sums")
+  want=$(awk -v n="$1" '$1 !~ /^#/ && $2 == n { print $1 }' "$sums")
   [ -n "$want" ] || { echo "holo-kube: $1 is not in $sums" >&2; exit 3; }
   if [ -f "$2" ] && [ "$(sha256sum "$2" | cut -d' ' -f1)" = "$want" ]; then return 0; fi
   tmp="$2.part"

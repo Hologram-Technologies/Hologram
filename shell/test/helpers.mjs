@@ -83,6 +83,7 @@ export const SPECS = {
   scale: "./specs/scale.json",
   sleep: "./specs/sleep.json",
   size: "./specs/size.json",
+  attach: "./specs/attach.json",
   bind: "./specs/bind.json",
   kind: "./specs/kind.json",
   ready: "./specs/ready.json",

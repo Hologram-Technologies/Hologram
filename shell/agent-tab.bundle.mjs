@@ -13104,6 +13104,7 @@ var init_kernel = __esm({
       scale: "scale",
       sleep: "sleep",
       size: "size",
+      attach: "attach",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18784,7 +18785,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:09909d99831336eaedc9e20700e372555e3ad8caa23d66efa50a79671854713d") ? "blake3:09909d99831336eaedc9e20700e372555e3ad8caa23d66efa50a79671854713d" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:6f0c5db45b419595000ff20ab66d83ca111d5a69593dfecd04836bd798f86104") ? "blake3:6f0c5db45b419595000ff20ab66d83ca111d5a69593dfecd04836bd798f86104" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24162,9 +24163,10 @@ var init_fleet = __esm({
       join: ["owner", "image", "seat", "role", "cluster"],
       scale: ["change", "bound", "quota", "node", "pool", "pressure"],
       sleep: ["holder", "pool", "storage"],
-      size: ["memory", "processors", "use", "pressure"]
+      size: ["memory", "processors", "use", "pressure"],
+      attach: ["holder", "use", "place"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -24199,24 +24201,27 @@ async function join5(fleet, cluster, machine) {
   await fleet.demand("join", joinLabels({ ...machine, seat }, { owner: cluster.owner, image: cluster.image, seats: nodes.map((n) => n.seat), server: serverOf(cluster) !== null }));
   const pool = poolOf(cluster, machine.pool ?? "default").name;
   if (machine.role === "server" && pool !== "default") refuse28("cluster.pool", "the server is of the default pool");
-  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool });
+  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool, image: machine.image });
   return Object.freeze({ ...cluster, pools: poolsOf(cluster), nodes: Object.freeze([...nodes, node]) });
 }
 function leave(cluster, seat) {
   const nodes = nodesOf(cluster);
   const node = nodes.find((n) => n.seat === seat) ?? refuse28("cluster.node", `no node holds seat ${seat}`);
   if (node.role === "server" && nodes.length > 1) refuse28("cluster.server", "the server leaves last");
-  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)) });
+  const volumes = Object.freeze(volumesOf(cluster).map((v) => v.seat === seat ? Object.freeze({ ...v, seat: null }) : v));
+  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)), ...cluster.volumes ? { volumes } : {} });
 }
 function nodeCommand(cluster, seat, token) {
   const node = nodesOf(cluster).find((n) => n.seat === seat) ?? refuse28("cluster.node", `no node holds seat ${seat}`);
   if (!TOKEN.test(token ?? "")) refuse28("cluster.token", "a cluster's token is 24 to 128 letters and digits");
   const server = serverOf(cluster) ?? refuse28("cluster.server", "a cluster has its server before any other node");
-  const pool = (node.pool ?? "default") === "default" ? "" : ` ${poolOf(cluster, node.pool).name}`;
-  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
-  return { link: { seat: node.seat }, command };
+  const volume = volumesOf(cluster).find((v) => v.seat === node.seat)?.name ?? null;
+  const named = (node.pool ?? "default") === "default" ? null : poolOf(cluster, node.pool).name;
+  const pool = volume ? ` ${named ?? "-"} ${volume}` : named ? ` ${named}` : "";
+  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}${volume ? ` ${volume}` : ""}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
+  return { link: { seat: node.seat }, volume, command };
 }
-var refuse28, SHA256, TOKEN, text, DEFAULT_POOL, poolsOf, poolOf, nodesOf, serverOf;
+var refuse28, SHA256, TOKEN, text, DEFAULT_POOL, poolsOf, poolOf, nodesOf, serverOf, volumesOf;
 var init_cluster = __esm({
   "cluster.mjs"() {
     init_fleet();
@@ -24231,6 +24236,7 @@ var init_cluster = __esm({
     poolOf = (cluster, name = "default") => poolsOf(cluster).find((p) => p.name === name) ?? refuse28("cluster.pool", `this cluster has no pool named ${String(name).slice(0, 40)}`);
     nodesOf = (cluster) => Array.isArray(cluster?.nodes) ? cluster.nodes : refuse28("cluster.record", "not a cluster record");
     serverOf = (cluster) => nodesOf(cluster).find((n) => n.role === "server") ?? null;
+    volumesOf = (cluster) => Array.isArray(cluster?.volumes) ? cluster.volumes : [];
   }
 });
 

@@ -1,0 +1,207 @@
+\begin{lexlean}{HolospaceAttachProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceAttach}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: attachBreaksInv001,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request use) <? 2)) && ((project request place) <? 2)) && ((project request holder) =? (HolospaceAttach::attachHolderOther))) && ((HolospaceAttach::attachJudge request) =? (HolospaceAttach::attachAnswerAttach)))
+}
+
+theorem{
+  name: attachInv001Holds,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  statement: ((attachBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAttach::attachAnswerAttach,
+      HolospaceAttach::attachAnswerCluster,
+      HolospaceAttach::attachAnswerHeld,
+      HolospaceAttach::attachAnswerOwner,
+      HolospaceAttach::attachHolderOther,
+      HolospaceAttach::attachHolderSame,
+      HolospaceAttach::attachJudge,
+      HolospaceAttach::attachPlaceNode,
+      HolospaceAttach::attachPlaceOutside,
+      HolospaceAttach::attachRule1,
+      HolospaceAttach::attachRule2,
+      HolospaceAttach::attachRule3,
+      HolospaceAttach::attachUseFree,
+      HolospaceAttach::attachUseHeld,
+      attachBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: attachBreaksInv002,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request use) <? 2)) && ((project request place) <? 2)) && ((project request place) =? (HolospaceAttach::attachPlaceOutside))) && ((HolospaceAttach::attachJudge request) =? (HolospaceAttach::attachAnswerAttach)))
+}
+
+theorem{
+  name: attachInv002Holds,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  statement: ((attachBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAttach::attachAnswerAttach,
+      HolospaceAttach::attachAnswerCluster,
+      HolospaceAttach::attachAnswerHeld,
+      HolospaceAttach::attachAnswerOwner,
+      HolospaceAttach::attachHolderOther,
+      HolospaceAttach::attachHolderSame,
+      HolospaceAttach::attachJudge,
+      HolospaceAttach::attachPlaceNode,
+      HolospaceAttach::attachPlaceOutside,
+      HolospaceAttach::attachRule1,
+      HolospaceAttach::attachRule2,
+      HolospaceAttach::attachRule3,
+      HolospaceAttach::attachUseFree,
+      HolospaceAttach::attachUseHeld,
+      attachBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: attachBreaksInv003,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request use) <? 2)) && ((project request place) <? 2)) && ((project request use) =? (HolospaceAttach::attachUseHeld))) && ((HolospaceAttach::attachJudge request) =? (HolospaceAttach::attachAnswerAttach)))
+}
+
+theorem{
+  name: attachInv003Holds,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  statement: ((attachBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAttach::attachAnswerAttach,
+      HolospaceAttach::attachAnswerCluster,
+      HolospaceAttach::attachAnswerHeld,
+      HolospaceAttach::attachAnswerOwner,
+      HolospaceAttach::attachHolderOther,
+      HolospaceAttach::attachHolderSame,
+      HolospaceAttach::attachJudge,
+      HolospaceAttach::attachPlaceNode,
+      HolospaceAttach::attachPlaceOutside,
+      HolospaceAttach::attachRule1,
+      HolospaceAttach::attachRule2,
+      HolospaceAttach::attachRule3,
+      HolospaceAttach::attachUseFree,
+      HolospaceAttach::attachUseHeld,
+      attachBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: attachBreaksInv004,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  result: Bool,
+  body: ((((((((project request holder) <? 2) && ((project request use) <? 2)) && ((project request place) <? 2)) && ((project request holder) =? (HolospaceAttach::attachHolderSame))) && ((project request use) =? (HolospaceAttach::attachUseFree))) && ((project request place) =? (HolospaceAttach::attachPlaceNode))) && (not ((HolospaceAttach::attachJudge request) =? (HolospaceAttach::attachAnswerAttach))))
+}
+
+theorem{
+  name: attachInv004Holds,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  statement: ((attachBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAttach::attachAnswerAttach,
+      HolospaceAttach::attachAnswerCluster,
+      HolospaceAttach::attachAnswerHeld,
+      HolospaceAttach::attachAnswerOwner,
+      HolospaceAttach::attachHolderOther,
+      HolospaceAttach::attachHolderSame,
+      HolospaceAttach::attachJudge,
+      HolospaceAttach::attachPlaceNode,
+      HolospaceAttach::attachPlaceOutside,
+      HolospaceAttach::attachRule1,
+      HolospaceAttach::attachRule2,
+      HolospaceAttach::attachRule3,
+      HolospaceAttach::attachUseFree,
+      HolospaceAttach::attachUseHeld,
+      attachBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: attachBreaksInv005,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request use) <? 2)) && ((project request place) <? 2)) && ((project request holder) =? (HolospaceAttach::attachHolderOther))) && (not ((HolospaceAttach::attachJudge request) =? (HolospaceAttach::attachAnswerOwner))))
+}
+
+theorem{
+  name: attachInv005Holds,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  statement: ((attachBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAttach::attachAnswerAttach,
+      HolospaceAttach::attachAnswerCluster,
+      HolospaceAttach::attachAnswerHeld,
+      HolospaceAttach::attachAnswerOwner,
+      HolospaceAttach::attachHolderOther,
+      HolospaceAttach::attachHolderSame,
+      HolospaceAttach::attachJudge,
+      HolospaceAttach::attachPlaceNode,
+      HolospaceAttach::attachPlaceOutside,
+      HolospaceAttach::attachRule1,
+      HolospaceAttach::attachRule2,
+      HolospaceAttach::attachRule3,
+      HolospaceAttach::attachUseFree,
+      HolospaceAttach::attachUseHeld,
+      attachBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: attachBreaksInv006,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  result: Bool,
+  body: ((((((((project request holder) <? 2) && ((project request use) <? 2)) && ((project request place) <? 2)) && ((project request holder) =? (HolospaceAttach::attachHolderSame))) && ((project request place) =? (HolospaceAttach::attachPlaceNode))) && ((project request use) =? (HolospaceAttach::attachUseHeld))) && (not ((HolospaceAttach::attachJudge request) =? (HolospaceAttach::attachAnswerHeld))))
+}
+
+theorem{
+  name: attachInv006Holds,
+  parameters: [request : HolospaceAttach::AttachRequest],
+  statement: ((attachBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceAttach::attachAnswerAttach,
+      HolospaceAttach::attachAnswerCluster,
+      HolospaceAttach::attachAnswerHeld,
+      HolospaceAttach::attachAnswerOwner,
+      HolospaceAttach::attachHolderOther,
+      HolospaceAttach::attachHolderSame,
+      HolospaceAttach::attachJudge,
+      HolospaceAttach::attachPlaceNode,
+      HolospaceAttach::attachPlaceOutside,
+      HolospaceAttach::attachRule1,
+      HolospaceAttach::attachRule2,
+      HolospaceAttach::attachRule3,
+      HolospaceAttach::attachUseFree,
+      HolospaceAttach::attachUseHeld,
+      attachBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

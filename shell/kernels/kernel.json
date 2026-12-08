@@ -144,11 +144,12 @@
     "join",
     "scale",
     "sleep",
-    "size"
+    "size",
+    "attach"
    ],
-   "blake3": "blake3:5e84eb1b889a9bd6e9a150a8fd37b034c5a8832507b1f3913a1db60c53246c26",
-   "sha256": "sha256:94d52dba36d1a76c24e52a6359f7a31a4064d025b75b926461dd1e5dbdef374f",
-   "vectors": 135,
+   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
+   "sha256": "sha256:eaf201fef894eaafd95d203f469ad9b588d72059fe74789c4dd3f2c86f0a0482",
+   "vectors": 145,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
