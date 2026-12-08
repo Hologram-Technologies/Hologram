@@ -532,11 +532,11 @@ pub async fn machine_watched<R: Runtime>(app: AppHandle<R>, body: Value) -> Done
 pub async fn machine_unwatch<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
     // A page that names its watch ends that one only: its unwatch may be handled after the next watch has begun.
     let id = id_of(&body)?;
-    let ended = {
-        let mut watches = app.state::<Machines>().watches.lock().unwrap();
-        let own = watches.get(&id).is_some_and(|w| names_watch(token_of(&body), w.token));
-        if own { watches.remove(&id) } else { None }
-    };
+    let machines = app.state::<Machines>();
+    let mut watches = machines.watches.lock().unwrap();
+    let own = watches.get(&id).is_some_and(|w| names_watch(token_of(&body), w.token));
+    let ended = if own { watches.remove(&id) } else { None };
+    drop(watches);
     if let Some(w) = ended {
         w.end();
     }
