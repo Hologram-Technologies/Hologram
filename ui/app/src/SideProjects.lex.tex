@@ -126,7 +126,7 @@ definition{name: sideRowNumbers, parameters: [], result: Nat, body: 5, executabl
 
 definition{name: sideViewNumbers, parameters: [], result: Nat, body: 11, executable: true}
 
-definition{name: sideBlockNumbers, parameters: [], result: Nat, body: 5, executable: true}
+definition{name: sideBlockNumbers, parameters: [], result: Nat, body: 6, executable: true}
 
 definition{name: sideShownNumbers, parameters: [], result: Nat, body: 8, executable: true}
 
@@ -666,7 +666,7 @@ definition{
   name: blockNums,
   parameters: [s : SideState, at : Nat, word : Nat, shut : Nat, tail : (List Nat)],
   result: (List Nat),
-  body: (cons at (cons word (cons shut (cons (if (isSet shut) then 0 else (if (isSet (rowsIn s at (project s entries))) then 0 else (if (at =? (sectionProjects)) then (sayFirstProject) else (sayDragHere)))) (cons (if (isSet shut) then 0 else (rowsIn s at (project s entries))) (if (isSet shut) then tail else (blockRows s at (project s entries) tail))))))),
+  body: (cons at (cons word (cons shut (cons (if (isSet shut) then 0 else (if (isSet (rowsIn s at (project s entries))) then 0 else (if (at =? (sectionProjects)) then (sayFirstProject) else (sayDragHere)))) (cons (WindowDesk::natOfBool (not (at =? (sectionPinned)))) (cons (if (isSet shut) then 0 else (rowsIn s at (project s entries))) (if (isSet shut) then tail else (blockRows s at (project s entries) tail)))))))),
   executable: true
 }
 
@@ -968,7 +968,7 @@ theorem{
 theorem{
   name: a_pinned_project_is_drawn_first_under_pinned,
   parameters: [],
-  statement: ((((((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 10) =? 2) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 11) =? (sectionPinned))) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 15) =? 1)) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 16) =? 7)) = true),
+  statement: ((((((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 10) =? 2) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 11) =? (sectionPinned))) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 16) =? 1)) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 8, a := 7, b := 0}) (nil Row)) (nil Nat)) 17) =? 7)) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -976,7 +976,7 @@ theorem{
 theorem{
   name: a_folded_section_shows_no_projects,
   parameters: [],
-  statement: (((((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 7, a := 1, b := 0}) (nil Row)) (nil Nat)) 11) =? 1) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 7, a := 1, b := 0}) (nil Row)) (nil Nat)) 13) =? 1)) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 7, a := 1, b := 0}) (nil Row)) (nil Nat)) 15) =? 0)) = true),
+  statement: (((((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 7, a := 1, b := 0}) (nil Row)) (nil Nat)) 11) =? 1) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 7, a := 1, b := 0}) (nil Row)) (nil Nat)) 13) =? 1)) && ((WindowDesk::nthOr (view (step (step (initialSide) (record SideEvent {kind := 1, a := 7, b := 0}) (cons (record Row {n := 7, working := 0, unread := 0, changed := 0, chats := 2}) (nil Row))) (record SideEvent {kind := 7, a := 1, b := 0}) (nil Row)) (nil Nat)) 16) =? 0)) = true),
   proof: reflexivity{},
   axioms: []
 }

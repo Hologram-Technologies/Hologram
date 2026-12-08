@@ -1129,7 +1129,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:1953b21ce4e55017cb32eac18db01fb6b1988e52b158291db9438bcf9295d562",
+   "blake3": "blake3:c70b64c6f13c3735c2a190ab9ac9fc7dceb3b70a366732b2273e16f92e2e139d",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1174,8 +1174,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:ab16100a195d713c17edecaccf9f6a562526fba488dd54a6e999ca3b77356361",
-     "linked": "blake3:dc8acbec68d45523cf2e5858ee2bd1fd0bc63c9bca65b8142e3357d10ac19d50"
+     "kappa": "blake3:7d45e50ca1f83f52a371fc27403929024b980539cd9a43106f7dc9ee3dd9df86",
+     "linked": "blake3:c50b96486d44fa72ee5e361a3a0b011fa26ad95aae840127027c83c7701ea6dd"
     },
     {
      "name": "BrowserViews",
@@ -1224,8 +1224,8 @@
     },
     {
      "name": "SideProjects",
-     "kappa": "blake3:b1aab75b04d03ef85c221ce6e5e0fd5085ff90caa743e0dcb1b4f0b1aa993ade",
-     "linked": "blake3:b5f69fe9df68d26520a1add2b8e9f01dc0bf0db9017664a05c6ece561675507b"
+     "kappa": "blake3:a53afc8ac2d8315aa603e5b591087234adb398aba7aa9438bed92616a90c9dde",
+     "linked": "blake3:7fe9869d95afacae81211310fffef123360ffbd98cf119659fd5a40c175d26fd"
     },
     {
      "name": "WindowDesk",
