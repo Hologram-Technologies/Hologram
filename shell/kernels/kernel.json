@@ -176,11 +176,12 @@
     "boot",
     "run",
     "talk",
-    "project"
+    "project",
+    "console"
    ],
-   "blake3": "blake3:a51338ffc7bf7758d2fe9d2efff86acc99ea169cecf11517216b59c66254f2a6",
-   "sha256": "sha256:37350f7dce5b76c9fa7f46ddf1f07b062d122281d0b305d8b0f95c1eae524ead",
-   "vectors": 41,
+   "blake3": "blake3:a1ecc45d910b790bd3fec856028f86b966579b16ea726d3264ec109e935ce60a",
+   "sha256": "sha256:d5643d04e7dfc1d86d2f43d1dcb1fa50137003305bfe0c78c08b370433856917",
+   "vectors": 47,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
