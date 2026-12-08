@@ -22,7 +22,7 @@ definition{name: fieldAnswerOpen, parameters: [], result: Nat, body: 0}
 
 definition{name: fieldAnswerNames, parameters: [], result: Nat, body: 1}
 
-definition{name: fieldAnswerSearch, parameters: [], result: Nat, body: 2}
+definition{name: fieldAnswerAsk, parameters: [], result: Nat, body: 2}
 
 definition{name: fieldAnswerNothing, parameters: [], result: Nat, body: 3}
 
@@ -134,14 +134,14 @@ definition{
   name: fieldJudge,
   parameters: [request : FieldRequest],
   result: Nat,
-  body: (if (fieldRule1 request) then (fieldAnswerNothing) else (if (fieldRule2 request) then (fieldAnswerOpen) else (if (fieldRule3 request) then (fieldAnswerNames) else (if (fieldRule4 request) then (fieldAnswerSearch) else (fieldAnswerNames)))))
+  body: (if (fieldRule1 request) then (fieldAnswerNothing) else (if (fieldRule2 request) then (fieldAnswerOpen) else (if (fieldRule3 request) then (fieldAnswerNames) else (if (fieldRule4 request) then (fieldAnswerAsk) else (fieldAnswerNames)))))
 }
 
 definition{
   name: fieldEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (fieldAnswerOpen)) then 0x6f70656e else (if (code =? (fieldAnswerNames)) then 0x6e616d6573 else (if (code =? (fieldAnswerSearch)) then 0x736561726368 else (if (code =? (fieldAnswerNothing)) then 0x6e6f7468696e67 else 0x696e76616c6964))))
+  body: (if (code =? (fieldAnswerOpen)) then 0x6f70656e else (if (code =? (fieldAnswerNames)) then 0x6e616d6573 else (if (code =? (fieldAnswerAsk)) then 0x61736b else (if (code =? (fieldAnswerNothing)) then 0x6e6f7468696e67 else 0x696e76616c6964))))
 }
 
 definition{

@@ -712,6 +712,9 @@ const panel = aside({
     const said = marks?.length ? marks.join("; ") : `the ${slot} \`${id}\`${text ? ` ("${text}")` : ""}`;
     post({ type: "fill", text: `In ${path ?? "the interface"}, ${said}: ` });
   },
+  // Words typed in the frame's field are Q's (the field word's `ask`, HK-1051): Q is shown beside the page and the
+  // words are put in its field, the person's to send.
+  onAsk: (text) => { if (!document.body.classList.contains("q-open")) document.querySelector(".frame-q")?.click(); post({ type: "fill", text }); },
   // The Changes tab: Q's branch hunk by hunk; its Keep all and Undo all are the chat's, the person's own.
   changes: () => door("ai.review", {}),
   // The Browser tab reads a site that refuses a page through the router extension, when the person has it: its id

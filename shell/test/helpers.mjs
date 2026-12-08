@@ -57,6 +57,7 @@ export const SPECS = {
   field: "./specs/field.json",
   frame: "./specs/frame.json",
   beside: "./specs/beside.json",
+  pin: "./specs/pin.json",
   extend: "./specs/extend.json",
   improve: "./specs/improve.json",
   roster: "./specs/roster.json",

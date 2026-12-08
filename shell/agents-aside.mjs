@@ -70,7 +70,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * { path, text, source: "branch" | "project" } or null; with no path, the project's first. Gives { toggle(),
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
-export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
+export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {}, onAsk = null,
   extension = () => null, keepPage = async () => {}, kernels = () => null,
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
@@ -144,7 +144,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (line === "panel reload") { if (tab?.kind === "preview" && tab.paint) tab.paint(); else if (tab?.kind === "web") { tab.fresh = true; draw(); } else draw(); }
     else if (line === "panel open") globalThis.open(tab?.kind === "web" && tab.url ? tab.url : ideLink(), "_blank", "noopener");
     // The frame's own requests (ui/app/src/AgentsFrameKeysSurface.lex.tex): the tab in front closed, the field, the next tab.
-    else if (line === "panel shut") { if (active >= 0) close(active); }
+    else if (line === "panel shut") { if (active >= 0) shut(tabs[active]); }
     else if (line === "panel address") address.querySelector("input")?.focus({ preventScroll: true });
     else if (line === "panel next" || line === "panel previous") { if (tabs.length > 1) { active = (active + (line === "panel next" ? 1 : tabs.length - 1)) % tabs.length; draw(); } }
     else if (line === "panel pick" || line === "panel draw" || line === "panel box" || line === "panel note") markMode(line.slice("panel ".length));
@@ -1013,9 +1013,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const key = JSON.stringify([active, tabs.map((t) => [t.id, t.title, t.path ?? null])]);
     if (key === stripKey) return;
     stripKey = key;
-    strip.replaceChildren(...tabs.map((tab, i) => el("div", { class: `aside-tab${i === active ? " active" : ""}` },
+    // The pinned home tab has no button to close it by: whether it closes is the pin word's to say, and it says never.
+    strip.replaceChildren(...tabs.map((tab, i) => el("div", { class: `aside-tab${i === active ? " active" : ""}${tab.pinned ? " pinned" : ""}` },
       el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, text: tab.title, on: { click: () => { active = i; draw(); } } }),
-      el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => close(i) } }, glyph(ICON.close)))));
+      ...(tab.pinned ? [] : [el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => shut(tab) } }, glyph(ICON.close))]))));
     // As the window's frame the strip can hold more tabs than fit: the one in front is always brought into sight.
     if (framed()) strip.querySelector(".active")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
@@ -1025,7 +1026,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     // As the window's frame (frame.mjs) a new tab has the field too: what is typed there makes it a Browser tab.
     if (tab?.kind === "web" || (framed() && tab?.kind === "new")) {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
-      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
+      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: framed() && onAsk ? "Ask Q or type a web address" : "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); submit(tab, event.currentTarget.value.trim()); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
@@ -1071,8 +1072,12 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (framed() && tab.kind === "new") address.querySelector("input")?.focus({ preventScroll: true });
   }
   function open(kind = "new") {
-    tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" });
-    active = tabs.length - 1;
+    // As the window's frame the first tab is Hologram's home, pinned: it is always there and always first. What
+    // closing it or typing in it does is the pin word's to say (HK-1054), asked in shut and submit below.
+    const home = framed() && kind === "new" && !tabs.some((t) => t.pinned);
+    if (home) tabs.unshift({ id: (seq += 1), kind, title: "Hologram", pinned: true });
+    else tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" });
+    active = home ? 0 : tabs.length - 1;
     if (root.hidden) show(true); else draw();
   }
   // Where a submitted text goes is the agent kernel's `field` word's to say (HK-1051): open, names, search or nothing.
@@ -1085,11 +1090,26 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (line) { line.textContent = "…"; line.classList.add("loading"); }
     const text = await textKind(kernels(), typed);
     const said = await askWord(kernels(), "field", { text, frame: framed() ? "on" : "off" }).catch(() => "names");
-    if (said === "nothing") { if (line?.isConnected) { line.textContent = was[0]; line.classList.toggle("loading", was[1]); } return; }
+    const back = () => { if (line?.isConnected) { line.textContent = was[0]; line.classList.toggle("loading", was[1]); } };
+    if (said === "nothing") { back(); return; }
+    // Words in the frame are Q's (the field word's `ask`): the page that holds Q is given them, and the tab stays as it
+    // is. A page with no Q to give them to puts them to the names page, as a kernel that cannot be asked does.
+    if (said === "ask" && onAsk) { back(); const field = address.querySelector("input"); if (field && tabs[active] === tab) field.value = tab.url ?? ""; onAsk(typed); return; }
+    // Whether the text opens in this tab or a new one is the pin word's to say. With no answer a pinned tab is left
+    // as it is and the text opens in a new tab; a plain tab opens it in itself, as before the word.
+    const where = await askWord(kernels(), "pin", { tab: tab.pinned ? "pinned" : "plain", act: "go" }).catch(() => (tab.pinned ? "new" : "here"));
+    if (where === "new") { tab = { id: (seq += 1), kind: "new", title: TITLES.new }; tabs.push(tab); active = tabs.length - 1; }
     tab.kind = "web";
     if (said === "open") navigate(tab, addressOf(typed, null));
-    else if (said === "search") navigate(tab, addressOf(typed));
     else showWords(tab, typed);
+  }
+  // Closing a tab the person asked to close: the pin word says whether it closes. With no answer a pinned tab stays
+  // and a plain tab closes, as before the word.
+  async function shut(tab) {
+    if (!tab) return;
+    const said = await askWord(kernels(), "pin", { tab: tab.pinned ? "pinned" : "plain", act: "shut" }).catch(() => (tab.pinned ? "keep" : "close"));
+    const i = tabs.indexOf(tab);
+    if (said === "close" && i >= 0) close(i);
   }
   function close(i) {
     WORDS.delete(tabs[i]?.id);
@@ -1104,7 +1124,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (native) requestAnimationFrame(placeNative);
     document.body.classList.toggle("aside-open", on);
     if (!on && document.body.classList.contains("aside-wide")) widen(false);
-    if (on && !tabs.length) { tabs.push({ id: (seq += 1), kind: "new", title: TITLES.new }); active = 0; }
+    if (on && !tabs.length) { tabs.push(framed() ? { id: (seq += 1), kind: "new", title: "Hologram", pinned: true } : { id: (seq += 1), kind: "new", title: TITLES.new }); active = 0; }
     if (on) draw();
     onChange();
   }

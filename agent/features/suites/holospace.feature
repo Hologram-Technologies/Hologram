@@ -146,9 +146,9 @@ Feature: holospace
     And requests that begin with policy are answered by the agent kernel, by HolospacePolicy
 
   @HK-34 @build
-  Scenario: A task is delegated only to the person's devices, a peer they granted, or a helper in this tab, with grants no wider than the delegator's; a capsule and its result are signed and have an expiry; a result is kept only as a branch, and a peer's or a helper's only once checked here
+  Scenario: A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here
     Given the model in app/src/HolospaceDelegateProofs.lex.tex
-    When prism-code check proves its 15 theorems with Lean's kernel
+    When prism-code check proves its 9 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with delegate are answered by the agent kernel, by HolospaceDelegate
 
@@ -335,7 +335,7 @@ Feature: holospace
     And requests that begin with arrive are answered by the agent kernel, by HolospaceArrive
 
   @HK-1051 @build
-  Scenario: A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are searched for only in the frame, and nothing typed goes nowhere
+  Scenario: A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are put to Q only in the frame, and nothing typed goes nowhere
     Given the model in app/src/HolospaceFieldProofs.lex.tex
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
@@ -354,6 +354,13 @@ Feature: holospace
     When prism-code check proves its 4 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with beside are answered by the agent kernel, by HolospaceBeside
+
+  @HK-1054 @build
+  Scenario: The frame's pinned home tab is never closed and never replaced: closing it keeps it, a text submitted in it opens a new tab; a plain tab closes and opens in place
+    Given the model in app/src/HolospacePinProofs.lex.tex
+    When prism-code check proves its 4 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with pin are answered by the agent kernel, by HolospacePin
 
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11

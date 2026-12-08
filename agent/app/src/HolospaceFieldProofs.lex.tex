@@ -9,7 +9,7 @@ definition{
   name: fieldBreaksInv001,
   parameters: [request : HolospaceField::FieldRequest],
   result: Bool,
-  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextName))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextName))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerAsk)))
 }
 
 theorem{
@@ -18,10 +18,10 @@ theorem{
   statement: ((fieldBreaksInv001 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -52,10 +52,10 @@ theorem{
   statement: ((fieldBreaksInv002 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -86,10 +86,10 @@ theorem{
   statement: ((fieldBreaksInv003 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -111,7 +111,7 @@ definition{
   name: fieldBreaksInv004,
   parameters: [request : HolospaceField::FieldRequest],
   result: Bool,
-  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextEmpty))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextEmpty))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerAsk)))
 }
 
 theorem{
@@ -120,10 +120,10 @@ theorem{
   statement: ((fieldBreaksInv004 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -154,10 +154,10 @@ theorem{
   statement: ((fieldBreaksInv005 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -179,7 +179,7 @@ definition{
   name: fieldBreaksInv006,
   parameters: [request : HolospaceField::FieldRequest],
   result: Bool,
-  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextAddress))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextAddress))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerAsk)))
 }
 
 theorem{
@@ -188,10 +188,10 @@ theorem{
   statement: ((fieldBreaksInv006 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -213,7 +213,7 @@ definition{
   name: fieldBreaksInv007,
   parameters: [request : HolospaceField::FieldRequest],
   result: Bool,
-  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request frame) =? (HolospaceField::fieldFrameOff))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch)))
+  body: (((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request frame) =? (HolospaceField::fieldFrameOff))) && ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerAsk)))
 }
 
 theorem{
@@ -222,10 +222,10 @@ theorem{
   statement: ((fieldBreaksInv007 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -256,10 +256,10 @@ theorem{
   statement: ((fieldBreaksInv008 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -281,7 +281,7 @@ definition{
   name: fieldBreaksInv009,
   parameters: [request : HolospaceField::FieldRequest],
   result: Bool,
-  body: ((((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextWords))) && ((project request frame) =? (HolospaceField::fieldFrameOn))) && (not ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerSearch))))
+  body: ((((((project request text) <? 4) && ((project request frame) <? 2)) && ((project request text) =? (HolospaceField::fieldTextWords))) && ((project request frame) =? (HolospaceField::fieldFrameOn))) && (not ((HolospaceField::fieldJudge request) =? (HolospaceField::fieldAnswerAsk))))
 }
 
 theorem{
@@ -290,10 +290,10 @@ theorem{
   statement: ((fieldBreaksInv009 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,
@@ -324,10 +324,10 @@ theorem{
   statement: ((fieldBreaksInv010 request) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceField::fieldAnswerAsk,
       HolospaceField::fieldAnswerNames,
       HolospaceField::fieldAnswerNothing,
       HolospaceField::fieldAnswerOpen,
-      HolospaceField::fieldAnswerSearch,
       HolospaceField::fieldFrameOff,
       HolospaceField::fieldFrameOn,
       HolospaceField::fieldJudge,

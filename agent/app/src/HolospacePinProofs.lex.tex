@@ -1,0 +1,133 @@
+\begin{lexlean}{HolospacePinProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospacePin}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: pinBreaksInv001,
+  parameters: [request : HolospacePin::PinRequest],
+  result: Bool,
+  body: (((((project request tab) <? 2) && ((project request act) <? 2)) && ((project request tab) =? (HolospacePin::pinTabPinned))) && ((HolospacePin::pinJudge request) =? (HolospacePin::pinAnswerClose)))
+}
+
+theorem{
+  name: pinInv001Holds,
+  parameters: [request : HolospacePin::PinRequest],
+  statement: ((pinBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePin::pinActGo,
+      HolospacePin::pinActShut,
+      HolospacePin::pinAnswerClose,
+      HolospacePin::pinAnswerHere,
+      HolospacePin::pinAnswerKeep,
+      HolospacePin::pinAnswerNew,
+      HolospacePin::pinJudge,
+      HolospacePin::pinRule1,
+      HolospacePin::pinRule2,
+      HolospacePin::pinRule3,
+      HolospacePin::pinTabPinned,
+      HolospacePin::pinTabPlain,
+      pinBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pinBreaksInv002,
+  parameters: [request : HolospacePin::PinRequest],
+  result: Bool,
+  body: (((((project request tab) <? 2) && ((project request act) <? 2)) && ((project request tab) =? (HolospacePin::pinTabPinned))) && ((HolospacePin::pinJudge request) =? (HolospacePin::pinAnswerHere)))
+}
+
+theorem{
+  name: pinInv002Holds,
+  parameters: [request : HolospacePin::PinRequest],
+  statement: ((pinBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePin::pinActGo,
+      HolospacePin::pinActShut,
+      HolospacePin::pinAnswerClose,
+      HolospacePin::pinAnswerHere,
+      HolospacePin::pinAnswerKeep,
+      HolospacePin::pinAnswerNew,
+      HolospacePin::pinJudge,
+      HolospacePin::pinRule1,
+      HolospacePin::pinRule2,
+      HolospacePin::pinRule3,
+      HolospacePin::pinTabPinned,
+      HolospacePin::pinTabPlain,
+      pinBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pinBreaksInv003,
+  parameters: [request : HolospacePin::PinRequest],
+  result: Bool,
+  body: ((((((project request tab) <? 2) && ((project request act) <? 2)) && ((project request tab) =? (HolospacePin::pinTabPlain))) && ((project request act) =? (HolospacePin::pinActShut))) && (not ((HolospacePin::pinJudge request) =? (HolospacePin::pinAnswerClose))))
+}
+
+theorem{
+  name: pinInv003Holds,
+  parameters: [request : HolospacePin::PinRequest],
+  statement: ((pinBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePin::pinActGo,
+      HolospacePin::pinActShut,
+      HolospacePin::pinAnswerClose,
+      HolospacePin::pinAnswerHere,
+      HolospacePin::pinAnswerKeep,
+      HolospacePin::pinAnswerNew,
+      HolospacePin::pinJudge,
+      HolospacePin::pinRule1,
+      HolospacePin::pinRule2,
+      HolospacePin::pinRule3,
+      HolospacePin::pinTabPinned,
+      HolospacePin::pinTabPlain,
+      pinBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pinBreaksInv004,
+  parameters: [request : HolospacePin::PinRequest],
+  result: Bool,
+  body: ((((((project request tab) <? 2) && ((project request act) <? 2)) && ((project request tab) =? (HolospacePin::pinTabPlain))) && ((project request act) =? (HolospacePin::pinActGo))) && (not ((HolospacePin::pinJudge request) =? (HolospacePin::pinAnswerHere))))
+}
+
+theorem{
+  name: pinInv004Holds,
+  parameters: [request : HolospacePin::PinRequest],
+  statement: ((pinBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospacePin::pinActGo,
+      HolospacePin::pinActShut,
+      HolospacePin::pinAnswerClose,
+      HolospacePin::pinAnswerHere,
+      HolospacePin::pinAnswerKeep,
+      HolospacePin::pinAnswerNew,
+      HolospacePin::pinJudge,
+      HolospacePin::pinRule1,
+      HolospacePin::pinRule2,
+      HolospacePin::pinRule3,
+      HolospacePin::pinTabPinned,
+      HolospacePin::pinTabPlain,
+      pinBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

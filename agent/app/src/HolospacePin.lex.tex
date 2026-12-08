@@ -1,0 +1,146 @@
+\begin{lexlean}{HolospacePin}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: pinTabPinned, parameters: [], result: Nat, body: 0}
+
+definition{name: pinTabPlain, parameters: [], result: Nat, body: 1}
+
+definition{name: pinActShut, parameters: [], result: Nat, body: 0}
+
+definition{name: pinActGo, parameters: [], result: Nat, body: 1}
+
+definition{name: pinAnswerKeep, parameters: [], result: Nat, body: 0}
+
+definition{name: pinAnswerClose, parameters: [], result: Nat, body: 1}
+
+definition{name: pinAnswerNew, parameters: [], result: Nat, body: 2}
+
+definition{name: pinAnswerHere, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: PinRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: tab, type: Nat},
+    {name: act, type: Nat}
+  ]
+}
+
+definition{
+  name: pinByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pinParseTab,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (pinTabPinned)) else (if (prim equal value 0x706c61696e : Bool) then (ctor Option.some [Nat] (pinTabPlain)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: pinParseAct,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x73687574 : Bool) then (ctor Option.some [Nat] (pinActShut)) else (if (prim equal value 0x676f : Bool) then (ctor Option.some [Nat] (pinActGo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: pinSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: pinFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (pinByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (pinFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: pinDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option PinRequest),
+  body: (let e : Nat := (pinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (pinParseAct (pinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PinRequest])
+    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [PinRequest] (record PinRequest {tab := v1, act := v2})) else (ctor Option.none [PinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pinDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option PinRequest),
+  body: (let e : Nat := (pinFieldEnd s start (Foundation.Bytes::byteLength s)); (match (pinParseTab (pinSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [PinRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (pinDecodeField2 s (e + 1) v1) else (ctor Option.none [PinRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pinRule1,
+  parameters: [request : PinRequest],
+  result: Bool,
+  body: (((project request tab) =? (pinTabPinned)) && ((project request act) =? (pinActShut)))
+}
+
+definition{
+  name: pinRule2,
+  parameters: [request : PinRequest],
+  result: Bool,
+  body: ((project request tab) =? (pinTabPinned))
+}
+
+definition{
+  name: pinRule3,
+  parameters: [request : PinRequest],
+  result: Bool,
+  body: ((project request act) =? (pinActShut))
+}
+
+definition{
+  name: pinJudge,
+  parameters: [request : PinRequest],
+  result: Nat,
+  body: (if (pinRule1 request) then (pinAnswerKeep) else (if (pinRule2 request) then (pinAnswerNew) else (if (pinRule3 request) then (pinAnswerClose) else (pinAnswerHere))))
+}
+
+definition{
+  name: pinEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (pinAnswerKeep)) then 0x6b656570 else (if (code =? (pinAnswerClose)) then 0x636c6f7365 else (if (code =? (pinAnswerNew)) then 0x6e6577 else (if (code =? (pinAnswerHere)) then 0x68657265 else 0x696e76616c6964))))
+}
+
+definition{
+  name: pinDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (pinDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (pinEncodeAnswer (pinJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -176,8 +176,8 @@ theorems = ["HolospacePolicyProofs.policyInv001Holds", "HolospacePolicyProofs.po
 id = "HK-34"
 level = "build"
 suite = "holospace"
-statement = "A task is delegated only to the person's devices, a peer they granted, or a helper in this tab, with grants no wider than the delegator's; a capsule and its result are signed and have an expiry; a result is kept only as a branch, and a peer's or a helper's only once checked here"
-theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds", "HolospaceDelegateProofs.delegateInv010Holds", "HolospaceDelegateProofs.delegateInv011Holds", "HolospaceDelegateProofs.delegateInv012Holds", "HolospaceDelegateProofs.delegateInv013Holds", "HolospaceDelegateProofs.delegateInv014Holds", "HolospaceDelegateProofs.delegateInv015Holds"]
+statement = "A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here"
+theorems = ["HolospaceDelegateProofs.delegateInv001Holds", "HolospaceDelegateProofs.delegateInv002Holds", "HolospaceDelegateProofs.delegateInv003Holds", "HolospaceDelegateProofs.delegateInv004Holds", "HolospaceDelegateProofs.delegateInv005Holds", "HolospaceDelegateProofs.delegateInv006Holds", "HolospaceDelegateProofs.delegateInv007Holds", "HolospaceDelegateProofs.delegateInv008Holds", "HolospaceDelegateProofs.delegateInv009Holds"]
 
 [[id]]
 id = "HK-64"
@@ -387,7 +387,7 @@ theorems = ["HolospaceArriveProofs.arriveInv001Holds", "HolospaceArriveProofs.ar
 id = "HK-1051"
 level = "build"
 suite = "holospace"
-statement = "A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are searched for only in the frame, and nothing typed goes nowhere"
+statement = "A text submitted in the field goes to exactly one place: an address is opened, a name of Hologram's own goes to the names page, other words are put to Q only in the frame, and nothing typed goes nowhere"
 theorems = ["HolospaceFieldProofs.fieldInv001Holds", "HolospaceFieldProofs.fieldInv002Holds", "HolospaceFieldProofs.fieldInv003Holds", "HolospaceFieldProofs.fieldInv004Holds", "HolospaceFieldProofs.fieldInv005Holds", "HolospaceFieldProofs.fieldInv006Holds", "HolospaceFieldProofs.fieldInv007Holds", "HolospaceFieldProofs.fieldInv008Holds", "HolospaceFieldProofs.fieldInv009Holds", "HolospaceFieldProofs.fieldInv010Holds"]
 
 [[id]]
@@ -403,6 +403,13 @@ level = "build"
 suite = "holospace"
 statement = "Below its tabs and bar the frame shows the page alone, Q alone in a narrow window, or both in a wide one; Q is shown exactly when asked for"
 theorems = ["HolospaceBesideProofs.besideInv001Holds", "HolospaceBesideProofs.besideInv002Holds", "HolospaceBesideProofs.besideInv003Holds", "HolospaceBesideProofs.besideInv004Holds"]
+
+[[id]]
+id = "HK-1054"
+level = "build"
+suite = "holospace"
+statement = "The frame's pinned home tab is never closed and never replaced: closing it keeps it, a text submitted in it opens a new tab; a plain tab closes and opens in place"
+theorems = ["HolospacePinProofs.pinInv001Holds", "HolospacePinProofs.pinInv002Holds", "HolospacePinProofs.pinInv003Holds", "HolospacePinProofs.pinInv004Holds"]
 
 [[id]]
 id = "CP-C1"

@@ -143,6 +143,9 @@
   body.frame .aside-tab { flex: 0 1 13rem; min-width: 3.5rem; height: 2.125rem; border-radius: 9px 9px 0 0; justify-content: space-between; }
   body.frame .aside-tab button:first-child { flex: 1; min-width: 0; max-width: none; text-align: left; padding-left: 0.8rem; }
   body.frame .aside-tab.active { background: var(--bg); box-shadow: none; }
+  /* The pinned home tab: as wide as its name, with no close button to make room for. */
+  body.frame .aside-tab.pinned { flex: 0 0 auto; }
+  body.frame .aside-tab.pinned button:first-child { padding-right: 0.8rem; font-weight: 600; }
   /* However many tabs, a stretch of the row stays empty after +: it is what the window is dragged by. */
   body.frame [data-surface-id="panel-new-tab"] { align-self: center; flex: none; margin-right: 3rem; }
   body.frame .aside-tab:not(.active) .x { display: none; }
