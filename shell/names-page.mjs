@@ -233,6 +233,7 @@ async function showFront(kappa, record, { started = performance.now(), aside = "
   // Calm: the page is not redrawn under a person who is listening to something on it or typing in its box.
   const calm = () => ![...$("front").querySelectorAll("audio")].some((audio) => !audio.paused) && !(document.activeElement?.closest?.(".p-ask") && document.activeElement.value !== (record.title ?? ""));
   let waiting = false;
+  state.calm = calm;
   // One trace is one page: a page composed just now keeps the trace its sources were asked under.
   const trace = read ? watch.trace : watch.begin();
   state.trace = trace;
@@ -467,7 +468,8 @@ async function compose(entries, title = $("page-title").value.trim(), { replace 
     const record = pageOf(parts, title);
     if (!record) throw Object.assign(new Error("none of these leads to something this page has a view for"), { code: "page.empty" });
     const bytes = new TextEncoder().encode(canonical(record));
-    if (under === labelOf(bytes)) return;
+    // The page shown is not replaced under a reader who has gone down it, is listening to it or is typing in it.
+    if (under && (under === labelOf(bytes) || scrollY > 300 || window.names.front?.calm?.() === false)) return;
     await opened.store.putBlob(bytes);
     // A page made by hand is kept in the composer; a word's page is its own, opened again by the word or from Your pages.
     if (!entries.some((entry) => entry.source)) keepDraft(parts);
@@ -758,11 +760,15 @@ $("export").addEventListener("click", async () => {
 // message goes to this page's own origin only, so no other framer receives it; what opens is the framer's to decide.
 const framed = (() => { try { return window.parent !== window && window.parent.location.origin === location.origin; } catch { return false; } })();
 window.names.framed = framed;
+// A site is handed over only where the framing page can show one: in the app, whose tabs are the device's own web
+// views (the app gives its page `hologramBrowser`). In a browser a link opens as a link does, in a tab of its own.
+const shows = (() => { try { return framed && Boolean(window.parent.hologramBrowser); } catch { return false; } })();
+window.names.shows = shows;
 /** An https address handed to the framing page to open as the site itself; false when not framed, or for anything else. */
 function handOff(address) {
   let url = null;
   try { url = new URL(String(address).trim()); } catch { return false; }
-  if (!framed || url.protocol !== "https:" || url.hash.startsWith("#sha256-") || url.hash.startsWith("#data-sha256-") || url.origin === location.origin) return false;
+  if (!shows || url.protocol !== "https:" || url.hash.startsWith("#sha256-") || url.hash.startsWith("#data-sha256-") || url.origin === location.origin) return false;
   window.parent.postMessage({ type: "hologram.open", url: url.href }, location.origin);
   return true;
 }

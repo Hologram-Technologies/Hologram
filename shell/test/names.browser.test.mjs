@@ -547,6 +547,8 @@ import { ready } from "./hash.mjs";
 await ready;
 const frame = document.getElementById("f");
 window.got = []; window.lie = false;
+// As in the app, whose page has the bridge to its tabs: only there is a site handed over.
+window.hologramBrowser = {};
 addEventListener("message", (event) => {
   const m = event.data;
   if (event.origin !== location.origin || event.source !== frame.contentWindow || typeof m?.type !== "string") return;
@@ -564,7 +566,7 @@ window.up = true;
       await page.waitForFunction(() => window.up === true, null, { timeout: 60_000 });
       const frame = page.frames().find((one) => one !== page.mainFrame());
       await frame.waitForFunction(READY, null, { timeout: 60_000 });
-      assert.equal(await frame.evaluate(() => window.names.framed), true);
+      assert.equal(await frame.evaluate(() => window.names.framed && window.names.shows), true);
       const enter = async (text, heard) => {
         await page.evaluate(() => { window.got = []; });
         await frame.evaluate(() => { window.names.last = null; window.names.error = null; });
