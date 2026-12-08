@@ -1,8 +1,8 @@
 Feature: app
 
   Hologram's interface in app/: its surfaces, Q's desk words, its window, the
-  desk's windows, the AI settings panel, the home sidebar and the agents' card, whose step and view the app's one
-  entry answers as the desk, panel, side and card words.
+  desk's windows, the AI settings panel, the home sidebar, the agents' card and the boot page, whose step and view the app's one
+  entry answers as the desk, panel, side, card and boot words.
 
   @APP-01 @build @rejects
   Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
@@ -95,4 +95,20 @@ Feature: app
     Given the model in app/src/App.lex.tex
     When prism-code check has Lean's kernel prove App.a_card_ask_without_its_numbers_is_refused
     Then the answer to card with too few numbers is exactly: refused: ask card with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-12 @build
+  Scenario: The boot page's progress is decided by its model: a link that names no machine fetches nothing and says why, a catalog of machines is never started, a named machine is fetched then started, the first frame shows the splash and the login prompt ends the boot, a prompt before the splash is not the end of the boot, and a failed boot stays failed and keeps its reason
+    Given the model in app/src/BootPage.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the boot word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
+    And fetching and starting the machine are the host's effects, carried out only when the view names them
+    And prism-code build replays a named and an unnamed machine, a catalog refused, the splash and the end of the boot, each answered with the model's numbers
+    And the shell's test boot-page holds the screen shell/boot.mjs draws to the view of the state it holds, and catches a host that keeps its own phase
+
+  @UI-13 @build @rejects
+  Scenario: A boot ask whose numbers do not decode is refused with the words to ask the boot page
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_boot_ask_without_its_numbers_is_refused
+    Then the answer to boot with three numbers is exactly: refused: ask boot with its numbers
     And prism-code build replays an acceptance vector answered with that text
