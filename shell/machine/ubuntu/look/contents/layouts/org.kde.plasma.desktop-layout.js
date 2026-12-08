@@ -1,14 +1,32 @@
 // Hologram's arrangement of Plasma's own parts, read once when a person's desktop is first made: a thin bar on top
-// (the application dashboard, the clock in the middle, the system tray), a floating dock below that is only as wide
+// (the application launcher as a grid with its name beside it, the date and time in the middle, the system tray), a floating dock below that is only as wide
 // as its icons, a photograph from Plasma's own wallpapers, and a large clock on the desktop. Every widget is one
 // Plasma ships; nothing here draws anything itself. WALLPAPER is written by look.sh when the disk is made.
 var bar = new Panel
 bar.location = "top"
 bar.height = Math.round(gridUnit * 1.6)
 bar.floating = false
-bar.addWidget("org.kde.plasma.kickerdash")
+// Kickoff, Plasma's own launcher, as a grid of icons that opens under the bar's left end: the nearest of Plasma's
+// launchers to a paged grid with a search field and categories beside it. (Its categories are on the left.)
+var menu = bar.addWidget("org.kde.plasma.kickoff")
+menu.currentConfigGroup = ["General"]
+menu.writeConfig("icon", "view-app-grid-symbolic")
+menu.writeConfig("menuLabel", "Hologram")
+menu.writeConfig("favoritesDisplay", 0)
+menu.writeConfig("applicationsDisplay", 0)
+menu.writeConfig("favorites", [
+    "applications:org.kde.dolphin.desktop",
+    "applications:org.kde.konsole.desktop",
+    "applications:org.kde.kate.desktop",
+    "applications:systemsettings.desktop",
+    "applications:org.kde.plasma-systemmonitor.desktop"
+])
 bar.addWidget("org.kde.plasma.panelspacer")
-bar.addWidget("org.kde.plasma.digitalclock")
+var barClock = bar.addWidget("org.kde.plasma.digitalclock")
+barClock.currentConfigGroup = ["Appearance"]
+barClock.writeConfig("showDate", true)
+barClock.writeConfig("dateDisplay", "BesideTime")
+barClock.writeConfig("dateFormat", "longDate")
 bar.addWidget("org.kde.plasma.panelspacer")
 bar.addWidget("org.kde.plasma.systemtray")
 
