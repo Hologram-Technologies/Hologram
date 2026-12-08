@@ -133,18 +133,12 @@ export async function startGetApp(button) {
   try { arch = (await navigator.userAgentData?.getHighEntropyValues?.(["architecture"]))?.architecture ?? ""; } catch { /* the user agent says enough */ }
   const { href } = appLink({ platform: navigator.userAgentData?.platform ?? navigator.platform ?? "", arch, ua: navigator.userAgent });
   const label = button.querySelector("span");
-  // The homepage's lead button: shown only where there is an installer for this system, and then it leads (home.css).
-  if (button.dataset.lead !== undefined) {
-    if (href === RELEASE_PAGE) return;
-    button.hidden = false;
-    document.body.classList.add("lead-app");
-  }
   // Once this browser has downloaded the app, the button opens it (hologram://, which the installed app answers); the
   // note beside it keeps the way to download it again, for a machine where it is not installed.
   if (kept() && href !== RELEASE_PAGE) {
     button.href = OPEN_APP;
     button.removeAttribute("target"); button.removeAttribute("download");
-    if (label) label.textContent = label.textContent === "Download" ? "Open app" : "Open the app";
+    if (label) label.textContent = label.textContent === "Get Hologram" ? "Open Hologram" : "Open the app";
     button.title = "Open Hologram's desktop app";
     // An arrow out of a box, where the download arrow was: the button opens, now.
     const icon = button.querySelector("svg");

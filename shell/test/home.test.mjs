@@ -44,7 +44,9 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
   // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
-  assert.match(html, /<a class="btn solid get-app-link" id="cta-app" data-lead hidden [^>]*><span>Get Hologram<\/span><\/a><button class="btn solid" type="button" id="cta-login">/);
+  assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
+  assert.match(html, /<a class="download get-app-link" [^>]*>.*<span>Get Hologram<\/span><\/a>/);
+  assert.doesNotMatch(html, /id="cta-app"/);
   assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
   assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
