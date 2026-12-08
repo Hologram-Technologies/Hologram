@@ -12,8 +12,6 @@
 // The constructor numbers below are the order of `Node`'s constructors in the model. That order is a contract.
 import { Blake3, toHex } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
 import { recordAddress } from "./kappa.mjs";
-import { setLight } from "./light.mjs";
-import { PAINT_SHAPES } from "./html.mjs";
 import { TAGS, ATTRS, ATTR_SHAPES, DRAW_SHAPES, EVENT_KINDS, TONES, INKS, LIVE, FLAG, NUM, TOK, TXT, REF, ON, TONE, KEY } from "./html.mjs";
 
 export const VOCABULARY = Object.freeze([
@@ -33,9 +31,8 @@ export const VOCABULARY = Object.freeze([
   { name: "place", fields: ["nat", "nat"] },                       // 13: kept for CONTRACT.md section 10 item 2; drawn as an empty box here
   { name: "el", fields: ["nat", "string", "attrs", "children"] },   // 14: element code, own text, attributes, children (html.mjs)
   { name: "scene", fields: ["nat", "nat", "string", "draws"] },     // 15: width, height, description, display list (html.mjs)
-  { name: "light", fields: ["nat", "nat", "string", "paints"] },    // 16: width, height, description, light program (html.mjs, light.mjs)
 ]);
-const SUB = { attrs: ATTR_SHAPES, draws: DRAW_SHAPES, paints: PAINT_SHAPES };
+const SUB = { attrs: ATTR_SHAPES, draws: DRAW_SHAPES };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CONTROLS = new Set(["input", "select", "textarea", "meter", "progress"]);
 // media: one node for everything that plays. Fields: form, kind (0 sound, 1 film), address, code, width, height, seconds,
@@ -45,7 +42,7 @@ const CONTROLS = new Set(["input", "select", "textarea", "meter", "progress"]);
 // carries a source's own id. Other forms are refused here.
 // embed: a player run by a named provider inside its own frame. The model gives a provider number and an id, never an address.
 const PROVIDERS = [{ name: "YouTube", id: /^[A-Za-z0-9_-]{11}$/, address: (id) => `https://www.youtube-nocookie.com/embed/${id}` }];
-const [TEXT, HEADING, IMAGE, VIDEO, AUDIO, FONT, LINK, BUTTON, STAMP, FIELD, BOX, EMBED, MEDIA, PLACE, EL, SCENE, LIGHT] = VOCABULARY.keys();
+const [TEXT, HEADING, IMAGE, VIDEO, AUDIO, FONT, LINK, BUTTON, STAMP, FIELD, BOX, EMBED, MEDIA, PLACE, EL, SCENE] = VOCABULARY.keys();
 // role -> [element, class, ARIA role]
 const ROLES = [["div", "page"], ["header", "bar"], ["div", "grid"], ["article", "card"], ["article", "lead"], ["aside", "side"], ["section", "part"],
   ["ol", "list"], ["li", "item"], ["figure", "figure"], ["article", "tile"], ["footer", "foot"], ["div", "table", "table"], ["div", "row", "row"], ["div", "cell", "cell"],
@@ -240,7 +237,6 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       case PLACE: e = el("div", "place"); break;
       case EL: e = makeEl(n); break;
       case SCENE: e = el("canvas", "scene"); setScene(e, n); break;
-      case LIGHT: e = el("canvas", "light"); setLight(e, n); break;
       default: { const [tag, cls, role] = ROLES[n.f[0]] ?? ["div", "box"]; e = el(tag, cls); if (role) e.setAttribute("role", role); setBox(e, n); }
     }
     e._node = n; n.el = e;
@@ -307,7 +303,13 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
   function setScene(e, n) {
     const [wide, high, label, draws] = n.f;
     const w = Math.min(4096, Math.max(1, wide)), hgt = Math.min(4096, Math.max(1, high));
-    const ratio = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
+    // One sample for each physical pixel of the box the scene is shown in: the drawing is scaled to the box, not the
+    // finished picture, so lines and words stay sharp at any size, zoom or screen density. Before the box has a size
+    // the screen's own density is used; the scene is drawn again when the box's width changes.
+    const density = globalThis.devicePixelRatio || 1, shown = e.clientWidth;
+    const ratio = shown > 0 ? Math.min(6, Math.max(0.25, (shown * density) / w)) : Math.min(3, Math.max(1, density));
+    e._node = n; e._shown = shown;
+    if (!e._watch && typeof ResizeObserver === "function") { e._watch = new ResizeObserver(() => { if (e._node && Math.abs(e.clientWidth - e._shown) >= 1) setScene(e, e._node); }); e._watch.observe(e); }
     if (e.width !== Math.round(w * ratio) || e.height !== Math.round(hgt * ratio)) { e.width = Math.round(w * ratio); e.height = Math.round(hgt * ratio); }
     e.style.aspectRatio = `${w} / ${hgt}`;
     e.setAttribute("role", "img"); e.setAttribute("aria-label", label);
@@ -436,7 +438,6 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       case PLACE: break;
       case EL: e._node = n; setEl(e, n); break;
       case SCENE: setScene(e, n); break;
-      case LIGHT: setLight(e, n); break;
       default: setBox(e, n);
     }
     e._node = n; n.el = e;
@@ -499,7 +500,7 @@ export function toMarkup(value, hosts) {
       case LINK: return n.f[0] < hosts.length ? `<a class="link" href="https://${hosts[n.f[0]]}/${encodeURI(n.f[1])}">${kids()}</a>` : `<span class="link refused-link">${kids()}</span>`;
       case BUTTON: return `<button class="tab" type="button" aria-pressed="${n.f[2] === 1}">${esc(n.f[3])}</button>`;
       case STAMP: return `<time class="stamp">${two(n.f[0])}:${two(n.f[1])}</time>`;
-      case PLACE: case EL: case SCENE: case LIGHT: throw new NotInVocabulary("the markup comparison route does not draw kinds 13 to 15");
+      case PLACE: case EL: case SCENE: throw new NotInVocabulary("the markup comparison route does not draw kinds 13 to 15");
       case FIELD: return `<label class="field"><span class="field-name">${esc(n.f[1])}</span><input type="search" value="${esc(n.f[2])}"><span class="field-error">${esc(n.f[3])}</span></label>`;
       default: { const [tag, cls] = ROLES[n.f[0]] ?? ["div", "box"]; const style = `${n.f[0] === 2 ? `--columns:${n.f[1]};` : ""}${n.f[2] > 0 ? `grid-column:span ${n.f[2]}` : ""}`; return `<${tag} class="${cls}"${style ? ` style="${style}"` : ""}>${kids()}</${tag}>`; }
     }

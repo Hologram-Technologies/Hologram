@@ -733,13 +733,3 @@ body.arr-dragging { user-select: none; cursor: grabbing; }
 #arrange-says { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes arr-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { body.arranging .arr-block, #arrange-layer .arr-grip { transition: none; } #arrange-tray { animation: none; } }
-
-/* ---- the light behind the page (?light): one canvas the size of the window, one sample for each physical pixel ---- */
-#backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; --ink: #f4f5f7; --soft: #8b8d94; --accent: #ff9d4d; --wash: #23262d; --a1: #5ad1c4; --a2: #5a8cff; --a3: #ff6b5e; --a4: #3ecf8e; --paper: #07080b; }
-#backdrop canvas.light { display: block; width: 100%; height: 100%; }
-body.lit, body.lit.homeonly, body.lit.homeonly #stage { background: transparent; }
-html:has(body.lit) { background: #07080b; }
-body.lit #stage { position: relative; z-index: 1; }
-body.lit .lp.home { --card: rgb(20 22 27 / .74); --paper: transparent; }
-body.lit #player, body.lit #music, body.lit #games { --card: rgb(20 22 27 / .74); }
-body.lit #markets { background: rgb(20 22 27 / .74); }

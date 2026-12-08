@@ -31,7 +31,7 @@ export async function mount(frame, anchorOf) {
   const grid = box.querySelector(".k-grid"), from = box.querySelector(".k-from"), note = box.querySelector(".k-note"), tabs = box.querySelector(".k-tabs");
   let chart = null, pulse = null;
   // The strip above the tiles: the most traded thing of the tab, its candles held and drawn by the model (pulse.mjs).
-  import("./chart.mjs").then(async (m) => { chart = await m.mount(box); const p = await import("./pulse.mjs"); pulse = p.mount(strip, m.candles); if (pulse) { lab.pulseHeld = pulse.held; pulse.box.onclick = () => { const s = pulse.spec(); if (s) chart?.open(s); }; if (!dirty) { dirty = true; setTimeout(draw, 0); } } }).catch((e) => { lab.chartError = String(e.message); });
+  import("./chart.mjs").then(async (m) => { chart = await m.mount(box); const p = await import("./pulse.mjs"); pulse = p.mount(strip, m.candles); if (pulse) { pulse.box.onclick = () => { const s = pulse.spec(); if (s) chart?.open(s); }; if (!dirty) { dirty = true; setTimeout(draw, 0); } } }).catch((e) => { lab.chartError = String(e.message); });
   // What a chart is opened with: the thing's kind and name, how its price is written, and its live price while its kind is on.
   const specOf = (k, name, label) => ({ kind: k, name, label: label ?? name, show: k === "fx" ? rate : money, live: () => (k === kind ? book.get(name)?.price ?? null : null), note: k === "shares" || k === "indices" ? "contract prices, not exchange quotes" : "" });
   // ---- search: what the card holds answers at once; any other ticker opens TradingView's chart of it
