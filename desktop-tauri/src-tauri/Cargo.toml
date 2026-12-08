@@ -38,7 +38,15 @@ serde = { version = "=1.0.229", features = ["derive"] }
 # commit (PR 202's merge: the same machine on Windows through WHP). Its engines are KVM on Linux x86-64 and the Windows
 # Hypervisor Platform on Windows; macOS has no engine yet. Elsewhere the commands refuse by name.
 [target.'cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))'.dependencies]
-hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "d7d089931dd2c1211d0ea31da265379b26380606" }
+hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "eba76f8c47b2c080b37396a16235b2c0cbd17f8e" }
+# The published Linux image, fetched once on first start (src/machine_base.rs): over HTTPS with rustls on ring (no
+# system TLS, no C toolchain beyond cc), the disk unpacked from zstd as it arrives, the boot files from a tar, each
+# file's SHA-256 checked as an early answer; hologram-hv's import of the bytes then decides by κ.
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+zstd = { version = "=0.14.5", default-features = false }
+tar = { version = "=0.4.46", default-features = false }
+sha2 = "=0.10.9"
 
 # A second start brings the window forward: the desktop's only, a phone's OS keeps one instance itself.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

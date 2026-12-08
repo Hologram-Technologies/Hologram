@@ -99,6 +99,18 @@
   },
   "machine_unforward": {
    "capability": "machine"
+  },
+  "machine_prepare": {
+   "capability": "machine"
+  },
+  "machine_watch": {
+   "capability": "machine"
+  },
+  "machine_watched": {
+   "capability": "machine"
+  },
+  "machine_unwatch": {
+   "capability": "machine"
   }
  },
  "capabilities": [
