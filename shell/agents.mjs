@@ -22,6 +22,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
+import { openOwnPage, ownPageLink } from "./own-page.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
@@ -665,7 +666,7 @@ async function fromPanel(m) {
     else if (m.type === "learn") { if (state.open) post({ type: "skill", proposal: await door("ai.learn", { model: m.model }) }); }
     else if (m.type === "adopt") { if (state.open) post({ type: "skill", adopted: await door("ai.adopt", { consent: m.consent === true }) }); }
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
-    else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");
+    else if (m.type === "open" && state.open) openOwnPage(`./space.html#new=${state.open.id}`);
   } catch (error) {
     post({ type: "error", id: m.id, message: String(error?.message ?? error) });
     say(String(error?.message ?? error));
@@ -725,6 +726,8 @@ const panel = aside({
   onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
+// The editor is one of Hologram's own pages: in the app it opens here (own-page.mjs), in a browser in a new tab.
+ownPageLink($("ide"));
 // The agents (agents-roster.mjs): Q first, then the person's named agents. Each act is the roster word's to decide.
 const agentsList = agentsSide({
   list: $("agents"), card: $("agent-card"),
@@ -764,7 +767,7 @@ const find = finder({
       { name: "Customize", hint: "keys, models, MCP servers", run: () => $("customize").click() },
       { name: panel.isOpen() ? "Hide the panel" : "Show the panel", hint: "files, terminal, app", run: () => panel.toggle() },
       { name: "Open a terminal", hint: "in the panel", run: () => panel.open("terminal") },
-      { name: "Open in the editor", hint: "IDE ↗", run: () => globalThis.open($("ide").href, "_blank", "noopener") },
+      { name: "Open in the editor", hint: "IDE ↗", run: () => openOwnPage($("ide").href) },
       ...[["plan", "Plan mode"], ["agent", "Agent mode"], ["debug", "Debug mode"], ["ask", "Ask mode"]].map(([id, name]) => ({ name, hint: "mode", run: () => { if (state.ready) post({ type: "mode", id }); } })),
     ],
   }),
