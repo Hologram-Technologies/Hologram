@@ -80,49 +80,70 @@ function say(text, more = null) {
   setTimeout(() => note.remove(), 20000);
 }
 
-const ICONS = {
-  file: "M4 1.8h5.2L12.5 5v9.2H4zM9 1.8V5.2h3.5M8.2 7.4v4M6.4 9.8l1.8 1.8L10 9.8",
-  shield: "M8 1.8l5 1.9v3.9c0 3.1-2 5.5-5 6.6-3-1.1-5-3.5-5-6.6V3.7zM8 5.4v3.2M8 10.6v.2",
-  window: "M2.2 3.2h11.6v9.6H2.2zM2.2 5.8h11.6M6.2 8.6l1.6 1.4 2.4-2.6",
-};
 const SVG = "http://www.w3.org/2000/svg";
-function glyph(name) {
+// A drawing for each kind of step: what the person will see on their own screen, in the page's own line.
+// Each is a list of shapes, [tag, class, attributes], made as nodes: the page takes no markup from a string.
+const r = (x, y, width, height, rx, cls) => ["rect", cls, { x, y, width, height, rx }];
+const d = (path, cls) => ["path", cls, { d: path }];
+const PICTURES = {
+  // The browser's corner, its downloads open, the file in them.
+  file: [r(14, 16, 212, 118, 6, "pane"), d("M14 38h212", "rule"), ["circle", "lit", { cx: 196, cy: 27, r: 5 }], d("M196 24.4v4.6M194 27.4l2 2 2-2", "ink"), r(116, 48, 98, 34, 5, "card"), d("M127 58h7l4 4v11h-11z", "lit-line"), d("M146 61h54M146 69h34", "rule")],
+  // The system's question, one answer leading.
+  shield: [r(38, 24, 164, 102, 6, "pane"), d("M120 40l14 5v11c0 9-5.6 15.6-14 18.6-8.4-3-14-9.6-14-18.6V45z", "lit-line"), d("M62 86h116M62 95h76", "rule"), r(62, 104, 54, 13, 3, "lit"), r(124, 104, 54, 13, 3, "card")],
+  // Hologram's own window: tabs, a field, a page.
+  window: [r(14, 16, 212, 118, 6, "pane"), r(22, 22, 46, 12, 3, "lit"), r(72, 22, 46, 12, 3, "card"), d("M14 40h212", "rule"), r(48, 46, 144, 12, 6, "card"), d("M102 98l12 11 24-25", "ink big")],
+};
+function picture(name) {
   const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(SVG, "path");
-  path.setAttribute("d", ICONS[name] ?? ICONS.file);
-  svg.append(path);
+  svg.setAttribute("viewBox", "0 0 240 150"); svg.setAttribute("aria-hidden", "true");
+  for (const [tag, cls, attrs] of PICTURES[name] ?? PICTURES.file) {
+    const shape = document.createElementNS(SVG, tag);
+    shape.setAttribute("class", cls);
+    for (const [k, v] of Object.entries(attrs)) shape.setAttribute(k, String(v));
+    svg.append(shape);
+  }
   return svg;
 }
 
 /**
- * The steps, shown in place while the file arrives and kept until closed: the page cannot take them for the person
- * (no browser lets a site install a program), so it says each where they are looking, and offers the way back in.
+ * The steps, as the whole page while the file arrives and until closed: the page cannot take them for the person
+ * (no browser lets a site install a program), so it shows each as they will see it, in order, and offers the way
+ * back in. Escape or the close button returns to the page behind, with the focus where it was.
  */
 export function showSteps(href) {
   const steps = stepsFor(href);
   if (!steps.length) return say(nextStep(href));
   document.querySelector(".get-app-note, .get-steps")?.remove();
   const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+  const before = document.activeElement;
   const panel = el("section", { className: "get-steps" });
-  panel.setAttribute("role", "status");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "true");
   panel.setAttribute("aria-label", "Installing Hologram");
-  const list = el("ol");
-  for (const step of steps) {
-    const item = el("li");
-    item.append(glyph(step.icon), el("p", { textContent: step.text }));
-    list.append(item);
-  }
-  const row = el("div", { className: "get-steps-row" });
-  const open = el("a", { href: OPEN_APP, className: "get-steps-open", textContent: "Open Hologram" });
-  const again = el("a", { href, textContent: "Download again" });
+  const mark = document.getElementById("mark")?.cloneNode(true);
+  if (mark) { mark.removeAttribute("id"); mark.setAttribute("class", "get-steps-mark"); }
+  const again = el("a", { href, textContent: "download it again" });
   again.setAttribute("download", "");
-  row.append(open, again);
+  const sub = el("p", { className: "get-steps-sub" });
+  sub.append("Your download has started. If it has not, ", again, ".");
+  const list = el("ol");
+  list.style.setProperty("--steps", String(steps.length));
+  steps.forEach((step, i) => {
+    const item = el("li");
+    item.style.setProperty("--i", String(i));
+    item.append(picture(step.icon), el("p", { textContent: step.text }));
+    list.append(item);
+  });
+  const open = el("a", { href: OPEN_APP, className: "get-steps-open", textContent: "Open Hologram" });
   const close = el("button", { type: "button", textContent: "×" });
   close.setAttribute("aria-label", "Close");
-  close.addEventListener("click", () => panel.remove());
-  panel.append(el("h2", { textContent: "Hologram is downloading" }), list, row, close);
+  const leave = () => { panel.remove(); document.removeEventListener("keydown", key); before?.focus?.(); };
+  const key = (event) => { if (event.key === "Escape") leave(); };
+  close.addEventListener("click", leave);
+  document.addEventListener("keydown", key);
+  panel.append(...(mark ? [mark] : []), el("h2", { textContent: "Almost in. Open the file to finish." }), sub, list, open, close);
   document.body.append(panel);
+  close.focus();
 }
 
 /** Points the top bar's button at this system's installer, or hides it inside the desktop app. */

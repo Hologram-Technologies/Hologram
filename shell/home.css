@@ -725,20 +725,32 @@ body.lead-app .cta #cta-login { height: auto; padding: 0; border: 0; background:
 body.lead-app .cta #cta-login::after { content: none; }
 body.lead-app .cta #cta-login:hover, body.lead-app .cta #cta-login:focus-visible { background: none; color: var(--fg); opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
 body.lead-app .login > .download { display: none; }
-/* The steps between the click and the open app (get-app.mjs), kept in place while the file arrives. */
-.get-steps { position: fixed; top: 64px; right: 20px; z-index: 50; width: min(400px, calc(100vw - 40px)); padding: 22px 24px 20px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; background: rgba(6, 6, 9, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: rgba(240, 240, 250, 0.92); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6); animation: get-app-in 0.2s ease-out; }
-.get-steps h2 { margin: 0 28px 18px 0; font: 700 13px/19px var(--din); letter-spacing: 0.09em; text-transform: uppercase; color: #fff; }
-.get-steps ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.get-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); counter-increment: step; }
-.get-steps li svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
-.get-steps li p { margin: 0; font: 400 14px/1.5 var(--sans); }
-.get-steps li p::before { content: counter(step) "  "; font: 700 12px var(--din); letter-spacing: 0.09em; color: rgba(240, 240, 250, 0.5); }
-.get-steps-row { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.get-steps-row a { color: rgba(240, 240, 250, 0.8); font: 400 12px var(--din); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
-.get-steps-row a:hover, .get-steps-row a:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
-.get-steps-row .get-steps-open { padding: 9px 14px; border: 1px solid var(--line, rgba(255, 255, 255, 0.4)); border-radius: 4px; }
-.get-steps-row .get-steps-open:hover { background: var(--fg, #fff); color: #000; text-decoration: none; }
-.get-steps > button { position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; border-radius: 4px; color: rgba(240, 240, 250, 0.6); font-size: 18px; line-height: 1; }
-.get-steps > button:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-@media (min-width: 768px) { .get-steps { top: 76px; right: 60px; } }
-@media (prefers-reduced-motion: reduce) { .get-steps { animation: none; } }
+/* The steps between the click and the open app (get-app.mjs): the whole page while the file arrives. */
+.get-steps { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 72px 24px 48px; overflow: auto; background: radial-gradient(120% 90% at 50% 0%, rgba(var(--glow), 0.10), transparent 60%), rgba(3, 3, 6, 0.86); backdrop-filter: blur(28px) saturate(1.1); -webkit-backdrop-filter: blur(28px) saturate(1.1); color: rgba(240, 240, 250, 0.92); animation: get-steps-in 0.45s var(--ease) both; }
+.get-steps-mark { width: 56px; height: 56px; flex: none; color: #fff; animation: get-steps-rise 0.7s var(--ease) both; }
+.get-steps-mark circle { fill: currentColor; }
+.get-steps h2 { margin: 28px 0 0; font: 500 clamp(24px, 3.2vw, 36px)/1.15 var(--sans); letter-spacing: -0.02em; text-align: center; text-wrap: balance; color: #fff; animation: get-steps-rise 0.7s var(--ease) 0.05s both; }
+.get-steps-sub { margin: 12px 0 0; font: 400 15px/1.5 var(--sans); text-align: center; color: rgba(240, 240, 250, 0.62); animation: get-steps-rise 0.7s var(--ease) 0.1s both; }
+.get-steps-sub a { color: inherit; text-underline-offset: 4px; }
+.get-steps-sub a:hover, .get-steps-sub a:focus-visible { color: #fff; }
+.get-steps ol { display: grid; grid-template-columns: repeat(var(--steps, 3), minmax(0, 248px)); justify-content: center; gap: 20px; width: 100%; max-width: 1100px; margin: 44px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.get-steps li { counter-increment: step; animation: get-steps-rise 0.7s var(--ease) calc(0.16s + var(--i, 0) * 0.07s) both; }
+.get-steps li svg { display: block; width: 100%; height: auto; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; background: linear-gradient(160deg, rgba(var(--glow), 0.10), rgba(255, 255, 255, 0.02)); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.get-steps li svg .pane { fill: rgba(8, 8, 12, 0.72); stroke: rgba(255, 255, 255, 0.16); }
+.get-steps li svg .card { fill: rgba(255, 255, 255, 0.07); stroke: rgba(255, 255, 255, 0.10); }
+.get-steps li svg .rule { stroke: rgba(255, 255, 255, 0.18); stroke-width: 1.5; }
+.get-steps li svg .lit { fill: #fff; }
+.get-steps li svg .lit-line { stroke: #fff; stroke-width: 1.5; }
+.get-steps li svg .ink { stroke: #000; stroke-width: 1.4; }
+.get-steps li svg .ink.big { stroke: #fff; stroke-width: 3; }
+.get-steps li p { margin: 14px 2px 0; font: 400 14px/1.5 var(--sans); color: rgba(240, 240, 250, 0.78); text-wrap: pretty; }
+.get-steps li p::before { content: counter(step); display: inline-block; min-width: 1.4em; font: 500 12px var(--mono); color: rgba(240, 240, 250, 0.45); }
+.get-steps-open { margin-top: 40px; padding: 11px 20px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; color: rgba(240, 240, 250, 0.9); font: 500 14px var(--sans); text-decoration: none; transition: background 0.2s, color 0.2s, border-color 0.2s; animation: get-steps-rise 0.7s var(--ease) 0.4s both; }
+.get-steps-open:hover, .get-steps-open:focus-visible { background: #fff; border-color: #fff; color: #000; }
+.get-steps > button { position: absolute; top: 20px; right: 20px; width: 36px; height: 36px; border-radius: 999px; color: rgba(240, 240, 250, 0.6); font-size: 22px; line-height: 1; }
+.get-steps > button:hover, .get-steps > button:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.1); }
+@keyframes get-steps-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes get-steps-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (max-width: 900px) { .get-steps { justify-content: flex-start; } .get-steps ol { grid-template-columns: repeat(2, minmax(0, 248px)); } }
+@media (max-width: 520px) { .get-steps ol { grid-template-columns: minmax(0, 320px); } }
+@media (prefers-reduced-motion: reduce) { .get-steps, .get-steps * { animation: none !important; } }
