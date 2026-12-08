@@ -259,9 +259,9 @@ jobs:
           sha() { sha256sum "$1" | cut -d' ' -f1; }
           tag="linux-image-ubuntu-$(echo "$base" | cut -c1-8)"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
-          jq --arg url "$url" --arg boot "boot-$base.tar" --arg bootsha "$(sha "boot-$base.tar")" --argjson bootbytes "$(stat -c %s "boot-$base.tar")" \
+          jq --arg url "$url" --arg rel "$rel" --arg boot "boot-$base.tar" --arg bootsha "$(sha "boot-$base.tar")" --argjson bootbytes "$(stat -c %s "boot-$base.tar")" \
             --arg dz "disk-$disk.img.zst" --arg dzsha "$(sha "disk-$disk.img.zst")" --argjson dzbytes "$(stat -c %s "disk-$disk.img.zst")" \
-            '.comment = "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image." | .files.boot = {url: ($url + "/" + $boot), bytes: $bootbytes, sha256: $bootsha} | .files.disk.packed = {url: ($url + "/" + $dz), bytes: $dzbytes, sha256: $dzsha, how: "zstd --long=27"}' \
+            '.comment = "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image." | .files.boot = {url: ($url + "/" + $boot), bytes: $bootbytes, sha256: $bootsha, holds: {vmlinuz: "vmlinuz", agent: "agent", modules: ("lib/modules/" + $rel + "/kernel")}} | .files.disk = {url: ($url + "/" + $dz), bytes: $dzbytes, sha256: $dzsha, packed: "zstd, window 2^27", unpacked: .files.disk.unpacked}' \
             ubuntu-native-base.json > "ubuntu-native-base-$base.json"
           cat > notes.md <<NOTES
           Ubuntu 26.04 LTS with KDE Plasma 6.6 on Ubuntu's own kernel $rel, x86-64, for Hologram's app to boot on the computer's own hypervisor (hologram-hv). Alpine stays the default image; this is a second one a person can choose.
