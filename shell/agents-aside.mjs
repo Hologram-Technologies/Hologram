@@ -946,6 +946,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     strip.replaceChildren(...tabs.map((tab, i) => el("div", { class: `aside-tab${i === active ? " active" : ""}` },
       el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, text: tab.title, on: { click: () => { active = i; draw(); } } }),
       el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => close(i) } }, glyph(ICON.close)))));
+    // As the window's frame the strip can hold more tabs than fit: the one in front is always brought into sight.
+    if (framed()) strip.querySelector(".active")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
   // The bar names what the tab shows, as an address: the project, then the file or surface.
   function paintBar() {

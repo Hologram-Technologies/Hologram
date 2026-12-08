@@ -37,6 +37,9 @@ export function startFrame({ panel, doc = globalThis.document, storage = globalT
   if (!panel.isOpen()) panel.toggle();
   const bar = doc.querySelector('[data-surface-id="panel-tabs-bar"]');
   bar?.setAttribute("data-tauri-drag-region", "");
+  // More tabs than fit scroll sideways; a mouse's wheel, which turns up and down, moves them too.
+  const strip = bar?.querySelector?.(".aside-tabs");
+  strip?.addEventListener("wheel", (event) => { if (!event.deltaX && event.deltaY) { strip.scrollLeft += event.deltaY; event.preventDefault(); } }, { passive: false });
   const q = doc.createElement("button");
   q.type = "button";
   q.className = "frame-q";
