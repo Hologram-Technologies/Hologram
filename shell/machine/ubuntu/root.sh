@@ -16,6 +16,10 @@
 #   replaced it would remove the modules the running kernel loads.
 # - The desktop is started by one unit on tty1 for the user `holo` (no display manager: one process tree fewer and
 #   nothing to log in to), drawn by Mesa's software renderer, since the machine's screen has no 3D.
+# - A first start does no work the build already did: /etc/.updated and /var/.updated say the library cache, the
+#   users and the hardware database are current (systemd would rebuild each at the first boot, 2.5 s for the
+#   library cache alone, measured); snapd starts when first asked for, on its socket, not at boot; and Plasma's
+#   look (look.sh) has no splash screen.
 # - The timers that would wake an idle machine to maintain a disk it does not own are masked, as for Debian.
 #
 # writes <out-folder>/vmlinuz, disk.img, root.tar, modules/<release>/ (the kernel's modules and modules.dep, for
@@ -40,7 +44,7 @@ mkdir -p "$out"
 
 # apt is named: mmdebstrap's smallest variant of resolute does not bring it (measured: the first root had none).
 base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
-desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,systemsettings,fonts-noto-core
+desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,fonts-noto-core
 
 # Documentation, manual pages and translations other than English are left out, as Debian's own slim images do.
 set -f
@@ -61,6 +65,8 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='install -D -m 644 "'"$here"'/holo-desktop.service" "$1/etc/systemd/system/holo-desktop.service" && chroot "$1" systemctl enable holo-desktop.service && chroot "$1" systemctl set-default graphical.target && chroot "$1" systemctl mask getty@tty1.service' \
   --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc" && printf "LANG=C.UTF-8
 " > "$1/etc/default/locale"' \
+  --customize-hook='sh "'"$here"'/look.sh" "$1"' \
+  --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \

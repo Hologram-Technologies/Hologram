@@ -88,12 +88,25 @@ jobs:
           cd "$RUNNER_TEMP/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
-            --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 \
-            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
+            --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 --sleep \
+            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; systemd-analyze critical-chain holo-desktop.service 2>&1 | tail -7; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
             > screen.txt 2> console.log || echo "hv_screen_exit $?" >> screen.txt
           cat screen.txt
           tail -n 60 console.log
           sudo chown "$USER" shot* 2>/dev/null || true
+      # What every start after the first is: the machine woken from the snapshot the run above slept to, read from
+      # the store by κ as the guest touches it. Twice: the second has the store in the host's file cache.
+      - name: Wake from the snapshot
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          snap=$(sed -n 's/^snapshot //p' screen.txt)
+          [ -n "$snap" ] || { echo "no snapshot was taken"; exit 0; }
+          for n in 1 2; do
+            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 300 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap" \
+              --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/wake$n" > "wake$n.txt" 2> "wake$n.log" || echo "hv_screen_exit $?" >> "wake$n.txt"
+            cat "wake$n.txt"
+          done
+          sudo chown "$USER" wake*.png 2>/dev/null || true
       # The same base booted again (the first run's writes are gone with its overlay): apt and snap through the
       # named hosts only, and a name that is not listed refused.
       - name: apt and snap through the named hosts
@@ -132,6 +145,9 @@ jobs:
             echo "| kernel to agent, s | $(v agent_ready_s screen.txt) |"
             echo "| first frame, s | $(v first_frame_s screen.txt) |"
             echo "| desktop settled, s (bar: 15) | $settled |"
+            echo "| sleep: seconds, bytes written | $(v sleep_s screen.txt), $(v sleep_bytes_written screen.txt) |"
+            echo "| wake to first frame, s (first, again) | $(v first_frame_s wake1.txt), $(v first_frame_s wake2.txt) |"
+            echo "| wake: agent answers, s (first, again) | $(v agent_ready_s wake1.txt), $(v agent_ready_s wake2.txt) |"
             echo "| guest memory resident, idle, bytes | $(v idle_guest_resident_bytes screen.txt) |"
             echo "| idle host processor, % of one | $(v idle_host_cpu_percent screen.txt) |"
             echo "| apt install | $(grep -c '^setup| APT-OK' net.txt 2>/dev/null) |"
