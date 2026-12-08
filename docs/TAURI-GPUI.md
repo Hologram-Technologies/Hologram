@@ -239,7 +239,7 @@ Method, as for 3a.1: read `shell/agent-panel.mjs` line by line, leaving out blan
 | | Code lines | Decide or hold UI state |
 |---|---|---|
 | Before (`origin/main` at 1ddfa3b4) | 311 | 85 |
-| After | 378 | 0 |
+| After | 379 | 0 |
 
 The 85 lines before were these (line numbers of `origin/main`'s `shell/agent-panel.mjs`). The save's message and repaint were 84. The skills' and plugins' removal and the plugin install were 100, 103 to 108, 112 and 113. `nextKey` was 115, and `offer` (the provider's fallback, suggestions, placeholder, picked key and the model in the tab) 120 to 125, five lines. The forms' refusals, messages and resets were 135, 140, 144 to 146, 151, 153, 154, 157, 159, 160, 165, 167, 169, 171, 173, 174, 181, 185, 186, 195, 196, 201, 202, 206, 212, 217, 218, 223, 224 and 231, 232, 237, 238. The buttons' requests were 244 and 245, the changes 255, 256 and 265. `paint` held 272, 273, 278, 280, 282 to 287, 290, 300 and 304. The bridge was 314, 315, 326, 329 to 334, 337 to 339 and 344, and the health window 369, 377, 379, 382 and 383.
 
@@ -265,4 +265,5 @@ The gate is in `shell/test/agent-panel.test.mjs`: "the screen agent-panel.mjs dr
 - `shell/agents-aside.mjs` (the agents panel) is not moved: another change is rewriting it. That is the second half of step 3a.2.
 - The settings record each save writes is composed in the host (which models, keys, servers and pages are kept, the budget's check). It is the person's data, checked by `agent-grants.mjs`; its composition is not in the model.
 - Firefox and WebKit timings of an ask.
+- `shell/test/self-edit.browser.test.mjs`: Chromium passes all 4; on Firefox and WebKit the first test (Q changes the interface model) fails, and the run did not exit after its last test. Not compared against the base branch.
 - `agent-panel.bundle.mjs` now carries `kernel.mjs` and `desk-kernel.mjs` to ask the panel word; its size was not measured against a budget.
