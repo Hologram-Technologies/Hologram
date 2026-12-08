@@ -463,3 +463,76 @@ Node 22, 200 distinct asks, uncached: the project word, median 0.41 ms, p95 0.68
 #### Planted defect
 
 `shell/test/project-page.test.mjs`, "a host that keeps its own list of tabs is caught". The planted copy draws the tabs from a list it fills from `editor.openFile`, as the page before it kept `ui.open`; the file the page opened first (`src/a.js`) is missing from its tabs. The real host passes, 6 of 6, over a page and a machine kept in memory: the layout, the status line, the tabs and the current file are the model's view.
+
+### Step 3a.4, fourth part: the System Console's verdict
+
+`shell.mjs` (`console.html`) is too large for one clean change, so only its verdict moved. The verdict is now a projection of `ui/app/src/ConsolePage.lex.tex` through the ui kernel's `console` word, and `shell/console-verdict.mjs` is its host. The host reads the facts the shell's worker gives about an opened holo as numbers (seal, members, provenance, vectors, signature, verified, error, stateful, build route, a named link, a View, one attestation) and draws the view. `shell.mjs` asks it when an app is opening, when one opens, when opening fails, and when the kernels open or fail.
+
+- The model decides:
+  - the status line and its state;
+  - each fact's line and whether it is good;
+  - the verdict line, including a Hologram archive, signed statements that cannot be judged (counted), a bad signature, a session, verified and unverified;
+  - the signer's line;
+  - the build's line, said only for a verified app;
+  - the link and its note;
+  - whether the app may be asked;
+  - whether its View is mounted;
+  - whether the registry is offered.
+- Its words are `CONSOLE_SAYS`; `{error}`, `{signers}`, `{passed}` and the like are filled in by the page.
+- UI-20 has sixteen theorems; UI-21 is the refusal `refused: ask console with its numbers`.
+- `prism-code` 0.11.14 in `ui/`: `check`, `build` and `verify` pass with 148 theorems and 47 vectors (6 for the console word).
+- `desk-kernel.mjs` now imports `kernel.mjs` only where the kernel opens in that realm. Imported statically, it started `hash.mjs`'s WebAssembly in `console.html`, whose policy does not allow WebAssembly to compile, and Chromium and Firefox reported the refusal. `console.html`'s policy is unchanged.
+- `precache.mjs` keeps what `shell.mjs` reaches. `pages.yml` publishes `console-verdict.mjs`.
+
+#### Lines that decide or hold UI state, before and after
+
+Method as for 3a.1 for the verdict. Before is `origin/main` at bf2472ca.
+
+| Host | Code lines before | Deciding before (verdict) | Code lines after | Deciding after (verdict) |
+|---|---|---|---|---|
+| `shell.mjs` | 454 | 47 | 407 | 0 |
+| `console-verdict.mjs` (new) | | | 73 | 0 |
+
+The 47 before:
+- the facts table (45 to 49) and the signer's line (53);
+- what opening hides and says (69, 72, 77, 79);
+- each fact's state and line (85 to 89);
+- verified (92) and runs (94, 101 to 103);
+- the verdict line (95 to 100);
+- the build's line (106 to 109);
+- the link (112 to 114, 116);
+- the verdict and ask shown (118, 119);
+- the View mounted (121, 134);
+- the example (141) and the status (142);
+- the three failures (151, 171, 196);
+- the registry offered (511);
+- the kernels' two status lines (520, 522);
+- the link opened only with kernels (526).
+
+Closest to a decision after: `factsOf` classifies the worker's words as numbers; for example, a link is named when admission checked it with an https source.
+
+Not moved, a rough count from a scan rather than the line-by-line method: about 43 deciding lines remain in `shell.mjs`.
+- About 35 are in the Linux machine panel: buttons enabled, its state lines, boot readiness by prompt, and resume and suspend.
+- 3 are in the holospace panel, 2 in the registry list's words, 1 in the answer line and 1 in the arch switch.
+- 1 is a fallback status line used when the console word itself cannot answer.
+
+Two behaviours changed:
+- The mount area shows whenever the model says mount, even if the View then fails to start; before, it stayed hidden.
+- If the machine's state cannot be read after the kernels opened, the registry is now not offered; before, it stayed offered.
+
+#### An ask's time
+
+Node 22, 200 distinct asks, uncached: the console word, median 0.45 ms, p95 0.90 ms, max 2.71 ms (one run).
+
+#### Planted defect
+
+`shell/test/console-verdict.test.mjs`, "a host that decides the verdict line itself is caught". The planted copy says "Verified" for every holo the launch verdict kernel verified. A Hologram archive is then drawn as `'Verified: 3 of 3 vectors pass. It claims no signer. It may run.'` with state `good`, where the model says it does not run, with state `bad`. The real host passes, 5 of 5, over a page kept in memory.
+
+#### In browsers
+
+- `csp.browser.test.mjs`: 15 of 15 pass (Chromium, Firefox, WebKit) after the change to `desk-kernel.mjs`. This run is the coordinator's. Before the change, 13 of 15 passed: the console page in Chromium and Firefox reported the refused WebAssembly.
+
+#### Not verified
+
+- `browser.test.mjs`, the console's own browser test, is left to CI.
+- An ask's time in a browser.
