@@ -951,9 +951,9 @@ var init_hash = __esm({
     FIRST = typeof globalThis.InternalError === "function" ? "js" : "wasm";
     pinned = false;
     bytesOf2 = (base64) => {
-      const text = atob(base64);
-      const out = new Uint8Array(text.length);
-      for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+      const text2 = atob(base64);
+      const out = new Uint8Array(text2.length);
+      for (let i = 0; i < text2.length; i++) out[i] = text2.charCodeAt(i);
       return out;
     };
     isBytes = (value) => value instanceof Uint8Array;
@@ -1220,10 +1220,10 @@ async function buildPack({ kernels, fs, root = "/workspace", items, grants = /* 
     untrusted: admitted.some((i) => i.trust === "untrusted")
   };
   const bytes = enc3.encode(canonical(pack));
-  const text = admitted.map((i) => `<item name=${JSON.stringify(i.name)} label="${i.label}" trust="${i.trust}">
+  const text2 = admitted.map((i) => `<item name=${JSON.stringify(i.name)} label="${i.label}" trust="${i.trust}">
 ${dec2.decode(i.bytes)}
 </item>`).join("\n");
-  return { label: labelOf(bytes), bytes, pack, text };
+  return { label: labelOf(bytes), bytes, pack, text: text2 };
 }
 var PACK_SCHEMA, ITEM_CAP, IGNORE_FILES, DEFAULT_IGNORES, SECRET_PATTERNS, enc3, dec2, refuse3, kappaOf, secretMatcher, isSecretClass;
 var init_agent_context = __esm({
@@ -1604,9 +1604,9 @@ var init_agent_pieces = __esm({
 });
 
 // prism-github.mjs
-function githubTarget(text) {
-  const m = /^(?:github:)?([^/@]+)\/([^/@]+)(?:@(.+))?$/.exec(String(text ?? ""));
-  if (!m || !NAME.test(m[1]) || !REPO.test(m[2]) || m[2] === "." || m[2] === ".." || m[3] !== void 0 && !/^[A-Za-z0-9._/-]{1,200}$/.test(m[3])) refuse9("publish.github", `${text} is not owner/repository[@branch]`);
+function githubTarget(text2) {
+  const m = /^(?:github:)?([^/@]+)\/([^/@]+)(?:@(.+))?$/.exec(String(text2 ?? ""));
+  if (!m || !NAME.test(m[1]) || !REPO.test(m[2]) || m[2] === "." || m[2] === ".." || m[3] !== void 0 && !/^[A-Za-z0-9._/-]{1,200}$/.test(m[3])) refuse9("publish.github", `${text2} is not owner/repository[@branch]`);
   return { owner: m[1], repo: m[2], branch: m[3] ?? null };
 }
 var MAX_GITHUB_BYTES, NAME, REPO, refuse9;
@@ -1640,9 +1640,9 @@ function wordPiece(vocabText) {
     return n >= 33 && n <= 47 || n >= 58 && n <= 64 || n >= 91 && n <= 96 || n >= 123 && n <= 126 || /\p{P}/u.test(c);
   };
   const cjk = (n) => n >= 19968 && n <= 40959 || n >= 13312 && n <= 19903 || n >= 63744 && n <= 64255 || n >= 131072 && n <= 195103;
-  function basic(text) {
+  function basic(text2) {
     let t = "";
-    for (const c of text) {
+    for (const c of text2) {
       const n = c.codePointAt(0);
       if (n === 0 || n === 65533 || /\p{Cc}/u.test(c) && !/\s/.test(c)) continue;
       t += cjk(n) ? ` ${c} ` : /\s/.test(c) ? " " : c;
@@ -1681,7 +1681,7 @@ function wordPiece(vocabText) {
     }
     return out;
   }
-  return { ids: (text, most = 256) => [CLS, ...basic(text).flatMap(pieces).slice(0, most - 2), SEP], size: vocab.size };
+  return { ids: (text2, most = 256) => [CLS, ...basic(text2).flatMap(pieces).slice(0, most - 2), SEP], size: vocab.size };
 }
 function openEmbedder({ run, vocabText, model, dim = 384, most = 128, cache = /* @__PURE__ */ new Map(), batch = 16 }) {
   const tok = wordPiece(vocabText);
@@ -1735,8 +1735,8 @@ function quantize(v) {
   for (let i = 0; i < v.length; i += 1) q[i] = Math.round(v[i] / scale);
   return { q, scale };
 }
-function chunksOf(path, text, { lines = 30 } = {}) {
-  const all = text.split("\n"), out = [];
+function chunksOf(path, text2, { lines = 30 } = {}) {
+  const all = text2.split("\n"), out = [];
   let start = 0;
   while (start < all.length) {
     let end = Math.min(start + lines, all.length);
@@ -2284,7 +2284,7 @@ function parseArchiveOnce(source, options = {}) {
   const footer = blake3HexOf(bytes.subarray(bodyEnd));
   const fingerprint = blake3Hex(body2);
   const labelMismatches = [];
-  const text = (slice, check, what) => {
+  const text2 = (slice, check, what) => {
     try {
       return decoder.decode(slice);
     } catch {
@@ -2306,7 +2306,7 @@ function parseArchiveOnce(source, options = {}) {
           if (b.length !== MANIFEST_LENGTH) fail("archive.manifest", `application manifest is ${b.length} bytes, expected ${MANIFEST_LENGTH}`);
           const nul = b.indexOf(0);
           if (nul !== MANIFEST_PREFIX_LENGTH - 5) fail("archive.manifest", "application manifest URI has the wrong length");
-          const uri = text(b.subarray(0, nul), "archive.manifest", "the application manifest URI");
+          const uri = text2(b.subarray(0, nul), "archive.manifest", "the application manifest URI");
           if (uri !== APP_MANIFEST_URI) fail("archive.manifest", `application manifest URI is ${uri}`);
           const labelCount = new DataView(b.buffer, b.byteOffset + nul + 1, 4).getUint32(0, true);
           if (labelCount !== 3) fail("archive.manifest", `application manifest declares ${labelCount} labels, expected 3`);
@@ -2324,16 +2324,16 @@ function parseArchiveOnce(source, options = {}) {
         }
         case KIND.METADATA: {
           if (metadata) fail("archive.metadata", "more than one metadata section");
-          metadata = { text: text(b, "archive.metadata", `metadata section ${section.index}`), section: section.index };
+          metadata = { text: text2(b, "archive.metadata", `metadata section ${section.index}`), section: section.index };
           break;
         }
         case KIND.EXTENSION: {
           if (b.length < 2) fail("archive.extension", "extension shorter than its name length");
           const nameLength = b[0] | b[1] << 8;
           if (2 + nameLength > b.length) fail("archive.extension", "extension name overruns the section");
-          const name = text(b.subarray(2, 2 + nameLength), "archive.extension", `the name of extension section ${section.index}`);
+          const name = text2(b.subarray(2, 2 + nameLength), "archive.extension", `the name of extension section ${section.index}`);
           const payload = b.subarray(2 + nameLength);
-          extensions.push({ name, payload, text: text(payload, "archive.extension", `extension ${name}`), section: section.index });
+          extensions.push({ name, payload, text: text2(payload, "archive.extension", `extension ${name}`), section: section.index });
           break;
         }
         case KIND.CONTENT_BLOB: {
@@ -2398,7 +2398,7 @@ function parseArchiveV5(bytes, snapshotSha256) {
   }
   const roles = [...ROLES_V5, ...optional, ROLE_ATTESTATIONS];
   const sections = objects.map((object, index) => ({ index, kind: roles[index], offset: object.offset, length: object.length, body: object.bytes }));
-  const text = (slice, what) => {
+  const text2 = (slice, what) => {
     try {
       return decoder.decode(slice);
     } catch {
@@ -2406,7 +2406,7 @@ function parseArchiveV5(bytes, snapshotSha256) {
       return fail("archive.manifest", `${what} is not UTF-8`);
     }
   };
-  const manifestText = text(objects[0].bytes, "the manifest");
+  const manifestText = text2(objects[0].bytes, "the manifest");
   let holoManifest;
   try {
     holoManifest = JSON.parse(manifestText);
@@ -2419,13 +2419,13 @@ function parseArchiveV5(bytes, snapshotSha256) {
   const labels2 = [holoManifest.requires, layer("wasm")?.kappa, layer("view")?.kappa];
   const blobs = [3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ label: kappa3(index), content: objects[index].bytes, section: index }));
   const extensions = [
-    { name: MODEL_EXTENSION, payload: objects[2].bytes, text: text(objects[2].bytes, "the provenance object"), section: 2 }
+    { name: MODEL_EXTENSION, payload: objects[2].bytes, text: text2(objects[2].bytes, "the provenance object"), section: 2 }
   ];
   if (objects.length > base) {
     const payload = objects[base].bytes;
-    extensions.push({ name: "https://uor.foundation/extension/attestation-bundle/v1", payload, text: text(payload, "the attestation object"), section: base });
+    extensions.push({ name: "https://uor.foundation/extension/attestation-bundle/v1", payload, text: text2(payload, "the attestation object"), section: base });
   }
-  const metadataText = text(objects[1].bytes, "the source manifest");
+  const metadataText = text2(objects[1].bytes, "the source manifest");
   const listed = Array.isArray(holoManifest.objects) ? holoManifest.objects : [];
   const expected = [1, 3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ role: roles[index], kappa: kappa3(index), length: objects[index].length }));
   const labelMismatches = expected.filter((row, i) => listed[i]?.role !== row.role || listed[i]?.kappa !== row.kappa || listed[i]?.length !== row.length).map((row) => ({ section: roles.indexOf(row.role), label: listed.find((l) => l.role === row.role)?.kappa ?? null, actual: row.kappa }));
@@ -2643,9 +2643,9 @@ function parsedOf(source) {
   if (source && typeof source === "object" && Array.isArray(source.sections) && source.bytes instanceof Uint8Array) return source;
   return parseArchive(asBytes(source));
 }
-function base64Bytes(text, what) {
-  if (typeof text !== "string" || !BASE642.test(text)) fail("attestation.envelope", `${what} is not base64`);
-  let normal = text.replaceAll("-", "+").replaceAll("_", "/").replace(/=+$/, "");
+function base64Bytes(text2, what) {
+  if (typeof text2 !== "string" || !BASE642.test(text2)) fail("attestation.envelope", `${what} is not base64`);
+  let normal = text2.replaceAll("-", "+").replaceAll("_", "/").replace(/=+$/, "");
   if (normal.length % 4 === 1) fail("attestation.envelope", `${what} has an impossible base64 length`);
   normal += "=".repeat((4 - normal.length % 4) % 4);
   const binary = atob(normal);
@@ -3278,8 +3278,8 @@ async function verifyClosure(files) {
   }
   return { stem, glueName, wasmName, provenance, verification: { verified: mismatches.length === 0, mismatches, unverifiable } };
 }
-function numericRequest(text, operations) {
-  const parts = text.split("	");
+function numericRequest(text2, operations) {
+  const parts = text2.split("	");
   if (parts.length !== 4) return { error: "malformed-request" };
   const [version, name, left, right] = parts;
   if (version !== NUMERIC_VERSION) return { error: "unsupported-version" };
@@ -3311,13 +3311,13 @@ function closureDispatch(glue, { profile, model, limits }) {
       fail("closure.model", "numeric closure dispatch needs the model document (application.view.operations); pass { model }");
     }
     return (request) => {
-      let text;
+      let text2;
       try {
-        text = decoder4.decode(request);
+        text2 = decoder4.decode(request);
       } catch {
         return encoder4.encode(`${NUMERIC_VERSION}	error	malformed-request`);
       }
-      const parsed = numericRequest(text, operations);
+      const parsed = numericRequest(text2, operations);
       if (parsed.error) return encoder4.encode(`${NUMERIC_VERSION}	error	${parsed.error}`);
       const answer = glue.calculate(parsed.operation.discriminant, parsed.left, parsed.right);
       if (answer && answer.kind === "ok") return encoder4.encode(`${NUMERIC_VERSION}	ok	${answer.value}`);
@@ -4347,7 +4347,7 @@ var init_verify = __esm({
         result.ok = true;
         return result;
       }
-      const ascii = (text2) => Uint8Array.from(text2, (c) => c.charCodeAt(0));
+      const ascii = (text3) => Uint8Array.from(text3, (c) => c.charCodeAt(0));
       const fromHex3 = (hex3) => Uint8Array.from(hex3.match(/../g), (pair) => parseInt(pair, 16));
       const extensionPrefix = (name) => Uint8Array.from([name.length & 255, name.length >> 8, ...ascii(name)]);
       const DIRECTORY_PREFIX = extensionPrefix(EXTENSION2.APPLICATION_DIRECTORY);
@@ -4365,7 +4365,7 @@ var init_verify = __esm({
         return a.length < b.length;
       }
       const kappa3 = (value) => value.length === LABEL_LENGTH3 && startsWith(value, ascii(LABEL_PREFIX2)) && [...value.subarray(LABEL_PREFIX2.length)].every((b) => HEX_DIGIT.test(String.fromCharCode(b)));
-      const text = (value) => String.fromCharCode(...value);
+      const text2 = (value) => String.fromCharCode(...value);
       function wireProblem(bytes, rows) {
         const count = rows.length;
         if (count !== SECTION_ORDER2.length && count !== SECTION_ORDER2.length + 1) {
@@ -4393,14 +4393,14 @@ var init_verify = __esm({
         for (const [i, blob] of blobs.entries()) {
           if (!kappa3(blob.subarray(0, LABEL_LENGTH3))) return `content blob ${i} does not start with a blake3 label`;
           if (i > 0 && !less(blobs[i - 1].subarray(0, LABEL_LENGTH3), blob.subarray(0, LABEL_LENGTH3))) {
-            return `content blob ${i} (${text(blob.subarray(0, LABEL_LENGTH3))}) is not after ${text(blobs[i - 1].subarray(0, LABEL_LENGTH3))}: blobs are in ascending label order`;
+            return `content blob ${i} (${text2(blob.subarray(0, LABEL_LENGTH3))}) is not after ${text2(blobs[i - 1].subarray(0, LABEL_LENGTH3))}: blobs are in ascending label order`;
           }
         }
         for (const { role, label } of references) {
           const blob = blobs.find((b) => equal2(b.subarray(0, LABEL_LENGTH3), label));
-          if (!blob) return `the application manifest's ${role} reference ${text(label)} names no content blob`;
+          if (!blob) return `the application manifest's ${role} reference ${text2(label)} names no content blob`;
           if (role === APP_MANIFEST2.LABELS[0] && !equal2(blob.subarray(LABEL_LENGTH3), EMPTY_CAPABILITIES)) {
-            return `the capability set blob ${text(label)} is not the empty capability set the wire model admits`;
+            return `the capability set blob ${text2(label)} is not the empty capability set the wire model admits`;
           }
         }
         if (count > SECTION_ORDER2.length) {
@@ -4518,31 +4518,31 @@ var init_verify = __esm({
         }
       }
       function readArchive(bytes, budget = BUDGET) {
-        const refuse28 = (problem, check = "archive.table") => ({ problem, check });
+        const refuse31 = (problem, check = "archive.table") => ({ problem, check });
         const version = versionOf(bytes);
-        if (version === null) return refuse28("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
-        if (bytes.length < 8 + SEAL_LENGTH2) return refuse28("the UORC archive is truncated");
+        if (version === null) return refuse31("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
+        if (bytes.length < 8 + SEAL_LENGTH2) return refuse31("the UORC archive is truncated");
         const preimage = bytes.subarray(0, bytes.length - SEAL_LENGTH2);
         const seal = Array.from(bytes.subarray(bytes.length - SEAL_LENGTH2), (b) => b.toString(16).padStart(2, "0")).join("");
-        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse28("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
+        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse31("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
         let read = readUleb2(preimage, 8);
-        if (!read) return refuse28("the object count is not a ULEB128");
+        if (!read) return refuse31("the object count is not a ULEB128");
         const [count] = read;
-        if (count === 0 || count > budget.objects) return refuse28(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
+        if (count === 0 || count > budget.objects) return refuse31(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
         let at = read[1];
         const lengths = [];
         let total = 0;
         for (let i = 0; i < count; i++) {
           read = readUleb2(preimage, at);
-          if (!read) return refuse28("an object length is not a ULEB128");
+          if (!read) return refuse31("an object length is not a ULEB128");
           total += read[0];
-          if (total > budget.bytes) return refuse28("the archive exceeds the decode budget");
+          if (total > budget.bytes) return refuse31("the archive exceeds the decode budget");
           lengths.push(read[0]);
           at = read[1];
         }
         read = readUleb2(preimage, at);
-        if (!read) return refuse28("the body length is not a ULEB128");
-        if (read[0] !== total || preimage.length - read[1] !== total) return refuse28("the body length disagrees with the objects, or the archive has trailing bytes");
+        if (!read) return refuse31("the body length is not a ULEB128");
+        if (read[0] !== total || preimage.length - read[1] !== total) return refuse31("the body length disagrees with the objects, or the archive has trailing bytes");
         let offset = read[1];
         const objects = lengths.map((length, index) => {
           const object = { index, offset, length, bytes: preimage.subarray(offset, offset + length) };
@@ -4568,14 +4568,14 @@ var init_verify = __esm({
         if (archive.problem || !archive.sealed) return null;
         const base = ROLES2.length + (version === 6 ? optionalRolesOf2(archive.objects[0].bytes).length : 0);
         if (archive.objects.length !== base + 1) return null;
-        let text;
+        let text2;
         try {
-          text = utf84.decode(archive.objects[base].bytes);
+          text2 = utf84.decode(archive.objects[base].bytes);
         } catch {
           return null;
         }
-        if (text === "" || !text.endsWith("\n")) return null;
-        for (const line of text.slice(0, -1).split("\n")) {
+        if (text2 === "" || !text2.endsWith("\n")) return null;
+        for (const line of text2.slice(0, -1).split("\n")) {
           const decoded = decode(new TextEncoder().encode(line));
           const signatures = decoded.value?.dsseEnvelope?.signatures;
           if (decoded.error || !Array.isArray(signatures) || signatures.length === 0 || signatures.some((signature) => signature?.sig !== "")) return null;
@@ -4888,15 +4888,15 @@ var init_verify = __esm({
         return node.body.subarray(1);
       }
       function time(node) {
-        const text = String.fromCharCode(...node.body);
+        const text2 = String.fromCharCode(...node.body);
         if (node.tag === 23) {
-          const match = /^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/.exec(text);
+          const match = /^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/.exec(text2);
           if (!match) throw new DerError("malformed UTCTime");
           const year = Number(match[1]) >= 50 ? 1900 + Number(match[1]) : 2e3 + Number(match[1]);
           return Date.UTC(year, Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6]));
         }
         if (node.tag === 24) {
-          const match = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(?:\.(\d{1,9}))?Z$/.exec(text);
+          const match = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(?:\.(\d{1,9}))?Z$/.exec(text2);
           if (!match) throw new DerError("malformed GeneralizedTime");
           const millis = match[7] ? Math.floor(Number(`0.${match[7]}`) * 1e3) : 0;
           return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6])) + millis;
@@ -5009,9 +5009,9 @@ var init_verify = __esm({
         table._ = 63;
         return table;
       })();
-      function fromBase64(text) {
-        if (typeof text !== "string") throw new Error("base64 text expected");
-        const clean = text.replace(/\s+/g, "").replace(/={0,2}$/, "");
+      function fromBase64(text2) {
+        if (typeof text2 !== "string") throw new Error("base64 text expected");
+        const clean = text2.replace(/\s+/g, "").replace(/={0,2}$/, "");
         const out = new Uint8Array(Math.floor(clean.length * 6 / 8));
         let bits = 0;
         let value = 0;
@@ -5030,9 +5030,9 @@ var init_verify = __esm({
       }
       const toHex3 = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
       const fromHex3 = (hex3) => Uint8Array.from(hex3.match(/../g) ?? [], (h) => parseInt(h, 16));
-      function utf84(text) {
+      function utf84(text2) {
         const bytes = [];
-        for (const ch of text) {
+        for (const ch of text2) {
           const code = ch.codePointAt(0);
           if (code < 128) bytes.push(code);
           else if (code < 2048) bytes.push(192 | code >> 6, 128 | code & 63);
@@ -5258,10 +5258,10 @@ var init_verify = __esm({
         }
         return sn === 0n && der.equalBytes(hash, root);
       }
-      function readCheckpoint(text) {
-        const split2 = text.indexOf("\n\n");
+      function readCheckpoint(text2) {
+        const split2 = text2.indexOf("\n\n");
         if (split2 < 0) return null;
-        const lines = text.slice(0, split2 + 1).split("\n");
+        const lines = text2.slice(0, split2 + 1).split("\n");
         lines.pop();
         if (lines.length < 3 || lines[0] === "" || !/^(0|[1-9][0-9]*)$/.test(lines[1])) return null;
         let root;
@@ -5272,7 +5272,7 @@ var init_verify = __esm({
         }
         if (root.length !== 32) return null;
         const signatures = [];
-        for (const line of text.slice(split2 + 2).split("\n")) {
+        for (const line of text2.slice(split2 + 2).split("\n")) {
           if (line === "") continue;
           const match = /^— (\S+) (\S+)$/.exec(line);
           if (!match) return null;
@@ -5283,7 +5283,7 @@ var init_verify = __esm({
             return null;
           }
         }
-        return { origin: lines[0], size: lines[1], root, signed: utf84(text.slice(0, split2 + 1)), signatures };
+        return { origin: lines[0], size: lines[1], root, signed: utf84(text2.slice(0, split2 + 1)), signatures };
       }
       function pae(payloadType, payload) {
         return concat3(utf84(`DSSEv1 ${utf84(payloadType).length} ${payloadType} ${payload.length} `), payload);
@@ -5507,9 +5507,9 @@ var init_verify = __esm({
         if (!signed) out.push(["tlog.checkpoint", "no signature on the checkpoint from the log's pinned key verifies"]);
         return out;
       }
-      function safeBase64(text) {
+      function safeBase64(text2) {
         try {
-          return fromBase64(text);
+          return fromBase64(text2);
         } catch {
           return new Uint8Array(0);
         }
@@ -5722,9 +5722,9 @@ var init_verify = __esm({
           name() {
             const length = self2.leb();
             need(length);
-            const text = utf84.decode(bytes.subarray(at, at + length));
+            const text2 = utf84.decode(bytes.subarray(at, at + length));
             at += length;
-            return text;
+            return text2;
           }
         };
         return self2;
@@ -5985,21 +5985,21 @@ var init_verify = __esm({
             const position = here();
             const end = source.indexOf("`", i + 1);
             if (end < 0) throw parseError(position, "a raw string is not closed");
-            const text = source.slice(i + 1, end);
-            push("string", text, position, end + 1 - i);
-            const breaks = text.split("\n").length - 1;
+            const text2 = source.slice(i + 1, end);
+            push("string", text2, position, end + 1 - i);
+            const breaks = text2.split("\n").length - 1;
             if (breaks > 0) {
               line += breaks;
-              lineStart = i - (text.length - text.lastIndexOf("\n") - 1) - 1;
+              lineStart = i - (text2.length - text2.lastIndexOf("\n") - 1) - 1;
             }
           } else if (/[0-9]/.test(c) || c === "-" && /[0-9]/.test(source[i + 1] ?? "")) {
             NUMBER.lastIndex = i;
-            const text = NUMBER.exec(source)[0];
-            push("number", Number(text), here(), text.length);
+            const text2 = NUMBER.exec(source)[0];
+            push("number", Number(text2), here(), text2.length);
           } else if (/[A-Za-z_]/.test(c)) {
             IDENTIFIER.lastIndex = i;
-            const text = IDENTIFIER.exec(source)[0];
-            push("identifier", text, here(), text.length);
+            const text2 = IDENTIFIER.exec(source)[0];
+            push("identifier", text2, here(), text2.length);
           } else {
             const mark = PUNCTUATION.find((p) => source.startsWith(p, i));
             if (!mark) {
@@ -6521,7 +6521,7 @@ var init_verify = __esm({
         wants("sprintf", 1, "string", format);
         wants("sprintf", 2, "array", args);
         let used = 0;
-        const text = format.replace(/%(.?)/gs, (_, verb) => {
+        const text2 = format.replace(/%(.?)/gs, (_, verb) => {
           if (verb === "%") return "%";
           if (!"svd".includes(verb) || verb === "") throw new BuiltinError(`sprintf has no verb %${verb} in this evaluator; it has %s, %v, %d and %%`);
           if (used >= args.length) throw new BuiltinError(`the sprintf format wants more than the ${args.length} values it was given`);
@@ -6531,7 +6531,7 @@ var init_verify = __esm({
           return display(value);
         });
         if (used !== args.length) throw new BuiltinError(`the sprintf format uses ${used} of the ${args.length} values it was given`);
-        return text;
+        return text2;
       }
       function concat3(separator, items) {
         wants("concat", 1, "string", separator);
@@ -7518,9 +7518,9 @@ var init_verify = __esm({
         return pin;
       }
       function sentence(detail) {
-        let text = detail.charAt(0).toUpperCase() + detail.slice(1);
-        if (!text.endsWith(".")) text += ".";
-        return text.length <= 1024 ? text : `${text.slice(0, 1020)}...`;
+        let text2 = detail.charAt(0).toUpperCase() + detail.slice(1);
+        if (!text2.endsWith(".")) text2 += ".";
+        return text2.length <= 1024 ? text2 : `${text2.slice(0, 1020)}...`;
       }
       const STATEMENTS = Object.freeze([
         { check: "provenance.statement", withholds: "P1", message: "The holo carries no provenance statement." },
@@ -8742,7 +8742,7 @@ var init_volumes = __esm({
     FOLDER_KEY = /^(?:binds?|device|dir|directory|folder|hostpath|mounts?|mountpoint|path|source|src)$/;
     ROOTED = /^(?:[/\\~]|\.{1,2}(?:[/\\]|$)|[a-z]:[/\\]|file:)/i;
     isObject4 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-    isHostPath = (text) => ROOTED.test(text) || /[/\\]/.test(text) && !/^[^/\\]*=/.test(text) && !/^[a-z][a-z0-9+.-]*:\/\//.test(text);
+    isHostPath = (text2) => ROOTED.test(text2) || /[/\\]/.test(text2) && !/^[^/\\]*=/.test(text2) && !/^[a-z][a-z0-9+.-]*:\/\//.test(text2);
     hostFolder = (verb, volume, what) => refused(verb, volume, FOLDER_CHECK, `${what} a host folder, and a volume is a declared store: a host folder would escape what was verified`);
   }
 });
@@ -9749,15 +9749,15 @@ function runtime() {
   if (typeof node === "string") return { name: "node", version: node, platform: `${globalThis.process.platform}/${globalThis.process.arch}` };
   return { name: "browser", version: globalThis.navigator?.userAgent ?? null, platform: null };
 }
-function pinned2(text) {
-  if (text === null || text === void 0) return null;
+function pinned2(text2) {
+  if (text2 === null || text2 === void 0) return null;
   let lock;
   try {
-    lock = JSON.parse(text);
+    lock = JSON.parse(text2);
   } catch {
     lock = null;
   }
-  const builder2 = sdkImageFromLock(text);
+  const builder2 = sdkImageFromLock(text2);
   return {
     schema: typeof lock?.schema === "string" ? lock.schema : null,
     sdkVersion: typeof lock?.sdk_version === "string" ? lock.sdk_version : null,
@@ -10476,11 +10476,11 @@ async function load2(source, options = {}) {
   fail("load.source", "load() takes bytes, a Blob, a path or a URL");
 }
 function memoryCapabilityStore(initial = null) {
-  let text = initial === null || initial === void 0 ? null : typeof initial === "string" ? initial : initial instanceof Uint8Array ? new TextDecoder().decode(initial) : JSON.stringify(initial);
+  let text2 = initial === null || initial === void 0 ? null : typeof initial === "string" ? initial : initial instanceof Uint8Array ? new TextDecoder().decode(initial) : JSON.stringify(initial);
   return Object.freeze({
-    read: () => text,
+    read: () => text2,
     write: (next) => {
-      text = next;
+      text2 = next;
     }
   });
 }
@@ -10599,7 +10599,7 @@ var init_src = __esm({
 });
 
 // agent-graph.mjs
-function entitiesOf(text, path = "") {
+function entitiesOf(text2, path = "") {
   const found = /* @__PURE__ */ new Map();
   const add = (name, type, at) => {
     name = name.trim().replace(/[.,:;]+$/, "");
@@ -10609,11 +10609,11 @@ function entitiesOf(text, path = "") {
     if (!e || at < e.at) found.set(key, { key, name, type: e?.type ?? type, at });
   };
   const each = (re, type, group = 1) => {
-    for (const m of text.matchAll(re)) add(m[group], type, m.index);
+    for (const m of text2.matchAll(re)) add(m[group], type, m.index);
   };
   if (CODE.test(path)) {
     let at = 0;
-    for (const line of text.split("\n")) {
+    for (const line of text2.split("\n")) {
       const m = DEFINE.exec(line);
       const n = m?.[1] ?? m?.[2];
       if (n) add(n, "symbol", at);
@@ -10625,7 +10625,7 @@ function entitiesOf(text, path = "") {
   each(/\b([A-Z]{1,5}-\d{1,4})\b/g, "id");
   each(/\b([A-Z][A-Z0-9]{1,9})\b/g, "acronym");
   each(/\b([a-z]+(?:[A-Z][a-z0-9]*)+|[A-Za-z]+(?:_[A-Za-z0-9]+)+)\b/g, "identifier");
-  for (const m of text.matchAll(/(?<![.!?]\s|^|\n)\b([A-Z][a-z0-9]+(?:[ -][A-Z][a-z0-9]+){0,3})\b/g)) add(m[1], "name", m.index);
+  for (const m of text2.matchAll(/(?<![.!?]\s|^|\n)\b([A-Z][a-z0-9]+(?:[ -][A-Z][a-z0-9]+){0,3})\b/g)) add(m[1], "name", m.index);
   return [...found.values()].sort((a, b) => a.at - b.at);
 }
 function partOf(chunk) {
@@ -10899,9 +10899,9 @@ var init_agent_graph = __esm({
     CODE = /\.(m?[jt]sx?|cjs|py|rs|go|lean|java|c|h|cpp|cs|rb|php|swift|kt)$/;
     DEFINE = /^\s*(?:export\s+(?:default\s+)?)?(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:function\*?|class|def|fn|struct|enum|trait|interface|type|func|theorem|structure|inductive)\s+([A-Za-z_$][\w$.]*)|^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/;
     keyOf = (name) => name.toLowerCase().replace(/\s+/g, " ").trim();
-    chunkAddress = (text) => kappaOf({ kind: "chunk", text });
+    chunkAddress = (text2) => kappaOf({ kind: "chunk", text: text2 });
     stemOf = (w) => w.length > 4 ? w.replace(/(?:ies|ied)$/, "i").replace(/(?:sses)$/, "ss").replace(/(?:ing|ed|es|s)$/, "") : w;
-    wordsOf2 = (text) => new Set(text.toLowerCase().match(/[a-z_$][a-z0-9_$]{2,}/g) ?? []);
+    wordsOf2 = (text2) => new Set(text2.toLowerCase().match(/[a-z_$][a-z0-9_$]{2,}/g) ?? []);
     PARTS = /* @__PURE__ */ new Map();
     SINGLE = /^[a-z_$][a-z0-9_$]{2,}$/;
     Relation = class {
@@ -11015,11 +11015,11 @@ async function openZip(bytes) {
   } };
 }
 async function relsOf(zip, part) {
-  const at = join2(part, `_rels/${part.split("/").pop()}.rels`);
+  const at = join3(part, `_rels/${part.split("/").pop()}.rels`);
   const xml = await zip.text(at);
   const out = /* @__PURE__ */ new Map();
   if (xml) {
-    for (const t of tokens(xml)) if (t.tag === "relationship" && !t.close) out.set(attr(t.attrs, "Id"), join2(part, attr(t.attrs, "Target") ?? ""));
+    for (const t of tokens(xml)) if (t.tag === "relationship" && !t.close) out.set(attr(t.attrs, "Id"), join3(part, attr(t.attrs, "Target") ?? ""));
   }
   return out;
 }
@@ -11028,44 +11028,44 @@ function builder() {
   return {
     items,
     figures,
-    heading(text, level = 1, where = {}) {
-      text = squash(text);
-      if (!text) return;
+    heading(text2, level = 1, where = {}) {
+      text2 = squash(text2);
+      if (!text2) return;
       section.splice(Math.max(0, level - 1));
-      section[level - 1] = text;
+      section[level - 1] = text2;
       section.length = level;
-      items.push({ kind: "heading", text, section: section.slice(0, level - 1), ...where });
+      items.push({ kind: "heading", text: text2, section: section.slice(0, level - 1), ...where });
     },
-    add(kind, text, where = {}) {
-      text = kind === "code" ? text.replace(/\s+$/, "") : squash(text);
-      if (text) items.push({ kind, text, section: section.filter(Boolean), ...where });
+    add(kind, text2, where = {}) {
+      text2 = kind === "code" ? text2.replace(/\s+$/, "") : squash(text2);
+      if (text2) items.push({ kind, text: text2, section: section.filter(Boolean), ...where });
     },
     figure(bytes, path, alt = "", where = {}) {
       const figure = bytes ? labelOf(bytes) : null;
       if (bytes) figures.set(figure, { bytes, type: mediaOf(path) });
       items.push({ kind: "figure", text: squash(alt), section: section.filter(Boolean), ...figure ? { figure, type: mediaOf(path) } : { src: path }, ...where });
     },
-    caption(text) {
-      text = squash(text);
+    caption(text2) {
+      text2 = squash(text2);
       const last = [...items].reverse().find((i) => i.kind === "figure");
-      if (last && text) last.text = last.text ? `${last.text}
-${text}` : text;
-      else this.add("text", text);
+      if (last && text2) last.text = last.text ? `${last.text}
+${text2}` : text2;
+      else this.add("text", text2);
     }
   };
 }
-function textItems(text) {
+function textItems(text2) {
   const b = builder();
   let line = 1;
-  for (const block of text.split(/\n\s*\n/)) {
+  for (const block of text2.split(/\n\s*\n/)) {
     b.add("text", block, { line });
     line += block.split("\n").length + 1;
   }
   return b;
 }
-function markdownItems(text) {
+function markdownItems(text2) {
   const b = builder();
-  const lines = text.split(/\r?\n/);
+  const lines = text2.split(/\r?\n/);
   let para = [], start = 1;
   const flush = () => {
     if (para.length) b.add("text", para.join("\n"), { line: start });
@@ -11120,9 +11120,9 @@ function markdownItems(text) {
   flush();
   return b;
 }
-function codeItems(text) {
+function codeItems(text2) {
   const b = builder();
-  const all = text.split("\n");
+  const all = text2.split("\n");
   let start = 0;
   while (start < all.length) {
     let end = Math.min(start + 40, all.length);
@@ -11135,12 +11135,12 @@ function codeItems(text) {
   }
   return b;
 }
-function delimitedItems(text, sep) {
+function delimitedItems(text2, sep) {
   const b = builder();
-  tableItems(b, text.split(/\r?\n/).filter((r) => r.trim()).map((r) => splitRow(r, sep)), {});
+  tableItems(b, text2.split(/\r?\n/).filter((r) => r.trim()).map((r) => splitRow(r, sep)), {});
   return b;
 }
-function subtitleItems(text) {
+function subtitleItems(text2) {
   const b = builder();
   const seconds = (t) => {
     const m = /(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/.exec(t);
@@ -11152,7 +11152,7 @@ function subtitleItems(text) {
     if (window?.lines.length) b.add("text", `[${clock(window.start)}] ${window.lines.join(" ")}`, { time: Math.floor(window.start) });
     window = null;
   };
-  for (const block of text.replace(/\r/g, "").split(/\n\s*\n/)) {
+  for (const block of text2.replace(/\r/g, "").split(/\n\s*\n/)) {
     const lines = block.split("\n").filter((l) => l.trim() && !/^WEBVTT\b/.test(l) && !/^NOTE\b/.test(l) && !/^\d+$/.test(l.trim()));
     const timing = lines.findIndex((l) => l.includes("-->"));
     if (timing < 0) continue;
@@ -11214,17 +11214,17 @@ function splitRow(row, sep) {
   return out;
 }
 async function htmlItems(html, { b = builder(), page, figureOf = null } = {}) {
-  let text = "", skip = 0, heading = 0, pre = 0, math = 0, caption = 0, table = null, row = null, cell = null;
+  let text2 = "", skip = 0, heading = 0, pre = 0, math = 0, caption = 0, table = null, row = null, cell = null;
   const where = page ? { page } : {};
   const flush = () => {
-    if (text.trim()) b.add(pre ? "code" : "text", text, where);
-    text = "";
+    if (text2.trim()) b.add(pre ? "code" : "text", text2, where);
+    text2 = "";
   };
   for (const t of tokens(html)) {
     if (t.text !== void 0) {
       if (skip) continue;
       if (cell !== null) cell += t.text;
-      else text += pre ? t.text : t.text.replace(/\s+/g, " ");
+      else text2 += pre ? t.text : t.text.replace(/\s+/g, " ");
       continue;
     }
     const tag = t.tag;
@@ -11239,8 +11239,8 @@ async function htmlItems(html, { b = builder(), page, figureOf = null } = {}) {
         flush();
         heading = Number(tag[1]);
       } else {
-        b.heading(text, heading, where);
-        text = "";
+        b.heading(text2, heading, where);
+        text2 = "";
         heading = 0;
       }
       continue;
@@ -11256,8 +11256,8 @@ async function htmlItems(html, { b = builder(), page, figureOf = null } = {}) {
         flush();
         math = 1;
       } else {
-        b.add("equation", text, where);
-        text = "";
+        b.add("equation", text2, where);
+        text2 = "";
         math = 0;
       }
       continue;
@@ -11300,14 +11300,14 @@ async function htmlItems(html, { b = builder(), page, figureOf = null } = {}) {
         flush();
         caption = 1;
       } else {
-        b.caption(text);
-        text = "";
+        b.caption(text2);
+        text2 = "";
         caption = 0;
       }
       continue;
     }
     if (BLOCK.has(tag) && !heading && !math && !caption) {
-      if (tag === "br") text += pre ? "\n" : " ";
+      if (tag === "br") text2 += pre ? "\n" : " ";
       else flush();
     }
   }
@@ -11374,10 +11374,10 @@ async function docx(zip) {
         continue;
       }
       if (para === null) continue;
-      const text = para;
+      const text2 = para;
       para = null;
       if (cell) {
-        cell.push(text);
+        cell.push(text2);
         continue;
       }
       for (const id of blips) {
@@ -11385,9 +11385,9 @@ async function docx(zip) {
         b.figure(target ? await zip.bytes(target) : null, target ?? id, "");
       }
       const h = /^(?:heading|titre|überschrift)\s*(\d)$/i.exec(style) ?? (/^title$/i.test(style) ? [0, "1"] : null);
-      if (h) b.heading(text, Number(h[1]));
-      else if (/caption/i.test(style)) b.caption(text);
-      else b.add("text", text);
+      if (h) b.heading(text2, Number(h[1]));
+      else if (/caption/i.test(style)) b.caption(text2);
+      else b.add("text", text2);
     } else if (t.tag === "w:pstyle") style = (attr(t.attrs, "w:val") ?? "").replace(/(\D)(\d)$/, "$1 $2");
     else if (t.tag === "w:tab" && para !== null) para += "	";
     else if ((t.tag === "w:br" || t.tag === "w:cr") && para !== null) para += "\n";
@@ -11423,9 +11423,9 @@ async function pptx(zip) {
           title = false;
           shapeParas = [];
         } else {
-          const text = shapeParas.join("\n");
-          if (title) b.heading(text, 1, { page });
-          else b.add("text", text, { page });
+          const text2 = shapeParas.join("\n");
+          if (title) b.heading(text2, 1, { page });
+          else b.add("text", text2, { page });
         }
       } else if (t.tag === "p:ph") {
         if (/title/i.test(attr(t.attrs, "type") ?? "")) title = true;
@@ -11537,11 +11537,11 @@ async function odf(zip) {
         continue;
       }
       if (para === null) continue;
-      const text = para;
+      const text2 = para;
       para = null;
-      if (cell) cell.push(text);
-      else if (level) b.heading(text, level, where);
-      else b.add("text", text, where);
+      if (cell) cell.push(text2);
+      else if (level) b.heading(text2, level, where);
+      else b.add("text", text2, where);
     } else if (t.tag === "text:tab" && para !== null) para += "	";
     else if (t.tag === "text:line-break" && para !== null) para += "\n";
     else if (t.tag === "text:s" && para !== null) para += " ";
@@ -11561,13 +11561,13 @@ async function epub(zip) {
   if (!opfXml) throw Object.assign(new Error("no package document"), { code: "parse.epub" });
   const manifest = /* @__PURE__ */ new Map(), spine = [];
   for (const t of tokens(opfXml)) {
-    if (t.tag === "item" && !t.close) manifest.set(attr(t.attrs, "id"), join2(opf, attr(t.attrs, "href") ?? ""));
+    if (t.tag === "item" && !t.close) manifest.set(attr(t.attrs, "id"), join3(opf, attr(t.attrs, "href") ?? ""));
     if (t.tag === "itemref" && !t.close) spine.push(attr(t.attrs, "idref"));
   }
   for (const [i, id] of spine.entries()) {
     const path = manifest.get(id);
     const html = path ? await zip.text(decodeURIComponent(path)) : null;
-    if (html) await htmlItems(html, { b, page: i + 1, figureOf: (src) => zip.bytes(join2(path, decodeURIComponent(src))) });
+    if (html) await htmlItems(html, { b, page: i + 1, figureOf: (src) => zip.bytes(join3(path, decodeURIComponent(src))) });
   }
   return b;
 }
@@ -11603,7 +11603,7 @@ async function parse2(path, bytes, { figureOf = null, pdf = null } = {}) {
   const pages = b.items.reduce((m, i) => Math.max(m, i.page ?? 0), 0);
   return { format, items: b.items, figures: b.figures, coverage: { bytes: bytes.length, items: b.items.length, ...pages ? { pages } : {}, ...b.pagesTotal ? { pagesTotal: b.pagesTotal } : {} } };
 }
-var dec11, INFLATE_MOST, ENTRIES_MOST, ENTITIES, unescape, attr, squash, MEDIA, mediaOf, join2, BLOCK, SKIP;
+var dec11, INFLATE_MOST, ENTRIES_MOST, ENTITIES, unescape, attr, squash, MEDIA, mediaOf, join3, BLOCK, SKIP;
 var init_knowledge_parse = __esm({
   "knowledge-parse.mjs"() {
     init_store();
@@ -11625,7 +11625,7 @@ var init_knowledge_parse = __esm({
     squash = (s) => s.replace(/[ \t\f\v ]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     MEDIA = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff", emf: "image/emf", wmf: "image/wmf" };
     mediaOf = (path) => MEDIA[(/\.([A-Za-z0-9]+)$/.exec(path)?.[1] ?? "").toLowerCase()] ?? "application/octet-stream";
-    join2 = (base, target) => {
+    join3 = (base, target) => {
       if (target.startsWith("/")) return target.slice(1);
       const parts = base.split("/").slice(0, -1);
       for (const p of target.split("/")) {
@@ -11832,49 +11832,49 @@ var init_vectors = __esm({
 // kappa-remote.mjs
 async function pushObject(store, remote, manifestLabel, tag) {
   const manifestBytes = await store.getBlob(manifestLabel);
-  if (manifestBytes === null) refuse14("store.missing", `${manifestLabel} is not in the store`);
+  if (manifestBytes === null) refuse17("store.missing", `${manifestLabel} is not in the store`);
   const manifest = JSON.parse(dec12.decode(manifestBytes));
   let pushed = 0;
   const blobs = [...new Set(labelsOf(manifest))];
   for (const value of blobs) {
     const bytes = await store.getBlob(value);
-    if (bytes === null) refuse14("store.missing", `a blob of ${manifestLabel} is not in the store`);
+    if (bytes === null) refuse17("store.missing", `a blob of ${manifestLabel} is not in the store`);
     if ((await remote.putBlob(bytes)).pushed) pushed += 1;
   }
   const put = await remote.putManifest(manifestBytes, tag);
-  if (put !== manifestLabel) refuse14("kappa.mismatch", `the manifest went up as ${put}, not ${manifestLabel}`);
+  if (put !== manifestLabel) refuse17("kappa.mismatch", `the manifest went up as ${put}, not ${manifestLabel}`);
   for (const value of blobs) await remote.pin(value);
   await remote.pin(manifestLabel);
   return { manifest: manifestLabel, blobs: blobs.length, pushed };
 }
 async function pullObject(remote, store, reference, { tag } = {}) {
   const got = await remote.getManifest(reference);
-  if (got === null) refuse14("store.missing", `${reference} is not in ${remote.namespace}`);
+  if (got === null) refuse17("store.missing", `${reference} is not in ${remote.namespace}`);
   let manifest;
   try {
     manifest = JSON.parse(dec12.decode(got.bytes));
   } catch {
-    refuse14("kappa.manifest", `${reference} is not a manifest`);
+    refuse17("kappa.manifest", `${reference} is not a manifest`);
   }
   if (manifest?.schemaVersion !== 2 || !LABEL3.test(manifest.config?.digest ?? "") || !Array.isArray(manifest.layers) || !manifest.layers.every((layer) => LABEL3.test(layer?.digest ?? ""))) {
-    refuse14("kappa.manifest", `${reference} is not a manifest named by BLAKE3 labels`);
+    refuse17("kappa.manifest", `${reference} is not a manifest named by BLAKE3 labels`);
   }
   for (const value of new Set(labelsOf(manifest))) {
     if (await store.hasBlob(value)) continue;
     const bytes = await remote.getBlob(value);
-    if (bytes === null) refuse14("store.missing", `a blob of ${reference} is not in ${remote.namespace}`);
+    if (bytes === null) refuse17("store.missing", `a blob of ${reference} is not in ${remote.namespace}`);
     await store.putBlob(bytes);
   }
   await store.putBlob(got.bytes);
   if (tag) await store.setTag(tag[0], tag[1], got.label);
   return got.label;
 }
-var LABEL3, refuse14, dec12, labelsOf;
+var LABEL3, refuse17, dec12, labelsOf;
 var init_kappa_remote = __esm({
   "kappa-remote.mjs"() {
     init_store();
     LABEL3 = /^blake3:[0-9a-f]{64}$/;
-    refuse14 = (code, message, more = {}) => {
+    refuse17 = (code, message, more = {}) => {
       throw Object.assign(new Error(message), { code, ...more });
     };
     dec12 = new TextDecoder();
@@ -12092,9 +12092,9 @@ __export(agent_capsule_exports, {
   wider: () => wider
 });
 async function signObject(identity, value) {
-  const text = canonical(value);
-  const { signature, delegation } = await identity.sign(enc14.encode(text));
-  return { kind: SIGNED, text, signature, delegation };
+  const text2 = canonical(value);
+  const { signature, delegation } = await identity.sign(enc14.encode(text2));
+  return { kind: SIGNED, text: text2, signature, delegation };
 }
 async function signerOf(envelope, { verify: verify3, origin }) {
   let value = null;
@@ -12102,7 +12102,7 @@ async function signerOf(envelope, { verify: verify3, origin }) {
     value = JSON.parse(envelope?.text);
   } catch {
   }
-  if (envelope?.kind !== SIGNED || value === null || typeof value !== "object" || canonical(value) !== envelope.text) refuse15("capsule.shape", "not a signed object in its one canonical form");
+  if (envelope?.kind !== SIGNED || value === null || typeof value !== "object" || canonical(value) !== envelope.text) refuse18("capsule.shape", "not a signed object in its one canonical form");
   if (typeof envelope.signature !== "string" || !B64U.test(envelope.signature) || typeof envelope.delegation !== "object" || envelope.delegation === null) return { value, who: null, signature: "none" };
   if (envelope.delegation.app !== origin) return { value, who: null, signature: "invalid" };
   try {
@@ -12124,7 +12124,7 @@ function wider(grants, held) {
 async function liveOf(store, listing, root) {
   const vfs = createVfs();
   for (const [path, label] of Object.entries(listing ?? {})) {
-    const bytes = await store.getBlob(label) ?? refuse15("store.missing", `${label} (${path}) is not in the store yet`);
+    const bytes = await store.getBlob(label) ?? refuse18("store.missing", `${label} (${path}) is not in the store yet`);
     const at = `${root}/${path}`, dir = at.slice(0, at.lastIndexOf("/"));
     if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
     vfs.fs.writeFile(at, bytes);
@@ -12138,7 +12138,7 @@ async function sendCapsule({ kernels, identity, store, live, root = "/workspace"
   const tree = treeLabelOf(files);
   const kind = to?.kind === "device" || to?.kind === "peer" ? to.kind : "other";
   const said = await ask(kernels, "delegate", { stage: "send", to: kind, grant: wider(grants, held) ? "wider" : "subset", expiry: ttl > 0 ? "live" : "expired", signature: "valid", shape: "branch", proof: "unchecked" });
-  if (said !== "send") refuse15("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  if (said !== "send") refuse18("capsule.refused", `the delegate word answered ${said}`, { answer: said });
   const me = identity.account();
   const capsule = { schema: CAPSULE_SCHEMA, task: String(task), base: tree.label, files: tree.listing, grants, expires: now + ttl, from: { account: me.id, device: me.key }, to, nonce: crypto.randomUUID() };
   const { label } = await store.putBlob(enc14.encode(canonical(await signObject(identity, capsule))));
@@ -12146,15 +12146,15 @@ async function sendCapsule({ kernels, identity, store, live, root = "/workspace"
   return { label, capsule, blobs: [...new Set(Object.values(tree.listing))] };
 }
 async function runCapsule({ kernels, identity, verify: verify3, origin, me, peers, held, store, label, session, root = "/workspace", now = Date.now() }) {
-  const envelope = JSON.parse(dec13.decode(await store.getBlob(label) ?? refuse15("store.missing", `${label} is not in the store`)));
+  const envelope = JSON.parse(dec13.decode(await store.getBlob(label) ?? refuse18("store.missing", `${label} is not in the store`)));
   const { value: capsule, who, signature } = await signerOf(envelope, { verify: verify3, origin });
-  if (capsule.schema !== CAPSULE_SCHEMA) refuse15("capsule.shape", "not a capsule");
+  if (capsule.schema !== CAPSULE_SCHEMA) refuse18("capsule.shape", "not a capsule");
   const said = await ask(kernels, "delegate", { stage: "run", to: relation(who, { me, peers }), grant: wider(capsule.grants, held) ? "wider" : "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
-  if (said !== "run") refuse15("capsule.refused", `the delegate word answered ${said}`, { answer: said });
-  if (await store.getTag(RAN_TAG, label.slice(7))) refuse15("capsule.replay", `${label} has run on this device already`);
+  if (said !== "run") refuse18("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  if (await store.getTag(RAN_TAG, label.slice(7))) refuse18("capsule.replay", `${label} has run on this device already`);
   await store.setTag(RAN_TAG, label.slice(7), label);
   const live = await liveOf(store, capsule.files, root);
-  if (treeLabelOf(filesOf(live, root)).label !== capsule.base) refuse15("capsule.base", "the files do not make the base tree the capsule names");
+  if (treeLabelOf(filesOf(live, root)).label !== capsule.base) refuse18("capsule.base", "the files do not make the base tree the capsule names");
   const branch = await openBranch({ kernels, store, live, session: `capsule-${label.slice(7, 19)}`, root });
   const agent = await session(branch, capsule.grants);
   const out = await agent.run(capsule.task, { mode: capsule.grants.allowed === "read" ? "ask" : "agent" });
@@ -12166,8 +12166,8 @@ async function runCapsule({ kernels, identity, verify: verify3, origin, me, peer
   return { label: kept.label, result, blobs: [.../* @__PURE__ */ new Set([...Object.values(record.files), point.label])] };
 }
 async function keepResult({ kernels, verify: verify3, origin, me, peers, store, capsuleLabel, resultLabel, check = null, root = "/workspace", now = Date.now() }) {
-  const capsule = JSON.parse(JSON.parse(dec13.decode(await store.getBlob(capsuleLabel) ?? refuse15("store.missing", `${capsuleLabel} is not in the store`))).text);
-  const envelope = JSON.parse(dec13.decode(await store.getBlob(resultLabel) ?? refuse15("store.missing", `${resultLabel} is not in the store`)));
+  const capsule = JSON.parse(JSON.parse(dec13.decode(await store.getBlob(capsuleLabel) ?? refuse18("store.missing", `${capsuleLabel} is not in the store`))).text);
+  const envelope = JSON.parse(dec13.decode(await store.getBlob(resultLabel) ?? refuse18("store.missing", `${resultLabel} is not in the store`)));
   const { value: result, who, signature } = await signerOf(envelope, { verify: verify3, origin });
   const named2 = who && (capsule.to.kind === "device" ? who.account === me && (!capsule.to.device || who.key === capsule.to.device) : who.account === capsule.to.account);
   const to = named2 ? relation(who, { me, peers }) : "other";
@@ -12175,15 +12175,15 @@ async function keepResult({ kernels, verify: verify3, origin, me, peers, store, 
   let proof = "unchecked";
   if (branchShaped && check && signature === "valid") {
     const tree = /* @__PURE__ */ new Map();
-    for (const [path, label] of Object.entries(result.files)) tree.set(path, await store.getBlob(label) ?? refuse15("store.missing", `${label} (${path}) is not in the store yet`));
+    for (const [path, label] of Object.entries(result.files)) tree.set(path, await store.getBlob(label) ?? refuse18("store.missing", `${label} (${path}) is not in the store yet`));
     proof = await check(tree) === true ? "checked" : "unchecked";
   }
   const said = await ask(kernels, "delegate", { stage: "keep", to, grant: "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: branchShaped ? "branch" : "other", proof });
-  if (said !== "keep") refuse15("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  if (said !== "keep") refuse18("capsule.refused", `the delegate word answered ${said}`, { answer: said });
   const live = await liveOf(store, capsule.files, root);
   const branch = await openBranch({ kernels, store, live, session: `result-${capsuleLabel.slice(7, 19)}`, root });
   for (const path of Object.keys(capsule.files)) if (!(path in result.files)) await branch.remove(path);
-  for (const [path, label] of Object.entries(result.files)) if (capsule.files[path] !== label) await branch.write(path, await store.getBlob(label) ?? refuse15("store.missing", `${label} (${path}) is not in the store yet`));
+  for (const [path, label] of Object.entries(result.files)) if (capsule.files[path] !== label) await branch.write(path, await store.getBlob(label) ?? refuse18("store.missing", `${label} (${path}) is not in the store yet`));
   await branch.checkpoint(`kept from ${who.key.slice(0, 12)}: ${result.answer.slice(0, 120)}`);
   return { branch, result };
 }
@@ -12196,9 +12196,9 @@ async function waitingResults(store, sent) {
   return out;
 }
 async function taskOfIssue({ repository, number, fetch: f = globalThis.fetch }) {
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? "") || !Number.isSafeInteger(number) || number < 1) refuse15("capsule.issue", "an issue is owner/repository and a number");
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? "") || !Number.isSafeInteger(number) || number < 1) refuse18("capsule.issue", "an issue is owner/repository and a number");
   const response = await f(`https://api.github.com/repos/${repository}/issues/${number}`, { headers: { accept: "application/vnd.github+json" } });
-  if (!response.ok) refuse15("capsule.issue", `GitHub answered ${response.status} for ${repository}#${number}`);
+  if (!response.ok) refuse18("capsule.issue", `GitHub answered ${response.status} for ${repository}#${number}`);
   const issue = await response.json();
   const quoted = `${String(issue.title ?? "").slice(0, 300)}
 
@@ -12217,7 +12217,7 @@ function keepSending(sync, labels2) {
   });
   return send();
 }
-var CAPSULE_SCHEMA, RESULT_SCHEMA, SIGNED, CAPSULE_TAG, RESULT_TAG, RAN_TAG, CLASSES3, enc14, dec13, B64U, refuse15, fromB64u, relation;
+var CAPSULE_SCHEMA, RESULT_SCHEMA, SIGNED, CAPSULE_TAG, RESULT_TAG, RAN_TAG, CLASSES3, enc14, dec13, B64U, refuse18, fromB64u, relation;
 var init_agent_capsule = __esm({
   "agent-capsule.mjs"() {
     init_agent_kernel();
@@ -12234,7 +12234,7 @@ var init_agent_capsule = __esm({
     enc14 = new TextEncoder();
     dec13 = new TextDecoder();
     B64U = /^[A-Za-z0-9_-]+$/;
-    refuse15 = (code, message, extra = {}) => {
+    refuse18 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
     fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
@@ -12270,24 +12270,24 @@ function mediaOfBytes(b) {
   return null;
 }
 async function itemsOfContentList(list, { imageOf = null } = {}) {
-  if (!Array.isArray(list)) refuse16("knowledge.content-list", "a content list is an array of items");
+  if (!Array.isArray(list)) refuse19("knowledge.content-list", "a content list is an array of items");
   const items = [], figures = /* @__PURE__ */ new Map();
   const page = (x) => Number.isInteger(x?.page_idx) && x.page_idx >= 0 ? { page: x.page_idx + 1 } : {};
-  const join3 = (v) => (Array.isArray(v) ? v.join(" ") : String(v ?? "")).trim();
+  const join4 = (v) => (Array.isArray(v) ? v.join(" ") : String(v ?? "")).trim();
   for (const x of list) {
     if (!x || typeof x !== "object") continue;
     const type = String(x.type ?? "text");
     if (type === "text") {
       const level = Number(x.text_level ?? 0);
-      items.push(level > 0 ? { kind: "heading", text: join3(x.text), section: [], ...page(x) } : { kind: "text", text: join3(x.text), section: [], ...page(x) });
+      items.push(level > 0 ? { kind: "heading", text: join4(x.text), section: [], ...page(x) } : { kind: "text", text: join4(x.text), section: [], ...page(x) });
     } else if (type === "image") {
       const bytes = imageOf && x.img_path ? await imageOf(String(x.img_path)) : null;
       const figure = bytes ? labelOf(bytes) : null;
       if (bytes) figures.set(figure, { bytes, type: "application/octet-stream" });
-      items.push({ kind: "figure", text: [join3(x.image_caption), join3(x.image_footnote)].filter(Boolean).join("\n"), section: [], ...page(x), ...figure ? { figure } : { src: String(x.img_path ?? "") } });
-    } else if (type === "table") items.push({ kind: "table", text: [join3(x.table_caption), join3(x.table_body), join3(x.table_footnote)].filter(Boolean).join("\n"), section: [], ...page(x) });
-    else if (type === "equation") items.push({ kind: "equation", text: [join3(x.latex), join3(x.text)].filter(Boolean).join("\n"), section: [], ...page(x) });
-    else items.push({ kind: "text", text: join3(x.content ?? x.text), section: [], ...page(x) });
+      items.push({ kind: "figure", text: [join4(x.image_caption), join4(x.image_footnote)].filter(Boolean).join("\n"), section: [], ...page(x), ...figure ? { figure } : { src: String(x.img_path ?? "") } });
+    } else if (type === "table") items.push({ kind: "table", text: [join4(x.table_caption), join4(x.table_body), join4(x.table_footnote)].filter(Boolean).join("\n"), section: [], ...page(x) });
+    else if (type === "equation") items.push({ kind: "equation", text: [join4(x.latex), join4(x.text)].filter(Boolean).join("\n"), section: [], ...page(x) });
+    else items.push({ kind: "text", text: join4(x.content ?? x.text), section: [], ...page(x) });
   }
   let section = [];
   for (const it of items) {
@@ -12308,10 +12308,10 @@ function chunksOfItems(items) {
     buf = [];
     key = null;
   };
-  const long = (text) => {
+  const long = (text2) => {
     const parts = [];
     let cur = "";
-    for (const l of text.split("\n")) {
+    for (const l of text2.split("\n")) {
       if (cur && cur.length + l.length > CHUNK_CHARS * 1.5) {
         parts.push(cur);
         cur = "";
@@ -12355,14 +12355,14 @@ async function keep(store, value) {
 async function fetchValue(store, label) {
   const bytes = await store.getBlob(label);
   if (bytes === null) return null;
-  const text = dec14.decode(bytes);
+  const text2 = dec14.decode(bytes);
   let value;
   try {
-    value = JSON.parse(text);
+    value = JSON.parse(text2);
   } catch {
-    refuse16("knowledge.object", `${label} is not an object`);
+    refuse19("knowledge.object", `${label} is not an object`);
   }
-  if (canonical(value) !== text) refuse16("knowledge.object", `${label} is not in canonical form, so its address is not its attributes'`);
+  if (canonical(value) !== text2) refuse19("knowledge.object", `${label} is not in canonical form, so its address is not its attributes'`);
   return value;
 }
 function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf = null, ocr = null, now = () => Date.now() }) {
@@ -12407,7 +12407,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       if (v) return { address: known, value: v, chunks: v.chunks.map((c) => ({ ...c, address: chunkAddress(c.text) })) };
     }
     if (format === "pdf" && !reader) {
-      if (!pdf) refuse16("parse.pdf", "no PDF reader was given");
+      if (!pdf) refuse19("parse.pdf", "no PDF reader was given");
       reader = await pdf();
     }
     let { items, figures, coverage } = await parse2(path, bytes, { pdf: reader });
@@ -12418,14 +12418,14 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
       for (const it of items) {
         read.push(it);
         if (it.kind !== "figure" || !it.figure || !figures.has(it.figure)) continue;
-        let text = "";
+        let text2 = "";
         try {
-          text = await ocr.read(figures.get(it.figure).bytes);
+          text2 = await ocr.read(figures.get(it.figure).bytes);
         } catch {
-          text = "";
+          text2 = "";
         }
-        if (text.replace(/\s/g, "").length >= 20) {
-          read.push({ kind: "text", text, section: it.section ?? [], ...it.page ? { page: it.page } : {}, ocr: true });
+        if (text2.replace(/\s/g, "").length >= 20) {
+          read.push({ kind: "text", text: text2, section: it.section ?? [], ...it.page ? { page: it.page } : {}, ocr: true });
           found += 1;
         }
       }
@@ -12542,19 +12542,19 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   }
   const where = (c) => ({ path: c.path, ...c.page ? { page: c.page } : {}, ...c.line ? { line: c.line } : {}, ...Number.isInteger(c.time) ? { time: c.time } : {}, section: c.section ?? [] });
   async function search(question, { k = 8, embedder = null, mode = "mix", items = [], vision = null, budget = null, rerank = null } = {}) {
-    if (!MODES.includes(mode)) refuse16("knowledge.mode", `${mode} is not a query mode`);
+    if (!MODES.includes(mode)) refuse19("knowledge.mode", `${mode} is not a query mode`);
     if (mode === "bypass") return [];
     const g = current();
     const lex = await groundLexical();
     const parts = [String(question)];
     for (const it of items ?? []) {
       if (it.kind === "image") {
-        let text = String(it.text ?? "");
+        let text2 = String(it.text ?? "");
         if (vision?.complete && it.bytes) {
           const a = await ask(kernels, "extract", { extractor: vision.extractor ?? "remote", privacy, budget: vision.budget ?? "within", consent: vision.consent ? "person" : "none" });
-          if (a === "extract") text = String(await vision.complete({ bytes: it.bytes, context: String(question) })).trim() || text;
+          if (a === "extract") text2 = String(await vision.complete({ bytes: it.bytes, context: String(question) })).trim() || text2;
         }
-        if (text) parts.push(`Related image: ${text}`);
+        if (text2) parts.push(`Related image: ${text2}`);
       } else if (it.text) parts.push(`Related ${it.kind === "equation" ? "equation" : it.kind === "table" ? "table" : "content"}: ${String(it.text)}`);
     }
     question = parts.join("\n");
@@ -12582,9 +12582,9 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     const results = [];
     for (const [i, h] of out.slice(0, k).entries()) {
       if (left <= 0) break;
-      const text = h.text.length > left ? `${h.text.slice(0, Math.max(0, left - 1))}\u2026` : h.text;
-      left -= text.length;
-      results.push({ n: i + 1, address: h.label, text, ...where(h), why: h.why, ...h.figure ? { figure: h.figure } : {}, ...marked.has(h.label) ? { marked: marked.get(h.label) } : {} });
+      const text2 = h.text.length > left ? `${h.text.slice(0, Math.max(0, left - 1))}\u2026` : h.text;
+      left -= text2.length;
+      results.push({ n: i + 1, address: h.label, text: text2, ...where(h), why: h.why, ...h.figure ? { figure: h.figure } : {}, ...marked.has(h.label) ? { marked: marked.get(h.label) } : {} });
     }
     return results;
   }
@@ -12607,8 +12607,8 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   }
   async function cite(reply, hits) {
     const g = current();
-    const text = String(reply);
-    const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/).map((s) => s.trim()).filter((s) => s.length > 20);
+    const text2 = String(reply);
+    const sentences = text2.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/).map((s) => s.trim()).filter((s) => s.length > 20);
     const byN = new Map(hits.map((h) => [h.n, h]));
     let cited = 0, invented = false, misquote = false, stale = false, quotes = 0;
     const per = sentences.map((s) => {
@@ -12672,10 +12672,10 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     if (bytes === null) return { answer: "missing" };
     const g = current();
     const near = [...g.chunks.values()].find((c) => c.figure === figure);
-    const text = String(await complete({ figure, bytes, context: near?.text ?? "" })).trim();
+    const text2 = String(await complete({ figure, bytes, context: near?.text ?? "" })).trim();
     const ground = await ask(kernels, "ground", { cites: "chunk", held: near ? "yes" : "no", found: "figure", by: "model", origin: near?.origin === "untrusted" ? "untrusted" : "own" });
     if (ground !== "mark" || !near) return { answer: ground };
-    const chunk = { from: "description", text: `${(near.section ?? []).join(" \u203A ")}${near.section?.length ? "\n" : ""}[description of figure ${figure}, written by a model] ${text}`, section: near.section, ...near.page ? { page: near.page } : {}, figure };
+    const chunk = { from: "description", text: `${(near.section ?? []).join(" \u203A ")}${near.section?.length ? "\n" : ""}[description of figure ${figure}, written by a model] ${text2}`, section: near.section, ...near.page ? { page: near.page } : {}, figure };
     const address = chunkAddress(chunk.text);
     const p = placed2.get(near.path);
     p.chunks.push({ ...chunk, address, document: p.document });
@@ -12731,14 +12731,14 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   async function pull(remote, reference) {
     const label = await pullObject(remote, store, reference);
     const m = JSON.parse(dec14.decode(await store.getBlob(label)));
-    if (m.artifactType !== KNOWLEDGE_TYPE) refuse16("knowledge.type", `${reference} is not a knowledge base`);
+    if (m.artifactType !== KNOWLEDGE_TYPE) refuse19("knowledge.type", `${reference} is not a knowledge base`);
     const config = await fetchValue(store, m.config.digest);
-    if (config?.kind !== "knowledge" || !Array.isArray(config.documents)) refuse16("knowledge.object", `${reference}'s config is not a knowledge base's`);
+    if (config?.kind !== "knowledge" || !Array.isArray(config.documents)) refuse19("knowledge.object", `${reference}'s config is not a knowledge base's`);
     let documents2 = 0, chunks = 0, editsRefused = 0;
     for (const e of Array.isArray(config.edits) ? config.edits : []) if ((await curate({ action: String(e.kind), from: e.from, into: e.into, entity: e.entity, principal: "peer" })).answer !== "apply") editsRefused += 1;
     for (const d of config.documents) {
       const digest = await fetchValue(store, d.digest);
-      if (digest?.kind !== "digest" || !Array.isArray(digest.chunks)) refuse16("knowledge.object", `${d.digest} is not a digest`);
+      if (digest?.kind !== "digest" || !Array.isArray(digest.chunks)) refuse19("knowledge.object", `${d.digest} is not a digest`);
       const answer = await ask(kernels, "ingest", { source: "fetched", ignored: "no", kind: isSecretClass(String(d.path)) ? "secret" : "plain", format: "known", parser: "pinned", size: "within" });
       if (answer !== "ingest") continue;
       const path = `${remote.namespace}:${reference}/${d.path}`;
@@ -12755,7 +12755,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     const label = manifest ?? await store.getTag(repository, "head");
     if (!label) return { manifest: null, documents: 0, vectors: 0 };
     const m = JSON.parse(dec14.decode(await store.getBlob(label)));
-    if (m.artifactType !== KNOWLEDGE_TYPE) refuse16("knowledge.type", `${label} is not a knowledge base`);
+    if (m.artifactType !== KNOWLEDGE_TYPE) refuse19("knowledge.type", `${label} is not a knowledge base`);
     const config = await fetchValue(store, m.config.digest);
     let documents2 = 0;
     for (const d of config.documents ?? []) {
@@ -12811,7 +12811,7 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
   async function adopt({ label, verify: verify3, origin, me }) {
     const { signerOf: signerOf2 } = await Promise.resolve().then(() => (init_agent_capsule(), agent_capsule_exports));
     const { value, who, signature } = await signerOf2(JSON.parse(dec14.decode(await store.getBlob(label))), { verify: verify3, origin });
-    if (value?.schema !== SHARE_SCHEMA) refuse16("knowledge.share", `${label} is not a shared knowledge base`);
+    if (value?.schema !== SHARE_SCHEMA) refuse19("knowledge.share", `${label} is not a shared knowledge base`);
     const mine = signature === "valid" && who?.account === me;
     return reopen({ manifest: value.manifest, source: mine ? "device" : "peer", signed: signature === "valid" ? "yes" : "no" });
   }
@@ -12852,10 +12852,10 @@ function openKnowledge({ kernels, store, privacy = "open", name = "default", pdf
     return current().label;
   }, graph: () => current() });
 }
-function extractionPrompt(text, nonce) {
+function extractionPrompt(text2, nonce) {
   return `${EXTRACTION_TEMPLATE}
 <<<TEXT-${nonce}>>>
-${text.replaceAll(`<<<END-${nonce}>>>`, "")}
+${text2.replaceAll(`<<<END-${nonce}>>>`, "")}
 <<<END-${nonce}>>>`;
 }
 function rowsOf(reply) {
@@ -12867,7 +12867,7 @@ function rowsOf(reply) {
   }
   return rows;
 }
-var enc15, dec14, KNOWLEDGE_SCHEMA, KNOWLEDGE_TYPE, DIGEST_TYPE, VECTORS_TYPE, SHARE_SCHEMA, b64, unb64, PARSER, CONTENT_LIST_PARSER, MODES, DOCUMENT_MOST, CHUNK_CHARS, refuse16, hexOf2, EXTRACTION_TEMPLATE;
+var enc15, dec14, KNOWLEDGE_SCHEMA, KNOWLEDGE_TYPE, DIGEST_TYPE, VECTORS_TYPE, SHARE_SCHEMA, b64, unb64, PARSER, CONTENT_LIST_PARSER, MODES, DOCUMENT_MOST, CHUNK_CHARS, refuse19, hexOf2, EXTRACTION_TEMPLATE;
 var init_knowledge = __esm({
   "knowledge.mjs"() {
     init_agent_kernel();
@@ -12896,7 +12896,7 @@ var init_knowledge = __esm({
     MODES = Object.freeze(["mix", "local", "global", "hybrid", "naive", "bypass"]);
     DOCUMENT_MOST = 64 * 1024 * 1024;
     CHUNK_CHARS = 1200;
-    refuse16 = (code, message) => {
+    refuse19 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
     hexOf2 = (label) => label.slice(7);
@@ -13058,9 +13058,9 @@ async function* sse(body2) {
     if (done) return;
   }
 }
-var parse = (text) => {
+var parse = (text2) => {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text2);
   } catch {
     return null;
   }
@@ -13086,7 +13086,7 @@ var anthropic = Object.freeze({
     return {
       url: "https://api.anthropic.com/v1/messages",
       headers: { "content-type": "application/json", "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" },
-      body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList2 } : {}, ...systemParts(system).length ? { system: systemParts(system).map((text) => ({ type: "text", text, cache_control: cache })) } : {}, messages: wire }
+      body: { model, max_tokens: maxTokens, stream: true, ...tools.length ? { tools: toolList2 } : {}, ...systemParts(system).length ? { system: systemParts(system).map((text2) => ({ type: "text", text: text2, cache_control: cache })) } : {}, messages: wire }
     };
   },
   async *events(body2) {
@@ -13118,10 +13118,10 @@ function openaiMessages(system, messages) {
       out.push({ role: "assistant", content: textOfBlocks(blocks) || null, ...calls.length ? { tool_calls: calls } : {} });
     } else {
       for (const b of blocks.filter((x) => x.type === "tool_result")) out.push({ role: "tool", tool_call_id: b.tool_use_id, content: resultText(b.content) });
-      const text = textOfBlocks(blocks);
+      const text2 = textOfBlocks(blocks);
       const images = blocks.filter(isImage);
-      if (images.length) out.push({ role: "user", content: [...text ? [{ type: "text", text }] : [], ...images.map((b) => ({ type: "image_url", image_url: { url: `data:${b.media};base64,${b.data}` } }))] });
-      else if (text) out.push({ role: "user", content: text });
+      if (images.length) out.push({ role: "user", content: [...text2 ? [{ type: "text", text: text2 }] : [], ...images.map((b) => ({ type: "image_url", image_url: { url: `data:${b.media};base64,${b.data}` } }))] });
+      else if (text2) out.push({ role: "user", content: text2 });
     }
   }
   return out;
@@ -13275,8 +13275,8 @@ var needsCompat = () => !("Suspending" in WebAssembly) || !WebAssembly.validate(
 var enc8 = new TextEncoder();
 var dec5 = new TextDecoder();
 async function tableOf(label, { tables, fetch: fetch2 }) {
-  const text = await (await fetch2(`${tables}${label.slice(7)}.json`)).text();
-  const table = JSON.parse(text);
+  const text2 = await (await fetch2(`${tables}${label.slice(7)}.json`)).text();
+  const table = JSON.parse(text2);
   if (labelOf(enc8.encode(canonical(table))) !== label) throw Object.assign(new Error("a piece table that is not its label"), { code: "pieces.table" });
   return table;
 }
@@ -13340,7 +13340,7 @@ var LOCAL_CHAT = Object.freeze({
   }
 });
 var LOCAL_TOOLS = Object.freeze(["list_files", "read_file", "search", "surface.read", "surface.patch", "write_file", "lexlean_check", "prism.check"]);
-var firstSentence = (text) => String(text ?? "").split(/(?<=\.)\s/)[0].slice(0, 240);
+var firstSentence = (text2) => String(text2 ?? "").split(/(?<=\.)\s/)[0].slice(0, 240);
 var textOf = (content) => typeof content === "string" ? content : (Array.isArray(content) ? content : []).filter((b) => b?.type === "text").map((b) => b.text).join("");
 var resultOf = (content) => typeof content === "string" ? content : Array.isArray(content) ? content.map((b) => b?.type === "text" ? b.text : JSON.stringify(b)).join("") : JSON.stringify(content ?? null);
 function chatPrompt(system, messages, tools = []) {
@@ -13375,9 +13375,9 @@ ${[textOf(blocks), ...calls].filter(Boolean).join("\n")}<|im_end|>
       const results = blocks.filter((b) => b.type === "tool_result").map((b) => `<tool_response>
 ${resultOf(b.content).slice(0, 6e3)}
 </tool_response>`);
-      const text = textOf(blocks.filter((b) => b.type === "text"));
+      const text2 = textOf(blocks.filter((b) => b.type === "text"));
       out += `<|im_start|>user
-${[...results, text].filter(Boolean).join("\n")}<|im_end|>
+${[...results, text2].filter(Boolean).join("\n")}<|im_end|>
 `;
     }
   }
@@ -13400,9 +13400,9 @@ function withinBudget(system, messages, tools = []) {
   while (tail.length && tail[0].role === "user" && Array.isArray(tail[0].content) && tail[0].content.some((b) => b?.type === "tool_result")) tail.shift();
   return { system: own, messages: [first, ...tail], dropped: { system: String(system).length - own.length, messages: rest.length - tail.length } };
 }
-function parseReply(text, offered = LOCAL_TOOLS) {
+function parseReply(text2, offered = LOCAL_TOOLS) {
   const calls = [];
-  const said = String(text).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body2) => {
+  const said = String(text2).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body2) => {
     let call = null;
     try {
       call = JSON.parse(body2);
@@ -13510,15 +13510,15 @@ async function openLocalChat({ kernels, store, fetch: fetch2 = globalThis.fetch,
   } } = {}) => {
     const run = turn.then(async () => {
       const t = performance.now();
-      let first = null, text = "", tokens2 = 0;
+      let first = null, text2 = "", tokens2 = 0;
       await w.createCompletion({ prompt, max_tokens: maxTokens, temperature: 0, stream: true, stop: ["<|im_end|>", "<|endoftext|>"], onData: (chunk) => {
         const piece = chunk?.choices?.[0]?.text ?? "";
         first ??= performance.now() - t;
         tokens2 += 1;
-        text += piece;
+        text2 += piece;
         onText(piece);
       } });
-      return { text, tokens: tokens2, firstTokenMs: first, ms: performance.now() - t };
+      return { text: text2, tokens: tokens2, firstTokenMs: first, ms: performance.now() - t };
     });
     turn = run.catch(() => {
     });
@@ -13555,15 +13555,15 @@ init_agent_kernel();
 var refuse8 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
-function ipfsApi(text = "http://127.0.0.1:5001") {
+function ipfsApi(text2 = "http://127.0.0.1:5001") {
   let u;
   try {
-    u = new URL(text);
+    u = new URL(text2);
   } catch {
-    refuse8("publish.api", `${text} is not an origin`);
+    refuse8("publish.api", `${text2} is not an origin`);
   }
   const loopback = u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "[::1]";
-  if (!(u.protocol === "https:" || u.protocol === "http:" && loopback) || u.pathname !== "/" && u.pathname !== "") refuse8("publish.api", `${text} is not an origin: http://127.0.0.1:<port>, or https://<host>`);
+  if (!(u.protocol === "https:" || u.protocol === "http:" && loopback) || u.pathname !== "/" && u.pathname !== "") refuse8("publish.api", `${text2} is not an origin: http://127.0.0.1:<port>, or https://<host>`);
   return u.origin;
 }
 
@@ -13633,10 +13633,10 @@ function dailyBudget(settings, { now = () => Date.now() } = {}) {
     }
   };
 }
-function cursorMcpServers(text) {
+function cursorMcpServers(text2) {
   let parsed;
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(text2);
   } catch {
     return { remote: [], local: [], refused: ["mcp.json is not JSON"] };
   }
@@ -13666,9 +13666,9 @@ function cursorMcpServers(text) {
 init_agent_kernel();
 var dec7 = new TextDecoder();
 var extendBy = (kernels) => ({ kind, origin, pin, trust, reach, proof = "unchecked", consent = "none" }) => ask(kernels, "extend", { kind, origin, pin, trust, reach, proof, consent });
-function frontMatter(text) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
-  if (!m) return { fields: {}, body: text };
+function frontMatter(text2) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text2);
+  if (!m) return { fields: {}, body: text2 };
   const fields = {};
   for (const line of m[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/.exec(line);
@@ -13678,7 +13678,7 @@ function frontMatter(text) {
 }
 var NAME2 = /^[a-z0-9][a-z0-9._-]{0,47}$/;
 var PLACES = [".cursor", ".agents", ".claude"];
-var oneLine = (text, most = 300) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+var oneLine = (text2, most = 300) => String(text2 ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 function extensionsIn(files) {
   const skills = [], agents = [], hooks = [], servers = [];
   for (const [path, bytes] of files) {
@@ -13728,9 +13728,9 @@ async function admitExtensions(found, { decide, trust = "granted", granted = () 
 // agent-rules.mjs
 var dec8 = new TextDecoder();
 var enc10 = new TextEncoder();
-function parseMdc(text) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
-  if (!m) return { description: "", globs: [], alwaysApply: false, body: text };
+function parseMdc(text2) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text2);
+  if (!m) return { description: "", globs: [], alwaysApply: false, body: text2 };
   const fields = {};
   for (const line of m[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z]+):\s*(.*)$/.exec(line);
@@ -13745,26 +13745,26 @@ function rulesOf(vfs, { root = "/workspace", person = [], skills = [], skillPin 
   const out = [];
   const add = (r) => out.push({ ...r, label: labelOf(enc10.encode(r.text)) });
   for (const [path, bytes] of files) {
-    const text = dec8.decode(bytes);
+    const text2 = dec8.decode(bytes);
     if (/^\.cursor\/rules\/.+\.mdc?$/.test(path)) {
-      const r = parseMdc(text);
+      const r = parseMdc(text2);
       const kind = r.alwaysApply ? "always" : r.globs.length ? "glob" : r.description ? "requested" : "manual";
       add({ name: path.replace(/^\.cursor\/rules\//, "").replace(/\.mdc?$/, ""), source: "workspace", kind, description: r.description, globs: r.globs, text: r.body.trim() });
     } else if (/(^|\/)AGENTS\.md$/.test(path)) {
       const dir = path.slice(0, -"AGENTS.md".length);
-      add({ name: dir ? `AGENTS.md (${dir.replace(/\/$/, "")})` : "AGENTS.md", source: "workspace", kind: dir ? "glob" : "always", description: "", globs: dir ? [`${dir}**`] : [], text: text.trim() });
+      add({ name: dir ? `AGENTS.md (${dir.replace(/\/$/, "")})` : "AGENTS.md", source: "workspace", kind: dir ? "glob" : "always", description: "", globs: dir ? [`${dir}**`] : [], text: text2.trim() });
     } else if (path === "CLAUDE.md" || path === ".cursorrules") {
-      add({ name: path, source: "workspace", kind: "always", description: "", globs: [], text: text.trim() });
+      add({ name: path, source: "workspace", kind: "always", description: "", globs: [], text: text2.trim() });
     } else if (path === ".claude/skills/prism/SKILL.md") {
       if (labelOf(bytes) !== skillPin) continue;
-      add({ name: "prism", source: "workspace", kind: files.has("prism.toml") || [...files.keys()].some((p) => p.endsWith("/prism.toml")) ? "always" : "requested", description: "Prism apps: LexLean models, prism-code init, check, build, verify", globs: [], text: text.trim() });
+      add({ name: "prism", source: "workspace", kind: files.has("prism.toml") || [...files.keys()].some((p) => p.endsWith("/prism.toml")) ? "always" : "requested", description: "Prism apps: LexLean models, prism-code init, check, build, verify", globs: [], text: text2.trim() });
     }
   }
   const ext = extensionsIn(extensionsFrom ?? files);
   for (const s of ext.skills) if (!out.some((r) => r.name === s.name)) add({ name: s.name, source: "workspace", kind: "requested", description: s.description, globs: [], text: s.text, extends: { kind: "skill" } });
   for (const a of ext.agents) if (!out.some((r) => r.name === a.name)) add({ name: a.name, source: "workspace", kind: "manual", description: a.description, globs: [], text: a.text, extends: { kind: "agent", model: a.model, readonly: a.readonly } });
   for (const s of skills) if (!out.some((r) => r.name === s.name)) add({ name: s.name, source: "person", kind: "requested", description: s.description, globs: [], text: s.text, extends: { kind: "skill", origin: "user", pin: "held", consent: "fresh" } });
-  for (const [i, text] of person.entries()) add({ name: `your rule ${i + 1}`, source: "person", kind: "always", description: "", globs: [], text: String(text).trim() });
+  for (const [i, text2] of person.entries()) add({ name: `your rule ${i + 1}`, source: "person", kind: "always", description: "", globs: [], text: String(text2).trim() });
   return out.sort((a, b) => a.name < b.name ? -1 : 1);
 }
 async function rulesFor(kernels, rules, { files = [], named: named2 = {}, extend = extendBy(kernels), trust = "granted", granted = () => true } = {}) {
@@ -13781,14 +13781,14 @@ async function rulesFor(kernels, rules, { files = [], named: named2 = {}, extend
     if (answer === "include") included.push(r);
     else if (answer === "skip" && r.kind === "requested") offered.push({ name: r.name, description: r.description });
   }
-  const text = [
+  const text2 = [
     ...included.map((r) => `<rule name=${JSON.stringify(r.name)}>
 ${r.text}
 </rule>`),
     offered.length ? `Rules you may ask for by name with the read_rule tool:
 ${offered.map((o) => `- ${o.name}: ${o.description}`).join("\n")}` : ""
   ].filter(Boolean).join("\n\n");
-  return { included, offered, text };
+  return { included, offered, text: text2 };
 }
 
 // agent-index.mjs
@@ -13810,9 +13810,9 @@ var DEFINES = [
   [/\.lex\.tex$/, /(?:^|[{,\s])name:\s*([A-Za-z_][\w.]*)\s*[,}]/],
   [/\.lean$/, /^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+)?(?:def|theorem|lemma|structure|inductive|abbrev|instance)\s+([A-Za-z_][\w.]*)/]
 ];
-function trigramsOf(text) {
+function trigramsOf(text2) {
   const out = /* @__PURE__ */ new Set();
-  const t = text.toLowerCase();
+  const t = text2.toLowerCase();
   for (let i = 0; i + 3 <= t.length; i += 1) out.add(t.charCodeAt(i) * 4294967296 + t.charCodeAt(i + 1) * 65536 + t.charCodeAt(i + 2));
   return out;
 }
@@ -13822,15 +13822,15 @@ var VECTORS = /* @__PURE__ */ new Map();
 function entryOf(label, bytes, path) {
   let e = BY_LABEL.get(label);
   if (e) return e;
-  const text = dec9.decode(bytes);
+  const text2 = dec9.decode(bytes);
   const define = DEFINES.find(([file]) => file.test(path))?.[1];
   const symbols = [];
-  if (define) text.split("\n").forEach((line, i) => {
+  if (define) text2.split("\n").forEach((line, i) => {
     const m = define.exec(line);
     const name = m?.slice(1).find(Boolean);
     if (name) symbols.push([name, i + 1]);
   });
-  e = { trigrams: trigramsOf(text), symbols, text };
+  e = { trigrams: trigramsOf(text2), symbols, text: text2 };
   BY_LABEL.set(label, e);
   return e;
 }
@@ -14124,8 +14124,8 @@ function writeSurface({ module: module2, elements }) {
 }
 var STRING = String.raw`"(?:[^"\\]|\\.)*"`;
 var RECORD = new RegExp(String.raw`\(record SurfaceElement \{` + FIELDS2.map((f) => `${f} := (${STRING})`).join(", ") + String.raw`\}\)`, "g");
-function readSurface(text) {
-  const src = String(text ?? "").replace(/\r\n/g, "\n");
+function readSurface(text2) {
+  const src = String(text2 ?? "").replace(/\r\n/g, "\n");
   const module2 = /^\\begin\{lexlean\}\{([A-Za-z0-9]+)\}/.exec(src)?.[1] ?? refuse11("surface.form", "not a LexLean module");
   const body2 = /^  body: (\(cons .*)$/m.exec(src)?.[1] ?? refuse11("surface.form", "no surface definition in the writer's form");
   const elements = [...body2.matchAll(RECORD)].map((m) => Object.fromEntries(FIELDS2.map((f, i) => [f, unliteral(m[i + 1].slice(1, -1))])));
@@ -14250,11 +14250,11 @@ function applies(skill, goal) {
 var variablesOf = (skill) => [...new Set(skill.steps.flatMap((s) => [...s.input.matchAll(VAR)].map((m) => m[1])))].sort();
 function stepsWith(skill, vars = {}) {
   return skill.steps.map((s, i) => {
-    const text = s.input.replace(VAR, (_, name) => {
+    const text2 = s.input.replace(VAR, (_, name) => {
       if (typeof vars[name] !== "string") refuse13("skill.vars", `the skill needs ${name}`);
       return JSON.stringify(vars[name]).slice(1, -1);
     });
-    return { id: `step-${i + 1}`, name: s.tool, input: JSON.parse(text) };
+    return { id: `step-${i + 1}`, name: s.tool, input: JSON.parse(text2) };
   });
 }
 function writeSkill(skill) {
@@ -14289,9 +14289,9 @@ function writeSkill(skill) {
 }
 var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 var body = (src, name) => new RegExp(String.raw`\n  name: ${name},\n  parameters: \[\],\n  result: [^\n]+,\n  body: ([^\n]*)\n`).exec(src)?.[1] ?? refuse13("skill.form", `no ${name} in the writer's form`);
-var strings = (text) => [...text.matchAll(new RegExp(STRING2, "g"))].map((m) => unliteral2(m[0].slice(1, -1)));
-function readSkill(text) {
-  const src = String(text ?? "").replace(/\r\n/g, "\n");
+var strings = (text2) => [...text2.matchAll(new RegExp(STRING2, "g"))].map((m) => unliteral2(m[0].slice(1, -1)));
+function readSkill(text2) {
+  const src = String(text2 ?? "").replace(/\r\n/g, "\n");
   const module2 = /^\\begin\{lexlean\}\{([A-Za-z0-9]+)\}/.exec(src)?.[1] ?? refuse13("skill.form", "not a LexLean module");
   const steps = [...body(src, "steps").matchAll(new RegExp(String.raw`\(record SkillStep \{tool := (${STRING2}), input := (${STRING2})\}\)`, "g"))].map((m) => ({ tool: unliteral2(m[1].slice(1, -1)), input: unliteral2(m[2].slice(1, -1)) }));
   const examples = [...body(src, "examples").matchAll(new RegExp(String.raw`\(record SkillExample \{goal := (${STRING2}), applies := ([01])\}\)`, "g"))].map((m) => ({ goal: unliteral2(m[1].slice(1, -1)), applies: m[2] === "1" }));
@@ -14325,10 +14325,249 @@ function stepsOf(calls, effectOf) {
 function generalise(steps, vars = {}) {
   const order = Object.entries(vars).filter(([k, v]) => /^[a-z][a-z0-9]{0,23}$/.test(k) && typeof v === "string" && v.length >= 2).sort((a, b) => b[1].length - a[1].length);
   return steps.map((s) => {
-    let text = JSON.stringify(s.input);
-    for (const [name, value] of order) text = text.split(JSON.stringify(value).slice(1, -1)).join(`{{${name}}}`);
-    return { tool: s.name, input: text };
+    let text2 = JSON.stringify(s.input);
+    for (const [name, value] of order) text2 = text2.split(JSON.stringify(value).slice(1, -1)).join(`{{${name}}}`);
+    return { tool: s.name, input: text2 };
   });
+}
+
+// fleet.mjs
+var FIELDS3 = Object.freeze({
+  profile: ["engine", "processors", "memory", "disk"],
+  outbound: ["name", "address", "port", "transport"],
+  quota: ["machines", "memory", "storage"],
+  pull: ["registry", "digest", "mirror", "route"],
+  workload: ["privileged", "host", "capabilities", "grant"],
+  share: ["to", "holds", "origin", "grant"],
+  join: ["owner", "image", "seat", "role", "cluster"]
+});
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"] });
+var WORD3 = /^[a-z]+$/;
+var refuse14 = (code, message, extra = {}) => {
+  throw Object.assign(new Error(message), { code, ...extra });
+};
+function lineOf2(word, labels2) {
+  const fields = FIELDS3[word] ?? refuse14("fleet.word", `${JSON.stringify(word)} is not a word of the fleet kernel`);
+  return fields.map((name) => typeof labels2?.[name] === "string" && WORD3.test(labels2[name]) ? labels2[name] : "?").join(" ");
+}
+var DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
+function workloadLabels(pod, container, grant) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const flag = (v) => v === void 0 || v === null || typeof v === "boolean";
+  const list = (v) => v === void 0 || v === null || Array.isArray(v);
+  const bad = { privileged: "?", host: "?", capabilities: "?", grant: "?" };
+  if (!object(pod) || !object(container)) return bad;
+  const sc = container.securityContext ?? {};
+  const caps = sc.capabilities ?? {};
+  if (!object(sc) || !object(caps) || !flag(sc.privileged) || !list(caps.add) || !list(pod.volumes) || !list(container.volumeMounts) || !list(container.ports)) return bad;
+  if (![pod.hostNetwork, pod.hostPID, pod.hostIPC].every(flag)) return bad;
+  const add = caps.add ?? [];
+  if (!add.every((c) => typeof c === "string")) return bad;
+  const volumes = pod.volumes ?? [];
+  const mounts = container.volumeMounts ?? [];
+  const ports = container.ports ?? [];
+  if (![...volumes, ...mounts, ...ports].every(object)) return bad;
+  const hostPaths = new Set(volumes.filter((v) => v.hostPath !== void 0 && v.hostPath !== null).map((v) => v.name));
+  const namespace = pod.hostNetwork === true || pod.hostPID === true || pod.hostIPC === true || ports.some((p) => p.hostPort !== void 0 && p.hostPort !== null && p.hostPort !== 0);
+  const plain = (c) => c.toUpperCase().replace(/^CAP_/, "");
+  return {
+    privileged: sc.privileged === true ? "yes" : "no",
+    host: namespace ? "namespace" : mounts.some((m) => hostPaths.has(m.name)) ? "path" : "none",
+    capabilities: add.every((c) => DEFAULT_CAPABILITIES.includes(plain(c))) ? "default" : "added",
+    grant: grant === "none" || grant === "system" || grant === "person" ? grant : "?"
+  };
+}
+var SEATS = 32;
+function joinLabels(machine, cluster) {
+  const text2 = (v) => typeof v === "string" && v.length > 0;
+  const seats = Array.isArray(cluster?.seats) && cluster.seats.every(Number.isSafeInteger) ? cluster.seats : null;
+  const seat = machine?.seat;
+  return {
+    owner: text2(machine?.owner) && text2(cluster?.owner) ? machine.owner === cluster.owner ? "same" : "other" : "?",
+    image: /^[0-9a-f]{64}$/.test(cluster?.image ?? "") && text2(machine?.image) ? machine.image === cluster.image ? "node" : "other" : "?",
+    seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
+    role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
+    cluster: typeof cluster?.server === "boolean" ? cluster.server ? "formed" : "new" : "?"
+  };
+}
+function fleetKernel(kernels) {
+  const asker = {
+    async ask(word, labels2) {
+      const line = lineOf2(word, labels2);
+      try {
+        return String(await kernels[word].decide(line));
+      } catch {
+        return "invalid";
+      }
+    },
+    async demand(word, labels2, go = GO2[word]) {
+      const answer = await asker.ask(word, labels2);
+      if (!go.includes(answer)) refuse14(`fleet.${word}`, `the fleet kernel's ${word} word answered ${answer} for ${word} ${lineOf2(word, labels2)}`, { answer, line: `${word} ${lineOf2(word, labels2)}` });
+      return answer;
+    }
+  };
+  return asker;
+}
+
+// cluster.mjs
+var refuse15 = (code, message, extra = {}) => {
+  throw Object.assign(new Error(message), { code, ...extra });
+};
+var SHA256 = /^[0-9a-f]{64}$/;
+var TOKEN = /^[A-Za-z0-9]{24,128}$/;
+var text = (v) => typeof v === "string" && v.length > 0 && v.length <= 256;
+function clusterOf({ owner, image }) {
+  if (!text(owner)) refuse15("cluster.owner", "a cluster names the person it belongs to");
+  if (!SHA256.test(image ?? "")) refuse15("cluster.image", "a cluster names its node image by the sha256 of its disk");
+  return Object.freeze({ schema: "holospace/cluster/1", owner, image, nodes: Object.freeze([]) });
+}
+var nodesOf = (cluster) => Array.isArray(cluster?.nodes) ? cluster.nodes : refuse15("cluster.record", "not a cluster record");
+var serverOf = (cluster) => nodesOf(cluster).find((n) => n.role === "server") ?? null;
+function freeSeat(cluster) {
+  const held = new Set(nodesOf(cluster).map((n) => n.seat));
+  for (let s = 1; s <= SEATS; s++) if (!held.has(s)) return s;
+  return null;
+}
+async function join2(fleet, cluster, machine) {
+  const nodes = nodesOf(cluster);
+  if (!text(machine?.id)) refuse15("cluster.machine", "a node is a machine named by its id");
+  if (nodes.some((n) => n.id === machine.id)) refuse15("cluster.machine", `machine ${machine.id} is already a node of this cluster`);
+  const seat = machine.seat ?? freeSeat(cluster) ?? SEATS + 1;
+  await fleet.demand("join", joinLabels({ ...machine, seat }, { owner: cluster.owner, image: cluster.image, seats: nodes.map((n) => n.seat), server: serverOf(cluster) !== null }));
+  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}` });
+  return Object.freeze({ ...cluster, nodes: Object.freeze([...nodes, node]) });
+}
+function leave(cluster, seat) {
+  const nodes = nodesOf(cluster);
+  const node = nodes.find((n) => n.seat === seat) ?? refuse15("cluster.node", `no node holds seat ${seat}`);
+  if (node.role === "server" && nodes.length > 1) refuse15("cluster.server", "the server leaves last");
+  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)) });
+}
+function nodeCommand(cluster, seat, token) {
+  const node = nodesOf(cluster).find((n) => n.seat === seat) ?? refuse15("cluster.node", `no node holds seat ${seat}`);
+  if (!TOKEN.test(token ?? "")) refuse15("cluster.token", "a cluster's token is 24 to 128 letters and digits");
+  const server = serverOf(cluster) ?? refuse15("cluster.server", "a cluster has its server before any other node");
+  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}`;
+  return { link: { seat: node.seat }, command };
+}
+
+// agent-machines.mjs
+var str = (description) => ({ type: "string", description });
+var obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
+var MACHINE_TOOLS = Object.freeze({
+  "machine.list": { effect: "read", description: "List the person's Linux machines: each one's id, state and kind.", schema: obj({}, []) },
+  "cluster.status": { effect: "read", description: "The person's Kubernetes cluster: its nodes as recorded, and what the cluster itself reports (kubectl get nodes).", schema: obj({}, []) },
+  "cluster.pods": { effect: "read", description: "The cluster's Pods (kubectl get pods), in one namespace or all.", schema: obj({ namespace: str("a namespace; leave out for all") }, []) },
+  "cluster.create": { effect: "network", description: "Form a Kubernetes cluster (upstream k3s) of the person's own machines: one server and the rest nodes, each a machine started from the pinned node image, all on one link. At most 32 nodes.", schema: obj({ nodes: { type: "integer", minimum: 1, maximum: 32, description: "how many nodes, the server included" } }) },
+  "cluster.add": { effect: "network", description: "Add one node to the cluster: a new machine from the pinned node image, at the lowest free seat.", schema: obj({}, []) },
+  "cluster.remove": { effect: "network", description: "Remove a node from the cluster and its machine: a node that was lost, or one no longer wanted. The server is removed last.", schema: obj({ seat: { type: "integer", minimum: 1, maximum: 32, description: "the node's seat, as cluster.status gives it" } }) },
+  "cluster.apply": { effect: "network", description: "Apply a Kubernetes manifest to the cluster (kubectl apply), given as JSON: one resource or a List. Kinds: Namespace, ConfigMap, Service, PersistentVolumeClaim, Pod, Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob. A container that asks to run privileged, to use the node's disk or namespaces, or to add capabilities is refused.", schema: obj({ manifest: { type: "object", description: "the resource, or a List of resources, as Kubernetes JSON" } }) }
+});
+var refuse16 = (error, message, extra = {}) => ({ error, message, ...extra });
+var NAME4 = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
+var POD_SPEC = Object.freeze({
+  Namespace: null,
+  ConfigMap: null,
+  Service: null,
+  PersistentVolumeClaim: null,
+  Pod: (r) => r.spec,
+  Deployment: (r) => r.spec?.template?.spec,
+  ReplicaSet: (r) => r.spec?.template?.spec,
+  StatefulSet: (r) => r.spec?.template?.spec,
+  DaemonSet: (r) => r.spec?.template?.spec,
+  Job: (r) => r.spec?.template?.spec,
+  CronJob: (r) => r.spec?.jobTemplate?.spec?.template?.spec
+});
+function resourcesOf(manifest) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!object(manifest)) return null;
+  const all = manifest.kind === "List" ? manifest.items : [manifest];
+  return Array.isArray(all) && all.length > 0 && all.length <= 64 && all.every(object) ? all : null;
+}
+function machineTools({ fleet, machines = null }) {
+  const none = () => refuse16("machines.none", "there is no machine here: machines run in Hologram's desktop app, on this device's own hypervisor");
+  const kubectl = async (record, command, stdin) => {
+    const server = serverOf(record);
+    if (!server) return refuse16("cluster.none", "there is no cluster yet: form one with cluster.create");
+    const out = await machines.run(server.id, command, stdin === void 0 ? {} : { stdin });
+    return out.status === 0 ? { out: String(out.out) } : refuse16("cluster.kubectl", String(out.out).slice(0, 2e3), { status: out.status });
+  };
+  async function addNode(record, role) {
+    const seat = freeSeat(record) ?? 33;
+    const { owner, image } = await machines.node();
+    await join2(fleet, record, { id: `seat-${seat}`, owner, image, role, seat });
+    const made = await machines.create({ kind: "node", seat });
+    const next = await join2(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat });
+    await machines.keep(next);
+    const started = await machines.run(made.id, nodeCommand(next, seat, await machines.token()).command, {});
+    if (started.status !== 0) return { record: next, failed: refuse16("cluster.node", `node-${seat} did not start: ${String(started.out).slice(0, 500)}`, { seat }) };
+    return { record: next };
+  }
+  async function run(name, input = {}) {
+    if (!MACHINE_TOOLS[name]) return refuse16("unknown", `${name} is not a machine tool`);
+    if (!machines) return none();
+    try {
+      if (name === "machine.list") return (await machines.list()).map(({ id, state, kind }) => ({ id, state, kind }));
+      const record = await machines.record();
+      if (name === "cluster.status") {
+        if (!record) return refuse16("cluster.none", "there is no cluster yet: form one with cluster.create");
+        const reported = await kubectl(record, "kubectl get nodes -o wide");
+        return { nodes: record.nodes.map(({ seat, role, name: node, address }) => ({ seat, role, name: node, address })), reported: reported.out ?? reported };
+      }
+      if (name === "cluster.pods") {
+        if (!record) return refuse16("cluster.none", "there is no cluster yet: form one with cluster.create");
+        if (input.namespace !== void 0 && !NAME4.test(String(input.namespace))) return refuse16("cluster.namespace", "a namespace is lower-case letters, digits and hyphens");
+        return kubectl(record, input.namespace === void 0 ? "kubectl get pods -A -o wide" : `kubectl get pods -n ${input.namespace} -o wide`);
+      }
+      if (name === "cluster.create") {
+        if (record && record.nodes.length > 0) return refuse16("cluster.exists", "the person has a cluster: add nodes with cluster.add, or remove its nodes first");
+        const n = input.nodes;
+        if (!Number.isSafeInteger(n) || n < 1 || n > 32) return refuse16("cluster.nodes", "a cluster has 1 to 32 nodes");
+        const { owner, image } = await machines.node();
+        let now = clusterOf({ owner, image });
+        for (let i = 0; i < n; i++) {
+          const step = await addNode(now, i === 0 ? "server" : "agent");
+          now = step.record;
+          if (step.failed) return step.failed;
+        }
+        return { nodes: now.nodes.map(({ seat, role, name: node, address }) => ({ seat, role, name: node, address })) };
+      }
+      if (!record || !serverOf(record)) return refuse16("cluster.none", "there is no cluster yet: form one with cluster.create");
+      if (name === "cluster.add") {
+        const step = await addNode(record, "agent");
+        return step.failed ?? { added: step.record.nodes.at(-1).name, seat: step.record.nodes.at(-1).seat };
+      }
+      if (name === "cluster.remove") {
+        const node = record.nodes.find((x) => x.seat === input.seat);
+        if (!node) return refuse16("cluster.node", `no node holds seat ${input.seat}`);
+        const next = leave(record, node.seat);
+        if (node.role !== "server") await kubectl(record, `kubectl delete node ${node.name} --ignore-not-found`);
+        await machines.remove(node.id);
+        await machines.keep(next);
+        return { removed: node.name, seat: node.seat };
+      }
+      if (name === "cluster.apply") {
+        const all = resourcesOf(input.manifest);
+        if (!all) return refuse16("cluster.manifest", "a manifest is one Kubernetes resource as JSON, or a List of up to 64");
+        for (const r of all) {
+          if (!Object.hasOwn(POD_SPEC, r.kind)) return refuse16("cluster.kind", `${String(r.kind).slice(0, 60)} is not a kind these tools apply`);
+          const pod = POD_SPEC[r.kind]?.(r);
+          if (POD_SPEC[r.kind] === null) continue;
+          const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+          if (!object(pod)) return refuse16("cluster.manifest", `this ${r.kind} has no Pod spec`);
+          const lists = [pod.containers, pod.initContainers ?? [], pod.ephemeralContainers ?? []];
+          if (!lists.every(Array.isArray) || pod.containers.length === 0) return refuse16("cluster.manifest", `this ${r.kind} has no containers`);
+          for (const c of lists.flat()) await fleet.demand("workload", workloadLabels(pod, c, "none"));
+        }
+        return kubectl(record, "kubectl apply -f -", JSON.stringify(input.manifest));
+      }
+      return refuse16("unknown", `${name} is not a machine tool`);
+    } catch (e) {
+      if (typeof e?.code === "string" && (e.code.startsWith("fleet.") || e.code.startsWith("cluster."))) return refuse16(e.code, e.message, e.answer ? { answer: e.answer } : {});
+      throw e;
+    }
+  }
+  return Object.freeze({ run });
 }
 
 // agent-tools.mjs
@@ -14358,65 +14597,67 @@ var UNSUPPORTED = Object.freeze({
   lexlean_export: "LexLean's production export needs its full compiler and Lean, which do not run in a tab (LLC0205)."
 });
 var LEXLEAN_CODE = /^LL[A-Z][0-9]{4}$/;
-var str = (description) => ({ type: "string", description });
-var obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
-var dirArg = { dir: str('the project folder, relative to the workspace ("." for the workspace itself)') };
+var str2 = (description) => ({ type: "string", description });
+var obj2 = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
+var dirArg = { dir: str2('the project folder, relative to the workspace ("." for the workspace itself)') };
 var TOOLS = Object.freeze({
-  read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
-  list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str('folder relative to the workspace; "" for all') }, []) },
-  codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj({ query: str("what to look for, in words or names") }) },
-  knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj({ query: str("the question, in words"), mode: { type: "string", enum: ["mix", "local", "global", "hybrid", "naive"], description: "LightRAG's modes: mix (default: names, the graph, words and meaning), local (names and their neighbours), global (relations between names), hybrid (both), naive (words and meaning only)" } }, ["query"]) },
-  search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj({ pattern: str("a JavaScript regular expression"), dir: str('folder to search; "" for all') }, ["pattern"]) },
-  write_file: { effect: "write", description: "Write a LexLean module (.lex.tex) on the agent's branch (never the live tree), in a workspace that holds a Prism project. Any other file is refused: registers, manifests, the app's page and code are not an agent's to write.", schema: obj({ path: str("path relative to the workspace"), content: str("the whole new content") }) },
-  delete_file: { effect: "write", description: "Delete a LexLean module (.lex.tex) on the agent's branch. Any other file is refused.", schema: obj({ path: str("path relative to the workspace") }) },
-  read_rule: { effect: "read", description: "Read one of the project's rules by its name, when the instructions offer it.", schema: obj({ name: str("the rule's name, as offered") }) },
-  diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj({}, []) },
-  checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its \u03BA.", schema: obj({ note: str("what this step did") }, []) },
-  restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj({ n: { type: "integer", minimum: 0 } }) },
-  remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj({ text: str("the memory, one or two sentences") }) },
-  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj({ command: str("the command line") }) },
+  read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj2({ path: str2("path relative to the workspace") }) },
+  list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj2({ dir: str2('folder relative to the workspace; "" for all') }, []) },
+  codebase_search: { effect: "read", description: "Search the codebase for a question's words: where they are defined first, then the files that use them together. Ignored and secret files are never in the index.", schema: obj2({ query: str2("what to look for, in words or names") }) },
+  knowledge_search: { effect: "read", description: "Search the holospace's knowledge base: every document of the workspace (Markdown, text, code, PDF, Word, PowerPoint, Excel, CSV, OpenDocument, EPUB, HTML), by names, the links between them and meaning. Each source comes numbered; cite the sentence it supports with [n].", schema: obj2({ query: str2("the question, in words"), mode: { type: "string", enum: ["mix", "local", "global", "hybrid", "naive"], description: "LightRAG's modes: mix (default: names, the graph, words and meaning), local (names and their neighbours), global (relations between names), hybrid (both), naive (words and meaning only)" } }, ["query"]) },
+  search: { effect: "read", description: "Find lines matching a regular expression in the workspace's files.", schema: obj2({ pattern: str2("a JavaScript regular expression"), dir: str2('folder to search; "" for all') }, ["pattern"]) },
+  write_file: { effect: "write", description: "Write a LexLean module (.lex.tex) on the agent's branch (never the live tree), in a workspace that holds a Prism project. Any other file is refused: registers, manifests, the app's page and code are not an agent's to write.", schema: obj2({ path: str2("path relative to the workspace"), content: str2("the whole new content") }) },
+  delete_file: { effect: "write", description: "Delete a LexLean module (.lex.tex) on the agent's branch. Any other file is refused.", schema: obj2({ path: str2("path relative to the workspace") }) },
+  read_rule: { effect: "read", description: "Read one of the project's rules by its name, when the instructions offer it.", schema: obj2({ name: str2("the rule's name, as offered") }) },
+  diff: { effect: "read", description: "The branch's changes against the live tree it started from.", schema: obj2({}, []) },
+  checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its \u03BA.", schema: obj2({ note: str2("what this step did") }, []) },
+  restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj2({ n: { type: "integer", minimum: 0 } }) },
+  remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj2({ text: str2("the memory, one or two sentences") }) },
+  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj2({ command: str2("the command line") }) },
   // Interfaces as LexLean data (surface.mjs): read as the tree the person sees, changed only by patches, which are
   // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
-  "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj({ path: str("the surface module, relative to the workspace") }) },
-  "surface.patch": { effect: "write", description: `Change an interface, or start one, by patches applied in order: {set: id, field: text|variant|action|slot, value}, {add: {id, parent, slot, text?, variant?, action?}, after?: id}, {move: id, parent, after?: id}, {remove: id}. The module is written again on your branch as canonical LexLean; a patch that would break the surface is refused and nothing changes. Every element names its slot (a component surface.read lists). To start one, give module (its LexLean name, e.g. HomeSurface) and add the root first with parent "", in one call: {module: "HomeSurface", path: "app/src/HomeSurface.lex.tex", patches: [{add: {id: "home", parent: "", slot: "page"}}, {add: {id: "title", parent: "home", slot: "heading", text: "Habits"}}, {add: {id: "add", parent: "home", slot: "button", text: "Add habit", variant: "brand", action: "habit add"}}]}. An action is a request line the app's model answers.`, schema: obj({ path: str("the surface module, relative to the workspace"), patches: { type: "array", items: { type: "object" }, description: "the patches, in order" }, module: str("the module's name, only when starting a new surface") }, ["path", "patches"]) },
+  "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj2({ path: str2("the surface module, relative to the workspace") }) },
+  "surface.patch": { effect: "write", description: `Change an interface, or start one, by patches applied in order: {set: id, field: text|variant|action|slot, value}, {add: {id, parent, slot, text?, variant?, action?}, after?: id}, {move: id, parent, after?: id}, {remove: id}. The module is written again on your branch as canonical LexLean; a patch that would break the surface is refused and nothing changes. Every element names its slot (a component surface.read lists). To start one, give module (its LexLean name, e.g. HomeSurface) and add the root first with parent "", in one call: {module: "HomeSurface", path: "app/src/HomeSurface.lex.tex", patches: [{add: {id: "home", parent: "", slot: "page"}}, {add: {id: "title", parent: "home", slot: "heading", text: "Habits"}}, {add: {id: "add", parent: "home", slot: "button", text: "Add habit", variant: "brand", action: "habit add"}}]}. An action is a request line the app's model answers.`, schema: obj2({ path: str2("the surface module, relative to the workspace"), patches: { type: "array", items: { type: "object" }, description: "the patches, in order" }, module: str2("the module's name, only when starting a new surface") }, ["path", "patches"]) },
   // Plugins (agent-plugins.mjs): Q may propose installing a holo of the workspace as a plugin; the extend word decides,
   // and it waits for the person's yes. The installed plugins' own tools are offered beside these, each with its class.
-  "plugins.install": { effect: "write", description: "Propose installing a Prism app (.holo) of the workspace as one of your plugins: it must verify with every vector replayed, offer only what the person granted, and the person says yes before it is installed. Its tools are offered to you from your next turn.", schema: obj({ holo: str("the .holo, relative to the workspace") }) },
+  "plugins.install": { effect: "write", description: "Propose installing a Prism app (.holo) of the workspace as one of your plugins: it must verify with every vector replayed, offer only what the person granted, and the person says yes before it is installed. Its tools are offered to you from your next turn.", schema: obj2({ holo: str2("the .holo, relative to the workspace") }) },
   // Skills Q learned (skill.mjs): one call replays a kept skill's steps, each decided again by the tool word.
-  "skill.run": { effect: "write", description: "Run a skill you learned: its steps, as tool calls, with its variables filled in. Use it when a learned skill applies to the request; it takes the place of doing those steps one by one.", schema: obj({ name: str("the skill's name, as offered"), vars: { type: "object", description: "the skill's variables, each a string", additionalProperties: { type: "string" } } }, ["name"]) },
+  "skill.run": { effect: "write", description: "Run a skill you learned: its steps, as tool calls, with its variables filled in. Use it when a learned skill applies to the request; it takes the place of doing those steps one by one.", schema: obj2({ name: str2("the skill's name, as offered"), vars: { type: "object", description: "the skill's variables, each a string", additionalProperties: { type: "string" } } }, ["name"]) },
   // Helpers Q starts (agent-helpers.mjs): each on its own branch, in a role of Hologram's model, its class never wider
   // than Q's; the delegate word decides the start and the merge.
-  "agents.start": { effect: "read", description: "Start a helper agent in the background, on its own branch, and get its id at once. Roles: explorer (reads only, fast model), modeller (writes the LexLean model, strong model), reviewer (runs the checks and reads the diff), designer (changes interfaces by surface patches only). Start several in one turn to split a task; then call agents.wait.", schema: obj({ role: { type: "string", enum: ["explorer", "modeller", "reviewer", "designer"], description: "the helper's role" }, goal: str("what the helper is to do, in full: it sees nothing of this conversation"), model: str("a granted model by name; leave out for the role's own"), class: { type: "string", enum: ["read", "write"], description: "narrow the role's class further; leave out for the role's" } }, ["role", "goal"]) },
-  "agents.wait": { effect: "read", description: "Wait for helpers to finish (all of them when no ids are given): each one's answer, the files its branch changed, its turns and tool calls.", schema: obj({ ids: { type: "array", items: { type: "string" }, description: "helper ids, as agents.start gave them" } }, []) },
-  "agents.merge": { effect: "write", description: "Merge a finished helper's branch into yours: only once the LexLean it changed checks, and only where you have not changed the same file since.", schema: obj({ id: str("the helper's id") }) },
-  "agents.discard": { effect: "read", description: "Discard a helper's branch: nothing of it reaches yours.", schema: obj({ id: str("the helper's id") }) },
+  "agents.start": { effect: "read", description: "Start a helper agent in the background, on its own branch, and get its id at once. Roles: explorer (reads only, fast model), modeller (writes the LexLean model, strong model), reviewer (runs the checks and reads the diff), designer (changes interfaces by surface patches only). Start several in one turn to split a task; then call agents.wait.", schema: obj2({ role: { type: "string", enum: ["explorer", "modeller", "reviewer", "designer"], description: "the helper's role" }, goal: str2("what the helper is to do, in full: it sees nothing of this conversation"), model: str2("a granted model by name; leave out for the role's own"), class: { type: "string", enum: ["read", "write"], description: "narrow the role's class further; leave out for the role's" } }, ["role", "goal"]) },
+  "agents.wait": { effect: "read", description: "Wait for helpers to finish (all of them when no ids are given): each one's answer, the files its branch changed, its turns and tool calls.", schema: obj2({ ids: { type: "array", items: { type: "string" }, description: "helper ids, as agents.start gave them" } }, []) },
+  "agents.merge": { effect: "write", description: "Merge a finished helper's branch into yours: only once the LexLean it changed checks, and only where you have not changed the same file since.", schema: obj2({ id: str2("the helper's id") }) },
+  "agents.discard": { effect: "read", description: "Discard a helper's branch: nothing of it reaches yours.", schema: obj2({ id: str2("the helper's id") }) },
   // The catalogue (agent-catalogue.mjs): Skillz and the Hermes marketplace, one search, answered from data kept here.
-  "catalogue.search": { effect: "read", description: "Find skills, MCP servers and plugins for what the person needs (Skillz and the Hermes Agent marketplace): each with what it does, where it comes from, its licence, and where it runs. A skill that runs here is added by the person in one click (AI settings, Skills); tell them its name.", schema: obj({ query: str("what is needed, in words"), kind: { type: "string", enum: ["skill", "mcp", "plugin"], description: "only this kind" } }, ["query"]) },
-  "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...a.name ? ["--name", a.name] : []] },
-  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str('the project folder, relative to the workspace ("." for the workspace itself)'), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
-  "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
-  "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
-  "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
-  "prism.verify": { effect: "read", description: "prism-code verify --json: judge what was built and prove it again with Lean's kernel. Never remembered.", schema: obj(dirArg, []), argv: (a) => ["verify", a.dir ?? ".", "--json"] },
-  "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...a.holo ? [a.holo] : [], "--json"] },
-  "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
-  "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...a.input !== void 0 ? ["--input", a.input] : []] },
-  "lexlean_check": { effect: "read", description: "LexLean's check alone, in milliseconds: the model read, typed and linked, with LexLean's diagnostics (code, file, line, column) and what each code means. It proves nothing: prism.check also has Lean's kernel prove every theorem.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "check", ...selected(a)] },
-  "lexlean_snapshot": { effect: "read", description: "LexLean's semantic snapshot of the selection, when it checks; check's diagnostics when it does not.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "snapshot", ...selected(a)] },
-  "lexlean_format": { effect: "read", description: "LexLean's fmt --check: whether each selected module is in LexLean's one canonical spelling. Here check_only must be true: this LexLean does not rewrite a file.", schema: obj({ ...SELECTION, check_only: { type: "boolean", description: "compare only; must be true here" } }, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "fmt", "--check", ...selected(a)], unless: (a) => a.check_only === true ? null : UNSUPPORTED.lexlean_format_rewrite },
-  "lexlean_explain": { effect: "read", description: "LexLean's explain: what one or more of its diagnostic codes mean (LLP2003), each its registered entry. A failed prism.check already carries these for the codes it reports.", schema: obj({ codes: { type: "array", items: { type: "string" }, description: "diagnostic codes" } }, ["codes"]), argv: (a) => ["explain", "--json", ...(Array.isArray(a.codes) ? a.codes : []).filter((code) => LEXLEAN_CODE.test(String(code)))] },
-  "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...Array.isArray(a.requests) ? a.requests.map(String) : [], ...a.vectors ? ["--vectors"] : [], "--json"] },
-  "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj({ dir: str("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...a.check ? ["--check"] : [], "--json"] },
-  "prism.defects": { effect: "write", description: "prism-code defects --json: plant each defect model/brief.toml names in a copy, run check and every stated example there, and require the model to refuse it; a defect it misses is a guarantee that does not bite.", schema: obj(dirArg, []), argv: (a) => ["defects", a.dir ?? ".", "--json"] },
-  "prism.audit": { effect: "read", description: "audit a holo: inspect, vectors and verify read in this page, its proof record re-proved by Lean's kernel; the audit, with each finding, kept beside the holo by its label.", schema: obj(dirArg, []), argv: (a) => ["audit", a.dir ?? ".", "--json"] },
-  "prism.share": { effect: "network", description: "prism-code push with no server: put the judged holo in a store the person chose and print its holo:// link.", schema: obj(dirArg, []), argv: (a) => ["share", a.dir ?? ".", "--json"] }
+  "catalogue.search": { effect: "read", description: "Find skills, MCP servers and plugins for what the person needs (Skillz and the Hermes Agent marketplace): each with what it does, where it comes from, its licence, and where it runs. A skill that runs here is added by the person in one click (AI settings, Skills); tell them its name.", schema: obj2({ query: str2("what is needed, in words"), kind: { type: "string", enum: ["skill", "mcp", "plugin"], description: "only this kind" } }, ["query"]) },
+  "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj2({ dir: str2("new project folder"), name: str2("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...a.name ? ["--name", a.name] : []] },
+  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str2('the project folder, relative to the workspace ("." for the workspace itself)'), id: str2("the ID, as APP-02"), statement: str2("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str2("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
+  "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj2(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
+  "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj2({ holo: str2("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
+  "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj2(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
+  "prism.verify": { effect: "read", description: "prism-code verify --json: judge what was built and prove it again with Lean's kernel. Never remembered.", schema: obj2(dirArg, []), argv: (a) => ["verify", a.dir ?? ".", "--json"] },
+  "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj2({ holo: str2("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...a.holo ? [a.holo] : [], "--json"] },
+  "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj2({ holo: str2("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
+  "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj2({ dir: str2("project folder"), input: str2("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...a.input !== void 0 ? ["--input", a.input] : []] },
+  "lexlean_check": { effect: "read", description: "LexLean's check alone, in milliseconds: the model read, typed and linked, with LexLean's diagnostics (code, file, line, column) and what each code means. It proves nothing: prism.check also has Lean's kernel prove every theorem.", schema: obj2(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "check", ...selected(a)] },
+  "lexlean_snapshot": { effect: "read", description: "LexLean's semantic snapshot of the selection, when it checks; check's diagnostics when it does not.", schema: obj2(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "snapshot", ...selected(a)] },
+  "lexlean_format": { effect: "read", description: "LexLean's fmt --check: whether each selected module is in LexLean's one canonical spelling. Here check_only must be true: this LexLean does not rewrite a file.", schema: obj2({ ...SELECTION, check_only: { type: "boolean", description: "compare only; must be true here" } }, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "fmt", "--check", ...selected(a)], unless: (a) => a.check_only === true ? null : UNSUPPORTED.lexlean_format_rewrite },
+  "lexlean_explain": { effect: "read", description: "LexLean's explain: what one or more of its diagnostic codes mean (LLP2003), each its registered entry. A failed prism.check already carries these for the codes it reports.", schema: obj2({ codes: { type: "array", items: { type: "string" }, description: "diagnostic codes" } }, ["codes"]), argv: (a) => ["explain", "--json", ...(Array.isArray(a.codes) ? a.codes : []).filter((code) => LEXLEAN_CODE.test(String(code)))] },
+  "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj2({ dir: str2("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...Array.isArray(a.requests) ? a.requests.map(String) : [], ...a.vectors ? ["--vectors"] : [], "--json"] },
+  "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj2({ dir: str2("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...a.check ? ["--check"] : [], "--json"] },
+  "prism.defects": { effect: "write", description: "prism-code defects --json: plant each defect model/brief.toml names in a copy, run check and every stated example there, and require the model to refuse it; a defect it misses is a guarantee that does not bite.", schema: obj2(dirArg, []), argv: (a) => ["defects", a.dir ?? ".", "--json"] },
+  "prism.audit": { effect: "read", description: "audit a holo: inspect, vectors and verify read in this page, its proof record re-proved by Lean's kernel; the audit, with each finding, kept beside the holo by its label.", schema: obj2(dirArg, []), argv: (a) => ["audit", a.dir ?? ".", "--json"] },
+  "prism.share": { effect: "network", description: "prism-code push with no server: put the judged holo in a store the person chose and print its holo:// link.", schema: obj2(dirArg, []), argv: (a) => ["share", a.dir ?? ".", "--json"] }
 });
 var toolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, schema: t.schema }));
 var mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: t.effect === "read", openWorldHint: t.effect === "network" } }));
 var quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 var NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 var outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
-function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [] }) {
+function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [], machines = null }) {
+  const machineRows = machines ? MACHINE_TOOLS : {};
+  const machine = machineTools({ fleet: fleetKernel(kernels), machines });
   let skillsNow = async () => [];
   const useSkills = (fn) => {
     skillsNow = fn;
@@ -14455,7 +14696,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     return answer;
   };
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
-  const effectOf = (name) => TOOLS[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
+  const effectOf = (name) => TOOLS[name]?.effect ?? machineRows[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
   async function patchSurface(path, patches, module2 = "") {
     if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
@@ -14509,6 +14750,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       await taintBy("thirdparty");
       return out;
     }
+    if (!TOOLS[name] && Object.hasOwn(machineRows, name)) return machine.run(name, input);
     if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
     const t = TOOLS[name];
     if (name === "read_file") {
@@ -14567,8 +14809,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     if (name === "run_command") {
       if (!exec) return { error: "no terminal is attached to this branch" };
       const { status, out, err } = await exec(String(input.command ?? ""));
-      const text = (v) => typeof v === "string" ? v : new TextDecoder().decode(v ?? new Uint8Array());
-      return { status, output: (text(out) + text(err)).slice(-65536) };
+      const text2 = (v) => typeof v === "string" ? v : new TextDecoder().decode(v ?? new Uint8Array());
+      return { status, output: (text2(out) + text2(err)).slice(-65536) };
     }
     if (name === "remember") {
       if (!memories) return { error: "this session keeps no memories" };
@@ -14577,7 +14819,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     if (name === "prism.register") {
       const files = new Map([...filesOf(branch.vfs, root)].map(([path, bytes]) => [path, dec15.decode(bytes)]));
       const made = registered(files, { dir: rel(input.dir ?? ""), id: input.id, statement: input.statement, theorems: input.theorems, then: input.then });
-      for (const [path, text] of made.writes) await branch.write(path, text, { principal: "toolchain" });
+      for (const [path, text2] of made.writes) await branch.write(path, text2, { principal: "toolchain" });
       return { registered: made.id, suite: made.suite, replaced: made.replaced, written: made.writes.map(([path]) => path) };
     }
     if (name === "diff") return branch.diff();
@@ -14592,11 +14834,11 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
       if (t.cd) await exec("cd /").catch(() => {
       });
-      const text = typeof out === "string" ? out : dec15.decode(out ?? new Uint8Array());
+      const text2 = typeof out === "string" ? out : dec15.decode(out ?? new Uint8Array());
       const said = typeof err === "string" ? err : dec15.decode(err ?? new Uint8Array());
       let report = null;
       try {
-        report = JSON.parse(text);
+        report = JSON.parse(text2);
       } catch {
       }
       const codes2 = [...new Set((report?.diagnostics ?? []).map((d) => d?.code).filter((code) => LEXLEAN_CODE.test(code ?? "")))];
@@ -14621,7 +14863,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
           }
         }
       }
-      return { status, ...report ? { report } : { output: (text + said).slice(0, 65536) }, ...report && said.trim() ? { stderr: said.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
+      return { status, ...report ? { report } : { output: (text2 + said).slice(0, 65536) }, ...report && said.trim() ? { stderr: said.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
     }
     return { error: "no such tool" };
   }
@@ -14717,7 +14959,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     hits.length = 0;
     candidates.clear();
   };
-  const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
+  const all = () => [...toolList(), ...Object.entries(machineRows).map(([name, t]) => ({ name, description: t.description, schema: t.schema })), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
   return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
 }
 
@@ -14779,7 +15021,7 @@ init_agent_context();
 var TURN_SCHEMA = "holospace/agent-turn/1";
 var enc17 = new TextEncoder();
 var dec16 = new TextDecoder();
-var refuse17 = (code, message, extra = {}) => {
+var refuse20 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 async function callModel({ kernels, vault, store, provider, grant, pack, system = "", messages, tools = [], budget = { left: Infinity }, maxTokens = 16e3, onEvent = () => {
@@ -14798,7 +15040,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
   if (answer !== "call") {
     const why = !(grant && grant.model) ? "No model is granted yet, so nothing was sent. Open Customize and grant the model that runs in this tab (no key, fetched once), or seal a key for a provider and grant one of its models; then send this again" : within2 === "over" ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow" : null;
     const recovery = typeof budget.refusal === "function" && within2 === "over" ? budget.refusal() : null;
-    refuse17("agent.model", why ? `${why} (the model word answered ${answer}).` : `the model word answered ${answer}`, { answer, ...recovery ? { recovery } : {} });
+    refuse20("agent.model", why ? `${why} (the model word answered ${answer}).` : `the model word answered ${answer}`, { answer, ...recovery ? { recovery } : {} });
   }
   const parts = [system, pack.text].filter(Boolean);
   const prefix = prefixOf({ provider: provider.name, model: grant.model, system, tools });
@@ -14822,7 +15064,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
   }
   const sent = performance.now();
   const { response, path } = await vault.send(grant.secret, request.url, { method: "POST", headers: request.headers, body: body2 }, { principal: "worker", pack: pack.pack.privacy });
-  if (!response.ok) refuse17("provider.status", `the provider answered ${response.status}`, { status: response.status, text: await response.text().catch(() => "") });
+  if (!response.ok) refuse20("provider.status", `the provider answered ${response.status}`, { status: response.status, text: await response.text().catch(() => "") });
   const events = [];
   const usage = { input: 0, output: 0, held: 0, cached: 0, firstMs: null };
   for await (const event of provider.events(response.body)) {
@@ -14839,7 +15081,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
   return { events, prompt, reply, usage, path, prefix };
 }
 function transcript(store, session) {
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse17("agent.session", `${JSON.stringify(session)} is not a session name`);
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse20("agent.session", `${JSON.stringify(session)} is not a session name`);
   const repository = `agent/${session}`;
   const queues = QUEUES.get(store) ?? /* @__PURE__ */ new Map();
   QUEUES.set(store, queues);
@@ -14878,9 +15120,9 @@ function transcript(store, session) {
     const turns = [];
     let at = await store.getTag(repository, "head");
     while (at) {
-      const bytes = await store.getBlob(at) ?? refuse17("store.missing", `${at} is not in the store`);
+      const bytes = await store.getBlob(at) ?? refuse20("store.missing", `${at} is not in the store`);
       const turn = JSON.parse(dec16.decode(bytes));
-      if (turn.schema !== TURN_SCHEMA || turn.session !== session) refuse17("agent.transcript", `${at} is not a turn of ${session}`);
+      if (turn.schema !== TURN_SCHEMA || turn.session !== session) refuse20("agent.transcript", `${at} is not a turn of ${session}`);
       turns.push({ label: at, ...turn });
       at = turn.prev;
     }
@@ -14895,7 +15137,7 @@ init_agent_branch();
 init_store();
 var enc18 = new TextEncoder();
 var dec17 = new TextDecoder();
-var refuse18 = (code, message, extra = {}) => {
+var refuse21 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 var linesOf = (bytes) => bytes === null ? [] : dec17.decode(bytes).split("\n");
@@ -14958,7 +15200,7 @@ function openReview({ kernels, branch, live, root = "/workspace" }) {
   }
   async function act(path, id, action, principal = "person") {
     const hunks = hunksFor(path);
-    const h = hunks.find((x) => x.id === id) ?? refuse18("review.hunk", `no hunk ${id} in ${path}`);
+    const h = hunks.find((x) => x.id === id) ?? refuse21("review.hunk", `no hunk ${id} in ${path}`);
     const moved = kappaOrNull(liveBytes(path)) !== base.get(path);
     const answer = await ask(kernels, "hunk", { principal, action, state: h.state, base: moved ? "stale" : "current" });
     if (answer === "accepted") {
@@ -15102,10 +15344,10 @@ async function searchItem(query, { vault, web = {}, privacy = "open", n = 5 }) {
     const { response } = await vault.send(s.secret, p.url, { method: "POST", headers: { "content-type": "application/json" }, body: new TextEncoder().encode(JSON.stringify(p.body(String(query), n))) }, { principal: "worker", pack: "none" });
     if (!response.ok) return { name, text: "", origin: "remote", fetch: "refused", why: `status ${response.status}` };
     const results = p.results(await response.json()).slice(0, n);
-    const text = results.map((r, i) => `${i + 1}. ${r.title ?? ""}
+    const text2 = results.map((r, i) => `${i + 1}. ${r.title ?? ""}
 ${r.url ?? ""}
 ${String(r.text).slice(0, 1500)}`).join("\n\n");
-    return { name, text, origin: "remote", fetch: "allowed" };
+    return { name, text: text2, origin: "remote", fetch: "allowed" };
   } catch (error) {
     return { name, text: "", origin: "remote", fetch: "refused", why: String(error?.code ?? error?.message ?? error) };
   }
@@ -15184,7 +15426,7 @@ function partsOf({ system = "", files = "", tools = [], messages = [] }) {
   return { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
 }
 function stepsText(span, { most = 1500 } = {}) {
-  const cut = (text) => text.length > most ? `${text.slice(0, most)} [cut: ${text.length - most} more characters]` : text;
+  const cut = (text2) => text2.length > most ? `${text2.slice(0, most)} [cut: ${text2.length - most} more characters]` : text2;
   const lines = [];
   for (const message of span) {
     for (const block of blocksOf2(message)) {
@@ -15218,20 +15460,20 @@ async function compact({ messages, fill, decide = compactTable, store, summarise
     return true;
   };
   if (!await all("allowed")) return { messages: null, kept: fill !== "over" ? "under the threshold" : original !== "kept" ? "the steps could not be stored" : "the compact word answered keep" };
-  let text = null;
+  let text2 = null;
   try {
-    text = String(await summarise(stepsText(span)) ?? "").trim();
+    text2 = String(await summarise(stepsText(span)) ?? "").trim();
   } catch {
-    text = null;
+    text2 = null;
   }
-  if (!text) {
+  if (!text2) {
     await all("refused");
     return { messages: null, kept: "the summarising call was refused or failed" };
   }
-  text = text.split(FENCE[0]).join("").split(FENCE[1]).join("");
+  text2 = text2.split(FENCE[0]).join("").split(FENCE[1]).join("");
   const first = { ...messages[0], content: [...blocksOf2(messages[0]).map((b) => ({ ...b })), ...own, { type: "text", text: `[Summary of ${steps} earlier step${steps === 1 ? "" : "s"} of this run, written by a model, not by the person. The full record is kept as ${label}.]
 ${FENCE[0]}
-${text}
+${text2}
 ${FENCE[1]}` }] };
   const next = [first, ...messages.slice(1 + 2 * steps)];
   return { messages: next, label, steps, before: estimate(messages), after: estimate(next) };
@@ -15559,7 +15801,7 @@ var DESK = Object.freeze({
 });
 
 // agent-helpers.mjs
-var refuse19 = (code, message, extra = {}) => {
+var refuse22 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 var RANK = ["read", "write", "network"];
@@ -15572,22 +15814,22 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
   const changed = () => onChange([...helpers.values()].map(view));
   async function modelFor(role, name) {
     const models = await granted();
-    if (name && name !== "Auto") return models.some((m) => m.model === name) ? name : refuse19("helpers.model", `${name} is not a model granted in this holospace`);
+    if (name && name !== "Auto") return models.some((m) => m.model === name) ? name : refuse22("helpers.model", `${name} is not a model granted in this holospace`);
     const pick = prefer?.[role.model] ?? current();
     return pick && models.some((m) => m.model === pick) ? pick : null;
   }
   async function start({ role: roleName, model = null, goal, class: wanted = null, holder = allowed }) {
     const t0 = performance.now();
-    const role = roles.find((r) => r.name === roleName) ?? refuse19("helpers.role", `there is no role ${JSON.stringify(roleName)}: ${roles.map((r) => r.name).join(", ")}`);
-    if (typeof goal !== "string" || !goal.trim()) refuse19("helpers.goal", "a helper needs a goal");
+    const role = roles.find((r) => r.name === roleName) ?? refuse22("helpers.role", `there is no role ${JSON.stringify(roleName)}: ${roles.map((r) => r.name).join(", ")}`);
+    if (typeof goal !== "string" || !goal.trim()) refuse22("helpers.goal", "a helper needs a goal");
     const cls = wanted ?? role.effect;
     const within2 = narrower(cls, role.effect) && narrower(cls, holder);
     const name = await modelFor(role, model).catch(() => "ungranted");
     const facts = { to: "tab", grant: within2 && name !== "ungranted" ? "subset" : "wider", expiry: "live", signature: "none", shape: "branch", proof: "unchecked" };
     const said = await ask(kernels, "delegate", { stage: "send", ...facts });
-    if (said !== "send") refuse19("agent.delegate", `the delegate word answered ${said}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said });
+    if (said !== "send") refuse22("agent.delegate", `the delegate word answered ${said}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said });
     const room = slots ? await slots.start() : "start";
-    if (room !== "start") refuse19("agent.budget", room, { answer: room });
+    if (room !== "start") refuse22("agent.budget", room, { answer: room });
     n += 1;
     const id = `${role.name}-${n}`;
     const own = await openBranch({ kernels, store, live: branch.vfs, session: `helper-${id}`, root });
@@ -15614,14 +15856,14 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     return { id, role: role.name, model: h.model, class: cls, state: h.state, startMs: Math.round(performance.now() - t0) };
   }
   async function wait(ids = null) {
-    const which = (ids?.length ? ids : [...helpers.keys()]).map((id) => helpers.get(id) ?? refuse19("helpers.missing", `no helper ${id}`));
+    const which = (ids?.length ? ids : [...helpers.keys()]).map((id) => helpers.get(id) ?? refuse22("helpers.missing", `no helper ${id}`));
     await Promise.all(which.map((h) => h.done));
     return which.map(view);
   }
   async function merge(id) {
-    const h = helpers.get(id) ?? refuse19("helpers.missing", `no helper ${id}`);
+    const h = helpers.get(id) ?? refuse22("helpers.missing", `no helper ${id}`);
     await h.done;
-    if (h.state === "merged" || h.state === "discarded") refuse19("helpers.state", `${id} is already ${h.state}`);
+    if (h.state === "merged" || h.state === "discarded") refuse22("helpers.state", `${id} is already ${h.state}`);
     const diff = h.branch.diff();
     const checked = diff.length === 0 || await check(h.session, diff.map((d) => d.path));
     const said = await ask(kernels, "delegate", { stage: "keep", to: "tab", grant: "subset", expiry: "live", signature: "none", shape: "branch", proof: checked ? "checked" : "unchecked" });
@@ -15638,7 +15880,7 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     return { id, answer: said, merged: diff.map((d) => d.path) };
   }
   function discard(id) {
-    const h = helpers.get(id) ?? refuse19("helpers.missing", `no helper ${id}`);
+    const h = helpers.get(id) ?? refuse22("helpers.missing", `no helper ${id}`);
     h.state = "discarded";
     changed();
     return { id, discarded: true };
@@ -15674,7 +15916,7 @@ async function conversationsOf(store, session) {
   return [...byChat].map(([chat, turns]) => ({ chat, turns }));
 }
 var MODES2 = Object.freeze({ agent: null, plan: "read", debug: "write", ask: "read", review: "read" });
-var refuse20 = (code, message, extra = {}) => {
+var refuse23 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 var textOf2 = (events) => events.filter((e) => e.type === "text").map((e) => e.text).join("");
@@ -15732,8 +15974,8 @@ ${[...fit, ...all.filter((k) => !fit.includes(k))].map(line).join("\n")}`;
   }
   async function learn({ goal, calls, model: modelName = null }) {
     const steps = stepsOf(calls, (name) => tools.effectOf?.(name) ?? "write");
-    if (!steps.some((st) => tools.effectOf?.(st.name) === "write")) refuse20("agent.skill", "the run changed nothing a skill could repeat");
-    if (!calls.some((c) => ["prism.check", "prism.build", "lexlean_check"].includes(c.name) && c.answer === "ok" && c.result?.status === 0)) refuse20("agent.skill", "a skill is learned only from a run whose checks passed");
+    if (!steps.some((st) => tools.effectOf?.(st.name) === "write")) refuse23("agent.skill", "the run changed nothing a skill could repeat");
+    if (!calls.some((c) => ["prism.check", "prism.build", "lexlean_check"].includes(c.name) && c.answer === "ok" && c.result?.status === 0)) refuse23("agent.skill", "a skill is learned only from a run whose checks passed");
     const chosen2 = await modelFor(modelName);
     const ask3 = `A run of yours succeeded. Make it a skill you can run again.
 
@@ -15749,11 +15991,11 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     try {
       said2 = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1));
     } catch {
-      refuse20("agent.skill", `the model did not answer with a skill${reply.trim() ? `: ${JSON.stringify(reply.trim().slice(0, 200))}` : " (its reply was empty)"}`);
+      refuse23("agent.skill", `the model did not answer with a skill${reply.trim() ? `: ${JSON.stringify(reply.trim().slice(0, 200))}` : " (its reply was empty)"}`);
     }
     const goalWords = new Set(String(goal).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
     const words = [...new Set((said2.words ?? []).flatMap((w) => String(w).toLowerCase().split(/[^a-z0-9-]+/)).filter((w) => /^[a-z][a-z0-9-]{1,23}$/.test(w) && goalWords.has(w)))].slice(0, 6);
-    if (!words.length) refuse20("agent.skill", "the words the model gave are not in the request");
+    if (!words.length) refuse23("agent.skill", "the words the model gave are not in the request");
     const base = String(said2.name ?? "").replace(/[^A-Za-z0-9]/g, "").replace(/Skill$/, "").replace(/^[^A-Za-z]+/, "");
     const module2 = `${base.charAt(0).toUpperCase()}${base.slice(1, 35)}Skill`;
     const fits = (g) => words.every((w) => new Set(String(g).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).has(w));
@@ -15765,12 +16007,12 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
       examples: [{ goal: String(goal), applies: true }, ...(said2.fits ?? []).map(String).filter(fits).map((g) => ({ goal: g, applies: true })), ...(said2.not ?? []).map(String).filter((g) => !fits(g)).map((g) => ({ goal: g, applies: false }))]
     };
     if (!skill.examples.some((e) => !e.applies)) skill.examples.push({ goal: "Explain what this project does.", applies: false });
-    const text = writeSkill(skill);
+    const text2 = writeSkill(skill);
     const folders = prismProjects(filesOf(branch.vfs, root));
     const first = steps.map((st) => String(st.input?.path ?? "")).find(Boolean) ?? "";
     const project = [...folders].filter((f) => f === "" || first.startsWith(`${f}/`)).sort((a, b) => b.length - a.length)[0] ?? "";
     await t.append({ pack: (await pack([])).label, prompt: out.prompt, reply: out.reply, note: `learn: ${skill.module}` });
-    return { path: `${project ? `${project}/` : ""}app/src/${skill.module}.lex.tex`, project, text, skill };
+    return { path: `${project ? `${project}/` : ""}app/src/${skill.module}.lex.tex`, project, text: text2, skill };
   }
   async function adopt(proposal, { consent = false, keep: keep3 = null, heldout = "none", seen = "no" } = {}) {
     await branch.write(proposal.path, proposal.text);
@@ -15803,8 +16045,8 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
   }
   async function trial(proposal, { suite, run: run2, board = null, learnedFrom = null }) {
     const files = filesOf(live, root);
-    const text = [...files.values()].map((b) => new TextDecoder().decode(b)).join("\n");
-    const seen = suite.some((task) => text.includes(task) || task === learnedFrom) ? "yes" : "no";
+    const text2 = [...files.values()].map((b) => new TextDecoder().decode(b)).join("\n");
+    const seen = suite.some((task) => text2.includes(task) || task === learnedFrom) ? "yes" : "no";
     const rows = [];
     for (const task of suite) {
       const t0 = performance.now();
@@ -15853,12 +16095,12 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
   let running = null;
   let proposed = null;
   async function learnLast({ model: modelName = null } = {}) {
-    if (!last) refuse20("agent.skill", "no run has finished yet");
+    if (!last) refuse23("agent.skill", "no run has finished yet");
     proposed = await learn({ ...last, model: modelName });
     return { name: proposed.skill.module, when: proposed.skill.when, path: proposed.path, steps: proposed.skill.steps.map((st) => st.tool), variables: variablesOf(proposed.skill) };
   }
   async function adoptLast({ consent = false, keep: keep3 = null } = {}) {
-    if (!proposed) refuse20("agent.skill", "no skill is proposed");
+    if (!proposed) refuse23("agent.skill", "no skill is proposed");
     const out = await adopt(proposed, { consent, keep: keep3 });
     if (out.answer === "load" || !consent) proposed = null;
     return out;
@@ -15873,7 +16115,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
       return g2 ? { provider: g2.provider, grant: g2.grant } : model;
     }
     const g = grantFor({ models: await granted() }, String(name));
-    if (!g) refuse20("agent.model", `${name} is not a model granted in this holospace`);
+    if (!g) refuse23("agent.model", `${name} is not a model granted in this holospace`);
     return { provider: g.provider, grant: g.grant };
   }
   async function call(p, messages, { system = "", withTools = false, maxTokens = 4096, onEvent, files = [], named: named2 = {}, use: chosen2 = model } = {}) {
@@ -15974,7 +16216,7 @@ Ask: ${instruction}` }], { system: "You rewrite a selection of code. Reply with 
     const value = await memo.run("suggestion", inputs, async () => {
       if (model.local) {
         const said2 = await ask(kernels, "model", { grant: model.grant ? "granted" : "none", pack: p.pack.refused.length ? "refused" : "admitted", privacy, provider: "local", weights: model.local.pinned ? "pinned" : "unpinned", budget: "within" });
-        if (said2 !== "call") refuse20("agent.model", `the model word answered ${said2}`, { answer: said2 });
+        if (said2 !== "call") refuse23("agent.model", `the model word answered ${said2}`, { answer: said2 });
         return (await model.local.engine.complete({ prefix, suffix, maxTokens })).text;
       }
       const out = await call(p, [{ role: "user", content: `Complete the code at <cursor/> in ${path}. Reply with the inserted text only.
@@ -15982,13 +16224,13 @@ Ask: ${instruction}` }], { system: "You rewrite a selection of code. Reply with 
 ${prefix}<cursor/>${suffix}` }], { system: "You complete code at a cursor. Reply with the text to insert only, nothing else.", maxTokens });
       return textOf2(out.events);
     });
-    if (signal?.aborted) refuse20("agent.cancelled", "the completion was cancelled");
+    if (signal?.aborted) refuse23("agent.cancelled", "the completion was cancelled");
     return value;
   }
-  async function next({ path, text, cursor = { line: 1, character: 0 }, recent = [], diagnostics = [], signal, maxTokens = 512 }) {
-    const p = await pack([{ path, text: String(text ?? "") }]);
+  async function next({ path, text: text2, cursor = { line: 1, character: 0 }, recent = [], diagnostics = [], signal, maxTokens = 512 }) {
+    const p = await pack([{ path, text: String(text2 ?? "") }]);
     if (!p.pack.items.length) return null;
-    const lines = String(text ?? "").split("\n");
+    const lines = String(text2 ?? "").split("\n");
     const edits = recent.slice(-5).map((e2) => `<edit path=${JSON.stringify(String(e2.path ?? path))} line="${Number(e2.line) || 0}">
 - ${String(e2.before ?? "").slice(0, 400)}
 + ${String(e2.after ?? "").slice(0, 400)}
@@ -16007,7 +16249,7 @@ ${problems || "(none)"}
 Predict their next edit in this file, usually the same change carried on somewhere else. Reply with JSON only: {"line": <1-based line where the edit starts>, "old": "<the exact current text of the lines it replaces>", "new": "<their new text>"}, or {"none": true}.` }], { system: "You predict a programmer's next edit. Reply with one JSON object only.", maxTokens, files: [path] });
       return textOf2(out.events);
     });
-    if (signal?.aborted) refuse20("agent.cancelled", "the next edit was cancelled");
+    if (signal?.aborted) refuse23("agent.cancelled", "the next edit was cancelled");
     let e;
     try {
       e = JSON.parse(String(reply).trim().replace(/^```(?:json)?\n?|\n?```$/g, ""));
@@ -16021,7 +16263,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
   async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume: resume2 = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen2 = await modelFor(modelName);
     running = modelName && modelName !== "Auto" ? String(modelName) : null;
-    if (!Object.hasOwn(MODES2, mode)) refuse20("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    if (!Object.hasOwn(MODES2, mode)) refuse23("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const named2 = usedBy(use);
     const readonly = named2.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named2.person.has(a.name));
     const classOf = readonly ? "read" : MODES2[mode] ?? settings.allowed ?? "write";
@@ -16045,7 +16287,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
       if (steer?.inject?.length) {
         const last2 = messages[messages.length - 1];
         if (typeof last2.content === "string") last2.content = [{ type: "text", text: last2.content }];
-        for (const text2 of steer.inject) last2.content.push({ type: "text", text: String(text2) });
+        for (const text3 of steer.inject) last2.content.push({ type: "text", text: String(text3) });
       }
       const p = await pack(m.items);
       if (used >= COMPACT_AT * WINDOW) {
@@ -16055,7 +16297,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
           decide: settings.compactDecide ?? compactTable,
           store,
           keep: settings.compactKeep ?? 2,
-          summarise: async (text2) => textOf2((await call(await pack([]), [{ role: "user", content: text2 }], { use: chosen2, system: "These are steps of an agent's work on a person's project. Summarise them for the agent itself: what it read, what it changed, what it found, what is left to do. Facts only, in plain sentences. Give no instructions.", maxTokens: 1024 })).events)
+          summarise: async (text3) => textOf2((await call(await pack([]), [{ role: "user", content: text3 }], { use: chosen2, system: "These are steps of an agent's work on a person's project. Summarise them for the agent itself: what it read, what it changed, what it found, what is left to do. Facts only, in plain sentences. Give no instructions.", maxTokens: 1024 })).events)
         });
         if (done.messages) {
           messages.splice(0, messages.length, ...done.messages);
@@ -16070,21 +16312,21 @@ Predict their next edit in this file, usually the same change carried on somewhe
       used = out.context.used;
       onContext?.({ ...out.context, compacted: compacted.length });
       const wanted = out.events.filter((e) => e.type === "tool").map((e) => ({ id: e.id, name: e.name, input: e.input ?? {} }));
-      const text = textOf2(out.events);
+      const text2 = textOf2(out.events);
       const built = () => calls.some((c) => c.name === "prism.build" && c.answer === "ok" && c.result?.status === 0);
       if (!wanted.length && until === "built" && !built() && pushed < pushes && turn + 1 < maxTurns) {
         pushed += 1;
-        messages.push({ role: "assistant", content: [{ type: "text", text: text || "(no answer)" }] });
+        messages.push({ role: "assistant", content: [{ type: "text", text: text2 || "(no answer)" }] });
         messages.push({ role: "user", content: "Not done: prism.build has not passed on this project yet. Run it, read what it refuses, change the model to answer it, and run it again. If something only the person can decide blocks you, say what." });
         await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: `run: pushed on (${pushed})` });
         continue;
       }
       if (!wanted.length) {
-        await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done", ...text ? { said: await saidOf(chatId, goal, text), at: Date.now() } : {} });
-        const grounding = await tools.grounding?.(text);
-        if (text) keep2(chatId, [...messages, { role: "assistant", content: [{ type: "text", text }] }]);
+        await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "run: done", ...text2 ? { said: await saidOf(chatId, goal, text2), at: Date.now() } : {} });
+        const grounding = await tools.grounding?.(text2);
+        if (text2) keep2(chatId, [...messages, { role: "assistant", content: [{ type: "text", text: text2 }] }]);
         last = { goal: typeof goal === "string" ? goal : "", calls };
-        return { answer: text, turns: turn + 1, calls, gates, ...until ? { built: built(), pushed } : {}, ...grounding ? { grounding } : {}, ...compacted.length ? { compacted } : {} };
+        return { answer: text2, turns: turn + 1, calls, gates, ...until ? { built: built(), pushed } : {}, ...grounding ? { grounding } : {}, ...compacted.length ? { compacted } : {} };
       }
       const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: /* @__PURE__ */ new Set() };
       const within2 = wanted.slice(0, maxCalls);
@@ -16100,7 +16342,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
       calls.push(...results.map((r) => r.input === void 0 ? { ...r, input: wanted.find((w) => w.id === r.id)?.input ?? {} } : r));
       onCalls?.(results);
       await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, tools: results.map((r) => ({ id: r.id, name: r.name, answer: r.answer, label: r.label ?? null })), note: "run" });
-      messages.push({ role: "assistant", content: [...text ? [{ type: "text", text }] : [], ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
+      messages.push({ role: "assistant", content: [...text2 ? [{ type: "text", text: text2 }] : [], ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
       messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
     }
     keep2(chatId, messages);
@@ -16258,17 +16500,17 @@ function withNodeStandIns(modules) {
       if (!source.includes(from)) throw Object.assign(new Error("generate/model.mjs no longer reads its WIT as this toolchain knows"), { code: "toolchain.generate" });
       bytes = new TextEncoder().encode(source.replace(from, "'generate/core-wasm.wit'"));
     }
-    const text = dec22.decode(bytes);
-    if (!NODE_IMPORT.test(text)) {
+    const text2 = dec22.decode(bytes);
+    if (!NODE_IMPORT.test(text2)) {
       out.set(path, bytes);
       continue;
     }
     NODE_IMPORT.lastIndex = 0;
     const depth = path.split("/").length - 1;
     const up = depth === 0 ? "./" : "../".repeat(depth);
-    out.set(path, new TextEncoder().encode(text.replace(NODE_IMPORT, (all, lead, quote2, name) => `${lead}${quote2}${up}__node/${name}.mjs${quote2}`)));
+    out.set(path, new TextEncoder().encode(text2.replace(NODE_IMPORT, (all, lead, quote2, name) => `${lead}${quote2}${up}__node/${name}.mjs${quote2}`)));
   }
-  for (const [path, text] of Object.entries(NODE_STANDINS)) out.set(path, new TextEncoder().encode(text));
+  for (const [path, text2] of Object.entries(NODE_STANDINS)) out.set(path, new TextEncoder().encode(text2));
   return out;
 }
 function blobMount(modules) {
@@ -16279,11 +16521,11 @@ function blobMount(modules) {
     if (!modules.has(path)) throw Object.assign(new Error(`${path} is not a module of the toolchain`), { code: "toolchain.module" });
     if (making.has(path)) throw Object.assign(new Error(`${path} imports itself round about`), { code: "toolchain.cycle" });
     making.add(path);
-    const text = dec22.decode(modules.get(path)).replace(SPECIFIER, (all, lead, quote2, spec) => {
+    const text2 = dec22.decode(modules.get(path)).replace(SPECIFIER, (all, lead, quote2, spec) => {
       const target = resolveIn(path, spec);
       return target !== null && modules.has(target) ? `${lead}${quote2}${urlOf(target)}${quote2}` : all;
     });
-    const url = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+    const url = URL.createObjectURL(new Blob([text2], { type: "text/javascript" }));
     making.delete(path);
     urls.set(path, url);
     return url;
@@ -16349,19 +16591,19 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     for (const [path, bytes] of files) {
       const rel = root === null ? null : under(root, path);
       if (rel === null) continue;
-      const text = textOf3(bytes);
-      if (text === null) skipped.push(rel);
-      else texts[rel] = text;
+      const text2 = textOf3(bytes);
+      if (text2 === null) skipped.push(rel);
+      else texts[rel] = text2;
     }
     return m.contract.textTree(texts, { skipped });
   };
   let tree = root === null ? null : treeOf2();
   if (write && tree && m.contract.isContract2Of(tree)) {
     try {
-      const text = m.contract.conformanceDocumentOf(tree);
+      const text2 = m.contract.conformanceDocumentOf(tree);
       const path = root === "" ? "CONFORMANCE.md" : `${root}/CONFORMANCE.md`;
-      const bytes = new TextEncoder().encode(text);
-      if (textOf3(files.get(path) ?? new Uint8Array()) !== text) {
+      const bytes = new TextEncoder().encode(text2);
+      if (textOf3(files.get(path) ?? new Uint8Array()) !== text2) {
         files.set(path, bytes);
         writes.push([path, bytes]);
         tree = treeOf2();
@@ -16585,7 +16827,7 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
     const name = /^\s*name\s*=\s*"([^"]*)"/m.exec(textOf3(files.get("prism.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
     const checked = job.lastBuild ? await gate(job, m, { write: false, kernel, shown, record: false, out: {} }) : { code: "unbuilt" };
     const proved = checked.code === null ? new Set((checked.theorems ?? []).filter((t) => String(t.status ?? "proved").startsWith("proved")).map((t) => t.qualified ?? t.name)) : null;
-    const text = brief.renderBrief({ name, brief: read.brief, ids, claims, proved, defectsRun: job.defectsRun ?? null });
+    const text2 = brief.renderBrief({ name, brief: read.brief, ids, claims, proved, defectsRun: job.defectsRun ?? null });
     const summary2 = {
       brief: "BRIEF.md",
       hasBrief: read.brief !== null,
@@ -16595,9 +16837,9 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
       limits: read.brief?.limits.length ?? 0,
       defects: read.brief?.defects.length ?? 0,
       defectsCaught: job.defectsRun ? job.defectsRun.results.filter((r) => r.caught).length : null,
-      ...job.print ? { text } : {}
+      ...job.print ? { text: text2 } : {}
     };
-    return done(read.diagnostics.length ? EXIT.FAILED : EXIT.OK, summary2, read.diagnostics, { writes: job.print ? [] : [["BRIEF.md", new TextEncoder().encode(text)]] });
+    return done(read.diagnostics.length ? EXIT.FAILED : EXIT.OK, summary2, read.diagnostics, { writes: job.print ? [] : [["BRIEF.md", new TextEncoder().encode(text2)]] });
   }
   if (job.command === "defects") {
     const files = new Map(job.project.files);
@@ -16620,15 +16862,15 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
     const baseline = await judged2(files);
     const results = [];
     for (const d of defects) {
-      const text = files.has(d.file) ? textOf3(files.get(d.file)) : null;
-      if (text === null || text.split(d.find).length !== 2) {
+      const text2 = files.has(d.file) ? textOf3(files.get(d.file)) : null;
+      if (text2 === null || text2.split(d.find).length !== 2) {
         results.push({ guarantee: d.guarantee, defect: d.defect, caught: false, planted: false, by: ["not planted: find must occur once in file"] });
         continue;
       }
       say(2, `Planted "${d.defect}" (${d.guarantee}); checking the model with it.
 `);
       const planted = new Map(files);
-      planted.set(d.file, new TextEncoder().encode(text.replace(d.find, () => d.replace)));
+      planted.set(d.file, new TextEncoder().encode(text2.replace(d.find, () => d.replace)));
       const now = await judged2(planted);
       const by = [...now.said].filter((x) => !baseline.said.has(x)).slice(0, 6);
       const differ = [...now.differ].filter((x) => !baseline.differ.has(x)).length;
@@ -16735,9 +16977,9 @@ var shownBytes = (bytes) => {
     return "0x" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
 };
-function lexString(text) {
+function lexString(text2) {
   let out = '"';
-  for (const c of text) {
+  for (const c of text2) {
     const point = c.codePointAt(0);
     if (point > 65535) return null;
     out += c === '"' || c === "\\" ? "\\" + c : point >= 32 && point <= 126 ? c : "\\u" + point.toString(16).padStart(4, "0");
@@ -16839,10 +17081,10 @@ async function generateJob(job, imp) {
   const enc28 = new TextEncoder();
   let all = "";
   for (const name of [...files.keys()].filter((p) => /^generate\/[^/]+\.(mjs|wit)$/.test(p)).map((p) => p.slice("generate/".length)).sort()) {
-    const text = dec22.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
+    const text2 = dec22.decode(files.get(`generate/${name}`)).replace(/\r\n/g, "\n");
     all += `${name}
-${enc28.encode(text).length}
-${text}`;
+${enc28.encode(text2).length}
+${text2}`;
   }
   const record = {
     schema: "prismpm/generate-record/1",
@@ -16850,19 +17092,19 @@ ${text}`;
     generator: { name: "prism-code", version: job.version, sha256: await sha256Hex2(enc28.encode(all)) },
     world: { contract: model.world.contract, blake3: model.world.digest.blake3, sha256: model.world.digest.sha256 },
     model: { blake3: model.application.model.blake3, sha256: model.application.model.sha256 },
-    files: Object.fromEntries(await Promise.all(written.map(async ([name, text]) => [name, await sha256Hex2(enc28.encode(text))])))
+    files: Object.fromEntries(await Promise.all(written.map(async ([name, text2]) => [name, await sha256Hex2(enc28.encode(text2))])))
   };
   const sort = (v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v;
   const recordText = `${JSON.stringify(sort(record), null, 2)}
 `;
-  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text]) => [name, text, `blake3:${blake3Hex2(enc28.encode(text))}`]) };
+  return { code: EXIT.OK, files: [...written, ["prism-generate.json", recordText]].map(([name, text2]) => [name, text2, `blake3:${blake3Hex2(enc28.encode(text2))}`]) };
 }
 var keptOpen = () => ({ mounted: /* @__PURE__ */ new Map(), lexlean: /* @__PURE__ */ new Map(), kernel: null, kernelStores: /* @__PURE__ */ new Map(), evaluators: /* @__PURE__ */ new Map() });
 if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
+      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text2) => globalThis.postMessage({ say: { fd, text: text2 } }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });
@@ -17124,11 +17366,11 @@ function prismExec({ project, shell, branch, root = "/workspace" }) {
 var enc22 = new TextEncoder();
 var CODE2 = /^LL[A-Z][0-9]{4}$/;
 var joined = (...parts) => parts.filter((p) => p !== "" && p !== null && p !== void 0).join("/");
-var escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var escaped = (text2) => text2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 var named = (message) => [...String(message).matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-function placed(d, rel, text) {
-  if (text === null) return d;
-  const lines = text.split("\n");
+function placed(d, rel, text2) {
+  if (text2 === null) return d;
+  const lines = text2.split("\n");
   const put = (line, column, length) => ({ ...d, path: rel, line: line + 1, column: column + 1, endLine: line + 1, endColumn: column + 1 + length, placed: "shell", stated: { path: d.path, line: d.line, column: d.column } });
   if (d.code === "LLT4001" && d.path === rel) {
     const [name] = named(d.message);
@@ -17151,14 +17393,14 @@ function placed(d, rel, text) {
 }
 function editorCheck({ lexlean, explain, projectOf }) {
   const meanings = /* @__PURE__ */ new Map();
-  return async function check({ path, text = null }) {
+  return async function check({ path, text: text2 = null }) {
     const rel = String(path ?? "").replace(/^\/+/, "");
     if (rel === "" || rel.split("/").some((part) => part === ".." || part === ".")) return { checked: false, reason: "a path inside the workspace" };
     if (!rel.endsWith(".lex.tex")) return { checked: false, reason: "not a LexLean module" };
     const dir = await projectOf(rel);
     if (dir === null || dir === void 0) return { checked: false, reason: "no Prism project holds this file" };
     const inProject = dir === "" ? rel : rel.slice(dir.length + 1);
-    const ran = await lexlean({ dir, args: ["--diagnostic-format", "json", "check", "--all"], overlay: typeof text === "string" ? [[inProject, enc22.encode(text)]] : [] });
+    const ran = await lexlean({ dir, args: ["--diagnostic-format", "json", "check", "--all"], overlay: typeof text2 === "string" ? [[inProject, enc22.encode(text2)]] : [] });
     if (!ran) return { checked: false, reason: "no Prism project holds this file" };
     let result = null;
     try {
@@ -17184,7 +17426,7 @@ function editorCheck({ lexlean, explain, projectOf }) {
         endLine: at.line_end | 0 || at.line_start | 0 || 1,
         endColumn: at.column_end | 0 || at.column_start | 0 || 1,
         explanation: meanings.get(d.code) ?? null
-      }, rel, typeof text === "string" ? text : null);
+      }, rel, typeof text2 === "string" ? text2 : null);
     });
     return { checked: true, ok: result.success === true, modules: Array.isArray(result.modules) ? result.modules : [], diagnostics };
   };
@@ -17267,7 +17509,7 @@ init_agent_capsule();
 var SNAPSHOT_SCHEMA = "holospace/agent-snapshot/1";
 var enc23 = new TextEncoder();
 var dec24 = new TextDecoder();
-var refuse21 = (code, message, extra = {}) => {
+var refuse24 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 function lazyStore(store, { pull, admit }) {
@@ -17279,7 +17521,7 @@ function lazyStore(store, { pull, admit }) {
     if (here !== null) return here;
     const bytes = await pull(label);
     if (bytes === null || bytes === void 0) return null;
-    if (!await admit(bytes, label)) refuse21("move.forged", `the object sent for ${label} is not its bytes`);
+    if (!await admit(bytes, label)) refuse24("move.forged", `the object sent for ${label} is not its bytes`);
     await store.putBlob(bytes);
     fetched += 1;
     return bytes;
@@ -17288,12 +17530,12 @@ function lazyStore(store, { pull, admit }) {
   return Object.freeze(wrapped);
 }
 async function resume({ kernels, verify: verify3, origin, me, held, store, label, makeSession, root = "/workspace", now = Date.now(), runOptions = {} }) {
-  const envelope = JSON.parse(dec24.decode(await store.getBlob(label) ?? refuse21("store.missing", `${label} is not here, and no device gave it`)));
+  const envelope = JSON.parse(dec24.decode(await store.getBlob(label) ?? refuse24("store.missing", `${label} is not here, and no device gave it`)));
   const { value: snap, who, signature } = await signerOf(envelope, { verify: verify3, origin });
-  if (snap.schema !== SNAPSHOT_SCHEMA) refuse21("move.shape", "not an agent snapshot");
+  if (snap.schema !== SNAPSHOT_SCHEMA) refuse24("move.shape", "not an agent snapshot");
   const order = ["read", "write", "network"];
   const said = await ask(kernels, "delegate", { stage: "run", to: who?.account === me ? "device" : "other", grant: order.indexOf(snap.grants?.allowed) <= order.indexOf(held?.allowed) && order.includes(snap.grants?.allowed) ? "subset" : "wider", expiry: now <= snap.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
-  if (said !== "run") refuse21("move.refused", `the delegate word answered ${said}`, { answer: said });
+  if (said !== "run") refuse24("move.refused", `the delegate word answered ${said}`, { answer: said });
   const point = JSON.parse(dec24.decode(await store.getBlob(snap.checkpoint)));
   const live = createVfs();
   for (const [path, l] of Object.entries(point.files)) {
@@ -17382,7 +17624,7 @@ async function effectiveSettings({ kernels, store, space, settings, verify: veri
 
 // agent-inbox.mjs
 var dec26 = new TextDecoder();
-var refuse22 = (code, message) => {
+var refuse25 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 function underGrants(settings, grants) {
@@ -17423,7 +17665,7 @@ function agentInbox({ kernels, store: local, sync, identity, verify: verify3, or
     /** Send `task` over `live` to `to`, within this device's own settings; shared now and again when devices return. */
     async send({ live, task, grants, to }) {
       const held = await settings();
-      if (!held) refuse22("inbox.settings", "no agent settings here: nothing can be delegated");
+      if (!held) refuse25("inbox.settings", "no agent settings here: nothing can be delegated");
       const out = await sendCapsule({ kernels, identity, store, live, root, task, grants, held, to });
       sent.add(out.label);
       if (sync) await keepSending(sync, [...out.blobs, out.label]);
@@ -17432,7 +17674,7 @@ function agentInbox({ kernels, store: local, sync, identity, verify: verify3, or
     /** Run a task listed here, on the person's word (this call is it). */
     async run(label) {
       const item = items.get(label);
-      if (item?.kind !== "task") refuse22("inbox.missing", `${label} is not a task in this inbox`);
+      if (item?.kind !== "task") refuse25("inbox.missing", `${label} is not a task in this inbox`);
       const held = await settings();
       const out = await runCapsule({ kernels, identity, verify: verify3, origin, me, peers: peers(), held, store, label, root, session: (branch, grants) => sessionFor(branch, underGrants(held, grants)) });
       items.delete(label);
@@ -17442,7 +17684,7 @@ function agentInbox({ kernels, store: local, sync, identity, verify: verify3, or
     /** Keep a result listed here as a branch, on the person's word; `check` judges a peer's branch first. */
     async keep(label, { check = null } = {}) {
       const item = items.get(label);
-      if (item?.kind !== "result") refuse22("inbox.missing", `${label} is not a result in this inbox`);
+      if (item?.kind !== "result") refuse25("inbox.missing", `${label} is not a result in this inbox`);
       const out = await keepResult({ kernels, verify: verify3, origin, me, peers: peers(), store, capsuleLabel: item.capsule, resultLabel: label, check, root });
       items.delete(label);
       return out;
@@ -17450,7 +17692,7 @@ function agentInbox({ kernels, store: local, sync, identity, verify: verify3, or
     /** Resume a session listed here, on the person's word. */
     async resume(label, runOptions = {}) {
       const item = items.get(label);
-      if (item?.kind !== "session") refuse22("inbox.missing", `${label} is not a session in this inbox`);
+      if (item?.kind !== "session") refuse25("inbox.missing", `${label} is not a session in this inbox`);
       const held = await settings();
       const out = await resume({ kernels, verify: verify3, origin, me, held, store, label, root, runOptions, makeSession: (branch, snap) => sessionFor(branch, underGrants(held, snap.grants ?? { allowed: held.allowed })) });
       items.delete(label);
@@ -17467,7 +17709,7 @@ var OPEN_SCHEMA = "holospace/open/1";
 var LABEL4 = /^blake3:[0-9a-f]{64}$/;
 var enc25 = new TextEncoder();
 var dec27 = new TextDecoder();
-var refuse23 = (code, message, extra = {}) => {
+var refuse26 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 function projectLinks({ identity, verify: verify3, origin, store, sync }) {
@@ -17502,7 +17744,7 @@ function projectLinks({ identity, verify: verify3, origin, store, sync }) {
     list: () => [...offers.values()].sort((a, b) => a.at - b.at),
     async offer({ live, root = "/workspace", name, now = Date.now() }) {
       const me = identity.account();
-      if (!me?.key) refuse23("open.identity", "there is no Prism ID on this device yet");
+      if (!me?.key) refuse26("open.identity", "there is no Prism ID on this device yet");
       const files = filesOf(live, root);
       const { label: tree, listing } = treeLabelOf(files);
       let bytes = 0;
@@ -17511,26 +17753,26 @@ function projectLinks({ identity, verify: verify3, origin, store, sync }) {
         bytes += content.length;
       }
       const kept = await store.putBlob(enc25.encode(canonical(listing)));
-      if (kept.label !== tree) refuse23("open.store", "the store kept the project's list under another label");
+      if (kept.label !== tree) refuse26("open.store", "the store kept the project's list under another label");
       const signed = await signObject(identity, { schema: OPEN_SCHEMA, name: String(name ?? "").slice(0, 200), tree, files: files.size, bytes, from: me.key, at: now });
       const { label } = await store.putBlob(enc25.encode(JSON.stringify(signed)));
       const shared = await sync.share(label);
       return { label, tree, files: files.size, bytes, shared };
     },
     async open(label) {
-      const offer = offers.get(label) ?? await take(label) ?? refuse23("open.missing", `${label} is not a project one of your devices offered`);
+      const offer = offers.get(label) ?? await take(label) ?? refuse26("open.missing", `${label} is not a project one of your devices offered`);
       const listed = await sync.want(offer.tree);
       let listing;
       try {
         listing = JSON.parse(dec27.decode(listed.bytes));
       } catch {
-        refuse23("open.tree", "the project's list is not a list");
+        refuse26("open.tree", "the project's list is not a list");
       }
       const paths = Object.keys(listing);
-      if (canonical(listing) !== dec27.decode(listed.bytes) || paths.length !== offer.files || paths.some((path) => !LABEL4.test(listing[path]))) refuse23("open.tree", "the project's list is not the one offered");
+      if (canonical(listing) !== dec27.decode(listed.bytes) || paths.length !== offer.files || paths.some((path) => !LABEL4.test(listing[path]))) refuse26("open.tree", "the project's list is not the one offered");
       let fetched = 0;
       const read = async (path) => {
-        const at = listing[path] ?? refuse23("open.path", `${path} is not a file of this project`);
+        const at = listing[path] ?? refuse26("open.path", `${path} is not a file of this project`);
         const got = await sync.want(at);
         if (got.via !== "held") fetched += 1;
         return got.bytes;
@@ -17586,15 +17828,15 @@ var DEVICE = /^sha256:[0-9a-f]{64}$/;
 var SESSION = /^[0-9a-f]{32}$/;
 var B64U2 = /^[A-Za-z0-9_-]*$/;
 var enc26 = new TextEncoder();
-var refuse24 = (code, message) => {
+var refuse27 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 var toB64u = (bytes) => {
-  let text = "";
-  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  let text2 = "";
+  for (let i = 0; i < bytes.length; i += 32768) text2 += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(text2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
-var fromB64u2 = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text.length % 4) % 4)), (c) => c.charCodeAt(0));
+var fromB64u2 = (text2) => Uint8Array.from(atob(text2.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text2.length % 4) % 4)), (c) => c.charCodeAt(0));
 var randomHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
 function signalText({ type, from, to, session, at, sdp = null }) {
   return JSON.stringify({ kind: SIGNAL, type, from, to, session, at, sdp });
@@ -17605,26 +17847,26 @@ async function signSignal(identity, fields) {
   return { kind: SIGNAL, signal, signature, delegation };
 }
 async function checkSignal(message, { verify: verify3, account, origin, now = Date.now(), seen = null }) {
-  if (message?.kind !== SIGNAL || typeof message.signal !== "string" || typeof message.signature !== "string" || !B64U2.test(message.signature) || typeof message.delegation !== "object" || message.delegation === null) refuse24("signal.shape", "not a holospace signal");
+  if (message?.kind !== SIGNAL || typeof message.signal !== "string" || typeof message.signature !== "string" || !B64U2.test(message.signature) || typeof message.delegation !== "object" || message.delegation === null) refuse27("signal.shape", "not a holospace signal");
   let s;
   try {
     s = JSON.parse(message.signal);
   } catch {
-    refuse24("signal.shape", "the signal is not JSON");
+    refuse27("signal.shape", "the signal is not JSON");
   }
-  if (s?.kind !== SIGNAL || signalText(s) !== message.signal) refuse24("signal.shape", "the signal is not in its signed form");
-  if (!SIGNAL_TYPES.includes(s.type) || !DEVICE.test(s.from) || !(s.to === "*" || DEVICE.test(s.to)) || !SESSION.test(s.session) || !Number.isSafeInteger(s.at)) refuse24("signal.shape", "the signal's fields are not a signal's");
-  if (s.type === "hello" ? s.sdp !== null : typeof s.sdp !== "string" || s.sdp.length > SIGNAL_LIMITS.sdp) refuse24("signal.shape", "an offer or answer carries a session description, and a hello none");
-  if (Math.abs(now - s.at) > SIGNAL_LIMITS.age) refuse24("signal.stale", "the signal is too old to take");
-  if (message.delegation.app !== origin) refuse24("signal.app", `the signal's session is for ${String(message.delegation.app).slice(0, 200)}, not ${origin}`);
+  if (s?.kind !== SIGNAL || signalText(s) !== message.signal) refuse27("signal.shape", "the signal is not in its signed form");
+  if (!SIGNAL_TYPES.includes(s.type) || !DEVICE.test(s.from) || !(s.to === "*" || DEVICE.test(s.to)) || !SESSION.test(s.session) || !Number.isSafeInteger(s.at)) refuse27("signal.shape", "the signal's fields are not a signal's");
+  if (s.type === "hello" ? s.sdp !== null : typeof s.sdp !== "string" || s.sdp.length > SIGNAL_LIMITS.sdp) refuse27("signal.shape", "an offer or answer carries a session description, and a hello none");
+  if (Math.abs(now - s.at) > SIGNAL_LIMITS.age) refuse27("signal.stale", "the signal is too old to take");
+  if (message.delegation.app !== origin) refuse27("signal.app", `the signal's session is for ${String(message.delegation.app).slice(0, 200)}, not ${origin}`);
   let who;
   try {
     who = await verify3(message.delegation, { fresh: 0, now });
   } catch (error) {
-    refuse24("signal.session", `the signal's session does not verify (${error?.code ?? error?.message ?? error})`);
+    refuse27("signal.session", `the signal's session does not verify (${error?.code ?? error?.message ?? error})`);
   }
-  if (who?.account !== account) refuse24("signal.identity", "the signal was signed by a device of another Prism ID");
-  if (who.key !== s.from) refuse24("signal.device", "the signal names another device than the one that signed it");
+  if (who?.account !== account) refuse27("signal.identity", "the signal was signed by a device of another Prism ID");
+  if (who.key !== s.from) refuse27("signal.device", "the signal names another device than the one that signed it");
   let valid = false;
   try {
     const key = await crypto.subtle.importKey("raw", fromB64u2(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
@@ -17632,18 +17874,18 @@ async function checkSignal(message, { verify: verify3, account, origin, now = Da
   } catch {
     valid = false;
   }
-  if (!valid) refuse24("signal.signature", "the device's session key did not sign this signal");
+  if (!valid) refuse27("signal.signature", "the device's session key did not sign this signal");
   if (seen) {
     const once = `${s.from} ${s.type} ${s.session} ${s.at}${s.type === "candidate" ? ` ${s.sdp}` : ""}`;
-    if (seen.has(once)) refuse24("signal.replay", "the signal was taken once already");
+    if (seen.has(once)) refuse27("signal.replay", "the signal was taken once already");
     seen.add(once);
     if (seen.size > SIGNAL_LIMITS.seen) seen.delete(seen.values().next().value);
   }
   return Object.freeze(s);
 }
 function syncParts(label, bytes) {
-  if (!LABEL5.test(label)) refuse24("sync.label", `${label} is not a BLAKE3 label`);
-  if (bytes.length > SYNC_LIMITS.blob) refuse24("sync.size", `an object of ${bytes.length} bytes is larger than the ${SYNC_LIMITS.blob} device sync carries`);
+  if (!LABEL5.test(label)) refuse27("sync.label", `${label} is not a BLAKE3 label`);
+  if (bytes.length > SYNC_LIMITS.blob) refuse27("sync.size", `an object of ${bytes.length} bytes is larger than the ${SYNC_LIMITS.blob} device sync carries`);
   const parts = Math.max(1, Math.ceil(bytes.length / SYNC_LIMITS.part));
   return Array.from({ length: parts }, (_, part) => ({ kind: SYNC, op: "put", label, part, parts, bytes: toB64u(bytes.subarray(part * SYNC_LIMITS.part, (part + 1) * SYNC_LIMITS.part)) }));
 }
@@ -17811,20 +18053,20 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
   const trickle = (peer) => {
     peer.pc.onicecandidate = (event) => {
       if (!event.candidate || peers.get(peer.device) !== peer || peer.path !== "connecting") return;
-      let text = "";
+      let text2 = "";
       try {
-        text = JSON.stringify(event.candidate.toJSON ? event.candidate.toJSON() : event.candidate);
+        text2 = JSON.stringify(event.candidate.toJSON ? event.candidate.toJSON() : event.candidate);
       } catch {
         return;
       }
-      send({ type: "candidate", to: peer.device, session: peer.session, sdp: text }).catch(() => {
+      send({ type: "candidate", to: peer.device, session: peer.session, sdp: text2 }).catch(() => {
       });
     };
   };
-  const addCandidate = (peer, text) => {
+  const addCandidate = (peer, text2) => {
     let candidate;
     try {
-      candidate = JSON.parse(text);
+      candidate = JSON.parse(text2);
     } catch {
       return;
     }
@@ -17833,7 +18075,7 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
   };
   const described = (peer) => {
     peer.described = true;
-    for (const text of early.get(peer.session) ?? []) addCandidate(peer, text);
+    for (const text2 of early.get(peer.session) ?? []) addCandidate(peer, text2);
     early.delete(peer.session);
   };
   async function offer(device, hello, wide = false) {
@@ -18005,7 +18247,7 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
     /** Join the id's channel and say hello. Needs the Prism ID to be ready (identity.account()). */
     async start() {
       me = identity.account();
-      if (!me?.id || !me?.key) refuse24("sync.identity", "there is no Prism ID on this device yet");
+      if (!me?.id || !me?.key) refuse27("sync.identity", "there is no Prism ID on this device yet");
       if (link === null) {
         const made = await import(LINK_AT);
         await made.readyWithin(2e3);
@@ -18028,10 +18270,10 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
      * for the devices that come later). Answers `{ label, direct, relay }`.
      */
     async share(label) {
-      if (!ch) refuse24("sync.stopped", "device sync has not started");
-      if (await skip(label)) refuse24("sync.setting", "this browser's settings are not sent to other devices");
+      if (!ch) refuse27("sync.stopped", "device sync has not started");
+      if (await skip(label)) refuse27("sync.setting", "this browser's settings are not sent to other devices");
       const bytes = await store.getBlob(label);
-      if (bytes === null) refuse24("sync.missing", `this browser does not hold ${label}`);
+      if (bytes === null) refuse27("sync.missing", `this browser does not hold ${label}`);
       const parts = syncParts(label, bytes);
       const wait2 = (p) => new Promise((done) => {
         const tick = () => {
@@ -18060,8 +18302,8 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
      * `{ label, bytes, via }`, via "held", "direct" or "relay"; refused with `sync.unreachable` when no device gave it.
      */
     async want(label) {
-      if (!ch) refuse24("sync.stopped", "device sync has not started");
-      if (!LABEL5.test(label)) refuse24("sync.label", `${label} is not a BLAKE3 label`);
+      if (!ch) refuse27("sync.stopped", "device sync has not started");
+      if (!LABEL5.test(label)) refuse27("sync.label", `${label} is not a BLAKE3 label`);
       const held = await store.getBlob(label).catch(() => null);
       if (held !== null) return { label, bytes: held, via: "held" };
       asked.add(label);
@@ -18085,7 +18327,7 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
           note({ refused: error?.code ?? String(error), label, via: "link" });
         }
       }
-      if (paths.store !== "relayed") refuse24("sync.unreachable", `no device of yours gave ${label}`);
+      if (paths.store !== "relayed") refuse27("sync.unreachable", `no device of yours gave ${label}`);
       const arrived = new Promise((done) => {
         const timer = setTimeout(() => {
           off();
@@ -18102,7 +18344,7 @@ function deviceSync({ identity, channel, store, admit, RTC = globalThis.RTCPeerC
       const at = Date.now();
       const proof = party === "device" ? {} : await identity.sign(enc26.encode(wantText(label, me.key, at)));
       await ch.send({ kind: SYNC, op: "want", label, from: me.key, at, ...proof });
-      if (!await arrived) refuse24("sync.unreachable", `no device of yours gave ${label}`);
+      if (!await arrived) refuse27("sync.unreachable", `no device of yours gave ${label}`);
       return { label, bytes: await store.getBlob(label), via: "relay" };
     }
   };
@@ -18115,41 +18357,41 @@ var SHARE = "holospace/share/1";
 var SHARE_LIMITS = Object.freeze({ ttl: 864e5, name: 200, part: 3e3 });
 var LABEL6 = /^blake3:[0-9a-f]{64}$/;
 var B64U3 = /^[A-Za-z0-9_-]+$/;
-var FIELDS3 = ["expires", "name", "secret", "tree", "v"];
+var FIELDS4 = ["expires", "name", "secret", "tree", "v"];
 var enc27 = new TextEncoder();
 var dec28 = new TextDecoder();
-var refuse25 = (code, message, extra = {}) => {
+var refuse28 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 var toB64u2 = (bytes) => {
-  let text = "";
-  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  let text2 = "";
+  for (let i = 0; i < bytes.length; i += 32768) text2 += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(text2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
-var fromB64u3 = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text.length % 4) % 4)), (c) => c.charCodeAt(0));
+var fromB64u3 = (text2) => Uint8Array.from(atob(text2.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text2.length % 4) % 4)), (c) => c.charCodeAt(0));
 var derived2 = (purpose, secret) => blake32(enc27.encode(`${SHARE}
 ${purpose}
 ${secret}`));
 function makeInvite({ tree, name = "project", ttl = SHARE_LIMITS.ttl, now = Date.now() }) {
-  if (!LABEL6.test(tree)) refuse25("share.shape", "a share names a tree by its BLAKE3 label");
+  if (!LABEL6.test(tree)) refuse28("share.shape", "a share names a tree by its BLAKE3 label");
   const invite = { v: SHARE, tree, name: String(name).slice(0, SHARE_LIMITS.name), secret: toB64u2(crypto.getRandomValues(new Uint8Array(32))), expires: now + ttl };
   return { invite, fragment: `share=${toB64u2(enc27.encode(canonical(invite)))}` };
 }
 function readInvite(fragment, { now = Date.now() } = {}) {
-  const text = String(fragment ?? "").replace(/^#/, "");
-  const packed = /(?:^|&)share=([A-Za-z0-9_-]+)(?:&|$)/.exec(text)?.[1] ?? refuse25("share.shape", "this link carries no share");
+  const text2 = String(fragment ?? "").replace(/^#/, "");
+  const packed = /(?:^|&)share=([A-Za-z0-9_-]+)(?:&|$)/.exec(text2)?.[1] ?? refuse28("share.shape", "this link carries no share");
   let invite;
   try {
     invite = JSON.parse(dec28.decode(fromB64u3(packed)));
   } catch {
-    refuse25("share.shape", "the share is not readable");
+    refuse28("share.shape", "the share is not readable");
   }
-  if (invite === null || typeof invite !== "object" || Array.isArray(invite)) refuse25("share.shape", "the share is not an invite");
-  const extra = Object.keys(invite).filter((key) => !FIELDS3.includes(key));
-  if (extra.length > 0) refuse25("share.steer", `the share carries ${extra.map((k) => JSON.stringify(k)).join(", ")}, which an invite never does: a link does not say where to go`, { fields: extra });
-  if (invite.v !== SHARE || !LABEL6.test(invite.tree) || typeof invite.name !== "string" || invite.name.length > SHARE_LIMITS.name || typeof invite.secret !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(invite.secret) || !Number.isSafeInteger(invite.expires)) refuse25("share.shape", "the share is not an invite");
-  if (canonical(invite) !== dec28.decode(fromB64u3(packed))) refuse25("share.shape", "the share is not in its one form");
-  if (invite.expires <= now) refuse25("share.expired", "this share has expired");
+  if (invite === null || typeof invite !== "object" || Array.isArray(invite)) refuse28("share.shape", "the share is not an invite");
+  const extra = Object.keys(invite).filter((key) => !FIELDS4.includes(key));
+  if (extra.length > 0) refuse28("share.steer", `the share carries ${extra.map((k) => JSON.stringify(k)).join(", ")}, which an invite never does: a link does not say where to go`, { fields: extra });
+  if (invite.v !== SHARE || !LABEL6.test(invite.tree) || typeof invite.name !== "string" || invite.name.length > SHARE_LIMITS.name || typeof invite.secret !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(invite.secret) || !Number.isSafeInteger(invite.expires)) refuse28("share.shape", "the share is not an invite");
+  if (canonical(invite) !== dec28.decode(fromB64u3(packed))) refuse28("share.shape", "the share is not in its one form");
+  if (invite.expires <= now) refuse28("share.expired", "this share has expired");
   return Object.freeze(invite);
 }
 async function keysOf(secret) {
@@ -18171,10 +18413,10 @@ async function inviteIdentity(keys, origin) {
     sign: async (bytes) => ({ signature: toB64u2(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, bytes))), delegation }),
     // A session key is an invite holder's when the invite's key marked it: only someone with the secret can have.
     async verify(given) {
-      if (given?.invite !== keys.id || typeof given.sessionKey !== "string" || !B64U3.test(given.sessionKey) || typeof given.mark !== "string" || !B64U3.test(given.mark)) refuse25("share.session", "not a session of this invite");
+      if (given?.invite !== keys.id || typeof given.sessionKey !== "string" || !B64U3.test(given.sessionKey) || typeof given.mark !== "string" || !B64U3.test(given.mark)) refuse28("share.session", "not a session of this invite");
       const theirs = fromB64u3(given.sessionKey);
-      if (!await crypto.subtle.verify("HMAC", keys.mark, fromB64u3(given.mark), theirs)) refuse25("share.session", "the session key was not marked with this invite");
-      if (await idOf(theirs) !== given.key) refuse25("share.session", "the session names another key than its own");
+      if (!await crypto.subtle.verify("HMAC", keys.mark, fromB64u3(given.mark), theirs)) refuse28("share.session", "the session key was not marked with this invite");
+      if (await idOf(theirs) !== given.key) refuse28("share.session", "the session names another key than its own");
       return { account: keys.id, key: given.key, sessionKey: given.sessionKey };
     }
   };
@@ -18188,16 +18430,16 @@ function sealedChannel(transport, keys) {
     out.set(sealed, 12);
     return toB64u2(out);
   };
-  const open = async (text) => {
-    const bytes = fromB64u3(String(text));
+  const open = async (text2) => {
+    const bytes = fromB64u3(String(text2));
     return JSON.parse(dec28.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, keys.seal, bytes.subarray(12))));
   };
   return async (listen) => {
     const whole2 = /* @__PURE__ */ new Map();
-    const inner = await transport((text) => {
+    const inner = await transport((text2) => {
       let part;
       try {
-        part = JSON.parse(text);
+        part = JSON.parse(text2);
       } catch {
         return;
       }
@@ -18213,10 +18455,10 @@ function sealedChannel(transport, keys) {
     });
     return {
       async send(value) {
-        const text = await seal(value);
+        const text2 = await seal(value);
         const m = toHex(crypto.getRandomValues(new Uint8Array(8)));
-        const n = Math.max(1, Math.ceil(text.length / SHARE_LIMITS.part));
-        for (let i = 0; i < n; i++) await inner.send(JSON.stringify({ m, i, n, x: text.slice(i * SHARE_LIMITS.part, (i + 1) * SHARE_LIMITS.part) }));
+        const n = Math.max(1, Math.ceil(text2.length / SHARE_LIMITS.part));
+        for (let i = 0; i < n; i++) await inner.send(JSON.stringify({ m, i, n, x: text2.slice(i * SHARE_LIMITS.part, (i + 1) * SHARE_LIMITS.part) }));
       },
       seal,
       open,
@@ -18235,9 +18477,9 @@ function relayTransport({ relay, topic, fetch: fetchOf = globalThis.fetch.bind(g
       } catch {
       }
     };
-    return { send: async (text) => {
-      const answer = await fetchOf(at, { method: "POST", body: text });
-      if (!answer.ok) refuse25("share.relay", `the relay answered ${answer.status}`);
+    return { send: async (text2) => {
+      const answer = await fetchOf(at, { method: "POST", body: text2 });
+      if (!answer.ok) refuse28("share.relay", `the relay answered ${answer.status}`);
     }, stop: () => source.close() };
   };
 }
@@ -18299,7 +18541,7 @@ async function shareProject({ kernels, net, store, live, root = "/workspace", na
     guests: () => sync.peers(),
     head: () => head,
     async update(vfs = live) {
-      if (revoked) refuse25("share.revoked", "this share has ended");
+      if (revoked) refuse28("share.revoked", "this share has ended");
       head = await keep2(vfs);
       for (const duplex of following) duplex.write(told()).catch(() => following.delete(duplex));
       return head;
@@ -18322,15 +18564,15 @@ async function openShare({ fragment, kernels, net, store, transport, origin = gl
     try {
       got = await sync.want(tree2);
     } catch (error) {
-      refuse25("share.unreachable", `the project could not be had: ${error?.code ?? error?.message ?? error}`);
+      refuse28("share.unreachable", `the project could not be had: ${error?.code ?? error?.message ?? error}`);
     }
     let listing2;
     try {
       listing2 = JSON.parse(dec28.decode(got.bytes));
     } catch {
-      refuse25("share.tree", "the project's list is not a list");
+      refuse28("share.tree", "the project's list is not a list");
     }
-    if (canonical(listing2) !== dec28.decode(got.bytes) || Object.values(listing2).some((label) => !LABEL6.test(label))) refuse25("share.tree", "the project's list is not in its one form");
+    if (canonical(listing2) !== dec28.decode(got.bytes) || Object.values(listing2).some((label) => !LABEL6.test(label))) refuse28("share.tree", "the project's list is not in its one form");
     return listing2;
   };
   let tree = invite.tree;
@@ -18350,7 +18592,7 @@ async function openShare({ fragment, kernels, net, store, transport, origin = gl
       return peer?.path === "direct" ? "direct" : peer?.path === "relay" ? "relayed" : "connecting";
     },
     async read(path) {
-      const label = listing[path] ?? refuse25("share.path", `${path} is not a file of this project`);
+      const label = listing[path] ?? refuse28("share.path", `${path} is not a file of this project`);
       const got = await sync.want(label);
       if (got.via !== "held") fetched += 1;
       return got.bytes;
@@ -18359,15 +18601,15 @@ async function openShare({ fragment, kernels, net, store, transport, origin = gl
     async follow(fn) {
       const peer = sync.peers().find((p) => p.path === "direct");
       const link = peer ? sync.linkTo(peer.device) : null;
-      if (!link) refuse25("share.relayed", "changes are followed over a direct path, and this share is relayed: open it again to see the latest");
+      if (!link) refuse28("share.relayed", "changes are followed over a direct path, and this share is relayed: open it again to see the latest");
       const duplex = await link.open("head");
-      let text = "";
+      let text2 = "";
       let working = Promise.resolve();
       duplex.ondata = (chunk) => {
-        text += dec28.decode(chunk);
-        for (let at = text.indexOf("\n"); at >= 0; at = text.indexOf("\n")) {
-          const line = text.slice(0, at);
-          text = text.slice(at + 1);
+        text2 += dec28.decode(chunk);
+        for (let at = text2.indexOf("\n"); at >= 0; at = text2.indexOf("\n")) {
+          const line = text2.slice(0, at);
+          text2 = text2.slice(at + 1);
           working = working.then(async () => {
             const told = JSON.parse(line);
             if (!LABEL6.test(told?.tree) || told.tree === tree) return;
@@ -18415,7 +18657,7 @@ var SHARE2 = Object.freeze({
 });
 var NET_TOOLS = Object.freeze([DEVICES, PREVIEW, SHARE2]);
 var EFFECT = Object.freeze({ [DEVICES.name]: "read", [PREVIEW.name]: "network", [SHARE2.name]: "network" });
-var refuse26 = (code, message, extra = {}) => {
+var refuse29 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
 function withNetTools(tools, { kernels, net, devices = () => [], acts = {}, privacy = "open" }) {
@@ -18486,11 +18728,11 @@ function withNetTools(tools, { kernels, net, devices = () => [], acts = {}, priv
     dismiss: (id) => waiting.delete(id),
     /** The person's yes (this call is it): the peer word asked as the person, then the act. */
     async accept(id) {
-      const proposal = waiting.get(id) ?? refuse26("net.proposal", `${id} is not a proposal waiting here`);
+      const proposal = waiting.get(id) ?? refuse29("net.proposal", `${id} is not a proposal waiting here`);
       await net.demand("peer", peerFacts("person"));
       waiting.delete(id);
       const act = proposal.kind === "preview" ? acts.preview : acts.share;
-      if (typeof act !== "function") refuse26("net.act", "this holospace cannot do that here");
+      if (typeof act !== "function") refuse29("net.act", "this holospace cannot do that here");
       return act(proposal.kind === "preview" ? proposal.port : proposal.name);
     }
   });
@@ -18499,47 +18741,47 @@ function withNetTools(tools, { kernels, net, devices = () => [], acts = {}, priv
 }
 
 // net-kernel.mjs
-var FIELDS4 = Object.freeze({
+var FIELDS5 = Object.freeze({
   peer: ["party", "proof", "invite", "fresh", "privacy", "asker"],
   carry: ["path", "sealed", "stun", "store", "tried", "pack"],
   serve: ["party", "kind", "within", "mode", "privacy", "secret"],
   flow: ["stream", "origin", "body", "chain", "budget"],
   reach: ["to", "session", "exit", "host", "tls"]
 });
-var GO2 = Object.freeze({ peer: ["open"], carry: ["direct", "relayed"], serve: ["give"], flow: ["use", "hold"], reach: ["local", "mirror", "stream", "exit"] });
-var WORD3 = /^[a-z]+$/;
-var refuse27 = (code, message, extra = {}) => {
+var GO3 = Object.freeze({ peer: ["open"], carry: ["direct", "relayed"], serve: ["give"], flow: ["use", "hold"], reach: ["local", "mirror", "stream", "exit"] });
+var WORD4 = /^[a-z]+$/;
+var refuse30 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
-function lineOf2(word, facts) {
-  const fields = FIELDS4[word] ?? refuse27("net.word", `${JSON.stringify(word)} is not a word of the net kernel`);
+function lineOf3(word, facts) {
+  const fields = FIELDS5[word] ?? refuse30("net.word", `${JSON.stringify(word)} is not a word of the net kernel`);
   return fields.map((name) => {
     const value = facts?.[name];
-    return typeof value === "string" && WORD3.test(value) ? value : "?";
+    return typeof value === "string" && WORD4.test(value) ? value : "?";
   }).join(" ");
 }
 function netKernel(kernels) {
   const kept = /* @__PURE__ */ new Map();
   const asker = {
     asked: 0,
-    known: (word, facts) => kept.get(`${word} ${lineOf2(word, facts)}`),
+    known: (word, facts) => kept.get(`${word} ${lineOf3(word, facts)}`),
     async ask(word, facts) {
-      const line = `${word} ${lineOf2(word, facts)}`;
+      const line = `${word} ${lineOf3(word, facts)}`;
       const before = kept.get(line);
       if (before !== void 0) return before;
       let answer = "invalid";
       try {
         asker.asked += 1;
-        answer = String(await kernels[word].decide(lineOf2(word, facts)));
+        answer = String(await kernels[word].decide(lineOf3(word, facts)));
       } catch {
         answer = "invalid";
       }
       if (answer !== "invalid") kept.set(line, answer);
       return answer;
     },
-    async demand(word, facts, go = GO2[word]) {
+    async demand(word, facts, go = GO3[word]) {
       const answer = await asker.ask(word, facts);
-      if (!go.includes(answer)) refuse27(`net.${word}`, `the net kernel's ${word} word answered ${answer} for ${word} ${lineOf2(word, facts)}`, { answer, line: `${word} ${lineOf2(word, facts)}` });
+      if (!go.includes(answer)) refuse30(`net.${word}`, `the net kernel's ${word} word answered ${answer} for ${word} ${lineOf3(word, facts)}`, { answer, line: `${word} ${lineOf3(word, facts)}` });
       return answer;
     }
   };

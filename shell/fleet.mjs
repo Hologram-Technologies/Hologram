@@ -16,10 +16,11 @@ export const FIELDS = Object.freeze({
   pull: ["registry", "digest", "mirror", "route"],
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
+  join: ["owner", "image", "seat", "role", "cluster"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -193,6 +194,28 @@ export function shareLabels(what) {
     holds: what?.holds === "recipe" || what?.holds === "memory" ? what.holds : "?",
     origin: what?.origin === "clean" ? "clean" : "used",
     grant: what?.approved === true ? "yes" : "no",
+  };
+}
+
+/** The places a cluster's link has: hologram-hv's seats, 1 to 32 (its model's `hvLinkSeat`). */
+export const SEATS = 32;
+
+/**
+ * join's labels. `machine` is { owner, image, seat, role }: the person it belongs to, the sha256 of the disk it was
+ * started from, the place asked for and "server" or "agent". `cluster` is { owner, image, seats, server }: its
+ * person, the pinned node image's sha256, the places held (an array of numbers) and whether it has its server.
+ * An owner or an image that is missing on either side is "?", never a match.
+ */
+export function joinLabels(machine, cluster) {
+  const text = (v) => typeof v === "string" && v.length > 0;
+  const seats = Array.isArray(cluster?.seats) && cluster.seats.every(Number.isSafeInteger) ? cluster.seats : null;
+  const seat = machine?.seat;
+  return {
+    owner: text(machine?.owner) && text(cluster?.owner) ? (machine.owner === cluster.owner ? "same" : "other") : "?",
+    image: /^[0-9a-f]{64}$/.test(cluster?.image ?? "") && text(machine?.image) ? (machine.image === cluster.image ? "node" : "other") : "?",
+    seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
+    role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
+    cluster: typeof cluster?.server === "boolean" ? (cluster.server ? "formed" : "new") : "?",
   };
 }
 
