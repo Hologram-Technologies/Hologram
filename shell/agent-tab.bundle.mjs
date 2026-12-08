@@ -23760,13 +23760,19 @@ function checkSurface(elements) {
     if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse25("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
     if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse25("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
     if (c.within && seen.get(e.parent)?.slot !== c.within) refuse25("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
-    if (e.text !== "" && !c.text) refuse25("surface.text", `${e.slot} ${e.id} holds no text`);
-    if (e.text.length > TEXT_MOST) refuse25("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
-    if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse25("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
-    if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse25("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+    checkFields(e, i);
     seen.set(e.id, e);
   });
   return elements;
+}
+function checkFields(e, i) {
+  for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse25("surface.field", `element ${i} has no ${f}`);
+  const c = CATALOG[e.slot] ?? refuse25("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
+  if (e.text !== "" && !c.text) refuse25("surface.text", `${e.slot} ${e.id} holds no text`);
+  if (e.text.length > TEXT_MOST) refuse25("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
+  if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse25("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+  if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse25("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+  return e;
 }
 function writeSurface({ module: module2, elements }) {
   if (!MODULE.test(module2 ?? "")) refuse25("surface.module", `${JSON.stringify(module2)} is not a module name`);
@@ -24125,7 +24131,13 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  return Object.freeze({ name, ...SIZES[name], processors: processorsFor(name, device) });
+}
+function processorsFor(name, device) {
+  const table3 = SIZES[name]?.processors;
+  const n = device?.processors;
+  if (name !== "large" || !Number.isSafeInteger(n) || n < 1) return table3;
+  return Math.min(MOST_PROCESSORS, Math.max(table3, Math.floor(n / 2)));
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -24145,7 +24157,7 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, MOST_PROCESSORS;
 var init_fleet = __esm({
   "fleet.mjs"() {
     FIELDS3 = Object.freeze({
@@ -24174,6 +24186,7 @@ var init_fleet = __esm({
       medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
+    MOST_PROCESSORS = 16;
   }
 });
 

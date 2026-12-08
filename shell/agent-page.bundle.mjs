@@ -14418,7 +14418,14 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  return Object.freeze({ name, ...SIZES[name], processors: processorsFor(name, device) });
+}
+var MOST_PROCESSORS = 16;
+function processorsFor(name, device) {
+  const table = SIZES[name]?.processors;
+  const n = device?.processors;
+  if (name !== "large" || !Number.isSafeInteger(n) || n < 1) return table;
+  return Math.min(MOST_PROCESSORS, Math.max(table, Math.floor(n / 2)));
 }
 function fleetKernel(kernels) {
   const asker = {

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
-import { GO, SEATS, SIZES, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
+import { GO, MOST_PROCESSORS, SEATS, SIZES, processorsFor, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
 
 const fleet = fleetKernel(kernels);
 const D = `sha256:${"ab".repeat(32)}`;
@@ -201,6 +201,15 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.equal(await size(NaN, -1, "node"), "tiny");
   assert.deepEqual(sizeLabels({ memoryGiB: 8, processors: 4, use: "both" }), { memory: "mid", processors: "some", use: "both", pressure: "none" });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 });
+  // Defect: a device with many processors given the same four as a small one. A large machine takes half the device's.
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24 }, "desktop"), { name: "large", processors: 12, memoryMiB: 3072 });
+  assert.equal(processorsFor("large", { processors: 16 }), 8);
+  assert.equal(processorsFor("large", { processors: 6 }), 4, "never fewer than the table's");
+  assert.equal(processorsFor("large", { processors: 128 }), MOST_PROCESSORS, "never more than the most");
+  assert.equal(processorsFor("large", {}), 4, "a count that was not read");
+  assert.equal(processorsFor("large", { processors: 12.5 }), 4, "a count that is no whole number");
+  assert.equal(processorsFor("medium", { processors: 24 }), 4, "only a large machine takes a share");
+  assert.equal(processorsFor("small", { processors: 24 }), 2);
   await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.size");
   assert.deepEqual(Object.keys(SIZES), GO.size, "every size the word can answer has its numbers");
   for (const s of Object.values(SIZES)) assert.ok(s.processors >= 1 && s.memoryMiB >= 1024);
