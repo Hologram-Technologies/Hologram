@@ -32,7 +32,8 @@ export function startFrame({ panel, doc = globalThis.document, storage = globalT
   const body = doc.body;
   body.classList.add("frame", "side-hidden");
   if (!panel.isOpen()) panel.toggle();
-  doc.querySelector('[data-surface-id="panel-tabs-bar"]')?.setAttribute("data-tauri-drag-region", "");
+  const bar = doc.querySelector('[data-surface-id="panel-tabs-bar"]');
+  bar?.setAttribute("data-tauri-drag-region", "");
   const q = doc.createElement("button");
   q.type = "button";
   q.className = "frame-q";
@@ -43,5 +44,23 @@ export function startFrame({ panel, doc = globalThis.document, storage = globalT
   q.addEventListener("click", () => show(!body.classList.contains("q-open")));
   doc.querySelector('[data-surface-id="panel-bar"]')?.append(q);
   show(kept(storage, Q_KEY) === "1");
+  // The window's own buttons, where the app's window has none of the system's (Windows and Linux): the core gives
+  // `hologramWindow`, and a Mac keeps the system's buttons, so it gives none to draw. Each is named for the core's hit
+  // test (Windows 11's snap menu is found by `data-frame-button="maximize"`).
+  const win = globalThis.hologramWindow;
+  if (win && win.buttons !== false && bar) {
+    const box = doc.createElement("div");
+    box.className = "frame-window";
+    for (const [name, label, call] of [["minimize", "Minimise", "minimize"], ["maximize", "Maximise", "toggleMaximize"], ["close", "Close", "close"]]) {
+      const b = doc.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-frame-button", name);
+      b.setAttribute("aria-label", label);
+      b.title = label;
+      b.addEventListener("click", () => { Promise.resolve(win[call]?.()).catch(() => {}); });
+      box.append(b);
+    }
+    bar.append(box);
+  }
   return true;
 }

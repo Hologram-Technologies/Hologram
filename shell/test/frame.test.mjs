@@ -19,7 +19,7 @@ function page() {
   const row = () => ({ attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, append(x) { this.kids.push(x); } });
   const rows = { "panel-tabs-bar": row(), "panel-bar": row() };
   const doc = { body: { classList }, querySelector: (q) => rows[q.match(/"(.+)"/)[1]] ?? null,
-    createElement: () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(_, f) { this.click = f; } }) };
+    createElement: () => ({ attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(_, f) { this.click = f; }, append(x) { this.kids.push(x); } }) };
   const kept = new Map();
   const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
   return { doc, rows, classes, storage, kept };
@@ -55,4 +55,25 @@ test("?frame=0 turns it off and forgets it", () => {
   kept.set(KEY, "1");
   assert.equal(startFrame({ panel: { isOpen: () => true, toggle() {} }, doc, storage, search: "?frame=0" }), false);
   assert.equal(kept.has(KEY), false);
+});
+
+test("the window's buttons are drawn only where the app gives them, and each calls its own", () => {
+  const { doc, rows, storage } = page();
+  const panel = { isOpen: () => true, toggle() {} };
+  startFrame({ panel, doc, storage, search: "?frame" });
+  assert.equal(rows["panel-tabs-bar"].kids.length, 0);
+  const called = [];
+  globalThis.hologramWindow = { minimize: () => called.push("minimize"), toggleMaximize: () => called.push("toggleMaximize"), close: () => called.push("close") };
+  try {
+    const next = page();
+    startFrame({ panel, doc: next.doc, storage: next.storage, search: "?frame" });
+    const [box] = next.rows["panel-tabs-bar"].kids;
+    assert.deepEqual(box.kids.map((b) => b.attrs["data-frame-button"]), ["minimize", "maximize", "close"]);
+    for (const b of box.kids) b.click();
+    assert.deepEqual(called, ["minimize", "toggleMaximize", "close"]);
+    globalThis.hologramWindow = { buttons: false };
+    const mac = page();
+    startFrame({ panel, doc: mac.doc, storage: mac.storage, search: "?frame" });
+    assert.equal(mac.rows["panel-tabs-bar"].kids.length, 0);
+  } finally { delete globalThis.hologramWindow; }
 });
