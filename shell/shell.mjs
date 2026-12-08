@@ -70,11 +70,14 @@ async function open(source) {
   await verdict.opening();
   const started = performance.now();
   const opened = await call("open", { ...source, arch: $("arch").value });
-  window.holospace.opened = { ...opened, ms: Math.round(performance.now() - started) };
+  // The page says it has opened (window.holospace.opened) only once the verdict is drawn and the space is shown: the
+  // verdict is the model's, asked for, so saying it sooner would let a reader see the answer before the screen.
+  const told = { ...opened, ms: Math.round(performance.now() - started) };
   $("app-name").textContent = opened.name ?? "Not opened";
   const view = await verdict.opened(opened);
-  if (view.effect !== CONSOLE_CODES.do.opened) return;
+  if (view.effect !== CONSOLE_CODES.do.opened) { window.holospace.opened = told; return; }
   showSpace(opened.holospace);
+  window.holospace.opened = told;
   if (view.mount) {
     // The View runs in a sandboxed frame; its requests to the app are answered here, by the verified app, and its
     // store is kept here under the app's own label.
