@@ -45,6 +45,60 @@
   },
   "browser_act": {
    "capability": "browser.live-tab"
+  },
+  "machine_list": {
+   "capability": "machine"
+  },
+  "machine_state": {
+   "capability": "machine"
+  },
+  "machine_wake": {
+   "capability": "machine"
+  },
+  "machine_sleep": {
+   "capability": "machine"
+  },
+  "machine_stop": {
+   "capability": "machine"
+  },
+  "machine_run": {
+   "capability": "machine"
+  },
+  "machine_type": {
+   "capability": "machine"
+  },
+  "machine_console": {
+   "capability": "machine"
+  },
+  "machine_files": {
+   "capability": "machine"
+  },
+  "machine_read": {
+   "capability": "machine"
+  },
+  "machine_write": {
+   "capability": "machine"
+  },
+  "machine_remove": {
+   "capability": "machine"
+  },
+  "machine_look": {
+   "capability": "machine"
+  },
+  "machine_pointer": {
+   "capability": "machine"
+  },
+  "machine_screen": {
+   "capability": "machine"
+  },
+  "machine_input": {
+   "capability": "machine"
+  },
+  "machine_forward": {
+   "capability": "machine"
+  },
+  "machine_unforward": {
+   "capability": "machine"
   }
  },
  "capabilities": [
@@ -97,8 +151,8 @@
   },
   {
    "id": "machine",
-   "status": "planned, step 2d (the machine plugin over hologram-hv)",
-   "app": "Hologram's Linux machine on the host's hypervisor, through the core's machine plugin, held by Hologram's own window only",
+   "capability": "hologram-machine",
+   "app": "Hologram's Linux machine on the host's own hypervisor (hologram-hv, pinned by commit), through the core's machine commands (desktop-tauri/src-tauri/src/machine.rs): wake by κ, run, type, files, look at the screen by changed tiles, input, forward, sleep to a κ; each call decided by hologram-hv's proved policy, which grants Hologram's own window only. On Linux with KVM today; elsewhere refused as machine.failed until hologram-hv has that engine",
    "browser": {
     "form": "module",
     "module": "machine-app.mjs",

@@ -19,6 +19,7 @@
 // Q's hands: on Windows, WebView2's own DevTools protocol (src/cdp.rs), as Electron's are Chromium's: the engine's
 // accessibility tree, and trusted input. On macOS and Linux, whose system webviews have no such protocol, the page agent
 // (src/browser_agent.js) run in the tab: the same snapshot read from the DOM, and DOM events. Both answer alike.
+use crate::Home;
 use crate::browser_model::{browser_judge, Answer, BrowserRequest, Host, Kind, Scheme, Taint, Who};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -41,8 +42,8 @@ const PROFILE: [u8; 16] = *b"hologram-web-tab";
 /// A refusal as the page reads it: `error.code` and `error.message`, as Electron's bridge throws them.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct Failure {
-    code: String,
-    message: String,
+    pub(crate) code: String,
+    pub(crate) message: String,
 }
 
 pub(crate) fn fail(code: &str, message: impl Into<String>) -> Failure {
@@ -50,9 +51,6 @@ pub(crate) fn fail(code: &str, message: impl Into<String>) -> Failure {
 }
 
 type Done = Result<Value, Failure>;
-
-/// Hologram's own address: the window's home, set once at start.
-pub struct Home(pub Url);
 
 /// The Browser's tabs: the page's tab id to its webview's label.
 #[derive(Default)]
@@ -371,8 +369,13 @@ const BRIDGE: &str = r#"(() => {
 
 /// The bridge for this home's origin.
 pub fn bridge(home: &Url) -> String {
+    BRIDGE.replace("__HOME__", &origin_literal(home))
+}
+
+/// Hologram's origin as a JavaScript string literal, for a bridge's `__HOME__`.
+pub(crate) fn origin_literal(home: &Url) -> String {
     let origin = format!("{}://{}{}", home.scheme(), home.host_str().unwrap_or(""), home.port().map(|p| format!(":{p}")).unwrap_or_default());
-    BRIDGE.replace("__HOME__", &serde_json::to_string(&origin).unwrap())
+    serde_json::to_string(&origin).unwrap()
 }
 
 #[cfg(test)]

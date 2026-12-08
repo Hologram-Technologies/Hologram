@@ -22,8 +22,10 @@ cargo tauri build                # the installer
 
 - A `hologram:` link from the person's system opens that page of Hologram's origin and nothing else (`src/links.rs`), and a second start brings the window forward, as Electron's app did.
 - A `desktop-v<version>` tag publishes the installers, and copies under the names the site's "Get the app" downloads into the release `desktop-latest` (`desktop-tauri.yml`): Windows x64 and arm64, macOS universal, Linux x86_64 and arm64.
+- The same core on phones (step 2c): `src/lib.rs` `run` is the entry on every OS. `mobile.yml` builds an Android APK (arm64 and x86_64) and the core for iOS. The Browser pane and the single window are the desktop's only.
 
 Not yet:
+- an iOS app bundle (it needs a signing team), and a phone running the shell's vectors in CI;
 - updating itself: Tauri's updater checks each update against a signing key, which the owner must create and keep as a repository secret. Until then a new version is a new download, and Electron installs keep their last version: they do not move to this app by themselves;
 - the core's commands, each decided by the certified app words linked natively (step 1b);
 - the native machine (step 2d, wrapping `hologram-hv`).

@@ -138,7 +138,7 @@ The list is `desktop-tauri/parity.json`. Two tests hold it:
 | A web link to another origin, or a new window, opens in the person's own browser | the tab is the person's browser (`window.open`) | yes | yes | yes |
 | Hologram's page may use the microphone | `getUserMedia`, the browser asks; refused as `voice.microphone` where a browser gives a page none | yes | yes | refused by name |
 | Hologram's page may read the clipboard | `navigator.clipboard.readText`, the browser asks | yes | yes | yes |
-| The native machine (step 2d, not built yet) | the tab's emulator, `machine-app.mjs` `startMachine`, by the same label; much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
+| The native machine (step 2d: `src/machine.rs` over hologram-hv; Linux with KVM today) | the app offers no emulator (the owner, 2026-12-07): where the native engine cannot start, `machine_list` answers engine "none" with the reason and the page shows the named refusal. The tab's emulator (`machine-app.mjs` `startMachine`) stays in the browser for now, much slower (Debian boots in 39 s against 4.35 s native, workload 217 to 289 times slower) | yes | yes | yes |
 | Commands the page can invoke in the core | none: no capability names the page, and `withGlobalTauri` is off | - | - | - |
 | The `opener` plugin | the core's own; the page cannot reach it | - | - | - |
 
@@ -146,4 +146,32 @@ Planted defects, each caught by the node test: an unlisted command (`machine_wak
 
 Found while writing the test: in a browser that gives a page no microphone, `openMicrophone` failed with an unnamed `TypeError`. Now it refuses as `voice.microphone`.
 
-When step 2d lands, the `machine` plugin's commands go under `commands` with the tab form above. `machine-native.mjs` (#143) is already listed as a host module, with its fallback to the emulator.
+Step 2d's commands are under `commands`, each held to the `machine` entry and its tab form above, and granted by `capabilities/machine.json` to Hologram's own page alone. The core decides nothing about them: every call names its window and hologram-hv's proved policy answers it (`machine.grant`, `machine.busy`, `machine.call`, `machine.failed`). A machine is kept by κ: the core records its base, its last sleep and the backend that slept it, wakes it from that sleep on the next start, and never offers one backend's sleep to another. `machine_look` returns the changed 64-pixel tiles as bytes, the plugin being the one caller of `look` for a machine. hologram-hv is pinned by commit; its engine runs on Linux with KVM today, Windows through WHP joins with hologram-compute PR 202, and elsewhere each call is refused as `machine.failed` with the reason. The page's side is `shell/machine-native-display.mjs`: `startNativeMachine` gives the interface `startMachine` gives the tab, its display hands `attachDisplay` the changed tiles as whole rows, and the console reaches the page as the guest writes it. The engine word comes from the core (`machine_list`), never from the page, and the app offers no emulator.
+
+## Phase 2: where it ends
+
+Released as `desktop-v0.3.0`, the first Tauri release: installers for Windows (x64, arm64), macOS (universal) and Linux (x86-64, arm64) on that release and under the stable names in `desktop-latest` that gethologram.ai links to.
+
+| Step | What it gave | PR |
+|---|---|---|
+| 2a | The Tauri core decides through the window model as certified Rust; carries the shell release and serves it by κ; the Browser pane (CDP on Windows, page hands on macOS and Linux); Electron's `desktop/` removed | #151, #162, #163, #169 |
+| 2b | One grant for Tauri apps, Electron apps and Hologram's windows, decided by the same proved words | #145 |
+| 2c | A window moves between devices with its state equal by κ; the core built as a library for Android and iOS | #168, #170 |
+| 2d | The machine plugin over hologram-hv: 18 commands, a machine kept by κ, the page's display and console, no emulator in the app | #172 |
+| Parity | Everything the app adds works in a plain tab or is refused there by name, held by tests in three engines | #152 |
+| Measured | Size, start and memory against Electron on each OS | #154 |
+
+The bench at #169's head (run 47867932739, 20 alternating starts, hosted runners), median start ms and memory MB:
+
+| OS | Installer MB, Tauri / Electron | Start, Tauri / Electron | Memory, Tauri / Electron |
+|---|---|---|---|
+| Windows | 1.2 / 108.0 | 421 / 249 | 107.7 / 112.5 |
+| macOS | 1.8 / 104.1 | 2,099 / 994 | 240.5 / 450.8 |
+| Linux | 74.4 / 94.9 | 707 / 196 | 419.9 / 321.4 |
+
+Not done, said plainly:
+- **Start is slower than Electron on all three OSes,** 1.7 to 3.6 times to page loaded. The core now writes its own start timeline (`HOLOGRAM_BENCH`), so the next bench names where the time goes.
+- **Memory is under half of Electron's on macOS only.**
+- **The native machine runs on Linux with KVM only.** Windows needs hologram-compute PR 202 pinned; macOS has no engine. Elsewhere the app refuses by name. No base is published yet, so the app has no machine to wake on its own; fetching a base by κ is still to come.
+- **The installers are unsigned:** SmartScreen and Gatekeeper warn on first open, and there is no updater. Both need the owner's signing identities (decision T6).
+- **Phones:** the core builds for Android and iOS, but no signed phone app is released.
