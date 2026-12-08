@@ -93,6 +93,8 @@ jobs:
             fs.writeFileSync("sizes.json", JSON.stringify(sizes, null, 1) + "\n");
             console.log(sizes);' "$tauri_installer" "desktop-tauri/src-tauri/${{ matrix.tauri_bin }}" "$electron_installer" "${{ matrix.electron_dir }}"
       - name: Start and memory, 20 runs each, alternating
+        # 40 starts take about 10 minutes; a hang fails here with its log instead of at the job's limit.
+        timeout-minutes: 25
         run: |
           cmd="node bench/native/desktop.mjs desktop-bench.json 20 tauri=desktop-tauri/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
           if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a $cmd; else $cmd; fi

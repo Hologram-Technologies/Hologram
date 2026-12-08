@@ -37,7 +37,7 @@ serde = { version = "=1.0.229", features = ["derive"] }
 # Hologram's Linux machine on the host's hypervisor (src/machine.rs, step 2d): hologram-compute's hologram-hv, pinned by
 # commit (PR 202's merge: the same machine on Windows through WHP). Its engines are KVM on Linux x86-64 and the Windows
 # Hypervisor Platform on Windows; macOS has no engine yet. Elsewhere the commands refuse by name.
-[target.'cfg(any(all(target_os = "linux", target_arch = "x86_64"), windows))'.dependencies]
+[target.'cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))'.dependencies]
 hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "eba76f8c47b2c080b37396a16235b2c0cbd17f8e" }
 # The published Linux image, fetched once on first start (src/machine_base.rs): over HTTPS with rustls on ring (no
 # system TLS, no C toolchain beyond cc), the disk unpacked from zstd as it arrives, the boot files from a tar, each

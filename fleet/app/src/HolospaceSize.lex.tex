@@ -1,0 +1,233 @@
+\begin{lexlean}{HolospaceSize}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: sizeMemoryLow, parameters: [], result: Nat, body: 0}
+
+definition{name: sizeMemoryMid, parameters: [], result: Nat, body: 1}
+
+definition{name: sizeMemoryHigh, parameters: [], result: Nat, body: 2}
+
+definition{name: sizeMemoryTop, parameters: [], result: Nat, body: 3}
+
+definition{name: sizeProcessorsFew, parameters: [], result: Nat, body: 0}
+
+definition{name: sizeProcessorsSome, parameters: [], result: Nat, body: 1}
+
+definition{name: sizeProcessorsMany, parameters: [], result: Nat, body: 2}
+
+definition{name: sizeUseDesktop, parameters: [], result: Nat, body: 0}
+
+definition{name: sizeUseNode, parameters: [], result: Nat, body: 1}
+
+definition{name: sizeUseBoth, parameters: [], result: Nat, body: 2}
+
+definition{name: sizePressureNone, parameters: [], result: Nat, body: 0}
+
+definition{name: sizePressureMemory, parameters: [], result: Nat, body: 1}
+
+definition{name: sizeAnswerTiny, parameters: [], result: Nat, body: 0}
+
+definition{name: sizeAnswerSmall, parameters: [], result: Nat, body: 1}
+
+definition{name: sizeAnswerMedium, parameters: [], result: Nat, body: 2}
+
+definition{name: sizeAnswerLarge, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: SizeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: memory, type: Nat},
+    {name: processors, type: Nat},
+    {name: use, type: Nat},
+    {name: pressure, type: Nat}
+  ]
+}
+
+definition{
+  name: sizeByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeParseMemory,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c6f77 : Bool) then (ctor Option.some [Nat] (sizeMemoryLow)) else (if (prim equal value 0x6d6964 : Bool) then (ctor Option.some [Nat] (sizeMemoryMid)) else (if (prim equal value 0x68696768 : Bool) then (ctor Option.some [Nat] (sizeMemoryHigh)) else (if (prim equal value 0x746f70 : Bool) then (ctor Option.some [Nat] (sizeMemoryTop)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: sizeParseProcessors,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x666577 : Bool) then (ctor Option.some [Nat] (sizeProcessorsFew)) else (if (prim equal value 0x736f6d65 : Bool) then (ctor Option.some [Nat] (sizeProcessorsSome)) else (if (prim equal value 0x6d616e79 : Bool) then (ctor Option.some [Nat] (sizeProcessorsMany)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: sizeParseUse,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6465736b746f70 : Bool) then (ctor Option.some [Nat] (sizeUseDesktop)) else (if (prim equal value 0x6e6f6465 : Bool) then (ctor Option.some [Nat] (sizeUseNode)) else (if (prim equal value 0x626f7468 : Bool) then (ctor Option.some [Nat] (sizeUseBoth)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: sizeParsePressure,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (sizePressureNone)) else (if (prim equal value 0x6d656d6f7279 : Bool) then (ctor Option.some [Nat] (sizePressureMemory)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: sizeSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: sizeFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (sizeByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (sizeFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: sizeDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option SizeRequest),
+  body: (let e : Nat := (sizeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sizeParsePressure (sizeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SizeRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SizeRequest] (record SizeRequest {memory := v1, processors := v2, use := v3, pressure := v4})) else (ctor Option.none [SizeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option SizeRequest),
+  body: (let e : Nat := (sizeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sizeParseUse (sizeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SizeRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (sizeDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [SizeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SizeRequest),
+  body: (let e : Nat := (sizeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sizeParseProcessors (sizeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SizeRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (sizeDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [SizeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SizeRequest),
+  body: (let e : Nat := (sizeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (sizeParseMemory (sizeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SizeRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (sizeDecodeField2 s (e + 1) v1) else (ctor Option.none [SizeRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sizeRule1,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: (((project request use) =? (sizeUseNode)) && ((project request memory) =? (sizeMemoryLow)))
+}
+
+definition{
+  name: sizeRule2,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: (((project request use) =? (sizeUseNode)) && ((project request pressure) =? (sizePressureMemory)))
+}
+
+definition{
+  name: sizeRule3,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: ((project request memory) =? (sizeMemoryLow))
+}
+
+definition{
+  name: sizeRule4,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: ((project request pressure) =? (sizePressureMemory))
+}
+
+definition{
+  name: sizeRule5,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: ((project request processors) =? (sizeProcessorsFew))
+}
+
+definition{
+  name: sizeRule6,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: ((project request use) =? (sizeUseNode))
+}
+
+definition{
+  name: sizeRule7,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: ((project request memory) =? (sizeMemoryMid))
+}
+
+definition{
+  name: sizeRule8,
+  parameters: [request : SizeRequest],
+  result: Bool,
+  body: ((project request memory) =? (sizeMemoryHigh))
+}
+
+definition{
+  name: sizeJudge,
+  parameters: [request : SizeRequest],
+  result: Nat,
+  body: (if (sizeRule1 request) then (sizeAnswerTiny) else (if (sizeRule2 request) then (sizeAnswerTiny) else (if (sizeRule3 request) then (sizeAnswerSmall) else (if (sizeRule4 request) then (sizeAnswerSmall) else (if (sizeRule5 request) then (sizeAnswerSmall) else (if (sizeRule6 request) then (sizeAnswerSmall) else (if (sizeRule7 request) then (sizeAnswerSmall) else (if (sizeRule8 request) then (sizeAnswerMedium) else (sizeAnswerLarge)))))))))
+}
+
+definition{
+  name: sizeEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (sizeAnswerTiny)) then 0x74696e79 else (if (code =? (sizeAnswerSmall)) then 0x736d616c6c else (if (code =? (sizeAnswerMedium)) then 0x6d656469756d else (if (code =? (sizeAnswerLarge)) then 0x6c61726765 else 0x696e76616c6964))))
+}
+
+definition{
+  name: sizeDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (sizeDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (sizeEncodeAnswer (sizeJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

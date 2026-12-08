@@ -55,6 +55,9 @@ test("the address bar takes a URL, a host, or words to search", () => {
   assert.equal(addressOf("example.org/docs"), "https://example.org/docs");
   assert.equal(addressOf("lean prover"), "https://lite.duckduckgo.com/lite/?q=lean%20prover");
   assert.equal(addressOf("  "), null);
+  assert.equal(addressOf("lean prover", null), null, "words, for a caller that shows them its own way");
+  assert.equal(addressOf("example.org", null), "https://example.org/");
+  assert.equal(addressOf("javascript:alert(1)", null), null);
 });
 
 test("a site that refuses a page is read through the extension when there is one, and refused by name when not", async () => {

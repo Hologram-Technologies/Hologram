@@ -81,6 +81,11 @@ Depends on: disk space; `profile` and `egress` registered and proved (not only s
 If the tab cannot carry the control plane in real time, that is stated as a limit and the tab keeps what works:
 resume by κ, worker nodes, and the control plane placed as step 2 chose.
 
+Superseded, 2026-12-07 (owner: "no emulator is the way ahead"): Kubernetes in a browser tab is no longer a target.
+Every line of this plan and of the brief that promises a node, a cluster or a control plane "in the tab" is
+withdrawn; a machine runs on the device's own hypervisor through Hologram's desktop app, and the node image is
+Alpine. What was measured in the tab stays in `docs/COMPUTE-KUBERNETES-PHASE-A.md` as a record.
+
 ## Phase B: a cluster that manages its machines, open to agents
 
 Delivers: several nodes on one network; Kubernetes itself adding and removing machines; volumes; upgrades; and the

@@ -59,3 +59,10 @@ level = "build"
 suite = "app"
 statement = "Hologram's own window shows only Hologram's pages, sends only web links to the person's browser, and gives a device only to Hologram's page, only the microphone or reading the clipboard"
 theorems = ["HologramWindow.a_new_window_is_never_shown_here", "HologramWindow.a_page_from_elsewhere_gets_no_device", "HologramWindow.no_page_without_an_origin_gets_a_device", "HologramWindow.hologram_s_page_gets_no_other_device", "HologramWindow.a_page_from_elsewhere_is_never_shown_here", "HologramWindow.only_a_web_link_leaves_for_the_person_s_browser"]
+
+[[id]]
+id = "UI-04"
+level = "build"
+suite = "app"
+statement = "The desk's windows snap to halves, quarters and thirds with a gap between them, a dropped window is fitted to the desk at least 360 by 260, an app opens one window, and closing the front window focuses the next"
+theorems = ["WindowDesk.the_left_half_keeps_a_gap_to_its_right", "WindowDesk.the_right_half_keeps_a_gap_to_its_left", "WindowDesk.a_corner_wins_over_an_edge", "WindowDesk.the_top_edge_maximises", "WindowDesk.the_middle_snaps_nowhere", "WindowDesk.a_fitted_window_is_never_narrower_than_its_least", "WindowDesk.a_fitted_window_is_never_shorter_than_its_least", "WindowDesk.a_launched_app_opens_one_maximised_window", "WindowDesk.launching_an_open_app_opens_no_second_window", "WindowDesk.closing_the_only_window_leaves_the_desk_empty", "WindowDesk.closing_the_front_window_focuses_the_next", "WindowDesk.a_window_dropped_on_the_left_edge_shows_the_left_half", "WindowDesk.a_narrow_screen_shows_every_window_whole"]
