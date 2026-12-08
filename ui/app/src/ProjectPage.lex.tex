@@ -1,0 +1,625 @@
+\begin{lexlean}{ProjectPage}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onTheme, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onView, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onSidebar, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onNav, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: onTerm, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: onOpen, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: onCurrent, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: onServerReady, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: onPortClosed, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: onSetPath, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: onGiven, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: onClick, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: onBegin, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: onConnect, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: onImporting, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: onPicked, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: onTemplate, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: onScripts, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: onInstalled, parameters: [], result: Nat, body: 19, executable: true}
+
+definition{name: onExited, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{name: onFailed, parameters: [], result: Nat, body: 21, executable: true}
+
+definition{name: onClickToLoad, parameters: [], result: Nat, body: 22, executable: true}
+
+definition{name: onIsolate, parameters: [], result: Nat, body: 23, executable: true}
+
+definition{name: onChanged, parameters: [], result: Nat, body: 24, executable: true}
+
+definition{name: doShow, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: doPreview, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: doStart, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doStartGithub, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: doHello, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: doServe, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: doHold, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: doBegin, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: doOpenPicked, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: doInstall, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: doNote, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: doIsolate, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: themeDark, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: themeLight, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: viewDefault, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: viewEditor, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: viewPreview, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sideDefault, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: sideShow, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sideHide, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: pickAsked, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: pickManifest, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: pickFirst, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: choseWanted, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: choseDev, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: choseStart, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: fromHeld, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: fromFragment, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayWaiting, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayServer, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayStopped, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayImporting, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayFilesOnly, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayNoManifest, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: sayInstalling, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: sayRunning, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: sayInstalled, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: sayEnded, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: sayFailed, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: sayIsolating, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: sayNotNode, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: projectEventNumbers, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: projectStateNumbers, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: projectViewNumbers, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: projectRowNumbers, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{
+  name: projectSays,
+  parameters: [],
+  result: (List String),
+  body: (cons "waiting for a project" (cons "server on port {port}" (cons "server stopped" (cons "importing {github}" (cons "files only" (cons "no package.json" (cons "installing" (cons "running {scripts}" (cons "installed" (cons "ended with {code}" (cons "failed" (cons "isolating this page" (cons "This is a \"{template}\" project. Its files are here; this page runs \"node\" projects (npm install, then a script) and does not bundle others." (nil String))))))))))))))
+}
+
+definition{
+  name: projectWordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (projectWordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: ProjectState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: theme, type: Nat},
+    {name: view, type: Nat},
+    {name: sideHidden, type: Nat},
+    {name: navHidden, type: Nat},
+    {name: term, type: Nat},
+    {name: current, type: Nat},
+    {name: server, type: Nat},
+    {name: status, type: Nat},
+    {name: code, type: Nat},
+    {name: chose, type: Nat},
+    {name: waiting, type: Nat},
+    {name: held, type: Nat},
+    {name: given, type: Nat},
+    {name: connected, type: Nat},
+    {name: effect, type: Nat},
+    {name: effectArg, type: Nat},
+    {name: open, type: (List Nat)}
+  ]
+}
+
+structure{
+  name: ProjectEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: a, type: Nat},
+    {name: b, type: Nat},
+    {name: c, type: Nat},
+    {name: d, type: Nat}
+  ]
+}
+
+definition{
+  name: initialProject,
+  parameters: [],
+  result: ProjectState,
+  body: (record ProjectState {theme := 0, view := 0, sideHidden := 0, navHidden := 0, term := 0, current := 0, server := 0, status := 0, code := 0, chose := 0, waiting := 0, held := 0, given := 0, connected := 0, effect := 0, effectArg := 0, open := (nil Nat)}),
+  executable: true
+}
+
+definition{name: isSet, parameters: [k : Nat], result: Bool, body: (0 <? k), executable: true}
+
+definition{name: isOn, parameters: [e : ProjectEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{
+  name: hasFile,
+  parameters: [list : (List Nat), k : Nat],
+  result: Bool,
+  body: (match list
+    | List.nil => false
+    | List.cons head rest => ((head =? k) || (hasFile rest k))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: withFile,
+  parameters: [list : (List Nat), k : Nat],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (cons k (nil Nat))
+    | List.cons head rest => (if (head =? k) then (cons head rest) else (cons head (withFile rest k)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{name: clampTerm, parameters: [k : Nat], result: Nat, body: (if (k <? 10) then 10 else (if (90 <? k) then 90 else k)), executable: true}
+
+definition{
+  name: gives,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: Bool,
+  body: ((isOn e (onGiven)) && (not (isSet (project s given)))),
+  executable: true
+}
+
+definition{
+  name: starts,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: Bool,
+  body: ((not (isSet (project s waiting))) && ((isSet (project e a)) || ((isSet (project s held)) || (isSet (project e b))))),
+  executable: true
+}
+
+definition{
+  name: choice,
+  parameters: [e : ProjectEvent],
+  result: Nat,
+  body: (if (isSet (project e b)) then (choseWanted) else (if (isSet (project e c)) then (choseDev) else (if (isSet (project e d)) then (choseStart) else 0))),
+  executable: true
+}
+
+definition{
+  name: statusAfter,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: Nat,
+  body: (if (isOn e (onServerReady)) then (sayServer)
+    else (if ((isOn e (onPortClosed)) && ((project s server) =? (project e a))) then (sayStopped)
+    else (if (isOn e (onImporting)) then (sayImporting)
+    else (if ((isOn e (onTemplate)) && (not (isSet (project e a)))) then (sayFilesOnly)
+    else (if ((isOn e (onScripts)) && (not (isSet (project e a)))) then (sayNoManifest)
+    else (if (isOn e (onScripts)) then (sayInstalling)
+    else (if (isOn e (onInstalled)) then (if (isSet (project s chose)) then (sayRunning) else (sayInstalled))
+    else (if ((isOn e (onExited)) && (not (isSet (project s server)))) then (sayEnded)
+    else (if (isOn e (onFailed)) then (sayFailed)
+    else (if (((isOn e (onIsolate)) && (isSet (project e a))) && (not (isSet (project e b)))) then (sayIsolating)
+    else (if ((project s status) =? 0) then (sayWaiting) else (project s status)))))))))))),
+  executable: true
+}
+
+definition{
+  name: pickOf,
+  parameters: [e : ProjectEvent],
+  result: Bool,
+  body: ((isSet (project e a)) || ((isSet (project e b)) || (isSet (project e c)))),
+  executable: true
+}
+
+definition{
+  name: effectOf,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: Nat,
+  body: (if ((isOn e (onOpen)) || (((isOn e (onCurrent)) && (hasFile (project s open) (project e a))) || (((isOn e (onChanged)) && (isSet (project e a))) && (isSet (project s current))))) then (doShow)
+    else (if ((isOn e (onServerReady)) || ((isOn e (onSetPath)) && (isSet (project s server)))) then (doPreview)
+    else (if (gives s e) then (if (isSet (project s waiting)) then (doHold) else (doStart))
+    else (if ((isOn e (onClick)) && (isSet (project s waiting))) then (doBegin)
+    else (if ((isOn e (onBegin)) && (not (isSet (project s waiting)))) then (if (isSet (project e a)) then (doStartGithub) else (if ((isSet (project s held)) || (isSet (project e b))) then (doStart) else (if (isSet (project e c)) then (doHello) else 0)))
+    else (if ((isOn e (onConnect)) && (not (isSet (project s connected)))) then (doServe)
+    else (if ((isOn e (onPicked)) && (pickOf e)) then (doOpenPicked)
+    else (if ((isOn e (onTemplate)) && (not (isSet (project e a)))) then (doNote)
+    else (if ((isOn e (onScripts)) && (isSet (project e a))) then (doInstall)
+    else (if (((isOn e (onIsolate)) && (isSet (project e a))) && (not (isSet (project e b)))) then (doIsolate)
+    else 0)))))))))),
+  executable: true
+}
+
+definition{
+  name: effectArgOf,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: Nat,
+  body: (if ((isOn e (onOpen)) || (isOn e (onCurrent))) then (project e a)
+    else (if ((isOn e (onChanged)) && (isSet (project e a))) then (project s current)
+    else (if ((isOn e (onBegin)) && (not (isSet (project s waiting)))) then (if (isSet (project e a)) then 0 else (if (isSet (project s held)) then (fromHeld) else (if (isSet (project e b)) then (fromFragment) else 0)))
+    else (if (isOn e (onPicked)) then (if (isSet (project e a)) then (pickAsked) else (if (isSet (project e b)) then (pickManifest) else (if (isSet (project e c)) then (pickFirst) else 0)))
+    else (if ((isOn e (onScripts)) && (isSet (project e a))) then (choice e)
+    else 0))))),
+  executable: true
+}
+
+definition{
+  name: stepOn,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: ProjectState,
+  body: (record ProjectState {
+    theme := (if (isOn e (onTheme)) then (WindowDesk::natOfBool ((project e a) =? 1)) else (project s theme)),
+    view := (if (isOn e (onView)) then (if ((project e a) <=? 2) then (project e a) else 0) else (project s view)),
+    sideHidden := (if (isOn e (onSidebar)) then (if ((project e a) =? 1) then 0 else (if ((project e a) =? 2) then 1 else (WindowDesk::natOfBool (isSet (project e b))))) else (project s sideHidden)),
+    navHidden := (if (isOn e (onNav)) then (WindowDesk::natOfBool (isSet (project e a))) else (project s navHidden)),
+    term := (if (isOn e (onTerm)) then (if (isSet (project e a)) then (clampTerm (prim subtract (project e a) 1 : Nat)) else 0) else (project s term)),
+    current := (if ((isOn e (onOpen)) || ((isOn e (onCurrent)) && (hasFile (project s open) (project e a)))) then (project e a) else (project s current)),
+    server := (if (isOn e (onServerReady)) then (project e a) else (if ((isOn e (onPortClosed)) && ((project s server) =? (project e a))) then 0 else (project s server))),
+    status := (statusAfter s e),
+    code := (if (isOn e (onExited)) then (project e a) else (project s code)),
+    chose := (if ((isOn e (onScripts)) && (isSet (project e a))) then (choice e) else (project s chose)),
+    waiting := (if (isOn e (onClickToLoad)) then (WindowDesk::natOfBool (isSet (project e a))) else (if (isOn e (onClick)) then 0 else (project s waiting))),
+    held := (if (gives s e) then (WindowDesk::natOfBool (isSet (project s waiting))) else (if ((isOn e (onBegin)) && (starts s e)) then 0 else (project s held))),
+    given := (if (((gives s e) && (not (isSet (project s waiting)))) || ((isOn e (onBegin)) && (starts s e))) then 1 else (project s given)),
+    connected := (if (isOn e (onConnect)) then 1 else (project s connected)),
+    effect := (effectOf s e),
+    effectArg := (effectArgOf s e),
+    open := (if (isOn e (onOpen)) then (withFile (project s open) (project e a)) else (project s open))
+  }),
+  executable: true
+}
+
+definition{
+  name: settled,
+  parameters: [s : ProjectState],
+  result: ProjectState,
+  body: (record ProjectState {theme := (project s theme), view := (project s view), sideHidden := (project s sideHidden), navHidden := (project s navHidden), term := (project s term), current := (project s current), server := (project s server), status := (project s status), code := (project s code), chose := (project s chose), waiting := (project s waiting), held := (project s held), given := (project s given), connected := (project s connected), effect := 0, effectArg := 0, open := (project s open)}),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [s : ProjectState, e : ProjectEvent],
+  result: ProjectState,
+  body: (if (isOn e (onLook)) then (settled s) else (stepOn s e)),
+  executable: true
+}
+
+definition{
+  name: numsCount,
+  parameters: [list : (List Nat)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (numsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: tabsShown,
+  parameters: [s : ProjectState, list : (List Nat), tail : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => tail
+    | List.cons head rest => (cons head (cons (WindowDesk::natOfBool (head =? (project s current))) (tabsShown s rest tail)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: listNums,
+  parameters: [list : (List Nat), tail : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => tail
+    | List.cons head rest => (cons head (listNums rest tail))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: takeNums,
+  parameters: [count : Nat, list : (List Nat)],
+  result: (List Nat),
+  body: (match count
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (cons (WindowDesk::nthOr list 0) (takeNums fewer (WindowDesk::dropNums list 1)))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : ProjectState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s theme) (cons (project s view) (cons (project s sideHidden) (cons (project s navHidden) (cons (project s term) (cons (project s current) (cons (project s server) (cons (project s status) (cons (project s code) (cons (project s effect) (cons (project s effectArg) (cons (numsCount (project s open)) (tabsShown s (project s open) tail))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : ProjectState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s theme) (cons (project s view) (cons (project s sideHidden) (cons (project s navHidden) (cons (project s term) (cons (project s current) (cons (project s server) (cons (project s status) (cons (project s code) (cons (project s chose) (cons (project s waiting) (cons (project s held) (cons (project s given) (cons (project s connected) (cons (project s effect) (cons (project s effectArg) (cons (numsCount (project s open)) (listNums (project s open) tail)))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : ProjectEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e a) (cons (project e b) (cons (project e c) (cons (project e d) tail))))),
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: ProjectState,
+  body: (record ProjectState {theme := (WindowDesk::nthOr list 0), view := (WindowDesk::nthOr list 1), sideHidden := (WindowDesk::nthOr list 2), navHidden := (WindowDesk::nthOr list 3), term := (WindowDesk::nthOr list 4), current := (WindowDesk::nthOr list 5), server := (WindowDesk::nthOr list 6), status := (WindowDesk::nthOr list 7), code := (WindowDesk::nthOr list 8), chose := (WindowDesk::nthOr list 9), waiting := (WindowDesk::nthOr list 10), held := (WindowDesk::nthOr list 11), given := (WindowDesk::nthOr list 12), connected := (WindowDesk::nthOr list 13), effect := (WindowDesk::nthOr list 14), effectArg := (WindowDesk::nthOr list 15), open := (takeNums (WindowDesk::nthOr list 16) (WindowDesk::dropNums list 17))}),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: ProjectEvent,
+  body: (record ProjectEvent {kind := (WindowDesk::nthOr list 0), a := (WindowDesk::nthOr list 1), b := (WindowDesk::nthOr list 2), c := (WindowDesk::nthOr list 3), d := (WindowDesk::nthOr list 4)}),
+  executable: true
+}
+
+structure{
+  name: ProjectAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: ProjectEvent},
+    {name: state, type: ProjectState}
+  ]
+}
+
+definition{
+  name: stateUsed,
+  parameters: [list : (List Nat)],
+  result: Nat,
+  body: ((((projectEventNumbers) + (projectStateNumbers)) + 1) + (WindowDesk::nthOr list ((projectEventNumbers) + (projectStateNumbers)))),
+  executable: true
+}
+
+definition{
+  name: decodeProject,
+  parameters: [list : (List Nat)],
+  result: (Option ProjectAsk),
+  body: (if ((WindowDesk::numsLength list) =? (projectEventNumbers)) then (ctor Option.some [ProjectAsk] (record ProjectAsk {event := (eventAt list), state := (initialProject)})) else (if ((((projectEventNumbers) + (projectStateNumbers)) <? (WindowDesk::numsLength list)) && ((stateUsed list) =? (WindowDesk::numsLength list))) then (ctor Option.some [ProjectAsk] (record ProjectAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (projectEventNumbers)))})) else (ctor Option.none [ProjectAsk]))),
+  executable: true
+}
+
+definition{
+  name: projectAnswerNums,
+  parameters: [ask : ProjectAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat))),
+  executable: true
+}
+
+definition{name: projectRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2070726f6a656374207769746820697473206e756d62657273}
+
+definition{
+  name: projectAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeProject (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (projectRefusal)
+    | Option.some ask => (WindowDesk::numsText (projectAnswerNums ask))) else (projectRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_project_say_has_its_words,
+  parameters: [],
+  statement: ((projectWordsCount (projectSays)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_project_look_asks_nothing_and_a_second_changes_nothing,
+  parameters: [s : ProjectState],
+  statement: ((step (step s (record ProjectEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) = (step s (record ProjectEvent {kind := 0, a := 0, b := 0, c := 0, d := 0}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_project_look_asks_no_effect,
+  parameters: [s : ProjectState],
+  statement: ((project (step s (record ProjectEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) effect) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_project_given_before_the_click_waits_for_it,
+  parameters: [],
+  statement: ((((project (step (step (initialProject) (record ProjectEvent {kind := 22, a := 1, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) effect) =? (doHold)) && (((project (step (step (initialProject) (record ProjectEvent {kind := 22, a := 1, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) given) =? 0) && (((project (step (step (step (step (initialProject) (record ProjectEvent {kind := 22, a := 1, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 12, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 13, a := 0, b := 0, c := 0, d := 0})) effect) =? (doStart)) && ((project (step (step (step (step (initialProject) (record ProjectEvent {kind := 22, a := 1, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 12, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 13, a := 0, b := 0, c := 0, d := 0})) effectArg) =? (fromHeld))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_the_first_project_given_is_started,
+  parameters: [],
+  statement: ((((project (step (initialProject) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) effect) =? (doStart)) && ((project (step (step (initialProject) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 11, a := 0, b := 0, c := 0, d := 0})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_port_is_served,
+  parameters: [],
+  statement: ((((project (step (initialProject) (record ProjectEvent {kind := 14, a := 0, b := 0, c := 0, d := 0})) effect) =? (doServe)) && ((project (step (step (initialProject) (record ProjectEvent {kind := 14, a := 0, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 14, a := 0, b := 0, c := 0, d := 0})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_file_opened_twice_is_one_tab_and_current,
+  parameters: [],
+  statement: ((((numsCount (project (step (step (step (initialProject) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 6, a := 5, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) open)) =? 2) && ((project (step (step (step (initialProject) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 6, a := 5, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) current) =? 3)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_an_open_file_is_made_current,
+  parameters: [],
+  statement: ((((project (step (step (initialProject) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 7, a := 7, b := 0, c := 0, d := 0})) current) =? 3) && (((project (step (step (initialProject) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 7, a := 7, b := 0, c := 0, d := 0})) effect) =? 0) && ((project (step (step (step (initialProject) (record ProjectEvent {kind := 6, a := 3, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 6, a := 5, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 7, a := 3, b := 0, c := 0, d := 0})) current) =? 3))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_preview_moves_only_with_a_server,
+  parameters: [],
+  statement: ((((project (step (initialProject) (record ProjectEvent {kind := 10, a := 0, b := 0, c := 0, d := 0})) effect) =? 0) && (((project (step (step (initialProject) (record ProjectEvent {kind := 8, a := 3000, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 10, a := 0, b := 0, c := 0, d := 0})) effect) =? (doPreview)) && ((project (step (step (step (initialProject) (record ProjectEvent {kind := 8, a := 3000, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 9, a := 3000, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 10, a := 0, b := 0, c := 0, d := 0})) effect) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_server_that_stops_is_said_and_an_end_with_a_server_is_not,
+  parameters: [],
+  statement: ((((project (step (step (initialProject) (record ProjectEvent {kind := 8, a := 3000, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 9, a := 3000, b := 0, c := 0, d := 0})) status) =? (sayStopped)) && (((project (step (step (initialProject) (record ProjectEvent {kind := 8, a := 3000, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 9, a := 4000, b := 0, c := 0, d := 0})) status) =? (sayServer)) && (((project (step (step (initialProject) (record ProjectEvent {kind := 8, a := 3000, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 20, a := 1, b := 0, c := 0, d := 0})) status) =? (sayServer)) && ((project (step (initialProject) (record ProjectEvent {kind := 20, a := 1, b := 0, c := 0, d := 0})) status) =? (sayEnded))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_project_that_is_not_node_shows_its_files_only,
+  parameters: [],
+  statement: ((((project (step (initialProject) (record ProjectEvent {kind := 17, a := 0, b := 0, c := 0, d := 0})) status) =? (sayFilesOnly)) && (((project (step (initialProject) (record ProjectEvent {kind := 17, a := 0, b := 0, c := 0, d := 0})) effect) =? (doNote)) && ((project (step (initialProject) (record ProjectEvent {kind := 17, a := 1, b := 0, c := 0, d := 0})) effect) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_scripts_named_are_run_else_dev_else_start,
+  parameters: [],
+  statement: ((((project (step (initialProject) (record ProjectEvent {kind := 18, a := 1, b := 1, c := 1, d := 1})) effectArg) =? (choseWanted)) && (((project (step (initialProject) (record ProjectEvent {kind := 18, a := 1, b := 0, c := 1, d := 1})) effectArg) =? (choseDev)) && (((project (step (initialProject) (record ProjectEvent {kind := 18, a := 1, b := 0, c := 0, d := 1})) effectArg) =? (choseStart)) && (((project (step (initialProject) (record ProjectEvent {kind := 18, a := 0, b := 1, c := 1, d := 1})) status) =? (sayNoManifest)) && ((project (step (step (initialProject) (record ProjectEvent {kind := 18, a := 1, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 19, a := 0, b := 0, c := 0, d := 0})) status) =? (sayInstalled)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_terminal_height_is_kept_between_ten_and_ninety,
+  parameters: [],
+  statement: ((((project (step (initialProject) (record ProjectEvent {kind := 5, a := 1, b := 0, c := 0, d := 0})) term) =? 10) && (((project (step (initialProject) (record ProjectEvent {kind := 5, a := 41, b := 0, c := 0, d := 0})) term) =? 40) && ((project (step (initialProject) (record ProjectEvent {kind := 5, a := 100, b := 0, c := 0, d := 0})) term) =? 90))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unknown_theme_is_dark_and_an_unknown_view_is_the_default,
+  parameters: [],
+  statement: ((((project (step (step (initialProject) (record ProjectEvent {kind := 1, a := 1, b := 0, c := 0, d := 0})) (record ProjectEvent {kind := 1, a := 7, b := 0, c := 0, d := 0})) theme) =? (themeDark)) && (((project (step (initialProject) (record ProjectEvent {kind := 2, a := 2, b := 0, c := 0, d := 0})) view) =? (viewPreview)) && (((project (step (initialProject) (record ProjectEvent {kind := 2, a := 9, b := 0, c := 0, d := 0})) view) =? (viewDefault)) && (((project (step (initialProject) (record ProjectEvent {kind := 3, a := 0, b := 1, c := 0, d := 0})) sideHidden) =? 1) && ((project (step (initialProject) (record ProjectEvent {kind := 3, a := 1, b := 1, c := 0, d := 0})) sideHidden) =? 0))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_project_answer_is_the_view_of_its_step,
+  parameters: [ask : ProjectAsk],
+  statement: ((projectAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_project_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeProject (eventNums (record ProjectEvent {kind := 7, a := 5, b := 0, c := 1, d := 2}) (stateNums (record ProjectState {theme := 0, view := 1, sideHidden := 2, navHidden := 3, term := 0, current := 1, server := 2, status := 3, code := 0, chose := 1, waiting := 2, held := 3, given := 0, connected := 1, effect := 2, effectArg := 3, open := (cons 3 (cons 5 (nil Nat)))}) (nil Nat)))) = (ctor Option.some [ProjectAsk] (record ProjectAsk {event := (record ProjectEvent {kind := 7, a := 5, b := 0, c := 1, d := 2}), state := (record ProjectState {theme := 0, view := 1, sideHidden := 2, navHidden := 3, term := 0, current := 1, server := 2, status := 3, code := 0, chose := 1, waiting := 2, held := 3, given := 0, connected := 1, effect := 2, effectArg := 3, open := (cons 3 (cons 5 (nil Nat)))})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

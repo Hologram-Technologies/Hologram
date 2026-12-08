@@ -171,3 +171,19 @@ statement = "A talk ask whose numbers do not decode is refused with the words to
 theorems = ["App.a_talk_ask_without_its_numbers_is_refused"]
 failure = "refused: ask talk with its numbers"
 negative = "UI-17"
+
+[[id]]
+id = "UI-18"
+level = "build"
+suite = "app"
+statement = "The SDK's project page is decided by its model: a project given before the click waits for it, only the first project given is started, one port is served, a file opened twice is one tab and current, only an open file is made current, the preview moves only with a server, a server that stops is said and an end with a server is not, a project that is not node shows its files only, the scripts named are run else dev else start, the terminal's height is kept between ten and ninety, and an unknown theme is dark and an unknown view the default"
+theorems = ["ProjectPage.every_project_say_has_its_words", "ProjectPage.a_project_look_asks_nothing_and_a_second_changes_nothing", "ProjectPage.a_project_look_asks_no_effect", "ProjectPage.a_project_given_before_the_click_waits_for_it", "ProjectPage.only_the_first_project_given_is_started", "ProjectPage.one_port_is_served", "ProjectPage.a_file_opened_twice_is_one_tab_and_current", "ProjectPage.only_an_open_file_is_made_current", "ProjectPage.the_preview_moves_only_with_a_server", "ProjectPage.a_server_that_stops_is_said_and_an_end_with_a_server_is_not", "ProjectPage.a_project_that_is_not_node_shows_its_files_only", "ProjectPage.the_scripts_named_are_run_else_dev_else_start", "ProjectPage.the_terminal_height_is_kept_between_ten_and_ninety", "ProjectPage.an_unknown_theme_is_dark_and_an_unknown_view_is_the_default", "ProjectPage.the_project_answer_is_the_view_of_its_step", "ProjectPage.an_encoded_project_ask_decodes_to_itself"]
+
+[[id]]
+id = "UI-19"
+level = "build"
+suite = "app"
+statement = "A project ask whose numbers do not decode is refused with the words to ask the project page"
+theorems = ["App.a_project_ask_without_its_numbers_is_refused"]
+failure = "refused: ask project with its numbers"
+negative = "UI-19"
