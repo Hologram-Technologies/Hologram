@@ -74,3 +74,10 @@ Feature: holospace
     When prism-code check proves its 13 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with size are answered by the fleet kernel, by HolospaceSize
+
+  @HK-1041 @build
+  Scenario: A volume is given to a machine only when both are the same person's, the machine is a node of the volume's cluster, and no machine holds the volume now.
+    Given the model in app/src/HolospaceAttachProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with attach are answered by the fleet kernel, by HolospaceAttach
