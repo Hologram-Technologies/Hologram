@@ -22,7 +22,11 @@ cp -R "$theme/." "$root$dir/"
 for f in lock box bullet entry capslock keyboard keymap-render; do
   [ -e "$root$dir/$f.png" ] || [ ! -e "$root/usr/share/plymouth/themes/spinner/$f.png" ] || cp "$root/usr/share/plymouth/themes/spinner/$f.png" "$root$dir/$f.png"
 done
-for f in lock box bullet entry; do [ -e "$root$dir/$f.png" ] || { echo "the theme has no $f.png and the root's spinner theme has none to lend"; exit 65; }; done
+# Which of them this plymouth asks for is its own matter (Ubuntu's spinner has no box.png); the lock is the one it was
+# seen to stop at, and whether the theme was shown is held by the build's boot (splash_shown), not guessed here.
+[ -e "$root$dir/lock.png" ] || { echo "the theme has no lock.png and the root's spinner theme has none to lend"; exit 65; }
+ls "$root$dir" | grep -v '^progress-' | tr '
+' ' '; echo
 chmod -R u=rwX,go=rX "$root$dir"
 mkdir -p "$root/etc/plymouth"
 printf "[Daemon]\nTheme=hologram\nShowDelay=0\n" > "$root/etc/plymouth/plymouthd.conf"
