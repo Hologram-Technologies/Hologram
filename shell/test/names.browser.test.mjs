@@ -27,6 +27,8 @@ import { reloadOffline, restore } from "./offline-reload.mjs";
 import { noting } from "./page-errors.mjs";
 import { ready as hashReady } from "../hash.mjs";
 import { labelOf } from "../store.mjs";
+import { editsName, searchNames } from "../sources.mjs";
+import { structured } from "../names.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -35,11 +37,14 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 await hashReady;
 
 let down = false;
+// Paths the test itself answers, for the framed test: a page standing in for the app's, and the app's list of hosts.
+const served = new Map();
 const server = createServer(async (request, response) => {
   if (down) return request.socket.destroy();
   try {
     const pathname = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
     if (pathname === "/ide.json" || pathname === "/origin.json") { response.statusCode = 404; return response.end("none"); }
+    if (served.has(pathname)) { const [type, body] = served.get(pathname); response.setHeader("content-type", type); return response.end(body); }
     const path = resolve(root, "." + pathname);
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
     const body = await readFile(path);
@@ -85,7 +90,31 @@ const DATA_HF = "https://huggingface.co/acme/model/resolve/main/facts.json";
 const DATA_CDN = "https://cdn.jsdelivr.net/gh/acme/model@1.0.0/facts.json";
 const dataHf = enc.encode('{"model_type":"gpt2","n_layer":12,"dropout":0.1,"name":"café"}');
 const dataCdn = enc.encode('{\n  "name": "café",\n  "dropout": 1e-1,\n  "n_layer": 12.0,\n  "model_type": "gpt2"\n}\n');
-const answers = new Map([[CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn]]);
+// A page that says what it is (an article, as JSON-LD) and tries to run its own script, and a list of records.
+const ARTICLE = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/post.html";
+const article = enc.encode(`<!doctype html><html><head><script>window.publisherRan = true; document.title = "taken over";</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Same data, other bytes","author":{"@type":"Person","name":"Ada"},"datePublished":"2026-12-07","articleBody":"First paragraph.\\n\\nSecond paragraph."}</script>
+</head><body><h1>The publisher's layout</h1></body></html>`);
+const RECORDS = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/rows.json";
+const rows = enc.encode('[{"name":"alpha","n":1},{"name":"beta","n":2}]');
+// A feed whose entry carries markup and a script, and an image.
+const FEED = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/feed.xml";
+const feed = enc.encode(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>The Blog</title>
+<entry><title>First post</title><link rel="alternate" href="https://blog.example/one"/><updated>2026-12-01T10:00:00Z</updated><content type="html">&lt;p&gt;Hello &lt;b&gt;world&lt;/b&gt;&lt;/p&gt;&lt;img src="https://blog.example/p.png" onerror="window.publisherRan = true"&gt;&lt;script&gt;window.publisherRan = true&lt;/script&gt;</content></entry>
+<entry><title>Second post</title><summary>Short.</summary></entry></feed>`);
+const IMAGE = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/dot.png";
+const image = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+// A word is asked of the open sources: two answer here, the others are not found and are left out.
+const WORD = "tide pools";
+const asks = Object.fromEntries(searchNames(WORD).map((entry) => [entry.source, entry.name]));
+const wikiAnswer = enc.encode(JSON.stringify({ query: { pages: [{ index: 1, title: "Tide pool", extract: "A <b>pool</b> left by the tide.", thumbnail: { source: "https://upload.wikimedia.org/tide.jpg" } }, { index: 2, title: "Tide", extract: "The rise and fall of the sea." }] } }));
+const newsAnswer = enc.encode(JSON.stringify({ hits: [{ title: "Tide pools at night", points: 7, num_comments: 3, created_at: "2026-12-06T00:00:00Z", url: "https://example.org/night" }, { title: "Second story", objectID: "42" }] }));
+// A second of nothing as a WAV file (a 44-byte header and eight samples), and a note in plain text.
+const SOUND = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/tone.wav";
+const sound = Uint8Array.from(Buffer.concat([Buffer.from("RIFF"), Buffer.from([44, 0, 0, 0]), Buffer.from("WAVEfmt "), Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]), Buffer.from("data"), Buffer.from([8, 0, 0, 0, 128, 128, 128, 128, 128, 128, 128, 128])]));
+const NOTES = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/notes.txt";
+const notes = enc.encode("Notes on tides.\nSecond line, with <b>no markup read</b>.");
+const answers = new Map([[SOUND, sound], [NOTES, notes], [asks.wikipedia, wikiAnswer], [asks.hackernews, newsAnswer], [CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -240,7 +269,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(stranger.refused?.code, "name.host", JSON.stringify(stranger));
       assert.match(stranger.refused.text, /Refused name\.host/);
       assert.deepEqual(web.asked, [], "the host was not asked");
-      const noName = await bind(page, "left-pad");
+      // What is written as a name and is not one is refused; a bare word is not a name at all, and is asked as a word (below).
+      const noName = await bind(page, "pkg:left-pad");
       assert.equal(noName.refused?.code, "name.form");
 
       // Step 7: Export gives the binding as an in-toto Statement v1 in a DSSE envelope, as a file.
@@ -314,6 +344,174 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.evaluate((text) => window.names.names.revoke(text), DATA_CDN);
       const revoked = await bind(page, DATA_CDN);
       assert.deepEqual([revoked.result.from, await page.evaluate(() => document.getElementById("ready").dataset.answer)], ["store", "unauthorized"]);
+      // Phase 2: the page offers a name for the data itself. Pasted with the other host's URL it binds as fixed,
+      // though that host serves other bytes; with a digest of other data it is refused, and nothing is kept.
+      assert.ok(two.result.facts.includes(`${DATA_CDN}#data-sha256-${structure}`), "the data's name is shown");
+      const mirror = await bind(page, `${DATA_HF}#data-sha256-${structure}`);
+      assert.equal(mirror.refused, null, JSON.stringify(mirror));
+      assert.deepEqual([mirror.result.kappa, mirror.result.answer, mirror.binding.object.kind], [labelOf(dataHf), "fixed", "data"]);
+      const other = await bind(page, `${DATA_HF}#data-sha256-${"0".repeat(64)}`);
+      assert.equal(other.refused?.code, "name.mismatch", JSON.stringify(other));
+      // Views: an article is shown in the reader at once, as a designed page. What is shown is the record's own
+      // title, author, date and text, placed as text: the page's script never ran here.
+      const viewOf = () => page.evaluate(() => ({
+        state: window.names.view, none: !document.getElementById("view-none").hidden,
+        buttons: [...document.querySelectorAll("#views button")].map((b) => b.textContent),
+        shown: document.getElementById("view").hidden ? null : { view: document.getElementById("view").dataset.view, text: document.getElementById("view").innerText, cells: [...document.querySelectorAll("#view th, #view td")].map((c) => c.textContent) },
+        ran: window.publisherRan ?? null, pageTitle: document.title,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith("hologram.names.")) localStorage.removeItem(key); });
+      const post = await bind(page, ARTICLE);
+      assert.equal(post.refused, null, JSON.stringify(post));
+      let view = await viewOf();
+      assert.deepEqual([view.state.fit, view.buttons, view.shown.view, view.none], [[{ view: "reader", type: "Article" }], ["Reader", "No view"], "reader", false]);
+      for (const part of ["Same data, other bytes", "First paragraph.", "Second paragraph."]) assert.ok(view.shown.text.includes(part), part);
+      assert.match(view.shown.text, /ADA|Ada/);
+      assert.equal(view.shown.text.includes("publisher's layout"), false);
+      assert.deepEqual([view.ran, view.pageTitle], [null, "Names · Hologram"]);
+      assert.equal(typeof view.state.ms, "number");
+      // A list of records is shown as a table; a feed as a feed, with its items' links and no markup of theirs.
+      await bind(page, RECORDS);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.cells], [[{ view: "table", type: "records" }], ["name", "n", "alpha", "1", "beta", "2"]]);
+      await bind(page, FEED);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.view], [[{ view: "feed", type: "feed" }], "feed"]);
+      for (const part of ["The Blog", "First post", "Hello world", "Second post"]) assert.ok(view.shown.text.includes(part), part);
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#view a")].map((a) => [a.href, a.target, a.rel])), [["https://blog.example/one", "_blank", "noopener noreferrer"]]);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#view script, #view [onerror], #view b").length), 0);
+      assert.ok(view.overflow <= 0, `the page does not run past the edge (${view.overflow})`);
+      // An image is a gallery of itself, shown from the bytes the store holds.
+      await bind(page, IMAGE);
+      view = await viewOf();
+      assert.deepEqual(view.state.fit, [{ view: "gallery", type: "image" }]);
+      assert.match(await page.evaluate(() => document.querySelector("#view img").src), /^blob:/);
+      // Sound is played from the bytes the store holds, by the device's own player; text is shown as written.
+      await bind(page, SOUND);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.view], [[{ view: "player", type: "audio" }], "player"]);
+      assert.deepEqual(await page.evaluate(() => { const audio = document.querySelector("#view audio"); return [audio.controls, audio.src.slice(0, 5)]; }), [true, "blob:"]);
+      await bind(page, NOTES);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.shown.view], [[{ view: "text", type: "text" }], "text"]);
+      assert.ok(view.shown.text.includes("Second line, with <b>no markup read</b>."), view.shown.text);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#view b").length), 0);
+      // "No view" is a choice, kept for the type: the article opened again shows none, from the store, with no request.
+      await bind(page, ARTICLE);
+      await page.click('#views button[data-view="none"]');
+      const postAgain = await bind(page, ARTICLE);
+      view = await viewOf();
+      assert.deepEqual([postAgain.result.from, postAgain.result.requests, view.shown], ["store", "0", null]);
+      await page.click('#views button[data-view="reader"]');
+      // A page of one's own: the feed across the top, the article in the main column and the records down the side,
+      // from three sources, saved as one record under its own κ and opened by that κ from what this device holds.
+      await bind(page, FEED);
+      await page.click("#page-add");
+      await bind(page, ARTICLE);
+      await page.click("#page-add");
+      await bind(page, RECORDS);
+      await page.click("#page-add");
+      await page.selectOption(`#page-parts li[data-kappa="${labelOf(rows)}"] select`, "side");
+      await page.fill("#page-title", "The Daily Mine");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#page-parts li")].map((li) => [li.dataset.kappa, li.querySelector("select").value])), [[labelOf(feed), "lead"], [labelOf(article), "main"], [labelOf(rows), "side"]]);
+      await page.click("#page-save");
+      await page.waitForFunction(() => !document.getElementById("page-saved").hidden, null, { timeout: 30_000 });
+      const mine = await page.evaluate(() => ({ kappa: document.getElementById("page-kappa").textContent, record: window.names.page.record }));
+      assert.match(mine.kappa, /^blake3:[0-9a-f]{64}$/);
+      assert.deepEqual([mine.record.title, mine.record.parts.map((part) => [part.kappa, part.view, part.place])], ["The Daily Mine", [[labelOf(feed), "feed", "lead"], [labelOf(article), "reader", "main"], [labelOf(rows), "table", "side"]]]);
+      // Opened, it is a web page: it fills the tab at its own address, with its title, from what this device holds.
+      const askedBefore = web.asked.length;
+      const mineOpened = await bind(page, mine.kappa);
+      assert.equal(mineOpened.refused, null, JSON.stringify(mineOpened));
+      const frontOf = () => page.evaluate(() => ({
+        mode: document.body.classList.contains("page-mode"), boxShown: document.querySelector("main").offsetParent !== null, hash: location.hash, title: document.title,
+        text: document.getElementById("front").innerText, state: window.names.view, front: window.names.front, ran: window.publisherRan ?? null,
+        blocks: [".p-main > .p-block", ".p-rail > .p-block"].map((selector) => document.querySelectorAll(selector).length),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      let mineFront = await frontOf();
+      assert.deepEqual([mineFront.mode, mineFront.boxShown, mineFront.hash, mineFront.title, mineFront.ran], [true, false, `#page=${mine.kappa}`, "The Daily Mine", null]);
+      assert.deepEqual([mineFront.state.shown.view, mineFront.state.parts], ["page", [{ kappa: labelOf(feed), held: true, shown: true, place: "lead" }, { kappa: labelOf(article), held: true, shown: true, place: "main" }, { kappa: labelOf(rows), held: true, shown: true, place: "side" }]]);
+      for (const part of ["The Daily Mine", "First post", "Second post", "Same data, other bytes", "First paragraph.", "alpha", "beta"]) assert.ok(mineFront.text.includes(part), part);
+      assert.deepEqual(mineFront.blocks, [2, 1]);
+      assert.ok(mineFront.overflow <= 0, `the page does not run past the edge (${mineFront.overflow})`);
+      assert.equal(typeof mineFront.state.ms, "number");
+      // Then each source that can change is asked again, once, behind the page already shown: the same bytes here, so
+      // nothing is new, and the saved page's κ is the one it opened by.
+      await page.waitForFunction(() => window.names.front?.refreshed === true, null, { timeout: 30_000 });
+      mineFront = await frontOf();
+      assert.deepEqual([mineFront.front.kappa, mineFront.front.movable, mineFront.front.reached, mineFront.front.changed], [mine.kappa, 3, 3, 0]);
+      assert.deepEqual(web.asked.slice(askedBefore).sort(), [ARTICLE, FEED, RECORDS].sort(), "each source asked again once");
+      assert.ok(mineFront.text.includes("The saved page is unchanged"), mineFront.text);
+      // What stands behind each block is one click away.
+      assert.equal(mineFront.text.includes(FEED), false);
+      await page.click(".p-tools button:has-text('Checked')");
+      mineFront = await frontOf();
+      for (const part of [ARTICLE, RECORDS, FEED, labelOf(feed), "as saved"]) assert.ok(mineFront.text.includes(part), part);
+      // Back leaves the page for the box; forward returns to it; Edit opens it in the composer.
+      await page.goBack();
+      await page.waitForFunction(() => !document.body.classList.contains("page-mode"), null, { timeout: 30_000 });
+      assert.equal(await page.title(), "Names · Hologram");
+      await page.evaluate(() => { window.names.front = null; });
+      await page.goForward();
+      await page.waitForFunction(() => document.body.classList.contains("page-mode") && window.names.front?.refreshed === true, null, { timeout: 30_000 });
+      await page.click(".p-tools button:has-text('Edit')");
+      mineFront = await frontOf();
+      assert.deepEqual([mineFront.mode, mineFront.boxShown, mineFront.hash, await page.locator("#page-parts li").count()], [false, true, "", 3]);
+      // Several names at once open as one page: each gets its first view and a place by what it is; a name with no
+      // view is left out and said so.
+      await page.evaluate(() => { window.names.front = null; });
+      await page.fill("#name", `${RECORDS} ${FEED} ${DATA_HF}`);
+      await page.click("#go");
+      await page.waitForFunction(() => window.names.front?.refreshed === true, null, { timeout: 60_000 });
+      mineFront = await frontOf();
+      const composed = await page.evaluate(() => window.names.page);
+      assert.deepEqual([mineFront.mode, mineFront.hash, composed.record.parts.map((part) => [part.kappa, part.view, part.place])], [true, `#page=${composed.kappa}`, [[labelOf(rows), "table", "main"], [labelOf(feed), "feed", "lead"]]]);
+      assert.ok(mineFront.text.includes("Left out, with nothing to show or not reached: huggingface.co."), mineFront.text);
+      assert.deepEqual(mineFront.blocks, [2, 0]);
+      // A word, typed in the page's own box, is asked of the open sources and opens as one page of what they answer:
+      // the encyclopedia leads, the news goes down the side, and each answer is kept under its κ. No request but those.
+      const askedAt = web.asked.length;
+      await page.evaluate(() => { window.names.front = null; });
+      await page.fill(".p-ask input", WORD);
+      await page.press(".p-ask input", "Enter");
+      await page.waitForFunction(() => window.names.front?.refreshed === true, null, { timeout: 60_000 });
+      mineFront = await frontOf();
+      const worded = await page.evaluate(() => window.names.page);
+      assert.deepEqual([mineFront.mode, mineFront.title, mineFront.hash, worded.record.title], [true, WORD, `#page=${worded.kappa}`, WORD]);
+      assert.deepEqual(worded.record.parts.map((part) => [part.name, part.kappa, part.view, part.place]), [[asks.wikipedia, labelOf(wikiAnswer), "feed", "lead"], [asks.hackernews, labelOf(newsAnswer), "feed", "side"]]);
+      for (const part of ["Tide pool", "A pool left by the tide.", "The rise and fall of the sea.", "Tide pools at night", "Second story", "2 of 21 sources answered", "images-api.nasa.gov"]) assert.ok(mineFront.text.includes(part), part);
+      // Besides the sources, only the picture an answer names, from an admitted image host, when the browser loads it.
+      assert.deepEqual(web.asked.slice(askedAt).filter((address) => address !== "https://upload.wikimedia.org/tide.jpg").sort(), [...Object.values(asks), editsName("https://en.wikipedia.org/wiki/Tide_pool")].sort(), "each source asked once, the first article's edits once, and nothing else");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#front .p-block a")].map((a) => a.href)), ["https://en.wikipedia.org/wiki/Tide_pool", "https://en.wikipedia.org/wiki/Tide", "https://example.org/night", "https://news.ycombinator.com/item?id=42"]);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#front b, #front script").length), 0);
+      // The same page as one stream: every thing from every source, the newest first, then those that state no time.
+      await page.click(".p-formats button:nth-child(2)");
+      assert.deepEqual(await page.evaluate(() => [window.names.front.format, ...[...document.querySelectorAll("#front .p-drop .p-head")].map((head) => head.textContent)]), ["stream", "Tide pools at night", "Tide pool", "Tide", "Second story"]);
+      // And as a wall of its media: here the one picture the answers name.
+      await page.click(".p-formats button:nth-child(3)");
+      assert.deepEqual(await page.evaluate(() => [window.names.front.format, document.querySelectorAll("#front .p-brick").length, document.querySelectorAll("#front .p-drop").length]), ["media", 1, 0]);
+      await page.click(".p-formats button:nth-child(1)");
+      assert.equal(await page.evaluate(() => window.names.front.format), "front");
+      await page.waitForFunction(() => window.names.front.things === 4, null, { timeout: 30_000 });
+      const twin = await page.evaluate(() => window.names.front.linked);
+      // Every thing listed is an object with the κ of its data: its schema.org record's structural address.
+      const thing = twin.hasPart[0].itemListElement[1].item;
+      const { identifier, ...attributes } = thing;
+      assert.deepEqual(attributes, { "@type": "Article", name: "Tide", url: "https://en.wikipedia.org/wiki/Tide" });
+      const expected = await structured(enc.encode(JSON.stringify({ url: "https://en.wikipedia.org/wiki/Tide", name: "Tide", "@type": "Article", "@context": "https://schema.org" })));
+      assert.deepEqual(identifier, [`sha256:${expected.sha256}`, expected.kappa], "the same attributes in another order have the same address");
+      assert.deepEqual([twin["@type"], twin.identifier, twin.hasPart.map((part) => [part["@type"], part.url, part.identifier, part.itemListElement.length])], ["CollectionPage", worded.kappa, [["ItemList", asks.wikipedia, labelOf(wikiAnswer), 2], ["ItemList", asks.hackernews, labelOf(newsAnswer), 2]]]);
+      assert.ok(mineFront.overflow <= 0, `the page does not run past the edge (${mineFront.overflow})`);
+      await page.click(".p-tools button:has-text('Edit')");
+      await page.click("#page-clear");
+      assert.equal(await page.evaluate(() => document.getElementById("page").hidden), true);
+      // A record that says nothing of its type gets no view.
+      await bind(page, DATA_HF);
+      view = await viewOf();
+      assert.deepEqual([view.state.fit, view.none, view.buttons], [[], true, []]);
+
       // A package is not JSON: no structural address, nothing claimed to be the same data.
       const plain = await bind(page, PACKAGE);
       assert.equal(await page.evaluate(() => document.getElementById("same-title").hidden), true);
@@ -334,5 +532,81 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js").then((r) => r.ok, () => false)), true, "an admitted host is reached");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
+  });
+
+  test(`${name}: names.html framed by a page of its own origin: a named host is read by the app and kept only under its κ; anything else is handed over to open as the site`, { timeout: 180_000 }, async () => {
+    const STORY = new TextEncoder().encode("<!doctype html><html><head><title>A story</title><meta property=\"og:title\" content=\"A story\"><meta property=\"og:description\" content=\"Told once.\"></head><body><script>window.ran = true</script></body></html>");
+    served.set("/web-hosts.json", ["application/json", JSON.stringify([{ host: "named.example", why: "the test's" }])]);
+    // The stand-in for the app's page: it frames names.html as the Browser tab does, records what the frame posts,
+    // and answers a read with the story's bytes under their κ, or under another's when told to lie.
+    served.set("/framed-stand-in.html", ["text/html", `<!doctype html><meta charset="utf-8"><title>stand-in</title>
+<iframe id="f" src="names.html" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" style="width:100%;height:90vh"></iframe>
+<script type="module">
+import { labelOf } from "./store.mjs";
+import { ready } from "./hash.mjs";
+await ready;
+const frame = document.getElementById("f");
+window.got = []; window.lie = false;
+// As in the app, whose page has the bridge to its tabs: only there is a site handed over.
+window.hologramBrowser = {};
+addEventListener("message", (event) => {
+  const m = event.data;
+  if (event.origin !== location.origin || event.source !== frame.contentWindow || typeof m?.type !== "string") return;
+  window.got.push({ type: m.type, url: m.url });
+  if (m.type !== "hologram.read") return;
+  const bytes = new Uint8Array(${JSON.stringify([...STORY])});
+  const kappa = window.lie ? labelOf(new Uint8Array([1])) : labelOf(bytes);
+  event.source.postMessage({ type: "hologram.read.answer", ask: m.ask, bytes: bytes.buffer, media: "text/html", url: m.url, kappa }, location.origin);
+});
+window.up = true;
+</script>`]);
+    const { browser, page, errors, web } = await browse(name);
+    try {
+      await page.goto(`${url}framed-stand-in.html`);
+      await page.waitForFunction(() => window.up === true, null, { timeout: 60_000 });
+      const frame = page.frames().find((one) => one !== page.mainFrame());
+      await frame.waitForFunction(READY, null, { timeout: 60_000 });
+      assert.equal(await frame.evaluate(() => window.names.framed && window.names.shows), true);
+      const enter = async (text, heard) => {
+        await page.evaluate(() => { window.got = []; });
+        await frame.evaluate(() => { window.names.last = null; window.names.error = null; });
+        await frame.fill("#name", text);
+        await frame.click("#go");
+        await page.waitForFunction((type) => window.got.some((one) => one.type === type), heard, { timeout: 60_000 });
+        return page.evaluate(() => window.got);
+      };
+
+      // A host the app's list names: asked of the app, never of the network by the page, kept under the κ of its bytes.
+      const read = await enter("https://named.example/story", "hologram.read");
+      assert.deepEqual(read, [{ type: "hologram.read", url: "https://named.example/story" }]);
+      await frame.waitForFunction(() => window.names.last !== null, null, { timeout: 60_000 });
+      assert.equal(await frame.evaluate(() => window.names.last.kappa), labelOf(STORY));
+      assert.equal(await frame.evaluate(async (kappa) => (await window.names.store.getBlob(kappa)) !== null, labelOf(STORY)), true);
+      assert.match(await frame.evaluate(() => document.getElementById("status").textContent), /Read by the app/);
+      assert.equal(await frame.evaluate(() => window.ran === true), false, "the publisher's script does not run");
+
+      // Bytes that are not the bytes their κ names are not kept: the address is opened as the site instead.
+      await page.evaluate(() => { window.lie = true; });
+      const lied = await enter("https://named.example/other", "hologram.open");
+      assert.deepEqual(lied, [{ type: "hologram.read", url: "https://named.example/other" }, { type: "hologram.open", url: "https://named.example/other" }]);
+      assert.equal(await frame.evaluate(async (kappa) => (await window.names.store.getBlob(kappa)) === null, labelOf(new Uint8Array([1]))), true);
+
+      // A host on no list is never asked of the app: it is opened as the site.
+      assert.deepEqual(await enter("https://unnamed.example/x", "hologram.open"), [{ type: "hologram.open", url: "https://unnamed.example/x" }]);
+      // A domain typed alone is the site.
+      assert.deepEqual(await enter("unnamed.example", "hologram.open"), [{ type: "hologram.open", url: "https://unnamed.example/" }]);
+
+      // The same way in for a program (window.names.ask): what was shown, as data, and a refusal as a refusal.
+      await page.evaluate(() => { window.lie = false; });
+      assert.deepEqual(await frame.evaluate(() => window.names.ask("https://unnamed.example/y")), { ok: true, kind: "site", url: "https://unnamed.example/y" });
+      const asked = await frame.evaluate(() => window.names.ask("https://named.example/story"));
+      assert.deepEqual([asked.ok, asked.kind, asked.kappa], [true, "name", labelOf(STORY)]);
+      assert.deepEqual(await frame.evaluate(() => window.names.ask("  ")), { ok: false, error: { code: "ask.nothing", message: "nothing was entered" } });
+      const [first, second] = await frame.evaluate(() => Promise.all([window.names.ask("https://unnamed.example/a"), window.names.ask("https://unnamed.example/b")]));
+      assert.deepEqual([first.ok, first.error?.code, second.kind, second.url], [false, "ask.overtaken", "site", "https://unnamed.example/b"]);
+
+      assert.ok(!web.asked.some((address) => address.includes("named.example")), "the page reached neither host itself");
+      assert.deepEqual(errors, []);
+    } finally { served.clear(); await browser.close(); }
   });
 }
