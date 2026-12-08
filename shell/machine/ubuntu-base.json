@@ -1,26 +1,26 @@
 {
-  "comment": "Ubuntu 26.04 with KDE Plasma for hologram-hv, the image a person can choose beside Alpine (shell/machine/native-base.json): its base record's name, the names hologram-hv's import must give for its parts, and where the published files are. Not an official Ubuntu image.",
-  "base": "blake3:0acb66cc706a4ad9b88b4301befba26c69c519d5ac019714fa488cda152cd451",
+  "comment": "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image.",
+  "base": "blake3:8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d",
   "arch": "x86_64",
   "system": "Ubuntu 26.04 LTS, KDE Plasma 6.6, linux 7.0.0-44-generic",
   "parts": {
     "kernel": "blake3:90ee7224f9711b701c68b194415040610cb253888c8dd2ab974a8b687b2c0590",
     "initrd": "blake3:3ae2afa38a4e322e8618dc84ee640207bdace966a86de9bfef38ab9c5610b510",
-    "disk": "blake3:ff901a837bfc9460e92b45c85f4c6d4a6f09123f42a2728702273ac334eaa619"
+    "disk": "blake3:4a8c4d65f7bef1de70be4eb1b7cb96a5e967576aee5a050d9500c78bbf731fa6"
   },
   "files": {
     "disk": {
-      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-0acb66cc/disk-ff901a837bfc9460e92b45c85f4c6d4a6f09123f42a2728702273ac334eaa619.img.zst",
-      "bytes": 945562983,
-      "sha256": "595d9f01982c5dc6a98a781a2e20bdda56c3ccf005f9b01d99edaa38b21cba69",
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf/disk-4a8c4d65f7bef1de70be4eb1b7cb96a5e967576aee5a050d9500c78bbf731fa6.img.zst",
+      "bytes": 947561275,
+      "sha256": "9fdf6c612c9a0b72dfd14a9cbeb81e433e784be1c98f9356a4513a6b0212cf74",
       "packed": "zstd, window 2^27",
       "unpacked": {
         "bytes": 4563402752,
-        "sha256": "036e1a0fda73f46f669214b1ed21ac8f90cd3c994e77e33a7715f6f7e18f7b81"
+        "sha256": "1e76f6860fcce421521e024c4979412f85c39694f5c5b61922cd03c3f1d271bc"
       }
     },
     "boot": {
-      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-0acb66cc/boot-0acb66cc706a4ad9b88b4301befba26c69c519d5ac019714fa488cda152cd451.tar",
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf/boot-8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d.tar",
       "bytes": 20183040,
       "sha256": "127318eaabeac7502f86cdc3b171d683cc547ad9403aff7bb323469683b615be",
       "holds": {
