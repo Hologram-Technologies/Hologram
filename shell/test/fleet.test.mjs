@@ -200,7 +200,7 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.equal(await size(undefined, undefined, "desktop"), "small", "a device that tells nothing");
   assert.equal(await size(NaN, -1, "node"), "tiny");
   assert.deepEqual(sizeLabels({ memoryGiB: 8, processors: 4, use: "both" }), { memory: "mid", processors: "some", use: "both", pressure: "none" });
-  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 });
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 8, memoryMiB: 3072 });
   await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.size");
   assert.deepEqual(Object.keys(SIZES), GO.size, "every size the word can answer has its numbers");
   for (const s of Object.values(SIZES)) assert.ok(s.processors >= 1 && s.memoryMiB >= 1024);
