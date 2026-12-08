@@ -7,7 +7,7 @@ number here was read from a run on real machines; nothing is estimated.
 | Exit test of Phase B | Result |
 |---|---|
 | Three nodes Ready; one killed; its Pods rescheduled; the times stated | **passed**: three nodes Ready in 25.8 s; a killed node's Pods running on the others 57.5 s later; a replacement node Ready in 11.5 s |
-| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **passed**, with a defect stated: scaled from 2 to 5 Pods, the autoscaler asked for machines and five Pods were running 64.4 s later; scaled back to 2, it drained a node and its machine was stopped 36.5 s later. It added two machines where one would do |
+| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **passed** on the second run: scaled from 2 to 5 Pods, the autoscaler asked for one machine and five Pods were running 22.9 s later; scaled back to 2, it emptied a node and its machine was stopped 43.3 s later. The first run added two machines where one would do; that defect is fixed |
 | A volume's data survives its Pod moving nodes | **not built**: the engine has no second disk yet |
 | An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **in part**: the tools, their classes and both halves pass over a stand-in driver; no host offers real machines to the tools yet |
 
@@ -64,47 +64,24 @@ image. Node 1 is the k3s server; the others join it with `holo-node`. Flannel ro
 encapsulation (host-gw) over the link. The Deployment's Pods tolerate a lost node for 10 s; Kubernetes' own default
 is 300 s, which would add 290 s to the reschedule time below.
 
-| Measured | Result |
-|---|---|
-| Server node Ready, from its start | 13.7 s |
-| Three nodes Ready, from the server's start (all three started together) | 25.8 s |
-| A Deployment of six Pods Ready, two on each node | 1.7 s |
-| A Pod on node 2 reaches a Pod on node 3, and the Service by name | yes |
-| Node 3's machine killed (`kill -9`): node NotReady | 47.1 s |
-| Six Pods running on nodes 1 and 2, from the kill | 57.5 s |
-| The Service answers after the kill | yes |
-| A fourth machine started as the replacement: Ready as a node | 11.5 s |
-| Scaled to nine Pods | three on each of the three nodes |
-| Server node's memory at the end | 646 MiB of 967 |
+| Measured | First run | Second run, with the fix |
+|---|---|---|
+| Two Pods running on node 2 | yes | yes |
+| Scaled to five Pods: Pods that did not fit | 2 Pending | 2 Pending |
+| The autoscaler asks for more nodes, from the scale | 10.3 s | 10.2 s |
+| `scale` and `join` say yes; machines started | two (the defect) | one |
+| Five Pods running, from the scale | 64.4 s | 22.9 s |
+| Scaled back to two Pods: the autoscaler asks to remove an empty node, from the scale | 36.5 s | 43.3 s |
+| `scale` says yes (0 workloads on the node); its machine stopped | yes | yes |
+| Two Pods still running at the end | yes | yes |
 
-One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by default), not the link.
-
-## Measured: the autoscaler adds a machine and removes one (2026-12-07)
-
-The owner said yes to autoscaling and node pools for one person's own machines (2026-12-07). `hv` processes on one
-link, each 1024 MiB and 2 processors, woken from one snapshot of the Alpine node image with the autoscaler in it.
-Node 1 is the server (default pool); node 2 is the one node of pool `work` (1 to 3 nodes). The upstream Cluster
-Autoscaler v1.37.0 runs on the server against `holo-scale`. A Deployment's Pods each ask for 600m of a processor
-and run only on pool `work`. The host's side is a script that reads the provider's lines from the server's
-console, asks the fleet kernel through `grow` and `shrink`, and starts or stops an `hv` process only on a yes.
-The autoscaler's timers were shortened: it looks every 10 s, and a node is unneeded after 30 s (upstream's
-defaults are 10 s and 10 minutes), so the scale-down time below is this test's, not what a person would see.
-
-| Measured | Result |
-|---|---|
-| Two Pods running on node 2 | yes |
-| Scaled to five Pods: Pods that did not fit | 2 Pending |
-| The autoscaler asks for more nodes, from the scale | 10.3 s |
-| `scale` and `join` say yes; machines started | two (see the defect) |
-| Five Pods running, from the scale | 64.4 s |
-| Scaled back to two Pods: the autoscaler drains node 3 and asks to remove it, from the scale | 36.5 s |
-| `scale` says yes (0 workloads on the node); its machine stopped | yes |
-| Two Pods still running at the end | yes |
-
-One run. **Defect found:** the autoscaler asked for two nodes where one would hold both waiting Pods, and node 4
-stayed with one Pod on it. Cause: the nodes had no provider id, so `holo-scale` counted none of them and reported
-the pool's wanted size as 0. Fixed in the source: `holo-node` gives each node the id `hologram://node-<seat>` and
-`holo-scale` counts a pool's nodes by name. The fix has not been run on real machines.
+Two runs, one each, on 2026-12-07 and 2026-12-08. **Defect found in the first:** the autoscaler asked for two nodes
+where one would hold both waiting Pods, and node 4 stayed with one Pod on it. Cause: the nodes had no provider id,
+so `holo-scale` counted none of them and reported the pool's wanted size as 0. Fix: `holo-node` gives each node the
+id `hologram://node-<seat>` and `holo-scale` counts a pool's nodes by name. **The second run shows the fix:** the
+autoscaler set the pool's size to 2, one machine was started, and three machines ran in all. On the way down it
+removed node 2, the older node, once the two remaining Pods were on node 3. The five-Pod time is shorter because
+one node had to come up, not two. Times are from the host's clock and one run each; they are not a benchmark.
 
 ## Built in this repository
 
@@ -146,9 +123,6 @@ the pool's wanted size as 0. Fixed in the source: `holo-node` gives each node th
 
 ## Not done
 
-- **The autoscaler's second run.** The first run found a defect (above) and its fix is built into the node image.
-  The run that would show the fix was not made: the development PC ran short of disk again. Until it is made,
-  the fix is untested on real machines.
 - **Spot, on real machines.** A spot pool is taken back first under memory pressure (`scale`) and its nodes'
   running state is never kept (`sleep`): both are decisions, proved and tested. No host asks `sleep` before it
   keeps a machine yet, because no host runs these machines yet; until one does, nothing enforces it.
