@@ -8,6 +8,7 @@
 // The one status rule: every answer carries the label (BLAKE3) of the model text it was computed from, and a
 // status is read only from answers whose label equals the label of the text now on screen.
 import { setMarkup, scriptURL } from "./dom.mjs";
+import { politeFetch, politeState } from "./polite.mjs";
 import { kappa } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
 import { eraseModelPart, parts } from "./erase.mjs";
 import { RUNTIME, RUNTIME_KAPPA, RUNTIME_LENGTH } from "./ts-runtime.mjs";
@@ -356,6 +357,12 @@ let picsTimer = 0;
 const remember = (key, v) => { pics[key] = v; clearTimeout(picsTimer); picsTimer = setTimeout(() => { const keys = Object.keys(pics); for (const k of keys.slice(0, Math.max(0, keys.length - 600))) delete pics[k]; try { localStorage.setItem(PICS_KEY, JSON.stringify(pics)); } catch {} }, 800); };
 /** Addresses to try, sharpest first. Where an address states its own size, a larger size of that picture at the same host comes first. */
 const sharper = (url) => { const out = [], m = /\/(\d+)px-[^/?]+/.exec(url); if (m && Number(m[1]) < WIDE) out.push(url.replace(`/${m[1]}px-`, `/${WIDE}px-`)); if (url.includes("/hqdefault.jpg")) out.push(url.replace("/hqdefault.jpg", "/maxresdefault.jpg")); out.push(url); return out; };
+// A picture host that refuses a page's read is remembered on this device for 7 days and not asked in that time: a
+// refusal is the host's standing setting, and asking again on every start only fills the console.
+const PIC_SHUT_KEY = "hologram.pics.refusing";
+const picShutAt = (() => { try { return JSON.parse(localStorage.getItem(PIC_SHUT_KEY)) ?? {}; } catch { return {}; } })();
+const picShut = (host) => Date.now() - (picShutAt[host] ?? 0) < 7 * 86400000;
+const picRefused = (host) => { if (!navigator.onLine) return; picShutAt[host] = Date.now(); try { localStorage.setItem(PIC_SHUT_KEY, JSON.stringify(picShutAt)); } catch {} };
 function hold(url, alt, cid = null) {
   if (held.has(url)) return held.get(url);
   const say = clip(alt, 200) || "Picture from the source."; home.pics.from ??= performance.now();
@@ -369,7 +376,9 @@ function hold(url, alt, cid = null) {
       const tries = cid ? [url] : sharper(url);
       for (const u of tries) {
         try {
-          const answer = await fetch(u, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" });
+          const host = new URL(u).host;
+          if (picShut(host)) throw new Error("this host gives its pictures to no page");
+          const answer = await fetch(u, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" }).catch((error) => { picRefused(host); throw error; });
           if (!answer.ok) throw new Error(`status ${answer.status}`);
           const blob = await answer.blob(), format = TYPES[blob.type];
           if (format === undefined) throw new Error(`type ${blob.type}`);
@@ -419,7 +428,9 @@ async function subject(it) {
     const names = subjects(it);
     found = "";
     if (names.length) {
-      const j = await (await fetch(where("subject picture", { QUERY: names.join("|"), WIDE }), { credentials: "omit", referrerPolicy: "no-referrer" })).json();
+      const answer = await politeFetch(where("subject picture", { QUERY: names.join("|"), WIDE }), { credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!answer.ok) return null;   // refused or failing: not remembered, so it is asked again on a later refresh, once the gate opens
+      const j = await answer.json();
       const to = new Map(); for (const r of [...(j.query?.normalized ?? []), ...(j.query?.redirects ?? [])]) to.set(r.from, r.to);
       const page = (name) => { let n = name; for (let i = 0; i < 3 && to.has(n); i++) n = to.get(n); return (j.query?.pages ?? []).find((p) => p.title === n && p.thumbnail?.source && p.thumbnail.width >= 300 && !/name|surname|disambiguation|same term|list of/i.test(p.description ?? "")); };
       const name = names.find(page);
@@ -521,7 +532,7 @@ function compose(all, fns) {
   if (fns.joined) gather(all, fns);
   for (const it of all) if (!it.dirty && it.age && it.value && when(it.at) !== it.age) it.dirty = true;   // the age in words moved on
   for (const it of all) if (it.dirty) { it.value = valueOf(it, fns); it.dirty = false; if (!it.value) refused++; }
-  const good = all.filter((it) => it.value && !it.under), used = new Set(), newest = (x, y) => y.at - x.at, widest = (x, y) => (y.others?.length ?? 0) - (x.others?.length ?? 0) || y.at - x.at,   /* a story several outlets report leads its category */ shows = (it) => it.pic !== null;
+  const good = all.filter((it) => it.value && !it.under), used = new Set(), newest = (x, y) => y.at - x.at, widest = (x, y) => opens(y) - opens(x) || (y.others?.length ?? 0) - (x.others?.length ?? 0) || y.at - x.at,   /* a story several outlets report leads its category */ shows = (it) => it.pic !== null;
   const top = good.filter((x) => x.group === "top" && shows(x)).slice(0, 2);
   for (const c of [1, 2, 4, 5, 6, 3]) { const it = good.filter((x) => x.group === "stream" && x.section === c && shows(x) && !top.includes(x)).sort(widest)[0]; if (it && top.length < 6) top.push(it); }
   top.forEach((it) => used.add(it));
@@ -533,7 +544,7 @@ function compose(all, fns) {
   home.top = top.map((it) => it.value);
   home.strip = strip.map((it) => it.value);
   home.trending = good.filter((it) => it.group === "trending" && shows(it)).sort((x, y) => (y.live ? 1 : 0) - (x.live ? 1 : 0)).slice(0, 5).map((it) => it.value);
-  const score = (it) => it.at + share(it.section) * 6 * 3600000 + Math.min(3, it.others?.length ?? 0) * 6 * 3600000;   // each further outlet counts as six hours newer, up to three
+  const score = (it) => it.at + share(it.section) * 6 * 3600000 + Math.min(3, it.others?.length ?? 0) * 6 * 3600000 + opens(it) * 24 * 3600000;   // a story that opens whole counts as a day newer;   // each further outlet counts as six hours newer, up to three
   stream.items = good.filter((it) => it.group !== "trending" && !used.has(it)).sort((x, y) => score(y) - score(x)).map((it) => it.value);
   stream.offset = Math.min(stream.offset, Math.max(0, stream.items.length - 24));
   home.tabs = CATEGORIES.map((name, i) => ({ c: 0, f0: 0n, f1: BigInt(i + 1), f2: name })).filter((w) => good.some((it) => BigInt(it.section) === w.f1 && it.group !== "trending"));
@@ -613,11 +624,20 @@ function readTree(fns) {
 // story, made a record, given its BLAKE3 address and kept on this device under that address. Opened again it comes from
 // the device, is checked against its address before it is shown, and needs no network. ----
 const TEXT_KEY = "hologram.read.kept.3";
+// Outlets whose stories this device has read whole, kept across visits. A story from one of them (or reported by one
+// of them too) is ranked ahead of a story that can only show its summary (the owner: "Rank readable first"). The list
+// starts from the outlets seen to give their text to a page on 2026-12-08 and then follows what this device finds.
+const READS_KEY = "hologram.read.outlets";
+const reads = new Set((() => { try { return JSON.parse(localStorage.getItem(READS_KEY)) ?? null; } catch { return null; } })() ?? ["NPR", "The Independent", "Fox News", "Newsweek", "DW", "Wikipedia", "Hacker News", "DEV"]);
+const readsKeep = () => { try { localStorage.setItem(READS_KEY, JSON.stringify([...reads])); } catch {} };
+const opens = (it) => (framed || reads.has(it.source) || (it.others ?? []).some((o) => reads.has(o.source)) ? 1 : 0);
 const noRead = new Map();   // outlet -> times in a row its story could not be read by this page
 // Stories on screen are read ahead, three at a time, so that opening one shows its whole text at once.
 const ahead = { queue: [], running: 0, done: 0, kept: 0 };
 function readAhead(items) {
-  for (const it of items) if (it && !it.ahead && !it.music && !it.media?.url) { it.ahead = true; ahead.queue.push(it); }
+  // Only a story expected to open whole is read ahead: one from an outlet this device has read before, or any story
+  // when the app reads for the page. An outlet that refuses pages is not asked again on every start.
+  for (const it of items) if (it && !it.ahead && !it.music && !it.media?.url && opens(it)) { it.ahead = true; ahead.queue.push(it); }
   const next = () => { if (ahead.running >= 3 || !ahead.queue.length) return; const it = ahead.queue.shift(); ahead.running++; timed(wholeText(it), 9000).catch(() => null).then((got) => { ahead.done++; if (got) ahead.kept++; ahead.running--; next(); }); next(); };
   next();
 }
@@ -639,14 +659,16 @@ const SHORT = /^(n\.pr|reut\.rs|bit\.ly|nbcnews\.to|apne\.ws|wapo\.st|nyti\.ms|c
 // text: <markup> | null, url: <the address after redirects> }. Waits 6 s at most; at most 3 at once are outstanding
 // because the caller (reading, read-ahead) runs 3 at once.
 const frameAsks = new Map(); let frameAskNext = 1;
-const frameStat = { asked: 0, answered: 0, empty: 0, late: 0, ms: [] };
+const frameStat = { hostsSent: 0, asked: 0, answered: 0, empty: 0, late: 0, ms: [] };
 function frameRead(url) {
   if (!framed) return Promise.resolve(null);
   return new Promise((done) => {
     const n = frameAskNext++, t0 = performance.now(); frameStat.asked++;
     const timer = setTimeout(() => { frameAsks.delete(n); frameStat.late++; done(null); }, 6000);
     frameAsks.set(n, (m) => { clearTimeout(timer); frameAsks.delete(n); frameStat.ms.push(Math.round(performance.now() - t0)); if (typeof m.text === "string" && m.text.length && m.text.length <= 4000000) { frameStat.answered++; done({ text: m.text, url: typeof m.url === "string" && /^https:/.test(m.url) ? m.url : null }); } else { frameStat.empty++; done(null); } });
-    parent.postMessage({ hologram: 1, event: 15, argument: n, text: url }, "*");
+    const hosts = [...new Set([...home.seen.values()].map((x) => { try { return new URL(x.url).host; } catch { return null; } }).filter(Boolean))];
+    const m = { hologram: 1, event: 15, argument: n, text: url }; if (hosts.length !== frameStat.hostsSent) { m.hosts = hosts; frameStat.hostsSent = hosts.length; }
+    parent.postMessage(m, "*");
   });
 }
 if (framed) addEventListener("message", (e) => { if (e.source !== parent) return; const m = e.data; if (m && m.hologram === 1 && m.answer === 15) frameAsks.get(m.argument)?.(m); });
@@ -668,8 +690,8 @@ async function wholeText(it) {
     // app fetches the address as any browser tab would, with no sign-in, and hands back the markup. The same extractor
     // then takes the story out of it. A plain browser tab has no such reader and stops at the summary.
     if (!blocks.length && framed) { const got = await frameRead(from.url); if (got) { const page = extract(got.text); if (page.length) { blocks = page; from.at = got.url ?? from.url; from.byApp = true; } } }
-    if (!blocks.length) { noRead.set(from.source, (noRead.get(from.source) ?? 0) + 1); continue; }
-    noRead.delete(from.source);
+    if (!blocks.length) { const n = (noRead.get(from.source) ?? 0) + 1; noRead.set(from.source, n); if (n >= 2 && reads.delete(from.source)) readsKeep(); continue; }
+    noRead.delete(from.source); if (!reads.has(from.source)) { reads.add(from.source); readsKeep(); }
     const record = { profile: "hologram/story-text/1", url: from.at ?? from.url, post: from.url, readBy: from.byApp ? "app" : "page", source: from.source, headline: from.headline, blocks: blocks.slice(0, 400).map((b) => ({ kind: b.kind, text: b.text })) }, address = recordAddress(record);
     if (store) { await store.put(`/kappa/${address}`, new Response(JSON.stringify(record), { headers: { "content-type": "application/json" } })).catch(() => {}); index[it.url] = address; const keys = Object.keys(index); for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete index[k]; try { localStorage.setItem(TEXT_KEY, JSON.stringify(index)); } catch {} }
     return { record, address, device: false, ms: Math.round(performance.now() - t0) };
@@ -879,7 +901,8 @@ $("page").addEventListener("click", (e) => {
   /* inside Hologram too the story opens here first: the model's `whole` rule then shows its text, or hands the original to the app */   // no full text here: the app shows the original itself, in this tab
   onEvent(11, numberOf(it), "");                     // open in place: the model records which item is open
 });
-lab.read = { frame: () => ({ ...frameStat, ms: [...frameStat.ms] }), ahead: () => ({ waiting: ahead.queue.length, running: ahead.running, done: ahead.done, kept: ahead.kept, refusing: [...noRead].filter(([, n]) => n >= 2).map(([k]) => k) }), full: (url) => { const it = home.seen.get(url); return it ? fullHere(it) : null; }, state: () => home.reading && { way: home.reading.way ?? null, frame: home.reading.frame ?? null, frameMs: home.reading.frameMs ?? null, text: home.reading.text ?? null, url: home.reading.it.url, address: home.reading.it.kappa, openMs: home.reading.openMs, textMs: home.reading.textMs, blocks: home.reading.blocks, played: home.reading.played, embed: !!home.reading.head.find((w) => w.f1 === 3n), video: home.reading.video ?? null, lines: home.reading.lines.length, more: home.reading.more.length }, open: (url) => { const it = home.seen.get(url); if (it?.value) onEvent(11, numberOf(it), ""); }, close: () => onEvent(4, 0, "") };
+lab.polite = politeState;
+lab.read = { outlets: () => [...reads], opens: () => { const all = [...home.seen.values()].filter((x) => x.value && !x.under && x.group === "stream"); return { stories: all.length, whole: all.filter(opens).length }; }, frame: () => ({ ...frameStat, ms: [...frameStat.ms] }), ahead: () => ({ waiting: ahead.queue.length, running: ahead.running, done: ahead.done, kept: ahead.kept, refusing: [...noRead].filter(([, n]) => n >= 2).map(([k]) => k) }), full: (url) => { const it = home.seen.get(url); return it ? fullHere(it) : null; }, state: () => home.reading && { way: home.reading.way ?? null, frame: home.reading.frame ?? null, frameMs: home.reading.frameMs ?? null, text: home.reading.text ?? null, url: home.reading.it.url, address: home.reading.it.kappa, openMs: home.reading.openMs, textMs: home.reading.textMs, blocks: home.reading.blocks, played: home.reading.played, embed: !!home.reading.head.find((w) => w.f1 === 3n), video: home.reading.video ?? null, lines: home.reading.lines.length, more: home.reading.more.length }, open: (url) => { const it = home.seen.get(url); if (it?.value) onEvent(11, numberOf(it), ""); }, close: () => onEvent(4, 0, "") };
 lab.home = { gathered: () => ({ ...home.gathered, list: home.all.filter((it) => it.others?.length).map((it) => [it.source, it.headline.slice(0, 70), it.others.map((x) => [x.source, x.headline.slice(0, 70)]), { drawn: !!it.value, picture: it.pic === null ? "none" : it.pic ? "held" : "loading", section: it.section, place: stream.items.indexOf(it.value) }]) }), live: () => ({ hackerNewsPushes: home.hnPushes ?? 0, hackerNewsOpen: home.hn?.readyState === 1, blueskyPushes: home.pushes, reads: home.reads, rail: home.all.filter((it) => it.group === "trending" && it.pic).sort((x, y) => (y.live ? 1 : 0) - (x.live ? 1 : 0)).slice(0, 5).map((it) => [it.source, it.headline.slice(0, 40), it.pic.f4.split(".")[0].slice(0, 30)]) }), pictures: () => { const kinds = [0, 0, 0], sizes = []; for (const it of home.all) { if (it.picKind != null) kinds[it.picKind]++; if (it.pic) sizes.push(Number(it.pic.f2)); } sizes.sort((x, y) => x - y); return { ...home.pics, keptMs: Math.round(home.pics.keptMs), wallMs: Math.round((home.pics.to ?? 0) - (home.pics.from ?? 0)), items: home.all.length, own: kinds[0], named: kinds[1], tile: kinds[2], rule: table.pictured ? "model" : "built in", medianWide: sizes[sizes.length >> 1] ?? 0, under600: sizes.filter((w) => w < 600).length, examples: home.all.filter((it) => it.picKind === 1).slice(0, 8).map((it) => [it.headline.slice(0, 50), it.pic.f4.split(".")[0]]) }; }, kappa: () => { const two = [...home.routes.entries()].filter(([, v]) => v.size > 1), split = [...home.values.entries()].filter(([, v]) => v.size > 1); return { values: home.routes.size, reachedByTwoRoutes: two.length, example: two[0] && { kappa: two[0][0].slice(0, 23), routes: [...two[0][1]] }, addressesWithTwoValues: split.length, bindings: home.bindings.length, binding: home.bindings[0] }; }, tabs: () => Object.fromEntries(Object.entries(tabReadings).map(([k, r]) => [k, { site: r.data.site, items: r.data.items.length, evidence: r.evidence, recomputedHere: String(r.here).slice(0, 23), url: r.url }])), forgetTabs: () => localStorage.removeItem(TABS_KEY), open: () => ({ slow: home.slow, cidGood: home.cidGood ?? 0, cidBad: home.cidBad ?? 0, watching: home.watching ?? 0, pushes: home.pushes, socket: home.ws?.readyState }), refresh, counts: () => { const c = {}; for (const it of home.seen.values()) { const k = `${CATEGORIES[it.section - 1]}/${it.source}/${it.value ? (it.pic ? 'pictured' : 'tile') : 'no value'}`; c[k] = (c[k] ?? 0) + 1; } return c; }, state: () => ({ on: home.on, reads: home.reads, last: home.last, stream: stream.items.length, offset: stream.offset, filtered: home.filtered }) };
 if (homeMode) {
   const begin = async () => { if (!s.code?.fns || width === 0) { setTimeout(begin, 30); return; } await refresh(); setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS); };

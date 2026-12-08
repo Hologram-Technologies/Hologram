@@ -3,11 +3,12 @@
 // or throws. Nothing here touches the page: text is extracted as text, addresses are kept only when they are https.
 // A static page can read a source only when that source allows a cross-origin read; the others need the app to fetch.
 import { readDoc } from "./dom.mjs";
+import { politeFetch } from "./polite.mjs";
 import { table, where, hostOf } from "./table.mjs";
 /** Reads one named request of the model's table. */
 const ask = async (name, words, as = "json") => { await table.ready; return read(where(name, words), as); };
 const read = async (url, as = "json") => {
-  const answer = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+  const answer = await politeFetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
   if (!answer.ok) throw new Error(`status ${answer.status}`);
   return as === "json" ? answer.json() : answer.text();
 };
