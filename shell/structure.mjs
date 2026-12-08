@@ -7,7 +7,10 @@
 //
 //   read the JSON exactly  ->  NFC every string and member name  ->  RFC 8785 (JCS)  ->  SHA-256 of that text
 //
-// The address is kept beside the κ and the byte SHA-256, never in place of either, and it names its profile.
+// The address is kept beside the κ of the bytes and the byte SHA-256, never in place of either, and it names its
+// profile. It is itself a κ, of another kind (the owner, 2026-12-07: "Yes, one κ"): the κ of the data, where the
+// store's label is the κ of the bytes. A κ names its kind and its hash; labels of different kinds or hashes are never
+// treated as equal, and each is checked by computing it again.
 //
 // Made from what exists: the canonical writer the bindings use (canonical, agent-context.mjs: RFC 8785 for the values
 // read here), String.prototype.normalize (Unicode's own NFC), JSON.parse for a string's escapes, WebCrypto's SHA-256.

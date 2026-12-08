@@ -1,7 +1,7 @@
 {
   "schema": "holospace/node-needs/1",
   "about": "What an Alpine image must carry so that its machine can become a Kubernetes node when asked (holo-node, holo-kube). One list for every image that is to be a node: this folder's own build and the desktop image's bake. shell/test/node-needs.test.mjs holds build.sh and the modules file to it.",
-  "packages": ["alpine-base", "openrc", "kmod", "busybox-mdev-openrc", "util-linux", "iptables", "ip6tables", "conntrack-tools", "podman", "crun", "netavark", "aardvark-dns", "catatonit", "zstd", "ca-certificates"],
+  "packages": ["alpine-base", "openrc", "kmod", "busybox-mdev-openrc", "util-linux", "e2fsprogs", "blkid", "iptables", "ip6tables", "conntrack-tools", "podman", "crun", "netavark", "aardvark-dns", "catatonit", "zstd", "ca-certificates"],
   "modulesAtBoot": ["overlay", "br_netfilter", "bridge", "veth", "nf_tables", "nf_conntrack"],
   "modulesOnDemand": ["macvlan", "nft_compat", "nft_chain_nat", "nf_nat", "xt_MASQUERADE", "xt_addrtype", "xt_comment", "xt_conntrack", "xt_mark"],
   "modulesNotNeeded": { "ip_tables": "legacy tables; absent from Alpine's linux-virt 6.18.66, where iptables is the nft variant", "iptable_nat": "as ip_tables", "iptable_filter": "as ip_tables" },

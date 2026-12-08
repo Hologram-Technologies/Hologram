@@ -141,11 +141,12 @@
     "join",
     "scale",
     "sleep",
-    "size"
+    "size",
+    "attach"
    ],
-   "blake3": "blake3:5e84eb1b889a9bd6e9a150a8fd37b034c5a8832507b1f3913a1db60c53246c26",
-   "sha256": "sha256:94d52dba36d1a76c24e52a6359f7a31a4064d025b75b926461dd1e5dbdef374f",
-   "vectors": 135,
+   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
+   "sha256": "sha256:eaf201fef894eaafd95d203f469ad9b588d72059fe74789c4dd3f2c86f0a0482",
+   "vectors": 145,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
@@ -159,9 +160,9 @@
     "same",
     "say"
    ],
-   "blake3": "blake3:24e977889ad982deb0a1b65a1c40d4c730a13076bfb1ca9192f49c9a0975127d",
-   "sha256": "sha256:3d631e31747956f8ee34f1a922482be0deb1166d6b494a3ad7396a4997f5e6df",
-   "vectors": 133,
+   "blake3": "blake3:475c4dd8a9e98e48d0d0c25b851292b7c909396a208e4d30e00aa3bb6275035c",
+   "sha256": "sha256:737ab8ba17a1708cea3b9e3f8de52e0b023d950687cc35e0345d4cab17a01210",
+   "vectors": 145,
    "source": "https://gethologram.ai/names/app.holo"
   },
   {
