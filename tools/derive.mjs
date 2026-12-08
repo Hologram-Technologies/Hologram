@@ -32,7 +32,7 @@ const run = (cmd, argv, cwd = ROOT) => {
 export const KERNELS = Object.freeze([
   { name: "launch", dir: ".", render: null, check: null },
   { name: "work", dir: "work", render: null, check: null },
-  { name: "runtime", dir: "runtime", render: null, check: "runtime" },
+  { name: "runtime", dir: "runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
   { name: "agent", dir: "agent", render: "agent_kernel.py", check: "agent" },
   { name: "voice", dir: "voice", render: "voice_kernel.py", check: "voice" },
   { name: "net", dir: "net", render: "net_kernel.py", check: null },
@@ -70,6 +70,9 @@ function check() {
   for (const k of stale) console.error(`${k.name}: its sources (${k.dir}) differ from ${base}'s and its pin does not: run node tools/derive.mjs`);
   process.exit(stale.length ? 1 : 0);
 }
+
+/** The words a router routes: each `(prim equal word 0x<hex> : Bool)` in it, in order, as text. */
+export const routedWords = (source) => [...source.matchAll(/\(prim equal word 0x([0-9a-f]+) : Bool\)/g)].map((m) => Buffer.from(m[1], "hex").toString("utf8"));
 
 function derive() {
   const prismCode = JSON.parse(readFileSync(join(ROOT, "shell/toolchain/listing.json"), "utf8")).prismCode.version;
@@ -110,6 +113,9 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
       const words = JSON.parse(/^WORDS = (\[.*\])$/m.exec(readFileSync(join(ROOT, "tools/kernel-words", k.render), "utf8"))?.[1] ?? "null");
       if (words) entry.words = words;
     }
+    // A kernel with no generator: its words are the ones its router routes, read from the router itself, so a pin
+    // taken from the base in a conflict (--resolve) cannot drop a word this branch added.
+    if (k.router) entry.words = routedWords(readFileSync(join(dir, k.router), "utf8"));
     console.log(`${k.name}: built and pinned at ${kappa}`);
   }
   writeFileSync(join(ROOT, "shell/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);

@@ -16,7 +16,7 @@ import { createVfs } from "../vfs.mjs";
 import { createNetwork } from "../network.mjs";
 import { kernels } from "./helpers.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 const text = async (stream) => { let out = ""; await stream.pipeTo(new WritableStream({ write(chunk) { out += chunk; } })); return out.replace(/\r\n/g, "\n"); };
 
 /** Runs `argv` over `files` ({ path: text }) in /w, by the runtime; gives { stdout, code, vfs }. */
@@ -246,6 +246,28 @@ parentPort.on("message", (m) => {
   if (m === "done") parentPort.close();
 });
 `,
+  },
+  "modules: how each file is read, by its extension and its package's type (HK-41 format)": {
+    "main.mjs": `
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const esm = await import("./esm/a.js"), plain = require("./plain/a.js"), cjsType = require("./cjs/a.js");
+const m = await import("./x.mjs"), c = require("./y.cjs"), data = require("./data.json"), other = require("./z.txt.js.other");
+const cjsInEsm = await import("./esm/b.cjs"), mjsInCjs = await import("./cjs/b.mjs");
+console.log(esm.kind, plain.kind, cjsType.kind, m.kind, c.kind, data.kind, other.kind, cjsInEsm.default.kind, mjsInCjs.kind);
+`,
+    "esm/package.json": `{ "type": "module" }`,
+    "esm/a.js": `export const kind = typeof require === "undefined" ? "esm" : "cjs";`,
+    "esm/b.cjs": `module.exports = { kind: typeof require === "function" ? "cjs" : "esm" };`,
+    "plain/package.json": `{ "name": "plain" }`,
+    "plain/a.js": `module.exports = { kind: typeof module === "object" ? "cjs" : "esm" };`,
+    "cjs/package.json": `{ "type": "commonjs" }`,
+    "cjs/a.js": `exports.kind = "cjs";`,
+    "cjs/b.mjs": `export const kind = typeof require === "undefined" ? "esm" : "cjs";`,
+    "x.mjs": `export const kind = "esm";`,
+    "y.cjs": `exports.kind = "cjs";`,
+    "data.json": `{ "kind": "json" }`,
+    "z.txt.js.other": `exports.kind = "cjs";`,
   },
   "worker_threads: receiveMessageOnPort reads at once, after Atomics.wait in a worker, as Angular's compiler does": {
     "main.js": `

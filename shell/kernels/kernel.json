@@ -32,7 +32,6 @@
     "blocking",
     "builtin",
     "resolve",
-    "semver",
     "tree",
     "install",
     "substitute",
@@ -42,11 +41,13 @@
     "appfetch",
     "appexternal",
     "appipc",
-    "appapi"
+    "appapi",
+    "format",
+    "semver"
    ],
-   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
-   "sha256": "sha256:64115e4737067f0039cd5910a95a4ad7afbb8f170f24ce1534fb20ae25b32530",
-   "vectors": 988,
+   "blake3": "blake3:c513018ce7350d9df1662bcfeb6276ebc49cf189ed19bebf12de5eb5e878d81b",
+   "sha256": "sha256:036dbd8124ba4cd14c25e1e0556d138d10cf54e0b5f36d2f11e8c7ddab836fde",
+   "vectors": 1000,
    "source": "https://gethologram.ai/runtime/app.holo"
   },
   {
