@@ -691,7 +691,7 @@ body.homeonly .lp.home { padding-bottom: 24px; }
 #games .g-row:hover, #games .g-row:focus-visible { background: rgb(255 255 255 / .07); outline: none; }
 #games .g-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #games .g-rank { font: 600 12px var(--sans, inherit); color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
-#games .g-pic { width: 40px; height: 40px; border-radius: 8px; background: var(--lift); display: block; object-fit: cover; }
+#games .g-pic { width: 64px; height: 36px; border-radius: 7px; background: var(--lift); display: block; object-fit: cover; }
 #games .g-pic:not([src]) { visibility: hidden; }
 #games .g-game { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 #games .g-game b { font: 600 13.5px var(--sans, inherit); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -747,10 +747,32 @@ body.arr-dragging { user-select: none; cursor: grabbing; }
 #games-found .gf-head { padding: 4px 8px 6px; font: 650 11px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8b8d94; }
 #games-found .gf-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 #games-found .gf-row:hover, #games-found .gf-more:hover { background: #1f232a; }
-#games-found .g-pic { width: 40px; height: 40px; border-radius: 8px; background: #1f232a; object-fit: cover; flex: none; }
+#games-found .g-pic { width: 64px; height: 36px; border-radius: 7px; background: #1f232a; object-fit: cover; flex: none; }
 #games-found .g-pic:not([src]) { visibility: hidden; }
 #games-found .g-game { display: flex; flex-direction: column; min-width: 0; }
 #games-found .g-game b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #games-found .g-game i { font-style: normal; font-size: 12.5px; color: #a3a9b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #games-found .gf-more { display: block; width: 100%; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: #5aa2ff; font: 600 13px/1 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
 #games-found button:focus-visible { outline: 2px solid #5aa2ff; outline-offset: 1px; }
+
+/* ---- Golden ratio (owner, 2026-12-08: "apply golden ratio throughout"). 1 : 1.618, and its steps 5 8 13 21 34.
+   Columns are the model's (rail 5, centre 8, rail 5 of 18). Here: picture shapes, the split of a story row, the gaps,
+   and the reading view's type (18 px text; 18 x 1.272 = 23; 18 x 2.618 = 47; line height 1.618). Films stay 16:9. ---- */
+.lp.home .grid { gap: 21px 13px; margin-top: 13px; }
+.lp.home .stack { gap: 13px; }
+.lp.home .entry { grid-template-columns: clamp(112px, 38.2%, 264px) minmax(0, 1fr); gap: clamp(13px, 2cqw, 21px); padding: 13px 0; }
+.lp.home .entry .media, .lp.home .mini .media { aspect-ratio: 1.618 / 1 !important; }
+.lp.home .pop { gap: 13px; padding: 8px 0; }
+.lp.home .brief { gap: 13px; padding: 8px 13px; border-radius: 13px; }
+.lp.home .story { max-width: 720px; margin: 34px auto 0; padding: 0 21px; }
+.lp.home .story > .t[class*="label"] { margin: 0 0 13px; }
+.lp.home .story > h2 { font-size: clamp(29px, 2.4cqw + 14px, 47px); line-height: 1.09; }
+.lp.home .story > .t.kicker { margin: 13px 0 0; }
+.lp.home .story > .t.also { margin: 8px 0 0; }
+.lp.home .story > .media { margin: 34px 0 0; border-radius: 13px; }
+.lp.home .story > .media:not(.embed) { aspect-ratio: 1.618 / 1 !important; }
+.lp.home .story > .t.summary { font-size: 23px; line-height: 1.382; margin: 34px 0 0; padding-left: 21px; }
+.lp.home .story > .stack { gap: 21px; margin-top: 34px; }
+.lp.home .story > .stack .t.body { font-size: 18px; line-height: 1.618; }
+.lp.home .story > .stack h3 { font-size: 23px; line-height: 1.2; margin-top: 13px; }
+.lp.home .story > .link { margin-top: 34px; gap: 8px; padding: 13px 21px; }

@@ -1140,7 +1140,7 @@ function f6(v0) {
     if (v2) {
       return 8n;
     } else {
-      return 12n;
+      return 18n;
     }
   }
 }
@@ -1408,7 +1408,7 @@ function f17(v0) {
     if (v2) {
       return 8n;
     } else {
-      return 6n;
+      return 8n;
     }
   }
 }
@@ -1633,7 +1633,7 @@ function f27(v0) {
   if (v1) {
     return 4n;
   } else {
-    return 3n;
+    return 5n;
   }
 }
 function f28(v0) {

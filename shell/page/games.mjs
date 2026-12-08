@@ -37,7 +37,7 @@ export async function mount(frame, anchorOf) {
   const pics = new Map();
   list.replaceChildren(...rows.map((g, i) => {
     const r = el("button", "g-row"); r.type = "button"; r.setAttribute("aria-label", `Play ${g.title}`);
-    const c = document.createElement("img"); c.className = "g-pic"; c.alt = ""; c.width = 40; c.height = 40; c.decoding = "async"; if (/^blake3:[0-9a-f]{64}$/.test(g.picture ?? "")) pics.set(g.picture, c);
+    const c = document.createElement("img"); c.className = "g-pic"; c.alt = ""; c.width = 64; c.height = 36; c.decoding = "async"; if (/^blake3:[0-9a-f]{64}$/.test(g.picture ?? "")) pics.set(g.picture, c);
     const w = el("span", "g-game"); w.append(el("b", "", g.title), el("i", "", g.about ?? ""));
     r.append(el("span", "g-rank", String(i + 1)), c, w); r.onclick = (e) => { e.stopPropagation(); play(g.address); };
     return r;
@@ -55,7 +55,7 @@ export async function mount(frame, anchorOf) {
   // first frame). The bytes are fetched, hashed here, and shown only when the hash is the address the shelf names.
   const pictureInto = (img, address) => fetch(new URL(`./games/kappa/${address.slice(7)}.wasm`, import.meta.url), { credentials: "omit" })
     .then((answer) => { if (!answer.ok) throw new Error(`status ${answer.status}`); return answer.arrayBuffer(); })
-    .then((bytes) => { if (kappa(new Uint8Array(bytes)) !== address) throw new Error("a picture's bytes are not the ones the shelf names"); img.src = URL.createObjectURL(new Blob([bytes], { type: "image/png" })); stat.pictures++; })
+    .then((bytes) => { if (kappa(new Uint8Array(bytes)) !== address) throw new Error("a picture's bytes are not the ones the shelf names"); img.src = URL.createObjectURL(new Blob([bytes], { type: new Uint8Array(bytes)[0] === 0x52 ? "image/webp" : "image/png" })); stat.pictures++; })
     .catch((error) => { stat.pictureFailed = String(error.message); });
   for (const [address, img] of pics) pictureInto(img, address);
   const show = (on) => { stage.classList.toggle("open", on); if (on) stage.focus(); else if (stage.contains(document.activeElement) || document.activeElement === stage) box.querySelector(".g-row, .g-all")?.focus({ preventScroll: true }); };
@@ -101,7 +101,7 @@ export async function mount(frame, anchorOf) {
       if (!r.ready.length && !r.total) { found.hidden = true; return; }
       const head = el("div", "gf-head", "Games"), items = r.ready.map((g) => {
         const b = el("button", "gf-row"); b.type = "button"; b.setAttribute("aria-label", `Play ${g.title}`);
-        const img = document.createElement("img"); img.className = "g-pic"; img.alt = ""; img.width = 40; img.height = 40; if (/^blake3:[0-9a-f]{64}$/.test(g.picture ?? "")) pictureInto(img, g.picture);
+        const img = document.createElement("img"); img.className = "g-pic"; img.alt = ""; img.width = 64; img.height = 36; if (/^blake3:[0-9a-f]{64}$/.test(g.picture ?? "")) pictureInto(img, g.picture);
         const w = el("span", "g-game"); w.append(el("b", "", g.title), el("i", "", g.console?.name ?? g.console ?? g.about ?? ""));
         b.append(img, w); b.onclick = () => { hide(); play(g.address); }; return b;
       });
