@@ -223,3 +223,46 @@ The gate is in `shell/test/window-desk.test.mjs`: "the screen wm.mjs draws is vi
 - `appForLink` is not in the model (above).
 - Firefox fails one test in each of `q-desk.browser.test.mjs` and `agents.browser.test.mjs`. Both fail on a click inside `agents.html`, after the desktop step has passed; that page loads none of the desk's code. Chromium and WebKit pass both files. This was not compared against `main` on the same machine.
 - `shell/test/compat.test.mjs` needs `shell/corpus/`, which is not in the repository; it was not run.
+
+### Step 3a.2, first half: the AI settings panel, a projection of its model
+
+`shell/agent-panel.mjs` (the AI settings panel) no longer decides anything about what it says, offers, picks or shows, or about what a form, a choice, a button or an effect's end does. Its model is `ui/app/src/AgentPanel.lex.tex`: a state of 18 numbers, `step(state, event)` over 20 kinds of event, and `view(state)`. The model decides each refusal of a form (no key typed, a key of another provider, a model with no name or key, a server or a page without HTTPS, an address that is not one, no catalogue, no token), which effect an accepted one asks (seal a key, grant a model, add a server, keep a choice, install a plugin, settle the bridge's question, draw a version of the screen, put the last one back), what the status line says after each effect's end, whether the lists are drawn again, which provider the model form offers, which key it picks (the one just sealed, or the one named as the provider), when the model in the tab is filled in and the model's name emptied, the bridge's line, the pairing question and the Disconnect button, which publishing target is named, the health window (a quarantined version is never drawn; one that did not hold is put back), and how each row of the lists reads (a key with no header is not listed, a model's line, whether a search result offers Add, a plugin's line). Its 64 words (`says`) are the panel's text; `{name}` and the like are filled in by the page.
+
+`App.lex.tex` `dispatch` answers `panel <numbers>` beside `desk <numbers>`: the event's 5 numbers, then the state's 18 (none for the initial state), then 4 for each row the event carries. It answers the next state, then its view (15 numbers), then one number for each row. A panel request whose numbers do not decode is refused with `refused: ask panel with its numbers` (UI-07); any other request keeps APP-01's refusal. The ui kernel is pinned with the words `desk` and `panel`, and `desk-kernel.mjs` opens either word in the same workers (`openWord`, with `openDesk` and `openPanel`). The words and codes the host carries are written into `shell/ui-surfaces.mjs` (`PANEL_SAYS`, `PANEL_CODES`) by `shell/ui-sync.mjs`, read by `shell/agent-panel-read.mjs`.
+
+Proved by Lean's kernel (`prism-code check`, 52 theorems in `ui/`). UI-06 has fifteen: the panel has a word for every say; a look (an event of kind 0) keeps what the panel says, asks no effect, and a second look changes nothing; no key typed and a key of another provider are never kept, and a key of its own provider is sealed; a server without HTTPS is never added; a kept key turns the model form to it and is picked once listed; a save that fails says so and draws nothing again; a bridge that stops pairing withdraws the question; a screen change that did not hold is put back, and a quarantined one is never drawn; the answer is the numbers of `step` and of `view` of the next state; an encoded ask decodes to itself. UI-07 proves the refusal. `prism-code build` replays 11 acceptance vectors: the 8 of 3a.1, the panel's first draw, a key refused for another provider, and `panel 1 2` refused. The request and answer bounds are unchanged: a panel ask is about 50 bytes plus 8 a row.
+
+#### Lines that decide or hold UI state, before and after
+
+Method, as for 3a.1: read `shell/agent-panel.mjs` line by line, leaving out blank lines and comments. A line counts if it computes what the panel says, offers, picks, shows or enables, holds one of those, or chooses an outcome of an event (which message, which effect, whether the lists are drawn again, what a row reads). Drawing a view, DOM wiring, the effects themselves (the secret worker, the store, the bridge, the plugin registry, the catalogue, localStorage), reading a fact for the model (a field is empty, an address parses, a key's prefix), and composing the settings record a save writes do not count: the settings are the person's data, read by the agent kernel, not the panel's state.
+
+| | Code lines | Decide or hold UI state |
+|---|---|---|
+| Before (`origin/main` at 1ddfa3b4) | 311 | 85 |
+| After | 378 | 0 |
+
+The 85 lines before were these (line numbers of `origin/main`'s `shell/agent-panel.mjs`). The save's message and repaint were 84. The skills' and plugins' removal and the plugin install were 100, 103 to 108, 112 and 113. `nextKey` was 115, and `offer` (the provider's fallback, suggestions, placeholder, picked key and the model in the tab) 120 to 125, five lines. The forms' refusals, messages and resets were 135, 140, 144 to 146, 151, 153, 154, 157, 159, 160, 165, 167, 169, 171, 173, 174, 181, 185, 186, 195, 196, 201, 202, 206, 212, 217, 218, 223, 224 and 231, 232, 237, 238. The buttons' requests were 244 and 245, the changes 255, 256 and 265. `paint` held 272, 273, 278, 280, 282 to 287, 290, 300 and 304. The bridge was 314, 315, 326, 329 to 334, 337 to 339 and 344, and the health window 369, 377, 379, 382 and 383.
+
+What the host keeps after is the model's last answer (the state and its view), the settings as the store keeps them, the DOM, and the data the model's words are filled with: the status line's fill from the event whose answer said it, the bridge's from the bridge's own state, the name of the key the secret worker last sealed (shown when the model picks it), the versions of the screen by the number the model holds them by, and the bridge's waiting question (the promise the model's settle effect answers). Three things are closest to a decision, said plainly. A provider's `hint` (what the empty model name shows) is data in `PROVIDERS`, beside its models. An unknown bridge state is sent as off, the number the model reads as not connected. Which effects run one after another (those that write) and which beside them (the bridge's, the screen's) is the order effects are carried out in, not a decision about what the panel shows.
+
+#### An ask's time
+
+Node 22 (`node --test shell/test/agent-panel.test.mjs`), 200 distinct asks of one row each, a fresh guest instance each: median 0.28 to 0.51 ms, p95 0.57 to 0.80 ms, max 1.2 to 3.1 ms over three runs.
+
+Chromium (Playwright, `shell/test/agent-panel.browser.test.mjs`), the panel word in the ui kernel's own worker, 200 distinct asks one after another: median 0.6 ms, p95 2.9 ms, max 364 ms (one ask; the worker is replaced after 32 asks, as for the desk).
+
+#### Planted defect
+
+The gate is in `shell/test/agent-panel.test.mjs`: "the screen agent-panel.mjs draws is view(state)". It drives the real host over a fake page, an in-memory store, secret worker and bridge: a Featherless key pasted while the form says Anthropic (refused), the same key for Featherless (sealed, the model form turned to it), the bridge connecting, an MCP server over plain HTTP (refused). It then asks the kernel for the view of the state the host holds (a look), and requires the status line, the bridge's line, the pairing question's and Disconnect's visibility, the key name's placeholder, the model form's provider and suggestions, and the publishing line to be that view.
+
+- Defect: a host that keeps one piece of the panel's state of its own, whether the bridge is paired, and shows Disconnect by it. The test writes a copy of `agent-panel.mjs` whose `paintBridge` sets `ownPaired` and whose draw sets `bridgeOff.hidden = !ownPaired`.
+- Command: `node --test shell/test/agent-panel.test.mjs`, the test "a host that keeps its own disconnect button is caught".
+- Diagnostic: on the planted host, `screenIsTheView` fails with `the screen is not the model's view of the state the host holds`: `offShown: false` drawn where the model's view says `true` (the bridge is connecting). The test asserts that rejection.
+- Restored: the real host passes the same check, 6 of 6 tests in the file.
+
+#### Not verified
+
+- `shell/agents-aside.mjs` (the agents panel) is not moved: another change is rewriting it. That is the second half of step 3a.2.
+- The settings record each save writes is composed in the host (which models, keys, servers and pages are kept, the budget's check). It is the person's data, checked by `agent-grants.mjs`; its composition is not in the model.
+- Firefox and WebKit timings of an ask.
+- `agent-panel.bundle.mjs` now carries `kernel.mjs` and `desk-kernel.mjs` to ask the panel word; its size was not measured against a budget.
