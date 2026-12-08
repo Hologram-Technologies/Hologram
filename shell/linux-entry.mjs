@@ -101,7 +101,7 @@ export async function sizeHere(bridge = globalThis.hologramMachine) {
  * word cannot be asked or answers nothing usable: the engine's own size is used then.
  */
 export async function sizeKept(id, ask, store) {
-  const key = `holo.linux-size:${id}`;
+  const key = `holo.linux-size-test8:${id}`;
   const whole = (size) => Number.isSafeInteger(size?.processors) && Number.isSafeInteger(size?.memoryMiB) && size.processors > 0 && size.memoryMiB > 0;
   try { const kept = JSON.parse(store?.getItem(key) ?? "null"); if (whole(kept)) return kept; } catch { /* asked afresh */ }
   let size = null;
