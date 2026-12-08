@@ -16,10 +16,12 @@ export const FIELDS = Object.freeze({
   pull: ["registry", "digest", "mirror", "route"],
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
+  join: ["owner", "image", "seat", "role", "cluster"],
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -193,6 +195,52 @@ export function shareLabels(what) {
     holds: what?.holds === "recipe" || what?.holds === "memory" ? what.holds : "?",
     origin: what?.origin === "clean" ? "clean" : "used",
     grant: what?.approved === true ? "yes" : "no",
+  };
+}
+
+/** The places a cluster's link has: hologram-hv's seats, 1 to 32 (its model's `hvLinkSeat`). */
+export const SEATS = 32;
+
+/**
+ * join's labels. `machine` is { owner, image, seat, role }: the person it belongs to, the sha256 of the disk it was
+ * started from, the place asked for and "server" or "agent". `cluster` is { owner, image, seats, server }: its
+ * person, the pinned node image's sha256, the places held (an array of numbers) and whether it has its server.
+ * An owner or an image that is missing on either side is "?", never a match.
+ */
+export function joinLabels(machine, cluster) {
+  const text = (v) => typeof v === "string" && v.length > 0;
+  const seats = Array.isArray(cluster?.seats) && cluster.seats.every(Number.isSafeInteger) ? cluster.seats : null;
+  const seat = machine?.seat;
+  return {
+    owner: text(machine?.owner) && text(cluster?.owner) ? (machine.owner === cluster.owner ? "same" : "other") : "?",
+    image: /^[0-9a-f]{64}$/.test(cluster?.image ?? "") && text(machine?.image) ? (machine.image === cluster.image ? "node" : "other") : "?",
+    seat: !seats || !Number.isSafeInteger(seat) ? "?" : seat < 1 || seat > SEATS ? "none" : seats.includes(seat) ? "taken" : "free",
+    role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
+    cluster: typeof cluster?.server === "boolean" ? (cluster.server ? "formed" : "new") : "?",
+  };
+}
+
+/**
+ * scale's labels, for a pool changing by one node. `what` is { change: "grow" | "shrink", pool: { min, max, spot,
+ * size }, quota, node, pressure }: the pool's bounds, kind and size now; the quota word's answer for one more
+ * machine ("admit" is room; anything else, or none given, is full, the safe side); the node that would go, as
+ * { role, workloads } with `workloads` the count of its Pods that no DaemonSet owns, or null when none is named;
+ * and whether the device is short of memory now (anything but false is taken as short only for `true`).
+ * A count that was not read is never idle: a node whose workloads are unknown is "busy".
+ */
+export function scaleLabels(what) {
+  const p = what?.pool;
+  const sized = count(p?.min) && count(p?.max) && count(p?.size) && p.min <= p.max;
+  const change = what?.change === "grow" || what?.change === "shrink" ? what.change : "?";
+  const after = change === "grow" ? p?.size + 1 : p?.size - 1;
+  const node = what?.node;
+  return {
+    change,
+    bound: !sized || change === "?" ? "?" : after >= p.min && after <= p.max ? "within" : "over",
+    quota: what?.quota === "admit" ? "room" : "full",
+    node: node === null || node === undefined ? "none" : node.role === "server" ? "server" : node.role !== "agent" ? "?" : node.workloads === 0 ? "idle" : "busy",
+    pool: typeof p?.spot === "boolean" ? (p.spot ? "spot" : "standard") : "?",
+    pressure: what?.pressure === true ? "memory" : "none",
   };
 }
 

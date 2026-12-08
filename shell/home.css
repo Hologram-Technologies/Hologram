@@ -702,3 +702,15 @@ body.in-session .about-go { display: none; }
 .panel-about { display: flex; }
 body:not(.in-session) .win.max .panel-about { display: flex; padding: 32px 40px 24px; }
 @media (max-width: 860px) { .about-row, .about-end { grid-template-columns: 1fr; gap: 1.5em; } .about-three li { grid-template-columns: 1fr; gap: 2px; } .about-h1 { font-size: 2.4em; } }
+
+/* The hand-over to the app (front-app.mjs): one card over the desktop, when the app did not take over. */
+#front-app { position: fixed; inset: 32px 0 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#front-app[hidden] { display: none; }
+#front-app .front-card { width: min(440px, calc(100vw - 40px)); padding: 28px 28px 20px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(18, 18, 22, 0.92); color: #f2f2f7; text-align: center; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }
+#front-app .front-words { margin: 0 0 20px; font-size: 17px; line-height: 1.45; }
+#front-app .front-row { display: flex; flex-direction: column; gap: 10px; }
+#front-app .front-row > * { display: block; padding: 11px 16px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; }
+#front-app .front-row > :first-child { border-color: transparent; background: #f2f2f7; color: #111; font-weight: 600; }
+#front-app .front-step { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: rgba(242, 242, 247, 0.75); }
+#front-app .front-later { margin-top: 16px; padding: 6px 10px; border: 0; background: none; color: rgba(242, 242, 247, 0.6); font: inherit; font-size: 13px; cursor: pointer; }
+#front-app .front-later:hover { color: #f2f2f7; }

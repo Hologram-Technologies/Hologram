@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
-import { GO, addressClass, fleetKernel, imageReference, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
+import { GO, SEATS, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
 
 const fleet = fleetKernel(kernels);
 const D = `sha256:${"ab".repeat(32)}`;
@@ -134,6 +134,56 @@ test("share: a person's own devices always; another person only a recipe or a cl
   assert.equal(await fleet.demand("share", shareLabels({ to: "other", holds: "recipe", origin: "used", approved: true })), "share");
   for (const bad of [{ to: "everyone", holds: "memory" }, { to: "other", holds: "disk" }, {}, null]) assert.equal(await fleet.ask("share", shareLabels(bad)), "invalid", JSON.stringify(bad));
   await assert.rejects(fleet.demand("share", shareLabels({ to: "other", holds: "memory", origin: "used", approved: true })), (e) => e.code === "fleet.share" && e.answer === "private");
+});
+
+test("join: a person's own machine from the node image, at a free seat, the server first", async () => {
+  const image = "cd".repeat(32);
+  const cluster = { owner: "ada", image, seats: [1, 2], server: true };
+  const node = { owner: "ada", image, seat: 3, role: "agent" };
+  assert.equal(await fleet.demand("join", joinLabels(node, cluster)), "join");
+  assert.equal(await fleet.demand("join", joinLabels({ ...node, seat: 1, role: "server" }, { ...cluster, seats: [], server: false })), "join");
+  assert.equal(await fleet.demand("join", joinLabels({ ...node, seat: SEATS }, cluster)), "join");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, owner: "eve" }, cluster)), "owner");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, image: "ef".repeat(32) }, cluster)), "image");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, seat: 2 }, cluster)), "seat");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, seat: 0 }, cluster)), "seat");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, seat: SEATS + 1 }, cluster)), "seat");
+  assert.equal(await fleet.ask("join", joinLabels({ ...node, role: "server" }, cluster)), "role");
+  assert.equal(await fleet.ask("join", joinLabels(node, { ...cluster, seats: [], server: false })), "role");
+  // Another person's machine is refused as such, whatever else is wrong.
+  assert.equal(await fleet.ask("join", joinLabels({ owner: "eve", image: "x", seat: 2, role: "server" }, cluster)), "owner");
+  await assert.rejects(fleet.demand("join", joinLabels({ ...node, seat: 2 }, cluster)), (e) => e.code === "fleet.join" && e.answer === "seat");
+  // A fact that is missing or malformed is never a match.
+  for (const [m, c] of [[{ ...node, owner: undefined }, cluster], [node, { ...cluster, owner: "" }], [{ ...node, image: null }, cluster], [node, { ...cluster, image: "short" }],
+    [{ ...node, seat: 2.5 }, cluster], [{ ...node, seat: "3" }, cluster], [node, { ...cluster, seats: null }], [node, { ...cluster, seats: ["1"] }], [{ ...node, role: "master" }, cluster],
+    [node, { ...cluster, server: "yes" }], [null, cluster], [node, null]]) {
+    assert.equal(await fleet.ask("join", joinLabels(m, c)), "invalid", JSON.stringify([m, c]));
+  }
+});
+
+test("scale: a pool stays in its bounds, grows only with room, and gives up only an idle node", async () => {
+  const pool = { min: 1, max: 3, spot: false, size: 2 };
+  const idle = { role: "agent", workloads: 0 };
+  const busy = { role: "agent", workloads: 4 };
+  assert.equal(await fleet.demand("scale", scaleLabels({ change: "grow", pool, quota: "admit", node: null })), "scale");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "grow", pool: { ...pool, size: 3 }, quota: "admit", node: null })), "bound");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "grow", pool, quota: "storage", node: null })), "quota");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "grow", pool, node: null })), "quota");
+  assert.equal(await fleet.demand("scale", scaleLabels({ change: "shrink", pool, quota: "admit", node: idle })), "scale");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool: { ...pool, size: 1 }, quota: "admit", node: idle })), "bound");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: null })), "node");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: { role: "server", workloads: 0 } })), "server");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: busy })), "busy");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool, node: busy, pressure: true })), "busy");
+  assert.equal(await fleet.ask("scale", scaleLabels({ change: "shrink", pool: { ...pool, spot: true }, node: busy })), "busy");
+  assert.equal(await fleet.demand("scale", scaleLabels({ change: "shrink", pool: { ...pool, spot: true }, node: busy, pressure: true })), "scale");
+  // Workloads that were not read, or read as anything but a count of zero, are never idle.
+  for (const workloads of [undefined, null, "0", -1, 0.5, NaN]) assert.equal(scaleLabels({ change: "shrink", pool, node: { role: "agent", workloads } }).node, "busy", String(workloads));
+  assert.equal(scaleLabels({ change: "shrink", pool, node: idle, pressure: "yes" }).pressure, "none");
+  for (const bad of [{ change: "double", pool, node: null }, { change: "grow", pool: { ...pool, min: 4 }, node: null }, { change: "grow", pool: { ...pool, size: -1 }, node: null }, { change: "grow", pool: { min: 1, max: 3, size: 2 }, node: null },
+    { change: "shrink", pool, node: { role: "master", workloads: 0 } }, { change: "grow", pool: null, node: null }, null]) {
+    assert.equal(await fleet.ask("scale", scaleLabels(bad)), "invalid", JSON.stringify(bad));
+  }
 });
 
 test("a word that is not the fleet kernel's is refused, and every go answer is an outcome of its word", async () => {
