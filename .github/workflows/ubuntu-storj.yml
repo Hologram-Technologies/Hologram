@@ -8,14 +8,14 @@ on:
     inputs:
       tag:
         description: "The release to copy"
-        default: "linux-image-ubuntu-0acb66cc"
+        default: "linux-image-ubuntu-8eb5cabf"
   push:
     branches: ["ubuntu/**"]
     paths: [".github/workflows/ubuntu-storj.yml"]
 permissions:
   contents: read
 env:
-  TAG: ${{ inputs.tag || 'linux-image-ubuntu-0acb66cc' }}
+  TAG: ${{ inputs.tag || 'linux-image-ubuntu-8eb5cabf' }}
   BUCKET: holo-linux
   ENDPOINT: https://gateway.storjshare.io
   LINK: https://link.storjshare.io/raw/jviqukosdpcw3lo5z65stozgufhq/holo-linux
