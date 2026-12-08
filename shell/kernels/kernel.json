@@ -92,11 +92,12 @@
     "field",
     "frame",
     "beside",
-    "pin"
+    "pin",
+    "read"
    ],
-   "blake3": "blake3:684849985a36e2f789d38787c4d5a822b35830f168be79bc056112a77d649571",
-   "sha256": "sha256:bb71434e5ae504f663367d081c1e2f099b7fcf2f9c355a5e9b18ccd5d45ab6ea",
-   "vectors": 598,
+   "blake3": "blake3:4a30246d3ccc3282cf070ebaf5f6ae4fe3d36c1d91b745286cfaadc95418711c",
+   "sha256": "sha256:81e383c3e79d420dcad7b3f02dcba44fde871bf777758fc78aa079c90dcd1f39",
+   "vectors": 607,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

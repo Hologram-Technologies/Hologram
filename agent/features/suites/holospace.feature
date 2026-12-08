@@ -146,9 +146,9 @@ Feature: holospace
     And requests that begin with policy are answered by the agent kernel, by HolospacePolicy
 
   @HK-34 @build
-  Scenario: A task is delegated only to the person's devices or a peer they granted, with grants no wider than the delegator's and an expiry, every capsule and result signed; a result is kept only as a branch, and a peer's only once checked here
+  Scenario: A task is delegated only to the person's devices, a peer they granted, or a helper in this tab, with grants no wider than the delegator's; a capsule and its result are signed and have an expiry; a result is kept only as a branch, and a peer's or a helper's only once checked here
     Given the model in app/src/HolospaceDelegateProofs.lex.tex
-    When prism-code check proves its 9 theorems with Lean's kernel
+    When prism-code check proves its 15 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with delegate are answered by the agent kernel, by HolospaceDelegate
 

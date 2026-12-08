@@ -164,6 +164,8 @@ export function extract(text) {
     const walk = (v) => { if (!v || typeof v !== "object") return null; if (typeof v.articleBody === "string" && v.articleBody.length > 600) return v.articleBody; for (const k of Object.values(v)) { const got = walk(k); if (got) return got; } return null; };
     for (const tag of doc.querySelectorAll('script[type="application/ld+json"]')) { let text = null; try { text = walk(JSON.parse(tag.textContent)); } catch {} if (text) { const named = text.split(/\n+/).map((t) => ({ kind: 0, text: plain(t) })).filter((b) => b.text.length > 1); if (size(named) > size(out)) out = named; break; } }
   }
+  // a page that answers with a notice in place of the story (a paid gate, a sign-in wall, a robot check) is a refusal
+  if (size(out) < 3000 && /tollbit|access (is )?(restricted|denied)|not authorized to access|verify (that )?you are (a )?human|enable javascript|subscribe to (continue|read)|sign in to (continue|read)/i.test(doc.body?.textContent ?? "")) return [];
   return size(out) >= 600 ? out : [];
 }
 export async function article(url) {

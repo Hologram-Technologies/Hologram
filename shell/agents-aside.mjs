@@ -528,7 +528,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   globalThis.addEventListener("message", async (event) => {
     const m = event.data;
     if (m?.hologram !== 1 || m.event !== 15 || typeof m.text !== "string") return;
-    const answer = (text, url = m.text) => { try { event.source?.postMessage({ hologram: 1, answer: 15, argument: m.argument, text, url }, event.origin); } catch {} };
+    // `reader: false` says this frame has nothing that reads a site which refuses a page (no reader of the app's, no
+    // router extension), so the home page stops asking for this session.
+    const reader = Boolean(native?.read || extension());
+    const answer = (text, url = m.text) => { try { event.source?.postMessage({ hologram: 1, answer: 15, argument: m.argument, text, url, ...(reader ? {} : { reader: false }) }, event.origin); } catch {} };
     const home = [...HOMES].some(([, h]) => h.frame.contentWindow === event.source && h.origin === event.origin);
     let to = null;
     try { to = new URL(m.text); } catch {}
@@ -539,7 +542,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (said !== "read") { if (home) answer(null); return; }
     READS.open += 1; READS.began.push(now);
     try {
-      const got = await webFetch(to.href, { extension: extension(), routerFetch });
+      // In the app the core reads (its own check of where the name leads, at each redirect); in a browser, webFetch.
+      const read = native?.read ? await native.read({ url: to.href }) : await webFetch(to.href, { extension: extension(), routerFetch });
+      const got = { ...read, bytes: read.bytes instanceof Uint8Array ? read.bytes : new Uint8Array(read.bytes ?? []) };
       const after = new URL(got.url);
       // Where the read ended must itself be https on a public host, and the page text of a size worth sending.
       // A site that answers anything but success (a paywall, a login wall, a gate for automated readers) is a refusal:

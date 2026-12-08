@@ -630,7 +630,7 @@ const TEXT_KEY = "hologram.read.kept.3";
 const READS_KEY = "hologram.read.outlets";
 const reads = new Set((() => { try { return JSON.parse(localStorage.getItem(READS_KEY)) ?? null; } catch { return null; } })() ?? ["NPR", "The Independent", "Fox News", "Newsweek", "DW", "Wikipedia", "Hacker News", "DEV"]);
 const readsKeep = () => { try { localStorage.setItem(READS_KEY, JSON.stringify([...reads])); } catch {} };
-const opens = (it) => (framed || reads.has(it.source) || (it.others ?? []).some((o) => reads.has(o.source)) ? 1 : 0);
+const opens = (it) => ((framed && frameStat.reader !== false) || reads.has(it.source) || (it.others ?? []).some((o) => reads.has(o.source)) ? 1 : 0);
 const noRead = new Map();   // outlet -> times in a row its story could not be read by this page
 // Stories on screen are read ahead, three at a time, so that opening one shows its whole text at once.
 const ahead = { queue: [], running: 0, done: 0, kept: 0 };
@@ -658,17 +658,25 @@ const SHORT = /^(n\.pr|reut\.rs|bit\.ly|nbcnews\.to|apne\.ws|wapo\.st|nyti\.ms|c
 // Event 15: ask the frame to read one address. The answer is { hologram: 1, answer: 15, argument: <the same number>,
 // text: <markup> | null, url: <the address after redirects> }. Waits 6 s at most; at most 3 at once are outstanding
 // because the caller (reading, read-ahead) runs 3 at once.
-const frameAsks = new Map(); let frameAskNext = 1;
-const frameStat = { hostsSent: 0, asked: 0, answered: 0, empty: 0, late: 0, ms: [] };
+const frameAsks = new Map(), frameBegun = []; let frameAskNext = 1;
+const frameStat = { reader: null, asked: 0, answered: 0, empty: 0, late: 0, ms: [] };
+// A frame with no reader (a plain browser tab hosting the frame) answers null to everything. It is taken as having no
+// reader when it says so (reader: false in an answer) or when its first three asks all come back empty or late; then
+// it is not asked again this session and stories are ranked and read ahead as in a plain tab. One good answer settles
+// that a reader exists, and later nulls are then single refusals (a paywall, a gate, a site that is down).
+function noReaderCheck() { if (frameStat.reader === null && frameStat.answered === 0 && frameStat.empty + frameStat.late >= 3) frameStat.reader = false; }
 function frameRead(url) {
-  if (!framed) return Promise.resolve(null);
+  if (!framed || frameStat.reader === false) return Promise.resolve(null);
+  // The frame refuses, with null, an ask over its budget (3 under way, 30 begun in a minute), so asks are paced here:
+  // at most 24 begun in any minute; one over that is not sent.
+  const now = Date.now(); while (frameBegun.length && now - frameBegun[0] > 60000) frameBegun.shift();
+  if (frameBegun.length >= 24) { frameStat.held = (frameStat.held ?? 0) + 1; return Promise.resolve(null); }
+  frameBegun.push(now);
   return new Promise((done) => {
     const n = frameAskNext++, t0 = performance.now(); frameStat.asked++;
-    const timer = setTimeout(() => { frameAsks.delete(n); frameStat.late++; done(null); }, 6000);
-    frameAsks.set(n, (m) => { clearTimeout(timer); frameAsks.delete(n); frameStat.ms.push(Math.round(performance.now() - t0)); if (typeof m.text === "string" && m.text.length && m.text.length <= 4000000) { frameStat.answered++; done({ text: m.text, url: typeof m.url === "string" && /^https:/.test(m.url) ? m.url : null }); } else { frameStat.empty++; done(null); } });
-    const hosts = [...new Set([...home.seen.values()].map((x) => { try { return new URL(x.url).host; } catch { return null; } }).filter(Boolean))];
-    const m = { hologram: 1, event: 15, argument: n, text: url }; if (hosts.length !== frameStat.hostsSent) { m.hosts = hosts; frameStat.hostsSent = hosts.length; }
-    parent.postMessage(m, "*");
+    const timer = setTimeout(() => { frameAsks.delete(n); frameStat.late++; noReaderCheck(); done(null); }, 6000);
+    frameAsks.set(n, (m) => { clearTimeout(timer); frameAsks.delete(n); frameStat.ms.push(Math.round(performance.now() - t0)); if (typeof m.text === "string" && m.text.length && m.text.length <= 4000000) { frameStat.answered++; frameStat.reader = true; done({ text: m.text, url: typeof m.url === "string" && /^https:/.test(m.url) ? m.url : null }); } else { frameStat.empty++; if (m.reader === false) frameStat.reader = false; noReaderCheck(); done(null); } });
+    parent.postMessage({ hologram: 1, event: 15, argument: n, text: url }, "*");
   });
 }
 if (framed) addEventListener("message", (e) => { if (e.source !== parent) return; const m = e.data; if (m && m.hologram === 1 && m.answer === 15) frameAsks.get(m.argument)?.(m); });
@@ -682,7 +690,7 @@ async function wholeText(it) {
     delete index[it.url];   // what the device held is not what the address names: read it again
   }
   for (const from of [it, ...(it.others ?? [])]) {
-    if (!framed && (noRead.get(from.source) ?? 0) >= 2 && !from.body && !from.devId && !from.hnId) continue;   // this outlet refused twice: not asked again this session
+    if (!(framed && frameStat.reader !== false) && (noRead.get(from.source) ?? 0) >= 2 && !from.body && !from.devId && !from.hnId) continue;   // this outlet refused twice: not asked again this session
     let blocks = from === it ? await body(it).catch(() => []) : [];
     // a feed often carries only the opening of a story: the story's own page is read too, and the longer text is kept
     if (!(from === it && (it.devId || it.hnId || /(^|\.)wikipedia\.org$/.test(new URL(it.url).host))) && sizeOf(blocks) < 6000) { const short = SHORT.test(new URL(from.url).host), at = short ? await located(from.source, from.headline).catch(() => null) : from.url; if (at) { const page = await article(at).catch(() => []); if (sizeOf(page) > sizeOf(blocks)) { blocks = page; from.at = at; } } }
