@@ -23,7 +23,7 @@ test("a name that is not bound is shown where it is used, not on its declaration
   assert.equal(shown.placed, "shell");
   assert.deepEqual(shown.stated, { path: REL, line: declared, column: 1 }, "LexLean's own place is kept beside it");
   // A longer name that only contains it is not the one; a name not in the declaration leaves LexLean's place.
-  assert.equal(placed({ ...stated, message: "phase link: unbound local `request`" }, REL, text.replace("[request : Bytes]", "[requests : Bytes]").replace("deskAnswer request 5", "deskAnswer requests 5")).placed, undefined);
+  assert.equal(placed({ ...stated, message: "phase link: unbound local `request`" }, REL, text.replace("[request : Bytes]", "[requests : Bytes]").replace("deskAnswer request 5", "deskAnswer requests 5").replace("(panelWordAt request)", "(panelWordAt requests)").replace("panelAnswer request 6", "panelAnswer requests 6")).placed, undefined);
   assert.deepEqual(placed({ ...stated, message: "phase link: unbound local `nowhere`" }, REL, text), { ...stated, message: "phase link: unbound local `nowhere`" });
   // Another file's diagnostic, and a check of a saved file whose text the editor did not hand over, are left alone.
   assert.deepEqual(placed({ ...stated, path: "ui/app/src/Other.lex.tex" }, REL, text), { ...stated, path: "ui/app/src/Other.lex.tex" });

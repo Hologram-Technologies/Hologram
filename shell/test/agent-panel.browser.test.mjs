@@ -113,7 +113,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The model in the tab (agent-local-chat.mjs): granted with no key, its size said; no key is offered for it.
       assert.ok(!(await page.$$eval("#agent-key-provider option", (o) => o.map((x) => x.value))).includes("local"));
       await page.selectOption("#agent-model-provider", "local");
-      assert.equal(await page.inputValue("#agent-model-id"), "qwen2.5-coder-1.5b-instruct");
+      // The model's answer to the choice names the model in the tab: it is asked of the panel word, so it is waited for.
+      await page.waitForFunction(() => document.getElementById("agent-model-id").value === "qwen2.5-coder-1.5b-instruct");
       await page.click("#agent-model-form button[type=submit]");
       await page.waitForFunction(() => /runs in this tab: its 986 MB are fetched once/.test(document.getElementById("agent-status").textContent));
       assert.deepEqual((await page.evaluate(() => globalThis.panel.settings())).models, [{ model: "qwen2.5-coder-1.5b-instruct", provider: "local", secret: null, providerClass: "local" }]);
@@ -159,7 +160,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const { SURFACES } = await import("./ui-surfaces.mjs");
         const { applyPatch } = await import("./surface.mjs");
         const next = applyPatch(SURFACES.AiSettingsSurface, [{ set: "intro", field: "text", value: "Changed by the model." }, ...["customize", "mcp-title", "agent-mcp-form", "mcp-list", "plugins-title", "plugins-about", "agent-plugin-actions", "plugin-list", "skills-title", "skills-about", "agent-skill-search", "skill-results", "skill-list", "web-title", "agent-web-form", "web-list", "search-title", "agent-search-form"].reverse().map((id) => ({ move: id, parent: "settings", after: "bridge" }))]);
-        const drawn = globalThis.panel.surface(next);
+        const drawn = await globalThis.panel.surface(next);
         return { drawn, intro: document.querySelector('[data-surface-id="intro"]').textContent, headings: [...document.querySelectorAll("#root h2")].map((n) => n.textContent), titles: [...document.querySelectorAll("#root h2, #root h3")].map((n) => n.textContent).join(" | "), order: JSON.stringify([...document.querySelectorAll("#root [data-surface-id]")].map((n) => n.getAttribute("data-surface-id"))) === JSON.stringify(next.map((e) => e.id)), value: document.getElementById("agent-model-id").value, focused: document.activeElement?.id };
       });
       assert.equal(redrawn.intro, "Changed by the model.");
@@ -176,10 +177,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const { SURFACES } = await import("./ui-surfaces.mjs");
         const { applyPatch } = await import("./surface.mjs");
         const bad = applyPatch(SURFACES.AiSettingsSurface, { remove: "agent-key-form" });
-        const first = globalThis.panel.surface(bad);
+        const first = await globalThis.panel.surface(bad);
         const still = Boolean(document.getElementById("agent-key-form")) && document.getElementById("agent-model-id").value === "half-typed";
         const said = document.getElementById("agent-status").textContent;
-        const again = globalThis.panel.surface(bad);
+        const again = await globalThis.panel.surface(bad);
         return { first, still, said, again, kept: JSON.parse(localStorage.getItem("hologram-ui-quarantine") ?? "[]").length };
       });
       assert.equal(broken.first.rolledBack, true);
@@ -192,3 +193,29 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// An ask of the panel word in Chromium: the ui kernel in its own worker (desk-kernel.mjs), as the panel asks it. Each
+// ask is a distinct request (one number of the state varies), so none is answered from a memo.
+test("chromium: an ask of the panel word, in its worker, is fast enough for a click", { timeout: 120_000 }, async (t) => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto(url);
+    const times = await page.evaluate(async () => {
+      const { openPanel } = await import("./desk-kernel.mjs");
+      const ask = openPanel();
+      const first = (await ask("19 0 0 0 0")).split(" ").slice(0, 18);
+      const out = [];
+      for (let i = 0; i < 200; i++) {
+        first[16] = String(1000 + i);
+        const t0 = performance.now();
+        await ask(`5 5 1 0 0 0 ${first.join(" ")} 1 1 0 0`);
+        out.push(performance.now() - t0);
+      }
+      return out.sort((a, b) => a - b);
+    });
+    const at = (q) => times[Math.floor(q * (times.length - 1))];
+    t.diagnostic(`chromium: panel ask in its worker: median ${at(0.5).toFixed(1)} ms, p95 ${at(0.95).toFixed(1)} ms, max ${at(1).toFixed(1)} ms`);
+    assert.ok(at(0.5) < 50);
+  } finally { await browser.close(); }
+});
