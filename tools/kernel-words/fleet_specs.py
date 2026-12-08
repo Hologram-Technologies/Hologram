@@ -188,5 +188,38 @@ spec("join", "HK-997", "Whether a machine joins a cluster",
   ("same node free server formed", "role"), ("same node free agent new", "role"), ("other other taken server formed", "owner")],
  "A machine joins a cluster only when both are the same person's, it was started from the pinned node image, and the place it asks for on the cluster's link is free: as the server only when the cluster has none, and as a node only when the cluster has its server.")
 
+# HK-998 scale
+spec("scale", "HK-998", "Whether a pool of nodes grows or shrinks by one",
+ "decide, before a node is added to a pool or taken from it, whether the pool's bounds, the budgets and the node allow it",
+ [("change", ["grow", "shrink"], "one node more, or one node fewer"),
+  ("bound", ["within", "over"], "whether the pool's size after the change is within the smallest and largest the person set for it"),
+  ("quota", ["room", "full"], "whether the budgets have room for one more machine (the quota word's answer)"),
+  ("node", ["none", "idle", "busy", "server"], "the node that would go: none named; one that runs no workload; one that runs workloads; or the cluster's server"),
+  ("pool", ["standard", "spot"], "the pool's kind: standard, or spot, whose nodes may be taken back when the device needs their memory"),
+  ("pressure", ["none", "memory"], "whether the device is short of memory now")],
+ ["scale", "bound", "quota", "node", "server", "busy"],
+ [([("bound", "over")], "bound", "a pool never leaves the bounds the person set"),
+  ([("change", "grow"), ("quota", "full")], "quota", "a pool grows only while the budgets have room"),
+  ([("change", "shrink"), ("node", "none")], "node", "a shrink names the node that goes"),
+  ([("change", "shrink"), ("node", "server")], "server", "the cluster's server is never taken by scaling"),
+  ([("change", "shrink"), ("node", "busy"), ("pool", "spot"), ("pressure", "memory")], "scale", "a spot node is taken back when the device needs its memory, workloads or not"),
+  ([("change", "shrink"), ("node", "busy")], "busy", "a node that runs workloads is not taken")],
+ "scale", "one more node within the bounds and the budgets, or one idle node fewer within the bounds",
+ [("never", [("bound", "over")], "scale", "no change that leaves the pool's bounds"),
+  ("never", [("change", "grow"), ("quota", "full")], "scale", "no growth past the budgets"),
+  ("never", [("change", "shrink"), ("node", "none")], "scale", "no shrink without a node named"),
+  ("never", [("change", "shrink"), ("node", "server")], "scale", "the server is never scaled away"),
+  ("never", [("change", "shrink"), ("node", "busy"), ("pool", "standard")], "scale", "no standard node is taken while it runs workloads"),
+  ("never", [("change", "shrink"), ("node", "busy"), ("pressure", "none")], "scale", "no busy node is taken while the device has memory"),
+  ("always", [("change", "grow"), ("bound", "within"), ("quota", "room")], "scale", "growth within the bounds and the budgets is always allowed"),
+  ("always", [("change", "shrink"), ("bound", "within"), ("node", "idle")], "scale", "an idle node within the bounds is always given up"),
+  ("always", [("change", "shrink"), ("bound", "within"), ("node", "busy"), ("pool", "spot"), ("pressure", "memory")], "scale", "a spot node is always taken back under memory pressure, within the bounds"),
+  ("always", [("bound", "over")], "bound", "a change past the bounds is refused as such, whatever else is wrong")],
+ [("grow within room none standard none", "scale"), ("grow over room none standard none", "bound"), ("grow within full none standard none", "quota"),
+  ("shrink within room idle standard none", "scale"), ("shrink within room busy standard none", "busy"), ("shrink within room busy standard memory", "busy"),
+  ("shrink within room busy spot memory", "scale"), ("shrink within room busy spot none", "busy"), ("shrink within room server standard none", "server"),
+  ("shrink within room none standard none", "node"), ("shrink over room idle spot memory", "bound")],
+ "A pool of nodes changes by one only within the bounds the person set: it grows only while the budgets have room, and it gives up only a node that is named, is not the cluster's server and runs no workload, except that a spot node is taken back, workloads or not, when the device is short of memory.")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

@@ -1,0 +1,263 @@
+\begin{lexlean}{HolospaceScale}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: scaleChangeGrow, parameters: [], result: Nat, body: 0}
+
+definition{name: scaleChangeShrink, parameters: [], result: Nat, body: 1}
+
+definition{name: scaleBoundWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: scaleBoundOver, parameters: [], result: Nat, body: 1}
+
+definition{name: scaleQuotaRoom, parameters: [], result: Nat, body: 0}
+
+definition{name: scaleQuotaFull, parameters: [], result: Nat, body: 1}
+
+definition{name: scaleNodeNone, parameters: [], result: Nat, body: 0}
+
+definition{name: scaleNodeIdle, parameters: [], result: Nat, body: 1}
+
+definition{name: scaleNodeBusy, parameters: [], result: Nat, body: 2}
+
+definition{name: scaleNodeServer, parameters: [], result: Nat, body: 3}
+
+definition{name: scalePoolStandard, parameters: [], result: Nat, body: 0}
+
+definition{name: scalePoolSpot, parameters: [], result: Nat, body: 1}
+
+definition{name: scalePressureNone, parameters: [], result: Nat, body: 0}
+
+definition{name: scalePressureMemory, parameters: [], result: Nat, body: 1}
+
+definition{name: scaleAnswerScale, parameters: [], result: Nat, body: 0}
+
+definition{name: scaleAnswerBound, parameters: [], result: Nat, body: 1}
+
+definition{name: scaleAnswerQuota, parameters: [], result: Nat, body: 2}
+
+definition{name: scaleAnswerNode, parameters: [], result: Nat, body: 3}
+
+definition{name: scaleAnswerServer, parameters: [], result: Nat, body: 4}
+
+definition{name: scaleAnswerBusy, parameters: [], result: Nat, body: 5}
+
+structure{
+  name: ScaleRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: change, type: Nat},
+    {name: bound, type: Nat},
+    {name: quota, type: Nat},
+    {name: node, type: Nat},
+    {name: pool, type: Nat},
+    {name: pressure, type: Nat}
+  ]
+}
+
+definition{
+  name: scaleByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleParseChange,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x67726f77 : Bool) then (ctor Option.some [Nat] (scaleChangeGrow)) else (if (prim equal value 0x736872696e6b : Bool) then (ctor Option.some [Nat] (scaleChangeShrink)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: scaleParseBound,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (scaleBoundWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (scaleBoundOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: scaleParseQuota,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x726f6f6d : Bool) then (ctor Option.some [Nat] (scaleQuotaRoom)) else (if (prim equal value 0x66756c6c : Bool) then (ctor Option.some [Nat] (scaleQuotaFull)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: scaleParseNode,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (scaleNodeNone)) else (if (prim equal value 0x69646c65 : Bool) then (ctor Option.some [Nat] (scaleNodeIdle)) else (if (prim equal value 0x62757379 : Bool) then (ctor Option.some [Nat] (scaleNodeBusy)) else (if (prim equal value 0x736572766572 : Bool) then (ctor Option.some [Nat] (scaleNodeServer)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: scaleParsePool,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7374616e64617264 : Bool) then (ctor Option.some [Nat] (scalePoolStandard)) else (if (prim equal value 0x73706f74 : Bool) then (ctor Option.some [Nat] (scalePoolSpot)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: scaleParsePressure,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (scalePressureNone)) else (if (prim equal value 0x6d656d6f7279 : Bool) then (ctor Option.some [Nat] (scalePressureMemory)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: scaleSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: scaleFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (scaleByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (scaleFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: scaleDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ScaleRequest),
+  body: (let e : Nat := (scaleFieldEnd s start (Foundation.Bytes::byteLength s)); (match (scaleParsePressure (scaleSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ScaleRequest])
+    | Option.some v6 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ScaleRequest] (record ScaleRequest {change := v1, bound := v2, quota := v3, node := v4, pool := v5, pressure := v6})) else (ctor Option.none [ScaleRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ScaleRequest),
+  body: (let e : Nat := (scaleFieldEnd s start (Foundation.Bytes::byteLength s)); (match (scaleParsePool (scaleSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ScaleRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (scaleDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ScaleRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ScaleRequest),
+  body: (let e : Nat := (scaleFieldEnd s start (Foundation.Bytes::byteLength s)); (match (scaleParseNode (scaleSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ScaleRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (scaleDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ScaleRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ScaleRequest),
+  body: (let e : Nat := (scaleFieldEnd s start (Foundation.Bytes::byteLength s)); (match (scaleParseQuota (scaleSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ScaleRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (scaleDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ScaleRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ScaleRequest),
+  body: (let e : Nat := (scaleFieldEnd s start (Foundation.Bytes::byteLength s)); (match (scaleParseBound (scaleSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ScaleRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (scaleDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ScaleRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ScaleRequest),
+  body: (let e : Nat := (scaleFieldEnd s start (Foundation.Bytes::byteLength s)); (match (scaleParseChange (scaleSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ScaleRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (scaleDecodeField2 s (e + 1) v1) else (ctor Option.none [ScaleRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleRule1,
+  parameters: [request : ScaleRequest],
+  result: Bool,
+  body: ((project request bound) =? (scaleBoundOver))
+}
+
+definition{
+  name: scaleRule2,
+  parameters: [request : ScaleRequest],
+  result: Bool,
+  body: (((project request change) =? (scaleChangeGrow)) && ((project request quota) =? (scaleQuotaFull)))
+}
+
+definition{
+  name: scaleRule3,
+  parameters: [request : ScaleRequest],
+  result: Bool,
+  body: (((project request change) =? (scaleChangeShrink)) && ((project request node) =? (scaleNodeNone)))
+}
+
+definition{
+  name: scaleRule4,
+  parameters: [request : ScaleRequest],
+  result: Bool,
+  body: (((project request change) =? (scaleChangeShrink)) && ((project request node) =? (scaleNodeServer)))
+}
+
+definition{
+  name: scaleRule5,
+  parameters: [request : ScaleRequest],
+  result: Bool,
+  body: (((((project request change) =? (scaleChangeShrink)) && ((project request node) =? (scaleNodeBusy))) && ((project request pool) =? (scalePoolSpot))) && ((project request pressure) =? (scalePressureMemory)))
+}
+
+definition{
+  name: scaleRule6,
+  parameters: [request : ScaleRequest],
+  result: Bool,
+  body: (((project request change) =? (scaleChangeShrink)) && ((project request node) =? (scaleNodeBusy)))
+}
+
+definition{
+  name: scaleJudge,
+  parameters: [request : ScaleRequest],
+  result: Nat,
+  body: (if (scaleRule1 request) then (scaleAnswerBound) else (if (scaleRule2 request) then (scaleAnswerQuota) else (if (scaleRule3 request) then (scaleAnswerNode) else (if (scaleRule4 request) then (scaleAnswerServer) else (if (scaleRule5 request) then (scaleAnswerScale) else (if (scaleRule6 request) then (scaleAnswerBusy) else (scaleAnswerScale)))))))
+}
+
+definition{
+  name: scaleEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (scaleAnswerScale)) then 0x7363616c65 else (if (code =? (scaleAnswerBound)) then 0x626f756e64 else (if (code =? (scaleAnswerQuota)) then 0x71756f7461 else (if (code =? (scaleAnswerNode)) then 0x6e6f6465 else (if (code =? (scaleAnswerServer)) then 0x736572766572 else (if (code =? (scaleAnswerBusy)) then 0x62757379 else 0x696e76616c6964))))))
+}
+
+definition{
+  name: scaleDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (scaleDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (scaleEncodeAnswer (scaleJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

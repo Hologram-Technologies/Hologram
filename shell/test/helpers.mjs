@@ -77,6 +77,7 @@ export const SPECS = {
   workload: "./specs/workload.json",
   share: "./specs/share.json",
   join: "./specs/join.json",
+  scale: "./specs/scale.json",
   bind: "./specs/bind.json",
   kind: "./specs/kind.json",
   ready: "./specs/ready.json",
