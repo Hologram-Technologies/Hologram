@@ -1129,7 +1129,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:29ad7530b570a9f52d0c7069bb9a2021e7c8ce703584c6f99d7b6d86ad1cc6f9",
+   "blake3": "blake3:1953b21ce4e55017cb32eac18db01fb6b1988e52b158291db9438bcf9295d562",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1174,8 +1174,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:f89ae396eb08f13ce6063eb695a7ed0099b376d602091ed4d23300f0bb50708e",
-     "linked": "blake3:0f661038140a9f9595ff2ae80c394adbce9dc4bf3911e950a09991cd3a701656"
+     "kappa": "blake3:ab16100a195d713c17edecaccf9f6a562526fba488dd54a6e999ca3b77356361",
+     "linked": "blake3:dc8acbec68d45523cf2e5858ee2bd1fd0bc63c9bca65b8142e3357d10ac19d50"
     },
     {
      "name": "BrowserViews",
@@ -1221,6 +1221,11 @@
      "name": "QHandsProofs",
      "kappa": "blake3:48cb5185ca5ce07663a5cea5b13dac67591713b044b9b65bc59511719169281e",
      "linked": "blake3:1aabb3e85b1c1ed165399f2bec62bc0f44dfc1f988d35f3a0fb6584fd4b417e4"
+    },
+    {
+     "name": "SideProjects",
+     "kappa": "blake3:b1aab75b04d03ef85c221ce6e5e0fd5085ff90caa743e0dcb1b4f0b1aa993ade",
+     "linked": "blake3:b5f69fe9df68d26520a1add2b8e9f01dc0bf0db9017664a05c6ece561675507b"
     },
     {
      "name": "WindowDesk",
