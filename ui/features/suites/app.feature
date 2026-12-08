@@ -1,8 +1,8 @@
 Feature: app
 
   Hologram's interface in app/: its surfaces, Q's desk words, its window, the
-  desk's windows and the AI settings panel, whose step and view the app's one
-  entry answers as the desk word and the panel word.
+  desk's windows, the AI settings panel and the home sidebar, whose step and view the app's one
+  entry answers as the desk word, the panel word and the side word.
 
   @APP-01 @build @rejects
   Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
@@ -63,4 +63,20 @@ Feature: app
     Given the model in app/src/App.lex.tex
     When prism-code check has Lean's kernel prove App.a_panel_ask_without_its_numbers_is_refused
     Then the answer to panel with too few numbers is exactly: refused: ask panel with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-08 @build
+  Scenario: The home sidebar's model decides its sections, folds, pins and menus: a project is folded unless it is the current one, a project moved by its menu into a section the person names is drawn there, a name left empty makes no section, the Projects section is never deleted and a deleted one gives its projects back to Projects, a pinned project is drawn first under Pinned, and a folded section shows no projects
+    Given the model in app/src/SideProjects.lex.tex
+    When prism-code check has Lean's kernel prove its twelve theorems
+    Then the side word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
+    And a section is made only from a name the person typed, and the Projects section is never deleted
+    And prism-code build replays the sidebar's first draw and a project listed and pinned, each answered with the model's numbers
+    And the shell's test agents-side holds the screen shell/agents-side.mjs draws to the view of the state it holds, and catches a host that keeps its own folds
+
+  @UI-09 @build @rejects
+  Scenario: A sidebar ask whose numbers do not decode is refused with the words to ask the sidebar
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_sidebar_ask_without_its_numbers_is_refused
+    Then the answer to side with too few numbers is exactly: refused: ask side with its numbers
     And prism-code build replays an acceptance vector answered with that text
