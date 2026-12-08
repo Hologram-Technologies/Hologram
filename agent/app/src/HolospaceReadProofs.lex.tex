@@ -1,0 +1,179 @@
+\begin{lexlean}{HolospaceReadProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceRead}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: readBreaksInv001,
+  parameters: [request : HolospaceRead::ReadRequest],
+  result: Bool,
+  body: (((((((project request from) <? 2) && ((project request address) <? 2)) && ((project request host) <? 2)) && ((project request budget) <? 2)) && ((project request from) =? (HolospaceRead::readFromOther))) && ((HolospaceRead::readJudge request) =? (HolospaceRead::readAnswerRead)))
+}
+
+theorem{
+  name: readInv001Holds,
+  parameters: [request : HolospaceRead::ReadRequest],
+  statement: ((readBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRead::readAddressHttps,
+      HolospaceRead::readAddressOther,
+      HolospaceRead::readAnswerRead,
+      HolospaceRead::readAnswerRefuse,
+      HolospaceRead::readBudgetOver,
+      HolospaceRead::readBudgetWithin,
+      HolospaceRead::readFromHome,
+      HolospaceRead::readFromOther,
+      HolospaceRead::readHostPrivate,
+      HolospaceRead::readHostPublic,
+      HolospaceRead::readJudge,
+      HolospaceRead::readRule1,
+      HolospaceRead::readRule2,
+      HolospaceRead::readRule3,
+      HolospaceRead::readRule4,
+      readBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readBreaksInv002,
+  parameters: [request : HolospaceRead::ReadRequest],
+  result: Bool,
+  body: (((((((project request from) <? 2) && ((project request address) <? 2)) && ((project request host) <? 2)) && ((project request budget) <? 2)) && ((project request address) =? (HolospaceRead::readAddressOther))) && ((HolospaceRead::readJudge request) =? (HolospaceRead::readAnswerRead)))
+}
+
+theorem{
+  name: readInv002Holds,
+  parameters: [request : HolospaceRead::ReadRequest],
+  statement: ((readBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRead::readAddressHttps,
+      HolospaceRead::readAddressOther,
+      HolospaceRead::readAnswerRead,
+      HolospaceRead::readAnswerRefuse,
+      HolospaceRead::readBudgetOver,
+      HolospaceRead::readBudgetWithin,
+      HolospaceRead::readFromHome,
+      HolospaceRead::readFromOther,
+      HolospaceRead::readHostPrivate,
+      HolospaceRead::readHostPublic,
+      HolospaceRead::readJudge,
+      HolospaceRead::readRule1,
+      HolospaceRead::readRule2,
+      HolospaceRead::readRule3,
+      HolospaceRead::readRule4,
+      readBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readBreaksInv003,
+  parameters: [request : HolospaceRead::ReadRequest],
+  result: Bool,
+  body: (((((((project request from) <? 2) && ((project request address) <? 2)) && ((project request host) <? 2)) && ((project request budget) <? 2)) && ((project request host) =? (HolospaceRead::readHostPrivate))) && ((HolospaceRead::readJudge request) =? (HolospaceRead::readAnswerRead)))
+}
+
+theorem{
+  name: readInv003Holds,
+  parameters: [request : HolospaceRead::ReadRequest],
+  statement: ((readBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRead::readAddressHttps,
+      HolospaceRead::readAddressOther,
+      HolospaceRead::readAnswerRead,
+      HolospaceRead::readAnswerRefuse,
+      HolospaceRead::readBudgetOver,
+      HolospaceRead::readBudgetWithin,
+      HolospaceRead::readFromHome,
+      HolospaceRead::readFromOther,
+      HolospaceRead::readHostPrivate,
+      HolospaceRead::readHostPublic,
+      HolospaceRead::readJudge,
+      HolospaceRead::readRule1,
+      HolospaceRead::readRule2,
+      HolospaceRead::readRule3,
+      HolospaceRead::readRule4,
+      readBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readBreaksInv004,
+  parameters: [request : HolospaceRead::ReadRequest],
+  result: Bool,
+  body: (((((((project request from) <? 2) && ((project request address) <? 2)) && ((project request host) <? 2)) && ((project request budget) <? 2)) && ((project request budget) =? (HolospaceRead::readBudgetOver))) && ((HolospaceRead::readJudge request) =? (HolospaceRead::readAnswerRead)))
+}
+
+theorem{
+  name: readInv004Holds,
+  parameters: [request : HolospaceRead::ReadRequest],
+  statement: ((readBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRead::readAddressHttps,
+      HolospaceRead::readAddressOther,
+      HolospaceRead::readAnswerRead,
+      HolospaceRead::readAnswerRefuse,
+      HolospaceRead::readBudgetOver,
+      HolospaceRead::readBudgetWithin,
+      HolospaceRead::readFromHome,
+      HolospaceRead::readFromOther,
+      HolospaceRead::readHostPrivate,
+      HolospaceRead::readHostPublic,
+      HolospaceRead::readJudge,
+      HolospaceRead::readRule1,
+      HolospaceRead::readRule2,
+      HolospaceRead::readRule3,
+      HolospaceRead::readRule4,
+      readBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readBreaksInv005,
+  parameters: [request : HolospaceRead::ReadRequest],
+  result: Bool,
+  body: ((((((((((project request from) <? 2) && ((project request address) <? 2)) && ((project request host) <? 2)) && ((project request budget) <? 2)) && ((project request from) =? (HolospaceRead::readFromHome))) && ((project request address) =? (HolospaceRead::readAddressHttps))) && ((project request host) =? (HolospaceRead::readHostPublic))) && ((project request budget) =? (HolospaceRead::readBudgetWithin))) && (not ((HolospaceRead::readJudge request) =? (HolospaceRead::readAnswerRead))))
+}
+
+theorem{
+  name: readInv005Holds,
+  parameters: [request : HolospaceRead::ReadRequest],
+  statement: ((readBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRead::readAddressHttps,
+      HolospaceRead::readAddressOther,
+      HolospaceRead::readAnswerRead,
+      HolospaceRead::readAnswerRefuse,
+      HolospaceRead::readBudgetOver,
+      HolospaceRead::readBudgetWithin,
+      HolospaceRead::readFromHome,
+      HolospaceRead::readFromOther,
+      HolospaceRead::readHostPrivate,
+      HolospaceRead::readHostPublic,
+      HolospaceRead::readJudge,
+      HolospaceRead::readRule1,
+      HolospaceRead::readRule2,
+      HolospaceRead::readRule3,
+      HolospaceRead::readRule4,
+      readBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

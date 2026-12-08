@@ -48,6 +48,7 @@ export const FIELDS = Object.freeze({
   frame: ["window", "asked", "kept"],
   beside: ["q", "width"],
   pin: ["tab", "act"],
+  read: ["from", "address", "host", "budget"],
   voice: ["principal", "action", "engine", "privacy", "consent"],
   turn: ["state", "event"],
   relay: ["step", "mark", "waiting", "text"],

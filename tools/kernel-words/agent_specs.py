@@ -1137,6 +1137,26 @@ spec("pin", "HK-1054", "What a pinned tab keeps",
  [("pinned shut", "keep"), ("pinned go", "new"), ("plain shut", "close"), ("plain go", "here")],
  "The frame's pinned home tab is never closed and never replaced: closing it keeps it, a text submitted in it opens a new tab; a plain tab closes and opens in place")
 
+spec("read", "HK-1055", "What the frame reads for the home page",
+ "decide whether the frame reads a page the home page asked it to read, by who asked, what the address is, what its host is, and how much was read lately",
+ [("from", ["home", "other"], "whether the ask came from the home page this frame itself put in a tab, by window and origin"),
+  ("address", ["https", "other"], "whether the address is an https address"),
+  ("host", ["public", "private"], "whether the address names a public host: private is this device, a local name, a name with no dot, or a number address"),
+  ("budget", ["within", "over"], "whether fewer than three reads are under way and fewer than thirty began in the last minute, counted by the host")],
+ ["read", "refuse"],
+ [([("from", "other")], "refuse", "only the home page the frame opened is read for"),
+  ([("address", "other")], "refuse", "only an https address is read"),
+  ([("host", "private")], "refuse", "nothing on this device or its network is read for a page"),
+  ([("budget", "over")], "refuse", "reads beyond the budget are refused, not queued")],
+ "read", "an https page on a public host, asked by the home page within the budget, is read",
+ [("never", [("from", "other")], "read", "nothing is read for any page but the frame's own home"),
+  ("never", [("address", "other")], "read", "no address but https is read"),
+  ("never", [("host", "private")], "read", "no private host is read"),
+  ("never", [("budget", "over")], "read", "nothing is read over the budget"),
+  ("always", [("from", "home"), ("address", "https"), ("host", "public"), ("budget", "within")], "read", "a permitted ask is always read")],
+ [("home https public within", "read"), ("other https public within", "refuse"), ("home other public within", "refuse"), ("home https private within", "refuse"), ("home https public over", "refuse")],
+ "The frame reads a page for the home page only when the home page it opened asks, the address is https, its host is public and the budget allows; every other ask is refused")
+
 
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

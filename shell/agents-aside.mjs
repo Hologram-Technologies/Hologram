@@ -514,6 +514,38 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const to = tab && addressOf(m.url, null);
     if (to) { active = tabs.indexOf(tab); navigate(tab, to); }
   });
+  // ---- reading a page for the home page (the contract's event 15) -----------------------------------------------------
+  // The home page cannot read most outlets' pages itself (they refuse a page of another origin), so it asks its frame:
+  // { hologram: 1, event: 15, argument: n, text: <address> }, and is answered { hologram: 1, answer: 15, argument: n,
+  // text: <the page's markup, or null>, url: <where it was read from> }. Whether an ask is read is the agent kernel's
+  // `read` word's to say (HK-1055); this code only supplies the facts, and with no answer nothing is read. A page is
+  // read as webFetch reads one: no cookie, credential or referrer of the person's goes with it. Where neither the site
+  // nor the router extension lets this browser read it, the answer is null and the home page opens the story as a tab.
+  const READS = { open: 0, began: [] };
+  const READ_MOST = 2 * 1024 * 1024;
+  /** A host that is this device, a local name, a name with no dot, or a number address: never read for a page. */
+  const privateHost = (host) => !host.includes(".") || host.startsWith("[") || /^[\d.]+$/.test(host) || /(^|\.)(localhost|local|internal|lan|home\.arpa|test|invalid)$/i.test(host);
+  globalThis.addEventListener("message", async (event) => {
+    const m = event.data;
+    if (m?.hologram !== 1 || m.event !== 15 || typeof m.text !== "string") return;
+    const answer = (text, url = m.text) => { try { event.source?.postMessage({ hologram: 1, answer: 15, argument: m.argument, text, url }, event.origin); } catch {} };
+    const home = [...HOMES].some(([, h]) => h.frame.contentWindow === event.source && h.origin === event.origin);
+    let to = null;
+    try { to = new URL(m.text); } catch {}
+    const now = Date.now();
+    READS.began = READS.began.filter((t) => now - t < 60000);
+    const facts = { from: home ? "home" : "other", address: to?.protocol === "https:" ? "https" : "other", host: to && !privateHost(to.hostname) ? "public" : "private", budget: READS.open < 3 && READS.began.length < 30 ? "within" : "over" };
+    const said = await askWord(kernels(), "read", facts).catch(() => "refuse");
+    if (said !== "read") { if (home) answer(null); return; }
+    READS.open += 1; READS.began.push(now);
+    try {
+      const got = await webFetch(to.href, { extension: extension(), routerFetch });
+      const after = new URL(got.url);
+      // Where the read ended must itself be https on a public host, and the page text of a size worth sending.
+      const ok = after.protocol === "https:" && !privateHost(after.hostname) && got.bytes.length <= READ_MOST && /html|text\/plain/i.test(got.type);
+      answer(ok ? new TextDecoder().decode(got.bytes) : null, got.url);
+    } catch { answer(null); } finally { READS.open -= 1; }
+  });
   async function webTab(tab) {
     if (tab.url && liveOK(tab)) return liveTab(tab);
     if (!tab.url) return wordsTab(tab);

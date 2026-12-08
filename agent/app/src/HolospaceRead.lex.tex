@@ -1,0 +1,193 @@
+\begin{lexlean}{HolospaceRead}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: readFromHome, parameters: [], result: Nat, body: 0}
+
+definition{name: readFromOther, parameters: [], result: Nat, body: 1}
+
+definition{name: readAddressHttps, parameters: [], result: Nat, body: 0}
+
+definition{name: readAddressOther, parameters: [], result: Nat, body: 1}
+
+definition{name: readHostPublic, parameters: [], result: Nat, body: 0}
+
+definition{name: readHostPrivate, parameters: [], result: Nat, body: 1}
+
+definition{name: readBudgetWithin, parameters: [], result: Nat, body: 0}
+
+definition{name: readBudgetOver, parameters: [], result: Nat, body: 1}
+
+definition{name: readAnswerRead, parameters: [], result: Nat, body: 0}
+
+definition{name: readAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: ReadRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: from, type: Nat},
+    {name: address, type: Nat},
+    {name: host, type: Nat},
+    {name: budget, type: Nat}
+  ]
+}
+
+definition{
+  name: readByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readParseFrom,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x686f6d65 : Bool) then (ctor Option.some [Nat] (readFromHome)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (readFromOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: readParseAddress,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6874747073 : Bool) then (ctor Option.some [Nat] (readAddressHttps)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (readAddressOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: readParseHost,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7075626c6963 : Bool) then (ctor Option.some [Nat] (readHostPublic)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (readHostPrivate)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: readParseBudget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77697468696e : Bool) then (ctor Option.some [Nat] (readBudgetWithin)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (readBudgetOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: readSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: readFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (readByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (readFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: readDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ReadRequest),
+  body: (let e : Nat := (readFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readParseBudget (readSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ReadRequest] (record ReadRequest {from := v1, address := v2, host := v3, budget := v4})) else (ctor Option.none [ReadRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ReadRequest),
+  body: (let e : Nat := (readFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readParseHost (readSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (readDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ReadRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ReadRequest),
+  body: (let e : Nat := (readFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readParseAddress (readSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (readDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ReadRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ReadRequest),
+  body: (let e : Nat := (readFieldEnd s start (Foundation.Bytes::byteLength s)); (match (readParseFrom (readSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReadRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (readDecodeField2 s (e + 1) v1) else (ctor Option.none [ReadRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: readRule1,
+  parameters: [request : ReadRequest],
+  result: Bool,
+  body: ((project request from) =? (readFromOther))
+}
+
+definition{
+  name: readRule2,
+  parameters: [request : ReadRequest],
+  result: Bool,
+  body: ((project request address) =? (readAddressOther))
+}
+
+definition{
+  name: readRule3,
+  parameters: [request : ReadRequest],
+  result: Bool,
+  body: ((project request host) =? (readHostPrivate))
+}
+
+definition{
+  name: readRule4,
+  parameters: [request : ReadRequest],
+  result: Bool,
+  body: ((project request budget) =? (readBudgetOver))
+}
+
+definition{
+  name: readJudge,
+  parameters: [request : ReadRequest],
+  result: Nat,
+  body: (if (readRule1 request) then (readAnswerRefuse) else (if (readRule2 request) then (readAnswerRefuse) else (if (readRule3 request) then (readAnswerRefuse) else (if (readRule4 request) then (readAnswerRefuse) else (readAnswerRead)))))
+}
+
+definition{
+  name: readEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (readAnswerRead)) then 0x72656164 else (if (code =? (readAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: readDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (readDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (readEncodeAnswer (readJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
