@@ -4,8 +4,10 @@
 import { workspaceProvider } from "./workspace.mjs";
 import { appStore, mountView, serveIntents, serveStore, unmountView, viewDocument } from "./view.mjs";
 import { scriptURL } from "./trusted-types.mjs";
+import { consoleVerdict } from "./console-verdict.mjs";
+import { CONSOLE_CODES } from "./ui-surfaces.mjs";
 
-const $ = (id) => document.getElementById(id);
+const $ = Object.assign((id) => document.getElementById(id), { create: (tag) => document.createElement(tag) });
 const say = (id, text, state) => { $(id).textContent = text; if (state) $(id).dataset.state = state; };
 
 if ("serviceWorker" in navigator) {
@@ -40,17 +42,6 @@ const call = (kind, payload = {}, transfer = []) => new Promise((resolve, reject
   worker.postMessage({ id, kind, ...payload }, transfer);
 });
 
-// Each fact: the value that passes, what to say when it does, and when it does not.
-const FACTS = {
-  seal: ["intact", "The archive's seal recomputes to the stated one", "The archive's seal does not recompute"],
-  members: ["match", "Every member matches its identity", "A member does not match its identity"],
-  provenance: ["consistent", "Manifest and provenance agree", "Manifest and provenance disagree"],
-  vectors: ["passed", "Every acceptance vector gives its stated answer", "The acceptance vectors did not all pass"],
-  signature: ["absent", "It carries no signed statements, so it claims no signer", "A signed statement it carries does not verify"],
-};
-// Who signed, as the statements say: a certificate's identity and issuer, or a key's hint. Data, not a policy.
-const signersOf = (opened) => [...new Set((opened.signatures ?? []).map((s) => s.signer?.kind === "certificate" ? `${s.signer.identity ?? "an unnamed identity"} (${s.signer.issuer ?? "no issuer"})` : `the key ${String(s.signer?.keyId ?? "unnamed").slice(0, 16)}`))].join(", ");
-const signerLine = (opened) => (opened.facts.signature === "valid" ? `Signed by ${signersOf(opened)}; nothing here says whether that signer is one to trust.` : "It claims no signer.");
 let stopServing = null;
 // The holospace the open app runs in: its identity, its phase and how much it has journaled.
 function showSpace(holospace) {
@@ -65,60 +56,26 @@ function showSpace(holospace) {
 const refreshSpace = async () => showSpace((await call("holospace")).holospace);
 window.holospace = { ready: false, kernels: null, opened: null, answers: [], intents: 0, mounted: false, decide: (kernel, line) => call("decide", { kernel, line }) };
 
+// The verdict an opened holo is shown with is its model's (console-verdict.mjs, the ui kernel's console word).
+const verdict = consoleVerdict({ $, say, page: window.holospace });
+
 async function open(source) {
-  $("ask").hidden = true;
   showSpace(null);
   say("life-answer", "");
-  $("mount").hidden = true;
   window.holospace.mounted = false;
   if (stopServing) stopServing();
   stopServing = null;
   unmountView($("view"));
-  $("verdict").hidden = true;
   say("answer", "");
-  say("status", "Opening", "wait");
+  await verdict.opening();
   const started = performance.now();
   const opened = await call("open", { ...source, arch: $("arch").value });
   window.holospace.opened = { ...opened, ms: Math.round(performance.now() - started) };
-  $("facts").replaceChildren(...Object.entries(FACTS).map(([key, [good, yes, no]]) => {
-    const li = document.createElement("li");
-    const ok = opened.facts[key] === good || (key === "signature" && opened.facts.signature === "valid");
-    li.dataset.state = ok ? "good" : "bad";
-    li.textContent = key === "signature" && opened.facts.signature === "valid" ? `Every signed statement it carries verifies: signed by ${signersOf(opened)}`
-      : key === "signature" && opened.facts.signature === "unjudged" ? "Its signed statements could not be checked here"
-      : ok ? yes : key === "vectors" && opened.facts.vectors === "skipped" ? "The acceptance vectors were not replayed" : no;
-    return li;
-  }));
-  const verified = opened.verdict === "verified";
   $("app-name").textContent = opened.name ?? "Not opened";
-  window.holospace.runs = false;
-  const line = opened.error === "format.hologram" ? "This is a Hologram archive, not a Prism app. This shell opens Prism apps only, so it does not run."
-    : opened.error === "signature.unjudged" ? `Blocked: it carries ${opened.attestations} signed statement${opened.attestations === 1 ? "" : "s"} about its build, and they could not be checked here. A signature that cannot be judged is not passed off as good. It does not run.`
-    : opened.error?.startsWith("signature.") ? `Blocked: a signed statement it carries about its build does not verify (${opened.error}). It does not run.`
-    : verified && opened.stateful ? `Verified: ${opened.replay.passed} of ${opened.replay.total} session steps pass. ${signerLine(opened)} It keeps state between steps, and runs as a session.`
-    : verified ? `Verified: ${opened.replay.passed} of ${opened.replay.total} vectors pass. ${signerLine(opened)} It may run.`
-    : "Unverified. It does not run.";
-  const runs = verified && !opened.error;
-  window.holospace.runs = runs;
-  say("verdict-line", line, runs ? "good" : "bad");
-  // How the holo says it was built, and what the verdict above does not cover.
-  const build = opened.build;
-  const how = !build ? "" : build.route === "sdk" ? "Its record says the Prism SDK built it: Lean elaborated the model and its export was compiled to the guest."
-    : build.route === "evaluator" ? `Its record says ${build.builder} built it: the model's program is run by one pinned evaluator guest, and nothing was compiled.`
-    : "Its record does not say how it was built.";
-  say("built", verified ? `${how} Verified is about these bytes and the answers they give. That the guest follows its model is tested by its vectors, not proved.` : "");
-  // A link that opens this app again: by its SHA-256 name and source anywhere, or from this browser's store.
-  const named = opened.admitted?.checked && /^https:\/\//.test(opened.admitted.trail?.at(-1)?.source ?? "") ? `${opened.admitted.checked}@${opened.admitted.trail.at(-1).source}` : null;
-  const link = !runs ? null : named ?? opened.label;
-  $("app-link").hidden = link === null;
-  if (link !== null) {
-    $("app-link-a").href = `#${link}`;
-    say("app-link-note", named ? "It names the app by SHA-256, so the bytes are checked wherever it is opened." : "It opens from this browser's store only.");
-  }
-  $("verdict").hidden = false;
-  $("ask").hidden = !runs;
+  const view = await verdict.opened(opened);
+  if (view.effect !== CONSOLE_CODES.do.opened) return;
   showSpace(opened.holospace);
-  if (verified && opened.view) {
+  if (view.mount) {
     // The View runs in a sandboxed frame; its requests to the app are answered here, by the verified app, and its
     // store is kept here under the app's own label.
     try {
@@ -131,15 +88,13 @@ async function open(source) {
       });
       const stopStore = serveStore(frame, kept);
       stopServing = () => { stopIntents(); stopStore(); };
-      $("mount").hidden = false;
       // The View's own page (view.html), under the View's policy alone, written with the View's document.
       mountView(frame, viewDocument(opened.view, { local })).then(() => { window.holospace.mounted = true; }, () => {});
     } catch (error) {
       window.holospace.viewError = error.code ?? error.message;
     }
   }
-  if (verified && opened.example) $("request").value = opened.example;
-  say("status", runs ? "Open" : "Blocked", runs ? "good" : "bad");
+  if (view.example && opened.example) $("request").value = opened.example;
 }
 
 $("open").addEventListener("submit", async (event) => {
@@ -147,10 +102,7 @@ $("open").addEventListener("submit", async (event) => {
   const file = $("file").files[0];
   try {
     await open(file ? { bytes: new Uint8Array(await file.arrayBuffer()) } : { url: $("source").value.trim() || $("source").placeholder });
-  } catch (error) {
-    say("status", `Could not open it: ${error.code ?? error.message}`, "bad");
-    window.holospace.opened = { error: error.code ?? error.message };
-  }
+  } catch (error) { await verdict.couldNot(error); }
 });
 
 // The registry's apps, each opened by its SHA-256 name through admission, or from this browser's store.
@@ -168,7 +120,7 @@ $("registry-load").addEventListener("click", async () => {
       button.addEventListener("click", async () => {
         $("source").value = `sha256:${entry.sha256} ${entry.url}`;
         $("file").value = "";
-        try { await open({ url: $("source").value }); } catch (error) { say("status", `Could not open it: ${error.code ?? error.message}`, "bad"); window.holospace.opened = { error: error.code ?? error.message }; }
+        try { await open({ url: $("source").value }); } catch (error) { await verdict.couldNot(error); }
         $("verdict").scrollIntoView({ block: "nearest" });
       });
       const note = document.createElement("small");
@@ -193,7 +145,7 @@ async function openLink() {
   $("source").value = source ? `${name} ${source}` : name;
   $("file").value = "";
   window.holospace.linked = target;
-  try { await open({ url: $("source").value }); } catch (error) { say("status", `Could not open the linked app: ${error.code ?? error.message}`, "bad"); window.holospace.opened = { error: error.code ?? error.message }; }
+  try { await open({ url: $("source").value }); } catch (error) { await verdict.couldNot(error, true); }
 }
 addEventListener("hashchange", openLink);
 
@@ -508,7 +460,6 @@ try {
   looking.catch(() => {});
   window.holospace.kernels = await asking;
   window.holospace.store = window.holospace.kernels.store;
-  $("registry-load").disabled = false;
   // A machine suspended before a reload is still there: show it, ready to resume.
   const state = await looking;
   const seen = state.holospace;
@@ -517,10 +468,10 @@ try {
   else showLinux(seen, seen.recovered === "durable" ? ", kept from an earlier visit" : "");
   const opened = window.holospace.kernels;
   const later = Object.values(opened.kernels).filter((k) => k.source !== "holo").length;
-  say("status", `Kernel open: ${Object.keys(opened.kernels).length - later} kernels in one proved holo, ${opened.vectors} of its own vectors replayed${later ? `; ${later} more opened when first asked` : ""}`, "good");
+  await verdict.kernels({ count: Object.keys(opened.kernels).length - later, vectors: opened.vectors, later });
 } catch (error) {
-  say("status", `The kernels did not open, so nothing can be opened: ${error.code ?? error.message}`, "bad");
+  await verdict.kernelsFailed(error).catch(() => say("status", `The kernels did not open, and the console word did not answer: ${error.code ?? error.message}`, "bad"));
 }
 window.holospace.ready = true;
 // A page opened by a link opens what the link names.
-if (window.holospace.kernels) openLink();
+if (verdict.last().view?.registry) openLink();

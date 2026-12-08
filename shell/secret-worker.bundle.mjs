@@ -9505,7 +9505,8 @@ var WORDS = Object.freeze({
   boot: "boot",
   run: "run",
   talk: "talk",
-  project: "project"
+  project: "project",
+  console: "console"
 });
 var kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
 async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {

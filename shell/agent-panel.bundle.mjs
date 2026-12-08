@@ -9862,6 +9862,267 @@ var init_src = __esm({
   }
 });
 
+// vendor/prism-code/src/journey/proof-cache.mjs
+function derive(domain, operands) {
+  const parts = [domain, ...operands].map((part) => enc16.encode(part));
+  const bytes = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
+  const view = new DataView(bytes.buffer);
+  let at = 0;
+  for (const part of parts) {
+    view.setUint32(at, part.length, true);
+    bytes.set(part, at + 4);
+    at += 4 + part.length;
+  }
+  return kappa(bytes);
+}
+var enc16, dec13;
+var init_proof_cache = __esm({
+  "vendor/prism-code/src/journey/proof-cache.mjs"() {
+    init_hash();
+    enc16 = new TextEncoder();
+    dec13 = new TextDecoder("utf-8", { fatal: true });
+  }
+});
+
+// kernel.mjs
+var kernel_exports = {};
+__export(kernel_exports, {
+  ANSWER_MEMO: () => ANSWER_MEMO,
+  kappa: () => kappa3,
+  loadKernels: () => loadKernels,
+  onDemandKernel: () => onDemandKernel,
+  onDemandOf: () => onDemandOf,
+  openKernels: () => openKernels,
+  pinnedCount: () => pinnedCount,
+  sha256: () => sha2562
+});
+async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {
+  const loaded = await loadKernels({ holoBytes, pin, sha256: second, onDemand });
+  return loaded.withVectors(pinnedCount(vectors) ?? await loaded.replay());
+}
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
+  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse9("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
+  const second256 = sha2562(holoBytes);
+  second256.catch(() => {
+  });
+  await readyWithin(30);
+  let parsed;
+  try {
+    parsed = await parseArchiveAsync(holoBytes);
+  } catch (error) {
+    const address2 = kappa3(holoBytes);
+    if (address2 !== pin) refuse9("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
+    throw error;
+  }
+  const address = parsed.format === 6 ? parsed.kappa : kappa3(holoBytes);
+  if (address !== pin) refuse9("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
+  const also = await second256;
+  if (second !== null && also !== second) refuse9("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
+  const holo = await loadArchive(parsed, { capabilities: null, capabilitySet: void 0, allowUnverified: false });
+  if (holo.identities?.verified !== true) refuse9("kernel.unverified", "the kernel holo does not verify");
+  const answered = /* @__PURE__ */ new Map();
+  const ask2 = (word, line) => {
+    const request = `${word} ${line}`;
+    const known = answered.get(request);
+    if (known) {
+      answered.delete(request);
+      answered.set(request, known);
+      return known;
+    }
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) {
+        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
+        if (typeof kept === "string") return kept;
+      }
+      const answer = dec14.decode(await holo.dispatch(enc17.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {
+      });
+      return answer;
+    })();
+    answered.set(request, asking);
+    asking.catch(() => {
+      if (answered.get(request) === asking) answered.delete(request);
+    });
+    while (answered.size > KEPT_ANSWERS) answered.delete(answered.keys().next().value);
+    return asking;
+  };
+  return {
+    address,
+    sha256: also,
+    fingerprint: holo.identities.archiveFingerprint ?? null,
+    ask: ask2,
+    async replay() {
+      const replay2 = await holo.acceptance();
+      if (replay2.total === 0 || replay2.failed.length !== 0) refuse9("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
+      return replay2.total;
+    }
+  };
+}
+function onDemandKernel(kernel, memo = null) {
+  let opening = null;
+  const open = () => {
+    opening ??= (async () => {
+      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
+      if (pinnedCount(kernel.vectors) === null) await opened3.replay();
+      return opened3;
+    })();
+    opening.catch(() => {
+      opening = null;
+    });
+    return opening;
+  };
+  return { ask: (word, line) => open().then((opened3) => opened3.ask(word, line)) };
+}
+async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [] }) {
+  const memo = { current: null };
+  const opened3 = await openHolo({ holoBytes, pin, sha256: second, memo });
+  const byWord = /* @__PURE__ */ new Map();
+  for (const kernel of onDemand) {
+    const later = onDemandKernel(kernel, memo);
+    for (const word of kernel.words ?? []) byWord.set(word, later);
+  }
+  const keepAnswersIn = (store) => {
+    memo.current = store && typeof store.get === "function" && typeof store.put === "function" ? store : null;
+  };
+  const kernels = {};
+  for (const [name, word] of Object.entries(WORDS)) {
+    const holo = byWord.get(word) ?? opened3;
+    kernels[name] = Object.freeze({ name: word, source: holo === opened3 ? "holo" : "holo, opened when first asked", decide: (line) => holo.ask(word, String(line)) });
+  }
+  return Object.freeze({
+    address: opened3.address,
+    sha256: opened3.sha256,
+    replay: opened3.replay,
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened3.address, sha256: opened3.sha256, fingerprint: opened3.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
+  });
+}
+var enc17, dec14, sha2562, refuse9, KEPT_ANSWERS, ANSWER_MEMO, UNKEPT, WORDS, kappa3, pinnedCount, onDemandOf;
+var init_kernel = __esm({
+  "kernel.mjs"() {
+    init_src();
+    init_hash();
+    init_proof_cache();
+    enc17 = new TextEncoder();
+    dec14 = new TextDecoder();
+    sha2562 = async (bytes) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    refuse9 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+    KEPT_ANSWERS = 512;
+    ANSWER_MEMO = "holospace/kernel-answer/1";
+    UNKEPT = /* @__PURE__ */ new Set(["admission"]);
+    WORDS = Object.freeze({
+      launchVerdict: "verdict",
+      admission: "admission",
+      isolation: "isolation",
+      capabilityGate: "gate",
+      lifecycle: "lifecycle",
+      ideBoundary: "ide",
+      programImports: "imports",
+      process: "process",
+      command: "command",
+      commandLine: "line",
+      routing: "route",
+      start: "start",
+      blocking: "blocking",
+      builtin: "builtin",
+      semver: "semver",
+      resolve: "resolve",
+      tree: "tree",
+      install: "install",
+      substitute: "substitute",
+      egress: "egress",
+      secret: "secret",
+      model: "model",
+      context: "context",
+      tool: "tool",
+      bridge: "bridge",
+      apply: "apply",
+      memo: "memo",
+      toolchain: "toolchain",
+      hunk: "hunk",
+      ghost: "ghost",
+      instruct: "instruct",
+      exec: "exec",
+      taint: "taint",
+      index: "index",
+      claim: "claim",
+      remember: "remember",
+      weights: "weights",
+      review: "review",
+      policy: "policy",
+      delegate: "delegate",
+      ingest: "ingest",
+      extract: "extract",
+      ground: "ground",
+      cite: "cite",
+      publish: "publish",
+      curate: "curate",
+      source: "source",
+      door: "door",
+      account: "account",
+      arrive: "arrive",
+      extend: "extend",
+      improve: "improve",
+      roster: "roster",
+      hold: "hold",
+      budget: "budget",
+      peer: "peer",
+      carry: "carry",
+      serve: "serve",
+      flow: "flow",
+      reach: "reach",
+      profile: "profile",
+      outbound: "outbound",
+      quota: "quota",
+      pull: "pull",
+      workload: "workload",
+      share: "share",
+      join: "join",
+      scale: "scale",
+      sleep: "sleep",
+      size: "size",
+      attach: "attach",
+      bind: "bind",
+      kind: "kind",
+      name: "name",
+      ready: "ready",
+      same: "same",
+      say: "say",
+      voice: "voice",
+      turn: "turn",
+      relay: "relay",
+      place: "place",
+      hear: "hear",
+      speak: "speak",
+      end: "end",
+      manner: "manner",
+      appwindow: "appwindow",
+      appdialog: "appdialog",
+      appfile: "appfile",
+      appfetch: "appfetch",
+      appexternal: "appexternal",
+      appipc: "appipc",
+      appapi: "appapi",
+      desk: "desk",
+      panel: "panel",
+      side: "side",
+      card: "card",
+      boot: "boot",
+      run: "run",
+      talk: "talk",
+      project: "project",
+      console: "console"
+    });
+    kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
+    pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
+    onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
+  }
+});
+
 // agent-grants.mjs
 init_agent_context();
 init_agent_providers();
@@ -11220,221 +11481,11 @@ var TALK_SAYS = Object.freeze(["Opening the kernels\u2026", "{status}", "Press T
 var TALK_CODES = Object.freeze({ "on": { "look": 0, "status": 1, "sized": 2, "ready": 3, "failed": 4, "press": 5, "pressed": 6, "stopped": 7, "kept": 8, "thinking": 9, "heard": 10, "bargeIn": 11 }, "phase": { "opening": 0, "ready": 1, "failed": 2 }, "do": { "press": 1, "openMic": 2, "stop": 3, "answer": 4 }, "eventNumbers": 2, "stateNumbers": 7, "viewNumbers": 10 });
 var PROJECT_SAYS = Object.freeze(["waiting for a project", "server on port {port}", "server stopped", "importing {github}", "files only", "no package.json", "installing", "running {scripts}", "installed", "ended with {code}", "failed", "isolating this page", 'This is a "{template}" project. Its files are here; this page runs "node" projects (npm install, then a script) and does not bundle others.']);
 var PROJECT_CODES = Object.freeze({ "on": { "look": 0, "theme": 1, "view": 2, "sidebar": 3, "nav": 4, "term": 5, "open": 6, "current": 7, "serverReady": 8, "portClosed": 9, "setPath": 10, "given": 11, "click": 12, "begin": 13, "connect": 14, "importing": 15, "picked": 16, "template": 17, "scripts": 18, "installed": 19, "exited": 20, "failed": 21, "clickToLoad": 22, "isolate": 23, "changed": 24 }, "do": { "show": 1, "preview": 2, "start": 3, "startGithub": 4, "hello": 5, "serve": 6, "hold": 7, "begin": 8, "openPicked": 9, "install": 10, "note": 11, "isolate": 12 }, "theme": { "dark": 0, "light": 1 }, "view": { "default": 0, "editor": 1, "preview": 2 }, "side": { "default": 0, "show": 1, "hide": 2 }, "pick": { "asked": 1, "manifest": 2, "first": 3 }, "chose": { "wanted": 1, "dev": 2, "start": 3 }, "from": { "held": 1, "fragment": 2 }, "eventNumbers": 5, "stateNumbers": 16, "viewNumbers": 13, "rowNumbers": 2 });
+var CONSOLE_SAYS = Object.freeze(["Opening", "Open", "Blocked", "Could not open it: {error}", "Could not open the linked app: {error}", "Kernel open: {count} kernels in one proved holo, {vectors} of its own vectors replayed", "; {later} more opened when first asked", "The kernels did not open, so nothing can be opened: {error}", "The archive's seal recomputes to the stated one", "The archive's seal does not recompute", "Every member matches its identity", "A member does not match its identity", "Manifest and provenance agree", "Manifest and provenance disagree", "Every acceptance vector gives its stated answer", "The acceptance vectors did not all pass", "The acceptance vectors were not replayed", "It carries no signed statements, so it claims no signer", "A signed statement it carries does not verify", "Every signed statement it carries verifies: signed by {signers}", "Its signed statements could not be checked here", "This is a Hologram archive, not a Prism app. This shell opens Prism apps only, so it does not run.", "Blocked: it carries {attestations} signed statement about its build, and they could not be checked here. A signature that cannot be judged is not passed off as good. It does not run.", "Blocked: it carries {attestations} signed statements about its build, and they could not be checked here. A signature that cannot be judged is not passed off as good. It does not run.", "Blocked: a signed statement it carries about its build does not verify ({error}). It does not run.", "Verified: {passed} of {total} session steps pass. {signer} It keeps state between steps, and runs as a session.", "Verified: {passed} of {total} vectors pass. {signer} It may run.", "Unverified. It does not run.", "Signed by {signers}; nothing here says whether that signer is one to trust.", "It claims no signer.", "Its record says the Prism SDK built it: Lean elaborated the model and its export was compiled to the guest.", "Its record says {builder} built it: the model's program is run by one pinned evaluator guest, and nothing was compiled.", "Its record does not say how it was built.", "{how} Verified is about these bytes and the answers they give. That the guest follows its model is tested by its vectors, not proved.", "It names the app by SHA-256, so the bytes are checked wherever it is opened.", "It opens from this browser's store only.", "Opening the kernels"]);
+var CONSOLE_CODES = Object.freeze({ "on": { "look": 0, "kernels": 1, "kernelsFailed": 2, "opening": 3, "opened": 4, "failed": 5 }, "phase": { "idle": 0, "opening": 1, "open": 2, "blocked": 3, "failed": 4 }, "kernels": { "wait": 0, "open": 1, "failed": 2 }, "vectors": { "failed": 0, "passed": 1, "skipped": 2 }, "signature": { "bad": 0, "absent": 1, "valid": 2, "unjudged": 3 }, "error": { "none": 0, "hologram": 1, "unjudged": 2, "signature": 3, "other": 4 }, "route": { "none": 0, "sdk": 1, "evaluator": 2, "other": 3 }, "shown": { "none": 0, "wait": 1, "good": 2, "bad": 3 }, "do": { "opened": 1 }, "eventNumbers": 15, "stateNumbers": 17, "viewNumbers": 26 });
 
 // agent-panel.mjs
 init_store();
-
-// kernel.mjs
-init_src();
-init_hash();
-
-// vendor/prism-code/src/journey/proof-cache.mjs
-init_hash();
-var enc16 = new TextEncoder();
-var dec13 = new TextDecoder("utf-8", { fatal: true });
-function derive(domain, operands) {
-  const parts = [domain, ...operands].map((part) => enc16.encode(part));
-  const bytes = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
-  const view = new DataView(bytes.buffer);
-  let at = 0;
-  for (const part of parts) {
-    view.setUint32(at, part.length, true);
-    bytes.set(part, at + 4);
-    at += 4 + part.length;
-  }
-  return kappa(bytes);
-}
-
-// kernel.mjs
-var enc17 = new TextEncoder();
-var dec14 = new TextDecoder();
-var sha2562 = async (bytes) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-var refuse9 = (code, message) => {
-  throw Object.assign(new Error(message), { code });
-};
-var KEPT_ANSWERS = 512;
-var ANSWER_MEMO = "holospace/kernel-answer/1";
-var UNKEPT = /* @__PURE__ */ new Set(["admission"]);
-var WORDS = Object.freeze({
-  launchVerdict: "verdict",
-  admission: "admission",
-  isolation: "isolation",
-  capabilityGate: "gate",
-  lifecycle: "lifecycle",
-  ideBoundary: "ide",
-  programImports: "imports",
-  process: "process",
-  command: "command",
-  commandLine: "line",
-  routing: "route",
-  start: "start",
-  blocking: "blocking",
-  builtin: "builtin",
-  semver: "semver",
-  resolve: "resolve",
-  tree: "tree",
-  install: "install",
-  substitute: "substitute",
-  egress: "egress",
-  secret: "secret",
-  model: "model",
-  context: "context",
-  tool: "tool",
-  bridge: "bridge",
-  apply: "apply",
-  memo: "memo",
-  toolchain: "toolchain",
-  hunk: "hunk",
-  ghost: "ghost",
-  instruct: "instruct",
-  exec: "exec",
-  taint: "taint",
-  index: "index",
-  claim: "claim",
-  remember: "remember",
-  weights: "weights",
-  review: "review",
-  policy: "policy",
-  delegate: "delegate",
-  ingest: "ingest",
-  extract: "extract",
-  ground: "ground",
-  cite: "cite",
-  publish: "publish",
-  curate: "curate",
-  source: "source",
-  door: "door",
-  account: "account",
-  arrive: "arrive",
-  extend: "extend",
-  improve: "improve",
-  roster: "roster",
-  hold: "hold",
-  budget: "budget",
-  peer: "peer",
-  carry: "carry",
-  serve: "serve",
-  flow: "flow",
-  reach: "reach",
-  profile: "profile",
-  outbound: "outbound",
-  quota: "quota",
-  pull: "pull",
-  workload: "workload",
-  share: "share",
-  join: "join",
-  scale: "scale",
-  sleep: "sleep",
-  size: "size",
-  attach: "attach",
-  bind: "bind",
-  kind: "kind",
-  name: "name",
-  ready: "ready",
-  same: "same",
-  say: "say",
-  voice: "voice",
-  turn: "turn",
-  relay: "relay",
-  place: "place",
-  hear: "hear",
-  speak: "speak",
-  end: "end",
-  manner: "manner",
-  appwindow: "appwindow",
-  appdialog: "appdialog",
-  appfile: "appfile",
-  appfetch: "appfetch",
-  appexternal: "appexternal",
-  appipc: "appipc",
-  appapi: "appapi",
-  desk: "desk",
-  panel: "panel",
-  side: "side",
-  card: "card",
-  boot: "boot",
-  run: "run",
-  talk: "talk",
-  project: "project"
-});
-var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
-var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
-var onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
-async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
-  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse9("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
-  const second256 = sha2562(holoBytes);
-  second256.catch(() => {
-  });
-  await readyWithin(30);
-  let parsed;
-  try {
-    parsed = await parseArchiveAsync(holoBytes);
-  } catch (error) {
-    const address2 = kappa3(holoBytes);
-    if (address2 !== pin) refuse9("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
-    throw error;
-  }
-  const address = parsed.format === 6 ? parsed.kappa : kappa3(holoBytes);
-  if (address !== pin) refuse9("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
-  const also = await second256;
-  if (second !== null && also !== second) refuse9("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
-  const holo = await loadArchive(parsed, { capabilities: null, capabilitySet: void 0, allowUnverified: false });
-  if (holo.identities?.verified !== true) refuse9("kernel.unverified", "the kernel holo does not verify");
-  const answered = /* @__PURE__ */ new Map();
-  const ask2 = (word, line) => {
-    const request = `${word} ${line}`;
-    const known = answered.get(request);
-    if (known) {
-      answered.delete(request);
-      answered.set(request, known);
-      return known;
-    }
-    const asking = (async () => {
-      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
-      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
-      if (m) {
-        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
-        if (typeof kept === "string") return kept;
-      }
-      const answer = dec14.decode(await holo.dispatch(enc17.encode(request)));
-      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {
-      });
-      return answer;
-    })();
-    answered.set(request, asking);
-    asking.catch(() => {
-      if (answered.get(request) === asking) answered.delete(request);
-    });
-    while (answered.size > KEPT_ANSWERS) answered.delete(answered.keys().next().value);
-    return asking;
-  };
-  return {
-    address,
-    sha256: also,
-    fingerprint: holo.identities.archiveFingerprint ?? null,
-    ask: ask2,
-    async replay() {
-      const replay2 = await holo.acceptance();
-      if (replay2.total === 0 || replay2.failed.length !== 0) refuse9("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
-      return replay2.total;
-    }
-  };
-}
-function onDemandKernel(kernel, memo = null) {
-  let opening = null;
-  const open = () => {
-    opening ??= (async () => {
-      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
-      if (pinnedCount(kernel.vectors) === null) await opened3.replay();
-      return opened3;
-    })();
-    opening.catch(() => {
-      opening = null;
-    });
-    return opening;
-  };
-  return { ask: (word, line) => open().then((opened3) => opened3.ask(word, line)) };
-}
 
 // desk-kernel.mjs
 var here = new URL("./", import.meta.url);
@@ -11517,10 +11568,11 @@ async function inWorkers(word) {
 }
 function opened2(word, bytes) {
   const kernel = (async () => {
+    const { onDemandKernel: onDemandKernel2, onDemandOf: onDemandOf2 } = await Promise.resolve().then(() => (init_kernel(), kernel_exports));
     const pinned3 = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
-    const entry = onDemandOf(pinned3, bytes).find((k) => k.words?.includes(word));
+    const entry = onDemandOf2(pinned3, bytes).find((k) => k.words?.includes(word));
     if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
-    return onDemandKernel(entry);
+    return onDemandKernel2(entry);
   })();
   kernel.catch(() => {
   });

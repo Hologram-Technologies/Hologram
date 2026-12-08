@@ -2,11 +2,12 @@
 // for a model's next state and view, through App.lex.tex `dispatch`: the desk word for the desk's windows
 // (WindowDesk.lex.tex `step` and `view`), the panel word for the AI settings panel (AgentPanel.lex.tex), the side word
 // for the home sidebar (SideProjects.lex.tex), the card word for the agents list's card (AgentCard.lex.tex), and one
-// word for each other app's page: boot (BootPage.lex.tex), run (RunPage.lex.tex), talk (VoicePage.lex.tex) and
-// project (ProjectPage.lex.tex). The kernel is opened by the fixed rule every on-demand kernel is (kernel.mjs): pinned
-// bytes by both names, verified as a holo, its vectors settled by its pin. Nothing here decides anything; it carries
-// the request and the answer.
-import { onDemandKernel, onDemandOf } from "./kernel.mjs";
+// word for each other app's page: boot (BootPage.lex.tex), run (RunPage.lex.tex), talk (VoicePage.lex.tex),
+// project (ProjectPage.lex.tex) and console (ConsolePage.lex.tex). The kernel is opened by the fixed rule every
+// on-demand kernel is (kernel.mjs): pinned bytes by both names, verified as a holo, its vectors settled by its pin.
+// Nothing here decides anything; it carries the request and the answer.
+// kernel.mjs is imported only where the kernel is opened in this realm: on a page it would start hash.mjs, whose
+// WebAssembly a page that does not allow it to compile (console.html) reports as refused before it falls back.
 
 const here = new URL("./", import.meta.url);
 const fetched = async (path) => {
@@ -82,6 +83,7 @@ async function inWorkers(word) {
 /** The ui kernel opened here, by `bytes(path)` of shell/, asked `word`. */
 function opened(word, bytes) {
   const kernel = (async () => {
+    const { onDemandKernel, onDemandOf } = await import("./kernel.mjs");
     const pinned = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
     const entry = onDemandOf(pinned, bytes).find((k) => k.words?.includes(word));
     if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
@@ -120,3 +122,5 @@ export const openTalk = (options) => openWord("talk", options);
 export const openRun = (options) => openWord("run", options);
 /** The project word (project.mjs): the project page. */
 export const openProject = (options) => openWord("project", options);
+/** The console word (shell.mjs): the System Console's verdict. */
+export const openConsole = (options) => openWord("console", options);
