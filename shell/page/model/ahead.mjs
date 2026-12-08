@@ -290,6 +290,407 @@ function run(a0) {
 
 return run;
 },
+"chart": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+
+
+
+
+function f0(v0, v1, v2) {
+  {
+    const v3 = v2.f0;
+    const v4 = v2.f1;
+    const v5 = Object.freeze({ c: 8, f0: 0n, f1: 1n });
+    const v6 = Object.freeze({ c: 8, f0: 1n, f1: 1n });
+    const v7 = null;
+    const v8 = cons(v6, v7);
+    const v9 = cons(v5, v8);
+    const v10 = Object.freeze({ c: 8, f0: 0n, f1: 2n });
+    const v11 = Object.freeze({ c: 8, f0: 1n, f1: 2n });
+    const v12 = null;
+    const v13 = cons(v11, v12);
+    const v14 = cons(v10, v13);
+    const v15 = Object.freeze({ c: 8, f0: 4n, f1: 6n });
+    const v16 = null;
+    const v17 = cons(v15, v16);
+    const v18 = null;
+    const v19 = Object.freeze({ c: 14, f0: 36n, f1: v0, f2: v17, f3: v18 });
+    const v20 = f1(v4, v1);
+    if (v20 === OVERFLOW) return OVERFLOW;
+    const v21 = Object.freeze({ c: 8, f0: 4n, f1: 4n });
+    const v22 = Object.freeze({ c: 3, f0: 69n, f1: "Last price" });
+    const v23 = null;
+    const v24 = cons(v22, v23);
+    const v25 = cons(v21, v24);
+    const v26 = null;
+    const v27 = Object.freeze({ c: 14, f0: 28n, f1: v20, f2: v25, f3: v26 });
+    const v28 = null;
+    const v29 = cons(v27, v28);
+    const v30 = cons(v19, v29);
+    const v31 = Object.freeze({ c: 14, f0: 6n, f1: "", f2: v14, f3: v30 });
+    const v32 = f3(v4, v3);
+    const v33 = f4(v4, v3);
+    const v34 = f3(v4, v3);
+    const v35 = f4(v4, v3);
+    const v36 = natSub(v34, v35);
+    const v37 = f5(1n, v36);
+    const v38 = f2(v32, v33, v37, v1, v4, v3);
+    if (v38 === OVERFLOW) return OVERFLOW;
+    const v39 = null;
+    const v40 = cons(v38, v39);
+    const v41 = cons(v31, v40);
+    const v42 = Object.freeze({ c: 14, f0: 13n, f1: "", f2: v9, f3: v41 });
+    return v42;
+  }
+}
+function f1(v0, v1) {
+  const v2 = (v1 < 2n);
+  if (v2) {
+    const v3 = f6(v0);
+    const v4 = join(v3, "");
+    return v4;
+  } else {
+    const v5 = natQuot(v0, v1, 0n);
+    const v6 = f6(v5);
+    const v7 = f7(v0, v1);
+    if (v7 === OVERFLOW) return OVERFLOW;
+    const v8 = cons(".", v7);
+    const v9 = listAppend(v6, v8);
+    const v10 = join(v9, "");
+    return v10;
+  }
+}
+function f2(v0, v1, v2, v3, v4, v5) {
+  const v6 = Object.freeze({ c: 0, f0: 1n, f1: 16n });
+  const v7 = Object.freeze({ c: 3, f0: 0n, f1: 14n, f2: 262n, f3: 14n, f4: 1n });
+  const v8 = Object.freeze({ c: 3, f0: 0n, f1: 74n, f2: 262n, f3: 74n, f4: 1n });
+  const v9 = Object.freeze({ c: 3, f0: 0n, f1: 134n, f2: 262n, f3: 134n, f4: 1n });
+  const v10 = Object.freeze({ c: 0, f0: 1n, f1: 100n });
+  const v11 = f1(v0, v3);
+  if (v11 === OVERFLOW) return OVERFLOW;
+  const v12 = Object.freeze({ c: 4, f0: 268n, f1: 18n, f2: 10n, f3: v11 });
+  const v13 = natQuot(v2, 2n, 0n);
+  const v14 = natAdd(v1, v13);
+  if (v14 === OVERFLOW) return OVERFLOW;
+  const v15 = f1(v14, v3);
+  if (v15 === OVERFLOW) return OVERFLOW;
+  const v16 = Object.freeze({ c: 4, f0: 268n, f1: 78n, f2: 10n, f3: v15 });
+  const v17 = f1(v1, v3);
+  if (v17 === OVERFLOW) return OVERFLOW;
+  const v18 = Object.freeze({ c: 4, f0: 268n, f1: 138n, f2: 10n, f3: v17 });
+  const v19 = f8(259n, v0, v2, v5);
+  if (v19 === OVERFLOW) return OVERFLOW;
+  const v20 = Object.freeze({ c: 0, f0: 2n, f1: 45n });
+  const v21 = f9(v0, v2, v4);
+  if (v21 === OVERFLOW) return OVERFLOW;
+  const v22 = f9(v0, v2, v4);
+  if (v22 === OVERFLOW) return OVERFLOW;
+  const v23 = Object.freeze({ c: 3, f0: 0n, f1: v21, f2: 262n, f3: v22, f4: 1n });
+  const v24 = Object.freeze({ c: 0, f0: 2n, f1: 100n });
+  const v25 = f9(v0, v2, v4);
+  if (v25 === OVERFLOW) return OVERFLOW;
+  const v26 = natSub(v25, 8n);
+  const v27 = Object.freeze({ c: 1, f0: 264n, f1: v26, f2: 56n, f3: 16n });
+  const v28 = Object.freeze({ c: 0, f0: 8n, f1: 100n });
+  const v29 = f9(v0, v2, v4);
+  if (v29 === OVERFLOW) return OVERFLOW;
+  const v30 = natAdd(v29, 4n);
+  if (v30 === OVERFLOW) return OVERFLOW;
+  const v31 = f1(v4, v3);
+  if (v31 === OVERFLOW) return OVERFLOW;
+  const v32 = Object.freeze({ c: 4, f0: 268n, f1: v30, f2: 10n, f3: v31 });
+  const v33 = null;
+  const v34 = cons(v32, v33);
+  const v35 = cons(v28, v34);
+  const v36 = cons(v27, v35);
+  const v37 = cons(v24, v36);
+  const v38 = cons(v23, v37);
+  const v39 = cons(v20, v38);
+  const v40 = listAppend(v19, v39);
+  const v41 = cons(v18, v40);
+  const v42 = cons(v16, v41);
+  const v43 = cons(v12, v42);
+  const v44 = cons(v10, v43);
+  const v45 = cons(v9, v44);
+  const v46 = cons(v8, v45);
+  const v47 = cons(v7, v46);
+  const v48 = cons(v6, v47);
+  const v49 = Object.freeze({ c: 15, f0: 320n, f1: 150n, f2: "Candles of the latest prices, newest at the right, with the highest, middle and lowest price of the window", f3: v48 });
+  return v49;
+}
+function f3(p0, p1) {
+  let v0 = p0;
+  let v1 = p1;
+  for (;;) {
+    if (v1 === null) {
+      return v0;
+    } else {
+      const v2 = v1.h;
+      const v3 = v1.t;
+      {
+        const v4 = v2.f0;
+        const v5 = v2.f1;
+        const v6 = v2.f2;
+        const v7 = v2.f3;
+        const v8 = f5(v0, v5);
+        const n1 = v8;
+        const n2 = v3;
+        v0 = n1;
+        v1 = n2;
+        continue;
+      }
+    }
+  }
+}
+function f4(p0, p1) {
+  let v0 = p0;
+  let v1 = p1;
+  for (;;) {
+    if (v1 === null) {
+      return v0;
+    } else {
+      const v2 = v1.h;
+      const v3 = v1.t;
+      {
+        const v4 = v2.f0;
+        const v5 = v2.f1;
+        const v6 = v2.f2;
+        const v7 = v2.f3;
+        const v8 = f10(v0, v6);
+        const n1 = v8;
+        const n2 = v3;
+        v0 = n1;
+        v1 = n2;
+        continue;
+      }
+    }
+  }
+}
+function f5(v0, v1) {
+  const v2 = (v0 < v1);
+  if (v2) {
+    return v1;
+  } else {
+    return v0;
+  }
+}
+function f6(v0) {
+  const v1 = null;
+  const v2 = cons(0n, v1);
+  const v3 = cons(0n, v2);
+  const v4 = cons(0n, v3);
+  const v5 = cons(0n, v4);
+  const v6 = cons(0n, v5);
+  const v7 = cons(0n, v6);
+  const v8 = cons(0n, v7);
+  const v9 = cons(0n, v8);
+  const v10 = cons(0n, v9);
+  const v11 = cons(0n, v10);
+  const v12 = cons(0n, v11);
+  const v13 = cons(0n, v12);
+  const v14 = cons(0n, v13);
+  const v15 = cons(0n, v14);
+  const v16 = cons(0n, v15);
+  const v17 = cons(0n, v16);
+  const v18 = cons(0n, v17);
+  const v19 = cons(0n, v18);
+  const v20 = cons(0n, v19);
+  const v21 = cons(0n, v20);
+  const v22 = f11(v0, v21);
+  return v22;
+}
+function f7(v0, v1) {
+  const v4 = natRem(v0, v1, 0n);
+  const v5 = natAdd(v1, v4);
+  if (v5 === OVERFLOW) return OVERFLOW;
+  const v6 = f6(v5);
+  if (v6 === null) {
+    const v7 = null;
+    return v7;
+  } else {
+    const v2 = v6.h;
+    const v3 = v6.t;
+    return v3;
+  }
+}
+function f8(v0, v1, v2, v3) {
+  if (v3 === null) {
+    const v10 = null;
+    return v10;
+  } else {
+    const v4 = v3.h;
+    const v5 = v3.t;
+    {
+      const v6 = v4.f0;
+      const v7 = v4.f1;
+      const v8 = v4.f2;
+      const v9 = v4.f3;
+      const v12 = (v6 <= v9);
+      let v11;
+      if (v12) {
+        v11 = 7n;
+      } else {
+        v11 = 6n;
+      }
+      const v13 = Object.freeze({ c: 0, f0: v11, f1: 100n });
+      const v14 = f9(v1, v2, v7);
+      if (v14 === OVERFLOW) return OVERFLOW;
+      const v15 = f9(v1, v2, v8);
+      if (v15 === OVERFLOW) return OVERFLOW;
+      const v16 = Object.freeze({ c: 3, f0: v0, f1: v14, f2: v0, f3: v15, f4: 1n });
+      const v17 = natSub(v0, 2n);
+      const v18 = f5(v6, v9);
+      const v19 = f9(v1, v2, v18);
+      if (v19 === OVERFLOW) return OVERFLOW;
+      const v20 = f10(v6, v9);
+      const v21 = f9(v1, v2, v20);
+      if (v21 === OVERFLOW) return OVERFLOW;
+      const v22 = f5(v6, v9);
+      const v23 = f9(v1, v2, v22);
+      if (v23 === OVERFLOW) return OVERFLOW;
+      const v24 = natSub(v21, v23);
+      const v25 = f5(1n, v24);
+      const v26 = Object.freeze({ c: 1, f0: v17, f1: v19, f2: 3n, f3: v25 });
+      const v28 = (v0 < 9n);
+      let v27;
+      if (v28) {
+        const v29 = null;
+        v27 = v29;
+      } else {
+        const v30 = natSub(v0, 5n);
+        const v31 = f8(v30, v1, v2, v5);
+        if (v31 === OVERFLOW) return OVERFLOW;
+        v27 = v31;
+      }
+      const v32 = cons(v26, v27);
+      const v33 = cons(v16, v32);
+      const v34 = cons(v13, v33);
+      return v34;
+    }
+  }
+}
+function f9(v0, v1, v2) {
+  const v3 = natSub(v0, v2);
+  const v4 = natMul(v3, 120n);
+  if (v4 === OVERFLOW) return OVERFLOW;
+  const v5 = natQuot(v4, v1, 0n);
+  const v6 = natAdd(14n, v5);
+  if (v6 === OVERFLOW) return OVERFLOW;
+  return v6;
+}
+function f10(v0, v1) {
+  const v2 = (v0 < v1);
+  if (v2) {
+    return v0;
+  } else {
+    return v1;
+  }
+}
+function f11(v0, v1) {
+  if (v1 === null) {
+    const v4 = null;
+    return v4;
+  } else {
+    const v2 = v1.h;
+    const v3 = v1.t;
+    const v5 = (v0 < 10n);
+    if (v5) {
+      const v6 = f12(v0);
+      const v7 = null;
+      const v8 = cons(v6, v7);
+      return v8;
+    } else {
+      const v9 = natQuot(v0, 10n, 0n);
+      const v10 = f11(v9, v3);
+      const v11 = natRem(v0, 10n, 0n);
+      const v12 = f12(v11);
+      const v13 = null;
+      const v14 = cons(v12, v13);
+      const v15 = listAppend(v10, v14);
+      return v15;
+    }
+  }
+}
+function f12(v0) {
+  const v1 = (v0 < 1n);
+  if (v1) {
+    return "0";
+  } else {
+    const v2 = (v0 < 2n);
+    if (v2) {
+      return "1";
+    } else {
+      const v3 = (v0 < 3n);
+      if (v3) {
+        return "2";
+      } else {
+        const v4 = (v0 < 4n);
+        if (v4) {
+          return "3";
+        } else {
+          const v5 = (v0 < 5n);
+          if (v5) {
+            return "4";
+          } else {
+            const v6 = (v0 < 6n);
+            if (v6) {
+              return "5";
+            } else {
+              const v7 = (v0 < 7n);
+              if (v7) {
+                return "6";
+              } else {
+                const v8 = (v0 < 8n);
+                if (v8) {
+                  return "7";
+                } else {
+                  const v9 = (v0 < 9n);
+                  if (v9) {
+                    return "8";
+                  } else {
+                    return "9";
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+const ck0 = (x) => isText(x);
+const ck1 = (x) => isNat(x);
+const ck2 = (x) => (isTag(x, 0, 2) && ck3(x.f0) && ck1(x.f1));
+const ck3 = (x) => (() => { for (let y = x; y !== null; y = y.t) { if (typeof y !== "object" || Object.keys(y).length !== 2 || !("h" in y) || !("t" in y) || !ck4(y.h)) return false; } return true; })();
+const ck4 = (x) => (isTag(x, 0, 4) && ck1(x.f0) && ck1(x.f1) && ck1(x.f2) && ck1(x.f3));
+function run(a0, a1, a2) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  if (!ck1(a1)) refuse("run: argument 1 is not a value of its type");
+  if (!ck2(a2)) refuse("run: argument 2 is not a value of its type");
+  return f0(a0, a1, a2);
+}
+
+return run;
+},
+"charted": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+
+function f0(v0) {
+  const v1 = null;
+  const v2 = Object.freeze({ c: 0, f0: v1, f1: v0 });
+  return v2;
+}
+const ck0 = (x) => isNat(x);
+function run(a0) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  return f0(a0);
+}
+
+return run;
+},
 "form": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
 
 function f0(v0) {
@@ -383,6 +784,8 @@ function run(a0) {
 return run;
 },
 "home": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
 
 
 
@@ -1483,6 +1886,8 @@ return run;
 
 
 
+
+
 function f0(v0, v1, v2, v3, v4, v5) {
   {
     const v6 = v1.f0;
@@ -2010,6 +2415,103 @@ function run(a0, a1, a2) {
 
 return run;
 },
+"ticked": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+
+function f0(v0, v1, v2) {
+  {
+    const v3 = v0.f0;
+    const v4 = v0.f1;
+    const v5 = (v1 === 1n);
+    if (v5) {
+      const v6 = f1(v2, v3);
+      const v7 = Object.freeze({ c: 0, f0: v6, f1: v2 });
+      return v7;
+    } else {
+      const v8 = (v1 === 2n);
+      if (v8) {
+        const v9 = Object.freeze({ c: 0, f0: v4, f1: v4, f2: v4, f3: v4 });
+        const v10 = f2(51n, v3);
+        const v11 = cons(v9, v10);
+        const v12 = Object.freeze({ c: 0, f0: v11, f1: v4 });
+        return v12;
+      } else {
+        return v0;
+      }
+    }
+  }
+}
+function f1(v0, v1) {
+  if (v1 === null) {
+    const v8 = Object.freeze({ c: 0, f0: v0, f1: v0, f2: v0, f3: v0 });
+    const v9 = null;
+    const v10 = cons(v8, v9);
+    return v10;
+  } else {
+    const v2 = v1.h;
+    const v3 = v1.t;
+    {
+      const v4 = v2.f0;
+      const v5 = v2.f1;
+      const v6 = v2.f2;
+      const v7 = v2.f3;
+      const v11 = f3(v5, v0);
+      const v12 = f4(v6, v0);
+      const v13 = Object.freeze({ c: 0, f0: v4, f1: v11, f2: v12, f3: v0 });
+      const v14 = cons(v13, v3);
+      return v14;
+    }
+  }
+}
+function f2(v0, v1) {
+  if (v1 === null) {
+    const v4 = null;
+    return v4;
+  } else {
+    const v2 = v1.h;
+    const v3 = v1.t;
+    const v5 = (v0 < 1n);
+    if (v5) {
+      const v6 = null;
+      return v6;
+    } else {
+      const v7 = natSub(v0, 1n);
+      const v8 = f2(v7, v3);
+      const v9 = cons(v2, v8);
+      return v9;
+    }
+  }
+}
+function f3(v0, v1) {
+  const v2 = (v0 < v1);
+  if (v2) {
+    return v1;
+  } else {
+    return v0;
+  }
+}
+function f4(v0, v1) {
+  const v2 = (v0 < v1);
+  if (v2) {
+    return v0;
+  } else {
+    return v1;
+  }
+}
+const ck0 = (x) => (isTag(x, 0, 2) && ck1(x.f0) && ck3(x.f1));
+const ck1 = (x) => (() => { for (let y = x; y !== null; y = y.t) { if (typeof y !== "object" || Object.keys(y).length !== 2 || !("h" in y) || !("t" in y) || !ck2(y.h)) return false; } return true; })();
+const ck2 = (x) => (isTag(x, 0, 4) && ck3(x.f0) && ck3(x.f1) && ck3(x.f2) && ck3(x.f3));
+const ck3 = (x) => isNat(x);
+function run(a0, a1, a2) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  if (!ck3(a1)) refuse("run: argument 1 is not a value of its type");
+  if (!ck3(a2)) refuse("run: argument 2 is not a value of its type");
+  return f0(a0, a1, a2);
+}
+
+return run;
+},
 "ticket": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
 
 function f0(v0, v1, v2, v3, v4, v5, v6, v7) {
@@ -2130,6 +2632,8 @@ function run(a0, a1, a2, a3) {
 return run;
 },
 "view": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
 
 
 
@@ -2726,6 +3230,8 @@ function run(a0, a1, a2) {
 return run;
 },
 "window": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
 
 
 

@@ -96,15 +96,23 @@ export function createArrange(frame) {
   // ---- the edit mode: one grip over each block, a tray for blocks put away ----
   const grips = new Map(), layer = el("div"); layer.id = "arrange-layer"; layer.hidden = true; frame.append(layer);
   const tray = el("div"); tray.id = "arrange-tray"; tray.hidden = true; tray.setAttribute("role", "toolbar"); tray.setAttribute("aria-label", "Arrange the page"); document.body.append(tray);
-  const opener = el("button", "", "Customise"); opener.id = "arrange-open"; opener.type = "button"; opener.setAttribute("aria-label", "Customise this page: move, remove or add its cards"); document.body.append(opener);
+  const opener = el("button"); opener.id = "arrange-open"; opener.type = "button"; opener.setAttribute("aria-label", "Customise this page: move, remove or add its cards"); document.body.append(opener);
   const says = el("div"); says.id = "arrange-says"; says.setAttribute("role", "status"); says.setAttribute("aria-live", "polite"); document.body.append(says);
   const say = (text) => { says.textContent = text; };
+  queueMicrotask(() => opener.append(icon("M2.5 4.5h5M11.5 4.5h2M2.5 11.5h2M8.5 11.5h5M9.5 2.75v3.5M6.5 9.75v3.5"), el("span", "", "Customise")));
 
+  // an icon: one stroked path on a 16 by 16 grid, drawn by the browser at any size without blur
+  const icon = (d, cls) => {
+    const NS = "http://www.w3.org/2000/svg", v = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+    v.setAttribute("viewBox", "0 0 16 16"); v.setAttribute("aria-hidden", "true"); if (cls) v.setAttribute("class", cls); path.setAttribute("d", d); v.append(path); return v;
+  };
   function gripFor(id) {
     let g = grips.get(id); if (g) return g;
     g = el("div", "arr-grip"); g.tabIndex = 0; g.setAttribute("role", "button"); g.setAttribute("aria-label", `${BLOCKS[id]}: drag to move, arrow keys to move, Delete to remove`);
-    const name = el("span", "arr-name", BLOCKS[id]), off = el("button", "arr-x"); off.type = "button"; off.setAttribute("aria-label", `Remove ${BLOCKS[id]}`);
-    g.append(name, off); layer.append(g); grips.set(id, g);
+    // the controls sit inside the block's own top right corner: a handle, a hairline, a cross (the block shows its own name)
+    const bar = el("span", "arr-bar"), handle = icon("M5 3.5h.01M11 3.5h.01M5 8h.01M11 8h.01M5 12.5h.01M11 12.5h.01", "arr-handle");
+    const off = el("button", "arr-x"); off.type = "button"; off.setAttribute("aria-label", `Remove ${BLOCKS[id]}`); off.append(icon("M4.5 4.5l7 7M11.5 4.5l-7 7"));
+    bar.append(handle, el("span", "arr-rule"), off); g.append(bar); layer.append(g); grips.set(id, g);
     off.addEventListener("pointerdown", (e) => e.stopPropagation());
     off.onclick = (e) => { e.stopPropagation(); put(id, "off"); say(`${BLOCKS[id]} removed. It is in the tray below.`); };
     g.addEventListener("pointerdown", (e) => {

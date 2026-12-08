@@ -16,7 +16,7 @@ const money = (v) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDig
 const read = (url, more = {}) => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", ...more }).then((r) => { if (!r.ok) throw new Error(`status ${r.status}`); return r.json(); });
 
 /** The candles of one thing over one range, oldest first: [time in ms, open, high, low, close]. */
-async function candles(spec, range) {
+export async function candles(spec, range) {
   const [, step, minutes, count, ms] = range, now = Date.now();
   if (spec.kind === "crypto") return (await read(where("coin candles", { ID: `${spec.name}USDT`, STEP: step, LIMIT: count }))).map((r) => [r[0], +r[1], +r[2], +r[3], +r[4]]);
   if (spec.kind === "fx") { const j = await read(where("currency candles", { ID: spec.name.replace("/", ""), STEP: minutes })), key = Object.keys(j.result ?? {}).find((k) => k !== "last"); return (j.result?.[key] ?? []).slice(-count).map((r) => [r[0] * 1000, +r[1], +r[2], +r[3], +r[4]]); }

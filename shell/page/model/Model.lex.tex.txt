@@ -4,6 +4,39 @@
 \title{Natural number addition}
 \begin{semanticmodule}
 inductive{
+  name: Attr,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: flag, fields: [Nat]},
+    {name: num, fields: [Nat, Nat]},
+    {name: tok, fields: [Nat, Nat]},
+    {name: txt, fields: [Nat, String]},
+    {name: ref, fields: [Nat, Nat]},
+    {name: addr, fields: [Nat, Nat, String]},
+    {name: kappa, fields: [Nat, String]},
+    {name: on, fields: [Nat, Nat, Nat]},
+    {name: tone, fields: [Nat, Nat]},
+    {name: key, fields: [Nat]}
+  ]
+}
+
+inductive{
+  name: Draw,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: ink, fields: [Nat, Nat]},
+    {name: rect, fields: [Nat, Nat, Nat, Nat]},
+    {name: disc, fields: [Nat, Nat, Nat]},
+    {name: line, fields: [Nat, Nat, Nat, Nat, Nat]},
+    {name: words, fields: [Nat, Nat, Nat, String]},
+    {name: glow, fields: [Nat, Nat, Nat]},
+    {name: blend, fields: [Nat]}
+  ]
+}
+
+inductive{
   name: Node,
   type_parameters: [],
   parameters: [],
@@ -20,7 +53,10 @@ inductive{
     {name: field, fields: [Nat, String, String, String]},
     {name: box, fields: [Nat, Nat, Nat, (List Node)]},
     {name: embed, fields: [Nat, String, String]},
-    {name: media, fields: [Nat, Nat, String, Nat, Nat, Nat, Nat, String, Nat, String]}
+    {name: media, fields: [Nat, Nat, String, Nat, Nat, Nat, Nat, String, Nat, String]},
+    {name: place, fields: [Nat, Nat]},
+    {name: el, fields: [Nat, String, (List Attr), (List Node)]},
+    {name: scene, fields: [Nat, Nat, String, (List Draw)]}
   ]
 }
 
@@ -1306,6 +1342,210 @@ theorem{
   statement: ((item (turn (fresh) 11 7 "")) = 7),
   proof: decide{},
   axioms: [Classical.choice, Quot.sound, propext]
+}
+inductive{
+  name: Candle,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: candle, fields: [Nat, Nat, Nat, Nat]}]
+}
+
+inductive{
+  name: Book,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: book, fields: [(List Candle), Nat]}]
+}
+
+definition{
+  name: larger,
+  parameters: [a : Nat, b : Nat],
+  result: Nat,
+  body: (if (a <? b) then b else a),
+  executable: true
+}
+
+definition{
+  name: smaller,
+  parameters: [a : Nat, b : Nat],
+  result: Nat,
+  body: (if (a <? b) then a else b),
+  executable: true
+}
+
+definition{
+  name: keep,
+  parameters: [most : Nat, candles : (List Candle)],
+  result: (List Candle),
+  body: (match candles
+    | List.nil => (nil Candle)
+    | List.cons head tail => (if (most <? 1) then (nil Candle) else (cons head (keep (prim subtract most 1 : Nat) tail)))),
+  executable: true,
+  recursive_argument: candles
+}
+
+definition{
+  name: tick,
+  parameters: [price : Nat, candles : (List Candle)],
+  result: (List Candle),
+  body: (match candles
+    | List.nil => (cons (ctor Candle.candle price price price price) (nil Candle))
+    | List.cons head tail => (match head
+      | Candle.candle open high low close => (cons (ctor Candle.candle open (larger high price) (smaller low price) price) tail))),
+  executable: true
+}
+
+definition{
+  name: charted,
+  parameters: [seed : Nat],
+  result: Book,
+  body: (ctor Book.book (nil Candle) seed),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: ticked,
+  parameters: [held : Book, event : Nat, argument : Nat],
+  result: Book,
+  body: (match held | Book.book candles last =>
+    (if (event =? 1) then (ctor Book.book (tick argument candles) argument)
+    else (if (event =? 2) then (ctor Book.book (cons (ctor Candle.candle last last last last) (keep 51 candles)) last)
+    else held))),
+  executable: true,
+  production: {effects: [allocation, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: highest,
+  parameters: [best : Nat, candles : (List Candle)],
+  result: Nat,
+  body: (match candles
+    | List.nil => best
+    | List.cons head tail => (match head | Candle.candle open high low close => (highest (larger best high) tail))),
+  executable: true,
+  recursive_argument: candles
+}
+
+definition{
+  name: lowest,
+  parameters: [best : Nat, candles : (List Candle)],
+  result: Nat,
+  body: (match candles
+    | List.nil => best
+    | List.cons head tail => (match head | Candle.candle open high low close => (lowest (smaller best low) tail))),
+  executable: true,
+  recursive_argument: candles
+}
+
+definition{
+  name: down,
+  parameters: [top : Nat, reach : Nat, price : Nat],
+  result: Nat,
+  body: (14 + (prim quotient (prim multiply (prim subtract top price : Nat) 120 : Nat) reach 0 : Nat)),
+  executable: true
+}
+
+definition{
+  name: bars,
+  parameters: [x : Nat, top : Nat, reach : Nat, candles : (List Candle)],
+  result: (List Draw),
+  body: (match candles
+    | List.nil => (nil Draw)
+    | List.cons head tail => (match head
+      | Candle.candle open high low close =>
+        (cons (ctor Draw.ink (if (open <=? close) then 7 else 6) 100)
+        (cons (ctor Draw.line x (down top reach high) x (down top reach low) 1)
+        (cons (ctor Draw.rect (prim subtract x 2 : Nat) (down top reach (larger open close)) 3 (larger 1 (prim subtract (down top reach (smaller open close)) (down top reach (larger open close)) : Nat)))
+        (if (x <? 9) then (nil Draw) else (bars (prim subtract x 5 : Nat) top reach tail))))))),
+  executable: true,
+  recursive_argument: candles
+}
+
+definition{
+  name: digit,
+  parameters: [d : Nat],
+  result: String,
+  body: (if (d <? 1) then "0" else (if (d <? 2) then "1" else (if (d <? 3) then "2" else (if (d <? 4) then "3" else (if (d <? 5) then "4" else (if (d <? 6) then "5" else (if (d <? 7) then "6" else (if (d <? 8) then "7" else (if (d <? 9) then "8" else "9"))))))))),
+  executable: true
+}
+
+definition{
+  name: digits,
+  parameters: [n : Nat, fuel : (List Nat)],
+  result: (List String),
+  body: (match fuel
+    | List.nil => (nil String)
+    | List.cons head tail => (if (n <? 10) then (cons (digit n) (nil String)) else (prim append (digits (prim quotient n 10 0 : Nat) tail) (cons (digit (prim remainder n 10 0 : Nat)) (nil String)) : (List String)))),
+  executable: true,
+  recursive_argument: fuel
+}
+
+definition{
+  name: fuelled,
+  parameters: [n : Nat],
+  result: (List String),
+  body: (digits n (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: fraction,
+  parameters: [n : Nat, unit : Nat],
+  result: (List String),
+  body: (match (fuelled (unit + (prim remainder n unit 0 : Nat)))
+    | List.nil => (nil String)
+    | List.cons head tail => tail),
+  executable: true
+}
+
+definition{
+  name: priceText,
+  parameters: [n : Nat, unit : Nat],
+  result: String,
+  body: (if (unit <? 2) then (prim join (fuelled n) "" : String)
+    else (prim join (prim append (fuelled (prim quotient n unit 0 : Nat)) (cons "." (fraction n unit)) : (List String)) "" : String)),
+  executable: true
+}
+
+definition{
+  name: plot,
+  parameters: [top : Nat, bottom : Nat, reach : Nat, unit : Nat, last : Nat, candles : (List Candle)],
+  result: Node,
+  body: (ctor Node.scene 320 150 "Candles of the latest prices, newest at the right, with the highest, middle and lowest price of the window"
+    (cons (ctor Draw.ink 1 16)
+    (cons (ctor Draw.line 0 14 262 14 1)
+    (cons (ctor Draw.line 0 74 262 74 1)
+    (cons (ctor Draw.line 0 134 262 134 1)
+    (cons (ctor Draw.ink 1 100)
+    (cons (ctor Draw.words 268 18 10 (priceText top unit))
+    (cons (ctor Draw.words 268 78 10 (priceText (bottom + (prim quotient reach 2 0 : Nat)) unit))
+    (cons (ctor Draw.words 268 138 10 (priceText bottom unit))
+    (prim append (bars 259 top reach candles)
+      (cons (ctor Draw.ink 2 45)
+      (cons (ctor Draw.line 0 (down top reach last) 262 (down top reach last) 1)
+      (cons (ctor Draw.ink 2 100)
+      (cons (ctor Draw.rect 264 (prim subtract (down top reach last) 8 : Nat) 56 16)
+      (cons (ctor Draw.ink 8 100)
+      (cons (ctor Draw.words 268 ((down top reach last) + 4) 10 (priceText last unit))
+      (nil Draw))))))) : (List Draw))))))))))),
+  executable: true
+}
+
+definition{
+  name: chart,
+  parameters: [label : String, unit : Nat, held : Book],
+  result: Node,
+  body: (match held | Book.book candles last =>
+    (ctor Node.el 13 "" (cons (ctor Attr.tone 0 1) (cons (ctor Attr.tone 1 1) (nil Attr)))
+      (cons (ctor Node.el 6 "" (cons (ctor Attr.tone 0 2) (cons (ctor Attr.tone 1 2) (nil Attr)))
+        (cons (ctor Node.el 36 label (cons (ctor Attr.tone 4 6) (nil Attr)) (nil Node))
+        (cons (ctor Node.el 28 (priceText last unit) (cons (ctor Attr.tone 4 4) (cons (ctor Attr.txt 69 "Last price") (nil Attr))) (nil Node))
+        (nil Node))))
+      (cons (plot (highest last candles) (lowest last candles) (larger 1 (prim subtract (highest last candles) (lowest last candles) : Nat)) unit last candles)
+      (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

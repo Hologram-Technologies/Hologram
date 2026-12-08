@@ -27,8 +27,11 @@ export async function mount(frame, anchorOf) {
   setMarkup(box, `<header><b>Markets</b><span class="k-live" aria-hidden="true"></span><span class="k-from"></span></header><div class="k-find"><input class="k-q" type="search" placeholder="Search any ticker, or paste an address" aria-label="Search any ticker, or paste an address to watch" autocomplete="off" spellcheck="false"><div class="k-hits" hidden></div></div><div class="k-tabs" role="tablist" aria-label="Kind of price"></div><div class="k-grid" role="tabpanel"></div><p class="k-note"></p>`);
   if (getComputedStyle(frame).position === "static") frame.style.position = "relative";
   frame.append(box);
+  const strip = document.createElement("div"); strip.className = "k-strip"; box.querySelector(".k-grid").before(strip);
   const grid = box.querySelector(".k-grid"), from = box.querySelector(".k-from"), note = box.querySelector(".k-note"), tabs = box.querySelector(".k-tabs");
-  let chart = null; import("./chart.mjs").then((m) => m.mount(box)).then((h) => { chart = h; }).catch((e) => { lab.chartError = String(e.message); });
+  let chart = null, pulse = null;
+  // The strip above the tiles: the most traded thing of the tab, its candles held and drawn by the model (pulse.mjs).
+  import("./chart.mjs").then(async (m) => { chart = await m.mount(box); const p = await import("./pulse.mjs"); pulse = p.mount(strip, m.candles); if (pulse) { pulse.box.onclick = () => { const s = pulse.spec(); if (s) chart?.open(s); }; if (!dirty) { dirty = true; setTimeout(draw, 0); } } }).catch((e) => { lab.chartError = String(e.message); });
   // What a chart is opened with: the thing's kind and name, how its price is written, and its live price while its kind is on.
   const specOf = (k, name, label) => ({ kind: k, name, label: label ?? name, show: k === "fx" ? rate : money, live: () => (k === kind ? book.get(name)?.price ?? null : null), note: k === "shares" || k === "indices" ? "contract prices, not exchange quotes" : "" });
   // ---- search: what the card holds answers at once; any other ticker opens TradingView's chart of it
@@ -110,6 +113,8 @@ export async function mount(frame, anchorOf) {
       t.address = address; t.price.textContent = record[1]; t.move.textContent = record[4]; t.el.dataset.heat = `${up ? "u" : "d"}${step}`; t.el.title = `${q.label ?? name} ${record[1]}, ${record[4]} since the day before. Press for its chart.`;
       stat.changed++;
     }
+    const lead = order[0], q = lead ? book.get(lead) : null;
+    if (pulse && q && q.price > 0) { pulse.show(specOf(kind, lead, q.label), q.price); pulse.tick(lead, q.price); }
     stat.draws++; stat.drawMs += performance.now() - t1;
   }
   const took = (n) => { const now = performance.now(); stat.messages++; stat.ticks += n; fails = 0; if (stat.firstTickMs === null) stat.firstTickMs = Math.round(now - t0); if (last) stat.lastGap = Math.round(now - last); last = now; if (!dirty) { dirty = true; setTimeout(draw, 0); } };   // not tied to the screen's refresh: a message a second is drawn when it comes

@@ -12,6 +12,7 @@
 // The constructor numbers below are the order of `Node`'s constructors in the model. That order is a contract.
 import { Blake3, toHex } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
 import { recordAddress } from "./kappa.mjs";
+import { TAGS, ATTRS, ATTR_SHAPES, DRAW_SHAPES, EVENT_KINDS, TONES, INKS, LIVE, FLAG, NUM, TOK, TXT, REF, ON, TONE, KEY } from "./html.mjs";
 
 export const VOCABULARY = Object.freeze([
   { name: "text", fields: ["nat", "string"] },
@@ -27,7 +28,13 @@ export const VOCABULARY = Object.freeze([
   { name: "box", fields: ["nat", "nat", "nat", "children"] },
   { name: "embed", fields: ["nat", "string", "string"] },
   { name: "media", fields: ["nat", "nat", "string", "nat", "nat", "nat", "nat", "string", "nat", "string"] },
+  { name: "place", fields: ["nat", "nat"] },                       // 13: kept for CONTRACT.md section 10 item 2; drawn as an empty box here
+  { name: "el", fields: ["nat", "string", "attrs", "children"] },   // 14: element code, own text, attributes, children (html.mjs)
+  { name: "scene", fields: ["nat", "nat", "string", "draws"] },     // 15: width, height, description, display list (html.mjs)
 ]);
+const SUB = { attrs: ATTR_SHAPES, draws: DRAW_SHAPES };
+const SVG_NS = "http://www.w3.org/2000/svg";
+const CONTROLS = new Set(["input", "select", "textarea", "meter", "progress"]);
 // media: one node for everything that plays. Fields: form, kind (0 sound, 1 film), address, code, width, height, seconds,
 // poster address, poster format, title. The address is always a κ with its kind written. Form 0 (held): `blake3:` of the
 // file's bytes, code its format. Form 3 (the source's own player): `blake3:` of the item's record under the app's profile (kappa.mjs),
@@ -35,7 +42,7 @@ export const VOCABULARY = Object.freeze([
 // carries a source's own id. Other forms are refused here.
 // embed: a player run by a named provider inside its own frame. The model gives a provider number and an id, never an address.
 const PROVIDERS = [{ name: "YouTube", id: /^[A-Za-z0-9_-]{11}$/, address: (id) => `https://www.youtube-nocookie.com/embed/${id}` }];
-const [TEXT, HEADING, IMAGE, VIDEO, AUDIO, FONT, LINK, BUTTON, STAMP, FIELD, BOX, EMBED, MEDIA] = VOCABULARY.keys();
+const [TEXT, HEADING, IMAGE, VIDEO, AUDIO, FONT, LINK, BUTTON, STAMP, FIELD, BOX, EMBED, MEDIA, PLACE, EL, SCENE] = VOCABULARY.keys();
 // role -> [element, class, ARIA role]
 const ROLES = [["div", "page"], ["header", "bar"], ["div", "grid"], ["article", "card"], ["article", "lead"], ["aside", "side"], ["section", "part"],
   ["ol", "list"], ["li", "item"], ["figure", "figure"], ["article", "tile"], ["footer", "foot"], ["div", "table", "table"], ["div", "row", "row"], ["div", "cell", "cell"],
@@ -69,6 +76,23 @@ function labelled(value, counter) {
     const v = value[`f${at}`];
     if (kind === "nat") { if (typeof v !== "bigint") throw new NotInVocabulary(`${shape.name}: field ${at} is not a number`); f.push(Number(v)); own += `\u0000${v}`; }
     else if (kind === "string") { if (typeof v !== "string") throw new NotInVocabulary(`${shape.name}: field ${at} is not text`); f.push(v); own += `\u0000${v.length}:${v}`; }
+    else if (SUB[kind]) {
+      // A list of small constructor values (attributes, drawing steps): numbers and text only, no children.
+      const items = [];
+      for (let x = v; x !== null; x = x.t) {
+        if (typeof x !== "object" || !("h" in x)) throw new NotInVocabulary(`${shape.name}: ${kind} are not a list`);
+        const item = x.h, sub = item === null || typeof item !== "object" ? undefined : SUB[kind][item.c];
+        if (!sub) throw new NotInVocabulary(`${shape.name}: one of the ${kind} is not one of its constructors`);
+        const g = []; own += `\u0001${item.c}`;
+        sub.fields.forEach((k, j) => {
+          const w = item[`f${j}`];
+          if (k === "nat") { if (typeof w !== "bigint") throw new NotInVocabulary(`${sub.name}: field ${j} is not a number`); g.push(Number(w)); own += `\u0000${w}`; }
+          else { if (typeof w !== "string") throw new NotInVocabulary(`${sub.name}: field ${j} is not text`); g.push(w); own += `\u0000${w.length}:${w}`; }
+        });
+        items.push({ c: item.c, f: g });
+      }
+      own += "\u0002"; f.push(items);
+    }
     else for (let x = v; x !== null; x = x.t) { if (typeof x !== "object" || !("h" in x)) throw new NotInVocabulary(`${shape.name}: children are not a list`); kids.push(labelled(x.h, counter)); }
   });
   // Compute once: a piece with the same own text and the same children has the same label, so it is looked up, not hashed again.
@@ -109,7 +133,51 @@ function check(tree, hosts) {
   };
   walk(tree, 0);
   const row = (name, n, list) => ({ name, ok: list.length === 0, detail: list.length === 0 ? `${n} checked` : list.slice(0, 3).join("; ") });
-  return [
+  // HTML5 kinds (14, 15). Tests of this one tree; each is written so it could be a claim over the model's own types.
+  const h = { vocab: [], ref: [], main: [], named: [], scene: [], nest: [] };
+  let els = 0, attrs = 0, refs = 0, controls = 0, scenes = 0, mains = 0, nested = 0;
+  const ids = new Map(), wanted = [], labelFor = new Set(), unnamed = [];
+  const PARENT = { li: ["ul", "ol", "menu"], summary: ["details"], option: ["select", "datalist", "optgroup"], legend: ["fieldset"], figcaption: ["figure"], dt: ["dl"], dd: ["dl"], tr: ["table", "thead", "tbody", "tfoot"], td: ["tr"], th: ["tr"] };
+  const html = (n, parent, inLabel) => {
+    let tag = null;
+    if (n.c === SCENE) { scenes++; if (n.f[2].trim() === "") h.scene.push(`scene ${n.f[0]} by ${n.f[1]}`); }
+    if (n.c === EL) {
+      els++; tag = TAGS[n.f[0]]?.[0] ?? null;
+      if (!tag) h.vocab.push(`element ${n.f[0]}`);
+      if (tag === "main") mains++;
+      if (PARENT[tag]) { nested++; if (!PARENT[tag].includes(parent)) h.nest.push(`${tag} inside ${parent ?? "a node of another kind"}`); }
+      let id = null, named = inLabel;
+      for (const a of n.f[2]) {
+        attrs++;
+        if (a.c === ON) { if (!EVENT_KINDS[a.f[0]]) h.vocab.push(`event kind ${a.f[0]}`); continue; }
+        if (a.c === TONE) { if (TONES[a.f[0]]?.[1][a.f[1]] === undefined) h.vocab.push(`style ${a.f[0]}:${a.f[1]}`); continue; }
+        if (a.c === KEY) continue;
+        const def = ATTRS[a.f[0]];
+        if (!def || def[1] !== a.c) { h.vocab.push(`attribute ${a.f[0]} as ${ATTR_SHAPES[a.c].name}`); continue; }
+        if (a.c === TOK && def[2][a.f[1]] === undefined) h.vocab.push(`${def[0]} token ${a.f[1]}`);
+        if (a.c === REF) {
+          if (def[0] === "id") { id = a.f[1]; if (ids.has(id)) h.ref.push(`id ${id} twice`); ids.set(id, tag); }
+          else if (def[0] !== "name") { refs++; wanted.push([def[0], a.f[1]]); if (def[0] === "for") labelFor.add(a.f[1]); if (def[0] === "aria-labelledby") named = true; }
+        }
+        if (def[0] === "aria-label" && a.f[1].trim() !== "") named = true;
+      }
+      if (CONTROLS.has(tag)) { controls++; if (!named) unnamed.push([tag, id]); }
+    }
+    for (const kid of n.kids) html(kid, tag, inLabel || tag === "label");
+  };
+  html(tree, null, false);
+  for (const [name, id] of wanted) if (!ids.has(id)) h.ref.push(`${name} names id ${id}, which no element has`);
+  for (const [tag, id] of unnamed) if (id === null || !labelFor.has(id)) h.named.push(`${tag}${id === null ? "" : ` ${id}`} has no label`);
+  if (els > 0 && mains !== 1) h.main.push(`${mains} main elements`);
+  const more = els + scenes === 0 ? [] : [
+    row("Every element, attribute, token and event is in the vocabulary, each attribute through its own kind of value", els + attrs, h.vocab),
+    row("Ids are unique and every reference names an id on the page", ids.size + refs, h.ref),
+    row("The page has exactly one main landmark", mains, h.main),
+    row("Every form control has a label a person can read", controls, h.named),
+    row("Every list item, option, summary and table cell sits inside its own kind of parent", nested, h.nest),
+    row("Every drawn scene has a description", scenes, h.scene),
+  ];
+  return [...more,
     row("Every image has alternative text", images, bad.alt),
     row("Heading levels never skip going down the page", headings, bad.heading),
     row("Every link names a host on the granted list", links, bad.host),
@@ -119,12 +187,27 @@ function check(tree, hosts) {
 }
 
 // ---- 3. DOM ----
-export function createRenderer(mount, { hosts, media, onEvent, items = null }) {
+export function createRenderer(mount, { hosts, media, onEvent, items = null, scope = "n" }) {
+  let dragged = null;                       // the key of the element being dragged, kept here and never read from the drag's data
+  mount.addEventListener("dragstart", (ev) => {
+    const from = ev.target instanceof Element ? ev.target.closest("[draggable=true]") : null;
+    dragged = from?._key ?? null;
+    if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", String(dragged ?? "")); }
+  });
+  // What each event kind sends to the model as text. Order as EVENT_KINDS.
+  const SENDS = [
+    () => "",
+    (ev) => String(ev.target.value ?? ""),
+    (ev) => (ev.target.type === "checkbox" || ev.target.type === "radio" ? (ev.target.checked ? "1" : "0") : String(ev.target.value ?? "")),
+    (ev, e) => { ev.preventDefault(); return JSON.stringify([...new FormData(e)].filter(([, v]) => typeof v === "string")); },
+    (ev, e) => (e.open ? "1" : "0"),
+    (ev) => { ev.preventDefault(); const k = dragged; dragged = null; return k === null ? null : String(k); },
+  ];
   let current = null;                       // the labelled tree now on screen
   const stats = { nodes: 0, kept: 0, updated: 0, made: 0, removed: 0 };
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   const size = (n) => { let s = 1; for (const k of n.kids) s += size(k); return s; };
-  const kind = (n) => n.c === BOX ? `b${n.f[0]}` : n.c === HEADING ? `h${n.f[0]}` : n.c === TEXT ? `t${n.f[0]}` : `c${n.c}`;
+  const kind = (n) => n.c === EL ? `e${n.f[0]}` : n.c === BOX ? `b${n.f[0]}` : n.c === HEADING ? `h${n.f[0]}` : n.c === TEXT ? `t${n.f[0]}` : `c${n.c}`;
 
   function address(host, path) {
     if (host >= hosts.length) return null;
@@ -151,11 +234,100 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null }) {
       case BUTTON: e = el("button", "tab"); e.type = "button"; e.addEventListener("click", () => onEvent(e._node.f[0], e._node.f[1], "")); setButton(e, n); break;
       case STAMP: e = el("time", "stamp"); setStamp(e, n); break;
       case FIELD: e = makeField(n); break;
+      case PLACE: e = el("div", "place"); break;
+      case EL: e = makeEl(n); break;
+      case SCENE: e = el("canvas", "scene"); setScene(e, n); break;
       default: { const [tag, cls, role] = ROLES[n.f[0]] ?? ["div", "box"]; e = el(tag, cls); if (role) e.setAttribute("role", role); setBox(e, n); }
     }
     e._node = n; n.el = e;
-    if (n.c === LINK || n.c === BOX) for (const kid of n.kids) e.append(make(kid));
+    if (n.c === LINK || n.c === BOX || n.c === EL) for (const kid of n.kids) e.append(make(kid));
     return e;
+  }
+  // ---- kind 14: one element of the HTML5 vocabulary ----
+  function makeEl(n) {
+    const tag = TAGS[n.f[0]];
+    const e = !tag ? el("span", "refused") : tag[1] ? document.createElementNS(SVG_NS, tag[0]) : document.createElement(tag[0]);
+    e._text = document.createTextNode(""); e.append(e._text);
+    e._set = new Map(); e._tones = ""; e._on = new Set(); e._key = null; e._refused = !tag;
+    if (!tag) e._text.data = `Refused: element ${n.f[0]} is not in the vocabulary.`;
+    e._node = n;
+    setEl(e, n);
+    return e;
+  }
+  function setEl(e, n) {
+    if (e._refused) return;
+    if (e._text.data !== n.f[1]) e._text.data = n.f[1];
+    const want = new Map(), tones = [];
+    let key = null;
+    for (const a of n.f[2]) {
+      if (a.c === ON) { if (SENDS[a.f[0]] && !e._on.has(a.f[0])) listen(e, a.f[0]); continue; }
+      if (a.c === TONE) { const t = TONES[a.f[0]], v = t?.[1][a.f[1]]; if (v !== undefined) tones.push(`${t[0]}-${v}`); continue; }
+      if (a.c === KEY) { key = a.f[0]; continue; }
+      const def = ATTRS[a.f[0]];
+      if (!def || def[1] !== a.c) continue;                  // refused; the tree's checks name it
+      let v;
+      if (a.c === FLAG) v = "";
+      else if (a.c === NUM) v = String(a.f[1]);
+      else if (a.c === TOK) v = def[2][a.f[1]];
+      else if (a.c === TXT) v = a.f[1];
+      else if (a.c === REF) v = `${scope}${a.f[1]}`;         // ids and names are numbers, so none can shadow a name of the document
+      if (v !== undefined) want.set(def[0], v);
+    }
+    const live = !e.namespaceURI.endsWith("svg");
+    for (const name of [...e._set.keys()]) if (!want.has(name)) {
+      e._set.delete(name);
+      if (live && LIVE.has(name) && name in e) { if (name === "value") { if (e.value !== "") e.value = ""; } else if (e[name]) e[name] = false; }
+      e.removeAttribute(name);
+    }
+    for (const [name, v] of want) if (!(live && LIVE.has(name) && name in e) && e._set.get(name) !== v) { e._set.set(name, v); e.setAttribute(name, v); }
+    // Live properties last (a range's value needs its min and max first), and against the element, so typing is kept.
+    for (const [name, v] of want) if (live && LIVE.has(name) && name in e) {
+      e._set.set(name, v);
+      if (name === "value") { if (String(e.value) !== v) e.value = v; } else if (!e[name]) e[name] = true;
+    }
+    const cls = tones.join(" ");
+    if (cls !== e._tones) { e._tones = cls; if (cls) e.setAttribute("class", cls); else e.removeAttribute("class"); }
+    if (key !== e._key) { e._key = key; if (key === null) e.style.removeProperty("view-transition-name"); else e.style.setProperty("view-transition-name", `k${key}`); }
+  }
+  function listen(e, kindOf) {
+    e._on.add(kindOf);
+    e.addEventListener(EVENT_KINDS[kindOf], (ev) => {
+      const a = e._node.f[2].find((x) => x.c === ON && x.f[0] === kindOf);   // read from the tree now on screen
+      if (!a) return;
+      const text = SENDS[kindOf](ev, e);
+      if (text !== null) onEvent(a.f[1], a.f[2], text);
+    });
+    if (EVENT_KINDS[kindOf] === "drop") e.addEventListener("dragover", (ev) => { if (dragged !== null) ev.preventDefault(); });
+  }
+  // ---- kind 15: a display list drawn on a canvas ----
+  function setScene(e, n) {
+    const [wide, high, label, draws] = n.f;
+    const w = Math.min(4096, Math.max(1, wide)), hgt = Math.min(4096, Math.max(1, high));
+    const ratio = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
+    if (e.width !== Math.round(w * ratio) || e.height !== Math.round(hgt * ratio)) { e.width = Math.round(w * ratio); e.height = Math.round(hgt * ratio); }
+    e.style.aspectRatio = `${w} / ${hgt}`;
+    e.setAttribute("role", "img"); e.setAttribute("aria-label", label);
+    const g = e.getContext("2d");
+    if (!g) return;
+    const now = performance.now();   // the colours are read from the stylesheet at most once in 2 s for one canvas
+    if (!e._inks || now - e._inksAt > 2000) { const css = getComputedStyle(e); e._inks = INKS.map((name) => css.getPropertyValue(`--${name}`).trim() || "#888"); e._inksAt = now; }
+    const colours = e._inks;
+    g.setTransform(ratio, 0, 0, ratio, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, w, hgt);
+    g.fillStyle = g.strokeStyle = colours[0]; g.globalAlpha = 1; g.lineCap = "round"; g.textBaseline = "alphabetic";
+    for (const d of draws) {
+      const f = d.f;
+      switch (d.c) {
+        case 0: g.fillStyle = g.strokeStyle = colours[f[0]] ?? colours[0]; g.globalAlpha = Math.min(100, f[1]) / 100; break;
+        case 1: g.fillRect(f[0], f[1], f[2], f[3]); break;
+        case 2: g.beginPath(); g.arc(f[0], f[1], f[2], 0, 6.283185307179586); g.fill(); break;
+        case 3: g.lineWidth = Math.max(1, f[4]); g.beginPath(); g.moveTo(f[0], f[1]); g.lineTo(f[2], f[3]); g.stroke(); break;
+        case 4: g.font = `${Math.min(200, Math.max(6, f[2]))}px system-ui, sans-serif`; g.fillText(f[3], f[0], f[1]); break;
+        case 5: { const r = Math.max(1, f[2]), shade = g.createRadialGradient(f[0], f[1], 0, f[0], f[1], r), solid = g.fillStyle;
+          shade.addColorStop(0, solid); shade.addColorStop(1, "rgba(0,0,0,0)");
+          g.fillStyle = shade; g.fillRect(f[0] - r, f[1] - r, 2 * r, 2 * r); g.fillStyle = solid; break; }
+        case 6: g.globalCompositeOperation = f[0] === 1 ? "lighter" : "source-over"; break;
+      }
+    }
   }
   const setButton = (e, n) => { e.textContent = n.f[3]; e.dataset.event = String(n.f[0]); e.dataset.arg = String(n.f[1]); e.setAttribute("aria-pressed", n.f[2] === 1 ? "true" : "false"); };
   const setStamp = (e, n) => { const t = `${two(n.f[0])}:${two(n.f[1])}`; e.dateTime = t; e.textContent = t; };
@@ -257,10 +429,13 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null }) {
       case BUTTON: setButton(e, n); break;
       case STAMP: setStamp(e, n); break;
       case FIELD: setField(e, n); break;
+      case PLACE: break;
+      case EL: e._node = n; setEl(e, n); break;
+      case SCENE: setScene(e, n); break;
       default: setBox(e, n);
     }
     e._node = n; n.el = e;
-    if (n.c === LINK || n.c === BOX) children(e, old.kids, n.kids);
+    if (n.c === LINK || n.c === BOX || n.c === EL) children(e, old.kids, n.kids);
   }
 
   // Children: first by label (identical subtree, DOM untouched), then by kind in order (changed in place), else new.
@@ -276,7 +451,7 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null }) {
       if (at >= 0) { const [o] = rest.splice(at, 1); update(o, n); } else make(n);
     });
     for (const o of rest) { stats.removed += size(o); media.forget(o.el); o.el.remove(); }
-    let at = parent.firstChild;
+    let at = parent._text ? parent._text.nextSibling : parent.firstChild;   // an element of kind 14 keeps its own text node first
     for (const n of news) { if (n.el === at) at = at.nextSibling; else parent.insertBefore(n.el, at); }
   }
 
@@ -319,6 +494,7 @@ export function toMarkup(value, hosts) {
       case LINK: return n.f[0] < hosts.length ? `<a class="link" href="https://${hosts[n.f[0]]}/${encodeURI(n.f[1])}">${kids()}</a>` : `<span class="link refused-link">${kids()}</span>`;
       case BUTTON: return `<button class="tab" type="button" aria-pressed="${n.f[2] === 1}">${esc(n.f[3])}</button>`;
       case STAMP: return `<time class="stamp">${two(n.f[0])}:${two(n.f[1])}</time>`;
+      case PLACE: case EL: case SCENE: throw new NotInVocabulary("the markup comparison route does not draw kinds 13 to 15");
       case FIELD: return `<label class="field"><span class="field-name">${esc(n.f[1])}</span><input type="search" value="${esc(n.f[2])}"><span class="field-error">${esc(n.f[3])}</span></label>`;
       default: { const [tag, cls] = ROLES[n.f[0]] ?? ["div", "box"]; const style = `${n.f[0] === 2 ? `--columns:${n.f[1]};` : ""}${n.f[2] > 0 ? `grid-column:span ${n.f[2]}` : ""}`; return `<${tag} class="${cls}"${style ? ` style="${style}"` : ""}>${kids()}</${tag}>`; }
     }
