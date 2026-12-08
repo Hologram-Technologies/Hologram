@@ -1,0 +1,121 @@
+# Hologram on phones (docs/prompts/TAURI-GPUI-PROMPT.md, step 2c): the same Rust core as the desktop app
+# (desktop-tauri/src-tauri, src/lib.rs `run`), the same certified crates and the same shell release, built for Android and
+# iOS. Android: Tauri's own project is made on the runner (`tauri android init`) and a debug APK built for arm64 phones
+# and x86_64 emulators, kept as the run's artifacts. iOS: the core is built for iPhones; an app bundle needs a signing
+# team, which is not configured, so none is built.
+name: mobile
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  RUST_TOOLCHAIN: 1.97.1
+  TAURI_CLI: 2.10.1
+
+jobs:
+  android:
+    name: android, the app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop-tauri/src-tauri
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: The shell release
+        run: |
+          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rust, pinned, with the phones' targets
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add aarch64-linux-android x86_64-linux-android armv7-linux-androideabi i686-linux-android
+      - name: Restore the Tauri CLI
+        id: cli
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      - name: Build the Tauri CLI, pinned
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: Save the Tauri CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      # The runner's Android SDK and newest NDK; Tauri makes its Gradle project from tauri.conf.json.
+      - name: Android's project
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          # Gradle's Rust step runs `cargo tauri`, which cargo finds only on PATH.
+          echo "$HOME/.tauri-cli/bin" >> "$GITHUB_PATH"
+          ~/.tauri-cli/bin/cargo-tauri android init --ci
+      - name: The APK, for arm64 phones and x86_64 emulators
+        run: ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci
+      - name: Its size
+        run: |
+          {
+            echo "### android"
+            echo
+            echo "| File | Bytes |"
+            echo "|---|---|"
+            find gen/android -name '*.apk' -print0 | while IFS= read -r -d '' f; do echo "| $(basename "$f") | $(wc -c < "$f" | tr -d ' ') |"; done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hologram-android
+          path: desktop-tauri/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+  ios:
+    name: ios, the core
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop-tauri/src-tauri
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The shell release
+        run: |
+          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rust, pinned, with the phones' targets
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: The core, for iPhones and their simulator
+        run: |
+          cargo build --release --locked --lib --target aarch64-apple-ios
+          cargo build --release --locked --lib --target aarch64-apple-ios-sim
+          ls -l target/aarch64-apple-ios/release/libhologram_desktop_lib.a | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,561 @@
+\begin{lexlean}{WindowDesk}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Box,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: x, type: Nat},
+    {name: y, type: Nat},
+    {name: w, type: Nat},
+    {name: h, type: Nat}
+  ]
+}
+
+definition{name: natMin, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <=? b) then a else b), executable: true}
+
+definition{name: natMax, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <=? b) then b else a), executable: true}
+
+definition{name: gapHalf, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: leastW, parameters: [], result: Nat, body: 360, executable: true}
+
+definition{name: leastH, parameters: [], result: Nat, body: 260, executable: true}
+
+definition{name: snapNone, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: snapFull, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: snapLeft, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: snapRight, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: snapTopLeft, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: snapTopRight, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: snapBottomLeft, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: snapBottomRight, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: snapLeftThird, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: snapMiddleThird, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: snapRightThird, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: snapLeftTwoThirds, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: snapRightTwoThirds, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: snapLast, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{
+  name: snapFx,
+  parameters: [s : Nat],
+  result: Nat,
+  body: (if ((s =? 3) || ((s =? 5) || (s =? 7))) then 3 else (if ((s =? 9) || (s =? 12)) then 2 else (if (s =? 10) then 4 else 0))),
+  executable: true
+}
+
+definition{
+  name: snapFy,
+  parameters: [s : Nat],
+  result: Nat,
+  body: (if ((s =? 6) || (s =? 7)) then 3 else 0),
+  executable: true
+}
+
+definition{
+  name: snapFw,
+  parameters: [s : Nat],
+  result: Nat,
+  body: (if ((s =? 2) || ((s =? 3) || ((s =? 4) || ((s =? 5) || ((s =? 6) || (s =? 7)))))) then 3 else (if ((s =? 8) || ((s =? 9) || (s =? 10))) then 2 else (if ((s =? 11) || (s =? 12)) then 4 else 6))),
+  executable: true
+}
+
+definition{
+  name: snapFh,
+  parameters: [s : Nat],
+  result: Nat,
+  body: (if ((4 <=? s) && (s <=? 7)) then 3 else 6),
+  executable: true
+}
+
+definition{
+  name: roundSixths,
+  parameters: [length : Nat, sixths : Nat],
+  result: Nat,
+  body: (prim quotient ((prim multiply (prim multiply 2 length : Nat) sixths : Nat) + 6) 12 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: snapBox,
+  parameters: [s : Nat, area : Box],
+  result: Box,
+  body: (record Box {
+    x := (((project area x) + (roundSixths (project area w) (snapFx s))) + (if (0 <? (snapFx s)) then (gapHalf) else 0)),
+    y := (((project area y) + (roundSixths (project area h) (snapFy s))) + (if (0 <? (snapFy s)) then (gapHalf) else 0)),
+    w := (prim subtract (prim subtract (roundSixths (project area w) (snapFw s)) (if (0 <? (snapFx s)) then (gapHalf) else 0) : Nat) (if (((snapFx s) + (snapFw s)) <? 6) then (gapHalf) else 0) : Nat),
+    h := (prim subtract (prim subtract (roundSixths (project area h) (snapFh s)) (if (0 <? (snapFy s)) then (gapHalf) else 0) : Nat) (if (((snapFy s) + (snapFh s)) <? 6) then (gapHalf) else 0) : Nat)
+  }),
+  executable: true
+}
+
+structure{
+  name: View,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: top, type: Nat},
+    {name: w, type: Nat},
+    {name: h, type: Nat}
+  ]
+}
+
+definition{name: edgeReach, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: cornerReach, parameters: [], result: Nat, body: 90, executable: true}
+
+definition{
+  name: snapAt,
+  parameters: [px : Nat, py : Nat, screen : View],
+  result: Nat,
+  body: (if (((px <=? (edgeReach)) && (py <=? ((project screen top) + (cornerReach)))) || ((py <=? ((project screen top) + (edgeReach))) && (px <=? (cornerReach)))) then (snapTopLeft)
+    else (if ((((prim subtract (project screen w) (edgeReach) : Nat) <=? px) && (py <=? ((project screen top) + (cornerReach)))) || ((py <=? ((project screen top) + (edgeReach))) && ((prim subtract (project screen w) (cornerReach) : Nat) <=? px))) then (snapTopRight)
+    else (if (((px <=? (edgeReach)) && ((prim subtract (project screen h) (cornerReach) : Nat) <=? py)) || (((prim subtract (project screen h) (edgeReach) : Nat) <=? py) && (px <=? (cornerReach)))) then (snapBottomLeft)
+    else (if ((((prim subtract (project screen w) (edgeReach) : Nat) <=? px) && ((prim subtract (project screen h) (cornerReach) : Nat) <=? py)) || (((prim subtract (project screen h) (edgeReach) : Nat) <=? py) && ((prim subtract (project screen w) (cornerReach) : Nat) <=? px))) then (snapBottomRight)
+    else (if (px <=? (edgeReach)) then (snapLeft)
+    else (if ((prim subtract (project screen w) (edgeReach) : Nat) <=? px) then (snapRight)
+    else (if (py <=? ((project screen top) + (edgeReach))) then (snapFull)
+    else (snapNone)))))))),
+  executable: true
+}
+
+definition{
+  name: clampHalf,
+  parameters: [twice : Nat, start : Nat, room : Nat, size : Nat],
+  result: Nat,
+  body: (prim quotient ((natMin (natMax twice (prim multiply 2 start : Nat)) (prim multiply 2 (prim subtract (start + room) (natMin size room) : Nat) : Nat)) + 1) 2 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: fitHalf,
+  parameters: [x2 : Nat, y2 : Nat, w : Nat, h : Nat, area : Box],
+  result: Box,
+  body: (record Box {
+    x := (clampHalf x2 (project area x) (project area w) (natMax (leastW) (natMin w (project area w)))),
+    y := (clampHalf y2 (project area y) (project area h) (natMax (leastH) (natMin h (project area h)))),
+    w := (natMax (leastW) (natMin w (project area w))),
+    h := (natMax (leastH) (natMin h (project area h)))
+  }),
+  executable: true
+}
+
+definition{
+  name: fit,
+  parameters: [box : Box, area : Box],
+  result: Box,
+  body: (fitHalf (prim multiply 2 (project box x) : Nat) (prim multiply 2 (project box y) : Nat) (project box w) (project box h) area),
+  executable: true
+}
+
+definition{
+  name: placeNew,
+  parameters: [count : Nat, area : Box],
+  result: Box,
+  body: (fitHalf
+    ((prim multiply 2 (project area x) : Nat) + ((prim subtract (project area w) (natMin 1200 (prim subtract (project area w) 48 : Nat)) : Nat) + (prim multiply 56 (prim remainder count 6 0 : Nat) : Nat)))
+    (prim subtract ((prim multiply 2 (project area y) : Nat) + ((prim subtract (project area h) (natMin 780 (prim subtract (project area h) 32 : Nat)) : Nat) + (prim multiply 56 (prim remainder count 6 0 : Nat) : Nat))) 24 : Nat)
+    (natMin 1200 (prim subtract (project area w) 48 : Nat))
+    (natMin 780 (prim subtract (project area h) 32 : Nat))
+    area),
+  executable: true
+}
+
+structure{
+  name: App,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: title, type: String},
+    {name: url, type: String},
+    {name: icon, type: String}
+  ]
+}
+
+definition{
+  name: apps,
+  parameters: [],
+  result: (List App),
+  body: (cons (record App {id := "assistant", title := "Q", url := "./agents.html", icon := "#i-spark"}) (cons (record App {id := "editor", title := "Code Editor", url := "./space.html#new", icon := "#i-code"}) (cons (record App {id := "projects", title := "Projects", url := "./space.html", icon := "#i-folder"}) (cons (record App {id := "console", title := "System Console", url := "./console.html", icon := "#i-terminal"}) (nil App)))))
+}
+
+structure{
+  name: Window,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: app, type: Nat},
+    {name: box, type: Box},
+    {name: max, type: Bool},
+    {name: min, type: Bool},
+    {name: snap, type: Nat},
+    {name: z, type: Nat}
+  ]
+}
+
+structure{
+  name: Desk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: windows, type: (List Window)},
+    {name: top, type: Nat}
+  ]
+}
+
+definition{
+  name: initial,
+  parameters: [],
+  result: Desk,
+  body: (record Desk {windows := (nil Window), top := 10}),
+  executable: true
+}
+
+structure{
+  name: Event,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: app, type: Nat},
+    {name: snap, type: Nat},
+    {name: box, type: Box},
+    {name: area, type: Box}
+  ]
+}
+
+definition{name: eventLaunch, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: eventFocus, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: eventClose, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: eventMinimise, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: eventToggleMax, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: eventDrop, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{
+  name: isOpen,
+  parameters: [list : (List Window), app : Nat],
+  result: Bool,
+  body: (match list
+    | List.nil => false
+    | List.cons head rest => (((project head app) =? app) || (isOpen rest app))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: windowCount,
+  parameters: [list : (List Window)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (windowCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: withWindow,
+  parameters: [w : Window, max : Bool, min : Bool, snap : Nat, z : Nat, box : Box],
+  result: Window,
+  body: (record Window {app := (project w app), box := box, max := max, min := min, snap := snap, z := z}),
+  executable: true
+}
+
+definition{
+  name: focusIn,
+  parameters: [list : (List Window), app : Nat, z : Nat],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then (withWindow head (project head max) false (project head snap) z (project head box)) else head) (focusIn rest app z))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: minimiseIn,
+  parameters: [list : (List Window), app : Nat],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then (withWindow head (project head max) true (project head snap) (project head z) (project head box)) else head) (minimiseIn rest app))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: toggleMaxIn,
+  parameters: [list : (List Window), app : Nat],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then (withWindow head (not (project head max)) (project head min) (snapNone) (project head z) (project head box)) else head) (toggleMaxIn rest app))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: dropIn,
+  parameters: [list : (List Window), app : Nat, snap : Nat, box : Box, area : Box],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then (if (snap =? (snapFull)) then (withWindow head true (project head min) (snapNone) (project head z) box) else (if ((0 <? snap) && (snap <=? (snapLast))) then (withWindow head false (project head min) snap (project head z) box) else (withWindow head false (project head min) (snapNone) (project head z) (fit box area)))) else head) (dropIn rest app snap box area))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: removeIn,
+  parameters: [list : (List Window), app : Nat],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (if ((project head app) =? app) then (removeIn rest app) else (cons head (removeIn rest app)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: frontZ,
+  parameters: [list : (List Window)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (if (project head min) then (frontZ rest) else (natMax (project head z) (frontZ rest)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: frontAt,
+  parameters: [list : (List Window), z : Nat],
+  result: (Option Nat),
+  body: (match list
+    | List.nil => (ctor Option.none [Nat])
+    | List.cons head rest => (if ((not (project head min)) && ((project head z) =? z)) then (ctor Option.some [Nat] (project head app)) else (frontAt rest z))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: focus,
+  parameters: [desk : Desk, app : Nat],
+  result: Desk,
+  body: (if (isOpen (project desk windows) app) then (record Desk {windows := (focusIn (project desk windows) app ((project desk top) + 1)), top := ((project desk top) + 1)}) else desk),
+  executable: true
+}
+
+definition{
+  name: launch,
+  parameters: [desk : Desk, app : Nat, area : Box],
+  result: Desk,
+  body: (if (isOpen (project desk windows) app) then (focus desk app) else (focus (record Desk {windows := (cons (record Window {app := app, box := (placeNew (windowCount (project desk windows)) area), max := true, min := false, snap := (snapNone), z := 0}) (project desk windows)), top := (project desk top)}) app)),
+  executable: true
+}
+
+definition{
+  name: close,
+  parameters: [desk : Desk, app : Nat],
+  result: Desk,
+  body: (match (frontAt (removeIn (project desk windows) app) (frontZ (removeIn (project desk windows) app)))
+    | Option.none => (record Desk {windows := (removeIn (project desk windows) app), top := (project desk top)})
+    | Option.some next => (focus (record Desk {windows := (removeIn (project desk windows) app), top := (project desk top)}) next)),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [desk : Desk, event : Event],
+  result: Desk,
+  body: (if ((project event kind) =? (eventLaunch)) then (launch desk (project event app) (project event area))
+    else (if ((project event kind) =? (eventFocus)) then (focus desk (project event app))
+    else (if ((project event kind) =? (eventClose)) then (close desk (project event app))
+    else (if ((project event kind) =? (eventMinimise)) then (record Desk {windows := (minimiseIn (project desk windows) (project event app)), top := (project desk top)})
+    else (if ((project event kind) =? (eventToggleMax)) then (record Desk {windows := (toggleMaxIn (project desk windows) (project event app)), top := (project desk top)})
+    else (if ((project event kind) =? (eventDrop)) then (record Desk {windows := (dropIn (project desk windows) (project event app) (project event snap) (project event box) (project event area)), top := (project desk top)})
+    else desk)))))),
+  executable: true
+}
+
+structure{
+  name: Shown,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: app, type: Nat},
+    {name: box, type: Box},
+    {name: hidden, type: Bool},
+    {name: max, type: Bool},
+    {name: snapped, type: Bool},
+    {name: z, type: Nat}
+  ]
+}
+
+definition{
+  name: shownOf,
+  parameters: [w : Window, area : Box, narrow : Bool],
+  result: Shown,
+  body: (record Shown {
+    app := (project w app),
+    box := (if ((project w max) || narrow) then area else (if (0 <? (project w snap)) then (snapBox (project w snap) area) else (project w box))),
+    hidden := (project w min),
+    max := ((project w max) || narrow),
+    snapped := (0 <? (project w snap)),
+    z := (project w z)
+  }),
+  executable: true
+}
+
+definition{
+  name: viewOf,
+  parameters: [list : (List Window), area : Box, narrow : Bool],
+  result: (List Shown),
+  body: (match list
+    | List.nil => (nil Shown)
+    | List.cons head rest => (cons (shownOf head area narrow) (viewOf rest area narrow))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [desk : Desk, area : Box, narrow : Bool],
+  result: (List Shown),
+  body: (viewOf (project desk windows) area narrow),
+  executable: true
+}
+
+theorem{
+  name: the_left_half_keeps_a_gap_to_its_right,
+  parameters: [],
+  statement: ((snapBox (snapLeft) (record Box {x := 0, y := 0, w := 1920, h := 1080})) = (record Box {x := 0, y := 0, w := 957, h := 1080})),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_right_half_keeps_a_gap_to_its_left,
+  parameters: [],
+  statement: ((snapBox (snapRight) (record Box {x := 0, y := 0, w := 1920, h := 1080})) = (record Box {x := 963, y := 0, w := 957, h := 1080})),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_corner_wins_over_an_edge,
+  parameters: [],
+  statement: ((snapAt 0 0 (record View {top := 0, w := 1920, h := 1080})) = (snapTopLeft)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_top_edge_maximises,
+  parameters: [],
+  statement: ((snapAt 1000 5 (record View {top := 0, w := 1920, h := 1080})) = (snapFull)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_middle_snaps_nowhere,
+  parameters: [],
+  statement: ((snapAt 1000 500 (record View {top := 0, w := 1920, h := 1080})) = (snapNone)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_fitted_window_is_never_narrower_than_its_least,
+  parameters: [box : Box, area : Box],
+  statement: ((leastW) <= (project (fit box area) w)),
+  proof: linear_arithmetic{
+    definitions: [fit, fitHalf, leastW, natMax]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_fitted_window_is_never_shorter_than_its_least,
+  parameters: [box : Box, area : Box],
+  statement: ((leastH) <= (project (fit box area) h)),
+  proof: linear_arithmetic{
+    definitions: [fit, fitHalf, leastH, natMax]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_launched_app_opens_one_maximised_window,
+  parameters: [],
+  statement: ((view (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 1920, h := 1080}), hidden := false, max := true, snapped := false, z := 11}) (nil Shown))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: launching_an_open_app_opens_no_second_window,
+  parameters: [],
+  statement: ((windowCount (project (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) windows)) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: closing_the_only_window_leaves_the_desk_empty,
+  parameters: [],
+  statement: ((windowCount (project (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 3, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) windows)) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: closing_the_front_window_focuses_the_next,
+  parameters: [],
+  statement: ((project (step (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 1, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 3, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) top) = 13),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_window_dropped_on_the_left_edge_shows_the_left_half,
+  parameters: [],
+  statement: ((view (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 6, app := 0, snap := 2, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 957, h := 1080}), hidden := false, max := false, snapped := true, z := 11}) (nil Shown))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_narrow_screen_shows_every_window_whole,
+  parameters: [],
+  statement: ((view (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 6, app := 0, snap := 2, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) true) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 1920, h := 1080}), hidden := false, max := true, snapped := true, z := 11}) (nil Shown))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

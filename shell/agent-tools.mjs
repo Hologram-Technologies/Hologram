@@ -2,7 +2,8 @@
 // external agent over MCP, each with its effect class, each call decided by the agent kernel's tool word.
 //
 // Effect classes are Foundry's (FA-96): 0 reads nothing outside the call, 1 writes the workspace, 2 reaches the
-// network; any tool not listed here is class 3, which no grant allows. Files are the agent's branch (agent-branch.mjs):
+// network; any tool not listed here is class 3, which no grant allows. Where the host can run a Linux machine, the
+// machine and cluster tools (agent-machines.mjs) are offered beside these, each with its class. Files are the agent's branch (agent-branch.mjs):
 // a write lands there, never in the live tree. Prism's verbs are prism-code's own, run by the holospace's Prism shell
 // (`exec`), with prism-code's names, arguments, exit codes and --json reports (prism/report/1), so a skill written for
 // `npx prism-code` drives them unchanged. A result is kept in the store and named by its κ.
@@ -15,6 +16,8 @@ import { openIndex } from "./agent-index.mjs";
 import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
 import { reachOf } from "./agent-plugins.mjs";
 import { stepsWith } from "./skill.mjs";
+import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
+import { fleetKernel } from "./fleet.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
 const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...(c.variants ? { variants: c.variants } : {}), ...(c.text ? { text: true } : {}), ...(c.kids ? { children: true } : {}), ...(c.action ? { action: true } : {}) }]));
@@ -126,7 +129,10 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
-export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [] }) {
+export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [], machines = null }) {
+  // The machine and cluster tools (agent-machines.mjs), offered only where the host can run a machine.
+  const machineRows = machines ? MACHINE_TOOLS : {};
+  const machine = machineTools({ fleet: fleetKernel(kernels), machines });
   // The skills this session may run (agent-session.mjs gives them): [{ name, skill }], loaded by the extend word.
   let skillsNow = async () => [];
   const useSkills = (fn) => { skillsNow = fn; };
@@ -160,7 +166,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
   // A lexlean-mcp tool not carried out here only reads: it is answered with why, and what to use instead.
-  const effectOf = (name) => TOOLS[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
+  const effectOf = (name) => TOOLS[name]?.effect ?? machineRows[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
   /** A surface module on the branch, patched and written again as canonical LexLean (surface.patch and plugins). */
   async function patchSurface(path, patches, module = "") {
@@ -210,6 +216,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     const far = remote().get(name);
     if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
+    if (!TOOLS[name] && Object.hasOwn(machineRows, name)) return machine.run(name, input);
     if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
@@ -395,6 +402,6 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   /** The knowledge sources this request was given, and whether an answer is grounded in them (HK-67). */
   const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
   const sourcesReset = () => { hits.length = 0; candidates.clear(); };
-  const all = () => [...toolList(), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
+  const all = () => [...toolList(), ...Object.entries(machineRows).map(([name, t]) => ({ name, description: t.description, schema: t.schema })), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
   return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
 }

@@ -1,0 +1,469 @@
+\begin{lexlean}{HolospaceScaleProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceScale}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: scaleBreaksInv001,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request bound) =? (HolospaceScale::scaleBoundOver))) && ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale)))
+}
+
+theorem{
+  name: scaleInv001Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv002,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: ((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeGrow))) && ((project request quota) =? (HolospaceScale::scaleQuotaFull))) && ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale)))
+}
+
+theorem{
+  name: scaleInv002Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv003,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: ((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeShrink))) && ((project request node) =? (HolospaceScale::scaleNodeNone))) && ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale)))
+}
+
+theorem{
+  name: scaleInv003Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv004,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: ((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeShrink))) && ((project request node) =? (HolospaceScale::scaleNodeServer))) && ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale)))
+}
+
+theorem{
+  name: scaleInv004Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv005,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeShrink))) && ((project request node) =? (HolospaceScale::scaleNodeBusy))) && ((project request pool) =? (HolospaceScale::scalePoolStandard))) && ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale)))
+}
+
+theorem{
+  name: scaleInv005Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv006,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeShrink))) && ((project request node) =? (HolospaceScale::scaleNodeBusy))) && ((project request pressure) =? (HolospaceScale::scalePressureNone))) && ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale)))
+}
+
+theorem{
+  name: scaleInv006Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv007,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeGrow))) && ((project request bound) =? (HolospaceScale::scaleBoundWithin))) && ((project request quota) =? (HolospaceScale::scaleQuotaRoom))) && (not ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale))))
+}
+
+theorem{
+  name: scaleInv007Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv008,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeShrink))) && ((project request bound) =? (HolospaceScale::scaleBoundWithin))) && ((project request node) =? (HolospaceScale::scaleNodeIdle))) && (not ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale))))
+}
+
+theorem{
+  name: scaleInv008Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv009,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request change) =? (HolospaceScale::scaleChangeShrink))) && ((project request bound) =? (HolospaceScale::scaleBoundWithin))) && ((project request node) =? (HolospaceScale::scaleNodeBusy))) && ((project request pool) =? (HolospaceScale::scalePoolSpot))) && ((project request pressure) =? (HolospaceScale::scalePressureMemory))) && (not ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerScale))))
+}
+
+theorem{
+  name: scaleInv009Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scaleBreaksInv010,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  result: Bool,
+  body: (((((((((project request change) <? 2) && ((project request bound) <? 2)) && ((project request quota) <? 2)) && ((project request node) <? 4)) && ((project request pool) <? 2)) && ((project request pressure) <? 2)) && ((project request bound) =? (HolospaceScale::scaleBoundOver))) && (not ((HolospaceScale::scaleJudge request) =? (HolospaceScale::scaleAnswerBound))))
+}
+
+theorem{
+  name: scaleInv010Holds,
+  parameters: [request : HolospaceScale::ScaleRequest],
+  statement: ((scaleBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceScale::scaleAnswerBound,
+      HolospaceScale::scaleAnswerBusy,
+      HolospaceScale::scaleAnswerNode,
+      HolospaceScale::scaleAnswerQuota,
+      HolospaceScale::scaleAnswerScale,
+      HolospaceScale::scaleAnswerServer,
+      HolospaceScale::scaleBoundOver,
+      HolospaceScale::scaleBoundWithin,
+      HolospaceScale::scaleChangeGrow,
+      HolospaceScale::scaleChangeShrink,
+      HolospaceScale::scaleJudge,
+      HolospaceScale::scaleNodeBusy,
+      HolospaceScale::scaleNodeIdle,
+      HolospaceScale::scaleNodeNone,
+      HolospaceScale::scaleNodeServer,
+      HolospaceScale::scalePoolSpot,
+      HolospaceScale::scalePoolStandard,
+      HolospaceScale::scalePressureMemory,
+      HolospaceScale::scalePressureNone,
+      HolospaceScale::scaleQuotaFull,
+      HolospaceScale::scaleQuotaRoom,
+      HolospaceScale::scaleRule1,
+      HolospaceScale::scaleRule2,
+      HolospaceScale::scaleRule3,
+      HolospaceScale::scaleRule4,
+      HolospaceScale::scaleRule5,
+      HolospaceScale::scaleRule6,
+      scaleBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
