@@ -13,6 +13,33 @@ import { startNativeMachine } from "./machine-native-display.mjs";
 /** The machine the front door opens: one per person's app, by this name. */
 export const MACHINE = "desktop";
 const LATER = "holo.linux-later"; // this tab chose Hologram's own desktop
+const IMAGE = "holo.linux-image"; // the image this person chose, kept on this device
+
+/**
+ * The Linux images a person can choose, Alpine first and the one used when nothing is chosen. Each is its own machine
+ * (`id`), so one's sleep is never woken as the other; `manifest` is the release's record of its published image,
+ * `allow` the names its guest may reach, and `scale` whether the image draws larger on a dense display by its own
+ * `holo-scale` (Ubuntu's Plasma; KWin does the scaling).
+ */
+export const IMAGES = Object.freeze({
+  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", allow: Object.freeze([]), scale: false }),
+  ubuntu: Object.freeze({
+    id: "ubuntu", name: "Ubuntu", manifest: "./machine/ubuntu-base.json", scale: true,
+    // What apt and snap need, each host by name (shell/machine/ubuntu, measured in its workflow).
+    allow: Object.freeze(["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]),
+  }),
+});
+
+/** The image for what was kept: the one named, when it is one of IMAGES; otherwise Alpine. */
+export function imageOf(chosen) {
+  return typeof chosen === "string" && Object.hasOwn(IMAGES, chosen) ? chosen : "alpine";
+}
+
+/** How much larger an image that scales draws for a display of `ratio` device pixels each: quarters, from 1 to 3. */
+export function scaleFor(ratio) {
+  const r = Number(ratio);
+  return Number.isFinite(r) ? Math.min(3, Math.max(1, Math.round(r * 4) / 4)) : 1;
+}
 
 /**
  * The door's rule: the one thing the front page shows, from five facts. It is the LexLean model `door` written out
@@ -58,10 +85,10 @@ export function refusalWords(error) {
   return why ? `Linux could not start on this computer: ${why}` : "Linux could not start on this computer.";
 }
 
-/** The image the machine is made from, as the release names it (machine/native-base.json), or null when it names none. */
-export async function manifestHere(get = fetch) {
+/** The image the machine is made from, as the release names it (`file`, Alpine's when none is given), or null when it names none. */
+export async function manifestHere(get = fetch, file = IMAGES.alpine.manifest) {
   try {
-    const answer = await get(new URL("./machine/native-base.json", import.meta.url));
+    const answer = await get(new URL(file, import.meta.url));
     return answer.ok ? await answer.json() : null;
   } catch { return null; }
 }
@@ -77,13 +104,16 @@ export function progressWords({ stage, done = 0, total = 0 } = {}) {
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
+const chosen = () => { try { return imageOf(localStorage.getItem(IMAGE)); } catch { return "alpine"; } };
 
 /**
  * Start the entry in `layer` (an empty element over the page, under the top bar). Gives { state, can, enter(), leave() }.
- * state.phase: idle | waking | linux | refused. `start` and `attach` are the machine's and the display's (given for tests).
+ * state.phase: idle | waking | linux | refused; state.image: the image in use (a name of IMAGES). `start` and `attach`
+ * are the machine's and the display's (given for tests). `size`, when given, answers { processors, memoryMiB } for a
+ * machine's first boot (the fleet kernel's size word for a desktop); without it the engine's own size is used.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay }) {
-  const state = { phase: "idle", reason: "" };
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen() }) {
+  const state = { phase: "idle", reason: "", image: imageOf(first) };
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
   const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
@@ -97,7 +127,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const hide = () => { layer.hidden = true; layer.replaceChildren(); };
   const resize = () => {
     clearTimeout(resizing);
-    resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); const canvas = layer.querySelector("canvas"); if (canvas) fit(canvas, [width, height]); bridge.screen({ id: MACHINE, width, height }).catch(() => {}); } }, 150);
+    resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); const canvas = layer.querySelector("canvas"); if (canvas) fit(canvas, [width, height]); bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {}); } }, 150);
   };
   const note = (words, ...rest) => {
     const box = el("div", { className: "linux-note" });
@@ -113,10 +143,15 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     note("Starting Linux");
     try {
       const [width, height] = size();
+      const image = IMAGES[state.image];
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
       const onProgress = (progress) => { if (state.phase === "waking") note(progressWords(progress)); };
-      machine = await start(bridge, { id: MACHINE, manifest: await manifest(), onProgress, width, height });
+      // The machine's size is asked before it starts: a machine that slept wakes only with the memory it slept with.
+      const sized = sizeOf ? await Promise.resolve(sizeOf(state.image)).catch(() => null) : null;
+      machine = await start(bridge, { id: image.id, manifest: await manifest(undefined, image.manifest), onProgress, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
+      // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
+      if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
       fit(canvas, [width, height]);
@@ -147,10 +182,24 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       removeEventListener("resize", resize);
       clearTimeout(resizing);
       view?.stop();
-      machine?.stop();
+      const slept = machine?.stop();
       [view, machine] = [null, null];
       state.phase = "idle";
       hide();
+      return slept;
+    },
+    /**
+     * Use another image from now on (a name of IMAGES), kept on this device. The machine on screen is put to sleep
+     * first and the chosen one started; anything else leaves things as they are.
+     */
+    async choose(name) {
+      if (!Object.hasOwn(IMAGES, name) || name === state.image) return state.image;
+      const shown = state.phase === "linux" || state.phase === "waking";
+      if (shown) await Promise.resolve(this.leave()).catch(() => {});
+      state.image = name;
+      try { localStorage.setItem(IMAGE, name); } catch { /* kept for this page only */ }
+      if (shown) await enter();
+      return state.image;
     },
   };
 }

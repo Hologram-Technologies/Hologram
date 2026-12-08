@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { doorPlan, entryPlan, MACHINE, manifestHere, progressWords, refusalWords, screenSize } from "../linux-entry.mjs";
+import { doorPlan, entryPlan, imageOf, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, startLinuxEntry } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -50,4 +50,91 @@ test("the door's rule is the proved model's, on every one of its 32 rows", () =>
   assert.equal(doorPlan({ who: true, bridge: "yes" }), "web");
   assert.equal(doorPlan({ who: 1, bridge: true }), "welcome");
   assert.equal(doorPlan(), "welcome");
+});
+
+test("Alpine is the image unless Ubuntu was chosen, and each is its own machine", () => {
+  assert.equal(imageOf(null), "alpine");
+  assert.equal(imageOf("ubuntu"), "ubuntu");
+  assert.equal(imageOf("debian"), "alpine");
+  assert.equal(imageOf("constructor"), "alpine");
+  assert.equal(IMAGES.alpine.id, MACHINE);
+  assert.notEqual(IMAGES.ubuntu.id, IMAGES.alpine.id);
+  assert.deepEqual(IMAGES.alpine.allow, []);
+});
+
+test("Ubuntu's manifest names the published image, in the shape the app's parser reads", () => {
+  const record = JSON.parse(readFileSync(new URL("../machine/ubuntu-base.json", import.meta.url), "utf8"));
+  const hex = /^blake3:[0-9a-f]{64}$/;
+  for (const name of [record.base, record.parts.kernel, record.parts.initrd, record.parts.disk]) assert.match(name, hex);
+  const at = "https://github.com/Hologram-Technologies/Hologram/releases/download/";
+  for (const file of [record.files.boot, record.files.disk]) {
+    assert.ok(file.url.startsWith(at));
+    assert.match(file.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(Number.isSafeInteger(file.bytes));
+  }
+  assert.ok(record.files.disk.url.includes(record.parts.disk.slice(7)));
+  assert.deepEqual(Object.keys(record.files.boot.holds), ["vmlinuz", "agent", "modules"]);
+  assert.equal(typeof record.files.disk.packed, "string");
+  // The app's limits (machine_base.rs): boot 64 MiB, packed 2 GiB, unpacked 16 GiB.
+  assert.ok(record.files.boot.bytes <= 64 * 2 ** 20 && record.files.disk.bytes <= 2 * 2 ** 30 && record.files.disk.unpacked.bytes <= 16 * 2 ** 30);
+});
+
+test("a dense display's ratio becomes the scale Ubuntu draws at, in quarters from 1 to 3", () => {
+  assert.equal(scaleFor(1), 1);
+  assert.equal(scaleFor(2), 2);
+  assert.equal(scaleFor(1.5), 1.5);
+  assert.equal(scaleFor(1.3), 1.25);
+  assert.equal(scaleFor(4), 3);
+  assert.equal(scaleFor(0.5), 1);
+  assert.equal(scaleFor(undefined), 1);
+});
+
+test("Ubuntu starts as its own machine with its manifest, hosts, size and scale; Alpine as before; choosing sleeps one and starts the other", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio };
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 2;
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1280, height: 720 }) };
+    const starts = [], ran = [], slept = [], asked = [];
+    const start = async (bridge, options) => { starts.push(options); return { display: {}, run: async (command) => { ran.push([options.id, command]); }, stop: async () => { slept.push(options.id); } }; };
+    const manifest = async (get, file) => ({ base: "blake3:ab", file });
+    const size = async (image) => { asked.push(image); return { processors: 4, memoryMiB: 3072 }; };
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
+    await entry.enter();
+    assert.equal(entry.state.phase, "linux");
+    assert.equal(starts[0].id, "desktop");
+    assert.equal(starts[0].manifest.file, "./machine/native-base.json");
+    assert.deepEqual(starts[0].allow, []);
+    assert.deepEqual([starts[0].width, starts[0].height], [2560, 1440]);
+    assert.deepEqual(ran, []);
+    assert.equal(await entry.choose("debian"), "alpine");
+    assert.equal(await entry.choose("ubuntu"), "ubuntu");
+    assert.deepEqual(slept, ["desktop"]);
+    assert.equal(entry.state.phase, "linux");
+    assert.equal(starts[1].id, "ubuntu");
+    assert.equal(starts[1].manifest.file, "./machine/ubuntu-base.json");
+    assert.deepEqual(starts[1].allow, [...IMAGES.ubuntu.allow]);
+    assert.deepEqual([starts[1].memory, starts[1].vcpus], [3072, 4]);
+    assert.deepEqual(asked, ["alpine", "ubuntu"]);
+    await Promise.resolve();
+    assert.deepEqual(ran, [["ubuntu", "holo-scale 2"]]);
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.addEventListener = saved.add;
+    globalThis.removeEventListener = saved.remove;
+    if (saved.ratio === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = saved.ratio;
+  }
+});
+
+test("a size given for the first boot reaches the app's wake as memory and vcpus; none given, none is sent", async () => {
+  const { startNativeMachine } = await import("../machine-native-display.mjs");
+  const woke = [];
+  const bridge = { wake: async (body) => { woke.push(body); return { restored: false, ms: 1 }; }, sleep: async () => ({}) };
+  await startNativeMachine(bridge, { id: "ubuntu", base: "blake3:b", width: 1920, height: 1080, memory: 3072, vcpus: 4 });
+  await startNativeMachine(bridge, { id: "desktop", base: "blake3:b", width: 1920, height: 1080, memory: "lots" });
+  assert.deepEqual(woke[0], { id: "ubuntu", base: "blake3:b", allow: [], width: 1920, height: 1080, memory: 3072, vcpus: 4 });
+  assert.deepEqual(woke[1], { id: "desktop", base: "blake3:b", allow: [], width: 1920, height: 1080 });
 });
