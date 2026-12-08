@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hologram-window",
+  "description": "Hologram's own page, the release it carries on its local origin, moves and sizes its own window, whose system title bar the core removed (src/window.rs): minimise, maximise, close, and dragging from the frame's tab row (Tauri's drag script, data-tauri-drag-region). No other webview has it: not a Browser tab, not the site.",
+  "local": true,
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging"
+  ]
+}

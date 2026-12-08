@@ -40,6 +40,8 @@ mod machine;
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
+#[cfg(desktop)]
+mod window;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -313,7 +315,13 @@ pub fn run() {
             #[cfg(desktop)]
             let (wide, tall) = opening_size(app.primary_monitor().ok().flatten());
             #[cfg(desktop)]
-            let window = window.inner_size(wide, tall).min_inner_size(900.0_f64.min(wide), 600.0_f64.min(tall)).center().maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
+            let window = window.inner_size(wide, tall).min_inner_size(900.0_f64.min(wide), 600.0_f64.min(tall)).center().maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home)).initialization_script(window::bridge(&home));
+            // No system title bar: the frame's tab row is the window's top (src/window.rs). On macOS the title bar is an
+            // overlay that keeps the system's own three buttons; elsewhere the window has no decorations at all.
+            #[cfg(all(desktop, not(target_os = "macos")))]
+            let window = window.decorations(false);
+            #[cfg(target_os = "macos")]
+            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,
