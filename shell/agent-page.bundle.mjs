@@ -14349,9 +14349,10 @@ var FIELDS3 = Object.freeze({
   scale: ["change", "bound", "quota", "node", "pool", "pressure"],
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
-  attach: ["holder", "use", "place"]
+  attach: ["holder", "use", "place"],
+  cores: ["size", "processors", "engine"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
 var WORD3 = /^[a-z]+$/;
 var refuse14 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
@@ -14418,14 +14419,19 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name], processors: processorsFor(name, device) });
+  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: ENGINE_HOLDS }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
-var MOST_PROCESSORS = 16;
-function processorsFor(name, device) {
-  const table = SIZES[name]?.processors;
-  const n = device?.processors;
-  if (name !== "large" || !Number.isSafeInteger(n) || n < 1) return table;
-  return Math.min(MOST_PROCESSORS, Math.max(table, Math.floor(n / 2)));
+var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+var ENGINE_HOLDS = "four";
+function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO2.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
+  };
 }
 function fleetKernel(kernels) {
   const asker = {

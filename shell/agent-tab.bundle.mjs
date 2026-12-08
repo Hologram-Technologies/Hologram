@@ -24131,13 +24131,17 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name], processors: processorsFor(name, device) });
+  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: ENGINE_HOLDS }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
-function processorsFor(name, device) {
-  const table3 = SIZES[name]?.processors;
-  const n = device?.processors;
-  if (name !== "large" || !Number.isSafeInteger(n) || n < 1) return table3;
-  return Math.min(MOST_PROCESSORS, Math.max(table3, Math.floor(n / 2)));
+function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO2.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
+  };
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -24157,7 +24161,7 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, MOST_PROCESSORS;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, CORES, ENGINE_HOLDS;
 var init_fleet = __esm({
   "fleet.mjs"() {
     FIELDS3 = Object.freeze({
@@ -24171,9 +24175,10 @@ var init_fleet = __esm({
       scale: ["change", "bound", "quota", "node", "pool", "pressure"],
       sleep: ["holder", "pool", "storage"],
       size: ["memory", "processors", "use", "pressure"],
-      attach: ["holder", "use", "place"]
+      attach: ["holder", "use", "place"],
+      cores: ["size", "processors", "engine"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -24186,7 +24191,8 @@ var init_fleet = __esm({
       medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
-    MOST_PROCESSORS = 16;
+    CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+    ENGINE_HOLDS = "four";
   }
 });
 
