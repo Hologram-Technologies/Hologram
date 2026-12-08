@@ -329,7 +329,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const kernels = await page.evaluate(() => window.holospace.kernels);
       // The Holospace, work and runtime kernels' words, and those of each kernel loaded when first asked (the agent's, the net's, the voice's, the fleet's, the names', the ui's desk), as kernel.json pins them.
       const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "net" || k.name === "voice" || k.name === "fleet" || k.name === "names" || k.name === "ui").flatMap((k) => k.words);
-      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "tree", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi", ...agentWords].sort());
+      assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "format", "tree", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
       assert.equal(good.verdict, "verified");
