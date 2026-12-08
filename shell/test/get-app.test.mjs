@@ -27,12 +27,14 @@ test("what to do next is said for the file it was made for", () => {
 
 test("the steps name the file, and the unsigned warning only while the installers are unsigned", () => {
   const win = stepsFor(file("Hologram-win-x64.exe"));
-  assert.equal(win.length, 3);
+  assert.equal(win.length, 4);
   assert.match(win[0].text, /Open Hologram-win-x64\.exe/);
   assert.match(win[1].text, /More info, then Run anyway/);
-  assert.match(win[2].text, /no administrator password/);
+  assert.match(win[2].text, /for you alone/);
+  assert.match(win[3].text, /Hypervisor Platform.*one restart/, "the installer's administrator prompt and restart are said before they happen");
+  assert.ok(stepsFor(file("Hologram-win-arm64.exe")).every((s) => !/Hypervisor/.test(s.text)), "not on ARM, where the installer skips it");
   const signed = stepsFor(file("Hologram-win-x64.exe"), { signed: true });
-  assert.equal(signed.length, 2);
+  assert.equal(signed.length, 3);
   assert.ok(signed.every((s) => !/Run anyway/.test(s.text)));
   assert.equal(stepsFor(file("Hologram-mac-universal.dmg")).length, 3);
   assert.equal(stepsFor(file("Hologram-mac-universal.dmg"), { signed: true }).length, 2);

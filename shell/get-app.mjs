@@ -42,7 +42,10 @@ export function stepsFor(href, { signed = SIGNED } = {}) {
   if (/\.exe$/.test(href)) return [
     { icon: "file", text: `Open ${name} from your browser's downloads.` },
     ...(signed ? [] : [{ icon: "shield", text: "Windows will say it protected your PC, because Hologram is not signed yet. Choose More info, then Run anyway." }]),
-    { icon: "window", text: "Hologram installs for you alone, with no administrator password, and opens by itself." },
+    { icon: "window", text: "Hologram installs for you alone." },
+    // The installer turns on Windows Hypervisor Platform where it is off (desktop-tauri/src-tauri/windows/hooks.nsh):
+    // one administrator's consent and perhaps a restart. Not on Windows on ARM, where there is no engine to use it.
+    ...(/arm64/i.test(name) ? [] : [{ icon: "shield", text: "If Windows asks for an administrator, it is to turn on its Hypervisor Platform, which Hologram's Linux runs on. Windows may then need one restart." }]),
   ];
   if (/\.dmg$/.test(href)) return [
     { icon: "file", text: `Open ${name} from Downloads.` },
