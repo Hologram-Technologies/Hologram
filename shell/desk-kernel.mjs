@@ -6,7 +6,8 @@
 // project (ProjectPage.lex.tex) and console (ConsolePage.lex.tex). The kernel is opened by the fixed rule every
 // on-demand kernel is (kernel.mjs): pinned bytes by both names, verified as a holo, its vectors settled by its pin.
 // Nothing here decides anything; it carries the request and the answer.
-import { onDemandKernel, onDemandOf } from "./kernel.mjs";
+// kernel.mjs is imported only where the kernel is opened in this realm: on a page it would start hash.mjs, whose
+// WebAssembly a page that does not allow it to compile (console.html) reports as refused before it falls back.
 
 const here = new URL("./", import.meta.url);
 const fetched = async (path) => {
@@ -82,6 +83,7 @@ async function inWorkers(word) {
 /** The ui kernel opened here, by `bytes(path)` of shell/, asked `word`. */
 function opened(word, bytes) {
   const kernel = (async () => {
+    const { onDemandKernel, onDemandOf } = await import("./kernel.mjs");
     const pinned = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
     const entry = onDemandOf(pinned, bytes).find((k) => k.words?.includes(word));
     if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });

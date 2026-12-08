@@ -68,7 +68,7 @@ test("an ask is fast enough for a click", async () => {
   const times = [];
   for (let i = 0; i < 200; i++) {
     const t = performance.now();
-    await ask(`${event(ON.opened, { seal: 1, members: 1, provenance: 1, vectors: (i % 3), signature: (i % 4), verified: i % 2, error: i % 5, route: i % 4 })} ${Array.from({ length: CONSOLE_CODES.stateNumbers }, (_, j) => (j === 1 ? 1 : 0)).join(" ")}`);
+    await ask(`${event(ON.opened, { seal: 1, members: 1, provenance: 1, vectors: (i % 3), signature: (i % 4), verified: i % 2, error: i % 5, route: i % 4, later: i + 1 })} ${Array.from({ length: CONSOLE_CODES.stateNumbers }, (_, j) => (j === 1 ? 1 : 0)).join(" ")}`);
     times.push(performance.now() - t);
   }
   times.sort((a, b) => a - b);
