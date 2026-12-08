@@ -8,6 +8,7 @@
   ],
   "permissions": [
     "allow-machine-list",
+    "allow-machine-device",
     "allow-machine-prepare",
     "allow-machine-watch",
     "allow-machine-watched",

@@ -13,7 +13,7 @@ fn main() {
         "browser_open", "browser_navigate", "browser_show", "browser_hide", "browser_back", "browser_forward", "browser_reload", "browser_close", "browser_snapshot", "browser_act",
         "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type", "machine_console", "machine_files",
         "machine_read", "machine_write", "machine_remove", "machine_look", "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
-        "machine_watch", "machine_watched", "machine_unwatch",
+        "machine_watch", "machine_watched", "machine_unwatch", "machine_device",
     ];
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commands))).expect("the core's commands");
 }

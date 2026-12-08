@@ -32,7 +32,7 @@ pub const COMMANDS: &[&str] = &[
     "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
     "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
     "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
-    "machine_watch", "machine_watched", "machine_unwatch",
+    "machine_watch", "machine_watched", "machine_unwatch", "machine_device",
 ];
 
 type Done = Result<Value, Failure>;
@@ -289,6 +289,70 @@ fn remember<R: Runtime>(app: &AppHandle<R>, id: &str, snapshot: &str) -> Result<
         r.host_boot = host_boot();
     }
     save_records(app, &machines)
+}
+
+/// This device's physical memory, in bytes: all of it, and what is free for a new program now. None where this
+/// build does not read it (macOS and the phones, which have no engine either).
+fn host_memory() -> Option<(u64, u64)> {
+    #[cfg(target_os = "linux")]
+    {
+        let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+        return meminfo(&text);
+    }
+    #[cfg(windows)]
+    {
+        // MEMORYSTATUSEX, as kernel32 lays it out: 64 bytes, its own length first.
+        #[repr(C)]
+        #[allow(dead_code)]
+        struct Status {
+            length: u32,
+            load: u32,
+            total_phys: u64,
+            avail_phys: u64,
+            total_page_file: u64,
+            avail_page_file: u64,
+            total_virtual: u64,
+            avail_virtual: u64,
+            avail_extended_virtual: u64,
+        }
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GlobalMemoryStatusEx(status: *mut Status) -> i32;
+        }
+        let mut status = Status { length: std::mem::size_of::<Status>() as u32, load: 0, total_phys: 0, avail_phys: 0, total_page_file: 0, avail_page_file: 0, total_virtual: 0, avail_virtual: 0, avail_extended_virtual: 0 };
+        if unsafe { GlobalMemoryStatusEx(&mut status) } == 0 {
+            return None;
+        }
+        return Some((status.total_phys, status.avail_phys));
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
+/// MemTotal and MemAvailable of /proc/meminfo, in bytes.
+#[allow(dead_code)]
+fn meminfo(text: &str) -> Option<(u64, u64)> {
+    let kb = |name: &str| text.lines().find_map(|l| l.strip_prefix(name)?.trim().strip_suffix("kB")?.trim().parse::<u64>().ok());
+    Some((kb("MemTotal:")? * 1024, kb("MemAvailable:")? * 1024))
+}
+
+/// Under this much free memory the device is short of it now: a desktop machine takes up to 3 GiB.
+const SHORT_OF_MEMORY: u64 = 4 << 30;
+
+/// What the device has, as the size word's labels are read from it (shell/fleet.mjs `sizeLabels`): memory in whole
+/// GiB to the nearest (a 32 GB device reports a little under 32 GiB, and is a 32 GB device), logical processors, and
+/// whether it is short of memory now. Null when the memory was not read, so the page falls back to what it can see.
+fn device_answer(memory: Option<(u64, u64)>, processors: usize) -> Value {
+    let Some((total, available)) = memory else { return Value::Null };
+    json!({ "memoryGiB": (total + (1 << 29)) >> 30, "processors": processors, "pressure": available < SHORT_OF_MEMORY })
+}
+
+/// What this device has, read by the core: a page sees at most 8 GB of memory whatever the device has, and never what
+/// is free. Read-only; it says nothing of any machine and nothing that names the person or the device.
+#[tauri::command]
+pub async fn machine_device<R: Runtime>(_app: AppHandle<R>, _webview: Webview<R>, _body: Value) -> Done {
+    let processors = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0);
+    Ok(device_answer(host_memory(), processors))
 }
 
 #[tauri::command]
@@ -882,7 +946,7 @@ pub fn bridge(home: &tauri::Url) -> String {
 pub const BRIDGE: &str = r#"(() => {
   if (location.origin !== __HOME__ || !window.__TAURI_INTERNALS__) return;
   const call = (name) => (body = {}) => window.__TAURI_INTERNALS__.invoke("machine_" + name, { body });
-  const names = ["list", "prepare", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
+  const names = ["list", "prepare", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward", "device"];
   // The console as it is written, by machine: the core calls __hologramMachineHeard(id, text).
   const heard = new Map();
   Object.defineProperty(window, "__hologramMachineHeard", { value: (id, text) => { for (const listener of heard.get(id) ?? []) listener(text); } });
@@ -930,6 +994,23 @@ pub const BRIDGE: &str = r#"(() => {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_device_is_told_in_whole_gib_and_short_of_memory_under_four_free() {
+        let gib = 1u64 << 30;
+        // A 32 GB device as Windows reports it: a little under 32 GiB, 20 GiB free.
+        assert_eq!(device_answer(Some((32 * gib - 200 * (1 << 20), 20 * gib)), 12), json!({ "memoryGiB": 32, "processors": 12, "pressure": false }));
+        assert_eq!(device_answer(Some((16 * gib, 4 * gib - 1)), 8)["pressure"], json!(true));
+        assert_eq!(device_answer(Some((16 * gib, 4 * gib)), 8)["pressure"], json!(false));
+        // Memory not read: nothing is told, so the page keeps its own view.
+        assert_eq!(device_answer(None, 8), Value::Null);
+        assert_eq!(meminfo("MemTotal:       32734240 kB
+MemFree:  1 kB
+MemAvailable:   20971520 kB
+"), Some((32734240 * 1024, 20971520 * 1024)));
+        assert_eq!(meminfo("MemTotal: 1 kB
+"), None);
+    }
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
         Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None }
