@@ -53,7 +53,8 @@ const driver = () => {
   };
 };
 
-for (const name of ["chromium", "firefox", "webkit"]) {
+// A browser job installs one engine and names it in BROWSERS; with none named, all three run.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: with no host that runs machines the page says so and offers nothing`, async () => {
     const browser = await playwright[name].launch();
     try {
