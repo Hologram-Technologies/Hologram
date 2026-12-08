@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ARCHITECTURES, canonical, createHost, identityOf, lifeOf, ownStorageOf, preimageOf } from "../host.mjs";
-import { json, kernels, reference } from "./helpers.mjs";
+import { json, kernelSources, kernels, reference } from "./helpers.mjs";
 
 const definition = { image: "sha256:" + "ab".repeat(32), features: ["git", "node"], memory: 512, env: { LANG: "C", TERM: "xterm" } };
 const always = { granted: () => true, denied: () => false };
@@ -13,8 +13,7 @@ const everything = { capabilities: ["show", "read", "write", "network", "secrets
 // What every visit needs before an app runs is the Holospace kernel's holo; the rest the work kernel's, opened when first asked.
 test("every kernel runs on a proved holo", () => {
   const sources = Object.entries(kernels).filter(([, k]) => k?.source).map(([key, k]) => [key, k.source]);
-  const later = "holo, opened when first asked";
-  assert.deepEqual(Object.fromEntries(sources), { launchVerdict: "holo", admission: "holo", isolation: "holo", capabilityGate: "holo", lifecycle: "holo", start: "holo", ideBoundary: later, programImports: later, process: later, command: later, commandLine: later, routing: later, blocking: later, builtin: later, semver: later, resolve: later, tree: later, install: later, substitute: later, egress: later, secret: later, model: later, context: later, tool: later, bridge: later, apply: later, memo: later, toolchain: later, hunk: later, ghost: later, instruct: later, exec: later, taint: later, index: later, claim: later, remember: later, weights: later, review: later, policy: later, delegate: later, ingest: later, extract: later, ground: later, cite: later, publish: later, curate: later, source: later, door: later, account: later, arrive: later, extend: later, improve: later, roster: later, hold: later, budget: later, peer: later, carry: later, serve: later, flow: later, reach: later, profile: later, outbound: later, quota: later, pull: later, workload: later, share: later, join: later, scale: later, sleep: later, size: later, attach: later, voice: later, turn: later, relay: later, place: later, hear: later, speak: later, end: later, manner: later, appwindow: later, appdialog: later, appfile: later, appfetch: later, appexternal: later, appipc: later, appapi: later, bind: later, kind: later, name: later, ready: later, same: later, say: later });
+  assert.deepEqual(Object.fromEntries(sources), kernelSources());
 });
 
 // Guarantees 21 and 22, on the body.

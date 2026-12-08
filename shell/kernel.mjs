@@ -31,8 +31,9 @@ export const ANSWER_MEMO = "holospace/kernel-answer/1";
 // would ask admission again while the same question waits on it, and never answer. Admission is the guest's alone.
 const UNKEPT = new Set(["admission"]);
 
-// The shell's name for each kernel, and the word the holos route on.
-const WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", substitute: "substitute", 
+// The shell's name for each kernel, and the word the holos route on. Exported for the tests, which hold it to
+// the words kernel.json pins (test/helpers.mjs kernelSources), so no test keeps a second list of them.
+export const WORDS = Object.freeze({ launchVerdict: "verdict", admission: "admission", isolation: "isolation", capabilityGate: "gate", lifecycle: "lifecycle", ideBoundary: "ide", programImports: "imports", process: "process", command: "command", commandLine: "line", routing: "route", start: "start", blocking: "blocking", builtin: "builtin", semver: "semver", resolve: "resolve", tree: "tree", install: "install", substitute: "substitute", 
 egress: "egress", secret: "secret", model: "model", context: "context", tool: "tool", bridge: "bridge", apply: "apply", memo: "memo", toolchain: "toolchain", hunk: "hunk", ghost: "ghost", instruct: "instruct", exec: "exec", taint: "taint", index: "index", claim: "claim", remember: "remember", weights: "weights", review: "review", policy: "policy", delegate: "delegate", ingest: "ingest", extract: "extract", ground: "ground", cite: "cite", publish: "publish", curate: "curate", source: "source", door: "door", account: "account", arrive: "arrive", extend: "extend", improve: "improve", roster: "roster", hold: "hold", budget: "budget",
 peer: "peer", carry: "carry", serve: "serve", flow: "flow", reach: "reach",
 profile: "profile", outbound: "outbound", quota: "quota", pull: "pull", workload: "workload", share: "share", join: "join", scale: "scale", sleep: "sleep", size: "size", attach: "attach",

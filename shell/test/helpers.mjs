@@ -3,7 +3,7 @@
 // in test/specs/ are the statements the LexLean model was first rendered from;
 // the reference shares no code with the holo, so agreement means something.
 import { readFile } from "node:fs/promises";
-import { onDemandOf, openKernels } from "../kernel.mjs";
+import { WORDS, onDemandOf, openKernels } from "../kernel.mjs";
 
 export const at = (path) => new URL(path, import.meta.url);
 export const bytes = async (path) => new Uint8Array(await readFile(at(path)));
@@ -91,6 +91,25 @@ export const pinned = await json("../kernels/kernel.json");
 
 /** The on-demand kernels the pin names, each read from disk when it is first asked. */
 export const onDemand = () => onDemandOf(pinned, (path) => bytes(`../${path}`));
+
+// Where each of the shell's kernels must be answered, read from the two places that state it and from no list of
+// its own: the shell's words (kernel.mjs WORDS) and the words each on-demand kernel pins (kernel.json). A word the
+// shell asks that no kernel pins is the launch kernel's, and the launch kernel's words are the six below, so a word
+// dropped from its kernel's pin shows up here as a seventh. A pinned word the shell does not ask, other than the two
+// the work kernel answers for its own build, fails too. Adding a word to a kernel and the shell edits no test.
+export const LAUNCH_WORDS = Object.freeze(["launchVerdict", "admission", "isolation", "capabilityGate", "lifecycle", "start"]);
+const UNASKED = new Set(["build", "workspace"]);
+export function kernelSources(pins = pinned) {
+  const later = "holo, opened when first asked";
+  const onDemandWords = new Set(pins.onDemand.flatMap((k) => k.words ?? []));
+  const asked = new Set(Object.values(WORDS));
+  const unasked = [...onDemandWords].filter((w) => !asked.has(w) && !UNASKED.has(w));
+  if (unasked.length) throw new Error(`kernel.json pins words the shell does not ask: ${unasked.join(", ")}`);
+  const sources = Object.fromEntries(Object.entries(WORDS).map(([name, word]) => [name, onDemandWords.has(word) ? later : "holo"]));
+  const launch = Object.keys(sources).filter((name) => sources[name] === "holo");
+  if (launch.join() !== LAUNCH_WORDS.join()) throw new Error(`the launch kernel's words are ${LAUNCH_WORDS.join(", ")}; the shell answers ${launch.join(", ")} from it`);
+  return sources;
+}
 
 export const kernels = await openKernels({ holoBytes: await bytes(`../${pinned.holo}`), pin: pinned.blake3, sha256: pinned.sha256, onDemand: onDemand() });
 
