@@ -1,0 +1,383 @@
+\begin{lexlean}{VoicePage}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onStatus, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onSized, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onReady, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onFailed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: onPress, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: onPressed, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: onStopped, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: onKept, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: onThinking, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: onHeard, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: onBargeIn, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: phaseOpening, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: phaseReady, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: phaseFailed, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: doPress, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: doOpenMic, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: doStop, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doAnswer, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayOpening, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayStatus, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayPress, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayFailed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayDownloading, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayTalk, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: sayStop, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: saySaveOne, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: saySaveMany, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: sayNoMic, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: sayNothingHeard, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: sayInterrupted, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: talkEventNumbers, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: talkStateNumbers, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: talkViewNumbers, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{
+  name: talkSays,
+  parameters: [],
+  result: (List String),
+  body: (cons "Opening the kernels…" (cons "{status}" (cons "Press Talk and speak. Press Stop to end." (cons "Failed: {error}" (cons "the language model is still downloading ({have} of {size} MB); reload when it is done" (cons "Talk" (cons "Stop" (cons "Save {n} recording" (cons "Save {n} recordings" (cons "the voice kernel did not open the microphone" (cons "(nothing heard)" (cons "interrupted" (nil String)))))))))))))
+}
+
+definition{
+  name: talkWordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (talkWordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: TalkState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: phase, type: Nat},
+    {name: why, type: Nat},
+    {name: told, type: Nat},
+    {name: talking, type: Nat},
+    {name: kept, type: Nat},
+    {name: effect, type: Nat},
+    {name: line, type: Nat}
+  ]
+}
+
+structure{
+  name: TalkEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: a, type: Nat}
+  ]
+}
+
+definition{
+  name: initialTalk,
+  parameters: [],
+  result: TalkState,
+  body: (record TalkState {phase := 0, why := 0, told := 0, talking := 0, kept := 0, effect := 0, line := 0}),
+  executable: true
+}
+
+definition{name: isSet, parameters: [k : Nat], result: Bool, body: (0 <? k), executable: true}
+
+definition{name: isOn, parameters: [e : TalkEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{name: isIn, parameters: [s : TalkState, k : Nat], result: Bool, body: ((project s phase) =? k), executable: true}
+
+definition{
+  name: halfLoaded,
+  parameters: [s : TalkState, e : TalkEvent],
+  result: Bool,
+  body: ((isOn e (onSized)) && ((isIn s (phaseOpening)) && (not (isSet (project e a))))),
+  executable: true
+}
+
+definition{
+  name: fails,
+  parameters: [s : TalkState, e : TalkEvent],
+  result: Bool,
+  body: ((halfLoaded s e) || ((isOn e (onFailed)) && (not (isIn s (phaseFailed))))),
+  executable: true
+}
+
+definition{
+  name: allowed,
+  parameters: [s : TalkState, e : TalkEvent],
+  result: Bool,
+  body: (((isOn e (onPressed)) && (isIn s (phaseReady))) && (isSet (project e a))),
+  executable: true
+}
+
+definition{
+  name: statusOf,
+  parameters: [s : TalkState],
+  result: Nat,
+  body: (if (isIn s (phaseReady)) then (sayPress) else (if (isIn s (phaseFailed)) then (sayFailed) else (if (isSet (project s told)) then (sayStatus) else (sayOpening)))),
+  executable: true
+}
+
+definition{
+  name: saveOf,
+  parameters: [s : TalkState],
+  result: Nat,
+  body: (if ((project s kept) =? 0) then 0 else (if ((project s kept) =? 1) then (saySaveOne) else (saySaveMany))),
+  executable: true
+}
+
+definition{
+  name: stepOn,
+  parameters: [s : TalkState, e : TalkEvent],
+  result: TalkState,
+  body: (record TalkState {
+    phase := (if (fails s e) then (phaseFailed) else (if ((isOn e (onReady)) && (isIn s (phaseOpening))) then (phaseReady) else (project s phase))),
+    why := (if (halfLoaded s e) then (sayDownloading) else (if (fails s e) then 0 else (project s why))),
+    told := (if ((isOn e (onStatus)) && (isIn s (phaseOpening))) then 1 else (project s told)),
+    talking := (if (allowed s e) then 1 else (if (isOn e (onStopped)) then 0 else (project s talking))),
+    kept := (if (isOn e (onKept)) then ((project s kept) + 1) else (project s kept)),
+    effect := (if ((isOn e (onPress)) && (isIn s (phaseReady))) then (if (isSet (project s talking)) then (doStop) else (doPress)) else (if (allowed s e) then (doOpenMic) else (if ((isOn e (onThinking)) && (isIn s (phaseReady))) then (doAnswer) else 0))),
+    line := (if (((isOn e (onPressed)) && (isIn s (phaseReady))) && (not (isSet (project e a)))) then (sayNoMic) else (if ((isOn e (onHeard)) && (isSet (project e a))) then (sayNothingHeard) else (if (isOn e (onBargeIn)) then (sayInterrupted) else 0)))
+  }),
+  executable: true
+}
+
+definition{
+  name: settled,
+  parameters: [s : TalkState],
+  result: TalkState,
+  body: (record TalkState {phase := (project s phase), why := (project s why), told := (project s told), talking := (project s talking), kept := (project s kept), effect := 0, line := 0}),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [s : TalkState, e : TalkEvent],
+  result: TalkState,
+  body: (if (isOn e 0) then (settled s) else (stepOn s e)),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : TalkState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (statusOf s) (cons (project s why) (cons (if (isSet (project s talking)) then (sayStop) else (sayTalk)) (cons (WindowDesk::natOfBool (isIn s (phaseReady))) (cons (saveOf s) (cons (WindowDesk::natOfBool (isSet (project s kept))) (cons (project s kept) (cons (project s effect) (cons (project s line) tail)))))))))),
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : TalkState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (project s why) (cons (project s told) (cons (project s talking) (cons (project s kept) (cons (project s effect) (cons (project s line) tail))))))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : TalkEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e a) tail)),
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: TalkState,
+  body: (record TalkState {phase := (WindowDesk::nthOr list 0), why := (WindowDesk::nthOr list 1), told := (WindowDesk::nthOr list 2), talking := (WindowDesk::nthOr list 3), kept := (WindowDesk::nthOr list 4), effect := (WindowDesk::nthOr list 5), line := (WindowDesk::nthOr list 6)}),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: TalkEvent,
+  body: (record TalkEvent {kind := (WindowDesk::nthOr list 0), a := (WindowDesk::nthOr list 1)}),
+  executable: true
+}
+
+structure{
+  name: TalkAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: TalkEvent},
+    {name: state, type: TalkState}
+  ]
+}
+
+definition{
+  name: decodeTalk,
+  parameters: [list : (List Nat)],
+  result: (Option TalkAsk),
+  body: (if ((WindowDesk::numsLength list) =? (talkEventNumbers)) then (ctor Option.some [TalkAsk] (record TalkAsk {event := (eventAt list), state := (initialTalk)})) else (if ((WindowDesk::numsLength list) =? ((talkEventNumbers) + (talkStateNumbers))) then (ctor Option.some [TalkAsk] (record TalkAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (talkEventNumbers)))})) else (ctor Option.none [TalkAsk]))),
+  executable: true
+}
+
+definition{
+  name: talkAnswerNums,
+  parameters: [ask : TalkAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat))),
+  executable: true
+}
+
+definition{name: talkRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2074616c6b207769746820697473206e756d62657273}
+
+definition{
+  name: talkAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeTalk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (talkRefusal)
+    | Option.some ask => (WindowDesk::numsText (talkAnswerNums ask))) else (talkRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_voice_page_say_has_its_words,
+  parameters: [],
+  statement: ((talkWordsCount (talkSays)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_voice_page_look_asks_nothing_and_a_second_changes_nothing,
+  parameters: [s : TalkState],
+  statement: ((step (step s (record TalkEvent {kind := 0, a := 0})) (record TalkEvent {kind := 0, a := 0})) = (step s (record TalkEvent {kind := 0, a := 0}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_voice_page_look_leaves_no_effect,
+  parameters: [s : TalkState],
+  statement: ((project (step s (record TalkEvent {kind := 0, a := 0})) effect) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_voice_page_look_leaves_no_line,
+  parameters: [s : TalkState],
+  statement: ((project (step s (record TalkEvent {kind := 0, a := 0})) line) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_language_model_still_downloading_fails_the_page_and_says_so,
+  parameters: [],
+  statement: ((((project (step (initialTalk) (record TalkEvent {kind := 2, a := 0})) phase) =? (phaseFailed)) && (((project (step (initialTalk) (record TalkEvent {kind := 2, a := 0})) why) =? (sayDownloading)) && ((statusOf (step (initialTalk) (record TalkEvent {kind := 2, a := 0}))) =? (sayFailed)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: talk_is_offered_only_when_the_voice_is_ready,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (nil Nat)) 4) =? 0) && (((WindowDesk::nthOr (view (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (nil Nat)) 4) =? 1) && ((project (step (initialTalk) (record TalkEvent {kind := 5, a := 0})) effect) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_microphone_opens_only_when_the_voice_kernel_allows,
+  parameters: [],
+  statement: ((((project (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) effect) =? (doPress)) && (((project (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 6, a := 0})) talking) =? 0) && (((project (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 6, a := 0})) line) =? (sayNoMic)) && ((project (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 6, a := 1})) effect) =? (doOpenMic))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_press_while_talking_stops_and_the_button_says_so,
+  parameters: [],
+  statement: ((((project (step (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 6, a := 1})) (record TalkEvent {kind := 5, a := 0})) effect) =? (doStop)) && (((WindowDesk::nthOr (view (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 6, a := 1})) (nil Nat)) 3) =? (sayStop)) && ((WindowDesk::nthOr (view (step (step (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 6, a := 1})) (record TalkEvent {kind := 5, a := 0})) (record TalkEvent {kind := 7, a := 0})) (nil Nat)) 3) =? (sayTalk)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_save_button_counts_its_recordings,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (nil Nat)) 6) =? 0) && (((WindowDesk::nthOr (view (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 8, a := 0})) (nil Nat)) 5) =? (saySaveOne)) && (((WindowDesk::nthOr (view (step (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 8, a := 0})) (record TalkEvent {kind := 8, a := 0})) (nil Nat)) 5) =? (saySaveMany)) && ((WindowDesk::nthOr (view (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 8, a := 0})) (nil Nat)) 6) =? 1)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_transcript_is_said_as_nothing_heard,
+  parameters: [],
+  statement: ((((project (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 10, a := 1})) line) =? (sayNothingHeard)) && ((project (step (step (step (step (initialTalk) (record TalkEvent {kind := 1, a := 0})) (record TalkEvent {kind := 2, a := 1})) (record TalkEvent {kind := 3, a := 0})) (record TalkEvent {kind := 10, a := 0})) line) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_voice_page_answer_is_the_view_of_its_step,
+  parameters: [ask : TalkAsk],
+  statement: ((talkAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_voice_page_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeTalk (eventNums (record TalkEvent {kind := 1, a := 2}) (stateNums (record TalkState {phase := 2, why := 3, told := 4, talking := 5, kept := 6, effect := 7, line := 8}) (nil Nat)))) = (ctor Option.some [TalkAsk] (record TalkAsk {event := (record TalkEvent {kind := 1, a := 2}), state := (record TalkState {phase := 2, why := 3, told := 4, talking := 5, kept := 6, effect := 7, line := 8})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
