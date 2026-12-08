@@ -23,7 +23,7 @@ import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, yo
 
 const BUILD = { wasm: "lexlean-8cc842abbc.wasm", commit: "8cc842abbc", prism: "0.11.14", lean: "4.32.2" };
 const FILES = ["src/Model.lex.tex", "src/Content.lex.tex"];
-const ROOTS = ["anyhost", "asks", "calm", "chart", "charted", "form", "framing", "fresh", "heat", "home", "hosts", "item", "joined", "labelled", "pictured", "read", "rows", "sources", "span", "start", "step", "taller", "ticked", "ticket", "turn", "view", "whole", "window"];
+const ROOTS = ["anyhost", "asks", "calm", "chart", "charted", "form", "framing", "fresh", "heat", "home", "hosts", "item", "joined", "labelled", "lit", "pictured", "read", "rows", "sources", "span", "start", "step", "taller", "ticked", "ticket", "turn", "view", "whole", "window"];
 const HOSTS = ["example.org", "example.net"];         // the granted list. Reserved names: nothing real is linked.
 const TICK_MS = 3000;
 const $ = (id) => document.getElementById(id);
@@ -800,6 +800,8 @@ async function playMusic(it, r, address) {
 lab.music = { widget: player, find: musicFind, last: () => home.musicLast, player: player.state, pause: player.pause, keepNow: player.keepNow };
 // the side cards are blocks a person can move, remove and put back (arrange.mjs); each card asks it where to sit
 const arrange = homeMode ? createArrange($("frame")) : null;
+// The light behind the page (?light): computed by the model each frame, drawn by the graphics processor (backdrop.mjs).
+if (homeMode && new URLSearchParams(location.search).has("light")) import("./backdrop.mjs").then((m) => m.mount()).catch((error) => { (window.lab ??= {}).backdropError = String(error.message); });
 if (homeMode) { player.mount(document.body); player.dock($("frame"), () => arrange.anchor("music", () => document.querySelector("#page aside.weather"))); }
 // the Games card sits under the Music card (or under the weather when the Music card is the bar at the foot)
 if (homeMode) import("./games.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("games", () => document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.gamesError = String(e.message); });

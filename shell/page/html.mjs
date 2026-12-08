@@ -91,6 +91,18 @@ export const DRAW_SHAPES = Object.freeze([
   { name: "glow", fields: ["nat", "nat", "nat"] },               // x, y, radius: the ink fading to nothing at the edge
   { name: "blend", fields: ["nat"] },                            // 0 paint over, 1 add light
 ]);
+/** Steps of a light node (kind 16): a small stack program the renderer turns into one GPU program, run for every
+ *  screen pixel. Places are in the node's own units (its width and height); the picture covers its box at any size. */
+export const PAINT_SHAPES = Object.freeze([
+  { name: "rings", fields: ["nat", "nat", "nat", "nat"] },  // push: waves around (x, y), pitch, phase in thousandths of a pitch
+  { name: "glow", fields: ["nat", "nat", "nat"] },          // push: light at (x, y) fading over radius
+  { name: "curve", fields: ["nat", "nat", "nat"] },         // push: a line through the points so far, from x1 (first point) back to x0, thickness
+  { name: "join", fields: ["nat"] },                        // pop two, push one: 0 multiply, 1 add, 2 the larger
+  { name: "gain", fields: ["nat"] },                        // pop, push it times n thousandths
+  { name: "edge", fields: ["nat", "nat"] },                 // pop, push 0 below lo, 1 above hi (thousandths), smooth between
+  { name: "ink", fields: ["nat", "nat"] },                  // pop, add it to the picture in this colour token at this opacity (hundredths)
+  { name: "point", fields: ["nat"] },                       // one more height for the next curve
+]);
 export const INKS = Object.freeze(["ink", "soft", "accent", "wash", "a1", "a2", "a3", "a4", "paper"]);
 
 /** Names to codes, for a hand-written tree. A model would use its own named constants instead. */

@@ -297,6 +297,7 @@ return run;
 
 
 
+
 function f0(v0, v1, v2) {
   {
     const v3 = v2.f0;
@@ -784,6 +785,7 @@ function run(a0) {
 return run;
 },
 "home": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
 
 
 
@@ -1855,6 +1857,249 @@ function run(a0) {
 
 return run;
 },
+"lit": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+
+
+
+
+
+function f0(v0, v1) {
+  {
+    const v2 = v1.f0;
+    const v3 = v1.f1;
+    const v4 = f1(v0, 23000n, 1000n);
+    if (v4 === OVERFLOW) return OVERFLOW;
+    const v5 = natAdd(300n, v4);
+    if (v5 === OVERFLOW) return OVERFLOW;
+    const v6 = f1(v0, 31000n, 600n);
+    if (v6 === OVERFLOW) return OVERFLOW;
+    const v7 = natAdd(150n, v6);
+    if (v7 === OVERFLOW) return OVERFLOW;
+    const v8 = natQuot(v0, 30n, 0n);
+    const v9 = natRem(v8, 46000n, 0n);
+    const v10 = Object.freeze({ c: 0, f0: v5, f1: v7, f2: 46n, f3: v9 });
+    const v11 = f1(v0, 29000n, 900n);
+    if (v11 === OVERFLOW) return OVERFLOW;
+    const v12 = natSub(1300n, v11);
+    const v13 = f1(v0, 19000n, 600n);
+    if (v13 === OVERFLOW) return OVERFLOW;
+    const v14 = natSub(750n, v13);
+    const v15 = natQuot(v0, 37n, 0n);
+    const v16 = natRem(v15, 52000n, 0n);
+    const v17 = Object.freeze({ c: 0, f0: v12, f1: v14, f2: 52n, f3: v16 });
+    const v18 = Object.freeze({ c: 3, f0: 0n });
+    const v19 = Object.freeze({ c: 5, f0: 620n, f1: 1000n });
+    const v20 = f1(v0, 41000n, 600n);
+    if (v20 === OVERFLOW) return OVERFLOW;
+    const v21 = natAdd(500n, v20);
+    if (v21 === OVERFLOW) return OVERFLOW;
+    const v22 = f1(v0, 27000n, 300n);
+    if (v22 === OVERFLOW) return OVERFLOW;
+    const v23 = natAdd(300n, v22);
+    if (v23 === OVERFLOW) return OVERFLOW;
+    const v24 = Object.freeze({ c: 1, f0: v21, f1: v23, f2: 620n });
+    const v25 = Object.freeze({ c: 3, f0: 0n });
+    const v26 = Object.freeze({ c: 6, f0: 2n, f1: 22n });
+    const v27 = f1(v0, 29000n, 900n);
+    if (v27 === OVERFLOW) return OVERFLOW;
+    const v28 = natSub(1300n, v27);
+    const v29 = f1(v0, 19000n, 600n);
+    if (v29 === OVERFLOW) return OVERFLOW;
+    const v30 = natSub(750n, v29);
+    const v31 = natQuot(v0, 43n, 0n);
+    const v32 = natRem(v31, 64000n, 0n);
+    const v33 = Object.freeze({ c: 0, f0: v28, f1: v30, f2: 64n, f3: v32 });
+    const v34 = f1(v0, 23000n, 1000n);
+    if (v34 === OVERFLOW) return OVERFLOW;
+    const v35 = natAdd(300n, v34);
+    if (v35 === OVERFLOW) return OVERFLOW;
+    const v36 = f1(v0, 31000n, 600n);
+    if (v36 === OVERFLOW) return OVERFLOW;
+    const v37 = natAdd(150n, v36);
+    if (v37 === OVERFLOW) return OVERFLOW;
+    const v38 = natQuot(v0, 53n, 0n);
+    const v39 = natRem(v38, 58000n, 0n);
+    const v40 = Object.freeze({ c: 0, f0: v35, f1: v37, f2: 58n, f3: v39 });
+    const v41 = Object.freeze({ c: 3, f0: 0n });
+    const v42 = Object.freeze({ c: 5, f0: 700n, f1: 1000n });
+    const v43 = f1(v0, 37000n, 500n);
+    if (v43 === OVERFLOW) return OVERFLOW;
+    const v44 = natSub(1200n, v43);
+    const v45 = f1(v0, 33000n, 300n);
+    if (v45 === OVERFLOW) return OVERFLOW;
+    const v46 = natSub(650n, v45);
+    const v47 = Object.freeze({ c: 1, f0: v44, f1: v46, f2: 520n });
+    const v48 = Object.freeze({ c: 3, f0: 0n });
+    const v49 = Object.freeze({ c: 6, f0: 5n, f1: 15n });
+    const v50 = f3(v3, v2);
+    const v51 = f3(v3, v2);
+    const v52 = f5(v3, v2);
+    const v53 = natSub(v51, v52);
+    const v54 = f4(1n, v53);
+    const v55 = Object.freeze({ c: 2, f0: 0n, f1: 1600n, f2: 3n });
+    const v56 = Object.freeze({ c: 6, f0: 2n, f1: 55n });
+    const v57 = null;
+    const v58 = cons(v56, v57);
+    const v59 = cons(v55, v58);
+    const v60 = f2(v50, v54, v2, v59);
+    if (v60 === OVERFLOW) return OVERFLOW;
+    const v61 = cons(v49, v60);
+    const v62 = cons(v48, v61);
+    const v63 = cons(v47, v62);
+    const v64 = cons(v42, v63);
+    const v65 = cons(v41, v64);
+    const v66 = cons(v40, v65);
+    const v67 = cons(v33, v66);
+    const v68 = cons(v26, v67);
+    const v69 = cons(v25, v68);
+    const v70 = cons(v24, v69);
+    const v71 = cons(v19, v70);
+    const v72 = cons(v18, v71);
+    const v73 = cons(v17, v72);
+    const v74 = cons(v10, v73);
+    const v75 = Object.freeze({ c: 16, f0: 1600n, f1: 900n, f2: "A slow field of light behind the page, with the latest prices as a line across it", f3: v74 });
+    return v75;
+  }
+}
+function f1(v0, v1, v2) {
+  const v3 = natRem(v0, v1, 0n);
+  const v4 = f7(v3, v1);
+  if (v4 === OVERFLOW) return OVERFLOW;
+  const v5 = natMul(v4, 2000n);
+  if (v5 === OVERFLOW) return OVERFLOW;
+  const v6 = natQuot(v5, v1, 0n);
+  const v7 = f6(v6, v2);
+  if (v7 === OVERFLOW) return OVERFLOW;
+  return v7;
+}
+function f2(v0, v1, v2, v3) {
+  if (v2 === null) {
+    return v3;
+  } else {
+    const v4 = v2.h;
+    const v5 = v2.t;
+    {
+      const v6 = v4.f0;
+      const v7 = v4.f1;
+      const v8 = v4.f2;
+      const v9 = v4.f3;
+      const v10 = natSub(v0, v9);
+      const v11 = natMul(v10, 300n);
+      if (v11 === OVERFLOW) return OVERFLOW;
+      const v12 = natQuot(v11, v1, 0n);
+      const v13 = natAdd(300n, v12);
+      if (v13 === OVERFLOW) return OVERFLOW;
+      const v14 = Object.freeze({ c: 7, f0: v13 });
+      const v15 = f2(v0, v1, v5, v3);
+      if (v15 === OVERFLOW) return OVERFLOW;
+      const v16 = cons(v14, v15);
+      return v16;
+    }
+  }
+}
+function f3(p0, p1) {
+  let v0 = p0;
+  let v1 = p1;
+  for (;;) {
+    if (v1 === null) {
+      return v0;
+    } else {
+      const v2 = v1.h;
+      const v3 = v1.t;
+      {
+        const v4 = v2.f0;
+        const v5 = v2.f1;
+        const v6 = v2.f2;
+        const v7 = v2.f3;
+        const v8 = f4(v0, v5);
+        const n1 = v8;
+        const n2 = v3;
+        v0 = n1;
+        v1 = n2;
+        continue;
+      }
+    }
+  }
+}
+function f4(v0, v1) {
+  const v2 = (v0 < v1);
+  if (v2) {
+    return v1;
+  } else {
+    return v0;
+  }
+}
+function f5(p0, p1) {
+  let v0 = p0;
+  let v1 = p1;
+  for (;;) {
+    if (v1 === null) {
+      return v0;
+    } else {
+      const v2 = v1.h;
+      const v3 = v1.t;
+      {
+        const v4 = v2.f0;
+        const v5 = v2.f1;
+        const v6 = v2.f2;
+        const v7 = v2.f3;
+        const v8 = f8(v0, v6);
+        const n1 = v8;
+        const n2 = v3;
+        v0 = n1;
+        v1 = n2;
+        continue;
+      }
+    }
+  }
+}
+function f6(v0, v1) {
+  const v2 = natMul(v0, v0);
+  if (v2 === OVERFLOW) return OVERFLOW;
+  const v3 = natAdd(v0, v0);
+  if (v3 === OVERFLOW) return OVERFLOW;
+  const v4 = natSub(3000n, v3);
+  const v5 = natMul(v2, v4);
+  if (v5 === OVERFLOW) return OVERFLOW;
+  const v6 = natQuot(v5, 1000000n, 0n);
+  const v7 = natMul(v6, v1);
+  if (v7 === OVERFLOW) return OVERFLOW;
+  const v8 = natQuot(v7, 1000n, 0n);
+  return v8;
+}
+function f7(v0, v1) {
+  const v2 = natAdd(v0, v0);
+  if (v2 === OVERFLOW) return OVERFLOW;
+  const v3 = (v2 < v1);
+  if (v3) {
+    return v0;
+  } else {
+    const v4 = natSub(v1, v0);
+    return v4;
+  }
+}
+function f8(v0, v1) {
+  const v2 = (v0 < v1);
+  if (v2) {
+    return v0;
+  } else {
+    return v1;
+  }
+}
+const ck0 = (x) => isNat(x);
+const ck1 = (x) => (isTag(x, 0, 2) && ck2(x.f0) && ck0(x.f1));
+const ck2 = (x) => (() => { for (let y = x; y !== null; y = y.t) { if (typeof y !== "object" || Object.keys(y).length !== 2 || !("h" in y) || !("t" in y) || !ck3(y.h)) return false; } return true; })();
+const ck3 = (x) => (isTag(x, 0, 4) && ck0(x.f0) && ck0(x.f1) && ck0(x.f2) && ck0(x.f3));
+function run(a0, a1) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  if (!ck1(a1)) refuse("run: argument 1 is not a value of its type");
+  return f0(a0, a1);
+}
+
+return run;
+},
 "pictured": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
 
 function f0(v0, v1) {
@@ -1880,6 +2125,7 @@ function run(a0, a1) {
 return run;
 },
 "read": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
 
 
 
@@ -2641,6 +2887,7 @@ return run;
 
 
 
+
 function f0(v0, v1) {
   {
     const v2 = v1.f0;
@@ -3230,6 +3477,7 @@ function run(a0, a1, a2) {
 return run;
 },
 "window": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
 
 
 

@@ -37,6 +37,22 @@ inductive{
 }
 
 inductive{
+  name: Paint,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: rings, fields: [Nat, Nat, Nat, Nat]},
+    {name: glow, fields: [Nat, Nat, Nat]},
+    {name: curve, fields: [Nat, Nat, Nat]},
+    {name: join, fields: [Nat]},
+    {name: gain, fields: [Nat]},
+    {name: edge, fields: [Nat, Nat]},
+    {name: ink, fields: [Nat, Nat]},
+    {name: point, fields: [Nat]}
+  ]
+}
+
+inductive{
   name: Node,
   type_parameters: [],
   parameters: [],
@@ -56,7 +72,8 @@ inductive{
     {name: media, fields: [Nat, Nat, String, Nat, Nat, Nat, Nat, String, Nat, String]},
     {name: place, fields: [Nat, Nat]},
     {name: el, fields: [Nat, String, (List Attr), (List Node)]},
-    {name: scene, fields: [Nat, Nat, String, (List Draw)]}
+    {name: scene, fields: [Nat, Nat, String, (List Draw)]},
+    {name: light, fields: [Nat, Nat, String, (List Paint)]}
   ]
 }
 
@@ -1544,6 +1561,69 @@ definition{
         (nil Node))))
       (cons (plot (highest last candles) (lowest last candles) (larger 1 (prim subtract (highest last candles) (lowest last candles) : Nat)) unit last candles)
       (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+definition{
+  name: folded,
+  parameters: [r : Nat, period : Nat],
+  result: Nat,
+  body: (if ((r + r) <? period) then r else (prim subtract period r : Nat)),
+  executable: true
+}
+
+definition{
+  name: eased,
+  parameters: [t : Nat, reach : Nat],
+  result: Nat,
+  body: (prim quotient (prim multiply (prim quotient (prim multiply (prim multiply t t : Nat) (prim subtract 3000 (t + t) : Nat) : Nat) 1000000 0 : Nat) reach : Nat) 1000 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: sway,
+  parameters: [clock : Nat, period : Nat, reach : Nat],
+  result: Nat,
+  body: (eased (prim quotient (prim multiply (folded (prim remainder clock period 0 : Nat) period) 2000 : Nat) period 0 : Nat) reach),
+  executable: true
+}
+
+definition{
+  name: closes,
+  parameters: [top : Nat, reach : Nat, candles : (List Candle), rest : (List Paint)],
+  result: (List Paint),
+  body: (match candles
+    | List.nil => rest
+    | List.cons head tail => (match head
+      | Candle.candle open high low close => (cons (ctor Paint.point (300 + (prim quotient (prim multiply (prim subtract top close : Nat) 300 : Nat) reach 0 : Nat))) (closes top reach tail rest)))),
+  executable: true,
+  recursive_argument: candles
+}
+
+definition{
+  name: lit,
+  parameters: [clock : Nat, held : Book],
+  result: Node,
+  body: (match held | Book.book candles last =>
+    (ctor Node.light 1600 900 "A slow field of light behind the page, with the latest prices as a line across it"
+      (cons (ctor Paint.rings (300 + (sway clock 23000 1000)) (150 + (sway clock 31000 600)) 46 (prim remainder (prim quotient clock 30 0 : Nat) 46000 0 : Nat))
+      (cons (ctor Paint.rings (prim subtract 1300 (sway clock 29000 900) : Nat) (prim subtract 750 (sway clock 19000 600) : Nat) 52 (prim remainder (prim quotient clock 37 0 : Nat) 52000 0 : Nat))
+      (cons (ctor Paint.join 0)
+      (cons (ctor Paint.edge 620 1000)
+      (cons (ctor Paint.glow (500 + (sway clock 41000 600)) (300 + (sway clock 27000 300)) 620)
+      (cons (ctor Paint.join 0)
+      (cons (ctor Paint.ink 2 22)
+      (cons (ctor Paint.rings (prim subtract 1300 (sway clock 29000 900) : Nat) (prim subtract 750 (sway clock 19000 600) : Nat) 64 (prim remainder (prim quotient clock 43 0 : Nat) 64000 0 : Nat))
+      (cons (ctor Paint.rings (300 + (sway clock 23000 1000)) (150 + (sway clock 31000 600)) 58 (prim remainder (prim quotient clock 53 0 : Nat) 58000 0 : Nat))
+      (cons (ctor Paint.join 0)
+      (cons (ctor Paint.edge 700 1000)
+      (cons (ctor Paint.glow (prim subtract 1200 (sway clock 37000 500) : Nat) (prim subtract 650 (sway clock 33000 300) : Nat) 520)
+      (cons (ctor Paint.join 0)
+      (cons (ctor Paint.ink 5 15)
+      (closes (highest last candles) (larger 1 (prim subtract (highest last candles) (lowest last candles) : Nat)) candles
+        (cons (ctor Paint.curve 0 1600 3)
+        (cons (ctor Paint.ink 2 55)
+        (nil Paint)))))))))))))))))))),
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
 }

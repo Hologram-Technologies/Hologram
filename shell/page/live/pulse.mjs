@@ -52,6 +52,6 @@ export function mount(host, candles) {
     },
     /** One live price of the thing shown. */
     tick(name, price) { if (!ready || cur?.name !== name || !(price > 0)) return; into(1, whole(price)); stat.ticks++; soon(); },
-    spec: () => cur,
+    spec: () => cur, held: () => (ready ? held : null),
   };
 }
