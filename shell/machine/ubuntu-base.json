@@ -1,0 +1,33 @@
+{
+  "comment": "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image.",
+  "base": "blake3:8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d",
+  "arch": "x86_64",
+  "system": "Ubuntu 26.04 LTS, KDE Plasma 6.6, linux 7.0.0-44-generic",
+  "parts": {
+    "kernel": "blake3:90ee7224f9711b701c68b194415040610cb253888c8dd2ab974a8b687b2c0590",
+    "initrd": "blake3:3ae2afa38a4e322e8618dc84ee640207bdace966a86de9bfef38ab9c5610b510",
+    "disk": "blake3:4a8c4d65f7bef1de70be4eb1b7cb96a5e967576aee5a050d9500c78bbf731fa6"
+  },
+  "files": {
+    "disk": {
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf/disk-4a8c4d65f7bef1de70be4eb1b7cb96a5e967576aee5a050d9500c78bbf731fa6.img.zst",
+      "bytes": 947561275,
+      "sha256": "9fdf6c612c9a0b72dfd14a9cbeb81e433e784be1c98f9356a4513a6b0212cf74",
+      "packed": "zstd, window 2^27",
+      "unpacked": {
+        "bytes": 4563402752,
+        "sha256": "1e76f6860fcce421521e024c4979412f85c39694f5c5b61922cd03c3f1d271bc"
+      }
+    },
+    "boot": {
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf/boot-8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d.tar",
+      "bytes": 20183040,
+      "sha256": "127318eaabeac7502f86cdc3b171d683cc547ad9403aff7bb323469683b615be",
+      "holds": {
+        "vmlinuz": "vmlinuz",
+        "agent": "agent",
+        "modules": "lib/modules/7.0.0-44-generic/kernel"
+      }
+    }
+  }
+}

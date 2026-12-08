@@ -13,7 +13,7 @@ import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
-import { startLinuxEntry } from "./linux-entry.mjs";
+import { sizeHere, startLinuxEntry } from "./linux-entry.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -317,8 +317,13 @@ function boot() {
   });
   const frontApp = startFrontApp({ layer: document.getElementById("front-app") });
   globalThis.hologramFrontApp = frontApp;
-  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry") });
+  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), size: sizeHere });
   globalThis.hologramLinuxEntry = linux;
+  // Which Linux: Alpine or Ubuntu, in the View menu, only where the app's machine is (linux-entry.mjs keeps the choice).
+  const marks = () => { for (const b of document.querySelectorAll("[data-linux]")) b.setAttribute("aria-pressed", String(b.dataset.linux === linux.state.image)); };
+  for (const item of document.querySelectorAll("[data-linux-image]")) item.hidden = !globalThis.hologramMachine;
+  for (const button of document.querySelectorAll("[data-linux]")) button.addEventListener("click", () => { document.getElementById("m-view")?.hidePopover?.(); linux.choose(button.dataset.linux).then(marks, marks); });
+  marks();
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
