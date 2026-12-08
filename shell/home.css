@@ -714,3 +714,28 @@ body:not(.in-session) .win.max .panel-about { display: flex; padding: 32px 40px 
 #front-app .front-step { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: rgba(242, 242, 247, 0.75); }
 #front-app .front-later { margin-top: 16px; padding: 6px 10px; border: 0; background: none; color: rgba(242, 242, 247, 0.6); font: inherit; font-size: 13px; cursor: pointer; }
 #front-app .front-later:hover { color: #f2f2f7; }
+
+/* Boot style (plymouth/style.mjs): the whole screen, a grid of the animations Hologram can start with. */
+.boot-style { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto auto 1fr auto; gap: 0; padding: max(28px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left)); background: rgba(8, 8, 8, 0.94); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); color: var(--ink); animation: boot-style-in 0.22s var(--ease); cursor: default; }
+@keyframes boot-style-in { from { opacity: 0; } }
+.boot-style-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.boot-style-head h2 { margin: 0; font: 600 26px/1.2 var(--sans); letter-spacing: -0.02em; }
+.boot-style-head p { margin: 8px 0 0; max-width: 62ch; color: var(--ink-2); font-size: 14px; }
+.boot-style-close { flex: none; height: 34px; padding: 0 18px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink); font: 500 13px var(--sans); transition: background 0.15s; }
+.boot-style-close:hover { background: rgba(255, 255, 255, 0.09); }
+.boot-style-status { min-height: 20px; margin: 14px 0 10px; color: var(--ink); font-size: 13px; }
+.boot-style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; margin: 0 -6px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.boot-style-tile { position: relative; display: grid; gap: 8px; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #000; color: var(--ink-2); text-align: left; overflow: hidden; transition: border-color 0.15s, color 0.15s, transform 0.15s var(--ease); }
+.boot-style-tile canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: #000; }
+.boot-style-tile:hover, .boot-style-tile:focus-visible { border-color: var(--line-2); color: var(--ink); outline: none; transform: translateY(-1px); }
+.boot-style-tile:focus-visible { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); }
+.boot-style-tile[aria-pressed="true"] { border-color: #fff; color: var(--ink); }
+.boot-style-name { padding: 0 12px; font: 500 13px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boot-style-tag { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: var(--ink); font: 500 11px/1.5 var(--sans); }
+.boot-style-tag:empty { display: none; }
+.boot-style-tile[aria-pressed="true"] .boot-style-tag { background: #fff; color: #000; }
+.boot-style-tile.unread canvas { opacity: 0.4; }
+.boot-style-credit { margin: 12px 0 0; color: var(--ink-3); font-size: 12px; }
+.boot-style-credit a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 520px) { .boot-style { padding-left: 16px; padding-right: 16px; } .boot-style-grid { grid-template-columns: repeat(2, 1fr); } .boot-style-head h2 { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .boot-style { animation: none; } .boot-style-tile { transition: none; } }

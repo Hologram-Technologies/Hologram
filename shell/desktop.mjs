@@ -47,6 +47,8 @@ export function startDesktop({ status = () => [], showLog = () => {} } = {}) {
   const actions = {
     "about-computer": () => openPop("system"),
     wallpaper: () => openPop("wallpaper"),
+    // Boot style: the animation Hologram starts with, chosen on its own screen (plymouth/style.mjs), read when first asked for.
+    "boot-style": () => import("./plymouth/style.mjs").then((style) => style.open()),
     lock: () => $("lock-btn").click(),
     restart: () => $("restart-btn").click(),
     shutdown: () => $("off-btn").click(),

@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { color, loadFrames, loadTheme, parseKeyFile, themeUrl } from "../plymouth.mjs";
+import { color, keeping, loadFrames, loadTheme, parseKeyFile, themeUrl } from "../plymouth.mjs";
+import { chosen, offered, title } from "../plymouth/style.mjs";
 import { FRAMES, SIZE, dots, png, pose, render } from "../plymouth/build.mjs";
 
 const here = (path) => new URL(`../${path}`, import.meta.url);
@@ -94,4 +95,51 @@ test("a library theme is read from the one commit the library names; any other n
   assert.equal(themeUrl("hologram", null, here).href, "https://gethologram.ai/plymouth/hologram/hologram.plymouth");
   assert.equal(themeUrl("../x", library, here), null);
   assert.ok(!names.includes("hologram"));
+});
+
+test("a script theme that says its frame count is asked for exactly those frames, and starts on the first", async () => {
+  const asked = [];
+  const files = { "t.plymouth": "[Plymouth Theme]\nName=t\nModuleName=script\n[script]\nScriptFile=/usr/share/plymouth/themes/t/t.script\n", "t.script": 'for (i = 0; i < 3; i++)\n  im[i] = Image("progress-" + i + ".png");\n' };
+  const fetch = async (url) => {
+    const name = String(url).split("/").pop();
+    asked.push(name);
+    if (files[name]) return { ok: true, status: 200, text: async () => files[name] };
+    return /^progress-[012]\.png$/.test(name) ? { ok: true, status: 200, blob: async () => name } : { ok: false, status: 404 };
+  };
+  const theme = await loadTheme("https://example.test/t/t.plymouth", { fetch, decode: async (name) => ({ name, width: 8, height: 8 }) });
+  await theme.loop.ready;
+  assert.deepEqual(theme.loop.map((frame) => frame.name), ["progress-0.png", "progress-1.png", "progress-2.png"]);
+  assert.deepEqual(asked.filter((name) => name.endsWith(".png")).sort(), ["progress-0.png", "progress-1.png", "progress-2.png"]);
+});
+
+test("what is read from the library is kept on the device and answered from there; nothing else is", async () => {
+  const kept = new Map();
+  const caches = { open: async () => ({ match: async (href) => kept.get(href), put: async (href, answer) => { kept.set(href, answer); } }) };
+  let calls = 0;
+  const fetch = async (url) => { calls += 1; return { ok: !String(url).endsWith("missing"), url: String(url), clone() { return this; } }; };
+  const get = keeping("https://lib.test/abc/", { fetch, caches });
+  await get("https://lib.test/abc/a.png");
+  await get("https://lib.test/abc/a.png");
+  assert.equal(calls, 1);
+  await get("https://lib.test/abc/missing");
+  await get("https://lib.test/abc/missing");
+  assert.equal(calls, 3);
+  await get("https://gethologram.ai/plymouth/hologram/hologram.plymouth");
+  await get("https://gethologram.ai/plymouth/hologram/hologram.plymouth");
+  assert.equal(calls, 5);
+  assert.deepEqual([...kept.keys()], ["https://lib.test/abc/a.png"]);
+});
+
+test("the Boot style screen offers Hologram first, then the library without others' marks, by readable names", async () => {
+  const library = JSON.parse(await readFile(new URL("../plymouth/themes.json", import.meta.url), "utf8"));
+  const names = offered(library);
+  assert.equal(names[0], "hologram");
+  assert.equal(names.length, 1 + 80 - library.marks.length);
+  for (const held of library.marks) assert.ok(!names.includes(held) && Object.values(library.packs).flat().includes(held));
+  assert.equal(title("circle_hud"), "Circle HUD");
+  assert.equal(title("tech_a"), "Tech A");
+  assert.equal(title("abstract_ring_alt"), "Abstract ring alt");
+  assert.equal(chosen({ getItem: () => "hexagon_dots" }), "hexagon_dots");
+  assert.equal(chosen({ getItem: () => "../x" }), "hologram");
+  assert.equal(chosen({ getItem: () => null }), "hologram");
 });

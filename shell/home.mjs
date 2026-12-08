@@ -9,7 +9,7 @@
 // names something is space.html's to read, and it refuses what it does not know. space.html with nothing named is
 // still the start page with Recent on it. A deeplink ("#link=prompt&text=…", agent-link.mjs) is the agent's to read,
 // so it goes to the home with the rest.
-import { loadTheme, play, themeUrl } from "./plymouth.mjs";
+import { keeping, loadTheme, play, themeUrl } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
@@ -221,8 +221,9 @@ function boot() {
     try {
       // Hologram's own theme is beside this file. Any other name is looked up in the library: themes read, only when
       // chosen, from one commit of their source (plymouth/themes.json), so their frames are never part of the site.
+      // What is read is kept on this device, so the next boot plays it at once and with no network.
       const library = themeName === "hologram" ? null : await (await fetch(new URL("./plymouth/themes.json", location.href))).json();
-      const theme = await loadTheme(themeUrl(themeName, library, location.href));
+      const theme = await loadTheme(themeUrl(themeName, library, location.href), { fetch: keeping(library?.base) });
       body.classList.add("player");
       player = play(theme, document.getElementById("screen"), { progress });
       const frames = theme.progress.length || theme.loop.length || theme.throbber.length;

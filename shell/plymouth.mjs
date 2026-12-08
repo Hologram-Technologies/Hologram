@@ -42,9 +42,10 @@ const number = (value, fallback) => { const n = Number.parseFloat(value); return
 /**
  * Each frame of one prefix in `dir`, in order, as decoded images. Empty when the theme has none of that prefix. With
  * `count` (the theme's X-Web-*Frames), exactly prefix0000 to prefix<count - 1> are asked for, all at once, and the
- * array fills as they arrive (`frames.ready` settles when all have), so a player can start on the first one.
+ * array fills as they arrive (`frames.ready` settles when all have), so a player can start on the first one. `pad` is
+ * how many digits those names have (4, or 1 for a script theme's progress-0.png).
  */
-export async function loadFrames(dir, prefix, { fetch = globalThis.fetch, decode = (blob) => createImageBitmap(blob), batch = 12, count = null } = {}) {
+export async function loadFrames(dir, prefix, { fetch = globalThis.fetch, decode = (blob) => createImageBitmap(blob), batch = 12, count = null, pad: width = 4 } = {}) {
   const get = async (name) => {
     const answer = await fetch(new URL(name, dir));
     return answer.ok ? decode(await answer.blob()) : null;
@@ -52,8 +53,8 @@ export async function loadFrames(dir, prefix, { fetch = globalThis.fetch, decode
   if (count !== null) {
     if (count === 0) return Object.assign([], { ready: Promise.resolve() });
     const frames = new Array(count);
-    const each = Array.from({ length: count }, (_, i) => get(`${prefix}${String(i).padStart(4, "0")}.png`).then((image) => {
-      if (!image) throw new Error(`${prefix}${String(i).padStart(4, "0")}.png is missing`);
+    const each = Array.from({ length: count }, (_, i) => get(`${prefix}${String(i).padStart(width, "0")}.png`).then((image) => {
+      if (!image) throw new Error(`${prefix}${String(i).padStart(width, "0")}.png is missing`);
       frames[i] = image;
     }));
     await each[0];
@@ -87,6 +88,24 @@ export function themeUrl(name, library, here) {
 }
 
 /**
+ * A fetch that keeps what it reads from `base` on this device (the browser's Cache Storage) and answers from there
+ * afterwards, so a library theme is downloaded once and then plays with no network. `base` names one commit, so a kept
+ * answer never goes stale. Anything outside `base`, or a browser without the store, is an ordinary fetch.
+ */
+export function keeping(base, { fetch = globalThis.fetch, caches = globalThis.caches, name = "hologram-plymouth" } = {}) {
+  return async (url, init) => {
+    const href = String(url);
+    if (!base || !href.startsWith(base) || !caches) return fetch(url, init);
+    const cache = await caches.open(name).catch(() => null);
+    const had = await cache?.match(href);
+    if (had) return had;
+    const answer = await fetch(href);
+    if (answer.ok && cache) await cache.put(href, answer.clone()).catch(() => {});
+    return answer;
+  };
+}
+
+/**
  * Load a theme from its .plymouth file's URL. The theme's images are read from the file's own directory: ImageDir names
  * where plymouthd installs it, which on a site is where the .plymouth file is.
  */
@@ -115,7 +134,10 @@ export async function loadTheme(url, options = {}) {
   } else if (module === "script") {
     const script = settings.ScriptFile ? await (await fetch(new URL(settings.ScriptFile.split("/").pop(), dir))).text() : "";
     if (!/Image\(\s*"progress-"\s*\+/.test(script)) throw new Error(`${head.Name ?? url}: this script theme is not one sprite of progress-N frames`);
-    theme.loop = await loadFrames(dir, "progress-", options);
+    // The script says how many frames it cycles (`for (i = 0; i < 41; i++)`), so exactly those are asked for, all at
+    // once, and the splash starts on the first. A script that does not say is probed for, as before.
+    const said = /for\s*\(\s*i\s*=\s*0\s*;\s*i\s*<\s*(\d+)\s*;/.exec(script);
+    theme.loop = await loadFrames(dir, "progress-", said ? { ...options, count: Number(said[1]), pad: 1 } : options);
     theme.fps = 25;
   } else {
     throw new Error(`${head.Name ?? url}: the ${module} plugin is not drawn in the page`);
@@ -128,11 +150,13 @@ export async function loadTheme(url, options = {}) {
  * Draw `theme` on `canvas`, filling it, at device resolution. progress() answers 0..1. Gives
  * { rect(): the CSS-pixel box the sprite is drawn in, stop() }.
  */
-export function play(theme, canvas, { progress = () => 0, ratio = () => globalThis.devicePixelRatio || 1 } = {}) {
+export function play(theme, canvas, { progress = () => 0, ratio = () => globalThis.devicePixelRatio || 1, fit = 0 } = {}) {
   const g = canvas.getContext("2d", { alpha: false });
   const sprite = theme.progress[0] ?? theme.throbber[0] ?? theme.loop[0];
   // Plymouth draws an image at its own pixels (doubled when the screen is HiDPI); a theme may say otherwise for the web.
+  // With `fit` (a share of the canvas, for a small preview) the image is sized to sit inside the canvas instead.
   const css = (image) => {
+    if (fit > 0) { const s = fit * Math.min(canvas.clientWidth / image.width, canvas.clientHeight / image.height); return [image.width * s, image.height * s]; }
     const r = ratio();
     const scale = theme.scale > 0 ? 1 / theme.scale : (r >= 2 ? 2 : 1) / r;
     return [image.width * scale, image.height * scale];
@@ -153,7 +177,7 @@ export function play(theme, canvas, { progress = () => 0, ratio = () => globalTh
     const tick = Math.floor((now - started) / (1000 / theme.fps));
     const arrived = (frames, i) => { for (let k = i; k >= 0; k -= 1) if (frames[k]) return frames[k]; return frames[0]; };
     const image = theme.progress.length ? arrived(theme.progress, Math.min(theme.progress.length - 1, Math.round(Math.min(1, Math.max(0, progress())) * (theme.progress.length - 1))))
-      : theme.loop.length ? theme.loop[tick % theme.loop.length] : theme.throbber[tick % theme.throbber.length];
+      : theme.loop.length ? arrived(theme.loop, tick % theme.loop.length) : theme.throbber[tick % theme.throbber.length];
     const [cw, ch] = css(image ?? sprite);
     const x = canvas.clientWidth * theme.align[0] - cw * theme.align[0];
     const y = canvas.clientHeight * theme.align[1] - ch * theme.align[1];

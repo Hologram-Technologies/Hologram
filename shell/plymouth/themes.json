@@ -6,6 +6,17 @@
   "licenceText": "https://raw.githubusercontent.com/adi1090x/plymouth-themes/5d8817458d764bff4ff9daae94cf1bbaabf16ede/LICENSE",
   "commit": "5d8817458d764bff4ff9daae94cf1bbaabf16ede",
   "base": "https://raw.githubusercontent.com/adi1090x/plymouth-themes/5d8817458d764bff4ff9daae94cf1bbaabf16ede/",
+  "marksComment": "Themes that show another company's mark. They play when asked for by name, and the Boot style screen does not offer them.",
+  "marks": [
+    "alienware",
+    "darth_vader",
+    "deus_ex",
+    "ibm",
+    "ironman",
+    "optimus",
+    "rog",
+    "rog_2"
+  ],
   "packs": {
     "pack_1": [
       "abstract_ring",
