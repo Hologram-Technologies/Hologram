@@ -37,6 +37,8 @@
     DetailPrint "Windows Hypervisor Platform could not be turned on (code $0). Hologram will say how to turn it on."
     Goto hologram_whp_done
   hologram_whp_restart:
+    ; The installer does not start the app when Windows must restart first (windows/installer.nsi reads this flag).
+    SetRebootFlag true
     MessageBox MB_YESNO|MB_ICONQUESTION "Windows Hypervisor Platform is now on. Windows needs a restart before Hologram's Linux can start.$\r$\n$\r$\nRestart now?" IDNO hologram_whp_done
     Reboot
   hologram_whp_done:
