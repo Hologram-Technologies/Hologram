@@ -370,6 +370,9 @@ mod engine {
     use hologram_hv::kvm as hv;
     #[cfg(windows)]
     use hologram_hv::whp as hv;
+    #[cfg(target_os = "linux")]
+    use hv::native::NativeMachine;
+    #[cfg(windows)]
     use hv::NativeMachine;
     use hologram_hv::machine::Config;
     use hologram_hv::policy::State;
