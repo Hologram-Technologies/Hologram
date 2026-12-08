@@ -16,6 +16,13 @@ grep -qx "ImageDir=$dir" "$theme/hologram.plymouth" || { echo "$theme/hologram.p
 find "$root/usr/lib" -path '*/plymouth/two-step.so' | grep -q . || { echo "this root has no two-step plymouth plugin"; exit 65; }
 mkdir -p "$root$dir"
 cp -R "$theme/." "$root$dir/"
+# two-step will not show a theme without the pictures of its password dialog (measured: "loading lock image",
+# "can't show splash", and Ubuntu's spinner shown in its place). Hologram's theme has none, the machine never asks
+# for a password at boot, so the root's own spinner theme lends its files, unchanged.
+for f in lock box bullet entry capslock keyboard keymap-render; do
+  [ -e "$root$dir/$f.png" ] || [ ! -e "$root/usr/share/plymouth/themes/spinner/$f.png" ] || cp "$root/usr/share/plymouth/themes/spinner/$f.png" "$root$dir/$f.png"
+done
+for f in lock box bullet entry; do [ -e "$root$dir/$f.png" ] || { echo "the theme has no $f.png and the root's spinner theme has none to lend"; exit 65; }; done
 chmod -R u=rwX,go=rX "$root$dir"
 mkdir -p "$root/etc/plymouth"
 printf "[Daemon]\nTheme=hologram\nShowDelay=0\n" > "$root/etc/plymouth/plymouthd.conf"

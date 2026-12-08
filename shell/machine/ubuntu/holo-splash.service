@@ -7,6 +7,8 @@
 # The screen is the virtio one, whose driver is a module on Ubuntu's kernel: it is loaded here by name, so the
 # splash does not wait for udev to reach it. holo-desktop.service ends it (plymouth quit --retain-splash), which
 # leaves the last frame up until KWin draws.
+# plymouthd writes what it did to /run/plymouth-debug.log (memory, gone at power-off): whether it found the screen and
+# showed the theme is then one file to read, for a person or an agent, with no rebuild.
 [Unit]
 Description=Hologram: the boot splash on the machine's screen
 DefaultDependencies=no
