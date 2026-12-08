@@ -593,6 +593,7 @@ var init_agent_kernel = __esm({
       field: ["text", "frame"],
       frame: ["window", "asked", "kept"],
       beside: ["q", "width"],
+      pin: ["tab", "act"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
