@@ -19,6 +19,7 @@ import { isAgentCard, readAgentCard } from "./agent-card-read.mjs";
 import { isBootPage, readBootPage } from "./boot-page-read.mjs";
 import { isRunPage, readRunPage } from "./run-page-read.mjs";
 import { isVoicePage, readVoicePage } from "./voice-page-read.mjs";
+import { isProjectPage, readProjectPage } from "./project-page-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -35,6 +36,7 @@ export async function projection() {
   let boot = { says: [], codes: {} };
   let runWords = { says: [], codes: {} };
   let talkWords = { says: [], codes: {} };
+  let projectWords = { says: [], codes: {} };
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
@@ -55,6 +57,8 @@ export async function projection() {
     if (isRunPage(text)) { runWords = readRunPage(text); continue; }
     // The voice test page (VoicePage.lex.tex): its words and codes; its step and view are asked.
     if (isVoicePage(text)) { talkWords = readVoicePage(text); continue; }
+    // The project page (ProjectPage.lex.tex): its words and codes; its step and view are asked.
+    if (isProjectPage(text)) { projectWords = readProjectPage(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);
@@ -96,6 +100,8 @@ export const RUN_SAYS = Object.freeze(${JSON.stringify(runWords.says)});
 export const RUN_CODES = Object.freeze(${JSON.stringify(runWords.codes)});
 export const TALK_SAYS = Object.freeze(${JSON.stringify(talkWords.says)});
 export const TALK_CODES = Object.freeze(${JSON.stringify(talkWords.codes)});
+export const PROJECT_SAYS = Object.freeze(${JSON.stringify(projectWords.says)});
+export const PROJECT_CODES = Object.freeze(${JSON.stringify(projectWords.codes)});
 `;
 }
 
