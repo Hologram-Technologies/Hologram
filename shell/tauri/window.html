@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3IJocC3zu8q6ll1jhWSsanXa+VqNKLnkT7GjeygWIeE=' blob:; style-src blob: 'unsafe-inline'; img-src blob: data:; font-src blob: data:; media-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta charset="utf-8">
+<title>Tauri window</title>
+</head>
+<script>
+// A Tauri app's window in a sandboxed frame (scripts only: no way to the shell's page, storage or cookies), shell/tauri/host.mjs.
+// This loader is the one script the policy above admits, by its hash (test/tauri.test.mjs holds it to these bytes). It
+// takes the port the host hands it, with frame.js's text, and runs that from a blob: URL. No network from the page:
+// connect-src 'none'; the http plugin's fetch goes to the host, which the grant's words decide.
+(() => {
+  "use strict";
+  const first = (event) => {
+    if (event.source !== parent || event.data?.holospaceTauri !== 1 || !event.ports[0] || typeof event.data.frame !== "string") return;
+    removeEventListener("message", first);
+    Object.defineProperty(window, Symbol.for("holospace.tauri.window"), { configurable: true, value: { port: event.ports[0] } });
+    const script = document.createElement("script");
+    script.src = URL.createObjectURL(new Blob([event.data.frame], { type: "text/javascript" }));
+    document.head.append(script);
+  };
+  addEventListener("message", first);
+  parent.postMessage({ holospaceTauriWindow: 1 }, "*");
+})();
+</script>
+</html>

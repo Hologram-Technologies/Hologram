@@ -26,6 +26,8 @@ definition{name: kindFragmentSha512, parameters: [], result: Nat, body: 2}
 
 definition{name: kindFragmentMalformed, parameters: [], result: Nat, body: 3}
 
+definition{name: kindFragmentData, parameters: [], result: Nat, body: 4}
+
 definition{name: kindAnswerLabel, parameters: [], result: Nat, body: 0}
 
 definition{name: kindAnswerPackage, parameters: [], result: Nat, body: 1}
@@ -35,6 +37,8 @@ definition{name: kindAnswerPinned, parameters: [], result: Nat, body: 2}
 definition{name: kindAnswerUrl, parameters: [], result: Nat, body: 3}
 
 definition{name: kindAnswerForm, parameters: [], result: Nat, body: 4}
+
+definition{name: kindAnswerData, parameters: [], result: Nat, body: 5}
 
 structure{
   name: KindRequest,
@@ -75,7 +79,7 @@ definition{
   name: kindParseFragment,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (kindFragmentNone)) else (if (prim equal value 0x736861323536 : Bool) then (ctor Option.some [Nat] (kindFragmentSha256)) else (if (prim equal value 0x736861353132 : Bool) then (ctor Option.some [Nat] (kindFragmentSha512)) else (if (prim equal value 0x6d616c666f726d6564 : Bool) then (ctor Option.some [Nat] (kindFragmentMalformed)) else (ctor Option.none [Nat])))))
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (kindFragmentNone)) else (if (prim equal value 0x736861323536 : Bool) then (ctor Option.some [Nat] (kindFragmentSha256)) else (if (prim equal value 0x736861353132 : Bool) then (ctor Option.some [Nat] (kindFragmentSha512)) else (if (prim equal value 0x6d616c666f726d6564 : Bool) then (ctor Option.some [Nat] (kindFragmentMalformed)) else (if (prim equal value 0x64617461 : Bool) then (ctor Option.some [Nat] (kindFragmentData)) else (ctor Option.none [Nat]))))))
 }
 
 definition{
@@ -176,18 +180,39 @@ definition{
   name: kindRule7,
   parameters: [request : KindRequest],
   result: Bool,
-  body: ((project request scheme) =? (kindSchemeLabel))
+  body: (((project request scheme) =? (kindSchemeLabel)) && ((project request fragment) =? (kindFragmentData)))
 }
 
 definition{
   name: kindRule8,
   parameters: [request : KindRequest],
   result: Bool,
-  body: ((project request scheme) =? (kindSchemePackage))
+  body: (((project request scheme) =? (kindSchemePackage)) && ((project request fragment) =? (kindFragmentData)))
 }
 
 definition{
   name: kindRule9,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: (((project request scheme) =? (kindSchemeHttps)) && ((project request fragment) =? (kindFragmentData)))
+}
+
+definition{
+  name: kindRule10,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request scheme) =? (kindSchemeLabel))
+}
+
+definition{
+  name: kindRule11,
+  parameters: [request : KindRequest],
+  result: Bool,
+  body: ((project request scheme) =? (kindSchemePackage))
+}
+
+definition{
+  name: kindRule12,
   parameters: [request : KindRequest],
   result: Bool,
   body: (((project request scheme) =? (kindSchemeHttps)) && ((project request fragment) =? (kindFragmentSha256)))
@@ -197,14 +222,14 @@ definition{
   name: kindJudge,
   parameters: [request : KindRequest],
   result: Nat,
-  body: (if (kindRule1 request) then (kindAnswerForm) else (if (kindRule2 request) then (kindAnswerForm) else (if (kindRule3 request) then (kindAnswerForm) else (if (kindRule4 request) then (kindAnswerForm) else (if (kindRule5 request) then (kindAnswerForm) else (if (kindRule6 request) then (kindAnswerForm) else (if (kindRule7 request) then (kindAnswerLabel) else (if (kindRule8 request) then (kindAnswerPackage) else (if (kindRule9 request) then (kindAnswerPinned) else (kindAnswerUrl))))))))))
+  body: (if (kindRule1 request) then (kindAnswerForm) else (if (kindRule2 request) then (kindAnswerForm) else (if (kindRule3 request) then (kindAnswerForm) else (if (kindRule4 request) then (kindAnswerForm) else (if (kindRule5 request) then (kindAnswerForm) else (if (kindRule6 request) then (kindAnswerForm) else (if (kindRule7 request) then (kindAnswerForm) else (if (kindRule8 request) then (kindAnswerForm) else (if (kindRule9 request) then (kindAnswerData) else (if (kindRule10 request) then (kindAnswerLabel) else (if (kindRule11 request) then (kindAnswerPackage) else (if (kindRule12 request) then (kindAnswerPinned) else (kindAnswerUrl)))))))))))))
 }
 
 definition{
   name: kindEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (kindAnswerLabel)) then 0x6c6162656c else (if (code =? (kindAnswerPackage)) then 0x7061636b616765 else (if (code =? (kindAnswerPinned)) then 0x70696e6e6564 else (if (code =? (kindAnswerUrl)) then 0x75726c else (if (code =? (kindAnswerForm)) then 0x666f726d else 0x696e76616c6964)))))
+  body: (if (code =? (kindAnswerLabel)) then 0x6c6162656c else (if (code =? (kindAnswerPackage)) then 0x7061636b616765 else (if (code =? (kindAnswerPinned)) then 0x70696e6e6564 else (if (code =? (kindAnswerUrl)) then 0x75726c else (if (code =? (kindAnswerForm)) then 0x666f726d else (if (code =? (kindAnswerData)) then 0x64617461 else 0x696e76616c6964))))))
 }
 
 definition{
