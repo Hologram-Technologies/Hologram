@@ -21,10 +21,11 @@ export const FIELDS = Object.freeze({
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
+  cores: ["size", "processors", "engine"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -227,8 +228,8 @@ export function joinLabels(machine, cluster) {
  * What each size the `size` word names gives a machine. The numbers are the host's; the choice among them is the
  * kernel's. The engine holds a machine's memory in one region of at most 3072 MiB (hologram-hv layout::MAX_RAM) and
  * gives less than was asked without saying so, so no size asks for more memory: large has medium's until the engine
- * holds more. Processors have no such bound in the engine, so a large machine's are a share of the device's own
- * (`processorsFor`); the 4 here is what large gets when the device's count was not read.
+ * holds more. The processors here are the most each size is given: how many of them a machine gets on a device is the
+ * kernel's `cores` word's answer (`sizeFor`), from the device's own processors and what the engine holds.
  */
 export const SIZES = Object.freeze({
   tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
@@ -319,23 +320,32 @@ export function scaleLabels(what) {
  */
 export async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name], processors: processorsFor(name, device) });
+  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: ENGINE_HOLDS }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
 
-/** The most processors a machine is given, whatever the device has. */
-export const MOST_PROCESSORS = 16;
+/** The number each answer of the `cores` word names. */
+export const CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
 
 /**
- * The processors a machine of size `name` is given on `device` ({ processors }, the device's logical processors as
- * the host read them). A large machine takes half of them, so the device keeps the other half for itself: never
- * fewer than the table's, never more than MOST_PROCESSORS. Every other size, and a device whose count was not read,
- * takes the table's number.
+ * The most processors the engine is measured to hold for one machine, as the `cores` word's label. A fact of the
+ * engine, not a choice: it is "four" until a machine with eight, then twelve, has been run and read on a real device.
  */
-export function processorsFor(name, device) {
-  const table = SIZES[name]?.processors;
-  const n = device?.processors;
-  if (name !== "large" || !Number.isSafeInteger(n) || n < 1) return table;
-  return Math.min(MOST_PROCESSORS, Math.max(table, Math.floor(n / 2)));
+export const ENGINE_HOLDS = "four";
+
+/**
+ * cores' labels. `what` is { size, processors, engine }: the size word's answer, the device's logical processors as
+ * the host read them, and what the engine holds. A count that was not read, or is no whole number, is "few", and an
+ * engine fact that is not one the word knows is "four": what was not read is taken on the small side.
+ */
+export function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four",
+  };
 }
 
 export function fleetKernel(kernels) {
