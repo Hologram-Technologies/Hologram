@@ -63,6 +63,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
   let active = -1, seq = 0;
+  // Whether the panel is the window's frame (frame.mjs): its tabs across the top, the chat at the side.
+  const framed = () => document.body.classList.contains("frame");
   const strip = el("div", { class: "aside-tabs", role: "tablist", "aria-label": "Panel tabs" });
   const body = el("div", { class: "aside-body" });
   const address = el("div", { class: "aside-address", title: "" });
@@ -121,7 +123,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const widen = (on) => { document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); };
   function act(line) {
     const tab = tabs[active];
-    if (line === "panel new") menuOpen(menu.hidden);
+    if (line === "panel new") { if (framed()) open(); else menuOpen(menu.hidden); } // as the frame, + is a new tab at once, as in a browser
     else if (line.startsWith("panel open ")) { menuOpen(false); openKind(line.slice("panel open ".length), { fresh: true }); }
     else if (line === "panel expand") widen(!document.body.classList.contains("aside-wide"));
     else if (line === "panel close") show(false);
@@ -948,10 +950,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // The bar names what the tab shows, as an address: the project, then the file or surface.
   function paintBar() {
     const tab = tabs[active];
-    if (tab?.kind === "web") {
+    // As the window's frame (frame.mjs) a new tab has the field too: what is typed there makes it a Browser tab.
+    if (tab?.kind === "web" || (framed() && tab?.kind === "new")) {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
       const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (typed) tab.kind = "web"; if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
@@ -992,6 +995,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     paintStrip();
     paintBar();
     body.querySelector(".aside-line, .aside-filter")?.focus({ preventScroll: true });
+    if (framed() && tab.kind === "new") address.querySelector("input")?.focus({ preventScroll: true });
   }
   function open(kind = "new") {
     tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" });
@@ -1002,7 +1006,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     WORDS.delete(tabs[i]?.id);
     tabs.splice(i, 1);
     active = Math.min(active > i ? active - 1 : active, tabs.length - 1);
-    if (!tabs.length) show(false); else draw();
+    // As the window's frame there is always a tab, as in a browser: the last one closed leaves a new one.
+    if (!tabs.length && framed()) open(); else if (!tabs.length) show(false); else draw();
   }
   function show(on) {
     root.hidden = !on;

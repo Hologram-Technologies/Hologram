@@ -22,6 +22,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
+import { startFrame } from "./frame.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
@@ -742,6 +743,8 @@ const agentsList = agentsSide({
   say,
   changed: () => shown(),
 });
+// The window as a browser-like frame, where it is asked for (frame.mjs): the same panel and chat, laid out the other way.
+startFrame({ panel });
 
 // The sidebar's icons: hide it, search, and back and forward between the chats visited.
 const sideHidden = (on) => { document.body.classList.toggle("side-hidden", on); $("side-show").hidden = !on; };

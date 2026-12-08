@@ -1,0 +1,47 @@
+// The window as a browser-like frame: the panel's tabs across the top, its bar with the one field under them, the tab's
+// page below, edge to edge, and Q's chat as a panel at the side. It is the same panel (agents-aside.mjs) and the same
+// chat, laid out the other way round: no tab, button or rule of its own. The layout is agents.html's `body.frame`.
+//
+// Off unless asked for: `?frame` in the address turns it on and keeps it on for this browser, `?frame=0` turns it off.
+// The desktop app turns it on when its window has no title bar of the system's (not built yet: desktop-tauri/).
+
+export const KEY = "holospace.frame";
+const Q_KEY = "holospace.frame.q";
+
+/** Whether the frame is on: the address says so (`?frame`, `?frame=0`), else what this browser kept. */
+export function frameOn({ search = "", stored = null } = {}) {
+  const asked = new URLSearchParams(search).get("frame");
+  if (asked === "0") return false;
+  if (asked !== null) return true;
+  return stored === "1";
+}
+
+const keep = (storage, key, value) => { try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch {} };
+const kept = (storage, key) => { try { return storage.getItem(key); } catch { return null; } };
+
+/**
+ * Lays the page out as the frame, when it is on. `panel` is agents-aside's: { isOpen(), toggle() }. Gives whether it
+ * is on. The tabs' row is the window's drag region (Tauri reads `data-tauri-drag-region`); a press on a tab or a button
+ * in it is that tab's or button's, as the attribute is on the row alone.
+ */
+export function startFrame({ panel, doc = globalThis.document, storage = globalThis.localStorage, search = globalThis.location?.search ?? "" }) {
+  const asked = new URLSearchParams(search).has("frame");
+  const on = frameOn({ search, stored: kept(storage, KEY) });
+  if (asked) keep(storage, KEY, on ? "1" : null);
+  if (!on) return false;
+  const body = doc.body;
+  body.classList.add("frame", "side-hidden");
+  if (!panel.isOpen()) panel.toggle();
+  doc.querySelector('[data-surface-id="panel-tabs-bar"]')?.setAttribute("data-tauri-drag-region", "");
+  const q = doc.createElement("button");
+  q.type = "button";
+  q.className = "frame-q";
+  q.textContent = "Q";
+  q.title = "Q, beside the page";
+  q.setAttribute("aria-label", "Show Q beside the page");
+  const show = (open) => { body.classList.toggle("q-open", open); q.setAttribute("aria-pressed", String(open)); keep(storage, Q_KEY, open ? "1" : null); globalThis.dispatchEvent?.(new Event("resize")); };
+  q.addEventListener("click", () => show(!body.classList.contains("q-open")));
+  doc.querySelector('[data-surface-id="panel-bar"]')?.append(q);
+  show(kept(storage, Q_KEY) === "1");
+  return true;
+}
