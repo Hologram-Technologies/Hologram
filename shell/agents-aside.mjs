@@ -542,7 +542,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       const got = await webFetch(to.href, { extension: extension(), routerFetch });
       const after = new URL(got.url);
       // Where the read ended must itself be https on a public host, and the page text of a size worth sending.
-      const ok = after.protocol === "https:" && !privateHost(after.hostname) && got.bytes.length <= READ_MOST && /html|text\/plain/i.test(got.type);
+      // A site that answers anything but success (a paywall, a login wall, a gate for automated readers) is a refusal:
+      // nothing here goes around one, and the home page shows the summary and the link.
+      const fine = got.status === undefined || (got.status >= 200 && got.status < 300);
+      const ok = fine && after.protocol === "https:" && !privateHost(after.hostname) && got.bytes.length <= READ_MOST && /html|text\/plain/i.test(got.type);
       answer(ok ? new TextDecoder().decode(got.bytes) : null, got.url);
     } catch { answer(null); } finally { READS.open -= 1; }
   });
