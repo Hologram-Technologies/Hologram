@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, startLinuxEntry } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -220,4 +220,9 @@ test("a splash is told the wait's sentence and how far it is in one box, and is 
   } finally {
     globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
   }
+});
+
+test("a machine whose screen cannot be read is said so in words, never left as a black box", () => {
+  assert.equal(screenWords(new Error("the screen came in a form this page cannot read")), "Linux started, but its screen could not be shown: the screen came in a form this page cannot read");
+  assert.equal(screenWords(), "Linux started, but its screen could not be shown.");
 });

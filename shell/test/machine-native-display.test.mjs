@@ -3,7 +3,7 @@
 // canvas's evdev tuples sent as the app's input events.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
+import { bytesOf, eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
 
 /** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
 function look({ width, height, frames = 1, tiles = [] }) {
@@ -276,4 +276,39 @@ test("a wake from a sleep, or a disk with no warm-up, runs nothing", async () =>
   const cold = await startNativeMachine({ ...bridge, wake: async () => ({ restored: false }) }, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32), parts: { disk: "blake3:" + "00".repeat(32) } } });
   assert.equal((await cold.warmed).ran, false);
   assert.equal(runs.length, 0);
+});
+
+test("a look that comes as a list of numbers, the app's channel fallen back to text, is read as the same bytes", async () => {
+  const bytes = look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 7 }] });
+  const listed = Array.from(new Uint8Array(bytes));
+  assert.deepEqual(new Uint8Array(bytesOf(listed)), new Uint8Array(bytes));
+  assert.equal(bytesOf(bytes), bytes, "bytes are handed on as they are, not copied");
+  const within = new Uint8Array(bytes.byteLength + 8);
+  within.set(new Uint8Array(bytes), 8);
+  assert.deepEqual(new Uint8Array(bytesOf(within.subarray(8))), new Uint8Array(bytes), "a view is read from where it begins");
+  const frame = await nativeDisplay({ look: async () => listed }, "alpine").frame({ full: true });
+  assert.deepEqual([frame.width, frame.height, new Uint8Array(frame.pixels)[0]], [64, 64, 7]);
+});
+
+test("a look that is not bytes is told once, by name, pushed or asked for, and draws nothing", async () => {
+  const told = [];
+  const asked = nativeDisplay({ look: async () => ({ not: "bytes" }) }, "alpine", { onFail: (error) => told.push(error.message) });
+  assert.equal(await asked.frame({ full: true }), null);
+  assert.equal(await asked.frame(), null);
+  assert.deepEqual(told, ["the screen came in a form this page cannot read"]);
+  let push;
+  const pushed = nativeDisplay({ watch: async (body, onLook) => { push = onLook; return () => {}; } }, "alpine", { onFail: (error) => told.push(error.message) });
+  await pushed.frame();
+  push("text");
+  push(new ArrayBuffer(8));
+  assert.equal(await pushed.frame(), null);
+  assert.deepEqual(told.slice(1), ["the screen came in a form this page cannot read"], "the page that pushed it is not thrown at");
+});
+
+test("a native machine hands its display the page's word for a screen that cannot be read", async () => {
+  const told = [];
+  const machine = { wake: async () => ({ restored: true, ms: 1 }), look: async () => "text", sleep: async () => ({}) };
+  const started = await startNativeMachine(machine, { id: "alpine", onFail: (error) => told.push(error.message) });
+  assert.equal(await started.display.frame({ full: true }), null);
+  assert.deepEqual(told, ["the screen came in a form this page cannot read"]);
 });

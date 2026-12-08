@@ -121,6 +121,12 @@ export function refusalWords(error) {
   return why ? `Linux could not start on this computer: ${why}` : "Linux could not start on this computer.";
 }
 
+/** One plain sentence for a machine that runs while its screen cannot be read here. */
+export function screenWords(error) {
+  const why = typeof error === "string" ? error : error?.message ?? "";
+  return why ? `Linux started, but its screen could not be shown: ${why}` : "Linux started, but its screen could not be shown.";
+}
+
 /** The image the machine is made from, as the release names it (`file`, Alpine's when none is given), or null when it names none. */
 export async function manifestHere(get = fetch, file = IMAGES.alpine.manifest) {
   try {
@@ -188,10 +194,35 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   };
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
 
+  const refuse = (words) => {
+    state.phase = "refused";
+    state.reason = words;
+    const row = el("div", { className: "linux-row" });
+    row.append(
+      el("button", { type: "button", textContent: "Try again", onclick: enter }),
+      el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); state.phase = "idle"; hide(); } }),
+    );
+    note(words, row);
+  };
+  // The machine's screen came in a form that cannot be read: said in words, the machine put to sleep, in place of a
+  // black box. It may come before the canvas is up (`broken` is kept until then).
+  let broken = null;
+  const unseen = (error) => {
+    broken = error;
+    if (state.phase !== "linux") return;
+    removeEventListener("resize", resize);
+    clearTimeout(resizing);
+    view?.stop();
+    machine?.stop();
+    [view, machine] = [null, null];
+    refuse(screenWords(error));
+  };
+
   const enter = async () => {
     if (state.phase === "waking" || state.phase === "linux") return;
     state.phase = "waking";
     state.reason = "";
+    broken = null;
     layer.hidden = false;
     waiting("Starting Linux");
     try {
@@ -205,7 +236,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       // would come up as whatever the app has, under the wrong name.
       const record = await manifest(undefined, image.manifest);
       if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
-      machine = await start(bridge, { id: image.id, manifest: record, onProgress, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
+      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
       if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
@@ -218,16 +249,10 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       (view.canvas ?? canvas).focus();
       addEventListener("resize", resize);
       state.phase = "linux";
+      if (broken) unseen(broken);
     } catch (error) {
       if (state.phase !== "waking") return;
-      state.phase = "refused";
-      state.reason = refusalWords(error);
-      const row = el("div", { className: "linux-row" });
-      row.append(
-        el("button", { type: "button", textContent: "Try again", onclick: enter }),
-        el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); state.phase = "idle"; hide(); } }),
-      );
-      note(state.reason, row);
+      refuse(refusalWords(error));
     }
   };
 
