@@ -96,6 +96,8 @@ export async function startFrame({ panel, kernels = () => null, doc = globalThis
   // `hologramWindow`, and a Mac keeps the system's buttons, so it gives none to draw. Each is named for the core's hit
   // test (Windows 11's snap menu is found by `data-frame-button="maximize"`).
   const win = globalThis.hologramWindow;
+  // A Mac keeps the system's three buttons over the page's top left corner: the tab row starts after them.
+  if (win?.bare === true && win.buttons === false) body.classList.add("frame-system-buttons");
   if (win?.bare === true && win.buttons !== false && bar) {
     const box = doc.createElement("div");
     box.className = "frame-window";

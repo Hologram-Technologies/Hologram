@@ -70,7 +70,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * { path, text, source: "branch" | "project" } or null; with no path, the project's first. Gives { toggle(),
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
-export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {}, onAsk = null,
+export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {}, onAsk = null, hasModel = async () => false,
   extension = () => null, keepPage = async () => {}, kernels = () => null,
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
@@ -1026,7 +1026,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     // As the window's frame (frame.mjs) a new tab has the field too: what is typed there makes it a Browser tab.
     if (tab?.kind === "web" || (framed() && tab?.kind === "new")) {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
-      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: framed() && onAsk ? "Ask Q or type a web address" : "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
+      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); submit(tab, event.currentTarget.value.trim()); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
@@ -1089,7 +1089,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const was = line ? [line.textContent, line.classList.contains("loading")] : null;
     if (line) { line.textContent = "…"; line.classList.add("loading"); }
     const text = await textKind(kernels(), typed);
-    const said = await askWord(kernels(), "field", { text, frame: framed() ? "on" : "off" }).catch(() => "names");
+    const said = await askWord(kernels(), "field", { text, frame: framed() ? "on" : "off", model: onAsk && await Promise.resolve(hasModel()).catch(() => false) ? "granted" : "none" }).catch(() => "names");
     const back = () => { if (line?.isConnected) { line.textContent = was[0]; line.classList.toggle("loading", was[1]); } };
     if (said === "nothing") { back(); return; }
     // Words in the frame are Q's (the field word's `ask`): the page that holds Q is given them, and the tab stays as it
@@ -1101,6 +1101,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (where === "new") { tab = { id: (seq += 1), kind: "new", title: TITLES.new }; tabs.push(tab); active = tabs.length - 1; }
     tab.kind = "web";
     if (said === "open") navigate(tab, addressOf(typed, null));
+    else if (said === "search") navigate(tab, addressOf(typed));
     else showWords(tab, typed);
   }
   // Closing a tab the person asked to close: the pin word says whether it closes. With no answer a pinned tab stays

@@ -139,6 +139,7 @@
   body.frame .aside-grip, body.frame .aside-back, body.frame [data-surface-id="panel-controls"], body.frame #aside-toggle { display: none; }
   /* The tabs' row is the window's title bar: the app leaves room at its end for the window's own buttons. */
   body.frame [data-surface-id="panel-tabs-bar"] { min-height: 2.625rem; padding: 0.375rem 0 0 calc(0.5rem + var(--frame-inset-left, 0px)); align-items: flex-end; gap: 0.25rem; background: var(--surface); user-select: none; }
+  body.frame.frame-system-buttons { --frame-inset-left: 4.5rem; }
   body.frame .aside-tabs { gap: 0.25rem; align-self: stretch; align-items: flex-end; }
   body.frame .aside-tab { flex: 0 1 13rem; min-width: 3.5rem; height: 2.125rem; border-radius: 9px 9px 0 0; justify-content: space-between; }
   body.frame .aside-tab button:first-child { flex: 1; min-width: 0; max-width: none; text-align: left; padding-left: 0.8rem; }

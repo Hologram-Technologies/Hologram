@@ -91,11 +91,12 @@
     "arrive",
     "field",
     "frame",
-    "beside"
+    "beside",
+    "pin"
    ],
-   "blake3": "blake3:8942721011194c86b35bee0ffa507753c273a60be66dcf8b04e097755f33fb88",
-   "sha256": "sha256:d8bca8dda758d611a68e6de143e38d94d9497a950f103fc19d2317d1e5463680",
-   "vectors": 589,
+   "blake3": "blake3:684849985a36e2f789d38787c4d5a822b35830f168be79bc056112a77d649571",
+   "sha256": "sha256:bb71434e5ae504f663367d081c1e2f099b7fcf2f9c355a5e9b18ccd5d45ab6ea",
+   "vectors": 598,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

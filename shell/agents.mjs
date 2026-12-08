@@ -714,6 +714,8 @@ const panel = aside({
   },
   // Words typed in the frame's field are Q's (the field word's `ask`, HK-1051): Q is shown beside the page and the
   // words are put in its field, the person's to send.
+  // Whether Q has a model to answer with is the person's own grants, read as the model menu reads them.
+  hasModel: async () => ((state.open?.ai?.models ? await state.open.ai.models().catch(() => []) : ((await settingsFor(await library(), HOME).catch(() => null))?.models ?? [])).length > 0),
   onAsk: (text) => { if (!document.body.classList.contains("q-open")) document.querySelector(".frame-q")?.click(); post({ type: "fill", text }); },
   // The Changes tab: Q's branch hunk by hunk; its Keep all and Undo all are the chat's, the person's own.
   changes: () => door("ai.review", {}),

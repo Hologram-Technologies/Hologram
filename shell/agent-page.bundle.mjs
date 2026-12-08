@@ -1096,7 +1096,7 @@ var init_agent_kernel = __esm({
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
       arrive: ["party", "proof", "revoked", "scope", "consent"],
-      field: ["text", "frame"],
+      field: ["text", "frame", "model"],
       frame: ["window", "asked", "kept"],
       beside: ["q", "width"],
       pin: ["tab", "act"],

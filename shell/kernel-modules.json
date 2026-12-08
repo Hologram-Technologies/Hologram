@@ -364,7 +364,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:8942721011194c86b35bee0ffa507753c273a60be66dcf8b04e097755f33fb88",
+   "blake3": "blake3:684849985a36e2f789d38787c4d5a822b35830f168be79bc056112a77d649571",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -389,8 +389,8 @@
     },
     {
      "name": "HolospaceAgent",
-     "kappa": "blake3:889b04a9045ee28b8c3a4fd8aaf07ee4b63315e0f24c59eea9ecad1b16c57922",
-     "linked": "blake3:7bb2849319a17a43ed85228a3d38be66a1d3d5af3957b035472a33ccdb730f9a"
+     "kappa": "blake3:873bedb3fb05da402d2d51dc45fd0b4ae12352e0cb160cf32f91fb57c17983cf",
+     "linked": "blake3:273647c0ab0bb7a677aa54dc5681bcd2db673a1739b4e66fc73aaebb693fc7fb"
     },
     {
      "name": "HolospaceApply",
@@ -544,13 +544,13 @@
     },
     {
      "name": "HolospaceField",
-     "kappa": "blake3:68eb7a50e5cafbaac7bf205df7c6775f0166700d19b3a098b420fa78711cf15f",
-     "linked": "blake3:3267ac7aebd86660fde71da8aa97ad7831123b36575828490267b862a83fd179"
+     "kappa": "blake3:3189d7b68d06e4a7ad3e94901f94f99b5c0d5a62c0570ae3725458d4e8243202",
+     "linked": "blake3:7332eab65a748e35973e05be990ed6ba3635503d3eb578191f4cb833707da15c"
     },
     {
      "name": "HolospaceFieldProofs",
-     "kappa": "blake3:57bac25fd4b7baa3cd38fe29c24a67a3c38960c4bd421d21a4bcdeacebb7ed3e",
-     "linked": "blake3:079a658a2f58e577602d426e81607b5c6620ca1dc30e2d88480380c7a58f9ddb"
+     "kappa": "blake3:e1a0cbafb3ac1aba87d2d0659da7f36dbb90cf0be838bf1e8daa4e7f4c5285af",
+     "linked": "blake3:793991db943e95a7a5c8fe2068d0bfdf577a268f2d17a87277fb5c3afbbec4fb"
     },
     {
      "name": "HolospaceFrame",
@@ -661,6 +661,16 @@
      "name": "HolospaceModelProofs",
      "kappa": "blake3:ac805e53e5fedbfece2d222c2c46ff93d8ff4a01501bbfde9f555c2e75c48398",
      "linked": "blake3:8b7422a289d33f751acea601b77b6bd53d9e1eb25ec9f1a19473fe4b02f93199"
+    },
+    {
+     "name": "HolospacePin",
+     "kappa": "blake3:0e88c993cb8ff007648a9e535a2079a01fd97ffac8554f1cd181cacc32af4521",
+     "linked": "blake3:b5ed855f2ed243f8ce698b1d3c829056c2b561f30eb8cbfd5b1735181a2f320e"
+    },
+    {
+     "name": "HolospacePinProofs",
+     "kappa": "blake3:93bdb3769e35da9b513842137f7db1dab035801bd9a06e8c3752b00bab71ca09",
+     "linked": "blake3:28598b94f549addd0021285ee4362f77c78f2a57922d556fa1e25233b908ceff"
     },
     {
      "name": "HolospacePolicy",

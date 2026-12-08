@@ -18,13 +18,19 @@ definition{name: fieldFrameOn, parameters: [], result: Nat, body: 0}
 
 definition{name: fieldFrameOff, parameters: [], result: Nat, body: 1}
 
+definition{name: fieldModelGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: fieldModelNone, parameters: [], result: Nat, body: 1}
+
 definition{name: fieldAnswerOpen, parameters: [], result: Nat, body: 0}
 
 definition{name: fieldAnswerNames, parameters: [], result: Nat, body: 1}
 
 definition{name: fieldAnswerAsk, parameters: [], result: Nat, body: 2}
 
-definition{name: fieldAnswerNothing, parameters: [], result: Nat, body: 3}
+definition{name: fieldAnswerSearch, parameters: [], result: Nat, body: 3}
+
+definition{name: fieldAnswerNothing, parameters: [], result: Nat, body: 4}
 
 structure{
   name: FieldRequest,
@@ -32,7 +38,8 @@ structure{
   parameters: [],
   fields: [
     {name: text, type: Nat},
-    {name: frame, type: Nat}
+    {name: frame, type: Nat},
+    {name: model, type: Nat}
   ]
 }
 
@@ -61,6 +68,13 @@ definition{
 }
 
 definition{
+  name: fieldParseModel,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (fieldModelGranted)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (fieldModelNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
   name: fieldSliceOf,
   parameters: [s : Bytes, start : Nat, count : Nat],
   result: Bytes,
@@ -83,12 +97,22 @@ definition{
 }
 
 definition{
+  name: fieldDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option FieldRequest),
+  body: (let e : Nat := (fieldFieldEnd s start (Foundation.Bytes::byteLength s)); (match (fieldParseModel (fieldSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [FieldRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [FieldRequest] (record FieldRequest {text := v1, frame := v2, model := v3})) else (ctor Option.none [FieldRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: fieldDecodeField2,
   parameters: [s : Bytes, start : Nat, v1 : Nat],
   result: (Option FieldRequest),
   body: (let e : Nat := (fieldFieldEnd s start (Foundation.Bytes::byteLength s)); (match (fieldParseFrame (fieldSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [FieldRequest])
-    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [FieldRequest] (record FieldRequest {text := v1, frame := v2})) else (ctor Option.none [FieldRequest])))),
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (fieldDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [FieldRequest])))),
   axioms: [Quot.sound, propext]
 }
 
@@ -127,6 +151,13 @@ definition{
   name: fieldRule4,
   parameters: [request : FieldRequest],
   result: Bool,
+  body: ((((project request text) =? (fieldTextWords)) && ((project request frame) =? (fieldFrameOn))) && ((project request model) =? (fieldModelGranted)))
+}
+
+definition{
+  name: fieldRule5,
+  parameters: [request : FieldRequest],
+  result: Bool,
   body: (((project request text) =? (fieldTextWords)) && ((project request frame) =? (fieldFrameOn)))
 }
 
@@ -134,14 +165,14 @@ definition{
   name: fieldJudge,
   parameters: [request : FieldRequest],
   result: Nat,
-  body: (if (fieldRule1 request) then (fieldAnswerNothing) else (if (fieldRule2 request) then (fieldAnswerOpen) else (if (fieldRule3 request) then (fieldAnswerNames) else (if (fieldRule4 request) then (fieldAnswerAsk) else (fieldAnswerNames)))))
+  body: (if (fieldRule1 request) then (fieldAnswerNothing) else (if (fieldRule2 request) then (fieldAnswerOpen) else (if (fieldRule3 request) then (fieldAnswerNames) else (if (fieldRule4 request) then (fieldAnswerAsk) else (if (fieldRule5 request) then (fieldAnswerSearch) else (fieldAnswerNames))))))
 }
 
 definition{
   name: fieldEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (fieldAnswerOpen)) then 0x6f70656e else (if (code =? (fieldAnswerNames)) then 0x6e616d6573 else (if (code =? (fieldAnswerAsk)) then 0x61736b else (if (code =? (fieldAnswerNothing)) then 0x6e6f7468696e67 else 0x696e76616c6964))))
+  body: (if (code =? (fieldAnswerOpen)) then 0x6f70656e else (if (code =? (fieldAnswerNames)) then 0x6e616d6573 else (if (code =? (fieldAnswerAsk)) then 0x61736b else (if (code =? (fieldAnswerSearch)) then 0x736561726368 else (if (code =? (fieldAnswerNothing)) then 0x6e6f7468696e67 else 0x696e76616c6964)))))
 }
 
 definition{
