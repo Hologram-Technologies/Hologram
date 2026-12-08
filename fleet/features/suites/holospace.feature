@@ -60,3 +60,24 @@ Feature: holospace
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with scale are answered by the fleet kernel, by HolospaceScale
+
+  @HK-999 @build
+  Scenario: A machine's running state is kept only when the machine is the person's own, it is not a spot node, and the storage budget has room.
+    Given the model in app/src/HolospaceSleepProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with sleep are answered by the fleet kernel, by HolospaceSleep
+
+  @HK-1000 @build
+  Scenario: A machine's size is chosen from the device: never more than the small size on a device with under 16 GB, few processors or short of memory, never more than the small size for a node, and the least for a node on a small or pressed device.
+    Given the model in app/src/HolospaceSizeProofs.lex.tex
+    When prism-code check proves its 13 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with size are answered by the fleet kernel, by HolospaceSize
+
+  @HK-1041 @build
+  Scenario: A volume is given to a machine only when both are the same person's, the machine is a node of the volume's cluster, and no machine holds the volume now.
+    Given the model in app/src/HolospaceAttachProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with attach are answered by the fleet kernel, by HolospaceAttach

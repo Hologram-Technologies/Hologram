@@ -10,7 +10,7 @@
 // its own NAT and allow-list, and the link carries only what the engine's model lets onto it. A node's place on the
 // link is its seat, 1 to 32; seat n is 10.0.3.n. The record never holds the cluster's token: it is a secret, handed
 // to `nodeCommand` at the moment a node is started and kept by whoever keeps the person's secrets.
-import { SEATS, joinLabels, scaleLabels } from "./fleet.mjs";
+import { SEATS, attachLabels, joinLabels, scaleLabels, sleepLabels } from "./fleet.mjs";
 
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -75,7 +75,7 @@ export async function join(fleet, cluster, machine) {
   await fleet.demand("join", joinLabels({ ...machine, seat }, { owner: cluster.owner, image: cluster.image, seats: nodes.map((n) => n.seat), server: serverOf(cluster) !== null }));
   const pool = poolOf(cluster, machine.pool ?? "default").name;
   if (machine.role === "server" && pool !== "default") refuse("cluster.pool", "the server is of the default pool");
-  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool });
+  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool, image: machine.image });
   return Object.freeze({ ...cluster, pools: poolsOf(cluster), nodes: Object.freeze([...nodes, node]) });
 }
 
@@ -104,6 +104,19 @@ export async function shrink(fleet, cluster, seat, facts = {}) {
 }
 
 /**
+ * Asked before a machine's running state is kept so it can wake later: the fleet kernel's `sleep` word. `machine` is
+ * { id, owner }; `facts` is { quota }, the quota word's answer for the state's size. A machine that is a node of
+ * `cluster` is asked with its pool, so a spot node's state is never kept: it comes back as a new node or not at all.
+ * Gives true, or throws `fleet.sleep` (owner, spot, quota), by name. It keeps nothing itself: the host does, on a yes.
+ */
+export async function maySleep(fleet, cluster, machine, facts = {}) {
+  const node = cluster ? nodesOf(cluster).find((n) => n.id === machine?.id) ?? null : null;
+  const pool = node ? poolOf(cluster, node.pool ?? "default") : null;
+  await fleet.demand("sleep", sleepLabels({ machine, owner: cluster?.owner ?? facts.owner, pool, quota: facts.quota }));
+  return true;
+}
+
+/**
  * The record without the node at `seat`: a node that was lost, or removed. Its seat is free again, so a
  * replacement joins by `join`. The server does not leave while other nodes remain: they would have nothing to join.
  */
@@ -111,22 +124,111 @@ export function leave(cluster, seat) {
   const nodes = nodesOf(cluster);
   const node = nodes.find((n) => n.seat === seat) ?? refuse("cluster.node", `no node holds seat ${seat}`);
   if (node.role === "server" && nodes.length > 1) refuse("cluster.server", "the server leaves last");
-  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)) });
+  // A volume the node held is held by no machine once the node is gone; its bytes stay in the person's file.
+  const volumes = Object.freeze(volumesOf(cluster).map((v) => (v.seat === seat ? Object.freeze({ ...v, seat: null }) : v)));
+  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)), ...(cluster.volumes ? { volumes } : {}) });
+}
+
+const volumesOf = (cluster) => (Array.isArray(cluster?.volumes) ? cluster.volumes : []);
+/** The volume named `name`, or a refusal. */
+export const volumeOf = (cluster, name) => volumesOf(cluster).find((v) => v.name === name) ?? refuse("cluster.volume", `this cluster has no volume named ${String(name).slice(0, 40)}`);
+
+/**
+ * The record with a new volume: { name, sizeMiB }. A volume is a file of the person's that one node at a time is
+ * given as a second disk (hologram-hv's `--volume`), so what a workload writes there outlives the node. It is held
+ * by no machine until `attach`. The file itself is the host's to make, of exactly this size, all zeros.
+ */
+export function withVolume(cluster, { name, sizeMiB }) {
+  nodesOf(cluster);
+  if (!POOL.test(name ?? "")) refuse("cluster.volume", "a volume's name is lower-case letters, digits and hyphens, at most 32");
+  if (!Number.isSafeInteger(sizeMiB) || sizeMiB < 64 || sizeMiB > 65536) refuse("cluster.volume", "a volume holds from 64 MiB to 64 GiB");
+  if (volumesOf(cluster).some((v) => v.name === name)) refuse("cluster.volume", `this cluster already has a volume named ${name}`);
+  return Object.freeze({ ...cluster, volumes: Object.freeze([...volumesOf(cluster), Object.freeze({ name, sizeMiB, seat: null })]) });
 }
 
 /**
- * What to start a node's machine with and run in it: { link: { seat }, command }. The command is the node image's
- * own `holo-node`, with the cluster's `token` (24 to 128 letters and digits, the person's secret). Every word of it
- * is a number, a fixed word or the token, so nothing in it is read by a shell as anything else.
+ * The record with volume `name` held by `machine`'s node, after the fleet kernel's `attach` word says yes.
+ * `machine` is { id, owner }. Throws `fleet.attach` (owner, cluster, held), by name. A node is given its volume when
+ * its machine starts (see `nodeCommand`), so a node that already runs is given one by being started again.
+ */
+export async function attach(fleet, cluster, name, machine) {
+  const volume = volumeOf(cluster, name);
+  const node = nodesOf(cluster).find((n) => n.id === machine?.id) ?? null;
+  await fleet.demand("attach", attachLabels({ volume: { held: volume.seat !== null }, machine, owner: cluster.owner, node: node !== null }));
+  if (volumesOf(cluster).some((v) => v.seat === node.seat)) refuse("cluster.volume", `${node.name} already holds a volume: a machine has one`);
+  return Object.freeze({ ...cluster, volumes: Object.freeze(volumesOf(cluster).map((v) => (v === volume ? Object.freeze({ ...v, seat: node.seat }) : v))) });
+}
+
+/** The record with volume `name` held by no machine. Its bytes stay in the person's file. */
+export function detach(cluster, name) {
+  const volume = volumeOf(cluster, name);
+  return Object.freeze({ ...cluster, volumes: Object.freeze(volumesOf(cluster).map((v) => (v === volume ? Object.freeze({ ...v, seat: null }) : v))) });
+}
+
+/**
+ * What a workload claims to use volume `name`: a PersistentVolume of upstream's own `local` kind, bound to whichever
+ * node carries the volume's label. The node that holds the volume carries it (`holo-node` sets it), so when the
+ * volume is given to another node, the scheduler follows it there with nothing of Hologram's in the cluster.
+ */
+export function volumeManifest(cluster, name) {
+  const volume = volumeOf(cluster, name);
+  return {
+    apiVersion: "v1", kind: "PersistentVolume", metadata: { name: `holo-${volume.name}` },
+    spec: {
+      capacity: { storage: `${volume.sizeMiB}Mi` }, accessModes: ["ReadWriteOnce"], persistentVolumeReclaimPolicy: "Retain", storageClassName: "holo-volume",
+      local: { path: `/mnt/holo-volume/${volume.name}` },
+      nodeAffinity: { required: { nodeSelectorTerms: [{ matchExpressions: [{ key: `hologram.volume/${volume.name}`, operator: "In", values: ["held"] }] }] } },
+    },
+  };
+}
+
+/**
+ * The record naming a new node image (the sha256 of its disk): the start of an upgrade. Nothing is replaced by
+ * this; `stale` then lists the nodes still from another image, and `replace` swaps each for a machine from this one.
+ */
+export function reimage(cluster, image) {
+  nodesOf(cluster);
+  if (!SHA256.test(image ?? "")) refuse("cluster.image", "a cluster names its node image by the sha256 of its disk");
+  return Object.freeze({ ...cluster, image });
+}
+
+/** The nodes not started from the cluster's image, in the order an upgrade replaces them: agents first, the server last. */
+export const stale = (cluster) => nodesOf(cluster).filter((n) => n.image !== cluster.image).sort((a, b) => (a.role === "server") - (b.role === "server") || a.seat - b.seat);
+
+/**
+ * The record with the node at `seat` now being `machine` ({ id, owner, image }), after the `join` word says yes to
+ * it as that seat's node: same seat, role, pool and volume, a new machine. This is one step of a rolling upgrade;
+ * the old machine is the host's to drain and stop first. The server is replaced in place, so the others keep the
+ * address they joined; its state must be on a volume, or the cluster starts empty.
+ */
+export async function replace(fleet, cluster, seat, machine) {
+  const nodes = nodesOf(cluster);
+  const was = nodes.find((n) => n.seat === seat) ?? refuse("cluster.node", `no node holds seat ${seat}`);
+  if (!text(machine?.id)) refuse("cluster.machine", "a node is a machine named by its id");
+  if (nodes.some((n) => n.id === machine.id)) refuse("cluster.machine", `machine ${machine.id} is already a node of this cluster`);
+  const others = nodes.filter((n) => n !== was);
+  await fleet.demand("join", joinLabels({ ...machine, seat, role: was.role }, { owner: cluster.owner, image: cluster.image, seats: others.map((n) => n.seat), server: others.some((n) => n.role === "server") }));
+  const node = Object.freeze({ ...was, id: machine.id, image: machine.image });
+  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.map((n) => (n === was ? node : n))) });
+}
+
+/**
+ * What to start a node's machine with and run in it: { link: { seat }, volume, command }. The command is the node
+ * image's own `holo-node`, with the cluster's `token` (24 to 128 letters and digits, the person's secret). Every word
+ * of it is a number, a fixed word, a checked name or the token, so nothing in it is read by a shell as anything else.
+ * `volume` is the name of the volume the node holds, or null: the host starts the machine with that volume's file.
  */
 export function nodeCommand(cluster, seat, token) {
   const node = nodesOf(cluster).find((n) => n.seat === seat) ?? refuse("cluster.node", `no node holds seat ${seat}`);
   if (!TOKEN.test(token ?? "")) refuse("cluster.token", "a cluster's token is 24 to 128 letters and digits");
   const server = serverOf(cluster) ?? refuse("cluster.server", "a cluster has its server before any other node");
   // A node of a named pool carries the pool's name (checked when the pool was made), so the autoscaler knows its nodes.
-  const pool = (node.pool ?? "default") === "default" ? "" : ` ${poolOf(cluster, node.pool).name}`;
-  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
-  return { link: { seat: node.seat }, command };
+  const volume = volumesOf(cluster).find((v) => v.seat === node.seat)?.name ?? null;
+  // With a volume the pool's place is always filled: "-" is no pool.
+  const named = (node.pool ?? "default") === "default" ? null : poolOf(cluster, node.pool).name;
+  const pool = volume ? ` ${named ?? "-"} ${volume}` : named ? ` ${named}` : "";
+  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}${volume ? ` ${volume}` : ""}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
+  return { link: { seat: node.seat }, volume, command };
 }
 
 /** A fresh token for a cluster, from the platform's random source. */

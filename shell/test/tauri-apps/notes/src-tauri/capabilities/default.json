@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Notes: its own data folder to read and write (but not its secret folder), files the person picks, and one web API.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "fs:default",
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [{ "path": "$APPDATA/**" }],
+      "deny": [{ "path": "$APPDATA/secret/**" }]
+    },
+    "dialog:default",
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "https://api.example.test/*" }]
+    }
+  ]
+}

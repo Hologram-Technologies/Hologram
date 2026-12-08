@@ -1,0 +1,26 @@
+{
+  "comment": "The Linux image Hologram's app boots on the computer's own hypervisor (hologram-hv): its base record's name, the names hologram-hv's import must give for its parts, and where the published files are. A file is used only when the import of its bytes gives these names.",
+  "base": "blake3:1a0b8a375299b9b6bc3eb3ecc217d05a50aeec4881f46e2f47f8f0548d78af54",
+  "arch": "x86_64",
+  "system": "Alpine Linux 3.24.4, Xfce 4.20, linux-virt 6.18.66",
+  "parts": {
+    "kernel": "blake3:458056dc15fd0cc209a83fd7a85f10e66a4476cfb1cbbccbf4d91032c0cc4726",
+    "initrd": "blake3:ee497dda8a1b7719ce7472831a27d6ad6a01eab4fded65cfbaab61aed71ef021",
+    "disk": "blake3:ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb"
+  },
+  "files": {
+    "boot": {
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-1a0b8a37/boot-1a0b8a375299b9b6bc3eb3ecc217d05a50aeec4881f46e2f47f8f0548d78af54.tar",
+      "bytes": 15554560,
+      "sha256": "2febe9ccbe088ab7ac87e794eb3453dbd5128f63b6515652fe2f1e0df2659b01",
+      "holds": { "vmlinuz": "vmlinuz", "agent": "agent", "modules": "lib/modules/6.18.66-0-virt/kernel" }
+    },
+    "disk": {
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-1a0b8a37/disk-ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb.img.zst",
+      "bytes": 304998951,
+      "sha256": "90c8b8ab5c33db8ce1495aff40cf16b44e4a0c4cf3311a544fc1a068d15b914c",
+      "packed": "zstd, window 2^27",
+      "unpacked": { "bytes": 1610612736, "sha256": "812cc8b3bf5f1d2d6288a93fd0b881e36091fd0cdffcfad9750041199c918801" }
+    }
+  }
+}

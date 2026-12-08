@@ -14340,9 +14340,12 @@ var FIELDS3 = Object.freeze({
   workload: ["privileged", "host", "capabilities", "grant"],
   share: ["to", "holds", "origin", "grant"],
   join: ["owner", "image", "seat", "role", "cluster"],
-  scale: ["change", "bound", "quota", "node", "pool", "pressure"]
+  scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+  sleep: ["holder", "pool", "storage"],
+  size: ["memory", "processors", "use", "pressure"],
+  attach: ["holder", "use", "place"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
 var WORD3 = /^[a-z]+$/;
 var refuse14 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
@@ -14390,6 +14393,26 @@ function joinLabels(machine, cluster) {
     role: machine?.role === "server" || machine?.role === "agent" ? machine.role : "?",
     cluster: typeof cluster?.server === "boolean" ? cluster.server ? "formed" : "new" : "?"
   };
+}
+var SIZES = Object.freeze({
+  tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
+  small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
+  medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+  large: Object.freeze({ processors: 4, memoryMiB: 3072 })
+});
+function sizeLabels(what) {
+  const g = what?.memoryGiB, n = what?.processors;
+  const known = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  return {
+    memory: !known(g) || g < 8 ? "low" : g < 16 ? "mid" : g < 32 ? "high" : "top",
+    processors: !known(n) || n <= 2 ? "few" : n < 8 ? "some" : "many",
+    use: what?.use === "desktop" || what?.use === "node" || what?.use === "both" ? what.use : "?",
+    pressure: what?.pressure === true ? "memory" : "none"
+  };
+}
+async function sizeFor(fleet, device, use) {
+  const name = await fleet.demand("size", sizeLabels({ ...device, use }));
+  return Object.freeze({ name, ...SIZES[name] });
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -14440,22 +14463,26 @@ async function join2(fleet, cluster, machine) {
   await fleet.demand("join", joinLabels({ ...machine, seat }, { owner: cluster.owner, image: cluster.image, seats: nodes.map((n) => n.seat), server: serverOf(cluster) !== null }));
   const pool = poolOf(cluster, machine.pool ?? "default").name;
   if (machine.role === "server" && pool !== "default") refuse15("cluster.pool", "the server is of the default pool");
-  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool });
+  const node = Object.freeze({ id: machine.id, seat, role: machine.role, name: `node-${seat}`, address: `10.0.3.${seat}`, pool, image: machine.image });
   return Object.freeze({ ...cluster, pools: poolsOf(cluster), nodes: Object.freeze([...nodes, node]) });
 }
 function leave(cluster, seat) {
   const nodes = nodesOf(cluster);
   const node = nodes.find((n) => n.seat === seat) ?? refuse15("cluster.node", `no node holds seat ${seat}`);
   if (node.role === "server" && nodes.length > 1) refuse15("cluster.server", "the server leaves last");
-  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)) });
+  const volumes = Object.freeze(volumesOf(cluster).map((v) => v.seat === seat ? Object.freeze({ ...v, seat: null }) : v));
+  return Object.freeze({ ...cluster, nodes: Object.freeze(nodes.filter((n) => n !== node)), ...cluster.volumes ? { volumes } : {} });
 }
+var volumesOf = (cluster) => Array.isArray(cluster?.volumes) ? cluster.volumes : [];
 function nodeCommand(cluster, seat, token) {
   const node = nodesOf(cluster).find((n) => n.seat === seat) ?? refuse15("cluster.node", `no node holds seat ${seat}`);
   if (!TOKEN.test(token ?? "")) refuse15("cluster.token", "a cluster's token is 24 to 128 letters and digits");
   const server = serverOf(cluster) ?? refuse15("cluster.server", "a cluster has its server before any other node");
-  const pool = (node.pool ?? "default") === "default" ? "" : ` ${poolOf(cluster, node.pool).name}`;
-  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
-  return { link: { seat: node.seat }, command };
+  const volume = volumesOf(cluster).find((v) => v.seat === node.seat)?.name ?? null;
+  const named2 = (node.pool ?? "default") === "default" ? null : poolOf(cluster, node.pool).name;
+  const pool = volume ? ` ${named2 ?? "-"} ${volume}` : named2 ? ` ${named2}` : "";
+  const command = node.role === "server" ? `holo-node ${node.seat} server ${token}${volume ? ` ${volume}` : ""}` : `holo-node ${node.seat} agent ${server.seat} ${token}${pool}`;
+  return { link: { seat: node.seat }, volume, command };
 }
 
 // agent-machines.mjs
@@ -14503,7 +14530,8 @@ function machineTools({ fleet, machines = null }) {
     const seat = freeSeat(record) ?? 33;
     const { owner, image } = await machines.node();
     await join2(fleet, record, { id: `seat-${seat}`, owner, image, role, seat });
-    const made = await machines.create({ kind: "node", seat });
+    const size = await sizeFor(fleet, typeof machines.device === "function" ? await machines.device() : {}, "node");
+    const made = await machines.create({ kind: "node", seat, size });
     const next = await join2(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat });
     await machines.keep(next);
     const started = await machines.run(made.id, nodeCommand(next, seat, await machines.token()).command, {});

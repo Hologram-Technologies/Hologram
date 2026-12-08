@@ -139,11 +139,14 @@
     "workload",
     "share",
     "join",
-    "scale"
+    "scale",
+    "sleep",
+    "size",
+    "attach"
    ],
-   "blake3": "blake3:853db75569be3fc4e763d6c008f8e0b6097ee9dfe9ccf80b4af54776fc2c371c",
-   "sha256": "sha256:1b8ad21709f8a3c2bca7bb7947c50f81723156673760168a10162fa7d7557161",
-   "vectors": 102,
+   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
+   "sha256": "sha256:eaf201fef894eaafd95d203f469ad9b588d72059fe74789c4dd3f2c86f0a0482",
+   "vectors": 145,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
