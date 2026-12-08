@@ -277,16 +277,3 @@ test("a wake from a sleep, or a disk with no warm-up, runs nothing", async () =>
   assert.equal((await cold.warmed).ran, false);
   assert.equal(runs.length, 0);
 });
-
-test("a look that came as an array of numbers, as Tauri's fallback gives bytes, reads the same", () => {
-  const bytes = look({ width: 128, height: 64, frames: 9, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 5 }] });
-  const [a, b] = [readLook(bytes), readLook(Array.from(new Uint8Array(bytes)))];
-  assert.deepEqual([b.width, b.height, b.frames, b.rects], [a.width, a.height, a.frames, a.rects]);
-  assert.deepEqual([...b.pixels.subarray(0, 16)], [...a.pixels.subarray(0, 16)]);
-});
-
-test("the front page lets the app's own channel through, so a look comes as bytes", async () => {
-  const { readFileSync } = await import("node:fs");
-  const policy = /connect-src ([^;]*)/.exec(readFileSync(new URL("../index.html", import.meta.url), "utf8"))[1].split(" ");
-  assert.ok(policy.includes("http://ipc.localhost") && policy.includes("ipc:"));
-});

@@ -21,10 +21,6 @@ const HEADER = 52;
 
 /** The app's answer to `look`: a little-endian header, each tile's place, then their pixels in tile order. */
 export function readLook(buffer) {
-  // Tauri hands bytes over as an ArrayBuffer; where its own channel is refused (a page whose policy does not name it)
-  // it falls back to messages, and the same bytes come as an array of numbers. Either is the same look.
-  if (Array.isArray(buffer)) buffer = Uint8Array.from(buffer).buffer;
-  else if (ArrayBuffer.isView(buffer)) buffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
   if (buffer.byteLength < HEADER) throw new Error(`the look is short: ${buffer.byteLength} bytes for its header`);
   const view = new DataView(buffer);
   const u32 = (i) => view.getUint32(i * 4, true);
