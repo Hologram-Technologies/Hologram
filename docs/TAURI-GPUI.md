@@ -383,3 +383,52 @@ The gate is in `shell/test/boot-page.test.mjs`: "the screen boot.mjs draws is vi
 - An ask's time in a browser was not measured.
 - The four free apps above are not moved.
 - The other browser test files were not run after this change; the Node tests of the four earlier hosts pass (42 of 42 with `host.test.mjs` and `lexlean-placed.test.mjs`).
+
+### Step 3a.4, second part: the run page and the voice test page
+
+Two more apps moved, each in its own commit series: Electron's run page (`shell/electron/run-page.mjs`, `run.html`) is a projection of `ui/app/src/RunPage.lex.tex` through the ui kernel's `run` word, and the voice test page (`shell/voice-demo.mjs`, `voice.html`) of `ui/app/src/VoicePage.lex.tex` through the `talk` word (`voice` is the voice kernel's). `shell/page-word.mjs` holds what these hosts share: reading an answer, filling a say, sending events in order. It decides nothing.
+
+- The run page's model decides its phase (waiting, open, ended, refused), what its status line says and its state, the minimal grant's note, and whether the app is opened. A link that names no app is refused by the model. UI-14 has eleven theorems, UI-15 the refusal `refused: ask run with its numbers`.
+- The voice test page's model decides its phase and status line, the Talk button (offered only when the voice is ready; Stop while talking), the save button's count, and which effect comes next (press the voice, open the microphone, stop, start an answer). A language model still downloading fails the page, and the microphone opens only on the voice kernel's yes. The voice's own states stay the voice kernel's. UI-16 has twelve theorems, UI-17 the refusal.
+- `prism-code` 0.11.14 in `ui/`: `check`, `build` and `verify` pass with 114 theorems and 35 vectors (6 new for each word).
+
+The survey was read again on 2026-12-08: no open PR touches `run-page.mjs`, `run.html`, `voice-demo.mjs`, `voice.html`, `project.mjs`, `project.html` or `shell.mjs`. PR 166 touches `api.mjs` and `electron/host.mjs`, which the run page and the project page import; neither was edited. The run page is real UI: `run.html` is published by `pages.yml` and tested by `electron-run.browser.test.mjs`; it runs an Electron app in a tab and does not need the removed Electron desktop app.
+
+#### Lines that decide or hold UI state, before and after
+
+Method as for 3a.1. Before is `origin/main` at bf2472ca.
+
+| Host | Code lines before | Deciding before | Code lines after | Deciding after |
+|---|---|---|---|---|
+| `electron/run-page.mjs` | 24 | 4 | 44 | 0 |
+| `voice-demo.mjs` | 76 | 16 | 116 | 0 |
+| `page-word.mjs` (new, shared) | | | 31 | 0 |
+
+The run page's 4 were lines 13 (no app named: refused), 21 (pulled or kept, the minimal grant's note), 24 (ended) and 26 (not opened). The voice page's 16 were lines 22 (the opening line), 27 (a model half downloaded: fail), 38 (the answer line held), 51 (the save button's count and plural), 65 (thinking starts an answer), 67 (an empty transcript said as nothing heard), 68 (a sentence only into an answer), 70 (a barge-in said), 75 (the microphone as the talking state), 78 (a refused microphone said), 80 and 85 (Stop and Talk), 87 (Talk enabled), 88 (a press starts or stops), 89 (the ready line) and 92 (the failure line).
+
+What is closest to a decision after, said plainly. In the run page, `window.__run` is the opened app's data, as before. In the voice page, `mic` holds the open microphone, the resource the stop effect closes; `answerLine` holds the line node the model's answer effect made; a sentence is added after every earlier event is answered; the engines' line (with "thread" or "threads") and "hearing: …" draw the engines' and the voice's own data unchanged; which VAD hears is chosen by the voice kernel's state, as before. A terminal height that is not a number now sets no height; before, it set `NaN%`.
+
+#### An ask's time
+
+Node 22, 200 distinct asks, uncached: the run word, median 0.14 ms, p95 0.28 ms, max 2.34 ms (one run); the talk word, median 0.29 ms, p95 0.69 to 0.71 ms, max 2.34 to 3.01 ms (two runs).
+
+#### Planted defects
+
+- Run page: `shell/test/run-page.test.mjs`, "a host that keeps its own note of the grant is caught". The planted copy keeps `ownMinimal`, set when the app opens and drawn after it ended. Diagnostic: `text: 'The app ended (exit 0) · minimal grant'` drawn where the model's view says `'The app ended (exit 0)'`. The real host passes, 6 of 6.
+- Voice page: `shell/test/voice-page.test.mjs`, "a host that keeps its own Talk button is caught". The planted copy flips `ownTalking` on each press, so a press the voice kernel refuses says Stop. Diagnostic: `talk: 'Stop'` drawn where the model says `'Talk'`. The real host passes, 7 of 7.
+
+#### In browsers
+
+- `shell/test/electron-run.browser.test.mjs`, after the run page moved: 3 of 3 pass (Chromium, Firefox, WebKit): pulled once, opened from the store after, a wrong blob and a link without a label refused.
+- `voice.html` through `voice-dev.mjs`, a one-off check not kept as a test: in Chromium, Firefox and WebKit the page says the model's failure for the language model this checkout does not have, with Talk disabled and no page error.
+
+#### Not done, and why
+
+- The SDK's project page (`project.mjs`): its model, `ui/app/src/ProjectPage.lex.tex` (UI-18, sixteen theorems; UI-19, the refusal), passes `check`, `build` and `verify` (131 theorems, 41 vectors). It is committed on the branch `claude/phase3a-apps2-project` only. Its derived files were not written and `project.mjs` is not yet its host, because builds were stopped when the C: drive fell below the 3 GB line.
+- The System Console (`shell.mjs`, 526 lines) is not moved, for the same reason. It is the largest host, and its browser tests boot Linux machines.
+
+#### Not verified
+
+- The voice loop with its models: this checkout has no language model, so a real press, transcript and answer were driven only by the Node test's fake loop.
+- An ask's time in a browser.
+- Other browser test files after these changes.
