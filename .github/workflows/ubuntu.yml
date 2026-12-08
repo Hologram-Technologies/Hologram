@@ -89,7 +89,7 @@ jobs:
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
             --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 \
-            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -8; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
+            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
             > screen.txt 2> console.log || echo "hv_screen_exit $?" >> screen.txt
           cat screen.txt
           tail -n 60 console.log
@@ -102,7 +102,7 @@ jobs:
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
             --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --allow "$ALLOW" \
-            --setup 'export DEBIAN_FRONTEND=noninteractive; uname -r; . /etc/os-release; echo "$PRETTY_NAME"; t=$(date +%s); apt-get update -q 2>&1 | tail -3; apt-get install -y -q hello 2>&1 | tail -2; echo "apt_s $(( $(date +%s) - t ))"; hello && echo APT-OK; t=$(date +%s); snap wait system seed.loaded 2>&1 | tail -1; snap install hello-world 2>&1 | tail -2; echo "snap_s $(( $(date +%s) - t ))"; /snap/bin/hello-world && echo SNAP-OK; aa-status 2>/dev/null | head -2; if timeout 8 bash -c "exec 3<>/dev/tcp/example.com/80" 2>/dev/null; then echo UNLISTED-REACHED; else echo UNLISTED-REFUSED; fi' \
+            --setup 'export DEBIAN_FRONTEND=noninteractive; uname -r; . /etc/os-release; echo "$PRETTY_NAME"; t=$(date +%s); apt-get update -q 2>&1 | tail -2; apt-get install -y -q hello 2>&1 | tail -1; echo "apt_s $(( $(date +%s) - t ))"; hello && echo APT-OK; t=$(date +%s); (cd /tmp && apt-get download -q libreoffice-core 2>&1 | tail -1; ls -l /tmp/*.deb | cut -d" " -f5); echo "apt_download_s $(( $(date +%s) - t ))"; t=$(date +%s); snap wait system seed.loaded 2>&1 | tail -1; echo "snap_seed_s $(( $(date +%s) - t ))"; t=$(date +%s); snap install hello-world 2>&1 | tail -1; echo "snap_s $(( $(date +%s) - t ))"; snap list 2>&1 | tail -4; snap changes 2>&1 | tail -3; /snap/bin/hello-world && echo SNAP-OK; aa-status 2>/dev/null | head -2; if timeout 8 bash -c "exec 3<>/dev/tcp/example.com/80" 2>/dev/null; then echo UNLISTED-REACHED; else echo UNLISTED-REFUSED; fi' \
             > net.txt 2> net-console.log || echo "hv_screen_exit $?" >> net.txt
           cat net.txt
       # Headless, as hologram-hv's own bench does it: kernel to agent, to a login prompt, and how much of the base
@@ -135,6 +135,10 @@ jobs:
             echo "| guest memory resident, idle, bytes | $(v idle_guest_resident_bytes screen.txt) |"
             echo "| idle host processor, % of one | $(v idle_host_cpu_percent screen.txt) |"
             echo "| apt install | $(grep -c '^setup| APT-OK' net.txt 2>/dev/null) |"
+            echo "| apt download of one package, s | $(v 'setup| apt_download_s' net.txt) |"
+            echo "| snap seed wait, s / snap install, s | $(v 'setup| snap_seed_s' net.txt) / $(v 'setup| snap_s' net.txt) |"
+            echo "| key press to frame, ms median | $(v key_to_frame_ms_median screen.txt) |"
+            echo "| window drag, guest frames a second | $(v drag_guest_fps screen.txt) |"
             echo "| snap install | $(grep -c '^setup| SNAP-OK' net.txt 2>/dev/null) |"
             echo "| unlisted name refused | $(grep -c '^setup| UNLISTED-REFUSED' net.txt 2>/dev/null) |"
             echo "| base disk bytes read by a boot and the workload | $(v base_disk_bytes_read bench.txt) |"

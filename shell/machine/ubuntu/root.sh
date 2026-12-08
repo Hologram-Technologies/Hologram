@@ -38,8 +38,9 @@ mirror=https://snapshot.ubuntu.com/ubuntu/$snapshot
 root=$(mktemp -d)
 mkdir -p "$out"
 
-base=systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
-desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,fonts-noto-core
+# apt is named: mmdebstrap's smallest variant of resolute does not bring it (measured: the first root had none).
+base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
+desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,systemsettings,fonts-noto-core
 
 # Documentation, manual pages and translations other than English are left out, as Debian's own slim images do.
 set -f
@@ -58,7 +59,8 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='chroot "$1" useradd -m -s /bin/bash -G sudo holo && chroot "$1" passwd -d holo && chroot "$1" passwd -d root' \
   --customize-hook='printf "holo ALL=(ALL) NOPASSWD:ALL\n" > "$1/etc/sudoers.d/holo" && chmod 440 "$1/etc/sudoers.d/holo"' \
   --customize-hook='install -D -m 644 "'"$here"'/holo-desktop.service" "$1/etc/systemd/system/holo-desktop.service" && chroot "$1" systemctl enable holo-desktop.service && chroot "$1" systemctl set-default graphical.target && chroot "$1" systemctl mask getty@tty1.service' \
-  --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc"' \
+  --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc" && printf "LANG=C.UTF-8
+" > "$1/etc/default/locale"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \

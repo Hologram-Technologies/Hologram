@@ -18,6 +18,7 @@ StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
 Environment=XDG_SESSION_TYPE=wayland
+Environment=SHELL=/bin/bash
 Environment=XDG_SESSION_CLASS=user
 Environment=XDG_CURRENT_DESKTOP=KDE
 Environment=XDG_SESSION_DESKTOP=KDE
