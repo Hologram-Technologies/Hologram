@@ -893,6 +893,14 @@ pub const BRIDGE: &str = r#"(() => {
   };
   // The image's first fetch, as it goes: the core calls __hologramMachineProgress({ stage, done, total }).
   const progress = new Set();
+  // Said once, in the console, when this page's policy refuses Tauri's own channel: every call then takes the slower
+  // postMessage way, and raw bytes come as lists of numbers. The policy should admit ipc: and http://ipc.localhost.
+  let fellBack = false;
+  addEventListener("securitypolicyviolation", (e) => {
+    if (fellBack || !/^(ipc:|http:\/\/ipc\.localhost)/.test(String(e.blockedURI))) return;
+    fellBack = true;
+    console.error("Hologram: this page's connect-src refuses Tauri's channel (" + e.blockedURI + "); the app falls back to postMessage. Admit ipc: and http://ipc.localhost.");
+  });
   Object.defineProperty(window, "__hologramMachineProgress", { value: (said) => { for (const listener of progress) listener(said); } });
   const onProgress = (listener) => { progress.add(listener); return () => progress.delete(listener); };
   // The screen pushed (machine_watch): `watch({ id }, onLook)` hands `onLook` each look's bytes as an ArrayBuffer, the
@@ -903,7 +911,10 @@ pub const BRIDGE: &str = r#"(() => {
     const done = () => internals.invoke("machine_watched", { body: { id: body.id } });
     const channel = internals.transformCallback((m) => {
       if (!m || "end" in m) return;
-      try { onLook(m.message); } finally { done(); }
+      // Over Tauri's channel a look is an ArrayBuffer. Where the page's connect-src refuses that channel, Tauri falls
+      // back to postMessage and the same bytes come as a list of numbers: they are handed on as the ArrayBuffer they are.
+      const look = Array.isArray(m.message) ? Uint8Array.from(m.message).buffer : m.message;
+      try { onLook(look); } catch (error) { console.error("Hologram: the page's onLook threw on a look of machine " + body.id + ":", error); } finally { done(); }
     });
     try {
       await internals.invoke("machine_watch", { body, onLook: "__CHANNEL__:" + channel });
