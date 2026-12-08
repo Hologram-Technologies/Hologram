@@ -1,9 +1,9 @@
 // "Get the app" (get-app.mjs): each system gets its own installer from the desktop release; any other, the release page.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appLink, nextStep, RELEASE_PAGE } from "../get-app.mjs";
+import { appLink, nextStep, RELEASE_PAGE, stepsFor } from "../get-app.mjs";
 
-const file = (name) => `https://github.com/Hologram-Technologies/holospace/releases/download/desktop-latest/${name}`;
+const file = (name) => `https://github.com/Hologram-Technologies/Hologram/releases/download/desktop-latest/${name}`;
 
 test("each desktop system gets its installer; a phone or a Chromebook the release page", () => {
   assert.equal(appLink({ platform: "Windows", arch: "x86" }).href, file("Hologram-win-x64.exe"));
@@ -23,4 +23,20 @@ test("what to do next is said for the file it was made for", () => {
   assert.match(nextStep(file("Hologram-mac-universal.dmg")), /drag Hologram into Applications/);
   assert.match(nextStep(file("Hologram-linux-x86_64.AppImage")), /executable/);
   assert.match(nextStep(RELEASE_PAGE), /release page/);
+});
+
+test("the steps name the file, and the unsigned warning only while the installers are unsigned", () => {
+  const win = stepsFor(file("Hologram-win-x64.exe"));
+  assert.equal(win.length, 3);
+  assert.match(win[0].text, /Open Hologram-win-x64\.exe/);
+  assert.match(win[1].text, /More info, then Run anyway/);
+  assert.match(win[2].text, /no administrator password/);
+  const signed = stepsFor(file("Hologram-win-x64.exe"), { signed: true });
+  assert.equal(signed.length, 2);
+  assert.ok(signed.every((s) => !/Run anyway/.test(s.text)));
+  assert.equal(stepsFor(file("Hologram-mac-universal.dmg")).length, 3);
+  assert.equal(stepsFor(file("Hologram-mac-universal.dmg"), { signed: true }).length, 2);
+  assert.equal(stepsFor(file("Hologram-linux-x86_64.AppImage")).length, 2);
+  assert.deepEqual(stepsFor(RELEASE_PAGE), [], "no installer for the system: no steps, the one sentence is said instead");
+  for (const s of [...win, ...stepsFor(file("Hologram-mac-universal.dmg")), ...stepsFor(file("Hologram-linux-arm64.AppImage"))]) assert.ok(["file", "shield", "window"].includes(s.icon));
 });
