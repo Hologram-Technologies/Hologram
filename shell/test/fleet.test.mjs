@@ -245,7 +245,7 @@ test("cores: a machine's processors come from its size, the device and what the 
   assert.equal(label(4).processors, "some");
   assert.equal(label(3).processors, "few");
   for (const unread of [undefined, null, NaN, -1, 0, 12.5, "24", Infinity]) assert.equal(label(unread).processors, "few", String(unread));
-  for (const unread of [undefined, "sixteen", 12, "FOUR"]) assert.equal(label(24, unread).engine, "four", String(unread));
+  for (const unread of [undefined, "sixteen", 12, "FOUR"]) assert.equal(coresLabels({ size: "large", processors: 24, engine: unread }).engine, "four", String(unread));
   assert.equal(coresLabels({ size: "server", processors: 24, engine: "twelve" }).size, "?");
   assert.deepEqual(Object.keys(CORES), GO.cores, "every answer the word can give has its number");
   assert.ok(GO.cores.includes(ENGINE_HOLDS) && ["four", "eight", "twelve"].includes(ENGINE_HOLDS));
