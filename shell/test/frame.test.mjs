@@ -82,3 +82,16 @@ test("the window's buttons are drawn only where the app gives them, and each cal
     assert.equal(mac.rows["panel-tabs-bar"].kids.length, 0);
   } finally { delete globalThis.hologramWindow; }
 });
+
+test("the frame's keys are the model's: a browser's own, each with the request it makes", async () => {
+  const { SURFACES } = await import("../ui-surfaces.mjs");
+  const { checkSurface } = await import("../surface.mjs");
+  const keys = SURFACES.AgentsFrameKeysSurface;
+  assert.ok(keys && checkSurface(keys));
+  const bound = Object.fromEntries(keys.filter((e) => e.slot === "button").map((e) => [keys.find((b) => b.id === e.id.replace(/-do$/, "-keys")).text, e.action]));
+  assert.deepEqual(bound, { "Ctrl+T": "panel new", "Ctrl+W": "panel shut", "Ctrl+L": "panel address", "Ctrl+Tab": "panel next", "Ctrl+Shift+Tab": "panel previous",
+    "Ctrl+R": "panel reload", "Alt+ArrowLeft": "panel back", "Alt+ArrowRight": "panel forward" });
+  // Every request a key makes is one the panel answers (agents-aside.mjs `act`).
+  const aside = await (await import("node:fs/promises")).readFile(new URL("../agents-aside.mjs", import.meta.url), "utf8");
+  for (const line of Object.values(bound)) assert.ok(aside.includes(`"${line}"`), line);
+});

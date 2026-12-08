@@ -24,6 +24,9 @@ import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-p
 
 /** A Browser tab's history entry for the names page about some words: this, then the words. */
 const NAMES = "names:";
+// Text in one of the forms the names page reads (a package, a BLAKE3 label, an address with its digest): as the window's
+// frame, such text goes to the names page, which decides by the names kernel; other words are searched for.
+const NAMED = /^(pkg:|blake3:)|#sha256-/i;
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
@@ -130,6 +133,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (line === "panel back" || line === "panel forward") travel(line === "panel back" ? -1 : 1);
     else if (line === "panel reload") { if (tab?.kind === "preview" && tab.paint) tab.paint(); else if (tab?.kind === "web") { tab.fresh = true; draw(); } else draw(); }
     else if (line === "panel open") globalThis.open(tab?.kind === "web" && tab.url ? tab.url : ideLink(), "_blank", "noopener");
+    // The frame's own requests (ui/app/src/AgentsFrameKeysSurface.lex.tex): the tab in front closed, the field, the next tab.
+    else if (line === "panel shut") { if (active >= 0) close(active); }
+    else if (line === "panel address") address.querySelector("input")?.focus({ preventScroll: true });
+    else if (line === "panel next" || line === "panel previous") { if (tabs.length > 1) { active = (active + (line === "panel next" ? 1 : tabs.length - 1)) % tabs.length; draw(); } }
     else if (line === "panel pick" || line === "panel draw" || line === "panel box" || line === "panel note") markMode(line.slice("panel ".length));
     else if (line === "panel unpick") { markMode(null); clearMarks(); }
   }
@@ -182,6 +189,16 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     event.preventDefault();
     // A key opens its tab, or closes the panel when that tab is already in front: one key shows and hides it.
     if (!root.hidden && tabs[active]?.kind === hit.kind) show(false); else openKind(hit.kind);
+  });
+  // As the window's frame the panel answers a browser's keys. They are LexLean data too (AgentsFrameKeysSurface): each
+  // row's badge is the keys, its button's action the request, so a change to the model changes the keys.
+  const FRAME_KEYS = SURFACES.AgentsFrameKeysSurface.filter((e) => e.slot === "button").map((e) => ({ line: e.action, k: keysOf(SURFACES.AgentsFrameKeysSurface.find((b) => b.id === e.id.replace(/-do$/, "-keys"))?.text ?? "") })).filter((x) => x.k);
+  document.addEventListener("keydown", (event) => {
+    if (!framed()) return;
+    const hit = FRAME_KEYS.find((x) => pressed(x.k, event));
+    if (!hit) return;
+    event.preventDefault();
+    act(hit.line);
   });
   function menuOpen(on) {
     menu.hidden = !on;
@@ -956,7 +973,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (tab?.kind === "web" || (framed() && tab?.kind === "new")) {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
       const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (typed) tab.kind = "web"; if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null) ?? (framed() && !NAMED.test(typed) ? addressOf(typed) : null); if (typed) tab.kind = "web"; if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);

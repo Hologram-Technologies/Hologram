@@ -1,0 +1,28 @@
+\begin{lexlean}{AgentsFrameKeysSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "keys", parent := "", slot := "list", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-new", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-new-do", parent := "keys-new", slot := "button", text := "New tab", variant := "ghost", action := "panel new"}) (cons (record SurfaceElement {id := "keys-new-keys", parent := "keys-new", slot := "badge", text := "Ctrl+T", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-close", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-close-do", parent := "keys-close", slot := "button", text := "Close tab", variant := "ghost", action := "panel shut"}) (cons (record SurfaceElement {id := "keys-close-keys", parent := "keys-close", slot := "badge", text := "Ctrl+W", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-address", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-address-do", parent := "keys-address", slot := "button", text := "Address", variant := "ghost", action := "panel address"}) (cons (record SurfaceElement {id := "keys-address-keys", parent := "keys-address", slot := "badge", text := "Ctrl+L", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-next", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-next-do", parent := "keys-next", slot := "button", text := "Next tab", variant := "ghost", action := "panel next"}) (cons (record SurfaceElement {id := "keys-next-keys", parent := "keys-next", slot := "badge", text := "Ctrl+Tab", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-previous", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-previous-do", parent := "keys-previous", slot := "button", text := "Previous tab", variant := "ghost", action := "panel previous"}) (cons (record SurfaceElement {id := "keys-previous-keys", parent := "keys-previous", slot := "badge", text := "Ctrl+Shift+Tab", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-reload", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-reload-do", parent := "keys-reload", slot := "button", text := "Reload", variant := "ghost", action := "panel reload"}) (cons (record SurfaceElement {id := "keys-reload-keys", parent := "keys-reload", slot := "badge", text := "Ctrl+R", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-back", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-back-do", parent := "keys-back", slot := "button", text := "Back", variant := "ghost", action := "panel back"}) (cons (record SurfaceElement {id := "keys-back-keys", parent := "keys-back", slot := "badge", text := "Alt+ArrowLeft", variant := "ghost", action := ""}) (cons (record SurfaceElement {id := "keys-forward", parent := "keys", slot := "list-item", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "keys-forward-do", parent := "keys-forward", slot := "button", text := "Forward", variant := "ghost", action := "panel forward"}) (cons (record SurfaceElement {id := "keys-forward-keys", parent := "keys-forward", slot := "badge", text := "Alt+ArrowRight", variant := "ghost", action := ""}) (nil SurfaceElement))))))))))))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
