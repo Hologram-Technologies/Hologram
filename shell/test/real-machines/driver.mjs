@@ -58,8 +58,10 @@ export function realMachines({ hv, store, disk, snapshot, image, work, launch = 
     run: async (id, command, { stdin } = {}) => {
       const m = machines.get(id);
       if (!m || m.state !== "running") return { status: 255, out: `machine ${id} is not running` };
-      // The agent takes a command and no input, so input rides in the command as base64, which no shell reads as anything else.
-      const whole = stdin === undefined ? command : `echo ${Buffer.from(String(stdin), "utf8").toString("base64")} | base64 -d | ${command}`;
+      // The agent takes a command and no input, so input rides in the command as base64, which no shell reads as anything
+      // else. The command is grouped, so whichever of its parts reads input is given it.
+      const whole = stdin === undefined ? command : `echo ${Buffer.from(String(stdin), "utf8").toString("base64")} | base64 -d | { ${command}
+}`;
       const [, status, out, err] = (await m.ask(hex(whole))).split(" ");
       return { status: Number(status), out: unhex(out) + unhex(err) };
     },

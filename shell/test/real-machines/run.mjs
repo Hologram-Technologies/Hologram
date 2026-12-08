@@ -62,10 +62,10 @@ const idle = (image, name, replicas, extra = {}) => ({
 const result = (stage, facts) => console.log(`RESULT ${JSON.stringify({ stage, ...facts })}`);
 
 /** A node by the record: the machine, the kernel's yes, the node image's own command. Gives [record, machine id]. */
-async function node(d, record, { seat, role, image = config.a, volume = null, pool }) {
+async function node(d, record, { seat, role, image = config.a, volume = null, pool, store }) {
   let file = null;
   if (volume) file = `${config.work}/${d.stage}/volumes/${volume}.img`;
-  const made = await d.create({ seat, volume: file, ...from(image, volume !== null) });
+  const made = await d.create({ seat, volume: file, ...from(image, volume !== null), ...(store ? { fromStore: store } : {}) });
   let next = await join(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat, ...(pool ? { pool } : {}) });
   if (volume) next = await attach(fleet, next, volume, { id: made.id, owner: made.owner });
   const start = nodeCommand(next, seat, await d.token());
@@ -202,7 +202,7 @@ const STAGES = {
       [c, m2] = await node(d, c, { seat: 2, role: "agent", volume: "data" });
       assert.equal(volumeOf(c, "data").seat, 2);
       await until("two nodes Ready", async () => (await readyNodes(d, m1)).length === 2);
-      const label = (name) => out(d, m1, `kubectl get node ${name} -o jsonpath={.metadata.labels.hologram\\.volume/data}`);
+      const label = (name) => out(d, m1, `kubectl get node ${name} -o jsonpath='{.metadata.labels.hologram\\.volume/data}'`);
       assert.equal(await label("node-2"), "held");
       // The kernel refuses the volume to a second node while the first holds it.
       const second = await attach(fleet, c, "data", { id: m1, owner }).then(() => "attached", (e) => `${e.code} (${e.answer})`);
@@ -329,6 +329,10 @@ const STAGES = {
       // The desktop's machine: a node's needs, but no k3s and no images, as an image that is first a desktop is baked.
       const bare = await out(d, desk.id, `${link(1)}; rm -f /usr/local/bin/k3s /usr/local/bin/kubectl /usr/local/bin/crictl /usr/local/bin/ctr /var/lib/rancher/k3s/agent/images/*; holo-kube status; echo "status $?"`);
       assert.match(bare, /no cluster: k3s is not here yet/);
+      // The image was baked before a fault in holo-kube was fixed (a comment line in the baked list that names k3s was
+      // read as its hash), so the script as it is in this repository is put on the machine; the image is not rebuilt.
+      const script = readFileSync(new URL("../../machine/alpine-node/holo-kube", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+      assert.equal((await d.run(desk.id, "cat > /tmp/holo-kube && chmod 755 /tmp/holo-kube && mv /tmp/holo-kube $(command -v holo-kube) && echo placed", { stdin: script })).out.trim(), "placed");
       // Wrong bytes under the right name are refused and nothing is kept.
       // Bytes that are not the ones the image was baked with are refused and nothing is kept: here the baked list is
       // altered in a copy, so upstream's own k3s is the file with the wrong SHA-256.
@@ -353,22 +357,33 @@ const STAGES = {
   async reopen() {
     const d = driverFor("reopen"); d.stage = "reopen";
     try {
+      // A store has one writer: an engine appends to it from where the store ended when the engine opened it. Three
+      // machines that slept into one store left its index naming the wrong bytes, with no error, and every later
+      // snapshot in that store woke corrupt. So each machine that will sleep has a store of its own, a copy of the
+      // image's; the engine now refuses a second writer by name.
+      const stores = {};
+      for (const seat of [1, 2, 3]) { stores[seat] = `${config.work}/reopen/store-${seat}`; d.sh(`rm -rf ${stores[seat]} && cp -r ${config.a.store} ${stores[seat]}`); }
+      const settle = () => d.sh("sync; echo 1 > /proc/sys/vm/drop_caches");
+      settle();
       let c = clusterOf({ owner, image: config.a.image }), m1, m2, m3;
-      [c, m1] = await node(d, c, { seat: 1, role: "server" });
-      [c, m2] = await node(d, c, { seat: 2, role: "agent" });
-      [c, m3] = await node(d, c, { seat: 3, role: "agent" });
+      [c, m1] = await node(d, c, { seat: 1, role: "server", store: stores[1] });
+      [c, m2] = await node(d, c, { seat: 2, role: "agent", store: stores[2] });
+      [c, m3] = await node(d, c, { seat: 3, role: "agent", store: stores[3] });
       await until("three nodes Ready", async () => (await readyNodes(d, m1)).length === 3);
       await apply(d, m1, idle(await busybox(d, m1), "web", 3));
       await until("three Pods Running", async () => (await runningPods(d, m1, "web")).length === 3);
       await pause(20_000);
       // Asleep: agents first, the server last. Each machine's process ends; what is left is three names.
       let began = Date.now();
-      const snaps = { 3: await d.sleep(m3), 2: await d.sleep(m2), 1: await d.sleep(m1) };
+      const snaps = {};
+      for (const [seat, id] of [[3, m3], [2, m2], [1, m1]]) { snaps[seat] = await d.sleep(id); settle(); }
       const sleepSeconds = seconds(began);
+      settle();
       assert.deepEqual(await d.list(), []);
-      // Woken: all three at once, and the question asked of the server as soon as it is awake.
+      // Woken: all three at once, each from its own store, and the question asked of the server as soon as it is
+      // awake. The host's file cache was dropped after the sleep, so this is a wake from disk, not a warm one.
       began = Date.now();
-      const woken = await Promise.all([1, 2, 3].map((seat) => d.create({ seat, from: snaps[seat], fromDisk: config.a.disk, fromStore: config.a.store, fromImage: config.a.image })));
+      const woken = await Promise.all([1, 2, 3].map((seat) => d.create({ seat, from: snaps[seat], fromDisk: config.a.disk, fromStore: stores[seat], fromImage: config.a.image })));
       const awakeSeconds = seconds(began);
       const first = await d.run(woken[0].id, "kubectl get nodes --no-headers");
       const answerSeconds = seconds(began);
@@ -380,7 +395,7 @@ const STAGES = {
       const pods = await runningPods(d, woken[0].id, "web");
       const restarts = (await out(d, woken[0].id, "kubectl get pods -l app=web --no-headers | awk '{s+=$4} END{print s+0}'")).trim();
       result("reopen", { nodes: 3, sleepSeconds, machinesAwakeSeconds: awakeSeconds, eachWokeSeconds: woken.map((w) => d.machine(w.id).wokeSeconds), firstAnswerSeconds: answerSeconds, readyInFirstAnswer: firstReady, allReadySeconds, budgetSeconds: 1, withinBudget: allReadySeconds < 1, readyAMinuteLater: later, podsRunningAMinuteLater: pods.length, podRestarts: Number(restarts) });
-    } finally { await d.stopAll(); }
+    } finally { await d.stopAll(); d.sh(`rm -rf ${config.work}/reopen/store-1 ${config.work}/reopen/store-2 ${config.work}/reopen/store-3`); }
   },
 
   /** A guest reaches only the names on its machine's list: the engine's policy, tried from inside a machine. */
