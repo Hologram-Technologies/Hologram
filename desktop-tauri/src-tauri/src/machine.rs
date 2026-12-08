@@ -470,15 +470,21 @@ pub async fn machine_watch<R: Runtime>(
                 }
                 match h.lock().unwrap().look_if_running(own, whole) {
                     Ok(Some(bytes)) if whole || bytes.len() >= 16 && bytes[12..16] != [0, 0, 0, 0] => {
-                        break Some(on_look.send(tauri::ipc::InvokeResponseBody::Raw(bytes)).is_ok());
+                        // A screen with no size yet (the guest's screen is off) is no whole screen: ask for it again.
+                        let sized = bytes.len() >= 4 && bytes[0..4] != [0, 0, 0, 0];
+                        break Some((on_look.send(tauri::ipc::InvokeResponseBody::Raw(bytes)).is_ok(), sized));
                     }
                     Ok(_) => continue,
                     Err(_) => break None,
                 }
             };
-            whole = false;
-            if sent != Some(true) {
+            let Some((delivered, sized)) = sent else { break };
+            if !delivered {
                 break;
+            }
+            whole &= !sized;
+            if !sized {
+                std::thread::sleep(Duration::from_millis(100));
             }
         }
         watch.end();
