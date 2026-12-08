@@ -23,7 +23,7 @@ export const NARROW = "(max-width: 60rem)";
 /** The `frame` word's facts, read from the window, the address and what was kept. */
 export function frameFacts({ search = "", stored = null, app = false, inApp = false } = {}) {
   const asked = new URLSearchParams(search).get("frame");
-  return { window: app ? "bare" : inApp ? "app" : "system", asked: asked === null ? "none" : asked === "0" ? "off" : "on", kept: stored === "1" ? "yes" : "no" };
+  return { window: app ? "bare" : inApp ? "app" : "system", asked: asked === null ? "none" : asked === "0" ? "off" : asked === "page" ? "page" : "on", kept: stored === "1" ? "yes" : "no" };
 }
 
 const keep = (storage, key, value) => { try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch {} };
@@ -53,13 +53,17 @@ export async function startFrame({ panel, kernels = () => null, doc = globalThis
   const before = saidBefore(storage, "frame", facts);
   const asking = open().then((k) => ask(k, "frame", facts)).catch(() => null);
   const said = before ?? await asking;
-  if (before) asking.then((now) => { if ((now === "on" || now === "off") && now !== before) { keepSaid(storage, "frame", facts, now); again(); } });
-  else if (said === "on" || said === "off") keepSaid(storage, "frame", facts, said);
+  if (before) asking.then((now) => { if (["on", "off", "page"].includes(now) && now !== before) { keepSaid(storage, "frame", facts, now); again(); } });
+  else if (["on", "off", "page"].includes(said)) keepSaid(storage, "frame", facts, said);
   const on = said === "on" || (said === null && app);
+  // The home page with no rows of its own (the word's `page`): the same layout, the same panel and the same Q, with the
+  // tabs' row and the bar left to the browser the page is already in. It is never kept: the address asks each time.
+  const plain = said === "page";
   if (asked && !app && !inApp) keep(storage, KEY, on ? "1" : null);
-  if (!on) return false;
+  if (!on && !plain) return false;
   const body = doc.body;
   body.classList.add("frame", "side-hidden");
+  if (plain) body.classList.add("frame-plain");
   globalThis.performance?.mark?.("frame-on"); // when the frame was laid out, for whoever measures the first paint
   if (!panel.isOpen()) panel.toggle();
   const bar = doc.querySelector('[data-surface-id="panel-tabs-bar"]');
@@ -90,7 +94,8 @@ export async function startFrame({ panel, kernels = () => null, doc = globalThis
   const show = (wanted) => { body.classList.toggle("q-open", wanted); q.setAttribute("aria-pressed", String(wanted)); keep(storage, Q_KEY, wanted ? "1" : null); return lay(); };
   q.addEventListener("click", () => show(!body.classList.contains("q-open")));
   narrow?.addEventListener?.("change", lay);
-  doc.querySelector('[data-surface-id="panel-bar"]')?.append(q);
+  // Q's button is in the bar; with no bar drawn it is the page's own, at its corner.
+  if (plain) body.append?.(q); else doc.querySelector('[data-surface-id="panel-bar"]')?.append(q);
   await show(kept(storage, Q_KEY) === "1");
   // The window's own buttons, where the app's window has none of the system's (Windows and Linux): the core gives
   // `hologramWindow`, and a Mac keeps the system's buttons, so it gives none to draw. Each is named for the core's hit

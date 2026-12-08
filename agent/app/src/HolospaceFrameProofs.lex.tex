@@ -9,7 +9,7 @@ definition{
   name: frameBreaksInv001,
   parameters: [request : HolospaceFrame::FrameRequest],
   result: Bool,
-  body: ((((((project request window) <? 3) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowBare))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
+  body: ((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowBare))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
 }
 
 theorem{
@@ -20,9 +20,11 @@ theorem{
     definitions: [
       HolospaceFrame::frameAnswerOff,
       HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
       HolospaceFrame::frameAskedNone,
       HolospaceFrame::frameAskedOff,
       HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
       HolospaceFrame::frameJudge,
       HolospaceFrame::frameKeptNo,
       HolospaceFrame::frameKeptYes,
@@ -31,6 +33,7 @@ theorem{
       HolospaceFrame::frameRule3,
       HolospaceFrame::frameRule4,
       HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
       HolospaceFrame::frameWindowApp,
       HolospaceFrame::frameWindowBare,
       HolospaceFrame::frameWindowSystem,
@@ -44,7 +47,7 @@ definition{
   name: frameBreaksInv002,
   parameters: [request : HolospaceFrame::FrameRequest],
   result: Bool,
-  body: ((((((project request window) <? 3) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowApp))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
+  body: ((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowApp))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
 }
 
 theorem{
@@ -55,9 +58,11 @@ theorem{
     definitions: [
       HolospaceFrame::frameAnswerOff,
       HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
       HolospaceFrame::frameAskedNone,
       HolospaceFrame::frameAskedOff,
       HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
       HolospaceFrame::frameJudge,
       HolospaceFrame::frameKeptNo,
       HolospaceFrame::frameKeptYes,
@@ -66,6 +71,7 @@ theorem{
       HolospaceFrame::frameRule3,
       HolospaceFrame::frameRule4,
       HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
       HolospaceFrame::frameWindowApp,
       HolospaceFrame::frameWindowBare,
       HolospaceFrame::frameWindowSystem,
@@ -79,7 +85,7 @@ definition{
   name: frameBreaksInv003,
   parameters: [request : HolospaceFrame::FrameRequest],
   result: Bool,
-  body: (((((((project request window) <? 3) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedOff))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn)))
+  body: (((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedOff))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn)))
 }
 
 theorem{
@@ -90,9 +96,11 @@ theorem{
     definitions: [
       HolospaceFrame::frameAnswerOff,
       HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
       HolospaceFrame::frameAskedNone,
       HolospaceFrame::frameAskedOff,
       HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
       HolospaceFrame::frameJudge,
       HolospaceFrame::frameKeptNo,
       HolospaceFrame::frameKeptYes,
@@ -101,6 +109,7 @@ theorem{
       HolospaceFrame::frameRule3,
       HolospaceFrame::frameRule4,
       HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
       HolospaceFrame::frameWindowApp,
       HolospaceFrame::frameWindowBare,
       HolospaceFrame::frameWindowSystem,
@@ -114,7 +123,7 @@ definition{
   name: frameBreaksInv004,
   parameters: [request : HolospaceFrame::FrameRequest],
   result: Bool,
-  body: ((((((((project request window) <? 3) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedNone))) && ((project request kept) =? (HolospaceFrame::frameKeptNo))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn)))
+  body: ((((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedNone))) && ((project request kept) =? (HolospaceFrame::frameKeptNo))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn)))
 }
 
 theorem{
@@ -125,9 +134,11 @@ theorem{
     definitions: [
       HolospaceFrame::frameAnswerOff,
       HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
       HolospaceFrame::frameAskedNone,
       HolospaceFrame::frameAskedOff,
       HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
       HolospaceFrame::frameJudge,
       HolospaceFrame::frameKeptNo,
       HolospaceFrame::frameKeptYes,
@@ -136,6 +147,7 @@ theorem{
       HolospaceFrame::frameRule3,
       HolospaceFrame::frameRule4,
       HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
       HolospaceFrame::frameWindowApp,
       HolospaceFrame::frameWindowBare,
       HolospaceFrame::frameWindowSystem,
@@ -149,7 +161,7 @@ definition{
   name: frameBreaksInv005,
   parameters: [request : HolospaceFrame::FrameRequest],
   result: Bool,
-  body: (((((((project request window) <? 3) && ((project request asked) <? 3)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedOn))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
+  body: (((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedOn))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerOn))))
 }
 
 theorem{
@@ -160,9 +172,11 @@ theorem{
     definitions: [
       HolospaceFrame::frameAnswerOff,
       HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
       HolospaceFrame::frameAskedNone,
       HolospaceFrame::frameAskedOff,
       HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
       HolospaceFrame::frameJudge,
       HolospaceFrame::frameKeptNo,
       HolospaceFrame::frameKeptYes,
@@ -171,10 +185,125 @@ theorem{
       HolospaceFrame::frameRule3,
       HolospaceFrame::frameRule4,
       HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
       HolospaceFrame::frameWindowApp,
       HolospaceFrame::frameWindowBare,
       HolospaceFrame::frameWindowSystem,
       frameBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameBreaksInv006,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: (((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowSystem))) && ((project request asked) =? (HolospaceFrame::frameAskedPage))) && (not ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerPage))))
+}
+
+theorem{
+  name: frameInv006Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
+      HolospaceFrame::frameWindowApp,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameBreaksInv007,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: ((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowBare))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerPage)))
+}
+
+theorem{
+  name: frameInv007Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
+      HolospaceFrame::frameWindowApp,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: frameBreaksInv008,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  result: Bool,
+  body: ((((((project request window) <? 3) && ((project request asked) <? 4)) && ((project request kept) <? 2)) && ((project request window) =? (HolospaceFrame::frameWindowApp))) && ((HolospaceFrame::frameJudge request) =? (HolospaceFrame::frameAnswerPage)))
+}
+
+theorem{
+  name: frameInv008Holds,
+  parameters: [request : HolospaceFrame::FrameRequest],
+  statement: ((frameBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFrame::frameAnswerOff,
+      HolospaceFrame::frameAnswerOn,
+      HolospaceFrame::frameAnswerPage,
+      HolospaceFrame::frameAskedNone,
+      HolospaceFrame::frameAskedOff,
+      HolospaceFrame::frameAskedOn,
+      HolospaceFrame::frameAskedPage,
+      HolospaceFrame::frameJudge,
+      HolospaceFrame::frameKeptNo,
+      HolospaceFrame::frameKeptYes,
+      HolospaceFrame::frameRule1,
+      HolospaceFrame::frameRule2,
+      HolospaceFrame::frameRule3,
+      HolospaceFrame::frameRule4,
+      HolospaceFrame::frameRule5,
+      HolospaceFrame::frameRule6,
+      HolospaceFrame::frameWindowApp,
+      HolospaceFrame::frameWindowBare,
+      HolospaceFrame::frameWindowSystem,
+      frameBreaksInv008
     ]
   },
   axioms: [Quot.sound, propext]

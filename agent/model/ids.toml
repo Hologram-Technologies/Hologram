@@ -394,8 +394,8 @@ theorems = ["HolospaceFieldProofs.fieldInv001Holds", "HolospaceFieldProofs.field
 id = "HK-1052"
 level = "build"
 suite = "holospace"
-statement = "The frame is on in every window of the app, with or without the system's title bar, and in a plain browser only when the address asks for it or an earlier ask was kept"
-theorems = ["HolospaceFrameProofs.frameInv001Holds", "HolospaceFrameProofs.frameInv002Holds", "HolospaceFrameProofs.frameInv003Holds", "HolospaceFrameProofs.frameInv004Holds", "HolospaceFrameProofs.frameInv005Holds"]
+statement = "The frame is on in every window of the app, with or without the system's title bar, and in a plain browser only when the address asks for it or an earlier ask was kept; a plain browser asked for the home page shows it with no tabs or address row of its own"
+theorems = ["HolospaceFrameProofs.frameInv001Holds", "HolospaceFrameProofs.frameInv002Holds", "HolospaceFrameProofs.frameInv003Holds", "HolospaceFrameProofs.frameInv004Holds", "HolospaceFrameProofs.frameInv005Holds", "HolospaceFrameProofs.frameInv006Holds", "HolospaceFrameProofs.frameInv007Holds", "HolospaceFrameProofs.frameInv008Holds"]
 
 [[id]]
 id = "HK-1053"

@@ -95,9 +95,9 @@
     "pin",
     "read"
    ],
-   "blake3": "blake3:4a30246d3ccc3282cf070ebaf5f6ae4fe3d36c1d91b745286cfaadc95418711c",
-   "sha256": "sha256:81e383c3e79d420dcad7b3f02dcba44fde871bf777758fc78aa079c90dcd1f39",
-   "vectors": 607,
+   "blake3": "blake3:10ea9d8db6af9f459b9e161f1cb6f280d5e60fb053dc61483d3e01d7dde18419",
+   "sha256": "sha256:cdee637d283570c93eb57c2280a759833ea7c09ed69339b76a8f0c39e0d24b68",
+   "vectors": 611,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

@@ -78,6 +78,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   let active = -1, seq = 0;
   // Whether the panel is the window's frame (frame.mjs): its tabs across the top, the chat at the side.
   const framed = () => document.body.classList.contains("frame");
+  // The frame with no rows of its own (frame.mjs, the frame word's `page`): a browser's tab, whose tabs, address bar
+  // and Back are the browser's. A link opens a tab of the browser's, and Back there returns to the home page.
+  const plain = () => document.body.classList.contains("frame-plain");
   const strip = el("div", { class: "aside-tabs", role: "tablist", "aria-label": "Panel tabs" });
   const body = el("div", { class: "aside-body" });
   const address = el("div", { class: "aside-address", title: "" });
@@ -466,8 +469,13 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   function homeTab(tab, home) {
     let kept = HOMES.get(tab.id);
     if (!kept || kept.href !== home.href) {
-      const frame = el("iframe", { class: "aside-home-page", title: "Hologram's home page", src: `${home.href}${home.search ? "&" : "?"}home&framed` });
-      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+      // In a browser's tab the page is opened as it is on its own (`?home`): it draws its own field and opens its own
+      // links, each in a tab of the browser's, so it may open them; in the frame it is `&framed` and asks this panel.
+      const frame = el("iframe", { class: "aside-home-page", title: "Hologram's home page", src: `${home.href}${home.search ? "&" : "?"}home${plain() ? "" : "&framed"}` });
+      frame.setAttribute("sandbox", `allow-scripts allow-same-origin allow-forms${plain() ? " allow-popups allow-popups-to-escape-sandbox" : ""}`);
+      // What the page's own frames (its film, its games) may ask of the browser is passed down to them: a frame
+      // inside this one has only what this one was given.
+      frame.setAttribute("allow", "fullscreen; picture-in-picture; autoplay; gamepad; encrypted-media");
       kept = { frame, origin: home.origin, href: home.href };
       HOMES.set(tab.id, kept);
     }
@@ -1087,6 +1095,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   let drawing = 0;
   async function draw() {
+    // In a browser's tab (plain) what is in front is one page of the browser's history: leaving the home page adds an
+    // entry, so the browser's own Back returns to it (the popstate listener below).
+    if (plain() && tabs[active] && tabs[active].kind !== "new" && !history.state?.hologramAway) { try { history.pushState({ hologramAway: true }, ""); } catch {} }
     const mine = (drawing += 1);
     paintStrip();
     const tab = tabs[active];
@@ -1113,6 +1124,15 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     body.querySelector(".aside-line, .aside-filter")?.focus({ preventScroll: true });
     if (framed() && tab.kind === "new") address.querySelector("input")?.focus({ preventScroll: true });
   }
+  // The browser's Back, in a browser's tab: the home page is in front again and nothing else is kept open behind it.
+  globalThis.addEventListener("popstate", (event) => {
+    if (!plain() || event.state?.hologramAway || !tabs.length) return;
+    const home = tabs.find((t) => t.pinned) ?? tabs[0];
+    for (const t of tabs) if (t !== home) { WORDS.delete(t.id); HOMES.delete(t.id); }
+    home.kind = "new"; home.title = "Hologram"; home.url = undefined; home.path = undefined; home.words = undefined;
+    tabs.splice(0, tabs.length, home); active = 0;
+    draw();
+  });
   function open(kind = "new") {
     // As the window's frame the first tab is Hologram's home, pinned: it is always there and always first. What
     // closing it or typing in it does is the pin word's to say (HK-1054), asked in shut and submit below.

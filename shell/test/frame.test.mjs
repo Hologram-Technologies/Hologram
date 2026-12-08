@@ -57,6 +57,33 @@ test("on: the panel is opened, its tabs' row drags the window, and Q's button sh
   assert.equal(attrs["data-shows"], "page");
 });
 
+test("?frame=page: a browser's tab is laid out with no rows of its own, Q's button is the page's, and nothing is kept", async () => {
+  assert.deepEqual(frameFacts({ search: "?frame=page", stored: "1" }), { window: "system", asked: "page", kept: "yes" });
+  const { doc, rows, classes, storage, kept, attrs } = page();
+  const own = [];
+  doc.body.append = (x) => own.push(x);
+  let open = false;
+  assert.equal(await startFrame({ kernels: () => kernels, panel: { isOpen: () => open, toggle: () => { open = !open; } }, doc, storage, search: "?frame=page" }), true);
+  assert.equal(open, true);
+  assert.ok(classes.has("frame") && classes.has("frame-plain") && classes.has("side-hidden"));
+  assert.equal(kept.has(KEY), false, "the address asks each time");
+  assert.equal(rows["panel-bar"].kids.length, 0, "the bar is not drawn, so the button is not put in it");
+  const [q] = own;
+  assert.equal(attrs["data-shows"], "page");
+  await q.click();
+  assert.equal(attrs["data-shows"], "both");
+});
+
+test("?frame=page in the app's window is still the frame", async () => {
+  const { doc, classes, storage } = page();
+  const had = globalThis.hologramBrowser;
+  globalThis.hologramBrowser = {};
+  try {
+    assert.equal(await startFrame({ kernels: () => kernels, panel: { isOpen: () => true, toggle() {} }, doc, storage, search: "?frame=page" }), true);
+    assert.ok(classes.has("frame") && !classes.has("frame-plain"));
+  } finally { if (had === undefined) delete globalThis.hologramBrowser; else globalThis.hologramBrowser = had; }
+});
+
 test("?frame=0 turns it off and forgets it", async () => {
   const { doc, storage, kept } = page();
   kept.set(KEY, "1");

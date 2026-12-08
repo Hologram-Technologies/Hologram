@@ -18,6 +18,8 @@ definition{name: frameAskedOn, parameters: [], result: Nat, body: 1}
 
 definition{name: frameAskedOff, parameters: [], result: Nat, body: 2}
 
+definition{name: frameAskedPage, parameters: [], result: Nat, body: 3}
+
 definition{name: frameKeptNo, parameters: [], result: Nat, body: 0}
 
 definition{name: frameKeptYes, parameters: [], result: Nat, body: 1}
@@ -25,6 +27,8 @@ definition{name: frameKeptYes, parameters: [], result: Nat, body: 1}
 definition{name: frameAnswerOn, parameters: [], result: Nat, body: 0}
 
 definition{name: frameAnswerOff, parameters: [], result: Nat, body: 1}
+
+definition{name: frameAnswerPage, parameters: [], result: Nat, body: 2}
 
 structure{
   name: FrameRequest,
@@ -58,7 +62,7 @@ definition{
   name: frameParseAsked,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (frameAskedNone)) else (if (prim equal value 0x6f6e : Bool) then (ctor Option.some [Nat] (frameAskedOn)) else (if (prim equal value 0x6f6666 : Bool) then (ctor Option.some [Nat] (frameAskedOff)) else (ctor Option.none [Nat]))))
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (frameAskedNone)) else (if (prim equal value 0x6f6e : Bool) then (ctor Option.some [Nat] (frameAskedOn)) else (if (prim equal value 0x6f6666 : Bool) then (ctor Option.some [Nat] (frameAskedOff)) else (if (prim equal value 0x70616765 : Bool) then (ctor Option.some [Nat] (frameAskedPage)) else (ctor Option.none [Nat])))))
 }
 
 definition{
@@ -152,6 +156,13 @@ definition{
   name: frameRule5,
   parameters: [request : FrameRequest],
   result: Bool,
+  body: ((project request asked) =? (frameAskedPage))
+}
+
+definition{
+  name: frameRule6,
+  parameters: [request : FrameRequest],
+  result: Bool,
   body: ((project request kept) =? (frameKeptYes))
 }
 
@@ -159,14 +170,14 @@ definition{
   name: frameJudge,
   parameters: [request : FrameRequest],
   result: Nat,
-  body: (if (frameRule1 request) then (frameAnswerOn) else (if (frameRule2 request) then (frameAnswerOn) else (if (frameRule3 request) then (frameAnswerOff) else (if (frameRule4 request) then (frameAnswerOn) else (if (frameRule5 request) then (frameAnswerOn) else (frameAnswerOff))))))
+  body: (if (frameRule1 request) then (frameAnswerOn) else (if (frameRule2 request) then (frameAnswerOn) else (if (frameRule3 request) then (frameAnswerOff) else (if (frameRule4 request) then (frameAnswerOn) else (if (frameRule5 request) then (frameAnswerPage) else (if (frameRule6 request) then (frameAnswerOn) else (frameAnswerOff)))))))
 }
 
 definition{
   name: frameEncodeAnswer,
   parameters: [code : Nat],
   result: Bytes,
-  body: (if (code =? (frameAnswerOn)) then 0x6f6e else (if (code =? (frameAnswerOff)) then 0x6f6666 else 0x696e76616c6964))
+  body: (if (code =? (frameAnswerOn)) then 0x6f6e else (if (code =? (frameAnswerOff)) then 0x6f6666 else (if (code =? (frameAnswerPage)) then 0x70616765 else 0x696e76616c6964)))
 }
 
 definition{
