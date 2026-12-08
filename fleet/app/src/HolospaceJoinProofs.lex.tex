@@ -1,0 +1,387 @@
+\begin{lexlean}{HolospaceJoinProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceJoin}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: joinBreaksInv001,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request owner) =? (HolospaceJoin::joinOwnerOther))) && ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin)))
+}
+
+theorem{
+  name: joinInv001Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv002,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request image) =? (HolospaceJoin::joinImageOther))) && ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin)))
+}
+
+theorem{
+  name: joinInv002Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv003,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request seat) =? (HolospaceJoin::joinSeatTaken))) && ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin)))
+}
+
+theorem{
+  name: joinInv003Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv004,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request seat) =? (HolospaceJoin::joinSeatNone))) && ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin)))
+}
+
+theorem{
+  name: joinInv004Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv005,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: (((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request role) =? (HolospaceJoin::joinRoleServer))) && ((project request cluster) =? (HolospaceJoin::joinClusterFormed))) && ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin)))
+}
+
+theorem{
+  name: joinInv005Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv006,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: (((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request role) =? (HolospaceJoin::joinRoleAgent))) && ((project request cluster) =? (HolospaceJoin::joinClusterNew))) && ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin)))
+}
+
+theorem{
+  name: joinInv006Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv007,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request owner) =? (HolospaceJoin::joinOwnerSame))) && ((project request image) =? (HolospaceJoin::joinImageNode))) && ((project request seat) =? (HolospaceJoin::joinSeatFree))) && ((project request role) =? (HolospaceJoin::joinRoleServer))) && ((project request cluster) =? (HolospaceJoin::joinClusterNew))) && (not ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin))))
+}
+
+theorem{
+  name: joinInv007Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv008,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request owner) =? (HolospaceJoin::joinOwnerSame))) && ((project request image) =? (HolospaceJoin::joinImageNode))) && ((project request seat) =? (HolospaceJoin::joinSeatFree))) && ((project request role) =? (HolospaceJoin::joinRoleAgent))) && ((project request cluster) =? (HolospaceJoin::joinClusterFormed))) && (not ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerJoin))))
+}
+
+theorem{
+  name: joinInv008Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joinBreaksInv009,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  result: Bool,
+  body: ((((((((project request owner) <? 2) && ((project request image) <? 2)) && ((project request seat) <? 3)) && ((project request role) <? 2)) && ((project request cluster) <? 2)) && ((project request owner) =? (HolospaceJoin::joinOwnerOther))) && (not ((HolospaceJoin::joinJudge request) =? (HolospaceJoin::joinAnswerOwner))))
+}
+
+theorem{
+  name: joinInv009Holds,
+  parameters: [request : HolospaceJoin::JoinRequest],
+  statement: ((joinBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceJoin::joinAnswerImage,
+      HolospaceJoin::joinAnswerJoin,
+      HolospaceJoin::joinAnswerOwner,
+      HolospaceJoin::joinAnswerRole,
+      HolospaceJoin::joinAnswerSeat,
+      HolospaceJoin::joinClusterFormed,
+      HolospaceJoin::joinClusterNew,
+      HolospaceJoin::joinImageNode,
+      HolospaceJoin::joinImageOther,
+      HolospaceJoin::joinJudge,
+      HolospaceJoin::joinOwnerOther,
+      HolospaceJoin::joinOwnerSame,
+      HolospaceJoin::joinRoleAgent,
+      HolospaceJoin::joinRoleServer,
+      HolospaceJoin::joinRule1,
+      HolospaceJoin::joinRule2,
+      HolospaceJoin::joinRule3,
+      HolospaceJoin::joinRule4,
+      HolospaceJoin::joinRule5,
+      HolospaceJoin::joinRule6,
+      HolospaceJoin::joinSeatFree,
+      HolospaceJoin::joinSeatNone,
+      HolospaceJoin::joinSeatTaken,
+      joinBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,26 @@
+#!/sbin/openrc-run
+# k3s as an OpenRC service: upstream's binary, unmodified. /etc/conf.d/k3s gives K3S_ROLE (server or agent),
+# K3S_ARGS, and for an agent K3S_URL and K3S_TOKEN. Not added to a runlevel: a node starts it when asked.
+name="k3s"
+description="Lightweight Kubernetes (upstream k3s)"
+supervisor=supervise-daemon
+command="/usr/local/bin/k3s"
+command_args="${K3S_ROLE:-server} ${K3S_ARGS}"
+output_log="/var/log/k3s.log"
+error_log="/var/log/k3s.log"
+pidfile="/run/k3s.pid"
+respawn_delay=5
+respawn_max=0
+rc_ulimit="-n 1048576 -u unlimited"
+
+depend() {
+  need net cgroups
+  after firewall
+}
+
+start_pre() {
+  [ -z "${K3S_URL}" ] || export K3S_URL
+  [ -z "${K3S_TOKEN}" ] || export K3S_TOKEN
+  # Pods need the root mount shared, as systemd makes it and OpenRC does not.
+  mount --make-rshared /
+}

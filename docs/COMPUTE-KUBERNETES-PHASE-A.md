@@ -8,7 +8,7 @@ here was read from a run; every estimate is marked.
 |---|---|
 | Podman runs a container and plays a Pod manifest; its generated manifest runs on the cluster | passed natively; not run in the tab's machine |
 | `kubectl get nodes` Ready and a Pod Running, natively, with times | passed: node Ready 12 to 14 s, a Pod 1.1 s, a running cluster woken by κ answering in 1.7 s |
-| The same in the tab's machine | **missed**: the API had not answered after 2,240 s of guest time; a tab cannot carry the control plane |
+| The same in the tab's machine | **missed**: the API had not answered after 2,240 s of guest time; a tab cannot carry the control plane. Superseded 2026-12-07: Kubernetes in a tab is no longer a target (see `docs/COMPUTE-KUBERNETES-PHASE-B.md`) |
 | A refused image pull and an over-quota machine answer typed refusals | passed as proved words and tests (`pull`, `quota`); no code creates a machine yet, so nothing calls them |
 | The measurement file committed, with any budget missed | this file |
 

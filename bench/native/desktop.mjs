@@ -22,15 +22,17 @@ const runs = Number(runsArg);
 const targets = Object.fromEntries(apps.map((a) => a.split(/=(.*)/s).slice(0, 2)));
 const SETTLE_MS = 8000;
 const LIMIT_MS = 60000;
+// A process query that does not answer (Windows' CIM can stall) fails the run instead of hanging the bench.
+const QUERY_MS = 60000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Every process as [pid, parent]. */
 function processes() {
   if (platform() === "win32") {
-    const text = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }"], { encoding: "utf8" });
+    const text = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }"], { encoding: "utf8", timeout: QUERY_MS });
     return text.trim().split(/\r?\n/).map((l) => l.trim().split(/\s+/).map(Number));
   }
-  return execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+  return execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8", timeout: QUERY_MS }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
 }
 
 function tree(root) {
@@ -46,7 +48,7 @@ function tree(root) {
 /** Bytes of the tree's memory, as the header says for each OS. */
 function memoryOf(ids) {
   if (platform() === "win32") {
-    const text = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | ForEach-Object { \"$($_.IDProcess) $($_.WorkingSetPrivate)\" }"], { encoding: "utf8" });
+    const text = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | ForEach-Object { \"$($_.IDProcess) $($_.WorkingSetPrivate)\" }"], { encoding: "utf8", timeout: QUERY_MS });
     const by = new Map(text.trim().split(/\r?\n/).map((l) => l.trim().split(/\s+/).map(Number)));
     return ids.reduce((sum, id) => sum + (by.get(id) ?? 0), 0);
   }
@@ -57,7 +59,7 @@ function memoryOf(ids) {
     }
     return sum;
   }
-  const text = execFileSync("ps", ["-o", "rss=", "-p", ids.join(",")], { encoding: "utf8" });
+  const text = execFileSync("ps", ["-o", "rss=", "-p", ids.join(",")], { encoding: "utf8", timeout: QUERY_MS });
   return 1024 * text.trim().split("\n").reduce((s, l) => s + (Number(l.trim()) || 0), 0);
 }
 
@@ -69,7 +71,7 @@ function stop(child, ids) {
 /** macOS: the WebKit XPC processes (com.apple.WebKit.*) now running. */
 function webkitProcesses() {
   if (platform() !== "darwin") return [];
-  try { return execFileSync("pgrep", ["-f", "com.apple.WebKit"], { encoding: "utf8" }).trim().split(/\s+/).map(Number).filter(Boolean); } catch { return []; }
+  try { return execFileSync("pgrep", ["-f", "com.apple.WebKit"], { encoding: "utf8", timeout: QUERY_MS }).trim().split(/\s+/).map(Number).filter(Boolean); } catch { return []; }
 }
 
 async function once(name, binary) {
@@ -88,12 +90,14 @@ async function once(name, binary) {
     const start = performance.now() - started;
     await sleep(SETTLE_MS);
     const ids = [...new Set([...tree(child.pid), ...webkitProcesses().filter((id) => !before.has(id))])];
-    const memory = memoryOf(ids);
-    stop(child, ids);
+    let memory;
+    try { memory = memoryOf(ids); } finally { stop(child, ids); }
     // The app's own account of its start, when it keeps one (Tauri: src/lib.rs `mark`).
     const timeline = existsSync(`${marker}.timeline`) ? readFileSync(`${marker}.timeline`, "utf8").trim().split(/\r?\n/) : undefined;
     return { start: Math.round(start), memory, processes: ids.length, ...(timeline ? { timeline } : {}) };
   } finally {
+    // Whatever happened, the app is not left running to hold its single instance against the next start.
+    try { child.kill("SIGKILL"); } catch {}
     await sleep(1500);
     rmSync(dir, { recursive: true, force: true });
   }
@@ -126,7 +130,8 @@ const raw = Object.fromEntries(Object.keys(targets).map((n) => [n, []]));
 const failures = [];
 for (let i = 0; i < runs; i++) {
   for (const name of i % 2 ? Object.keys(targets).reverse() : Object.keys(targets)) {
-    try { raw[name].push(await once(name, targets[name])); }
+    console.log(`run ${i + 1}/${runs}: ${name}`);
+    try { const r = await once(name, targets[name]); raw[name].push(r); console.log(`  started in ${r.start} ms, ${(r.memory / 2 ** 20).toFixed(1)} MB in ${r.processes} processes`); }
     catch (error) { failures.push(String(error.message)); console.error(error.message); }
   }
 }

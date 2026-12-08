@@ -1,0 +1,3 @@
+# cluster-autoscaler v1.37.0 for amd64: the file /cluster-autoscaler of the image
+# registry.k8s.io/autoscaling/cluster-autoscaler@sha256:c239e40cc745d9e0f1ba7c2272eaab44ca4586cd053f13ba8c8a4a6b27b18294
+9277db1c7be97bf25e15870192ba03dd4c218332f997d6379f19e3339cebbd38  cluster-autoscaler
