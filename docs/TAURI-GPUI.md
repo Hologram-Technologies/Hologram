@@ -321,3 +321,65 @@ Node 22, uncached, a fresh guest each: the side word with 20 projects, median ab
 - `self-edit.browser.test.mjs` was not run (only Chromium is allowed for it).
 - Firefox and WebKit timings of an ask.
 - The hosts excluded above.
+
+### Step 3a.4: Hologram's other apps, one each
+
+One app moved: the boot page. `shell/boot.mjs` (`boot.html`, a Linux machine booted in the tab) is a projection of `ui/app/src/BootPage.lex.tex`, asked through the ui kernel's `boot` word. The model holds the page's phase (fetching, splash, booted, failed), why a boot failed and the effect asked next. Its `step` decides each event: a link that names no machine fails and fetches nothing; a catalog of machines fails and is never started; a named machine is fetched, then started; the first frame shows the splash; the console's login prompt ends the boot, but only after the splash; a failed boot stays failed and keeps its reason. Its `view` says what the status line shows (6 words, `BOOT_SAYS`; `{name}` and `{error}` are filled in by the page). `App.lex.tex` `dispatch` routes `boot <numbers>` beside the other four words, byte by byte. A request whose numbers do not decode is refused with `refused: ask boot with its numbers` (UI-13). `shell/boot-page-read.mjs` reads the words and codes for `shell/ui-sync.mjs` (`BOOT_SAYS`, `BOOT_CODES`), and the ui kernel is pinned with the words `desk`, `panel`, `side`, `card` and `boot`.
+
+Proved by Lean's kernel (`prism-code check`, 89 theorems in `ui/`). UI-12 has eleven: every say has its words; a look asks nothing and a second changes nothing; a look asks no effect; the six rules above; the answer is the numbers of `step` and of `view` of the next state; an encoded ask decodes to itself. UI-13 proves the refusal. `prism-code build` and `verify` replay 23 acceptance vectors, the 17 of 3a.3 and 6 new: the refusal (`boot 1 2 3`), a named machine, an unnamed one, a catalog refused, the first frame and the login prompt.
+
+#### The survey
+
+The apps are `APPS` in `shell/ui-surfaces.mjs` (Q, Code Editor, Projects, System Console) and the other pages the shell serves as apps. Open pull requests were read on 2026-12-08 (`gh pr list --state open`, then each one's files).
+
+| App | Host | Decision |
+|---|---|---|
+| Boot | `shell/boot.mjs`, `boot.html` | Moved. No open PR touches either file. It imports `machine-app.mjs` (PRs 108 and 143 touch it), which is not edited. |
+| Q (`agents.html`) | `shell/agents.mjs`, `agents-aside.mjs`, `agent-tab.mjs` | Excluded: PRs 196, 174, 143 and 108 touch `agents.mjs`; 196 and 211 `agents-aside.mjs`; 108 `agent-tab.mjs` |
+| Code Editor, Projects (`space.html`) | `shell/space-start.mjs`, `space.mjs` | Excluded: PRs 197 and 209 touch `space.html`; 108 and 143 `space.mjs` |
+| Machines (`machines.html`) | `shell/machines-page.mjs` | Excluded: PRs 197 and 209 touch `machines.html` |
+| Projects page (`projects.html`) | `shell/projects-page.mjs` | Excluded: PR 191 |
+| Names page (`names.html`) | `shell/names-page.mjs` | Excluded: PRs 179 and 174 |
+| Home, desktop | `shell/home.mjs`, `desktop.mjs` | Excluded: PRs 204, 199 and 182 touch `home.mjs`; 204 `desktop.mjs` |
+| Account, sign-in | `shell/account.mjs`, `login.mjs` | Excluded: the owner is not established; not edited |
+| System Console (`console.html`) | `shell/shell.mjs` | Free; not moved in this change |
+| Project (`project.html`, the SDK's embedded project) | `shell/project.mjs` | Free; not moved in this change |
+| Voice test page (`voice.html`) | `shell/voice-demo.mjs` | Free; not moved in this change. Its voice states are already the voice kernel's |
+| Electron's run page (`run.html`) | `shell/electron/run-page.mjs` | Free; not moved in this change |
+| A view's frame (`view.html`) | inline script | Not an app window; `views.mjs` is touched by PR 179 |
+
+The four free apps not moved are left for the next change, one commit series each; the System Console (526 lines) is the largest. The shared files (`ui-surfaces.mjs`, `kernel.json`, `ids.toml`, `app.feature`, and the derived bundles and labels) are also touched by PRs 108, 166, 179, 185, 196, 210 and 212, besides the 3a chain (203, 208, 213); this change adds to them and may need a rebase.
+
+#### Lines that decide or hold UI state, before and after
+
+Method as for 3a.1, read line by line, leaving out blank lines and comments.
+
+| Host | Code lines before (`origin/main` at bf2472ca) | Deciding before | Code lines after | Deciding after |
+|---|---|---|---|---|
+| `boot.mjs` | 41 | 13 | 71 | 0 |
+
+The 13 lines before were 17 (the page's state, with its phase and error), 27 (no machine named: fail), 29 (the fetching line), 32 (a catalog: fail), 39 to 41 (the prompt ends the boot only after the splash, and what is said), 46 to 48 (the first frame shows the splash, and what is said) and 52 to 54 (failed, the error kept, and what is said).
+
+What is closest to a decision after, said plainly. `window.boot.frames` counts the frames drawn, as before; it is a measurement kept beside the display, and the model decides nothing by it. A frame or a login prompt is not sent again while the same event waits for its answer (`once`), as `wm.mjs` replaces a move not yet sent. Which error text is shown is the view's: the model's reason when it names one, else the error the host caught. `window.boot.phase` is now null until the model's first answer; it was `"fetching"` from the start before. If the ui kernel itself cannot be asked, the page says nothing more than its first line; the error is in the console.
+
+#### An ask's time
+
+Node 22 (`node --test shell/test/boot-page.test.mjs`), 200 distinct asks, uncached: median 0.12 to 0.19 ms, p95 0.38 to 0.39 ms, max 1.43 to 1.85 ms over three runs.
+
+#### Planted defect
+
+The gate is in `shell/test/boot-page.test.mjs`: "the screen boot.mjs draws is view(state)". It drives the real host over a fake page and machine: a named machine, fetched and started; the console reaches the login prompt before any frame is drawn; then two frames. It asks the kernel for the view of the state the host holds (a look) and requires the status line, `window.boot`'s phase and its error to be that view.
+
+- Defect: a host that keeps its own phase, as the page did before: set to booted when the console ends in the login prompt, and to splash on the first frame while fetching. The test writes that copy of `boot.mjs` and draws the phase from it.
+- Command: `node --test shell/test/boot-page.test.mjs`, the test "a host that keeps its own phase is caught".
+- Diagnostic: `phase: 'booted'` drawn where the model's view says `'splash'` (a prompt before the splash is not the end of the boot). The test asserts that rejection.
+- Restored: the real host passes the same check, 6 of 6 tests in the file.
+
+`shell/test/boot-page.browser.test.mjs` opens `boot.html` under its own policy in Chromium, Firefox and WebKit, with no machine built: the boot word is asked in the ui kernel's worker, the page says the model's refusal and fetches no machine. 3 of 3 passed.
+
+#### Not verified
+
+- A real machine booted through the page: this checkout has no built machine (`machine/dist/` is absent), so the splash and the login prompt were driven only by the Node test's fake machine.
+- An ask's time in a browser was not measured.
+- The four free apps above are not moved.
+- The other browser test files were not run after this change; the Node tests of the four earlier hosts pass (42 of 42 with `host.test.mjs` and `lexlean-placed.test.mjs`).
