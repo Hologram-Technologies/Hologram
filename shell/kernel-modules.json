@@ -1129,9 +1129,14 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:c70b64c6f13c3735c2a190ab9ac9fc7dceb3b70a366732b2273e16f92e2e139d",
+   "blake3": "blake3:7483998d935d0ecb247e50055c7258f6c13def3500ed85f4fa5cbea312594d8d",
    "spec": "lexlean/semantic-module/2",
    "modules": [
+    {
+     "name": "AgentCard",
+     "kappa": "blake3:7046f675b4c67a30e9b06af9ccb8c31b88c8dc48027ddd4f0ce144fdf5ed7c64",
+     "linked": "blake3:b81c2d65962d4e9fe8805becebe7c5a452627f542ccc2967f4e05af3937c6bdd"
+    },
     {
      "name": "AgentDesk",
      "kappa": "blake3:9b92950c1cf65f6ef107a5a9ed49f750f8942ca447fdc4e0f807f1727ffd1245",
@@ -1174,8 +1179,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:7d45e50ca1f83f52a371fc27403929024b980539cd9a43106f7dc9ee3dd9df86",
-     "linked": "blake3:c50b96486d44fa72ee5e361a3a0b011fa26ad95aae840127027c83c7701ea6dd"
+     "kappa": "blake3:2be5bc7b57d47f2b65f3bd4ac59967f0febe0d8ebf44abffd8ce471f846752e6",
+     "linked": "blake3:0302c5bfff66bb236ac3f130514d29336e22f71fe438c56b9b5c4af3982152a1"
     },
     {
      "name": "BrowserViews",

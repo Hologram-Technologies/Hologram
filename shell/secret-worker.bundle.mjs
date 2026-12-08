@@ -9499,7 +9499,8 @@ var WORDS = Object.freeze({
   appapi: "appapi",
   desk: "desk",
   panel: "panel",
-  side: "side"
+  side: "side",
+  card: "card"
 });
 var kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
 async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {

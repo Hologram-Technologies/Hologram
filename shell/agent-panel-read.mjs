@@ -31,7 +31,9 @@ export function readModelWords(text, { list = "says", groups, sizes, tag }) {
   if (last !== says.length) refuse(tag, `sayLast is not the number of ${list}`);
   const named = (prefix) => Object.fromEntries([...src.matchAll(new RegExp(String.raw`\ndefinition\{name: ${prefix}([A-Z]\w*), parameters: \[\], result: Nat, body: (\d+), executable: true\}(?=\n)`, "g"))]
     .map(([, name, n]) => [name[0].toLowerCase() + name.slice(1), Number(n)]));
-  const codes = Object.fromEntries(groups.map((g) => [g, named(g)]));
+  // A size (cardEventNumbers) is not a code of a group that shares its prefix (card).
+  const sized = new Set(Object.values(sizes));
+  const codes = Object.fromEntries(groups.map((g) => [g, Object.fromEntries(Object.entries(named(g)).filter(([k]) => !sized.has(g + k[0].toUpperCase() + k.slice(1))))]));
   for (const g of groups) if (!Object.keys(codes[g]).length) refuse(tag, `no ${g} codes in the module`);
   const size = (name) => Number(constant(name).exec(src)?.[1] ?? refuse(tag, `no ${name} in the module`));
   for (const [key, name] of Object.entries(sizes)) codes[key] = size(name);
