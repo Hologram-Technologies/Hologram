@@ -18,7 +18,7 @@ RemainAfterExit=yes
 KillMode=mixed
 SendSIGKILL=no
 ExecStartPre=-/usr/sbin/modprobe virtio-gpu
-ExecStart=/usr/sbin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session --kernel-command-line="quiet splash"
+ExecStart=/usr/sbin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session --kernel-command-line="quiet splash plymouth.debug=file:/run/plymouth-debug.log"
 ExecStartPost=-/usr/bin/plymouth show-splash
 
 [Install]
