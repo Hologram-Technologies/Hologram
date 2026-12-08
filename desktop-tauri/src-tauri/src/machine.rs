@@ -29,7 +29,7 @@ use crate::Home;
 pub const COMMANDS: &[&str] = &[
     "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
     "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
-    "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward",
+    "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
 ];
 
 type Done = Result<Value, Failure>;
@@ -45,6 +45,41 @@ pub struct Record {
     pub snapshot: Option<String>,
     #[serde(default)]
     pub backend: Option<String>,
+    /// When the host last started, as it was at the sleep (see `host_boot`).
+    #[serde(default)]
+    pub host_boot: Option<String>,
+}
+
+/// When this host last started: Linux's boot id, or on Windows the start's time in seconds since 1970 (now less the
+/// time since start). None where it is not known. A snapshot slept before the host restarted is not woken: woken
+/// after a restart, hologram-hv's machine stalls its input within seconds (seen on KVM, 2026-12-07; not root-caused),
+/// so the machine boots from its base instead.
+pub fn host_boot() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        return std::fs::read_to_string("/proc/sys/kernel/random/boot_id").ok().map(|s| s.trim().to_string());
+    }
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetTickCount64() -> u64;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+        let up = unsafe { GetTickCount64() } / 1000;
+        return Some(now.saturating_sub(up).to_string());
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
+/// Whether two `host_boot` answers name the same start: equal, or two times within two minutes of each other (the
+/// clock and the count since start drift apart by seconds).
+pub fn same_boot(a: &str, b: &str) -> bool {
+    match (a.parse::<u64>(), b.parse::<u64>()) {
+        (Ok(x), Ok(y)) => x.abs_diff(y) <= 120,
+        _ => a == b,
+    }
 }
 
 /// The machines: their records (kept in machines.json in the app's data folder) and the live handles.
@@ -54,8 +89,14 @@ pub struct Machines {
     live: Mutex<HashMap<String, Arc<Mutex<engine::Handle>>>>,
 }
 
-/// The snapshot to wake from: the one the page names, else the record's own when this backend made it.
-pub fn wake_from(record: &Record, asked: Option<&str>, backend: &str) -> Result<Option<String>, Failure> {
+/// The snapshot to wake from: the one the page names, else the record's own when this backend made it. The record's
+/// own is not woken when the host has started again since its sleep (`boot`, this start's `host_boot`): the machine
+/// then boots from its base.
+pub fn wake_from(record: &Record, asked: Option<&str>, backend: &str, boot: Option<&str>) -> Result<Option<String>, Failure> {
+    let restarted = matches!((record.host_boot.as_deref(), boot), (Some(then), Some(now)) if !same_boot(then, now));
+    if restarted && (asked.is_none() || asked == record.snapshot.as_deref()) {
+        return Ok(None);
+    }
     if let Some(asked) = asked {
         if record.snapshot.as_deref() == Some(asked) && record.backend.as_deref().is_some_and(|b| b != backend) {
             return Err(fail("machine.failed", format!("{asked} was slept by {}, and this computer wakes with {backend}", record.backend.as_deref().unwrap_or("?"))));
@@ -133,7 +174,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
         let record = records.entry(id.clone()).or_default();
         if let Some(base) = text(body, "base") {
             if record.base != base {
-                *record = Record { base: base.to_string(), snapshot: None, backend: None };
+                *record = Record { base: base.to_string(), ..Record::default() };
             }
         }
         if record.base.is_empty() {
@@ -142,8 +183,13 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
         }
         record.clone()
     };
-    let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND)?;
+    let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND, host_boot().as_deref())?;
     let dir = folder(app)?;
+    // A base the release publishes is opened as the one this app's import made of it (machine_prepare).
+    #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
+    let opened = crate::machine_base::local_of(&dir, &record.base).unwrap_or_else(|| record.base.clone());
+    #[cfg(not(all(any(target_os = "linux", windows), target_arch = "x86_64")))]
+    let opened = record.base.clone();
     let size = match (number(body, "width"), number(body, "height")) {
         (Some(w), Some(h)) => Some((w as u32, h as u32)),
         _ => None,
@@ -151,7 +197,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
-        base: record.base.clone(),
+        base: opened,
         snapshot,
         memory_mib: number(body, "memory").unwrap_or(2048),
         vcpus: number(body, "vcpus").unwrap_or(4) as u32,
@@ -195,6 +241,7 @@ fn remember<R: Runtime>(app: &AppHandle<R>, id: &str, snapshot: &str) -> Result<
     if let Some(r) = machines.records.lock().unwrap().get_mut(id) {
         r.snapshot = Some(snapshot.to_string());
         r.backend = Some(BACKEND.to_string());
+        r.host_boot = host_boot();
     }
     save_records(app, &machines)
 }
@@ -212,6 +259,38 @@ pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, b
     let permitted = body.get("permitted").and_then(Value::as_bool).unwrap_or(false);
     let (word, why) = engine::engine(available, permitted);
     Ok(json!({ "backend": BACKEND, "available": available, "engine": word, "why": why, "machines": records }))
+}
+
+/// The published Linux image made ready once (src/machine_base.rs): `body.manifest` is the release's
+/// machine/native-base.json. Refused before any byte is fetched where this computer has no hypervisor to run it.
+#[tauri::command]
+pub async fn machine_prepare<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, body: Value) -> Done {
+    if !engine::available() {
+        let (_, why) = engine::engine(false, true);
+        return Err(fail("machine.failed", why.unwrap_or("no hypervisor here")));
+    }
+    prepare(app, body).await
+}
+
+#[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
+async fn prepare<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
+    let m = crate::machine_base::manifest(body.get("manifest").unwrap_or(&Value::Null))?;
+    let dir = folder(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let say = |progress: Value| {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.eval(&format!("window.__hologramMachineProgress?.({progress})"));
+            }
+        };
+        crate::machine_base::prepare(&dir, &m, &say)
+    })
+    .await
+    .map_err(|e| fail("machine.failed", e.to_string()))?
+}
+
+#[cfg(not(all(any(target_os = "linux", windows), target_arch = "x86_64")))]
+async fn prepare<R: Runtime>(_app: AppHandle<R>, _body: Value) -> Done {
+    Err(fail("machine.failed", "hologram-hv has no engine on this computer"))
 }
 
 #[tauri::command]
@@ -630,7 +709,7 @@ pub fn bridge(home: &tauri::Url) -> String {
 pub const BRIDGE: &str = r#"(() => {
   if (location.origin !== __HOME__ || !window.__TAURI_INTERNALS__) return;
   const call = (name) => (body = {}) => window.__TAURI_INTERNALS__.invoke("machine_" + name, { body });
-  const names = ["list", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
+  const names = ["list", "prepare", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
   // The console as it is written, by machine: the core calls __hologramMachineHeard(id, text).
   const heard = new Map();
   Object.defineProperty(window, "__hologramMachineHeard", { value: (id, text) => { for (const listener of heard.get(id) ?? []) listener(text); } });
@@ -639,7 +718,11 @@ pub const BRIDGE: &str = r#"(() => {
     heard.get(id).add(listener);
     return () => heard.get(id)?.delete(listener);
   };
-  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole }) });
+  // The image's first fetch, as it goes: the core calls __hologramMachineProgress({ stage, done, total }).
+  const progress = new Set();
+  Object.defineProperty(window, "__hologramMachineProgress", { value: (said) => { for (const listener of progress) listener(said); } });
+  const onProgress = (listener) => { progress.add(listener); return () => progress.delete(listener); };
+  Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole, onProgress }) });
 })();"#;
 
 #[cfg(test)]
@@ -647,16 +730,29 @@ mod tests {
     use super::*;
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
-        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string) }
+        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None }
+    }
+
+    #[test]
+    fn a_sleep_from_before_the_host_restarted_is_not_woken() {
+        let slept = Record { host_boot: Some("1000".into()), ..record(Some("s"), Some("whp")) };
+        assert_eq!(wake_from(&slept, None, "whp", Some("1060")).unwrap(), Some("s".to_string()));
+        assert_eq!(wake_from(&slept, None, "whp", Some("9000")).unwrap(), None);
+        assert_eq!(wake_from(&slept, Some("s"), "whp", Some("9000")).unwrap(), None);
+        assert_eq!(wake_from(&slept, None, "whp", None).unwrap(), Some("s".to_string()));
+        let linux = Record { host_boot: Some("ab-cd".into()), ..record(Some("s"), Some("kvm")) };
+        assert_eq!(wake_from(&linux, None, "kvm", Some("ab-cd")).unwrap(), Some("s".to_string()));
+        assert_eq!(wake_from(&linux, None, "kvm", Some("ef-01")).unwrap(), None);
+        assert!(host_boot().is_some() || !cfg!(any(windows, target_os = "linux")));
     }
 
     #[test]
     fn a_machine_wakes_from_its_own_backend_s_sleep_only() {
-        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), None, "kvm").unwrap(), Some("s".to_string()));
-        assert_eq!(wake_from(&record(Some("s"), Some("whp")), None, "kvm").unwrap(), None);
-        assert_eq!(wake_from(&record(None, None), None, "kvm").unwrap(), None);
-        assert_eq!(wake_from(&record(Some("s"), Some("whp")), Some("s"), "kvm").unwrap_err().code, "machine.failed");
-        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), Some("t"), "kvm").unwrap(), Some("t".to_string()));
+        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), None, "kvm", None).unwrap(), Some("s".to_string()));
+        assert_eq!(wake_from(&record(Some("s"), Some("whp")), None, "kvm", None).unwrap(), None);
+        assert_eq!(wake_from(&record(None, None), None, "kvm", None).unwrap(), None);
+        assert_eq!(wake_from(&record(Some("s"), Some("whp")), Some("s"), "kvm", None).unwrap_err().code, "machine.failed");
+        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), Some("t"), "kvm", None).unwrap(), Some("t".to_string()));
     }
 
     #[test]
@@ -680,6 +776,6 @@ mod tests {
         for name in COMMANDS {
             assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
         }
-        assert_eq!(COMMANDS.len(), 18);
+        assert_eq!(COMMANDS.len(), 19);
     }
 }
