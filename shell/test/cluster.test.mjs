@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
 import { fleetKernel } from "../fleet.mjs";
-import { clusterOf, freeSeat, grow, join, leave, newToken, nodeCommand, poolOf, poolSize, serverOf, shrink, withPool } from "../cluster.mjs";
+import { clusterOf, freeSeat, grow, join, leave, maySleep, newToken, nodeCommand, poolOf, poolSize, serverOf, shrink, withPool } from "../cluster.mjs";
 
 const fleet = fleetKernel(kernels);
 const image = "cd".repeat(32);
@@ -133,4 +133,20 @@ test("a cluster names its person and its node image", () => {
   assert.throws(() => clusterOf({ owner: "", image }), (e) => e.code === "cluster.owner");
   assert.throws(() => clusterOf({ owner: "ada", image: "latest" }), (e) => e.code === "cluster.image");
   assert.throws(() => freeSeat({}), (e) => e.code === "cluster.record");
+});
+
+test("a spot node's running state is never kept; a standard node's and a lone machine's are, while storage has room", async () => {
+  // Defects: a spot node slept and woken as if it had never been taken back; another person's machine kept; a state kept past the budget.
+  let c = await join(fleet, clusterOf({ owner: "ada", image }), machine("m1", "server"));
+  c = withPool(c, { name: "spare", min: 0, max: 2, spot: true });
+  c = await grow(fleet, c, { id: "m2", owner: "ada", image, pool: "spare" }, { quota: "admit" });
+  assert.equal(await maySleep(fleet, c, { id: "m1", owner: "ada" }, { quota: "admit" }), true);
+  assert.equal(await maySleep(fleet, c, { id: "m9", owner: "ada" }, { quota: "admit" }), true, "a machine that is no node");
+  assert.equal(await maySleep(fleet, null, { id: "m9", owner: "ada" }, { owner: "ada", quota: "admit" }), true, "with no cluster at all");
+  const refused = async (run, answer) => assert.rejects(run, (e) => e.code === "fleet.sleep" && e.answer === answer, answer);
+  await refused(() => maySleep(fleet, c, { id: "m2", owner: "ada" }, { quota: "admit" }), "spot");
+  await refused(() => maySleep(fleet, c, { id: "m2", owner: "ada" }, {}), "spot");
+  await refused(() => maySleep(fleet, c, { id: "m1", owner: "eve" }, { quota: "admit" }), "owner");
+  await refused(() => maySleep(fleet, c, { id: "m1", owner: "ada" }, { quota: "storage" }), "quota");
+  await refused(() => maySleep(fleet, c, { id: "m1", owner: "ada" }, {}), "quota");
 });

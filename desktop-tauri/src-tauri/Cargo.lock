@@ -1537,7 +1537,7 @@ dependencies = [
 [[package]]
 name = "hologram-emulator"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=601e3835dfe145ca1514b1e8173adb01bc1e64ab#601e3835dfe145ca1514b1e8173adb01bc1e64ab"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d7d089931dd2c1211d0ea31da265379b26380606#d7d089931dd2c1211d0ea31da265379b26380606"
 dependencies = [
  "blake3",
  "hologram-space",
@@ -1549,7 +1549,7 @@ dependencies = [
 [[package]]
 name = "hologram-hv"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=601e3835dfe145ca1514b1e8173adb01bc1e64ab#601e3835dfe145ca1514b1e8173adb01bc1e64ab"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d7d089931dd2c1211d0ea31da265379b26380606#d7d089931dd2c1211d0ea31da265379b26380606"
 dependencies = [
  "blake3",
  "hologram-emulator",
@@ -1571,12 +1571,12 @@ dependencies = [
 [[package]]
 name = "hologram-hv-policy"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=601e3835dfe145ca1514b1e8173adb01bc1e64ab#601e3835dfe145ca1514b1e8173adb01bc1e64ab"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d7d089931dd2c1211d0ea31da265379b26380606#d7d089931dd2c1211d0ea31da265379b26380606"
 
 [[package]]
 name = "hologram-space"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=601e3835dfe145ca1514b1e8173adb01bc1e64ab#601e3835dfe145ca1514b1e8173adb01bc1e64ab"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d7d089931dd2c1211d0ea31da265379b26380606#d7d089931dd2c1211d0ea31da265379b26380606"
 dependencies = [
  "async-trait",
  "blake3",
@@ -1589,7 +1589,7 @@ dependencies = [
 [[package]]
 name = "hologram-types"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=601e3835dfe145ca1514b1e8173adb01bc1e64ab#601e3835dfe145ca1514b1e8173adb01bc1e64ab"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=d7d089931dd2c1211d0ea31da265379b26380606#d7d089931dd2c1211d0ea31da265379b26380606"
 dependencies = [
  "uor-foundation",
  "uor-foundation-sdk",

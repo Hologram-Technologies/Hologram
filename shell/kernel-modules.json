@@ -933,7 +933,7 @@
   {
    "name": "fleet",
    "holo": "kernels/holospace-fleet-kernel.holo",
-   "blake3": "blake3:853db75569be3fc4e763d6c008f8e0b6097ee9dfe9ccf80b4af54776fc2c371c",
+   "blake3": "blake3:5e84eb1b889a9bd6e9a150a8fd37b034c5a8832507b1f3913a1db60c53246c26",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -948,8 +948,8 @@
     },
     {
      "name": "HolospaceFleet",
-     "kappa": "blake3:276971538cf7291d1e4af65d4e356fe528157b4b75144a6c8b04c7ea241b333b",
-     "linked": "blake3:fc598b7b45c607522cd9d5642c0fe89af45b1ec0e4f85fdc611e0ef22efce445"
+     "kappa": "blake3:985e5965418420be163128583cbee7efa1dcc561715b42107e30eabc4945900a",
+     "linked": "blake3:9ee49e3b172231af494ef38170cad7125f2cbf3123abf92fe7dad2f32194d37a"
     },
     {
      "name": "HolospaceJoin",
@@ -1020,6 +1020,26 @@
      "name": "HolospaceShareProofs",
      "kappa": "blake3:3e117414acbe4c807048b9260ab99e33b4fc8ccd1c14a2e6d34ab32c84d89092",
      "linked": "blake3:0f2c7c4eb2c2b52e8bc31e50e9cc29cc681142ac199b07f55d3ff209e57a3650"
+    },
+    {
+     "name": "HolospaceSize",
+     "kappa": "blake3:8dec086de6eda842d74f3d7e10b3f3510883c1e68e5d3dc46bc5d85f1c1de753",
+     "linked": "blake3:bbaa412e21feed381a1bb303aa114027e6998ec3eb77151418644800a2efb408"
+    },
+    {
+     "name": "HolospaceSizeProofs",
+     "kappa": "blake3:21fb445762f47d3f89bcd2190cf05c84c99e867cf5ebb7d6e1667a51dde1bb2d",
+     "linked": "blake3:0b3cb17383be8008a3107ea42e9f770df25b574c8ebbe0de7078682b14e345c4"
+    },
+    {
+     "name": "HolospaceSleep",
+     "kappa": "blake3:9b10671ab4634b3193a5048701c041cdfef82c922fd60ed3bd9ccbda170b974c",
+     "linked": "blake3:7644c44c17b0e4787b3c5bb8641a1abdee414d443b266e71c406735a3fad0e07"
+    },
+    {
+     "name": "HolospaceSleepProofs",
+     "kappa": "blake3:946ad951d8592eab2eb8fcfb12d46a2e71e475a606bc4c3824babecc0b43dd6f",
+     "linked": "blake3:9f0765a5b841617e80902f66ceb23d75d4befad5596991e7d14ba169e1c7cda9"
     },
     {
      "name": "HolospaceWorkload",

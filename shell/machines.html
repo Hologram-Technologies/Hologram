@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Machines · Hologram</title>
+<link rel="stylesheet" href="./shell.css">
+</head>
+<body>
+<main>
+  <h1>Machines</h1>
+  <p id="status" data-state="wait">Opening the kernels</p>
+  <p id="outcome" hidden></p>
+  <section id="machines" hidden>
+    <h2>Your machines</h2>
+    <ul id="machine-list"></ul>
+    <p id="machine-none" hidden>No machine is running.</p>
+  </section>
+  <section id="cluster" hidden>
+    <h2>Cluster</h2>
+    <ul id="cluster-facts"></ul>
+    <h2>Pools</h2>
+    <ul id="pool-list"></ul>
+    <h2>Nodes</h2>
+    <ul id="node-list"></ul>
+    <p><button id="add" type="button">Add a node</button></p>
+    <details id="reported-box"><summary>What the cluster itself reports</summary><output id="reported"></output></details>
+  </section>
+  <form id="create" hidden>
+    <label for="nodes">Form a Kubernetes cluster of your own machines. How many nodes, the server included (1 to 32)</label>
+    <input id="nodes" type="number" min="1" max="32" value="1" autocomplete="off">
+    <button type="submit">Form the cluster</button>
+  </form>
+</main>
+<script type="module" src="./machines-page.mjs"></script>
+</body>
+</html>

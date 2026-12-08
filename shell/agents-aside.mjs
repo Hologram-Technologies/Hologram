@@ -20,7 +20,10 @@ import { renderSurface } from "./surface-render.mjs";
 import { applyPatch, readSurface } from "./surface.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
-import { addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
+import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
+
+/** A Browser tab's history entry for the names page about some words: this, then the words. */
+const NAMES = "names:";
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
@@ -139,13 +142,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   };
   function travel(by) {
     const tab = tabs[active];
-    if (native && tab?.kind === "web" && tab.url && liveOK(tab)) { (by < 0 ? native.back : native.forward)({ id: tab.id }).catch(() => {}); return; }
+    if (native && tab?.kind === "web" && tab.url && liveOK(tab) && (by < 0 ? tab.nav?.back : tab.nav?.forward) !== false) { (by < 0 ? native.back : native.forward)({ id: tab.id }).catch(() => {}); return; }
     const to = (tab?.at ?? -1) + by;
     if (!tab || to < 0 || to >= tab.history.length) return;
     tab.at = to;
     const [kind, path] = JSON.parse(tab.history[to]);
     tab.kind = kind; tab.path = path ?? undefined; tab.title = kind === "file" && path ? path.split("/").pop() : TITLES[kind] ?? "New tab";
-    if (kind === "web") tab.url = path ?? undefined;
+    if (kind === "web") {
+      const words = path?.startsWith(NAMES) ? path.slice(NAMES.length) : null;
+      tab.words = words ?? undefined; tab.url = words === null ? path ?? undefined : undefined;
+      if (words !== null) tab.title = words || "New tab";
+    }
     draw();
   }
   // ---- the + menu: what a tab may show, each with the keys that open it -------------------------------------------
@@ -394,17 +401,50 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // The hosts the person opened themselves (typed, followed, searched): Q may open those too (agent-web-tools.mjs).
   const OPENED = new Set();
   function navigate(tab, url) {
+    tab.words = undefined;
     tab.url = url; tab.path = url; tab.title = new URL(url).host; OPENED.add(new URL(url).host.toLowerCase());
     // The page on screen stays until the next is drawn (as a browser keeps it), and says at once that it is going.
     const said = body.querySelector(".aside-path");
     if (said && tabs[active] === tab) { said.textContent = `Loading ${url}…`; said.classList.add("loading"); }
     draw();
   }
+  // Words typed in a Browser tab, and a new tab, show Hologram's names page (names.html#<words>; its start with none),
+  // drawn here on Hologram's own origin, where its own policy holds; a tab's webview shows only the web's pages. The
+  // search engine is one click away. The names page asks for a site it cannot read to open in this tab by posting
+  // { type: "hologram.open", url } to this page (`opened` below).
+  function showWords(tab, words) {
+    tab.url = undefined; tab.words = words; tab.path = `${NAMES}${words}`; tab.title = words || "New tab";
+    draw();
+  }
+  const WORDS = new Map(); // tab id -> { words, frame }
+  function wordsTab(tab) {
+    const words = tab.words ?? "";
+    let kept = WORDS.get(tab.id);
+    if (!kept || kept.words !== words) {
+      const frame = el("iframe", { class: "aside-names", title: words ? `Hologram's page for ${words}` : "Hologram's names page", src: new URL(`./names.html${words ? `#${encodeURIComponent(words)}` : ""}`, location.href).href });
+      // Hologram's own page, from its own origin: scripts and its own storage, no navigating Hologram, popups as links.
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
+      kept = { words, frame };
+      WORDS.set(tab.id, kept);
+    }
+    const said = el("div", { class: "aside-path", role: "status" });
+    if (words) said.append(el("a", { href: `${SEARCH}${encodeURIComponent(words)}`, text: `Search the web for “${words}”`, on: { click: (event) => { event.preventDefault(); navigate(tab, addressOf(words)); } } }));
+    else said.textContent = "Type an address, or words for Hologram's page about them.";
+    return el("div", { class: "aside-preview aside-words" }, said, kept.frame);
+  }
+  globalThis.addEventListener("message", (event) => {
+    const m = event.data;
+    if (m?.type !== "hologram.open" || event.origin !== location.origin || typeof m.url !== "string") return;
+    const entry = [...WORDS].find(([, w]) => w.frame.contentWindow === event.source);
+    const tab = entry && tabs.find((t) => t.id === entry[0]);
+    const to = tab && addressOf(m.url, null);
+    if (to) { active = tabs.indexOf(tab); navigate(tab, to); }
+  });
   async function webTab(tab) {
     if (tab.url && liveOK(tab)) return liveTab(tab);
+    if (!tab.url) return wordsTab(tab);
     const said = el("div", { class: "aside-path", role: "status" });
     const stage = el("div", { class: "aside-surface aside-web" });
-    if (!tab.url) { said.textContent = "Type an address or words to search above."; return el("div", { class: "aside-preview" }, said, stage); }
     said.textContent = `Loading ${tab.url}…`;
     const from = performance.now();
     try {
@@ -910,8 +950,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const tab = tabs[active];
     if (tab?.kind === "web") {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
-      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const to = addressOf(event.currentTarget.value); if (to) navigate(tab, to); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? ""; }, focus: (event) => event.currentTarget.select() } });
+      const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
@@ -959,6 +999,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (root.hidden) show(true); else draw();
   }
   function close(i) {
+    WORDS.delete(tabs[i]?.id);
     tabs.splice(i, 1);
     active = Math.min(active > i ? active - 1 : active, tabs.length - 1);
     if (!tabs.length) show(false); else draw();

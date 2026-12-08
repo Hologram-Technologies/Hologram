@@ -225,12 +225,15 @@ export function formAddress(info, values) {
 }
 
 /** What the person typed in the address bar, as an address: a URL, a host, or words to search. */
-export function addressOf(typed, search = "https://lite.duckduckgo.com/lite/?q=") {
+export const SEARCH = "https://lite.duckduckgo.com/lite/?q=";
+/** Where typed text goes: an http(s) address, a host (as https), else words to `search`; with `search` null, words give
+ * null, for a caller that shows words its own way (the Browser tab: Hologram's names page). */
+export function addressOf(typed, search = SEARCH) {
   const t = String(typed).trim();
   if (!t) return null;
   if (/^https?:\/\//i.test(t)) { try { return new URL(t).href; } catch { return null; } }
   if (/^[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(t)) { try { return new URL(`https://${t}`).href; } catch { return null; } }
-  return `${search}${encodeURIComponent(t)}`;
+  return search === null ? null : `${search}${encodeURIComponent(t)}`;
 }
 
 const MOST_BYTES = 6 * 1024 * 1024;

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
-import { GO, SEATS, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
+import { GO, SEATS, SIZES, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
 
 const fleet = fleetKernel(kernels);
 const D = `sha256:${"ab".repeat(32)}`;
@@ -184,6 +184,26 @@ test("scale: a pool stays in its bounds, grows only with room, and gives up only
     { change: "shrink", pool, node: { role: "master", workloads: 0 } }, { change: "grow", pool: null, node: null }, null]) {
     assert.equal(await fleet.ask("scale", scaleLabels(bad)), "invalid", JSON.stringify(bad));
   }
+});
+
+test("size: a machine's size comes from the device, and what was not read is taken on the small side", async () => {
+  // Defects: a large machine on a small or pressed device; an unknown device treated as a big one; a size with no numbers.
+  const size = (memoryGiB, processors, use, pressure = false) => sizeFor(fleet, { memoryGiB, processors, pressure }, use).then((s) => s.name);
+  assert.equal(await size(4, 2, "desktop"), "small");
+  assert.equal(await size(8, 8, "desktop"), "small");
+  assert.equal(await size(16, 8, "both"), "medium");
+  assert.equal(await size(16, 2, "both"), "small", "few processors");
+  assert.equal(await size(64, 16, "desktop"), "large");
+  assert.equal(await size(64, 16, "desktop", true), "small", "short of memory now");
+  assert.equal(await size(64, 16, "node"), "small");
+  assert.equal(await size(4, 16, "node"), "tiny");
+  assert.equal(await size(undefined, undefined, "desktop"), "small", "a device that tells nothing");
+  assert.equal(await size(NaN, -1, "node"), "tiny");
+  assert.deepEqual(sizeLabels({ memoryGiB: 8, processors: 4, use: "both" }), { memory: "mid", processors: "some", use: "both", pressure: "none" });
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 });
+  await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.size");
+  assert.deepEqual(Object.keys(SIZES), GO.size, "every size the word can answer has its numbers");
+  for (const s of Object.values(SIZES)) assert.ok(s.processors >= 1 && s.memoryMiB >= 1024);
 });
 
 test("a word that is not the fleet kernel's is refused, and every go answer is an outcome of its word", async () => {
