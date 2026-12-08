@@ -44,7 +44,7 @@ test("on: the panel is opened, its tabs' row drags the window, and Q's button sh
   assert.equal(open, true);
   assert.equal(kept.get(KEY), "1");
   assert.ok(classes.has("frame") && classes.has("side-hidden") && !classes.has("q-open"));
-  assert.equal(rows["panel-tabs-bar"].attrs["data-tauri-drag-region"], "");
+  assert.equal(rows["panel-tabs-bar"].attrs["data-tauri-drag-region"], "deep");
   const [q] = rows["panel-bar"].kids;
   assert.equal(q.attrs["aria-pressed"], "false");
   assert.equal(attrs["data-shows"], "page");

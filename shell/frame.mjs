@@ -63,7 +63,7 @@ export async function startFrame({ panel, kernels = () => null, doc = globalThis
   globalThis.performance?.mark?.("frame-on"); // when the frame was laid out, for whoever measures the first paint
   if (!panel.isOpen()) panel.toggle();
   const bar = doc.querySelector('[data-surface-id="panel-tabs-bar"]');
-  bar?.setAttribute("data-tauri-drag-region", "");
+  bar?.setAttribute("data-tauri-drag-region", "deep"); // deep: the empty part of the tab strip inside the row drags too; a tab or button still takes its own press
   // More tabs than fit scroll sideways; a mouse's wheel, which turns up and down, moves them too.
   const strip = bar?.querySelector?.(".aside-tabs");
   strip?.addEventListener("wheel", (event) => { if (!event.deltaX && event.deltaY) { strip.scrollLeft += event.deltaY; event.preventDefault(); } }, { passive: false });
