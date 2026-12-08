@@ -1,0 +1,247 @@
+\begin{lexlean}{HolospaceSleepProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSleep}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: sleepBreaksInv001,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request holder) =? (HolospaceSleep::sleepHolderOther))) && ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerSleep)))
+}
+
+theorem{
+  name: sleepInv001Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepBreaksInv002,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request pool) =? (HolospaceSleep::sleepPoolSpot))) && ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerSleep)))
+}
+
+theorem{
+  name: sleepInv002Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepBreaksInv003,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request storage) =? (HolospaceSleep::sleepStorageFull))) && ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerSleep)))
+}
+
+theorem{
+  name: sleepInv003Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepBreaksInv004,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: ((((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request holder) =? (HolospaceSleep::sleepHolderSame))) && ((project request pool) =? (HolospaceSleep::sleepPoolNone))) && ((project request storage) =? (HolospaceSleep::sleepStorageRoom))) && (not ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerSleep))))
+}
+
+theorem{
+  name: sleepInv004Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepBreaksInv005,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: ((((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request holder) =? (HolospaceSleep::sleepHolderSame))) && ((project request pool) =? (HolospaceSleep::sleepPoolStandard))) && ((project request storage) =? (HolospaceSleep::sleepStorageRoom))) && (not ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerSleep))))
+}
+
+theorem{
+  name: sleepInv005Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepBreaksInv006,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: ((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request holder) =? (HolospaceSleep::sleepHolderOther))) && (not ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerOwner))))
+}
+
+theorem{
+  name: sleepInv006Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sleepBreaksInv007,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  result: Bool,
+  body: (((((((project request holder) <? 2) && ((project request pool) <? 3)) && ((project request storage) <? 2)) && ((project request holder) =? (HolospaceSleep::sleepHolderSame))) && ((project request pool) =? (HolospaceSleep::sleepPoolSpot))) && (not ((HolospaceSleep::sleepJudge request) =? (HolospaceSleep::sleepAnswerSpot))))
+}
+
+theorem{
+  name: sleepInv007Holds,
+  parameters: [request : HolospaceSleep::SleepRequest],
+  statement: ((sleepBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSleep::sleepAnswerOwner,
+      HolospaceSleep::sleepAnswerQuota,
+      HolospaceSleep::sleepAnswerSleep,
+      HolospaceSleep::sleepAnswerSpot,
+      HolospaceSleep::sleepHolderOther,
+      HolospaceSleep::sleepHolderSame,
+      HolospaceSleep::sleepJudge,
+      HolospaceSleep::sleepPoolNone,
+      HolospaceSleep::sleepPoolSpot,
+      HolospaceSleep::sleepPoolStandard,
+      HolospaceSleep::sleepRule1,
+      HolospaceSleep::sleepRule2,
+      HolospaceSleep::sleepRule3,
+      HolospaceSleep::sleepStorageFull,
+      HolospaceSleep::sleepStorageRoom,
+      sleepBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

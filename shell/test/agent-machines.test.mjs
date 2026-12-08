@@ -8,8 +8,11 @@ import { memoryBacking, openStore } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
 import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
-import { MACHINE_TOOLS } from "../agent-machines.mjs";
+import { MACHINE_TOOLS, machineTools } from "../agent-machines.mjs";
+import { fleetKernel } from "../fleet.mjs";
+
 import { kernels } from "./helpers.mjs";
+const fleet = fleetKernel(kernels);
 
 const IMAGE = "cd".repeat(32);
 const TOKEN = "t".repeat(32);
@@ -19,7 +22,7 @@ function driver({ owner = "ada", image = IMAGE, fail = null } = {}) {
   return {
     state,
     list: async () => [...state.machines.values()].map((m) => ({ ...m, secret: "never shown" })),
-    create: async ({ kind, seat }) => { const id = `m${++state.n}`; state.machines.set(id, { id, state: "awake", kind, seat }); return { id, owner, image }; },
+    create: async ({ kind, seat, size }) => { const id = `m${++state.n}`; state.machines.set(id, { id, state: "awake", kind, seat, size }); return { id, owner, image }; },
     run: async (id, command, { stdin } = {}) => { state.ran.push({ id, command, stdin }); return fail?.(command) ?? { status: 0, out: `ran ${command.replaceAll(TOKEN, "<token>")}\n` }; },
     remove: async (id) => state.machines.delete(id),
     node: async () => ({ owner: "ada", image: IMAGE }),
@@ -137,4 +140,17 @@ test("a full cluster, a node that does not start, and a host with no machines", 
   assert.notEqual((await one(none, "cluster.create", { nodes: 1 })).answer, "ok");
   const some = await tools(driver());
   assert.deepEqual(some.list().map((x) => x.name).filter((n) => MACHINE_TOOLS[n]).sort(), Object.keys(MACHINE_TOOLS).sort());
+});
+
+test("a node's size is the kernel's choice from the device: the least when the device tells nothing, never more than small", async () => {
+  // Defects: a caller choosing processors or memory; a device that reports nothing given a large machine.
+  const silent = driver();
+  await machineTools({ fleet, machines: silent }).run("cluster.create", { nodes: 1 });
+  assert.deepEqual([...silent.state.machines.values()][0].size, { name: "tiny", processors: 1, memoryMiB: 1024 });
+  const big = { ...driver(), device: async () => ({ memoryGiB: 64, processors: 16, pressure: false }) };
+  await machineTools({ fleet, machines: big }).run("cluster.create", { nodes: 2 });
+  assert.deepEqual([...big.state.machines.values()].map((m) => m.size.name), ["small", "small"], "a node is never more than small");
+  const pressed = { ...driver(), device: async () => ({ memoryGiB: 64, processors: 16, pressure: true }) };
+  await machineTools({ fleet, machines: pressed }).run("cluster.create", { nodes: 1 });
+  assert.equal([...pressed.state.machines.values()][0].size.name, "tiny");
 });

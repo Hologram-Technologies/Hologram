@@ -1,13 +1,13 @@
 # Compute and Kubernetes, Phase B: what was measured and built
 
-Status: Phase B open, 2026-12-07. Two of its four exit tests are met, one in part, and two are not built. The plan
+Status: Phase B open, 2026-12-07. Two of its four exit tests are met, one in part, and one is not built. The plan
 is `docs/prompts/COMPUTE-KUBERNETES-PLAN.md`; Phase A's record is `docs/COMPUTE-KUBERNETES-PHASE-A.md`. Every
 number here was read from a run on real machines; nothing is estimated.
 
 | Exit test of Phase B | Result |
 |---|---|
 | Three nodes Ready; one killed; its Pods rescheduled; the times stated | **passed**: three nodes Ready in 25.8 s; a killed node's Pods running on the others 57.5 s later; a replacement node Ready in 11.5 s |
-| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **in part**: the decision (`scale`), node pools and the wiring to the upstream Cluster Autoscaler are built; the run on real machines has not been made, so nothing was scaled |
+| A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **passed** on the second run: scaled from 2 to 5 Pods, the autoscaler asked for one machine and five Pods were running 22.9 s later; scaled back to 2, it emptied a node and its machine was stopped 43.3 s later. The first run added two machines where one would do; that defect is fixed |
 | A volume's data survives its Pod moving nodes | **not built**: the engine has no second disk yet |
 | An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **in part**: the tools, their classes and both halves pass over a stand-in driver; no host offers real machines to the tools yet |
 
@@ -64,20 +64,24 @@ image. Node 1 is the k3s server; the others join it with `holo-node`. Flannel ro
 encapsulation (host-gw) over the link. The Deployment's Pods tolerate a lost node for 10 s; Kubernetes' own default
 is 300 s, which would add 290 s to the reschedule time below.
 
-| Measured | Result |
-|---|---|
-| Server node Ready, from its start | 13.7 s |
-| Three nodes Ready, from the server's start (all three started together) | 25.8 s |
-| A Deployment of six Pods Ready, two on each node | 1.7 s |
-| A Pod on node 2 reaches a Pod on node 3, and the Service by name | yes |
-| Node 3's machine killed (`kill -9`): node NotReady | 47.1 s |
-| Six Pods running on nodes 1 and 2, from the kill | 57.5 s |
-| The Service answers after the kill | yes |
-| A fourth machine started as the replacement: Ready as a node | 11.5 s |
-| Scaled to nine Pods | three on each of the three nodes |
-| Server node's memory at the end | 646 MiB of 967 |
+| Measured | First run | Second run, with the fix |
+|---|---|---|
+| Two Pods running on node 2 | yes | yes |
+| Scaled to five Pods: Pods that did not fit | 2 Pending | 2 Pending |
+| The autoscaler asks for more nodes, from the scale | 10.3 s | 10.2 s |
+| `scale` and `join` say yes; machines started | two (the defect) | one |
+| Five Pods running, from the scale | 64.4 s | 22.9 s |
+| Scaled back to two Pods: the autoscaler asks to remove an empty node, from the scale | 36.5 s | 43.3 s |
+| `scale` says yes (0 workloads on the node); its machine stopped | yes | yes |
+| Two Pods still running at the end | yes | yes |
 
-One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by default), not the link.
+Two runs, one each, on 2026-12-07 and 2026-12-08. **Defect found in the first:** the autoscaler asked for two nodes
+where one would hold both waiting Pods, and node 4 stayed with one Pod on it. Cause: the nodes had no provider id,
+so `holo-scale` counted none of them and reported the pool's wanted size as 0. Fix: `holo-node` gives each node the
+id `hologram://node-<seat>` and `holo-scale` counts a pool's nodes by name. **The second run shows the fix:** the
+autoscaler set the pool's size to 2, one machine was started, and three machines ran in all. On the way down it
+removed node 2, the older node, once the two remaining Pods were on node 3. The five-Pod time is shorter because
+one node had to come up, not two. Times are from the host's clock and one run each; they are not a benchmark.
 
 ## Built in this repository
 
@@ -90,8 +94,12 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
   and as a node only when it has one.
 - Its eighth word, `scale` (HK-998): a pool of nodes changes by one only within the bounds the person set. It grows
   only while the budgets have room. It gives up only a node that is named, is not the server and runs no workload;
-  a spot node is also taken back, workloads or not, when the device is short of memory. With both words the kernel
-  has 61 of 61 theorems proved and 102 vectors.
+  a spot node is also taken back, workloads or not, when the device is short of memory.
+- Its ninth word, `sleep` (HK-999): a machine's running state is kept only when the machine is the person's own,
+  it is not a spot node, and the storage budget has room. `maySleep` in `shell/cluster.mjs` asks it.
+- Its tenth word, `size` (HK-1000): the size a machine is given is chosen from the device, so no person picks
+  processors or memory (see Phase C's record). With the four words the kernel has 81 of 81 theorems proved and
+  135 vectors.
 - Node pools in `shell/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
   `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
   cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests
@@ -115,13 +123,9 @@ One run. The 47 s to NotReady is Kubernetes' own node monitor (40 s grace by def
 
 ## Not done
 
-- **The autoscaler's run.** The owner said yes to autoscaling and node pools for one person's own machines
-  (2026-12-07). Built: the decision, the pools, and the wiring below. Not done: the exit test on real machines.
-  The node image with the autoscaler was built and boots; the run of three machines was held because the
-  development PC was short of disk, so no time is stated and nothing here claims the autoscaler has scaled a
-  cluster. The provider compiles and the host's side passes its tests; neither has met the autoscaler yet.
-- **Spot, in full.** A spot pool is taken back first under memory pressure, by the `scale` word. That its machines
-  are never kept as a snapshot is not built.
+- **Spot, on real machines.** A spot pool is taken back first under memory pressure (`scale`) and its nodes'
+  running state is never kept (`sleep`): both are decisions, proved and tested. No host asks `sleep` before it
+  keeps a machine yet, because no host runs these machines yet; until one does, nothing enforces it.
 - **A rolling upgrade.** Not built. The server's state is on its one disk, so the server cannot be replaced by a
   machine from a new image until a cluster's state can live on a volume.
 - **Volumes.** The engine has no second disk, so there is no `attach` word and no volume test. It is one engine
