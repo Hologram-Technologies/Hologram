@@ -1,14 +1,15 @@
 Feature: app
 
-  The app in app/: it answers every request with the request itself. Replace
-  it with your own model, registering each capability here first.
+  Hologram's interface in app/: its surfaces, Q's desk words, its window and
+  the desk's windows, whose step and view the app's one entry answers as the
+  desk word.
 
-  @APP-01 @build
-  Scenario: The app answers every request with the request itself
+  @APP-01 @build @rejects
+  Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
     Given the model in app/src/App.lex.tex
-    When prism-code check has Lean's kernel prove App.answers_with_the_request
-    Then the answer to every request is that request, byte for byte
-    And prism-code build replays the request hello, answered hello
+    When prism-code check has Lean's kernel prove App.a_request_without_the_desk_word_is_refused
+    Then the answer to hello, to desk alone and to desk with too few numbers is exactly: refused: ask desk with its numbers
+    And prism-code build replays an acceptance vector answered with that text
 
   @UI-01 @build
   Scenario: Every role Q may start a helper in reads or writes the workspace, and none reaches the network
@@ -37,4 +38,13 @@ Feature: app
     When prism-code check has Lean's kernel prove its thirteen theorems
     Then a window dropped at an edge or a corner takes that part of the desk, less half the gap on each inner side
     And a window dropped anywhere else is fitted to the desk, never smaller than 360 by 260
-    And the shell's test window-desk holds shell/wm.mjs's snaps, apps and each answer the theorems state to the model
+    And the shell's test window-desk holds the apps, snaps and layouts shell/wm.mjs draws, and each answer the desk word gives, to the model
+
+  @UI-05 @build
+  Scenario: The desk word answers an event and the desk's numbers with the next desk and its view, the model's step and view, as numbers that decode to what they encode; a window dragged to the left edge shows the left half
+    Given the model in app/src/WindowDesk.lex.tex
+    When prism-code check has Lean's kernel prove its three theorems
+    Then the desk word's answer is the numbers of step and of view of the next desk, by definition
+    And a desk of two windows, one held, and an event decode from their numbers to themselves
+    And prism-code build replays a launch, a grab, a move and a release, each answered with the model's next desk and view
+    And the shell's test window-desk holds the screen shell/wm.mjs draws to the view of the desk it holds, and catches a host that keeps its own z order

@@ -20,11 +20,12 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `APP-01` | `build` | The app answers every request with the request itself | `App.answers_with_the_request` |
+| `APP-01` | `build` | A request that is not the desk word and its numbers is refused with the words to ask the desk | `App.a_request_without_the_desk_word_is_refused`, refuses with `refused: ask desk with its numbers` |
 | `UI-01` | `build` | Every role Q may start a helper in reads or writes the workspace, and none reaches the network | `HelperRoles.no_helper_reaches_the_network` |
 | `UI-02` | `build` | The words of Q's desk hold recovery text for each of the eleven refusals the roster, hold and budget words give | `AgentDesk.every_refusal_has_its_words` |
 | `UI-03` | `build` | Hologram's own window shows only Hologram's pages, sends only web links to the person's browser, and gives a device only to Hologram's page, only the microphone or reading the clipboard | `HologramWindow.a_new_window_is_never_shown_here`, `HologramWindow.a_page_from_elsewhere_gets_no_device`, `HologramWindow.no_page_without_an_origin_gets_a_device`, `HologramWindow.hologram_s_page_gets_no_other_device`, `HologramWindow.a_page_from_elsewhere_is_never_shown_here`, `HologramWindow.only_a_web_link_leaves_for_the_person_s_browser` |
 | `UI-04` | `build` | The desk's windows snap to halves, quarters and thirds with a gap between them, a dropped window is fitted to the desk at least 360 by 260, an app opens one window, and closing the front window focuses the next | `WindowDesk.the_left_half_keeps_a_gap_to_its_right`, `WindowDesk.the_right_half_keeps_a_gap_to_its_left`, `WindowDesk.a_corner_wins_over_an_edge`, `WindowDesk.the_top_edge_maximises`, `WindowDesk.the_middle_snaps_nowhere`, `WindowDesk.a_fitted_window_is_never_narrower_than_its_least`, `WindowDesk.a_fitted_window_is_never_shorter_than_its_least`, `WindowDesk.a_launched_app_opens_one_maximised_window`, `WindowDesk.launching_an_open_app_opens_no_second_window`, `WindowDesk.closing_the_only_window_leaves_the_desk_empty`, `WindowDesk.closing_the_front_window_focuses_the_next`, `WindowDesk.a_window_dropped_on_the_left_edge_shows_the_left_half`, `WindowDesk.a_narrow_screen_shows_every_window_whole` |
+| `UI-05` | `build` | The desk word answers an event and the desk's numbers with the next desk and its view, the model's step and view, as numbers that decode to what they encode; a window dragged to the left edge shows the left half | `WindowDesk.the_desk_answer_is_the_view_of_its_step`, `WindowDesk.an_encoded_ask_decodes_to_itself`, `WindowDesk.a_window_dragged_to_the_left_edge_shows_the_left_half` |
 
 ## Cited authorities
 
