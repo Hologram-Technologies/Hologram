@@ -13096,6 +13096,8 @@ var init_kernel = __esm({
       share: "share",
       join: "join",
       scale: "scale",
+      sleep: "sleep",
+      size: "size",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18776,7 +18778,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:5d011ab5beea92057f66ba4ac07624cf4385088a7ddf0295d5b85ecf64981a35") ? "blake3:5d011ab5beea92057f66ba4ac07624cf4385088a7ddf0295d5b85ecf64981a35" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:f50c76a3cb22dcec610f7227b55ceaabd92c7104702db228d22a3a2a6015f471") ? "blake3:f50c76a3cb22dcec610f7227b55ceaabd92c7104702db228d22a3a2a6015f471" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24109,6 +24111,20 @@ function joinLabels(machine, cluster) {
     cluster: typeof cluster?.server === "boolean" ? cluster.server ? "formed" : "new" : "?"
   };
 }
+function sizeLabels(what) {
+  const g = what?.memoryGiB, n = what?.processors;
+  const known = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  return {
+    memory: !known(g) || g < 8 ? "low" : g < 16 ? "mid" : g < 32 ? "high" : "top",
+    processors: !known(n) || n <= 2 ? "few" : n < 8 ? "some" : "many",
+    use: what?.use === "desktop" || what?.use === "node" || what?.use === "both" ? what.use : "?",
+    pressure: what?.pressure === true ? "memory" : "none"
+  };
+}
+async function sizeFor(fleet, device, use) {
+  const name = await fleet.demand("size", sizeLabels({ ...device, use }));
+  return Object.freeze({ name, ...SIZES[name] });
+}
 function fleetKernel(kernels) {
   const asker = {
     async ask(word, labels2) {
@@ -24127,7 +24143,7 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES;
 var init_fleet = __esm({
   "fleet.mjs"() {
     FIELDS3 = Object.freeze({
@@ -24138,15 +24154,23 @@ var init_fleet = __esm({
       workload: ["privileged", "host", "capabilities", "grant"],
       share: ["to", "holds", "origin", "grant"],
       join: ["owner", "image", "seat", "role", "cluster"],
-      scale: ["change", "bound", "quota", "node", "pool", "pressure"]
+      scale: ["change", "bound", "quota", "node", "pool", "pressure"],
+      sleep: ["holder", "pool", "storage"],
+      size: ["memory", "processors", "use", "pressure"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
     DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
     SEATS = 32;
+    SIZES = Object.freeze({
+      tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
+      small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
+      medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+      large: Object.freeze({ processors: 4, memoryMiB: 3072 })
+    });
   }
 });
 
@@ -24223,7 +24247,8 @@ function machineTools({ fleet, machines = null }) {
     const seat = freeSeat(record) ?? 33;
     const { owner, image } = await machines.node();
     await join5(fleet, record, { id: `seat-${seat}`, owner, image, role, seat });
-    const made = await machines.create({ kind: "node", seat });
+    const size = await sizeFor(fleet, typeof machines.device === "function" ? await machines.device() : {}, "node");
+    const made = await machines.create({ kind: "node", seat, size });
     const next = await join5(fleet, record, { id: made.id, owner: made.owner, image: made.image, role, seat });
     await machines.keep(next);
     const started = await machines.run(made.id, nodeCommand(next, seat, await machines.token()).command, {});

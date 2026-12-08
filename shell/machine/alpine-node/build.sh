@@ -48,6 +48,8 @@ ln -s /etc/rancher/k3s/k3s.yaml "$r/root/.kube/config"
 install -m 0755 "$here/k3s.initd" "$r/etc/init.d/k3s"
 install -m 0644 "$here/k3s.confd" "$r/etc/conf.d/k3s"
 install -m 0755 "$here/holo-node" "$r/usr/local/bin/holo-node"
+install -m 0755 "$here/holo-kube" "$r/usr/local/bin/holo-kube"
+mkdir -p "$r/usr/local/share/holo-node" && install -m 0644 "$here/SHA256SUMS" "$r/usr/local/share/holo-node/SHA256SUMS"
 # The autoscaler, when <k3s files> carries it: upstream's cluster-autoscaler binary (by hash, SHA256SUMS.autoscaler)
 # and holo-scale, its provider, built from ./holo-scale (cargo build --release --target x86_64-unknown-linux-musl).
 if [ -f "$files/cluster-autoscaler" ] && [ -f "$files/holo-scale" ]; then

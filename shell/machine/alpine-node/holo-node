@@ -19,7 +19,8 @@ if ! ip link show link0 >/dev/null 2>&1; then
   ip link set link0 up
 fi
 hostname "node-$seat"
-common="--node-name node-$seat --node-ip $ip --flannel-iface link0"
+# The provider id is how the autoscaler tells its provider's machines from the cluster's nodes: one name for both.
+common="--node-name node-$seat --node-ip $ip --flannel-iface link0 --kubelet-arg=provider-id=hologram://node-$seat"
 lean="--disable traefik,servicelb,metrics-server,local-storage --disable-helm-controller --disable-cloud-controller --disable-network-policy --flannel-backend=host-gw"
 case "$role" in
   server)
