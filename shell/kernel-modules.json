@@ -1129,13 +1129,18 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:0fc6cc95a7498e7dce559383942a363afb831184f8a967e6895e470b738d494d",
+   "blake3": "blake3:29ad7530b570a9f52d0c7069bb9a2021e7c8ce703584c6f99d7b6d86ad1cc6f9",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
      "name": "AgentDesk",
      "kappa": "blake3:9b92950c1cf65f6ef107a5a9ed49f750f8942ca447fdc4e0f807f1727ffd1245",
      "linked": "blake3:0b8b3633043d045726e52ad02862f369593507b03d642693ab1798223f8b32b5"
+    },
+    {
+     "name": "AgentPanel",
+     "kappa": "blake3:10a1897471b1e18bf505d3b74eebe17b14751fa2e3559d0decf90b87606aa9af",
+     "linked": "blake3:bf62ebd5ab84e3044f8905215495394a0d75010a733e8d3adcc85307215ed642"
     },
     {
      "name": "AgentsChangesSurface",
@@ -1169,8 +1174,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:c662580c6c130546fb3cb025928ce6e83013799f682d94dc88c1238103c99001",
-     "linked": "blake3:d090ac8de4c212e9942ada0b819832b7ad9d198e3a8cd91dbd163bb9ff8170ff"
+     "kappa": "blake3:f89ae396eb08f13ce6063eb695a7ed0099b376d602091ed4d23300f0bb50708e",
+     "linked": "blake3:0f661038140a9f9595ff2ae80c394adbce9dc4bf3911e950a09991cd3a701656"
     },
     {
      "name": "BrowserViews",
