@@ -161,6 +161,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   };
   function travel(by) {
     const tab = tabs[active];
+    const home = tab?.kind === "new" ? HOMES.get(tab.id) : null;
+    if (by < 0 && home?.open) { home.frame.contentWindow?.postMessage({ hologram: 1, event: 4 }, home.origin); return; }
     if (native && tab?.kind === "web" && tab.url && liveOK(tab) && (by < 0 ? tab.nav?.back : tab.nav?.forward) !== false) { (by < 0 ? native.back : native.forward)({ id: tab.id }).catch(() => {}); return; }
     const to = (tab?.at ?? -1) + by;
     if (!tab || to < 0 || to >= tab.history.length) return;
@@ -450,7 +452,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // not in this repository yet, so no address is built in and a new tab shows its cards alone. Where this browser was
   // given one (`holospace.frame.home`, to try it), a new tab shows that page under the cards, opened as `?home&framed`
   // so it draws no field of its own. The page and this panel speak by the contract's events: it sends event 10, a link
-  // the person pressed, with where it should open (0 this tab, 1 a new tab, 2 a new tab behind). Only the page this
+  // the person pressed, with where it should open (0 this tab, 1 a new tab, 2 a new tab behind), and event 13, whether it
+  // has an item open, which makes the bar's Back the page's (sent to it as event 4). Only the page this
   // panel put in the tab is heard, from the origin it was loaded from, and only an address `addressOf` reads as one.
   const HOME_KEY = "holospace.frame.home";
   const HOMES = new Map(); // tab id -> { frame, origin }
@@ -470,9 +473,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   }
   globalThis.addEventListener("message", (event) => {
     const m = event.data;
-    if (m?.hologram !== 1 || m.event !== 10 || typeof m.text !== "string") return;
+    if (m?.hologram !== 1 || (m.event !== 10 && m.event !== 13) || typeof m.text !== "string") return;
     const entry = [...HOMES].find(([, h]) => h.frame.contentWindow === event.source && h.origin === event.origin);
     const tab = entry && tabs.find((t) => t.id === entry[0] && t.kind === "new");
+    // Event 13: the page says whether it has an item open (0 for none). Back then goes to the page, as event 4.
+    if (m.event === 13) { if (tab) { entry[1].open = Number(m.argument) > 0; if (tabs[active] === tab) part("panel-back").disabled = !entry[1].open; } return; }
     const to = tab && addressOf(m.text, null);
     if (!to) return;
     if (m.argument === 0) { HOMES.delete(tab.id); tab.kind = "web"; active = tabs.indexOf(tab); navigate(tab, to); return; }
@@ -1024,7 +1029,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); submit(tab, event.currentTarget.value.trim()); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
-      part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
+      part("panel-back").disabled = tab.kind === "new" && HOMES.get(tab.id)?.open ? false : native && tab.nav ? !tab.nav.back : !(tab.at > 0);
       part("panel-forward").disabled = native && tab.nav ? !tab.nav.forward : tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
       part("panel-open").disabled = !tab.url;
       return;
