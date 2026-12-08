@@ -14397,7 +14397,7 @@ var SIZES = Object.freeze({
   tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
   small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
   medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
-  large: Object.freeze({ processors: 4, memoryMiB: 4096 })
+  large: Object.freeze({ processors: 4, memoryMiB: 3072 })
 });
 function sizeLabels(what) {
   const g = what?.memoryGiB, n = what?.processors;

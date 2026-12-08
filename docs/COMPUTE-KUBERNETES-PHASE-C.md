@@ -43,7 +43,7 @@ the Linux desktop's included.
   root only, and hands over to `holo-node`. Tested in Linux against a local server: other bytes are refused and
   nothing is kept; a second start fetches nothing. Not run on a real machine.
 - The fleet kernel's `size` word (HK-1000): the size a machine is given is chosen from the device. Four sizes
-  (1 processor and 1024 MiB, up to 4 and 4096 MiB). Proved: never more than the small size on a device with under
+  (1 processor and 1024 MiB, up to 4 and 3072 MiB, the most the engine holds for one machine). Proved: never more than the small size on a device with under
   16 GB, with few processors or short of memory; never more than small for a node; the least for a node on a small
   or pressed device. A fact the host did not read is taken on the small side. `cluster.create` and `cluster.add`
   now ask it for every node. The sizes' numbers are the host's and unproved; the choice among them is the kernel's.
