@@ -9459,6 +9459,7 @@ var WORDS = Object.freeze({
   field: "field",
   frame: "frame",
   beside: "beside",
+  pin: "pin",
   extend: "extend",
   improve: "improve",
   roster: "roster",
