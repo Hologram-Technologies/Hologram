@@ -15,7 +15,7 @@ import { canonical } from "../agent-context.mjs";
 import { install as installer } from "../install.mjs";
 import { home } from "../home.mjs";
 import { FIELDS, GO, NAME_MAXIMUM, lineOf, namesKernel, partsOf } from "../names-kernel.mjs";
-import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, envelopeOf, linkedOf, ni, openNames, packageName, sound, statementOf, structured } from "../names.mjs";
+import { BINDING_SCHEMA, FRESH_FOR, HOSTS, LINKED_CONTEXT, PAYLOAD_TYPE, PREDICATE_TYPE, STATEMENT_TYPE, bindingBytes, datasetOf, envelopeOf, linkedOf, ni, openNames, packageName, reprDigest, sound, statementOf, structured } from "../names.mjs";
 import { PROFILE, checkStructure, exactDecimal, readExact, structureBytes, structureOf } from "../structure.mjs";
 import { semverResolver } from "../semver.mjs";
 import { pae } from "../signatures.mjs";
@@ -90,7 +90,8 @@ function referenceRead(text) {
   if (/^blake3:[0-9a-f]{64}$/.test(text)) return `label ${text}`;
   const pkg = /^pkg:npm\/(?:%40([a-z0-9._-]+)\/)?([a-z0-9._-]+)@([0-9A-Za-z.+-]+)(?:#(sha256-[0-9a-f]{64}|sha512-[0-9a-f]{128}))?$/.exec(text);
   if (pkg) return `package ${pkg[1] ? `@${pkg[1]}/` : ""}${pkg[2]} ${pkg[3]} ${pkg[4] ?? "none"}`;
-  const url = /^(https:\/\/([a-z0-9.-]+)\/[\x21\x22\x24-\x7e]*)(?:#sha256-([0-9a-f]{64}))?$/.exec(text);
+  const url = /^(https:\/\/([a-z0-9.-]+)\/[\x21\x22\x24-\x7e]*)(?:#sha256-([0-9a-f]{64})|#data-sha256-([0-9a-f]{64}))?$/.exec(text);
+  if (url?.[4]) return `data ${url[2]} ${url[1]} ${url[4]}`;
   if (url) return url[3] ? `pinned ${url[2]} ${url[1]} ${url[3]}` : `url ${url[2]} ${url[1]}`;
   return "form";
 }
@@ -429,7 +430,8 @@ test("names.html admits exactly the hosts names.mjs fetches from, and nothing el
   const html = await readFile(at("../names.html"), "utf8");
   const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
   const directive = (name) => policy.split(";").map((d) => d.trim().split(/\s+/)).find((d) => d[0] === name)?.slice(1);
-  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS.map((host) => `https://${host}`)]);
+  // Hosts are written without a scheme: on an https page that admits https only, and it keeps the policy within the page's first 1024 bytes.
+  assert.deepEqual(directive("connect-src"), ["'self'", ...HOSTS]);
   assert.deepEqual(directive("default-src"), ["'none'"]);
   assert.deepEqual(directive("form-action"), ["'none'"]);
   assert.deepEqual(directive("require-trusted-types-for"), ["'script'"]);
@@ -574,6 +576,53 @@ async function twoHosts() {
   w.web.pages.set(CONFIG_B, () => new Response(w.b));
   return w;
 }
+
+test("a binding of JSON at a URL is described as a schema.org Dataset, generated from the record; a package is not", async () => {
+  const { names, a } = await twoHosts();
+  const { binding } = await names.bind(CONFIG_A);
+  assert.deepEqual(datasetOf(binding, { name: "A config" }), {
+    "@context": "https://schema.org/", "@type": "Dataset", name: "A config", url: CONFIG_A,
+    identifier: [`${ni((await structureOf(a)).sha256)}?ct=application/json`, labelOf(structureBytes(a))],
+    distribution: [{ "@type": "DataDownload", contentUrl: CONFIG_A, encodingFormat: "application/json", sha256: sha("sha256", a), contentSize: String(a.length), identifier: labelOf(a) }],
+  });
+  assert.equal("name" in datasetOf(binding), false, "no name is made up for the publisher");
+  assert.equal(datasetOf((await names.bind("pkg:npm/left-pad@1.3.0")).binding), null);
+  assert.equal(datasetOf(null), null);
+});
+
+test("a host's own Repr-Digest (RFC 9530) is a third source of a byte digest: recorded when it matches, refused when it differs", async () => {
+  const { names, a, web } = await twoHosts();
+  const field = (bytes) => `sha-512=:AAAA:, sha-256=:${Buffer.from(sha("sha256", bytes), "hex").toString("base64")}:`;
+  assert.equal(reprDigest(field(a)), sha("sha256", a));
+  for (const none of [null, "", "sha-512=:AAAA:", "sha-256=abc", "sha-256=:short:"]) assert.equal(reprDigest(none), null, String(none));
+  web.pages.set(CONFIG_A, () => new Response(a, { headers: { "repr-digest": field(a) } }));
+  const said = await names.bind(CONFIG_A);
+  // Still movable: the host says what it sent now, not what the name will mean later.
+  assert.equal(said.answer, "movable");
+  assert.deepEqual(said.binding.evidence.checks, [{ algorithm: "sha256", digest: sha("sha256", a), from: "huggingface.co" }]);
+  web.pages.set(CONFIG_B, () => new Response(a, { headers: { "repr-digest": field(enc.encode("other bytes")) } }));
+  await assert.rejects(names.bind(CONFIG_B), (e) => e.code === "name.mismatch" && e.answer === "mismatch");
+  assert.equal(await names.lookUp(CONFIG_B), null);
+});
+
+test("a name that carries a digest of its data: any bytes of that data are bound as fixed, other data is refused", async () => {
+  const { names, a, b, web } = await twoHosts();
+  const data = (await structureOf(a)).sha256;
+  // The digest was computed from host A's bytes; host B serves other bytes of the same data, and the name holds.
+  const held = await names.bind(`${CONFIG_B}#data-sha256-${data}`);
+  assert.deepEqual([held.answer, held.kappa, held.binding.object.kind, held.binding.object.url], ["fixed", labelOf(b), "data", CONFIG_B]);
+  assert.deepEqual(held.binding.evidence.checks, [{ algorithm: "sha256", of: PROFILE, digest: data, from: "name" }]);
+  assert.equal(held.binding.subject.structure.sha256, data);
+  assert.equal(held.ready.answer, "ready");
+  assert.equal(sound(held.binding), true);
+  // Other data under the same name is refused, and so are bytes that are not JSON: neither is what the name carries.
+  await assert.rejects(names.bind(`${CONFIG_A}#data-sha256-${"0".repeat(64)}`), (e) => e.code === "name.mismatch" && e.answer === "mismatch");
+  web.pages.set(CONFIG_A, () => new Response(enc.encode("not json")));
+  await assert.rejects(names.bind(`${CONFIG_A}#data-sha256-${data}`), { code: "name.mismatch" });
+  // A digest of bytes is not a digest of data: the same hex after #sha256- is held to the bytes, and differs.
+  await assert.rejects(names.bind(`${CONFIG_B}#sha256-${data}`), { code: "name.mismatch" });
+  assert.equal((await names.lookUp(`${CONFIG_A}#data-sha256-${data}`)), null);
+});
 
 test("same data, different bytes: two hosts publish one record in other bytes; each has its own κ and both have one structural address", async () => {
   const { names, a, b } = await twoHosts();

@@ -110,7 +110,8 @@ definition{
   body: (let n : Nat := (Foundation.Bytes::byteLength s); (if (h =? n) then (HolospaceKind::kindFragmentNone)
     else (if ((n =? (h + 72)) && ((prim equal (HolospaceKind::kindSliceOf s (h + 1) 7) 0x7368613235362d : Bool) && (nameAll s (h + 8) 64 (nameClassHex)))) then (HolospaceKind::kindFragmentSha256)
     else (if ((n =? (h + 136)) && ((prim equal (HolospaceKind::kindSliceOf s (h + 1) 7) 0x7368613531322d : Bool) && (nameAll s (h + 8) 128 (nameClassHex)))) then (HolospaceKind::kindFragmentSha512)
-    else (HolospaceKind::kindFragmentMalformed))))),
+    else (if ((n =? (h + 77)) && ((prim equal (HolospaceKind::kindSliceOf s (h + 1) 12) 0x646174612d7368613235362d : Bool) && (nameAll s (h + 13) 64 (nameClassHex)))) then (HolospaceKind::kindFragmentData)
+    else (HolospaceKind::kindFragmentMalformed)))))),
   axioms: [Quot.sound, propext]
 }
 
@@ -210,8 +211,9 @@ definition{
     (if (kind =? (HolospaceKind::kindAnswerLabel)) then (nameJoin 0x6c6162656c s)
     else (if (kind =? (HolospaceKind::kindAnswerPackage)) then (nameJoin (nameJoin (nameJoin 0x7061636b616765 (namePackageName s h)) (nameBetween s ((nameAt s h) + 1) h)) (if (h =? n) then 0x6e6f6e65 else (nameBetween s (h + 1) n)))
     else (if (kind =? (HolospaceKind::kindAnswerPinned)) then (nameJoin (nameJoin (nameJoin 0x70696e6e6564 (nameBetween s 8 (nameHostEnd s h))) (nameBetween s 0 h)) (nameBetween s (h + 8) n))
+    else (if (kind =? (HolospaceKind::kindAnswerData)) then (nameJoin (nameJoin (nameJoin 0x64617461 (nameBetween s 8 (nameHostEnd s h))) (nameBetween s 0 h)) (nameBetween s (h + 13) n))
     else (if (kind =? (HolospaceKind::kindAnswerUrl)) then (nameJoin (nameJoin 0x75726c (nameBetween s 8 (nameHostEnd s h))) s)
-    else 0x666f726d)))))),
+    else 0x666f726d))))))),
   axioms: [Quot.sound, propext]
 }
 
