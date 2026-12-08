@@ -1,8 +1,8 @@
 Feature: app
 
   Hologram's interface in app/: its surfaces, Q's desk words, its window, the
-  desk's windows, the AI settings panel, the home sidebar, the agents' card and the boot page, whose step and view the app's one
-  entry answers as the desk, panel, side, card and boot words.
+  desk's windows, the AI settings panel, the home sidebar, the agents' card, the boot page and the run page, whose step and view the
+  app's one entry answers as the desk, panel, side, card, boot and run words.
 
   @APP-01 @build @rejects
   Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
@@ -111,4 +111,20 @@ Feature: app
     Given the model in app/src/App.lex.tex
     When prism-code check has Lean's kernel prove App.a_boot_ask_without_its_numbers_is_refused
     Then the answer to boot with three numbers is exactly: refused: ask boot with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-14 @build
+  Scenario: The run page of an app opened by its label is decided by its model: a link that names no app opens nothing and says so, a named app is opened, an app pulled from the registry and one kept in this browser each say so, the minimal grant is said only for an open app, an app ends only once it is open, and a refusal keeps its reason
+    Given the model in app/src/RunPage.lex.tex
+    When prism-code check has Lean's kernel prove its 11 theorems
+    Then the run word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
+    And opening the app is the host's effect, carried out only when the view names it
+    And prism-code build replays a named and an unnamed link, an app opened, ended and refused, each answered with the model's numbers
+    And the shell's test run-page holds the screen shell/electron/run-page.mjs draws to the view of the state it holds, and catches a host that keeps its own phase
+
+  @UI-15 @build @rejects
+  Scenario: A run ask whose numbers do not decode is refused with the words to ask the run page
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_run_ask_without_its_numbers_is_refused
+    Then the answer to run with too few numbers is exactly: refused: ask run with its numbers
     And prism-code build replays an acceptance vector answered with that text
