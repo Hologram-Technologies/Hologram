@@ -13,7 +13,7 @@ import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
 import { kernels } from "./helpers.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 
 async function ours(files, argv) {
   const vfs = createVfs();

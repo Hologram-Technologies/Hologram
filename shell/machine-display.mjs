@@ -2,7 +2,9 @@
 // keyboard and pointer handed to the machine as its virtio keyboard and tablet (evdev events).
 //
 // attachDisplay(canvas, display, { onFrame }) with `display` from startMachine (machine-app.mjs); onFrame(frame)
-// is told of each frame drawn ({ width, height, y0, rows, pixels }: the rows that changed, pixels as drawn). Gives
+// is told of each frame drawn ({ width, height, y0, rows, pixels }: the rows that changed, pixels as drawn). A frame
+// may instead name the tiles that changed ({ tiles: [{ x, y, w, h, offset }], data, bytes }, each tile's pixels at its
+// offset in data, or in the tile's own `data` when it has one): then only those tiles are written, and `pixels` is not read here. Gives
 // { stop(), backend, frames, bytes, requests, bytesPerFrame, canvas }: how it draws ("webgpu" or "2d"), the frames
 // drawn, the bytes of pixels they brought, the frames asked for, and the canvas it draws on now.
 // The canvas takes keys while it has focus; the pointer's place is scaled to the tablet's 0..32767.
@@ -72,6 +74,19 @@ export function devicePixelsFor(box, ratio, width, height, most = 8192) {
   return [Math.max(1, Math.round(width * s)), Math.max(1, Math.round(height * s))];
 }
 
+/** The tiles that lie on a screen of `width` by `height`, each with `cw` by `ch`, its part within the screen. */
+export function tilesWithin(tiles, width, height) {
+  return tiles.map((t) => ({ ...t, cw: Math.min(t.w, width - t.x), ch: Math.min(t.h, height - t.y) })).filter((t) => t.cw > 0 && t.ch > 0);
+}
+
+/** B, G, R, unused to R, G, B, opaque, in place. */
+function toRgba(words) {
+  for (let i = 0; i < words.length; i++) {
+    const p = words[i];
+    words[i] = 0xff000000 | ((p & 0xff) << 16) | (p & 0xff00) | ((p >>> 16) & 0xff);
+  }
+}
+
 /** Drawing with WebGPU, or null where it cannot. `lost()` is called if the device is lost or fails after this. */
 async function gpuDrawer(canvas, lost) {
   const adapter = await navigator.gpu.requestAdapter().catch(() => null);
@@ -109,13 +124,15 @@ async function gpuDrawer(canvas, lost) {
     return {
       // The canvas is sized here, to device pixels, not to the guest's screen.
       sizesCanvas: true,
-      draw({ width, height, y0, rows, pixels }) {
+      draw({ width, height, y0, rows, tiles, data, ...rest }) {
         if (texture?.width !== width || texture?.height !== height) {
           texture?.destroy();
           texture = device.createTexture({ size: [width, height], format: "bgra8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
           group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }, { binding: 1, resource: blend }, { binding: 2, resource: { buffer: sized } }] });
         }
-        device.queue.writeTexture({ texture, origin: [0, y0] }, pixels, { bytesPerRow: width * 4, rowsPerImage: rows }, [width, rows]);
+        if (tiles) {
+          for (const { x, y, w, cw, ch, offset, data: own } of tilesWithin(tiles, width, height)) device.queue.writeTexture({ texture, origin: [x, y] }, own ?? data, { offset, bytesPerRow: w * 4, rowsPerImage: ch }, [cw, ch]);
+        } else device.queue.writeTexture({ texture, origin: [0, y0] }, rest.pixels, { bytesPerRow: width * 4, rowsPerImage: rows }, [width, rows]);
         render();
       },
       redraw: render,
@@ -132,13 +149,18 @@ function flatDrawer(canvas) {
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return null;
   return {
-    draw({ width, y0, rows, pixels }) {
-      // B, G, R, unused to R, G, B, opaque, in the buffer the worker handed over: it is this page's now.
-      const words = new Uint32Array(pixels);
-      for (let i = 0; i < words.length; i++) {
-        const p = words[i];
-        words[i] = 0xff000000 | ((p & 0xff) << 16) | (p & 0xff00) | ((p >>> 16) & 0xff);
+    draw({ width, y0, rows, tiles, data, ...rest }) {
+      // Converted in the buffer handed over: it is this page's now. The canvas cuts a tile past its edge.
+      if (tiles) {
+        for (const { x, y, w, h, offset, data: own = data } of tiles) {
+          const at = own.byteOffset + offset;
+          toRgba(new Uint32Array(own.buffer, at, w * h));
+          context.putImageData(new ImageData(new Uint8ClampedArray(own.buffer, at, w * h * 4), w, h), x, y);
+        }
+        return;
       }
+      const pixels = rest.pixels;
+      toRgba(new Uint32Array(pixels));
       context.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, rows), 0, y0);
     },
     destroy() {},
@@ -249,7 +271,7 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
           return;
         }
         stats.frames++;
-        stats.bytes += frame.pixels.byteLength;
+        stats.bytes += frame.bytes ?? frame.pixels.byteLength;
         onFrame?.(frame);
       });
     }

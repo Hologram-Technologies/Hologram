@@ -1,6 +1,6 @@
 # Kernel words
 
-How the runtime kernel's rule-table words (HK-17 `blocking`, HK-18 `builtin`, HK-20 `resolve`, HK-21 `tree`, HK-22
+How the runtime kernel's rule-table words (HK-17 `blocking`, HK-18 `builtin`, HK-20 `resolve`, HK-41 `format`, HK-21 `tree`, HK-22
 `install`) are written. HK-19 `semver` is written by hand.
 
 A word starts as a rule table, `shell/test/specs/<word>.json` (schema `holospace/kernel-spec/1`): its fields and their
@@ -100,7 +100,7 @@ The LexLean review of 2026-12-06 led to the following, as ruled by the coordinat
 
 ## The fleet kernel: machines and clusters
 
-`fleet/` (made by `npx prism-code@latest init`, trimmed as `voice/` is) holds ten rule-table words, HK-991 to HK-1000: `profile` (a machine's bounds), `outbound` (where a guest may connect), `quota` (whether one more machine fits), `pull` (where a container image comes from), `workload` (what a container may ask of its node), `share` (who may hold a workload's recipe or snapshot) `join` (whether a machine becomes a node of a cluster) and `scale` (whether a pool of nodes grows or shrinks by one). `fleet_specs.py` writes their specs after checking every guarantee on every request, and `fleet_kernel.py` assembles the kernel; `check.py --kernel fleet` holds the rendered modules.
+`fleet/` (made by `npx prism-code@latest init`, trimmed as `voice/` is) holds eleven rule-table words, HK-991 to HK-1000 and HK-1041 (`attach`, whether a volume is given to a machine; the fleet kernel holds HK-1041 to HK-1049 for its next words): `profile` (a machine's bounds), `outbound` (where a guest may connect), `quota` (whether one more machine fits), `pull` (where a container image comes from), `workload` (what a container may ask of its node), `share` (who may hold a workload's recipe or snapshot) `join` (whether a machine becomes a node of a cluster) and `scale` (whether a pool of nodes grows or shrinks by one). `fleet_specs.py` writes their specs after checking every guarantee on every request, and `fleet_kernel.py` assembles the kernel; `check.py --kernel fleet` holds the rendered modules.
 
 `profile` and `outbound` are specified in `docs/LINUX-DESKTOP-EXPLORATION.md`. `outbound` is that document's `egress`: the agent kernel's HK-23 already holds the word `egress`, and the shell routes on one flat list of words.
 

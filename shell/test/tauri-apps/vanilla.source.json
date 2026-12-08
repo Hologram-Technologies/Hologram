@@ -1,0 +1,6 @@
+{
+ "what": "create-tauri-app's vanilla template for Tauri v2, as the tool renders it for a project named tauri-app (npm, JavaScript, vanilla), from its template files at the commit below. Rendered by the tool's own rules (src/template.rs): each .lte file with v2 true, frontend_dist ../src, with_global_tauri true; the manifest's files (_assets_/tauri.svg to src/assets, _assets_/styles.css to src/styles.css). Two values are ours: identifier com.hologram.tauri-app (the tool's default is com.<your user name>.tauri-app), and the icons under src-tauri/icons are left out (binary, unused in a tab). Every other byte is the template's.",
+ "repository": "https://github.com/tauri-apps/create-tauri-app",
+ "commit": "3d1070ed72dfa8777c5901d5b8c2939d32850557",
+ "licence": "MIT OR Apache-2.0"
+}

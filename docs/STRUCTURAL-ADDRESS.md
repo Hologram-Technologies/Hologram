@@ -48,6 +48,13 @@ changes its own address when the referred object's bytes change, and not otherwi
 from the content, an object cannot contain its own address, and a set of objects cannot refer to each other in a
 cycle by address.
 
+**A name that carries it (Phase 2).** `https://host/path#data-sha256-<64 hex>` names the data at that URL by its
+structural SHA-256. The names kernel's `kind` word reads it as `data`; `bind` fetches the URL, computes the address of
+the bytes it got, and binds as `fixed` only when it equals the hex, whatever the bytes. Other data, or bytes that are
+not JSON the profile reads, are refused `name.mismatch`. `#sha256-<hex>` stays the digest of the bytes; the two are
+never read as each other. The reference in such a name came with the link, not from the owner: it shows the data is
+what the link says, not who published it.
+
 ## 3. What it refuses
 
 | Refusal | When |
