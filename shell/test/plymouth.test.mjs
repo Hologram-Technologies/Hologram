@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { color, loadFrames, loadTheme, parseKeyFile } from "../plymouth.mjs";
+import { color, loadFrames, loadTheme, parseKeyFile, themeUrl } from "../plymouth.mjs";
 import { FRAMES, SIZE, dots, png, pose, render } from "../plymouth/build.mjs";
 
 const here = (path) => new URL(`../${path}`, import.meta.url);
@@ -77,4 +77,21 @@ test("the committed frames are the builder's output, byte for byte, and the last
     assert.equal(end.alpha, dot.big ? 1 : 0.4);
   }
   assert.ok(marks.every((dot) => pose(dot, 0).alpha === 0 || !dot.big), "no H dot shows before the boot starts");
+});
+
+test("a library theme is read from the one commit the library names; any other name from beside the page", async () => {
+  const library = JSON.parse(await readFile(new URL("../plymouth/themes.json", import.meta.url), "utf8"));
+  const names = Object.values(library.packs).flat();
+  assert.equal(names.length, 80);
+  assert.equal(new Set(names).size, 80);
+  assert.match(library.commit, /^[0-9a-f]{40}$/);
+  assert.equal(library.base, `https://raw.githubusercontent.com/adi1090x/plymouth-themes/${library.commit}/`);
+  assert.equal(library.licence, "GPL-3.0");
+  const here = "https://gethologram.ai/index.html";
+  assert.equal(themeUrl("abstract_ring", library, here).href, `${library.base}pack_1/abstract_ring/abstract_ring.plymouth`);
+  assert.equal(themeUrl("unrap", library, here).href, `${library.base}pack_4/unrap/unrap.plymouth`);
+  assert.equal(themeUrl("hologram", library, here).href, "https://gethologram.ai/plymouth/hologram/hologram.plymouth");
+  assert.equal(themeUrl("hologram", null, here).href, "https://gethologram.ai/plymouth/hologram/hologram.plymouth");
+  assert.equal(themeUrl("../x", library, here), null);
+  assert.ok(!names.includes("hologram"));
 });

@@ -76,6 +76,17 @@ export async function loadFrames(dir, prefix, { fetch = globalThis.fetch, decode
 }
 
 /**
+ * Where a theme of this name is read from. A name in `library` (./plymouth/themes.json: themes kept outside this
+ * repository, at one named commit of their source) is read from there; any other name is a folder beside this file.
+ * Null for a name that is not a theme name.
+ */
+export function themeUrl(name, library, here) {
+  if (!/^[a-z0-9_-]{1,64}$/.test(name ?? "")) return null;
+  const pack = Object.keys(library?.packs ?? {}).find((key) => library.packs[key].includes(name));
+  return new URL(`${pack ? `${pack}/` : ""}${name}/${name}.plymouth`, pack ? library.base : new URL("./plymouth/", here));
+}
+
+/**
  * Load a theme from its .plymouth file's URL. The theme's images are read from the file's own directory: ImageDir names
  * where plymouthd installs it, which on a site is where the .plymouth file is.
  */

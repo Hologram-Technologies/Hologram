@@ -9,7 +9,7 @@
 // names something is space.html's to read, and it refuses what it does not know. space.html with nothing named is
 // still the start page with Recent on it. A deeplink ("#link=prompt&text=…", agent-link.mjs) is the agent's to read,
 // so it goes to the home with the rest.
-import { loadTheme, play } from "./plymouth.mjs";
+import { loadTheme, play, themeUrl } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
@@ -192,8 +192,11 @@ function boot() {
 
   // The splash: a Plymouth theme (./plymouth/<name>/<name>.plymouth; ?theme=<name> picks another), its progress the
   // share of checks done. Without one, the vector mark draws its own entrance instead.
+  // A theme chosen with ?theme= is kept for the next boots on this device; ?theme=hologram goes back to Hologram's own.
   const asked = new URLSearchParams(location.search).get("theme");
-  const themeName = /^[a-z0-9_-]{1,64}$/.test(asked ?? "") ? asked : "hologram";
+  let kept = null;
+  try { if (asked) localStorage.setItem("hologram.theme", asked); kept = localStorage.getItem("hologram.theme"); } catch { kept = asked; }
+  const themeName = /^[a-z0-9_-]{1,64}$/.test(kept ?? "") ? kept : "hologram";
   let done = 0;
   const total = CHECKS.length;
   const started = performance.now();
@@ -216,7 +219,10 @@ function boot() {
   let player = null;
   const splash = (async () => {
     try {
-      const theme = await loadTheme(new URL(`./plymouth/${themeName}/${themeName}.plymouth`, location.href));
+      // Hologram's own theme is beside this file. Any other name is looked up in the library: themes read, only when
+      // chosen, from one commit of their source (plymouth/themes.json), so their frames are never part of the site.
+      const library = themeName === "hologram" ? null : await (await fetch(new URL("./plymouth/themes.json", location.href))).json();
+      const theme = await loadTheme(themeUrl(themeName, library, location.href));
       body.classList.add("player");
       player = play(theme, document.getElementById("screen"), { progress });
       const frames = theme.progress.length || theme.loop.length || theme.throbber.length;
