@@ -1,8 +1,8 @@
 Feature: app
 
   Hologram's interface in app/: its surfaces, Q's desk words, its window, the
-  desk's windows, the AI settings panel and the home sidebar, whose step and view the app's one
-  entry answers as the desk word, the panel word and the side word.
+  desk's windows, the AI settings panel, the home sidebar and the agents' card, whose step and view the app's one
+  entry answers as the desk, panel, side and card words.
 
   @APP-01 @build @rejects
   Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
@@ -79,4 +79,20 @@ Feature: app
     Given the model in app/src/App.lex.tex
     When prism-code check has Lean's kernel prove App.a_sidebar_ask_without_its_numbers_is_refused
     Then the answer to side with too few numbers is exactly: refused: ask side with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-10 @build
+  Scenario: The agents list's card is decided by its model: Q is never renamed or deleted, a second press while the card works asks nothing, a name LexLean refuses is said and the card stays open, deleting the open agent goes home, details offer write only when Q holds it, and Q is current when no agent is open
+    Given the model in app/src/AgentCard.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the card word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
+    And each act the card asks is the roster word's to decide; the card only says what the answer was
+    And prism-code build replays the list's first draw and a card opened for a new agent, each answered with the model's numbers
+    And the shell's test agents-roster holds the screen shell/agents-roster.mjs draws to the view of the state it holds, and catches a host that keeps its own busy button
+
+  @UI-11 @build @rejects
+  Scenario: A card ask whose numbers do not decode is refused with the words to ask the card
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_card_ask_without_its_numbers_is_refused
+    Then the answer to card with too few numbers is exactly: refused: ask card with its numbers
     And prism-code build replays an acceptance vector answered with that text
