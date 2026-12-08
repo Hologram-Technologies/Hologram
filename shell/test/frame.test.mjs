@@ -10,6 +10,8 @@ test("the frame is off unless asked for, and the address outranks what was kept"
   assert.equal(frameOn({ stored: "1" }), true);
   assert.equal(frameOn({ search: "?frame=0", stored: "1" }), false);
   assert.equal(frameOn({ search: "?other=1" }), false);
+  assert.equal(frameOn({ app: true }), true);
+  assert.equal(frameOn({ app: true, search: "?frame=0" }), true);
 });
 
 // A page of just what startFrame touches: the body's classes, the panel's two rows, and a button made for Q.
@@ -71,6 +73,9 @@ test("the window's buttons are drawn only where the app gives them, and each cal
     assert.deepEqual(box.kids.map((b) => b.attrs["data-frame-button"]), ["minimize", "maximize", "close"]);
     for (const b of box.kids) b.click();
     assert.deepEqual(called, ["minimize", "toggleMaximize", "close"]);
+    const plain = page();
+    assert.equal(startFrame({ panel, doc: plain.doc, storage: plain.storage, search: "" }), true); // the app: no ?frame needed
+    assert.equal(plain.kept.size, 0); // and nothing kept
     globalThis.hologramWindow = { buttons: false };
     const mac = page();
     startFrame({ panel, doc: mac.doc, storage: mac.storage, search: "?frame" });

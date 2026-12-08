@@ -2,14 +2,16 @@
 // page below, edge to edge, and Q's chat as a panel at the side. It is the same panel (agents-aside.mjs) and the same
 // chat, laid out the other way round: no tab, button or rule of its own. The layout is agents.html's `body.frame`.
 //
-// Off unless asked for: `?frame` in the address turns it on and keeps it on for this browser, `?frame=0` turns it off.
-// The desktop app turns it on when its window has no title bar of the system's (not built yet: desktop-tauri/).
+// On in the desktop app whenever its core gives `hologramWindow`, which it does only when it has taken the system's
+// frame from the window (not built yet: desktop-tauri/). In a plain browser it is off unless asked for, to try it:
+// `?frame` in the address turns it on and keeps it on for this browser, `?frame=0` turns it off.
 
 export const KEY = "holospace.frame";
 const Q_KEY = "holospace.frame.q";
 
-/** Whether the frame is on: the address says so (`?frame`, `?frame=0`), else what this browser kept. */
-export function frameOn({ search = "", stored = null } = {}) {
+/** Whether the frame is on: always in the app's frameless window; else the address (`?frame`, `?frame=0`), else what this browser kept. */
+export function frameOn({ search = "", stored = null, app = false } = {}) {
+  if (app) return true; // the app's window has no frame of the system's: this is its frame, whatever the address says
   const asked = new URLSearchParams(search).get("frame");
   if (asked === "0") return false;
   if (asked !== null) return true;
@@ -26,8 +28,9 @@ const kept = (storage, key) => { try { return storage.getItem(key); } catch { re
  */
 export function startFrame({ panel, doc = globalThis.document, storage = globalThis.localStorage, search = globalThis.location?.search ?? "" }) {
   const asked = new URLSearchParams(search).has("frame");
-  const on = frameOn({ search, stored: kept(storage, KEY) });
-  if (asked) keep(storage, KEY, on ? "1" : null);
+  const app = Boolean(globalThis.hologramWindow);
+  const on = frameOn({ search, stored: kept(storage, KEY), app });
+  if (asked && !app) keep(storage, KEY, on ? "1" : null);
   if (!on) return false;
   const body = doc.body;
   body.classList.add("frame", "side-hidden");
