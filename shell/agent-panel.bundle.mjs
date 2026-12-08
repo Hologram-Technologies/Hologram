@@ -11212,6 +11212,8 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
+var BOOT_SAYS = Object.freeze(["Fetching the machine {name}\u2026", "Booting Debian 13: plymouthd's splash, drawn by the machine itself.", "Booted. Click the screen and log in as root (no password).", "The machine did not start. {error}", "machine.name: no machine: the link names none (#machine=blake3:\u2026) and this checkout has not built one (node machine/build-x64.mjs --debian-splash)", "machine.record: the label names a catalog of machines, not one machine"]);
+var BOOT_CODES = Object.freeze({ "on": { "look": 0, "asked": 1, "fetched": 2, "frame": 3, "prompt": 4, "failed": 5 }, "phase": { "fetching": 0, "splash": 1, "booted": 2, "failed": 3 }, "do": { "fetch": 1, "start": 2 }, "eventNumbers": 2, "stateNumbers": 3, "viewNumbers": 4 });
 
 // agent-panel.mjs
 init_store();
@@ -11343,7 +11345,8 @@ var WORDS = Object.freeze({
   desk: "desk",
   panel: "panel",
   side: "side",
-  card: "card"
+  card: "card",
+  boot: "boot"
 });
 var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
 var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;

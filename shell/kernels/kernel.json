@@ -172,11 +172,12 @@
     "desk",
     "panel",
     "side",
-    "card"
+    "card",
+    "boot"
    ],
-   "blake3": "blake3:7483998d935d0ecb247e50055c7258f6c13def3500ed85f4fa5cbea312594d8d",
-   "sha256": "sha256:4a4b5311bd148a041777bfd127be6003cfadef98bd68cc6dce704f063de97ab9",
-   "vectors": 17,
+   "blake3": "blake3:5b15df6819a5e2376632ec296ec2eefe74cf6e9adbb16b384c2398ffbbbf0fec",
+   "sha256": "sha256:6545f92f6e8243a32f46f5021350e14d4323154e0fe638271a6322bc65133dfe",
+   "vectors": 23,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

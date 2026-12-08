@@ -16,6 +16,7 @@ import { isWindowDesk, readWindowDesk } from "./window-desk-read.mjs";
 import { isAgentPanel, readAgentPanel } from "./agent-panel-read.mjs";
 import { isSideProjects, readSideProjects } from "./side-projects-read.mjs";
 import { isAgentCard, readAgentCard } from "./agent-card-read.mjs";
+import { isBootPage, readBootPage } from "./boot-page-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -29,6 +30,7 @@ export async function projection() {
   let panel = { says: [], codes: {} };
   let side = { says: [], codes: {} };
   let card = { says: [], codes: {} };
+  let boot = { says: [], codes: {} };
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
@@ -43,6 +45,8 @@ export async function projection() {
     if (isSideProjects(text)) { side = readSideProjects(text); continue; }
     // The agents list's card (AgentCard.lex.tex): its words, keys of DESK, and codes; its step and view are asked.
     if (isAgentCard(text)) { card = readAgentCard(text); continue; }
+    // The boot page (BootPage.lex.tex): its words and codes; its step and view are asked.
+    if (isBootPage(text)) { boot = readBootPage(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);
@@ -78,6 +82,8 @@ ${side.says.map((t) => `  ${JSON.stringify(t)},`).join("\n")}
 export const SIDE_CODES = Object.freeze(${JSON.stringify(side.codes)});
 export const CARD_SAYS = Object.freeze(${JSON.stringify(card.says)});
 export const CARD_CODES = Object.freeze(${JSON.stringify(card.codes)});
+export const BOOT_SAYS = Object.freeze(${JSON.stringify(boot.says)});
+export const BOOT_CODES = Object.freeze(${JSON.stringify(boot.codes)});
 `;
 }
 

@@ -1,0 +1,340 @@
+\begin{lexlean}{BootPage}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onAsked, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onFetched, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onFrame, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onPrompt, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: onFailed, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: phaseFetching, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: phaseSplash, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: phaseBooted, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: phaseFailed, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doFetch, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: doStart, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayFetching, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayBooting, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayBooted, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayFailed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayNoName, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayCatalog, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: bootEventNumbers, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: bootStateNumbers, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: bootViewNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: bootSays,
+  parameters: [],
+  result: (List String),
+  body: (cons "Fetching the machine {name}…" (cons "Booting Debian 13: plymouthd's splash, drawn by the machine itself." (cons "Booted. Click the screen and log in as root (no password)." (cons "The machine did not start. {error}" (cons "machine.name: no machine: the link names none (#machine=blake3:…) and this checkout has not built one (node machine/build-x64.mjs --debian-splash)" (cons "machine.record: the label names a catalog of machines, not one machine" (nil String)))))))
+}
+
+definition{
+  name: bootWordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (bootWordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: BootState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: phase, type: Nat},
+    {name: why, type: Nat},
+    {name: effect, type: Nat}
+  ]
+}
+
+structure{
+  name: BootEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: a, type: Nat}
+  ]
+}
+
+definition{
+  name: initialBoot,
+  parameters: [],
+  result: BootState,
+  body: (record BootState {phase := 0, why := 0, effect := 0}),
+  executable: true
+}
+
+definition{name: isSet, parameters: [k : Nat], result: Bool, body: (0 <? k), executable: true}
+
+definition{name: isOn, parameters: [e : BootEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{name: isIn, parameters: [s : BootState, k : Nat], result: Bool, body: ((project s phase) =? k), executable: true}
+
+definition{
+  name: refusedFor,
+  parameters: [s : BootState, e : BootEvent],
+  result: Nat,
+  body: (if ((isOn e (onAsked)) && ((isIn s (phaseFetching)) && (not (isSet (project e a))))) then (sayNoName)
+    else (if ((isOn e (onFetched)) && ((isIn s (phaseFetching)) && (isSet (project e a)))) then (sayCatalog)
+    else 0)),
+  executable: true
+}
+
+definition{
+  name: phaseAfter,
+  parameters: [s : BootState, e : BootEvent],
+  result: Nat,
+  body: (if ((isSet (refusedFor s e)) || (isOn e (onFailed))) then (phaseFailed)
+    else (if ((isOn e (onFrame)) && (isIn s (phaseFetching))) then (phaseSplash)
+    else (if ((isOn e (onPrompt)) && (isIn s (phaseSplash))) then (phaseBooted)
+    else (project s phase)))),
+  executable: true
+}
+
+definition{
+  name: effectAfter,
+  parameters: [s : BootState, e : BootEvent],
+  result: Nat,
+  body: (if (isSet (refusedFor s e)) then 0
+    else (if ((isOn e (onAsked)) && (isIn s (phaseFetching))) then (doFetch)
+    else (if ((isOn e (onFetched)) && (isIn s (phaseFetching))) then (doStart)
+    else 0))),
+  executable: true
+}
+
+definition{
+  name: stepOn,
+  parameters: [s : BootState, e : BootEvent],
+  result: BootState,
+  body: (record BootState {
+    phase := (phaseAfter s e),
+    why := (if (isSet (refusedFor s e)) then (refusedFor s e) else (if ((isOn e (onFailed)) && (not (isIn s (phaseFailed)))) then 0 else (project s why))),
+    effect := (effectAfter s e)
+  }),
+  executable: true
+}
+
+definition{
+  name: settled,
+  parameters: [s : BootState],
+  result: BootState,
+  body: (record BootState {phase := (project s phase), why := (project s why), effect := 0}),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [s : BootState, e : BootEvent],
+  result: BootState,
+  body: (if (isOn e (onLook)) then (settled s) else (stepOn s e)),
+  executable: true
+}
+
+definition{
+  name: sayOf,
+  parameters: [s : BootState],
+  result: Nat,
+  body: (if (isIn s (phaseSplash)) then (sayBooting) else (if (isIn s (phaseBooted)) then (sayBooted) else (if (isIn s (phaseFailed)) then (sayFailed) else (sayFetching)))),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : BootState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (sayOf s) (cons (project s why) (cons (project s effect) tail)))),
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : BootState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (project s why) (cons (project s effect) tail))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : BootEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e a) tail)),
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: BootState,
+  body: (record BootState {phase := (WindowDesk::nthOr list 0), why := (WindowDesk::nthOr list 1), effect := (WindowDesk::nthOr list 2)}),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: BootEvent,
+  body: (record BootEvent {kind := (WindowDesk::nthOr list 0), a := (WindowDesk::nthOr list 1)}),
+  executable: true
+}
+
+structure{
+  name: BootAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: BootEvent},
+    {name: state, type: BootState}
+  ]
+}
+
+definition{
+  name: decodeBoot,
+  parameters: [list : (List Nat)],
+  result: (Option BootAsk),
+  body: (if ((WindowDesk::numsLength list) =? (bootEventNumbers)) then (ctor Option.some [BootAsk] (record BootAsk {event := (eventAt list), state := (initialBoot)})) else (if ((WindowDesk::numsLength list) =? ((bootEventNumbers) + (bootStateNumbers))) then (ctor Option.some [BootAsk] (record BootAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (bootEventNumbers)))})) else (ctor Option.none [BootAsk]))),
+  executable: true
+}
+
+definition{
+  name: bootAnswerNums,
+  parameters: [ask : BootAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat))),
+  executable: true
+}
+
+definition{name: bootRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20626f6f74207769746820697473206e756d62657273}
+
+definition{
+  name: bootAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeBoot (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (bootRefusal)
+    | Option.some ask => (WindowDesk::numsText (bootAnswerNums ask))) else (bootRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_boot_say_has_its_words,
+  parameters: [],
+  statement: ((bootWordsCount (bootSays)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_boot_look_asks_nothing_and_a_second_changes_nothing,
+  parameters: [s : BootState],
+  statement: ((step (step s (record BootEvent {kind := 0, a := 0})) (record BootEvent {kind := 0, a := 0})) = (step s (record BootEvent {kind := 0, a := 0}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_boot_look_asks_no_effect,
+  parameters: [s : BootState],
+  statement: ((project (step s (record BootEvent {kind := 0, a := 0})) effect) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_link_that_names_no_machine_fetches_nothing_and_says_why,
+  parameters: [],
+  statement: (((((project (step (initialBoot) (record BootEvent {kind := 1, a := 0})) phase) =? (phaseFailed)) && ((project (step (initialBoot) (record BootEvent {kind := 1, a := 0})) why) =? (sayNoName))) && ((project (step (initialBoot) (record BootEvent {kind := 1, a := 0})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_catalog_of_machines_is_never_started,
+  parameters: [],
+  statement: (((((project (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 1})) phase) =? (phaseFailed)) && ((project (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 1})) why) =? (sayCatalog))) && ((project (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 1})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_named_machine_is_fetched_then_started,
+  parameters: [],
+  statement: ((((project (step (initialBoot) (record BootEvent {kind := 1, a := 1})) effect) =? (doFetch)) && ((project (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 0})) effect) =? (doStart))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_frame_shows_the_splash_and_the_prompt_ends_the_boot,
+  parameters: [],
+  statement: ((((project (step (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 0})) (record BootEvent {kind := 3, a := 0})) phase) =? (phaseSplash)) && ((project (step (step (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 0})) (record BootEvent {kind := 3, a := 0})) (record BootEvent {kind := 4, a := 0})) phase) =? (phaseBooted))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_prompt_before_the_splash_is_not_the_end_of_the_boot,
+  parameters: [],
+  statement: (((project (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 4, a := 0})) phase) =? (phaseFetching)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_failed_boot_stays_failed_and_keeps_its_reason,
+  parameters: [],
+  statement: (((((project (step (step (step (initialBoot) (record BootEvent {kind := 1, a := 0})) (record BootEvent {kind := 3, a := 0})) (record BootEvent {kind := 4, a := 0})) phase) =? (phaseFailed)) && ((project (step (step (initialBoot) (record BootEvent {kind := 1, a := 0})) (record BootEvent {kind := 5, a := 0})) why) =? (sayNoName))) && ((project (step (step (step (initialBoot) (record BootEvent {kind := 1, a := 1})) (record BootEvent {kind := 2, a := 0})) (record BootEvent {kind := 5, a := 0})) why) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_boot_answer_is_the_view_of_its_step,
+  parameters: [ask : BootAsk],
+  statement: ((bootAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_boot_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeBoot (eventNums (record BootEvent {kind := 4, a := 1}) (stateNums (record BootState {phase := 1, why := 6, effect := 2}) (nil Nat)))) = (ctor Option.some [BootAsk] (record BootAsk {event := (record BootEvent {kind := 4, a := 1}), state := (record BootState {phase := 1, why := 6, effect := 2})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
