@@ -8,7 +8,7 @@ Feature: holospace
   @HK-1001 @build
   Scenario: An external name is bound to a label only when the label was computed on this device, every host it was fetched from is admitted and every digest the name carries matched: as fixed when it carries a digest, as movable when it carries none, and only after the person is asked when nobody granted it; a name whose digest differs, a host not admitted, a name of no known kind and a label nothing was hashed against are each refused by name
     Given the model in app/src/HolospaceBindProofs.lex.tex
-    When prism-code check proves its 23 theorems with Lean's kernel
+    When prism-code check proves its 25 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with bind are answered by the names kernel, by HolospaceBind
 
@@ -50,14 +50,14 @@ Feature: holospace
   @HK-1007 @build
   Scenario: A pasted text is read as a label, a package, a URL with a digest or a bare URL only when it begins as one and is written as that kind requires; what follows a # is read as a digest or the whole name is refused, so a digest is never dropped and the kinds never cross
     Given the model in app/src/HolospaceKindProofs.lex.tex
-    When prism-code check proves its 21 theorems with Lean's kernel
+    When prism-code check proves its 29 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with kind are answered by the names kernel, by HolospaceKind
 
   @HK-1008 @build
   Scenario: A pasted name is answered with a kind only as the kind word's proved judge decides it from the facts read off its bytes: whatever those bytes are, a name not written as its scheme requires, one whose text after # is not a digest and one of no read scheme are each answered form, and a name with a digest after it is never answered as a bare URL. That the facts are read off the bytes correctly is tested on every example and against the shell's reference, not proved
     Given the model in app/src/HolospaceNameProofs.lex.tex
-    When prism-code check proves its 7 theorems with Lean's kernel
+    When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with name are answered by the names kernel, by HolospaceName
 

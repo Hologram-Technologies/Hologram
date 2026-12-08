@@ -16,6 +16,8 @@ definition{name: bindKindLabel, parameters: [], result: Nat, body: 3}
 
 definition{name: bindKindUnknown, parameters: [], result: Nat, body: 4}
 
+definition{name: bindKindData, parameters: [], result: Nat, body: 5}
+
 definition{name: bindHostAdmitted, parameters: [], result: Nat, body: 0}
 
 definition{name: bindHostOther, parameters: [], result: Nat, body: 1}
@@ -77,7 +79,7 @@ definition{
   name: bindParseKind,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x7061636b616765 : Bool) then (ctor Option.some [Nat] (bindKindPackage)) else (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (bindKindPinned)) else (if (prim equal value 0x75726c : Bool) then (ctor Option.some [Nat] (bindKindUrl)) else (if (prim equal value 0x6c6162656c : Bool) then (ctor Option.some [Nat] (bindKindLabel)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (bindKindUnknown)) else (ctor Option.none [Nat]))))))
+  body: (if (prim equal value 0x7061636b616765 : Bool) then (ctor Option.some [Nat] (bindKindPackage)) else (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (bindKindPinned)) else (if (prim equal value 0x75726c : Bool) then (ctor Option.some [Nat] (bindKindUrl)) else (if (prim equal value 0x6c6162656c : Bool) then (ctor Option.some [Nat] (bindKindLabel)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (bindKindUnknown)) else (if (prim equal value 0x64617461 : Bool) then (ctor Option.some [Nat] (bindKindData)) else (ctor Option.none [Nat])))))))
 }
 
 definition{
@@ -240,11 +242,18 @@ definition{
   name: bindRule9,
   parameters: [request : BindRequest],
   result: Bool,
-  body: ((project request grant) =? (bindGrantUngranted))
+  body: (((project request kind) =? (bindKindData)) && ((project request digest) =? (bindDigestNone)))
 }
 
 definition{
   name: bindRule10,
+  parameters: [request : BindRequest],
+  result: Bool,
+  body: ((project request grant) =? (bindGrantUngranted))
+}
+
+definition{
+  name: bindRule11,
   parameters: [request : BindRequest],
   result: Bool,
   body: ((project request kind) =? (bindKindUrl))
@@ -254,7 +263,7 @@ definition{
   name: bindJudge,
   parameters: [request : BindRequest],
   result: Nat,
-  body: (if (bindRule1 request) then (bindAnswerForm) else (if (bindRule2 request) then (bindAnswerHost) else (if (bindRule3 request) then (bindAnswerMismatch) else (if (bindRule4 request) then (bindAnswerAbsent) else (if (bindRule5 request) then (bindAnswerForm) else (if (bindRule6 request) then (bindAnswerIntegrity) else (if (bindRule7 request) then (bindAnswerIntegrity) else (if (bindRule8 request) then (bindAnswerIntegrity) else (if (bindRule9 request) then (bindAnswerAsk) else (if (bindRule10 request) then (bindAnswerMovable) else (bindAnswerFixed)))))))))))
+  body: (if (bindRule1 request) then (bindAnswerForm) else (if (bindRule2 request) then (bindAnswerHost) else (if (bindRule3 request) then (bindAnswerMismatch) else (if (bindRule4 request) then (bindAnswerAbsent) else (if (bindRule5 request) then (bindAnswerForm) else (if (bindRule6 request) then (bindAnswerIntegrity) else (if (bindRule7 request) then (bindAnswerIntegrity) else (if (bindRule8 request) then (bindAnswerIntegrity) else (if (bindRule9 request) then (bindAnswerIntegrity) else (if (bindRule10 request) then (bindAnswerAsk) else (if (bindRule11 request) then (bindAnswerMovable) else (bindAnswerFixed))))))))))))
 }
 
 definition{
