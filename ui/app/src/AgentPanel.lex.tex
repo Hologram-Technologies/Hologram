@@ -1,0 +1,837 @@
+\begin{lexlean}{AgentPanel}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onPaint, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onKeyProvider, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onModelProvider, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onKeysListed, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: onSubmit, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: onRequest, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: onChoice, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: onDone, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: onInstallFile, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: onItem, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: onAddSkill, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: onKeysFailed, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: onBridgeState, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: onPairAsked, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: onConnectFailed, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: onPairAnswered, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: onConnect, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: onDisconnect, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: onDrawAsked, parameters: [], result: Nat, body: 19, executable: true}
+
+definition{name: formKey, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: formModel, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: formSkills, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: formLimits, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: formServer, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: formPage, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: formSearch, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: formIpfs, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: formGithub, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: requestFile, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: requestKit, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: requestStop, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: itemSkill, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: itemPlugin, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: itemDoc, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: itemHost, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: itemKey, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: itemModel, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: itemClass, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: itemServer, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: doGrantKey, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: doGrantLocal, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: doGrantModel, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doSearchSkills, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: doSaveLimits, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: doAddServer, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: doAddPage, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: doGrantSearch, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: doKeepIpfs, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: doGrantGithub, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: doChooseFile, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: doInstallKit, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: doStopPublishing, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: doKeepChoice, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: doInstallFile, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: doAddSkill, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: doItemSkill, parameters: [], result: Nat, body: 21, executable: true}
+
+definition{name: doItemPlugin, parameters: [], result: Nat, body: 22, executable: true}
+
+definition{name: doItemDoc, parameters: [], result: Nat, body: 23, executable: true}
+
+definition{name: doItemHost, parameters: [], result: Nat, body: 24, executable: true}
+
+definition{name: doItemKey, parameters: [], result: Nat, body: 25, executable: true}
+
+definition{name: doItemModel, parameters: [], result: Nat, body: 26, executable: true}
+
+definition{name: doItemClass, parameters: [], result: Nat, body: 27, executable: true}
+
+definition{name: doItemServer, parameters: [], result: Nat, body: 28, executable: true}
+
+definition{name: doSettleNone, parameters: [], result: Nat, body: 30, executable: true}
+
+definition{name: doSettleRead, parameters: [], result: Nat, body: 31, executable: true}
+
+definition{name: doSettleWrite, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{name: doConnect, parameters: [], result: Nat, body: 33, executable: true}
+
+definition{name: doDisconnect, parameters: [], result: Nat, body: 34, executable: true}
+
+definition{name: doPutSurface, parameters: [], result: Nat, body: 40, executable: true}
+
+definition{name: doRestoreSurface, parameters: [], result: Nat, body: 41, executable: true}
+
+definition{name: outcomeDone, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: outcomeFailed, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: outcomeUnsaved, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: bridgeOff, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: bridgeConnecting, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: bridgeUnreachable, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: bridgePairing, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: bridgePaired, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: bridgeRefused, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: pickNone, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: pickProviderKey, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: pickKeptKey, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: paintNothing, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: paintSettings, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: paintPlugins, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: rowKey, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: rowModel, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: rowResult, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: rowPlugin, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayNotSaved, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sayChecking, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayInstalled, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayNotInstalledWhy, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayNotInstalled, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayPluginRemoved, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: sayNoPlugins, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: sayNoKey, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: sayOtherProvidersKey, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: sayKeptSealed, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: sayNotKeptWhy, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: sayLocalModel, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: sayModelNeedsKey, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: sayModelGranted, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: sayNoCatalogue, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: sayNothingFound, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: sayFetching, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: sayNotAddedAnsweredWhy, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: sayNotAddedAnswered, parameters: [], result: Nat, body: 19, executable: true}
+
+definition{name: saySkillAdded, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{name: saySaved, parameters: [], result: Nat, body: 21, executable: true}
+
+definition{name: sayNotAnAddress, parameters: [], result: Nat, body: 22, executable: true}
+
+definition{name: sayServerOnlyHttps, parameters: [], result: Nat, body: 23, executable: true}
+
+definition{name: sayToolsFound, parameters: [], result: Nat, body: 24, executable: true}
+
+definition{name: sayNotAddedWhy, parameters: [], result: Nat, body: 25, executable: true}
+
+definition{name: sayPageOnlyHttps, parameters: [], result: Nat, body: 26, executable: true}
+
+definition{name: sayDocsReadable, parameters: [], result: Nat, body: 27, executable: true}
+
+definition{name: sayHostReadable, parameters: [], result: Nat, body: 28, executable: true}
+
+definition{name: saySearchKept, parameters: [], result: Nat, body: 29, executable: true}
+
+definition{name: sayNotKeptWhyDot, parameters: [], result: Nat, body: 30, executable: true}
+
+definition{name: sayIpfsKept, parameters: [], result: Nat, body: 31, executable: true}
+
+definition{name: sayNoToken, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{name: sayGithubKept, parameters: [], result: Nat, body: 33, executable: true}
+
+definition{name: sayNoKit, parameters: [], result: Nat, body: 34, executable: true}
+
+definition{name: sayPublishingStopped, parameters: [], result: Nat, body: 35, executable: true}
+
+definition{name: saySkillRemoved, parameters: [], result: Nat, body: 36, executable: true}
+
+definition{name: sayDocRemoved, parameters: [], result: Nat, body: 37, executable: true}
+
+definition{name: sayHostRevoked, parameters: [], result: Nat, body: 38, executable: true}
+
+definition{name: sayKeysUnlisted, parameters: [], result: Nat, body: 39, executable: true}
+
+definition{name: sayKeyRemoved, parameters: [], result: Nat, body: 40, executable: true}
+
+definition{name: sayModelRemoved, parameters: [], result: Nat, body: 41, executable: true}
+
+definition{name: sayToolClassed, parameters: [], result: Nat, body: 42, executable: true}
+
+definition{name: sayToolNotAllowed, parameters: [], result: Nat, body: 43, executable: true}
+
+definition{name: sayServerRemoved, parameters: [], result: Nat, body: 44, executable: true}
+
+definition{name: sayFailedBefore, parameters: [], result: Nat, body: 45, executable: true}
+
+definition{name: sayDidNotHold, parameters: [], result: Nat, body: 46, executable: true}
+
+definition{name: sayPublishesIpfs, parameters: [], result: Nat, body: 47, executable: true}
+
+definition{name: sayPublishesGithub, parameters: [], result: Nat, body: 48, executable: true}
+
+definition{name: sayPublishesNowhere, parameters: [], result: Nat, body: 49, executable: true}
+
+definition{name: sayNotConnected, parameters: [], result: Nat, body: 50, executable: true}
+
+definition{name: sayConnecting, parameters: [], result: Nat, body: 51, executable: true}
+
+definition{name: sayUnreachable, parameters: [], result: Nat, body: 52, executable: true}
+
+definition{name: sayWaiting, parameters: [], result: Nat, body: 53, executable: true}
+
+definition{name: sayPairedWrite, parameters: [], result: Nat, body: 54, executable: true}
+
+definition{name: sayPairedRead, parameters: [], result: Nat, body: 55, executable: true}
+
+definition{name: sayNotPairedWhy, parameters: [], result: Nat, body: 56, executable: true}
+
+definition{name: sayNotPaired, parameters: [], result: Nat, body: 57, executable: true}
+
+definition{name: sayNotConnectedWhy, parameters: [], result: Nat, body: 58, executable: true}
+
+definition{name: sayKeyRow, parameters: [], result: Nat, body: 59, executable: true}
+
+definition{name: sayLocalRow, parameters: [], result: Nat, body: 60, executable: true}
+
+definition{name: sayKeepsNothingRow, parameters: [], result: Nat, body: 61, executable: true}
+
+definition{name: sayMayKeepRow, parameters: [], result: Nat, body: 62, executable: true}
+
+definition{name: sayPluginRow, parameters: [], result: Nat, body: 63, executable: true}
+
+definition{name: sayPluginErrorRow, parameters: [], result: Nat, body: 64, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 64, executable: true}
+
+definition{name: panelEventNumbers, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: panelStateNumbers, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: panelViewNumbers, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: panelRowNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: says,
+  parameters: [],
+  result: (List String),
+  body: (cons "Not saved: {why}" (cons "Checking {name}: it must verify, with every vector replayed…" (cons "{name} is installed: {what}. Q may call them from its next request." (cons "Not installed (the extend word answered {what}): {why}." (cons "Not installed (the extend word answered {what})." (cons "{name} removed: Q no longer has its tools." (cons "Plugins are not open on this page." (cons "Not kept: no key was typed." (cons "Not kept: that looks like a {owner} key, and the provider chosen is {chosen}. Choose {owner} and paste it again." (cons "Kept sealed as {name}, for {host} only. It is never shown again." (cons "Not kept: {why}" (cons "{name} runs in this tab: its {size} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device." (cons "Not granted: a model needs its name and a key." (cons "{name} may be called in this holospace." (cons "The catalogue is not open on this page." (cons "Nothing in Skillz or the Hermes marketplace fits those words." (cons "Fetching {name} at its pinned version…" (cons "Not added ({what}): {why}." (cons "Not added ({what})." (cons "{name} is added: Q reads it when a request fits it." (cons "Saved." (cons "Not added: that is not an address." (cons "Not added: a remote server is reached only over HTTPS." (cons "{name}: {count} tools found. Give each a class to let the agent use it." (cons "Not added: {why}" (cons "Not added: a page is read only over HTTPS." (cons "@Docs {name}: {host} may be read." (cons "{host} may be read for @Web." (cons "Web search by {name}: the key is sealed, for {host} only. What comes back is read as untrusted." (cons "Not kept: {why}." (cons "share publishes to the IPFS node at {name}. Allow {origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin)." (cons "Not kept: no token was typed." (cons "share publishes to github:{name}; the token is sealed, for api.github.com only." (cons "surface-kit is not offered on this page." (cons "share hands the holo over as a file again; nothing is published." (cons "{name} removed: Q no longer reads it." (cons "@Docs {name} removed." (cons "{host} may no longer be read." (cons "The keys could not be listed: {why}" (cons "{name} removed, and every model that used it." (cons "{name} may no longer be called." (cons "{what}: {name}." (cons "{what}: not allowed." (cons "{name} removed." (cons "That version of this screen failed before; the screen stays as it is." (cons "That change to this screen did not hold (missing: {what}); it is back as it was." (cons "share publishes to the IPFS node at {name}." (cons "share publishes to github:{name}." (cons "share hands the holo over as a file: nowhere to publish is named." (cons "Not connected." (cons "Connecting to this machine's port {port}…" (cons "Nothing answers on this machine's port {port}. Start holospace-mcp-bridge, then connect." (cons "Waiting for your answer." (cons "Paired with {name}…: it may read, and edit its own branch for you to review." (cons "Paired with {name}…: it may read only." (cons "Not paired: {why}." (cons "Not paired." (cons "Not connected: {why}." (cons "{name}: {host} ({header})" (cons "{name} (in this tab, no key, nothing leaves this device)" (cons "{name} ({label}, key {key}, keeps nothing)" (cons "{name} ({label}, key {key}, may keep requests)" (cons "{name}: {what}" (cons "{name}: {why}" (nil String)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: wordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (wordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: PanelState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: say, type: Nat},
+    {name: said, type: Nat},
+    {name: keyProvider, type: Nat},
+    {name: modelProvider, type: Nat},
+    {name: pick, type: Nat},
+    {name: kept, type: Nat},
+    {name: preset, type: Nat},
+    {name: clear, type: Nat},
+    {name: effect, type: Nat},
+    {name: paint, type: Nat},
+    {name: bridge, type: Nat},
+    {name: bridgeWrite, type: Nat},
+    {name: bridgeReason, type: Nat},
+    {name: bridgeFailed, type: Nat},
+    {name: asking, type: Nat},
+    {name: held, type: Nat},
+    {name: trying, type: Nat},
+    {name: publishing, type: Nat}
+  ]
+}
+
+structure{
+  name: PanelEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: a, type: Nat},
+    {name: b, type: Nat},
+    {name: c, type: Nat},
+    {name: d, type: Nat}
+  ]
+}
+
+definition{
+  name: initialPanel,
+  parameters: [],
+  result: PanelState,
+  body: (record PanelState {say := 0, said := 0, keyProvider := 0, modelProvider := 0, pick := 0, kept := 0, preset := 0, clear := 0, effect := 0, paint := 0, bridge := 0, bridgeWrite := 0, bridgeReason := 0, bridgeFailed := 0, asking := 0, held := 0, trying := 0, publishing := 0}),
+  executable: true
+}
+
+definition{name: isOn, parameters: [e : PanelEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{name: yes, parameters: [n : Nat], result: Bool, body: (0 <? n), executable: true}
+
+definition{
+  name: formRefusal,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if ((project e a) =? (formKey)) then (if (not (yes (project e b))) then (sayNoKey) else (if ((yes (project e c)) && (not ((project e c) =? (project e d)))) then (sayOtherProvidersKey) else 0))
+    else (if ((project e a) =? (formModel)) then (if ((not (yes (project e b))) && (not ((yes (project e c)) && (yes (project e d))))) then (sayModelNeedsKey) else 0)
+    else (if ((project e a) =? (formSkills)) then (if (not (yes (project e b))) then (sayNoCatalogue) else 0)
+    else (if ((project e a) =? (formServer)) then (if (not (yes (project e b))) then (sayNotAnAddress) else (if (not (yes (project e c))) then (sayServerOnlyHttps) else 0))
+    else (if ((project e a) =? (formPage)) then (if (not (yes (project e b))) then (sayNotAnAddress) else (if (not (yes (project e c))) then (sayPageOnlyHttps) else 0))
+    else (if ((project e a) =? (formSearch)) then (if (not ((yes (project e b)) && (yes (project e c)))) then (sayNoKey) else 0)
+    else (if ((project e a) =? (formIpfs)) then (if (not (yes (project e b))) then (sayNotKeptWhyDot) else 0)
+    else (if ((project e a) =? (formGithub)) then (if (not (yes (project e b))) then (sayNotKeptWhyDot) else (if (not (yes (project e c))) then (sayNoToken) else 0))
+    else 0)))))))),
+  executable: true
+}
+
+definition{
+  name: formEffect,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if (yes (formRefusal e)) then 0
+    else (if ((project e a) =? (formKey)) then (doGrantKey)
+    else (if ((project e a) =? (formModel)) then (if (yes (project e b)) then (doGrantLocal) else (doGrantModel))
+    else (if ((project e a) =? (formSkills)) then (doSearchSkills)
+    else (if ((project e a) =? (formLimits)) then (doSaveLimits)
+    else (if ((project e a) =? (formServer)) then (doAddServer)
+    else (if ((project e a) =? (formPage)) then (doAddPage)
+    else (if ((project e a) =? (formSearch)) then (doGrantSearch)
+    else (if ((project e a) =? (formIpfs)) then (doKeepIpfs)
+    else (if ((project e a) =? (formGithub)) then (doGrantGithub)
+    else 0)))))))))),
+  executable: true
+}
+
+definition{
+  name: requestSay,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if ((project e a) =? (requestKit)) then (if (not (yes (project e b))) then (sayNoKit) else (if (not (yes (project e c))) then (sayNoPlugins) else (sayChecking))) else 0),
+  executable: true
+}
+
+definition{
+  name: doneSaid,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if ((project e a) =? (doGrantKey)) then (sayKeptSealed)
+    else (if ((project e a) =? (doGrantLocal)) then (sayLocalModel)
+    else (if ((project e a) =? (doGrantModel)) then (sayModelGranted)
+    else (if ((project e a) =? (doSearchSkills)) then (if (yes (project e c)) then 0 else (sayNothingFound))
+    else (if ((project e a) =? (doSaveLimits)) then (saySaved)
+    else (if ((project e a) =? (doAddServer)) then (sayToolsFound)
+    else (if ((project e a) =? (doAddPage)) then (if (yes (project e c)) then (sayDocsReadable) else (sayHostReadable))
+    else (if ((project e a) =? (doGrantSearch)) then (saySearchKept)
+    else (if ((project e a) =? (doKeepIpfs)) then (sayIpfsKept)
+    else (if ((project e a) =? (doGrantGithub)) then (sayGithubKept)
+    else (if ((project e a) =? (doStopPublishing)) then (sayPublishingStopped)
+    else (if ((project e a) =? (doKeepChoice)) then (saySaved)
+    else (if (((project e a) =? (doInstallKit)) || ((project e a) =? (doInstallFile))) then (sayInstalled)
+    else (if ((project e a) =? (doAddSkill)) then (saySkillAdded)
+    else (if ((project e a) =? (doItemSkill)) then (saySkillRemoved)
+    else (if ((project e a) =? (doItemPlugin)) then (sayPluginRemoved)
+    else (if ((project e a) =? (doItemDoc)) then (sayDocRemoved)
+    else (if ((project e a) =? (doItemHost)) then (sayHostRevoked)
+    else (if ((project e a) =? (doItemKey)) then (sayKeyRemoved)
+    else (if ((project e a) =? (doItemModel)) then (sayModelRemoved)
+    else (if ((project e a) =? (doItemClass)) then (if (yes (project e c)) then (sayToolClassed) else (sayToolNotAllowed))
+    else (if ((project e a) =? (doItemServer)) then (sayServerRemoved)
+    else 0)))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: failedSaid,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if ((((project e a) =? (doGrantKey)) || ((project e a) =? (doGrantSearch))) || ((project e a) =? (doGrantGithub))) then (sayNotKeptWhy)
+    else (if ((project e a) =? (doAddServer)) then (sayNotAddedWhy)
+    else (if (((project e a) =? (doInstallKit)) || ((project e a) =? (doInstallFile))) then (if (yes (project e c)) then (sayNotInstalledWhy) else (sayNotInstalled))
+    else (if ((project e a) =? (doAddSkill)) then (if (yes (project e c)) then (sayNotAddedAnsweredWhy) else (sayNotAddedAnswered))
+    else (if ((project e a) =? (doPutSurface)) then (sayDidNotHold)
+    else 0))))),
+  executable: true
+}
+
+definition{
+  name: doneSay,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if ((project e b) =? (outcomeUnsaved)) then (sayNotSaved) else (if ((project e b) =? (outcomeDone)) then (doneSaid e) else (if ((project e b) =? (outcomeFailed)) then (failedSaid e) else 0))),
+  executable: true
+}
+
+definition{
+  name: sayNew,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if (isOn e (onSubmit)) then (formRefusal e)
+    else (if (isOn e (onRequest)) then (requestSay e)
+    else (if (isOn e (onDone)) then (doneSay e)
+    else (if (isOn e (onInstallFile)) then (if (yes (project e a)) then (sayChecking) else (sayNoPlugins))
+    else (if (isOn e (onAddSkill)) then (sayFetching)
+    else (if (isOn e (onKeysFailed)) then (sayKeysUnlisted)
+    else (if (isOn e (onDrawAsked)) then (if (yes (project e a)) then (sayFailedBefore) else 0)
+    else 0))))))),
+  executable: true
+}
+
+definition{
+  name: effectAfter,
+  parameters: [s : PanelState, e : PanelEvent],
+  result: Nat,
+  body: (if (isOn e (onSubmit)) then (formEffect e)
+    else (if (isOn e (onRequest)) then (if ((project e a) =? (requestFile)) then (doChooseFile) else (if ((project e a) =? (requestKit)) then (if ((yes (project e b)) && (yes (project e c))) then (doInstallKit) else 0) else (if ((project e a) =? (requestStop)) then (doStopPublishing) else 0)))
+    else (if (isOn e (onChoice)) then (doKeepChoice)
+    else (if (isOn e (onInstallFile)) then (if (yes (project e a)) then (doInstallFile) else 0)
+    else (if (isOn e (onItem)) then (if ((yes (project e a)) && ((project e a) <=? (itemServer))) then ((doItemSkill) + (prim subtract (project e a) 1 : Nat)) else 0)
+    else (if (isOn e (onAddSkill)) then (doAddSkill)
+    else (if (isOn e (onBridgeState)) then (if ((not ((project e a) =? (bridgePairing))) && (yes (project s asking))) then (doSettleNone) else 0)
+    else (if (isOn e (onPairAnswered)) then (if ((project e a) =? 1) then (doSettleRead) else (if ((project e a) =? 2) then (doSettleWrite) else (doSettleNone)))
+    else (if (isOn e (onConnect)) then (doConnect)
+    else (if (isOn e (onDisconnect)) then (doDisconnect)
+    else (if (isOn e (onDrawAsked)) then (if (yes (project e a)) then 0 else (doPutSurface))
+    else (if (isOn e (onDone)) then (if (((project e a) =? (doPutSurface)) && ((project e b) =? (outcomeFailed))) then (doRestoreSurface) else 0)
+    else 0)))))))))))),
+  executable: true
+}
+
+definition{
+  name: paintAfter,
+  parameters: [e : PanelEvent],
+  result: Nat,
+  body: (if (not (isOn e (onDone))) then (paintNothing)
+    else (if (((project e a) =? (doInstallKit)) || ((project e a) =? (doInstallFile))) then (paintPlugins)
+    else (if (not ((project e b) =? (outcomeDone))) then (paintNothing)
+    else (if ((project e a) =? (doItemPlugin)) then (paintPlugins)
+    else (if ((((project e a) =? (doSearchSkills)) || ((project e a) =? (doKeepChoice))) || ((doSettleNone) <=? (project e a))) then (paintNothing)
+    else (paintSettings)))))),
+  executable: true
+}
+
+definition{
+  name: keptKeyDone,
+  parameters: [e : PanelEvent],
+  result: Bool,
+  body: (((isOn e (onDone)) && ((project e a) =? (doGrantKey))) && ((project e b) =? (outcomeDone))),
+  executable: true
+}
+
+definition{
+  name: pickAfter,
+  parameters: [s : PanelState, e : PanelEvent],
+  result: Nat,
+  body: (if (isOn e (onModelProvider)) then (if (yes (project e b)) then (pickProviderKey) else (pickNone))
+    else (if (isOn e (onKeysListed)) then (if ((yes (project s kept)) && (yes (project e b))) then (pickKeptKey) else (if (yes (project e a)) then (pickProviderKey) else (pickNone)))
+    else (pickNone))),
+  executable: true
+}
+
+definition{
+  name: stepOn,
+  parameters: [s : PanelState, e : PanelEvent],
+  result: PanelState,
+  body: (record PanelState {
+    say := (if (yes (sayNew e)) then (sayNew e) else (project s say)),
+    said := (WindowDesk::natOfBool (yes (sayNew e))),
+    keyProvider := (if (isOn e (onKeyProvider)) then (project e a) else (project s keyProvider)),
+    modelProvider := (if (isOn e (onModelProvider)) then (project e a) else (if (keptKeyDone e) then (project e c) else (project s modelProvider))),
+    pick := (pickAfter s e),
+    kept := (if (keptKeyDone e) then 1 else (if (isOn e (onKeysListed)) then 0 else (project s kept))),
+    preset := (if ((isOn e (onModelProvider)) || (isOn e (onKeysListed))) then (WindowDesk::natOfBool (yes (project e c))) else 0),
+    clear := (if (((isOn e (onDone)) && ((project e b) =? (outcomeDone))) && (((project e a) =? (doGrantLocal)) || ((project e a) =? (doGrantModel)))) then 1 else 0),
+    effect := (effectAfter s e),
+    paint := (paintAfter e),
+    bridge := (if (isOn e (onBridgeState)) then (project e a) else (project s bridge)),
+    bridgeWrite := (if (isOn e (onBridgeState)) then (project e b) else (project s bridgeWrite)),
+    bridgeReason := (if (isOn e (onBridgeState)) then (project e c) else (project s bridgeReason)),
+    bridgeFailed := (if (isOn e (onBridgeState)) then 0 else (if (isOn e (onConnectFailed)) then (if ((project s bridge) <=? (bridgeConnecting)) then 1 else (project s bridgeFailed)) else (project s bridgeFailed))),
+    asking := (if (isOn e (onPairAsked)) then 1 else (if (isOn e (onPairAnswered)) then 0 else (if ((isOn e (onBridgeState)) && (not ((project e a) =? (bridgePairing)))) then 0 else (project s asking)))),
+    held := (if (((isOn e (onDone)) && ((project e a) =? (doPutSurface))) && ((project e b) =? (outcomeDone))) then (project s trying) else (project s held)),
+    trying := (if (isOn e (onDrawAsked)) then (project e b) else (project s trying)),
+    publishing := (if (isOn e (onPaint)) then (project e a) else (project s publishing))
+  }),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [s : PanelState, e : PanelEvent],
+  result: PanelState,
+  body: (if (isOn e (onLook)) then s else (stepOn s e)),
+  executable: true
+}
+
+definition{
+  name: bridgeSayOf,
+  parameters: [s : PanelState],
+  result: Nat,
+  body: (if (yes (project s bridgeFailed)) then (sayNotConnectedWhy)
+    else (if ((project s bridge) =? (bridgeConnecting)) then (sayConnecting)
+    else (if ((project s bridge) =? (bridgeUnreachable)) then (sayUnreachable)
+    else (if ((project s bridge) =? (bridgePairing)) then (sayWaiting)
+    else (if ((project s bridge) =? (bridgePaired)) then (if (yes (project s bridgeWrite)) then (sayPairedWrite) else (sayPairedRead))
+    else (if ((project s bridge) =? (bridgeRefused)) then (if (yes (project s bridgeReason)) then (sayNotPairedWhy) else (sayNotPaired))
+    else (sayNotConnected))))))),
+  executable: true
+}
+
+definition{
+  name: offShownOf,
+  parameters: [s : PanelState],
+  result: Nat,
+  body: (WindowDesk::natOfBool ((((project s bridge) =? (bridgeConnecting)) || ((project s bridge) =? (bridgePairing))) || ((project s bridge) =? (bridgePaired)))),
+  executable: true
+}
+
+definition{
+  name: publishSayOf,
+  parameters: [s : PanelState],
+  result: Nat,
+  body: (if ((project s publishing) =? 1) then (sayPublishesIpfs) else (if ((project s publishing) =? 2) then (sayPublishesGithub) else (sayPublishesNowhere))),
+  executable: true
+}
+
+definition{
+  name: offerOf,
+  parameters: [s : PanelState],
+  result: Nat,
+  body: (if (yes (project s modelProvider)) then (project s modelProvider) else 1),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : PanelState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s say) (cons (project s said) (cons (project s keyProvider) (cons (offerOf s) (cons (project s modelProvider) (cons (project s pick) (cons (project s preset) (cons (project s clear) (cons (project s effect) (cons (project s paint) (cons (bridgeSayOf s) (cons (project s asking) (cons (offShownOf s) (cons (project s held) (cons (publishSayOf s) tail))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: rowView,
+  parameters: [k : Nat, f1 : Nat, f2 : Nat, f3 : Nat],
+  result: Nat,
+  body: (if (k =? (rowKey)) then (if (yes f1) then (sayKeyRow) else 0)
+    else (if (k =? (rowModel)) then (if (yes f1) then (sayLocalRow) else (if (yes f2) then (sayKeepsNothingRow) else (sayMayKeepRow)))
+    else (if (k =? (rowResult)) then (WindowDesk::natOfBool (((yes f1) && (yes f2)) && (not (yes f3))))
+    else (if (k =? (rowPlugin)) then (if (yes f1) then (sayPluginRow) else (sayPluginErrorRow))
+    else 0)))),
+  executable: true
+}
+
+definition{
+  name: rowsView,
+  parameters: [list : (List Nat), fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ rest => (match list
+      | List.nil => (nil Nat)
+      | List.cons head more => (cons (rowView head (WindowDesk::nthOr more 0) (WindowDesk::nthOr more 1) (WindowDesk::nthOr more 2)) (rowsView (WindowDesk::dropNums more 3) rest)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : PanelState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s say) (cons (project s said) (cons (project s keyProvider) (cons (project s modelProvider) (cons (project s pick) (cons (project s kept) (cons (project s preset) (cons (project s clear) (cons (project s effect) (cons (project s paint) (cons (project s bridge) (cons (project s bridgeWrite) (cons (project s bridgeReason) (cons (project s bridgeFailed) (cons (project s asking) (cons (project s held) (cons (project s trying) (cons (project s publishing) tail)))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: PanelState,
+  body: (record PanelState {say := (WindowDesk::nthOr list 0), said := (WindowDesk::nthOr list 1), keyProvider := (WindowDesk::nthOr list 2), modelProvider := (WindowDesk::nthOr list 3), pick := (WindowDesk::nthOr list 4), kept := (WindowDesk::nthOr list 5), preset := (WindowDesk::nthOr list 6), clear := (WindowDesk::nthOr list 7), effect := (WindowDesk::nthOr list 8), paint := (WindowDesk::nthOr list 9), bridge := (WindowDesk::nthOr list 10), bridgeWrite := (WindowDesk::nthOr list 11), bridgeReason := (WindowDesk::nthOr list 12), bridgeFailed := (WindowDesk::nthOr list 13), asking := (WindowDesk::nthOr list 14), held := (WindowDesk::nthOr list 15), trying := (WindowDesk::nthOr list 16), publishing := (WindowDesk::nthOr list 17)}),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : PanelEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e a) (cons (project e b) (cons (project e c) (cons (project e d) tail))))),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: PanelEvent,
+  body: (record PanelEvent {kind := (WindowDesk::nthOr list 0), a := (WindowDesk::nthOr list 1), b := (WindowDesk::nthOr list 2), c := (WindowDesk::nthOr list 3), d := (WindowDesk::nthOr list 4)}),
+  executable: true
+}
+
+structure{
+  name: PanelAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: PanelEvent},
+    {name: state, type: PanelState},
+    {name: rows, type: (List Nat)}
+  ]
+}
+
+definition{
+  name: decodePanel,
+  parameters: [list : (List Nat)],
+  result: (Option PanelAsk),
+  body: (if ((WindowDesk::numsLength list) =? (panelEventNumbers)) then (ctor Option.some [PanelAsk] (record PanelAsk {event := (eventAt list), state := (initialPanel), rows := (nil Nat)})) else (if ((((panelEventNumbers) + (panelStateNumbers)) <=? (WindowDesk::numsLength list)) && ((prim remainder (prim subtract (WindowDesk::numsLength list) ((panelEventNumbers) + (panelStateNumbers)) : Nat) (panelRowNumbers) 0 : Nat) =? 0)) then (ctor Option.some [PanelAsk] (record PanelAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (panelEventNumbers))), rows := (WindowDesk::dropNums list ((panelEventNumbers) + (panelStateNumbers)))})) else (ctor Option.none [PanelAsk]))),
+  executable: true
+}
+
+definition{
+  name: panelAnswerNums,
+  parameters: [ask : PanelAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (rowsView (project ask rows) (WindowDesk::numsLength (project ask rows))))),
+  executable: true
+}
+
+definition{name: panelRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2070616e656c207769746820697473206e756d62657273}
+
+definition{
+  name: panelAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodePanel (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (panelRefusal)
+    | Option.some ask => (WindowDesk::numsText (panelAnswerNums ask))) else (panelRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_say_has_its_words,
+  parameters: [],
+  statement: ((wordsCount (says)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_look_leaves_the_panel_as_it_is,
+  parameters: [s : PanelState],
+  statement: ((step s (record PanelEvent {kind := 0, a := 0, b := 0, c := 0, d := 0})) = s),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_key_typed_is_never_kept,
+  parameters: [],
+  statement: ((((project (step (initialPanel) (record PanelEvent {kind := 5, a := 1, b := 0, c := 0, d := 1})) say) =? (sayNoKey)) && ((project (step (initialPanel) (record PanelEvent {kind := 5, a := 1, b := 0, c := 0, d := 1})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_key_of_another_provider_is_never_kept,
+  parameters: [],
+  statement: ((((project (step (initialPanel) (record PanelEvent {kind := 5, a := 1, b := 1, c := 4, d := 1})) say) =? (sayOtherProvidersKey)) && ((project (step (initialPanel) (record PanelEvent {kind := 5, a := 1, b := 1, c := 4, d := 1})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_key_of_its_own_provider_is_sealed,
+  parameters: [],
+  statement: (((project (step (initialPanel) (record PanelEvent {kind := 5, a := 1, b := 1, c := 4, d := 4})) effect) =? (doGrantKey)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_server_without_https_is_never_added,
+  parameters: [],
+  statement: ((((project (step (initialPanel) (record PanelEvent {kind := 5, a := 5, b := 1, c := 0, d := 0})) say) =? (sayServerOnlyHttps)) && ((project (step (initialPanel) (record PanelEvent {kind := 5, a := 5, b := 1, c := 0, d := 0})) effect) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_kept_key_turns_the_model_form_to_it,
+  parameters: [],
+  statement: (((((project (step (step (initialPanel) (record PanelEvent {kind := 8, a := 1, b := 1, c := 4, d := 0})) (record PanelEvent {kind := 4, a := 1, b := 1, c := 0, d := 0})) pick) =? (pickKeptKey)) && ((project (step (step (initialPanel) (record PanelEvent {kind := 8, a := 1, b := 1, c := 4, d := 0})) (record PanelEvent {kind := 4, a := 1, b := 1, c := 0, d := 0})) modelProvider) =? 4)) && ((project (step (step (initialPanel) (record PanelEvent {kind := 8, a := 1, b := 1, c := 4, d := 0})) (record PanelEvent {kind := 4, a := 1, b := 1, c := 0, d := 0})) kept) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_save_that_fails_says_so_and_draws_nothing,
+  parameters: [],
+  statement: ((((project (step (initialPanel) (record PanelEvent {kind := 8, a := 5, b := 3, c := 0, d := 0})) say) =? (sayNotSaved)) && ((project (step (initialPanel) (record PanelEvent {kind := 8, a := 5, b := 3, c := 0, d := 0})) paint) =? (paintNothing))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_bridge_that_stops_pairing_withdraws_the_question,
+  parameters: [],
+  statement: ((((project (step (step (initialPanel) (record PanelEvent {kind := 14, a := 0, b := 0, c := 0, d := 0})) (record PanelEvent {kind := 13, a := 0, b := 0, c := 0, d := 0})) effect) =? (doSettleNone)) && ((project (step (step (initialPanel) (record PanelEvent {kind := 14, a := 0, b := 0, c := 0, d := 0})) (record PanelEvent {kind := 13, a := 0, b := 0, c := 0, d := 0})) asking) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_screen_change_that_did_not_hold_is_put_back,
+  parameters: [],
+  statement: (((((project (step (step (initialPanel) (record PanelEvent {kind := 19, a := 0, b := 2, c := 0, d := 0})) (record PanelEvent {kind := 8, a := 40, b := 2, c := 0, d := 0})) effect) =? (doRestoreSurface)) && ((project (step (step (initialPanel) (record PanelEvent {kind := 19, a := 0, b := 2, c := 0, d := 0})) (record PanelEvent {kind := 8, a := 40, b := 2, c := 0, d := 0})) held) =? 0)) && ((project (step (step (initialPanel) (record PanelEvent {kind := 19, a := 0, b := 2, c := 0, d := 0})) (record PanelEvent {kind := 8, a := 40, b := 2, c := 0, d := 0})) say) =? (sayDidNotHold))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_quarantined_screen_is_never_drawn,
+  parameters: [],
+  statement: ((((project (step (initialPanel) (record PanelEvent {kind := 19, a := 1, b := 3, c := 0, d := 0})) effect) =? 0) && ((project (step (initialPanel) (record PanelEvent {kind := 19, a := 1, b := 3, c := 0, d := 0})) say) =? (sayFailedBefore))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_panel_answer_is_the_view_of_its_step,
+  parameters: [ask : PanelAsk],
+  statement: ((panelAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (rowsView (project ask rows) (WindowDesk::numsLength (project ask rows)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_panel_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodePanel (eventNums (record PanelEvent {kind := 5, a := 1, b := 1, c := 4, d := 4}) (stateNums (record PanelState {say := 21, said := 1, keyProvider := 4, modelProvider := 5, pick := 1, kept := 1, preset := 1, clear := 0, effect := 14, paint := 1, bridge := 4, bridgeWrite := 1, bridgeReason := 0, bridgeFailed := 0, asking := 0, held := 2, trying := 3, publishing := 1}) (cons 2 (cons 1 (cons 1 (cons 0 (nil Nat)))))))) = (ctor Option.some [PanelAsk] (record PanelAsk {event := (record PanelEvent {kind := 5, a := 1, b := 1, c := 4, d := 4}), state := (record PanelState {say := 21, said := 1, keyProvider := 4, modelProvider := 5, pick := 1, kept := 1, preset := 1, clear := 0, effect := 14, paint := 1, bridge := 4, bridgeWrite := 1, bridgeReason := 0, bridgeFailed := 0, asking := 0, held := 2, trying := 3, publishing := 1}), rows := (cons 2 (cons 1 (cons 1 (cons 0 (nil Nat)))))}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

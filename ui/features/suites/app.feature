@@ -1,8 +1,8 @@
 Feature: app
 
-  Hologram's interface in app/: its surfaces, Q's desk words, its window and
-  the desk's windows, whose step and view the app's one entry answers as the
-  desk word.
+  Hologram's interface in app/: its surfaces, Q's desk words, its window, the
+  desk's windows and the AI settings panel, whose step and view the app's one
+  entry answers as the desk word and the panel word.
 
   @APP-01 @build @rejects
   Scenario: A request that is not the desk word and its numbers is refused with the words to ask the desk
@@ -48,3 +48,19 @@ Feature: app
     And a desk of two windows, one held, and an event decode from their numbers to themselves
     And prism-code build replays a launch, a grab, a move and a release, each answered with the model's next desk and view
     And the shell's test window-desk holds the screen shell/wm.mjs draws to the view of the desk it holds, and catches a host that keeps its own z order
+
+  @UI-06 @build
+  Scenario: The AI settings panel's model decides what it says, offers, picks, shows and does: a key typed for another provider or none at all is never kept, a server without HTTPS is never added, a kept key turns the model form to it, a failed save says so, a bridge that stops pairing withdraws its question, and a screen change that did not hold is put back while a quarantined one is never drawn
+    Given the model in app/src/AgentPanel.lex.tex
+    When prism-code check has Lean's kernel prove its thirteen theorems
+    Then the panel word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 leaves the state as it is
+    And a refused form names its refusal and asks no effect, and an accepted one asks the effect that carries it out
+    And prism-code build replays the panel's first draw and a key refused for another provider, each answered with the model's numbers
+    And the shell's test agent-panel holds the screen shell/agent-panel.mjs draws to the view of the state it holds, and catches a host that keeps its own disconnect button
+
+  @UI-07 @build @rejects
+  Scenario: A panel ask whose numbers do not decode is refused with the words to ask the panel
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_panel_ask_without_its_numbers_is_refused
+    Then the answer to panel with too few numbers is exactly: refused: ask panel with its numbers
+    And prism-code build replays an acceptance vector answered with that text
