@@ -111,7 +111,7 @@ function labelled(value, counter) {
 }
 
 // ---- 2. checks on this exact tree (a test of one tree, not a proof about all of them) ----
-function check(tree, hosts) {
+function check(tree, hosts, fragment = false) {
   const bad = { alt: [], heading: [], host: [], label: [], span: [] };
   let last = 0, images = 0, headings = 0, links = 0, media = 0, placed = 0;
   const walk = (n, columns) => {
@@ -168,11 +168,11 @@ function check(tree, hosts) {
   html(tree, null, false);
   for (const [name, id] of wanted) if (!ids.has(id)) h.ref.push(`${name} names id ${id}, which no element has`);
   for (const [tag, id] of unnamed) if (id === null || !labelFor.has(id)) h.named.push(`${tag}${id === null ? "" : ` ${id}`} has no label`);
-  if (els > 0 && mains !== 1) h.main.push(`${mains} main elements`);
+  if (!fragment && els > 0 && mains !== 1) h.main.push(`${mains} main elements`);
   const more = els + scenes === 0 ? [] : [
     row("Every element, attribute, token and event is in the vocabulary, each attribute through its own kind of value", els + attrs, h.vocab),
     row("Ids are unique and every reference names an id on the page", ids.size + refs, h.ref),
-    row("The page has exactly one main landmark", mains, h.main),
+    ...(fragment ? [] : [row("The page has exactly one main landmark", mains, h.main)]),   // a test of a whole page; a fragment drawn into a card skips it
     row("Every form control has a label a person can read", controls, h.named),
     row("Every list item, option, summary and table cell sits inside its own kind of parent", nested, h.nest),
     row("Every drawn scene has a description", scenes, h.scene),
@@ -187,7 +187,7 @@ function check(tree, hosts) {
 }
 
 // ---- 3. DOM ----
-export function createRenderer(mount, { hosts, media, onEvent, items = null, scope = "n" }) {
+export function createRenderer(mount, { hosts, media, onEvent, items = null, scope = "n", fragment = false }) {
   let dragged = null;                       // the key of the element being dragged, kept here and never read from the drag's data
   mount.addEventListener("dragstart", (ev) => {
     const from = ev.target instanceof Element ? ev.target.closest("[draggable=true]") : null;
@@ -303,20 +303,17 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
   function setScene(e, n) {
     const [wide, high, label, draws] = n.f;
     const w = Math.min(4096, Math.max(1, wide)), hgt = Math.min(4096, Math.max(1, high));
-    // One sample for each physical pixel of the box the scene is shown in: the drawing is scaled to the box, not the
-    // finished picture, so lines and words stay sharp at any size, zoom or screen density. Before the box has a size
-    // the screen's own density is used; the scene is drawn again when the box's width changes.
-    const density = globalThis.devicePixelRatio || 1, shown = e.clientWidth;
-    const ratio = shown > 0 ? Math.min(6, Math.max(0.25, (shown * density) / w)) : Math.min(3, Math.max(1, density));
-    e._node = n; e._shown = shown;
-    if (!e._watch && typeof ResizeObserver === "function") { e._watch = new ResizeObserver(() => { if (e._node && Math.abs(e.clientWidth - e._shown) >= 1) setScene(e, e._node); }); e._watch.observe(e); }
+    // One canvas pixel per screen pixel: the scene's units are scaled by how large the canvas is shown (it may be
+    // stretched to cover its box) times the screen's pixel density, so the picture is never an enlarged smaller one.
+    const stretch = e.clientWidth > 0 && e.clientHeight > 0 ? Math.max(e.clientWidth / w, e.clientHeight / hgt) : 1;
+    const ratio = Math.max(0.25, Math.min(4, stretch * Math.max(1, globalThis.devicePixelRatio || 1), 4096 / w, 4096 / hgt));
     if (e.width !== Math.round(w * ratio) || e.height !== Math.round(hgt * ratio)) { e.width = Math.round(w * ratio); e.height = Math.round(hgt * ratio); }
     e.style.aspectRatio = `${w} / ${hgt}`;
     e.setAttribute("role", "img"); e.setAttribute("aria-label", label);
     const g = e.getContext("2d");
     if (!g) return;
     const now = performance.now();   // the colours are read from the stylesheet at most once in 2 s for one canvas
-    if (!e._inks || now - e._inksAt > 2000) { const css = getComputedStyle(e); e._inks = INKS.map((name) => css.getPropertyValue(`--${name}`).trim() || "#888"); e._inksAt = now; }
+    if (!e._inks || now - e._inksAt > 2000) { const css = getComputedStyle(e); e._inks = INKS.map((name) => css.getPropertyValue(`--${name}`).trim() || "#888"); e._inksAt = e.isConnected && css.getPropertyValue("--ink").trim() ? now : -1e9; }   // not kept until the stylesheet answers
     const colours = e._inks;
     g.setTransform(ratio, 0, 0, ratio, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, w, hgt);
     g.fillStyle = g.strokeStyle = colours[0]; g.globalAlpha = 1; g.lineCap = "round"; g.textBaseline = "alphabetic";
@@ -468,7 +465,7 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       const counter = { n: 0 };
       const tree = labelled(value, counter);
       const t1 = performance.now();
-      const checks = check(tree, hosts);
+      const checks = check(tree, hosts, fragment);
       const t2 = performance.now();
       Object.assign(stats, { nodes: counter.n, kept: 0, updated: 0, made: 0, removed: 0 });
       if (current && current.k === tree.k) { stats.kept = counter.n; tree.el = current.el; tree.kids = current.kids; }

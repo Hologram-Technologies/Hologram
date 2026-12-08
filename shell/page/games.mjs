@@ -17,9 +17,9 @@ export async function mount(frame, anchorOf) {
   box.append(open, what, list); frame.append(box);
 
   // placed as the Music card is: under its anchor, as wide as it, and never shorter than the Music card
-  let placing = false, was = "";
+  let placing = false, was = "", noShelf = false;
   const place = () => {
-    placing = false; const a = anchorOf(); box.hidden = !a; if (!a) return;
+    placing = false; const a = anchorOf(); box.hidden = !a || noShelf; if (box.hidden) return;   // a shelf that could not be read leaves no empty card
     const r = a.getBoundingClientRect(), f = frame.getBoundingClientRect();
     box.style.left = `${r.left - f.left}px`; box.style.top = `${r.bottom - f.top + 16}px`; box.style.width = `${r.width}px`; box.style.minHeight = `${Math.round(r.height)}px`;
     const now = `${box.style.left}${box.style.top}${box.style.width}${box.offsetHeight}`; if (now !== was) { was = now; dispatchEvent(new Event("hologram:placed")); }
@@ -30,7 +30,7 @@ export async function mount(frame, anchorOf) {
   placeSoon();
 
   let shelf;
-  try { shelf = await (await fetch(new URL("./games/shelf.json", import.meta.url), { credentials: "omit" })).json(); } catch (error) { stat.failed = String(error.message); box.hidden = true; return; }
+  try { shelf = await (await fetch(new URL("./games/shelf.json", import.meta.url), { credentials: "omit" })).json(); } catch (error) { stat.failed = String(error.message); noShelf = true; box.hidden = true; return; }
   const rows = (shelf.profile === "hologram/shelf/1" && Array.isArray(shelf.games) ? shelf.games : []).filter((g) => typeof g.title === "string" && /^blake3:[0-9a-f]{64}$/.test(g.address)).slice(0, 3);
   stat.rows = rows.length; stat.shelfMs = Math.round(performance.now() - t0);
   const pics = new Map();

@@ -18,7 +18,7 @@ export function mount(host, candles) {
   const model = table.chart; if (!model) return null;
   const lab = (window.lab ??= {}), stat = (lab.pulse = { name: null, unit: null, seeded: 0, ticks: 0, frames: 0, stopped: 0, seedMs: null, last: null, viewMs: 0, renderMs: 0, failed: null });
   const box = document.createElement("div"); box.className = "k-pulse"; box.hidden = true; host.append(box);
-  const renderer = createRenderer(box, { hosts: [], media: null, onEvent() {}, scope: "k" });
+  const renderer = createRenderer(box, { hosts: [], media: null, onEvent() {}, scope: "k", fragment: true });
   let cur = null, held = null, unit = 100, ready = false, dirty = false, queued = false, turn = 0, closer = 0;
   const into = (event, argument) => { const next = model.step(held, BigInt(event), BigInt(argument)); if (next === RUNTIME.OVERFLOW) { stat.stopped++; return; } held = next; dirty = true; };
   const whole = (price) => Math.max(0, Math.round(price * unit));
