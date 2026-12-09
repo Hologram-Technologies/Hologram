@@ -121,6 +121,7 @@ export function stepsOf(calls, effectOf) {
   const kept = [];
   for (const c of calls) {
     if (c.answer !== "ok" || (c.result && typeof c.result === "object" && "error" in c.result)) continue;
+    if (c.by === "harness") continue; // a repair's own calls (agent-tools.mjs repairAfter) are not the run's steps
     if (["checkpoint", "restore", "diff", "skill.run", "remember", "plugins.install"].includes(c.name)) continue;
     const check = c.name === "prism.check" || c.name === "lexlean_check" || c.name === "prism.build";
     if (check && c.result?.status !== 0) continue;
