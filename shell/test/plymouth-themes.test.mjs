@@ -87,8 +87,8 @@ test("the pulsing H is the app's start mark, number for number", async () => {
   const { dots, pulse, PULSE_FRAMES, PULSE_SECONDS } = await import("../plymouth/build.mjs");
   const { OWN } = await import("../boot-themes.mjs");
   const marks = dots(await readFile(here("favicon.svg"), "utf8"));
-  // opacity .62 to 1 and back over 2.4 s, ease-in-out, each dot ahead by its distance from the centre times 1.2 s.
-  assert.equal(PULSE_SECONDS, 2.4);
+  // opacity .62 to 1 and back, ease-in-out, each dot ahead by half a turn times its distance from the centre.
+  assert.equal(PULSE_SECONDS, 4.8); // the sketch drew 2.4 s; slowed by the owner's word
   for (let f = 0; f < PULSE_FRAMES; f += 1) for (const d of marks) { const p = pulse(d, f / PULSE_FRAMES); assert.ok(p.scale === 1 && p.glow === 0 && p.alpha >= 0.62 - 1e-9 && p.alpha <= 1 + 1e-9); assert.deepEqual(p.rgb, [244, 243, 238]); }
   const centre = { x: 0, y: 0, r: 7 }, rim = { x: 104, y: 0, r: 2 };
   assert.ok(Math.abs(pulse(centre, 0).alpha - 0.62) < 1e-6 && Math.abs(pulse(centre, 0.5).alpha - 1) < 1e-6 && Math.abs(pulse(centre, 0.25).alpha - 0.81) < 1e-6);

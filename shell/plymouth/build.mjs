@@ -43,7 +43,8 @@ export function assemble(dot, p) {
 
 export const PULSE_SIZE = 1056;
 export const PULSE_FRAMES = 24;
-export const PULSE_SECONDS = 2.4;
+// One turn of the loop. The sketch's rule says 2.4 s; the owner found that too fast in the picker, so it is twice that.
+export const PULSE_SECONDS = 4.8;
 // CSS's ease-in-out, cubic-bezier(0.42, 0, 0.58, 1): the curve's height where its width is v.
 const easeInOut = (v) => {
   const x = clamp(v), at = (u, a, b) => 3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u;

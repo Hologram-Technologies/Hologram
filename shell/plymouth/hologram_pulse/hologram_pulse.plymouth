@@ -16,14 +16,14 @@ BackgroundEndColor=0x000000
 ProgressBarBackgroundColor=0x606060
 ProgressBarForegroundColor=0xffffff
 MessageBelowAnimation=true
-# The web player shows the frames at half their pixels, so they stay sharp on any screen. plymouthd ignores it.
-X-Web-ImageScale=2
+# The web player shows the frames at an eighth of their pixels (132 CSS pixels, the size the app shows its mark at), so they stay sharp on any screen. plymouthd ignores it.
+X-Web-ImageScale=8
 # How many throbber-NNNN frames there are, numbered from 0000, and that there are no progress frames, so the web player asks
 # for exactly these files instead of probing for names.
 X-Web-ProgressFrames=0
 X-Web-ThrobberFrames=24
-# One turn of the loop takes 2.4 seconds in the page, as the app's start mark does, each frame fading into the next.
-X-Web-FramesPerSecond=10
+# One turn of the loop takes 4.8 seconds in the page (the app's sketch drew 2.4; the owner found that too fast), each frame fading into the next.
+X-Web-FramesPerSecond=5
 X-Web-Blend=true
 
 [boot-up]
