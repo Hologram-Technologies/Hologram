@@ -170,6 +170,17 @@
   .menu hr, #set aside hr { border: 0; border-top: 1px solid var(--line); margin: var(--px-spacea) 0; }
   #main { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; }
   #app[data-panel="1"] #main { grid-template-columns: var(--talk) var(--side); }
+  /* A page being browsed with Q asked for: the page keeps the left, Q is beside it on the right. */
+  #app[data-panel="5"] #main { grid-template-columns: var(--side) var(--talk); }
+  #app[data-panel="5"] #side { order: -1; }
+  #app[data-panel="5"] #tabs { position: absolute; left: calc(max(var(--col), 96px) + 8px); right: calc(var(--talk) + 8px); top: 0; bottom: 0; margin: 0; }
+  #app[data-panel="5"] #title { display: none; }
+  #app[data-panel="5"]:is([data-column="1"], [data-column="4"]) #strip { background: linear-gradient(90deg, var(--g0) calc(var(--col) + var(--side)), var(--g) calc(var(--col) + var(--side))); }
+  #app[data-panel="5"]:not([data-column="1"], [data-column="4"]) #strip { background: linear-gradient(90deg, var(--g0) var(--side), var(--g) var(--side)); }
+  #askpage span { display: none; font-size: 12px; }
+  #askpage.named { width: auto; padding: 0 8px; gap: 5px; }
+  #askpage.named span { display: inline; }
+  #askpage[aria-pressed="true"] { background: var(--hi); color: var(--t); }
   #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .held { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; background: var(--card); }
   #q { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--g); }

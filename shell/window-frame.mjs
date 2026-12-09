@@ -119,9 +119,11 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   outside.addEventListener("click", (e) => { e.stopPropagation(); const at = heldNow(); if (at) open(at.src, "_blank", "noopener"); });
   // The page in view, put to Q: its title and address go into the chat's box with the ask, for the person to send.
   // The title is the page's own text: it is set as text there, never as markup.
-  const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page") }, icon("chat"));
+  const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page"), "aria-pressed": "false" }, icon("chat"), el("span", {}, words("Ask Q")));
   askPage.addEventListener("click", (e) => {
     e.stopPropagation();
+    // Beside a page being browsed Q is closed until asked for: the button opens it on the right and closes it again.
+    if (browsingNow()) { send(ON.assist); return; }
     const s = subject(); if (s) askQ(s.text);
   });
   // The page in view, as Q's box names it: its title when the page lets it be read, and the ask that goes with it.
@@ -135,6 +137,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // asks the network for nothing. Only on a change, and again when the page loads.
   const seen = new WeakMap();
   const tellInView = (again) => { for (const f of pages.values()) { const now = view?.panelWide && f === heldNow() && !f.hidden ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
+  const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== undefined && view.tabs[view.tab - 1] === KIND.browser && view.panelMode !== MODE.hidden;
   let told = "";
   const tellSubject = (again) => {
     const s = view?.panelWide ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
@@ -276,7 +279,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const drop = (e) => { if (grip.hasPointerCapture(e.pointerId)) grip.releasePointerCapture(e.pointerId); root.classList.remove("dragging"); };
   grip.addEventListener("pointerup", drop); grip.addEventListener("pointercancel", drop);
   grip.addEventListener("dblclick", () => send(ON.panelWide, 0));
-  grip.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); send(ON.panelWide, Math.max(1, view.panelWide + (e.key === "ArrowLeft" ? 24 : -24))); } });
+  grip.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); send(ON.panelWide, Math.max(1, (view.panelMode === MODE.beside ? view.talkWide : view.panelWide) + (e.key === "ArrowLeft" ? 24 : -24))); } });
   root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
@@ -342,7 +345,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); try { localStorage.setItem(KEPT, themeName); } catch { /* not kept */ } }
     picker.show(themeName, picking);
     root.classList.toggle("overlaid", Boolean(v.overlay) && !v.modal);
-    grip.hidden = v.panelMode !== MODE.docked; grip.inert = v.modal; grip.style.right = px(v.panelWide - 4);
+    grip.hidden = v.panelMode !== MODE.docked && v.panelMode !== MODE.beside; grip.inert = v.modal; grip.style.right = px((v.panelMode === MODE.beside ? v.talkWide : v.panelWide) - 4);
     if (menuAt && !picking) {
       barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1]); r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem"); if (it.length > 2) r.setAttribute("aria-checked", String(it[2])); return r; }));
       barMenu.style.left = px(Math.max(6, Math.min(menuBtns[menuAt - 1].getBoundingClientRect().left, root.clientWidth - 256)));
@@ -373,7 +376,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     tellSubject();
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
-    askPage.hidden = !kind;
+    askPage.hidden = !kind; askPage.classList.toggle("named", browsingNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
     tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
