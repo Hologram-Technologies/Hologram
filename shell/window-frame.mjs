@@ -99,6 +99,9 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   let chain = Promise.resolve();
   let before = null;
   const timings = [];
+  // Answers kept by what was asked. The model is one fixed holo for the life of this page and answers the same ask
+  // the same way, so an ask seen before is answered from here and the model is not called. Bounded: the oldest go.
+  const KEPT_MOST = 4000, keptAnswers = new Map(), kept = { asked: 0, fromModel: 0, fromKept: 0 };
 
   // -- elements, made once --
   const btn = (label, iconName, kind, a = 0, cls = "ib") => { const b = el("button", { class: cls, type: "button", "aria-label": label, title: label }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); send(kind, a); }); return b; };
@@ -440,8 +443,14 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (kind === ON.settings || kind === ON.account || kind === ON.palette) { const at = document.activeElement; if (at && at !== document.body && !menu.contains(at) && !pal.contains(at) && !set.contains(at)) before = at; }
     chain = chain.then(async () => {
       const began = performance.now();
-      const answer = readFrameAnswer(await ask(`${kind} ${a} ${b}${state ? ` ${state}` : ""}`));
-      timings.push(performance.now() - began);
+      const asking = `${kind} ${a} ${b}${state ? ` ${state}` : ""}`;
+      kept.asked += 1;
+      let said = keptAnswers.get(asking);
+      if (said === undefined) {
+        said = await ask(asking); kept.fromModel += 1; timings.push(performance.now() - began);
+        keptAnswers.set(asking, said); if (keptAnswers.size > KEPT_MOST) keptAnswers.delete(keptAnswers.keys().next().value);
+      } else kept.fromKept += 1;
+      const answer = readFrameAnswer(said);
       state = answer.state; view = answer.view;
       draw();
     });
@@ -471,5 +480,5 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, timings, facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

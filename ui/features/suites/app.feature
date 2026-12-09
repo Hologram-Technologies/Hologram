@@ -35,7 +35,7 @@ Feature: app
   @UI-04 @build
   Scenario: The desk's windows snap to halves, quarters and thirds with a gap between them, a dropped window is fitted to the desk at least 360 by 260, an app opens one window, and closing the front window focuses the next
     Given the model in app/src/WindowDesk.lex.tex
-    When prism-code check has Lean's kernel prove its eighteen theorems
+    When prism-code check has Lean's kernel prove its nineteen theorems
     Then a window dropped at an edge or a corner takes that part of the desk, less half the gap on each inner side
     And a window dropped anywhere else is fitted to the desk, never smaller than 360 by 260
     And the shell's test window-desk holds the apps, snaps and layouts shell/wm.mjs draws, and each answer the desk word gives, to the model

@@ -10465,6 +10465,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   let chain2 = Promise.resolve();
   let before = null;
   const timings = [];
+  const KEPT_MOST = 4e3, keptAnswers = /* @__PURE__ */ new Map(), kept = { asked: 0, fromModel: 0, fromKept: 0 };
   const btn = (label, iconName, kind, a = 0, cls = "ib") => {
     const b = el("button", { class: cls, type: "button", "aria-label": label, title: label }, icon(iconName));
     b.addEventListener("click", (e) => {
@@ -11016,8 +11017,17 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     }
     chain2 = chain2.then(async () => {
       const began = performance.now();
-      const answer = readFrameAnswer(await ask(`${kind} ${a} ${b}${state ? ` ${state}` : ""}`));
-      timings.push(performance.now() - began);
+      const asking = `${kind} ${a} ${b}${state ? ` ${state}` : ""}`;
+      kept.asked += 1;
+      let said = keptAnswers.get(asking);
+      if (said === void 0) {
+        said = await ask(asking);
+        kept.fromModel += 1;
+        timings.push(performance.now() - began);
+        keptAnswers.set(asking, said);
+        if (keptAnswers.size > KEPT_MOST) keptAnswers.delete(keptAnswers.keys().next().value);
+      } else kept.fromKept += 1;
+      const answer = readFrameAnswer(said);
       state = answer.state;
       view = answer.view;
       draw();
@@ -11062,7 +11072,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, timings, facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs
