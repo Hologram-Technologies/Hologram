@@ -42,11 +42,18 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 
 The page carries a policy in the shape of the shell's as the first element of its head. It differs where the page needs it:
 `blob:` and `data:` pictures it makes itself, style attributes in its markup, no frames, the relay as the one outside host,
-and the policy names `messenger prism-frame prism-panels`. `MESSENGER_TRIAL_CONNECT` adds one host for a two-origin trial
+and the policy names `messenger messenger-parse prism-frame prism-panels`. `MESSENGER_TRIAL_CONNECT` adds one host for a two-origin trial
 on one computer and is not for any published build.
 
 Third run, under this policy with Trusted Types enforced: no console errors, a message crossed between two origins, and a
 held first message survived a reload and arrived once after Join.
+
+## The markup filter
+
+- The page's Trusted Types policy `messenger` is no longer a pass-through. Every string set as markup is parsed into an inert document, cut down to an allowlist, and written back: 48 element names, a fixed list of attributes plus `aria-*` and `data-*`, and `href`, `src` and `poster` only when they are relative to this origin or, for `href`, http, https, mailto or blob, and for the other two, blob or a base64 picture. Event-handler attributes, scripts, frames, objects, styles, links, forms' targets and anything not on the list are dropped; a link that opens a new tab gets `rel="noopener noreferrer"`.
+- A second policy, `messenger-parse`, is a pass-through used only to hand the string to the inert parser. It is the one place a string goes unfiltered, and it goes to a document that runs nothing.
+- Tried once in the browser: the page's own markup lost nothing (start, the column, a chat, a group's info, the access record, both rail tabs, sending a message with an emoji: zero drops, and the message's `<b>` showed as text). A planted string with eleven bad parts (handlers on three elements, a script, a frame, a `javascript:` link, a foreign object, a picture from another host, a form target and a button target, a style with `javascript:`) lost all eleven and ran nothing.
+- Limits: it is a filter on top of the page's own escaping and the policy, not a proof; it was not tried against a list of known bypasses; views not opened in that run (calls, polls, settings pages, search) may use markup the list drops, which would show as missing parts, and `globalThis.__ttDropped` lists what was dropped. Style attributes are kept.
 
 ## Tried (one computer, two origins, 2026-12-09)
 
@@ -57,7 +64,7 @@ held first message survived a reload and arrived once after Join.
 ## Not done
 
 - The chat identity is made by the frame in the browser. It is not yet shown to be the account's Prism ID.
-- Markup is still set from strings (about 70 places). A named policy, `messenger`, passes them through unchanged: a stopgap that satisfies the browser and adds no protection beyond the page's own escaping. The rewrite to built nodes is not done.
+- Markup is still set from strings (about 75 places); the rewrite to built nodes is not done. What stands in for it is described under "The markup filter".
 - Not opened inside the shell's tab, only on its own under its own policy.
 - Still asked of the person: Join on an invitation. It stays: it is the consent to admit a sender.
 - Held text is kept in this browser's storage, unsealed, until it is sent. A held reply, file or card is not kept across a reload.
