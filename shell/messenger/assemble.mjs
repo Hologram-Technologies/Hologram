@@ -51,6 +51,10 @@ const PATCHES = [
   ['await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);', () => `await (async () => { const b = new Uint8Array(await (await fetch(new URL("../app.holo", HOME), { cache: "no-store" })).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); if (h !== ${JSON.stringify(named.sha256)}) throw new Error("the rules holo is not the one this page pins"); return (await import("../worker-runtime/index.mjs")).loadArchive(b); })();`, "the rules holo is checked against the page's pin before it is opened"],
   ["} catch (e) { RULES.note = String(e && e.message || e); }", "} catch (e) { RULES.note = String(e && e.message || e); rulesRefused(RULES.note); }", "a rules archive that is refused or cannot be read stops the page; it does not run on its built-in copies"],
   ["const esc = s => String(s).replace(", "const esc = s => __noSlot(String(s)).replace(", "the page's escaping removes a typed slot marker"],
+  ['return h.replace(/\\u0002(\\d+)\\u0003/g, (all, i) => { const [label, url] = links[+i];', 'return slotRuns(h.replace(/\\u0002(\\d+)\\u0003/g, (all, i) => { const [label, url] = links[+i];', "the message body: every run of a person's text becomes a slot once the formatting is decided"],
+  ['>${esc(label)}</a>` : esc(label); });', '>${esc(label)}</a>` : esc(label); }));', "and the call is closed"],
+  ['u => schemeAllowed(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>` : u);', 'u => schemeAllowed(u) ? `<a href="${slot(__unesc(u))}" target="_blank" rel="noopener noreferrer">${u}</a>` : u);', "an address typed in a message reaches the link as a slot, and is checked after it is filled"],
+  ['on = h !== esc(ta.value);', 'on = __slotOut(h, esc) !== esc(ta.value);', "the preview compares the text, not the markers"],
   ["rendezvous: L.tp.ntfyRendezvous(),", `rendezvous: hologramRendezvous(${JSON.stringify(RELAY)}), iceServers: [{ urls: ${JSON.stringify(STUN)} }],`, "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"],
 ];
 // Hologram's relay takes one topic per stream; the engine's ntfy adapter asks for a comma-joined list.
@@ -92,6 +96,12 @@ const __sA = String.fromCharCode(0xE000), __sB = String.fromCharCode(0xE001), __
 const __noSlot = (t) => t.indexOf(__sA) < 0 && t.indexOf(__sB) < 0 ? t : t.split(__sA).join("").split(__sB).join("");
 const slot = (v) => { const t = __noSlot(String(v)); if (t === "") return ""; let id = __slotIds.get(t); if (id === undefined) { id = __slotText.length; __slotText.push(t); __slotIds.set(t, id); } return __sA + id.toString(36) + __sB; };
 const __slotOut = (str, each) => str.indexOf(__sA) < 0 ? str : str.split(__sA).map((part, i) => { if (!i) return part; const k = part.indexOf(__sB); if (k < 0) return part; const t = __slotText[parseInt(part.slice(0, k), 36)]; return (t === undefined ? "" : each ? each(t) : t) + part.slice(k + 1); }).join("");
+// A formatter's finished string is its own tags with a person's escaped text between them. Each run of that text becomes a slot,
+// so the parser is given the formatter's tags and markers only. A raw less-than sign in such a string is always the formatter's:
+// the person's were escaped before the formatter saw them.
+const __unesc = (t) => t.split("&lt;").join("<").split("&gt;").join(">").split("&quot;").join('"').split("&#39;").join("'").split("&amp;").join("&");
+const __slotMark = new RegExp("(" + __sA + "[0-9a-z]+" + __sB + ")");
+const slotRuns = (h) => h.split(/(<[^>]*>)/).map((part, i) => i & 1 ? part : part.split(__slotMark).map((x, k) => (k & 1) || x === "" ? x : slot(__unesc(x))).join("")).join("");
 const __slotFill = (root) => { const w = document.createTreeWalker(root, 5); for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (n.nodeType === 3) { if (n.data.indexOf(__sA) >= 0) n.data = __slotOut(n.data); continue; }
     for (const a of [...n.attributes]) { if (a.value.indexOf(__sA) < 0) continue; const name = a.name.toLowerCase(), v = __slotOut(a.value);
