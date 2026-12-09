@@ -425,10 +425,6 @@ definition{name: backs, parameters: [s : FrameState, e : FrameEvent], result: Bo
 
 definition{name: backsPanel, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((backs s e) && (not (isSet (project s overlay)))) && (isSet (project s panel))), executable: true}
 
-definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isCompact (project s width)) && (isFree s)) && ((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab)))), executable: true}
-
-definition{name: breaksDesktop, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((pxNarrow) <=? (project s width)) && ((((backs s e) || (backsPanel s e)) || (backsToList s e)) || (choosesOnAPhone s e))), executable: true}
-
 definition{name: backsToList, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((backs s e) && (not (isSet (project s overlay)))) && (not (isSet (project s panel)))) && ((isCompact (project s width)) && (not (isSet (project s column))))), executable: true}
 
 definition{name: columnNext, parameters: [c : Nat, narrow : Bool, a : Nat], result: Nat, body: (if (a =? 1) then 1 else (if (a =? 2) then (if narrow then 1 else 2) else (if (a =? 3) then 0 else (if narrow then (flipped c) else (if (c =? 1) then 2 else (if (c =? 2) then 0 else 1)))))), executable: true}
@@ -436,6 +432,10 @@ definition{name: columnNext, parameters: [c : Nat, narrow : Bool, a : Nat], resu
 definition{name: isModal, parameters: [s : FrameState], result: Bool, body: ((overSettings) <=? (project s overlay)), executable: true}
 
 definition{name: isFree, parameters: [s : FrameState], result: Bool, body: (not (isModal s)), executable: true}
+
+definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isCompact (project s width)) && (isFree s)) && ((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab)))), executable: true}
+
+definition{name: breaksDesktop, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((pxNarrow) <=? (project s width)) && ((((backs s e) || (backsPanel s e)) || (backsToList s e)) || (choosesOnAPhone s e))), executable: true}
 
 definition{name: inRange, parameters: [k : Nat, most : Nat], result: Bool, body: ((isSet k) && (k <=? most)), executable: true}
 
