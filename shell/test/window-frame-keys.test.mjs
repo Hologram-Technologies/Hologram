@@ -12,7 +12,9 @@ const press = (code, held = {}) => ({ code, ctrlKey: false, metaKey: false, shif
 test("on Windows the main key is Control", async () => {
   const k = qKeys({ ask: openKeys({ bytes }), apple: false });
   await k.settled();
-  assert.equal(k.rows().length, 22);
+  assert.equal(k.rows().length, 23);
+  assert.equal(k.does(press("Slash", { ctrlKey: true })).command, COMMAND.keys);
+  assert.equal(k.label(COMMAND.keys), "Ctrl+/");
   assert.equal(k.does(press("KeyK", { ctrlKey: true })).command, COMMAND.search);
   assert.equal(k.does(press("KeyK", { metaKey: true })), null);
   assert.deepEqual([k.does(press("Digit3", { ctrlKey: true })).command, k.does(press("Digit3", { ctrlKey: true })).argument], [COMMAND.tab, 3]);
@@ -82,6 +84,6 @@ test("what Home shows at a size is the model's answer", async () => {
     const [middle, dial, greet, buttons] = String(await fit(`${h} 1227`)).split(" ").map(Number);
     const above = (dial ? dial + 21 : 0) + (greet ? 55 : 0) + 21 + 140;
     assert.ok(above <= middle, `above at ${h}`);
-    assert.ok(middle + (buttons ? 179 : 90) <= h, `below at ${h}`);
+    assert.ok(middle + (buttons ? 192 : 90) <= h, `below at ${h}`);
   }
 });

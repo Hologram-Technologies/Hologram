@@ -277,7 +277,7 @@
   #home .clock { font-size: 42px; font-weight: 300; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; line-height: 1; }
   #home .day { font-size: var(--px-textsmall); color: var(--t2); letter-spacing: 0.04em; }
   #home .greet { margin: 0; font-size: 34px; line-height: 55px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #home .quicks { grid-row: 3; grid-column: 1; align-self: start; display: flex; gap: 13px; padding-top: 21px; pointer-events: auto; }
+  #home .quicks { grid-row: 3; grid-column: 1; align-self: start; display: flex; gap: 13px; padding-top: 34px; pointer-events: auto; }
   /* The widgets placed on the view shown, under the round buttons; and the views themselves, three dots at the foot. */
   /* The desktop's widgets lie where the person puts them: no rows to scroll, each moved by its grip and sized by its corner. */
   #home .tiles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -345,9 +345,12 @@
   #home .dot[aria-selected="true"]::before { opacity: 0.6; }
   #home .dot:focus-visible { outline: none; }
   @media (prefers-reduced-motion: reduce) { .wcard.tile.in { animation: none; } }
-  .quick { display: grid; place-items: center; width: 55px; height: 55px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
-  .quick:hover, .quick:focus-visible { color: var(--t1); border-color: color-mix(in srgb, var(--t1) 34%, transparent); transform: translateY(-1px); }
-  .quick .i { width: 21px; height: 21px; }
+  /* The round buttons: a thin ring of light on clear glass, a fine icon; brighter under the pointer, nothing moves. */
+  .quick { display: grid; place-items: center; width: 55px; height: 55px; border-radius: 50%; color: inherit; background: color-mix(in srgb, currentColor 5%, transparent); border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 13%, transparent), inset 0 1px 0 color-mix(in srgb, currentColor 10%, transparent); transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+  .quick:hover, .quick:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent), inset 0 1px 0 color-mix(in srgb, currentColor 16%, transparent); outline: none; }
+  .quick:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .quick .i { width: 18px; height: 18px; stroke-width: 1.35; opacity: 0.72; transition: opacity 0.2s ease; }
+  .quick:hover .i, .quick:focus-visible .i { opacity: 1; }
   html[data-theme="immersive"] .quick { backdrop-filter: blur(18px) saturate(1.2); }
   /* On the desktop the photo is the ground itself: nothing is laid over it, so it shows at its own sharpness. */
   html[data-theme="immersive"] #conv.athome, html[data-theme="immersive"] #conv.athome #q { background: transparent; }
@@ -356,6 +359,18 @@
   /* What shows at a window's size is the model's (QFit.lex.tex): the frame sets these from its answer. */
   #home[data-dial="89"] .dial { scale: 0.618; margin: -27.5px 0; }
   #home[data-dial="0"] .dial, #home[data-greet="0"] .greet, #home[data-buttons="0"] .quicks { display: none; }
+  /* The keys: a small hint at the foot of Home, and the sheet it opens. A key is drawn as a cap. */
+  kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; box-sizing: border-box; border-radius: 5px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: color-mix(in srgb, currentColor 6%, transparent); font: 500 11px/1 system-ui, sans-serif; letter-spacing: 0.02em; }
+  #home .keyshint { position: absolute; left: 21px; bottom: 13px; display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 8px; background: none; color: inherit; font-size: 11px; letter-spacing: 0.02em; opacity: 0.34; pointer-events: auto; transition: opacity 0.2s ease; }
+  #home .keyshint span { margin-left: 3px; }
+  #home .keyshint:hover, #home .keyshint:focus-visible { opacity: 0.8; outline: none; }
+  #home .keyshint[hidden], html[data-size="1"] #home .keyshint { display: none; }
+  #keys { width: min(420px, calc(100vw - 42px)); max-height: calc(100vh - 89px); overflow: auto; padding: 21px 21px 13px; border-radius: 21px; background: color-mix(in srgb, var(--g) 82%, transparent); backdrop-filter: blur(40px) saturate(1.5); -webkit-backdrop-filter: blur(40px) saturate(1.5); border: 1px solid color-mix(in srgb, currentColor 14%, transparent); box-shadow: 0 21px 55px rgba(0, 0, 0, 0.45); }
+  #keys h2 { margin: 0 0 13px; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+  #keys .k > span:first-child { opacity: 0.72; }
+  #keys .k { display: flex; align-items: center; justify-content: space-between; gap: 21px; height: 34px; font-size: 13px; }
+  #keys .k .caps { display: flex; align-items: center; gap: 3px; }
+  #keys hr { margin: 8px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 9%, transparent); }
   .row .kbd { margin-left: auto; padding-left: 21px; opacity: 0.5; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   #main { position: relative; }

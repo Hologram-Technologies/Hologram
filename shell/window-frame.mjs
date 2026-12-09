@@ -890,6 +890,27 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // A menu row says its keys, as this system writes them.
   const KEYS_OF = { "New chat": COMMAND.newChat, "Add a tab": COMMAND.addTab, "Close tab": COMMAND.closeTab, "Settings": COMMAND.settings, "Search": COMMAND.search, "Show or hide the panel": COMMAND.panel, "Keys and models": COMMAND.settings };
   const keysSaid = (label) => { const t = KEYS_OF[label] ? keys.label(KEYS_OF[label]) : ""; return t ? [el("span", { class: "kbd", text: t })] : []; };
+  // The keys' sheet: every command the table lists, by name, with its keys as this system writes them. A small hint
+  // at the foot of Home says the keys that open it; a press on the hint opens it too. It is not one of the model's
+  // overlays: it only shows the table, and closes on Escape, on the same keys, or on a press outside it.
+  const caps = (text) => (apple ? [...text] : text.split("+")).filter(Boolean).map((t) => el("kbd", { text: t }));
+  const KEY_ROWS = [[COMMAND.search, "Search"], [COMMAND.qBox, "Ask Q"], [COMMAND.newChat, "New chat"], [COMMAND.home, "Home"], null, [COMMAND.addTab, "Add a tab"], [COMMAND.closeTab, "Close tab"], [COMMAND.tab, "Go to a tab"], [COMMAND.nextTab, "Next tab"], [COMMAND.prevTab, "Previous tab"], [COMMAND.back, "Back"], [COMMAND.forward, "Forward"], null, [COMMAND.column, "Show or hide the column"], [COMMAND.panel, "Show or hide the panel"], [COMMAND.settings, "Settings"], [COMMAND.keys, "Keyboard shortcuts"]];
+  const keySheet = el("div", { id: "keys", role: "dialog", "aria-label": words("Keyboard shortcuts") });
+  const keyVeil = el("div", { class: "veil", hidden: "" }, keySheet);
+  const showKeys = (open = keyVeil.hidden) => {
+    if (!open) { keyVeil.hidden = true; return; }
+    keySheet.replaceChildren(el("h2", { text: words("Keyboard shortcuts") }), ...KEY_ROWS.map((r) => {
+      if (!r) return el("hr", {});
+      const t = keys.label(r[0], r[0] === COMMAND.tab ? 1 : 0);
+      return t ? el("div", { class: "k" }, el("span", { text: words(r[1]) }), el("span", { class: "caps" }, ...caps(t), ...(r[0] === COMMAND.tab ? [el("span", { text: "\u2013" }), el("kbd", { text: "9" })] : []))) : null;
+    }).filter(Boolean));
+    keyVeil.hidden = false;
+  };
+  keyVeil.addEventListener("click", (e) => { if (e.target === keyVeil) showKeys(false); });
+  const keysHint = el("button", { class: "keyshint", type: "button", hidden: "", "aria-label": words("Keyboard shortcuts"), title: words("Keyboard shortcuts") });
+  keysHint.addEventListener("click", (e) => { e.stopPropagation(); showKeys(); });
+  home.append(keysHint);
+  keys.settled().then(() => { const t = keys.label(COMMAND.keys); if (!t) return; keysHint.replaceChildren(...caps(t), el("span", { text: words("Keyboard shortcuts") })); keysHint.hidden = false; });
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
@@ -1049,7 +1070,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   addEventListener("popstate", () => { if (view && view.size === SIZE.compact && canBack(view)) send(ON.back); });
   const feel = phoneFeel({ root, list: column, main, back: () => send(ON.back), close: () => send(ON.close), canBack: () => Boolean(view) && canBack(view) });
   const keepBack = (v) => { try { if (v.size === SIZE.compact && canBack(v) && history.state?.hologramBack !== 1) history.pushState({ hologramBack: 1 }, ""); } catch { /* no history here */ } };
-  root.append(splash, bar, app, tabBar, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
+  root.append(splash, bar, app, tabBar, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
   column.addEventListener("keydown", (e) => {
@@ -1275,15 +1296,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     [COMMAND.newChat]: () => newChat(), [COMMAND.addTab]: () => send(ON.add), [COMMAND.closeTab]: () => { if (view?.tab) send(ON.closeTab, view.tab); },
     [COMMAND.tab]: (n) => { if (n <= (view?.tabs.length ?? 0)) send(ON.tab, n); }, [COMMAND.nextTab]: () => stepTab(1), [COMMAND.prevTab]: () => stepTab(-1),
     [COMMAND.home]: () => goHome(), [COMMAND.back]: () => { if (heldNow()) navs.children[0].click(); else send(ON.back); }, [COMMAND.forward]: () => { if (heldNow()) navs.children[1].click(); },
-    [COMMAND.qBox]: () => { q?.focus(); askQ(""); }, [COMMAND.panel]: () => send(ON.panel),
+    [COMMAND.qBox]: () => { q?.focus(); askQ(""); }, [COMMAND.panel]: () => send(ON.panel), [COMMAND.keys]: () => showKeys(),
   };
-  const onKey = (e) => { const k = keys.does(e); if (!k || !DO[k.command]) return false; e.preventDefault(); e.stopPropagation(); DO[k.command](k.argument); return true; };
+  const onKey = (e) => { const k = keys.does(e); if (!k || !DO[k.command]) return false; if (!keyVeil.hidden && k.command !== COMMAND.keys) showKeys(false); e.preventDefault(); e.stopPropagation(); DO[k.command](k.argument); return true; };
   const hearIn = (frame) => {
     const hear = () => { try { const w = frame.contentWindow; w.addEventListener("keydown", onKey, true); w.document.querySelectorAll("iframe").forEach(hearIn); } catch { /* another's page: its keys are its own */ } };
     frame.addEventListener("load", hear); hear();
   };
   if (q) hearIn(q);
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !keyVeil.hidden) { e.preventDefault(); showKeys(false); return; }
     if (onKey(e)) return;
     if (e.key === "Escape" && view?.overlay) { e.preventDefault(); send(ON.close); }
     else if (e.key === "Tab" && view?.modal) { const f = [...(view.overlay === OVER.palette ? pal : set).querySelectorAll("button:not([disabled]), input")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length]?.focus(); }

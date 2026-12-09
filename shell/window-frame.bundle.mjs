@@ -11102,7 +11102,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
@@ -11450,10 +11450,10 @@ var openFit = (options) => openWord("fit", options);
 var openKeys = (options) => openWord("keys", options);
 
 // window-frame-keys.mjs
-var COMMAND = { search: 1, settings: 2, column: 3, newChat: 4, addTab: 5, closeTab: 6, tab: 7, nextTab: 8, prevTab: 9, home: 10, back: 11, forward: 12, qBox: 13, panel: 14 };
-var PLACE = { Comma: 44, Tab: 9, ArrowLeft: 37, ArrowRight: 39, Home: 36, BracketLeft: 91, BracketRight: 93 };
-var BY_KEY = { ",": "Comma", Tab: "Tab", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Home: "Home", "[": "BracketLeft", "]": "BracketRight" };
-var NAME2 = { 44: ",", 9: "Tab", 37: "Left", 39: "Right", 36: "Home", 91: "[", 93: "]" };
+var COMMAND = { search: 1, settings: 2, column: 3, newChat: 4, addTab: 5, closeTab: 6, tab: 7, nextTab: 8, prevTab: 9, home: 10, back: 11, forward: 12, qBox: 13, panel: 14, keys: 15 };
+var PLACE = { Slash: 47, Comma: 44, Tab: 9, ArrowLeft: 37, ArrowRight: 39, Home: 36, BracketLeft: 91, BracketRight: 93 };
+var BY_KEY = { "/": "Slash", ",": "Comma", Tab: "Tab", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Home: "Home", "[": "BracketLeft", "]": "BracketRight" };
+var NAME2 = { 47: "/", 44: ",", 9: "Tab", 37: "Left", 39: "Right", 36: "Home", 91: "[", 93: "]" };
 var APPLE_NAME = { 9: "\u21E5", 37: "\u2190", 39: "\u2192" };
 var keyNumber = (e) => {
   const c = String(e?.code ?? "");
@@ -14186,6 +14186,37 @@ ${state}`));
     const t = KEYS_OF[label] ? keys.label(KEYS_OF[label]) : "";
     return t ? [el("span", { class: "kbd", text: t })] : [];
   };
+  const caps = (text3) => (apple ? [...text3] : text3.split("+")).filter(Boolean).map((t) => el("kbd", { text: t }));
+  const KEY_ROWS = [[COMMAND.search, "Search"], [COMMAND.qBox, "Ask Q"], [COMMAND.newChat, "New chat"], [COMMAND.home, "Home"], null, [COMMAND.addTab, "Add a tab"], [COMMAND.closeTab, "Close tab"], [COMMAND.tab, "Go to a tab"], [COMMAND.nextTab, "Next tab"], [COMMAND.prevTab, "Previous tab"], [COMMAND.back, "Back"], [COMMAND.forward, "Forward"], null, [COMMAND.column, "Show or hide the column"], [COMMAND.panel, "Show or hide the panel"], [COMMAND.settings, "Settings"], [COMMAND.keys, "Keyboard shortcuts"]];
+  const keySheet = el("div", { id: "keys", role: "dialog", "aria-label": words("Keyboard shortcuts") });
+  const keyVeil = el("div", { class: "veil", hidden: "" }, keySheet);
+  const showKeys = (open2 = keyVeil.hidden) => {
+    if (!open2) {
+      keyVeil.hidden = true;
+      return;
+    }
+    keySheet.replaceChildren(el("h2", { text: words("Keyboard shortcuts") }), ...KEY_ROWS.map((r) => {
+      if (!r) return el("hr", {});
+      const t = keys.label(r[0], r[0] === COMMAND.tab ? 1 : 0);
+      return t ? el("div", { class: "k" }, el("span", { text: words(r[1]) }), el("span", { class: "caps" }, ...caps(t), ...r[0] === COMMAND.tab ? [el("span", { text: "\u2013" }), el("kbd", { text: "9" })] : [])) : null;
+    }).filter(Boolean));
+    keyVeil.hidden = false;
+  };
+  keyVeil.addEventListener("click", (e) => {
+    if (e.target === keyVeil) showKeys(false);
+  });
+  const keysHint = el("button", { class: "keyshint", type: "button", hidden: "", "aria-label": words("Keyboard shortcuts"), title: words("Keyboard shortcuts") });
+  keysHint.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showKeys();
+  });
+  home.append(keysHint);
+  keys.settled().then(() => {
+    const t = keys.label(COMMAND.keys);
+    if (!t) return;
+    keysHint.replaceChildren(...caps(t), el("span", { text: words("Keyboard shortcuts") }));
+    keysHint.hidden = false;
+  });
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : [], null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
@@ -14432,7 +14463,7 @@ ${state}`));
     } catch {
     }
   };
-  root.append(splash, bar, app, tabBar, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
+  root.append(splash, bar, app, tabBar, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -14800,11 +14831,13 @@ ${state}`));
       q?.focus();
       askQ("");
     },
-    [COMMAND.panel]: () => send(ON.panel)
+    [COMMAND.panel]: () => send(ON.panel),
+    [COMMAND.keys]: () => showKeys()
   };
   const onKey = (e) => {
     const k = keys.does(e);
     if (!k || !DO2[k.command]) return false;
+    if (!keyVeil.hidden && k.command !== COMMAND.keys) showKeys(false);
     e.preventDefault();
     e.stopPropagation();
     DO2[k.command](k.argument);
@@ -14824,6 +14857,11 @@ ${state}`));
   };
   if (q) hearIn(q);
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !keyVeil.hidden) {
+      e.preventDefault();
+      showKeys(false);
+      return;
+    }
     if (onKey(e)) return;
     if (e.key === "Escape" && view?.overlay) {
       e.preventDefault();

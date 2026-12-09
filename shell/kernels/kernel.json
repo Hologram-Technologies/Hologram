@@ -188,8 +188,8 @@
     "fit",
     "keys"
    ],
-   "blake3": "blake3:3b6d0761709029e470f6a602602591199937475f52ff5c72e4f4b95bcff8e0ac",
-   "sha256": "sha256:fc31ade1e07a36f0ac6db2e7b7ca74badd69a65ad3fa9aad6d1ad5307e00f5bb",
+   "blake3": "blake3:9a783a86c03cbd12fcb1455641150e02e436aeb5528ff492218e6dff31496f28",
+   "sha256": "sha256:d8e06c6ebcd87094797c62dd5b73d14f302abe0d9e807e83b2ebcee793c5ead3",
    "vectors": 39,
    "source": "https://gethologram.ai/ui/app.holo"
   }

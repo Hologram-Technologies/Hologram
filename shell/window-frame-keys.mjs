@@ -6,10 +6,10 @@
 // The keys held with it are a sum: Control 1, Command (or the Windows key) 2, Shift 4, Alt (Option) 8. The key is a
 // number of the key's place on the board, not of the letter it types, so the table is the same on every layout.
 
-export const COMMAND = { search: 1, settings: 2, column: 3, newChat: 4, addTab: 5, closeTab: 6, tab: 7, nextTab: 8, prevTab: 9, home: 10, back: 11, forward: 12, qBox: 13, panel: 14 };
-const PLACE = { Comma: 44, Tab: 9, ArrowLeft: 37, ArrowRight: 39, Home: 36, BracketLeft: 91, BracketRight: 93 };
-const BY_KEY = { ",": "Comma", Tab: "Tab", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Home: "Home", "[": "BracketLeft", "]": "BracketRight" };
-const NAME = { 44: ",", 9: "Tab", 37: "Left", 39: "Right", 36: "Home", 91: "[", 93: "]" };
+export const COMMAND = { search: 1, settings: 2, column: 3, newChat: 4, addTab: 5, closeTab: 6, tab: 7, nextTab: 8, prevTab: 9, home: 10, back: 11, forward: 12, qBox: 13, panel: 14, keys: 15 };
+const PLACE = { Slash: 47, Comma: 44, Tab: 9, ArrowLeft: 37, ArrowRight: 39, Home: 36, BracketLeft: 91, BracketRight: 93 };
+const BY_KEY = { "/": "Slash", ",": "Comma", Tab: "Tab", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Home: "Home", "[": "BracketLeft", "]": "BracketRight" };
+const NAME = { 47: "/", 44: ",", 9: "Tab", 37: "Left", 39: "Right", 36: "Home", 91: "[", 93: "]" };
 const APPLE_NAME = { 9: "⇥", 37: "←", 39: "→" };
 
 /** The key's number, or 0 for a key the table has no place for. */
