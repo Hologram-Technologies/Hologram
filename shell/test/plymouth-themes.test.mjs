@@ -42,3 +42,32 @@ test("a file comes from the pinned commit, and a file that differs is refused an
 test("a theme only Linux draws is not opened in the page", async () => {
   await assert.rejects(openTheme({ ...manifest, plays: "linux" }, { fetch: async () => new Response(null, { status: 404 }) }), (e) => e.code === "theme.linux");
 });
+
+test("the person's choice is a whole manifest kept on the device; anything else is no choice", async () => {
+  const { choose, chosen, stillOf } = await import("../boot-themes.mjs");
+  const held = new Map();
+  const storage = { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => { held.set(k, v); }, removeItem: (k) => { held.delete(k); } };
+  assert.equal(chosen({ storage }), null);
+  choose(manifest, { storage });
+  assert.equal(chosen({ storage }).id, "adi1090x-circle-hud");
+  held.set("holo.boot.theme", JSON.stringify({ ...manifest, plays: "linux" }));
+  assert.equal(chosen({ storage }), null);
+  held.set("holo.boot.theme", "not json");
+  assert.equal(chosen({ storage }), null);
+  choose(manifest, { storage }); choose(null, { storage });
+  assert.equal(chosen({ storage }), null);
+  // The still is a frame the theme has, two fifths of the way through its 156.
+  assert.equal(stillOf(manifest), "progress-62.png");
+});
+
+test("the index lists only themes with a licence, each with a manifest pinned to a commit", async () => {
+  const index = JSON.parse(await readFile(here("plymouth/themes.json"), "utf8"));
+  assert.ok(index.themes.length >= 81);
+  for (const t of index.themes) assert.ok(typeof t.licence === "string" && t.licence.length > 0, t.id);
+  for (const s of index.sources) assert.ok(s.themes === 0 || (s.licence && /^[0-9a-f]{40}$/.test(s.commit)), s.repo);
+  for (const t of index.themes.slice(0, 40)) {
+    const m = JSON.parse(await readFile(here(`plymouth/themes/${t.id}.json`), "utf8"));
+    assert.deepEqual([m.id, m.repo, /^[0-9a-f]{40}$/.test(m.commit), m.licence], [t.id, t.repo, true, t.licence]);
+    for (const [id, size] of Object.values(m.files)) assert.ok(/^[0-9a-f]{40}$/.test(id) && Number.isInteger(size));
+  }
+});

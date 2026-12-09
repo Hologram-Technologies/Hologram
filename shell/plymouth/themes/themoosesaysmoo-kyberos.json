@@ -1,0 +1,1 @@
+{"id":"themoosesaysmoo-kyberos","name":"KyberOS","repo":"TheMooseSaysMoo/kyberos","commit":"70ddee3763539f76a6dd50ccf3a450413f40002e","licence":"GPL-3.0","dir":"src/plymouth/kyberos","module":"script","plays":"linux","size":null,"files":{"kyberos.plymouth":["dfa472632e3e22197af5e7628fcb662a3eefb1b2",222],"kyberos.script":["62e098add5289586030adba95f6b49cca592097e",5265]}}

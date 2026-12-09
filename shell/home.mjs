@@ -217,7 +217,10 @@ function boot() {
   let player = null;
   const splash = (async () => {
     try {
-      const theme = await loadTheme(new URL(`./plymouth/${themeName}/${themeName}.plymouth`, location.href));
+      // The person's own choice of boot animation (boot-themes.mjs), from this device's checked files; without one,
+      // or when it cannot be had, the theme this site carries. ?theme= names one of the site's own and wins.
+      const own = asked ? null : await import("./boot-themes.mjs").then((m) => m.chosenTheme(), () => null);
+      const theme = own ?? await loadTheme(new URL(`./plymouth/${themeName}/${themeName}.plymouth`, location.href));
       body.classList.add("player");
       player = play(theme, document.getElementById("screen"), { progress });
       const frames = theme.progress.length || theme.loop.length || theme.throbber.length;

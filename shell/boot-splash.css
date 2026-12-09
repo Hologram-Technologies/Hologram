@@ -1,0 +1,23 @@
+/* The boot animation page (boot-splash.html): one stage, then every animation as a card. */
+:root { color-scheme: dark; }
+html, body { margin: 0; min-height: 100%; background: #0b0b0d; color: #f2f2f7; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#boot-picker { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+#boot-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 24px; align-items: center; margin-bottom: 20px; }
+#boot-stage { width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; background: #000; border: 1px solid rgba(255, 255, 255, 0.08); }
+#boot-title { margin: 0 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; text-transform: capitalize; }
+#boot-facts, #boot-note { margin: 0 0 16px; color: #a1a1aa; }
+.boot-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+#boot-picker button { font: inherit; color: inherit; cursor: pointer; }
+#boot-use, #boot-default { padding: 9px 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: none; }
+#boot-use:not(:disabled) { background: #f2f2f7; color: #0b0b0d; border-color: transparent; }
+#boot-use:disabled { opacity: 0.55; cursor: default; }
+#boot-find { width: 100%; box-sizing: border-box; margin-bottom: 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: #151518; color: inherit; font: inherit; }
+#boot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.boot-card { display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); background: #111114; text-align: left; }
+.boot-card[hidden] { display: none; }
+.boot-card:hover, .boot-card:focus-visible { border-color: rgba(255, 255, 255, 0.35); outline: none; }
+.boot-card.chosen { border-color: #f2f2f7; }
+.boot-card canvas { width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; background: #000; }
+.boot-card span { font-size: 13px; color: #d4d4d8; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boot-card.unseen canvas { opacity: 0.3; }
+@media (max-width: 720px) { #boot-top { grid-template-columns: 1fr; } }

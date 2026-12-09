@@ -1,0 +1,1 @@
+{"id":"mre8065-pslinux","name":"pslinux","repo":"MrE8065/PSLinux","commit":"c0fdab4a382cc0ebe5ac625b8fb02f02dc0d7ed6","licence":"GPL-3.0","dir":"pslinux","module":"script","plays":"linux","size":null,"files":{"pslinux.plymouth":["6d3d0bb7ca02cfd0f75e9b1665421161ea374fea",231],"pslinux.script":["31c34b1924d4551100ae51e5540e14623f29014a",3497]}}
