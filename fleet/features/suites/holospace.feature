@@ -88,3 +88,10 @@ Feature: holospace
     When prism-code check proves its 20 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with cores are answered by the fleet kernel, by HolospaceCores
+
+  @HK-1043 @build
+  Scenario: An app's container is started only on a computer, only from a specification the host holds and whose bytes match the address in the app's record, only when the person admitted the app with that address, only with root inside mapped to an ordinary user of the apps machine, only reaching names the outbound word allows, and only while the apps machine has room; each refusal names the first of these that fails. What the container may ask of its node is the workload word's, and where its image comes from is the pull word's.
+    Given the model in app/src/HolospaceContainerProofs.lex.tex
+    When prism-code check proves its 14 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with container are answered by the fleet kernel, by HolospaceContainer

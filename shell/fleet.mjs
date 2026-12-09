@@ -22,10 +22,11 @@ export const FIELDS = Object.freeze({
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
   cores: ["size", "processors", "engine"],
+  container: ["device", "specification", "admission", "user", "reach", "room"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"], container: ["start"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -363,6 +364,70 @@ export function coresLabels(what) {
     size: GO.size.includes(what?.size) ? what.size : "?",
     processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
     engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four",
+  };
+}
+
+/**
+ * container's labels, for the container an app's record names by its specification's address. `what` is
+ * { device, held, verified, admitted, rootMapped, reach, room }: where Hologram runs ("computer", "tab" or "phone");
+ * whether the host holds the specification's bytes and whether they hash to the address in the app's record; whether
+ * the person admitted the app with exactly that address; whether root inside the container is an ordinary user's
+ * range in the apps machine; `reach`, one boolean per name the specification lets the container reach, true when the
+ * outbound word allows it; and whether the apps machine's budget has room. What was not read is taken on the safe
+ * side: not admitted, root, no room. A device or a reach that is not one the word knows is "?".
+ */
+export function containerLabels(what) {
+  const reach = what?.reach;
+  return {
+    device: what?.device === "computer" || what?.device === "tab" || what?.device === "phone" ? what.device : "?",
+    specification: what?.held !== true ? "absent" : what?.verified === true ? "held" : "unverified",
+    admission: what?.admitted === true ? "admitted" : "none",
+    user: what?.rootMapped === true ? "mapped" : "root",
+    reach: !Array.isArray(reach) || !reach.every((r) => typeof r === "boolean") ? "?" : reach.length === 0 ? "none" : reach.every(Boolean) ? "listed" : "unlisted",
+    room: what?.room === true ? "fits" : "full",
+  };
+}
+
+const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const ENV = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * The Pod description of an app's container, from its specification (schema `hologram/container/1`): { schema, name,
+ * image, command, args, env, ports, memoryMiB, outbound }. The image is named by its digest. This is the only thing
+ * the host hands the apps machine for the app (`podman kube play` and k3s read the same description), and it is a
+ * function of the specification alone: the same bytes give the same description, and nothing an app's page sends at
+ * run time is in it. It writes no field the workload word refuses: never privileged, no host path, port or
+ * namespace, no added capability; every capability dropped, no privilege gained, a read-only root, root inside not
+ * the machine's (`hostUsers: false`), a memory limit always. A specification with an unknown field, or a field of
+ * the wrong type, gives null: it is not started.
+ */
+export function containerPod(spec) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const strings = (v) => v === undefined || (Array.isArray(v) && v.every((x) => typeof x === "string" && x.length <= 4096));
+  if (!object(spec) || spec.schema !== "hologram/container/1") return null;
+  const known = ["schema", "name", "image", "command", "args", "env", "ports", "memoryMiB", "outbound"];
+  if (!Object.keys(spec).every((k) => known.includes(k))) return null;
+  if (typeof spec.name !== "string" || !LABEL.test(spec.name)) return null;
+  const ref = imageReference(spec.image);
+  if (!ref || !ref.digest) return null;
+  if (!strings(spec.command) || !strings(spec.args) || !strings(spec.outbound)) return null;
+  const env = spec.env ?? {};
+  if (!object(env) || !Object.entries(env).every(([k, v]) => ENV.test(k) && typeof v === "string" && v.length <= 4096)) return null;
+  const ports = spec.ports ?? [];
+  if (!Array.isArray(ports) || !ports.every((p) => Number.isSafeInteger(p) && p >= 1 && p <= 65535) || new Set(ports).size !== ports.length) return null;
+  if (!Number.isSafeInteger(spec.memoryMiB) || spec.memoryMiB < 1) return null;
+  const container = { name: spec.name, image: spec.image };
+  if (spec.command) container.command = [...spec.command];
+  if (spec.args) container.args = [...spec.args];
+  container.env = Object.keys(env).sort().map((name) => ({ name, value: env[name] }));
+  container.ports = [...ports].sort((a, b) => a - b).map((containerPort) => ({ containerPort }));
+  container.resources = { limits: { memory: `${spec.memoryMiB}Mi` } };
+  container.securityContext = { privileged: false, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } };
+  return {
+    apiVersion: "v1",
+    kind: "Pod",
+    metadata: { name: spec.name },
+    spec: { hostUsers: false, automountServiceAccountToken: false, enableServiceLinks: false, restartPolicy: "Never", containers: [container] },
   };
 }
 
