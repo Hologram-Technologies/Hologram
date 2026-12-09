@@ -2327,7 +2327,8 @@ var init_agent_kernel = __esm({
       source: ["path", "principal", "mode"],
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
+      repair: ["origin", "checks", "claims", "harm", "principal", "tainted", "consent"],
       roster: ["action", "principal", "target", "name", "reach", "consent"],
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -2341,7 +2342,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse4 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -13047,6 +13048,7 @@ var init_kernel = __esm({
       tree: "tree",
       install: "install",
       substitute: "substitute",
+      format: "format",
       egress: "egress",
       secret: "secret",
       model: "model",
@@ -13080,6 +13082,7 @@ var init_kernel = __esm({
       arrive: "arrive",
       extend: "extend",
       improve: "improve",
+      repair: "repair",
       roster: "roster",
       hold: "hold",
       budget: "budget",
@@ -13099,6 +13102,7 @@ var init_kernel = __esm({
       sleep: "sleep",
       size: "size",
       attach: "attach",
+      cores: "cores",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -13119,7 +13123,11 @@ var init_kernel = __esm({
       appfetch: "appfetch",
       appexternal: "appexternal",
       appipc: "appipc",
-      appapi: "appapi"
+      appapi: "appapi",
+      desk: "desk",
+      panel: "panel",
+      side: "side",
+      card: "card"
     });
     kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
     pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
@@ -18779,7 +18787,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:5f1efecf326cda4b2da6bdb92d7f7235f9f4fe80093c62fbddc2810a7083d3f6") ? "blake3:5f1efecf326cda4b2da6bdb92d7f7235f9f4fe80093c62fbddc2810a7083d3f6" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:f32fee415043d135c5998b61f1dc5627a1da5f63904925afc788c75bb8d5f262") ? "blake3:f32fee415043d135c5998b61f1dc5627a1da5f63904925afc788c75bb8d5f262" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -23759,13 +23767,19 @@ function checkSurface(elements) {
     if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse25("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
     if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse25("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
     if (c.within && seen.get(e.parent)?.slot !== c.within) refuse25("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
-    if (e.text !== "" && !c.text) refuse25("surface.text", `${e.slot} ${e.id} holds no text`);
-    if (e.text.length > TEXT_MOST) refuse25("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
-    if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse25("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
-    if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse25("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+    checkFields(e, i);
     seen.set(e.id, e);
   });
   return elements;
+}
+function checkFields(e, i) {
+  for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse25("surface.field", `element ${i} has no ${f}`);
+  const c = CATALOG[e.slot] ?? refuse25("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
+  if (e.text !== "" && !c.text) refuse25("surface.text", `${e.slot} ${e.id} holds no text`);
+  if (e.text.length > TEXT_MOST) refuse25("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
+  if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse25("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+  if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse25("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+  return e;
 }
 function writeSurface({ module: module2, elements }) {
   if (!MODULE.test(module2 ?? "")) refuse25("surface.module", `${JSON.stringify(module2)} is not a module name`);
@@ -24029,6 +24043,7 @@ function stepsOf(calls, effectOf) {
   const kept = [];
   for (const c of calls) {
     if (c.answer !== "ok" || c.result && typeof c.result === "object" && "error" in c.result) continue;
+    if (c.by === "harness") continue;
     if (["checkpoint", "restore", "diff", "skill.run", "remember", "plugins.install"].includes(c.name)) continue;
     const check = c.name === "prism.check" || c.name === "lexlean_check" || c.name === "prism.build";
     if (check && c.result?.status !== 0) continue;
@@ -24124,7 +24139,23 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
+}
+function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
+}
+function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO2.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
+  };
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -24144,7 +24175,7 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, CORES, ENGINE_HOLDS;
 var init_fleet = __esm({
   "fleet.mjs"() {
     FIELDS3 = Object.freeze({
@@ -24158,9 +24189,10 @@ var init_fleet = __esm({
       scale: ["change", "bound", "quota", "node", "pool", "pressure"],
       sleep: ["holder", "pool", "storage"],
       size: ["memory", "processors", "use", "pressure"],
-      attach: ["holder", "use", "place"]
+      attach: ["holder", "use", "place"],
+      cores: ["size", "processors", "engine"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -24173,6 +24205,8 @@ var init_fleet = __esm({
       medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
+    CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+    ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
   }
 });
 
@@ -26689,6 +26723,122 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   const useSkills = (fn) => {
     skillsNow = fn;
   };
+  const REPAIR_TRIES = 3;
+  const REPAIRED = ["lexlean_check", "prism.check"];
+  const harmed = /* @__PURE__ */ new Set();
+  let harms = { seen: async (name) => harmed.has(name), note: async (name) => {
+    harmed.add(name);
+  } };
+  const useHarms = (kept) => {
+    harms = kept;
+  };
+  const asWrite = (step) => {
+    const path = rel(step.input?.path), find = step.input?.find, replace = step.input?.replace;
+    if (typeof find !== "string" || !find || typeof replace !== "string") return { error: "rewrite.form", message: "a rewrite names a path, the text to find and its replacement" };
+    const at = `${root}/${path}`;
+    if (!path.endsWith(".lex.tex") || !branch.vfs.fs.exists(at)) return { error: "rewrite.path", message: `${path} is no LexLean module of the branch` };
+    const held = branch.vfs.fs.readFile(at);
+    const text2 = typeof held === "string" ? held : dec28.decode(held);
+    if (!text2.includes(find)) return { error: "rewrite.nomatch", message: `${path} does not hold the text this rewrite replaces` };
+    return { name: "write_file", input: { path, content: text2.split(find).join(replace) } };
+  };
+  const theoremsOf2 = (project) => {
+    const stated = /* @__PURE__ */ new Map();
+    for (const [path, bytes2] of filesOf(branch.vfs, root)) {
+      if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || project !== "" && !path.startsWith(`${project}/`)) continue;
+      const text2 = typeof bytes2 === "string" ? bytes2 : dec28.decode(bytes2);
+      for (const m of text2.matchAll(/theorem\{\s*name:\s*([A-Za-z_][\w']*)\s*,([\s\S]*?)\n\s*proof:/g)) stated.set(`${path}#${m[1]}`, m[2].replace(/\s+/g, " ").trim());
+    }
+    return stated;
+  };
+  async function repairAfter(c, failed, caller, sub) {
+    const project = rel(String(c.input?.project ?? c.input?.dir ?? "")).replace(/^\.$/, "").replace(/\/+$/, "");
+    const diagnostics = Array.isArray(failed.report?.diagnostics) ? failed.report.diagnostics : [];
+    const paths = [.../* @__PURE__ */ new Set([
+      ...diagnostics.map((d) => d?.primary?.path).filter((p) => typeof p === "string").map((p) => [project, "app", p].filter(Boolean).join("/")),
+      ...(failed.places ?? []).map((p) => p.file)
+    ])].filter((p) => typeof p === "string" && p.endsWith(".lex.tex") && branch.vfs.fs.exists(`${root}/${p}`));
+    if (paths.length !== 1) return null;
+    const path = paths[0];
+    const said2 = diagnostics.map((d) => `${d?.code ?? ""} ${d?.message ?? ""}`).join(" ");
+    const fits = (await skillsNow()).filter((k) => k.skill.steps.every((s) => s.tool === "rewrite") && applies(k.skill, said2)).slice(0, REPAIR_TRIES);
+    if (!fits.length) return null;
+    const inner = { ...caller, repairing: true, consent: /* @__PURE__ */ new Set() };
+    const facts = { origin: "own", principal: session.principal === "outside" ? "outside" : "agent", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" };
+    const judge2 = async (more) => (await askAll(kernels, [["repair", { ...facts, ...more }]]))[0];
+    const held = branch.vfs.fs.readFile(`${root}/${path}`);
+    const before = typeof held === "string" ? held : dec28.decode(held);
+    const stated = theoremsOf2(project);
+    const back = async () => {
+      await branch.write(path, before);
+      const now = branch.vfs.fs.readFile(`${root}/${path}`);
+      if ((typeof now === "string" ? now : dec28.decode(now)) !== before) throw Object.assign(new Error(`${path} could not be put back as it was before the repair`), { code: "repair.rollback" });
+    };
+    const tried = [];
+    for (const [n, k] of fits.entries()) {
+      const harm = await harms.seen(k.name) ? "seen" : "none";
+      const best = await judge2({ checks: "passed", claims: "proved", harm });
+      if (best !== "keep" && best !== "ask") {
+        tried.push({ skill: k.name, answer: best });
+        continue;
+      }
+      let steps;
+      try {
+        steps = stepsWith(k.skill, { path });
+      } catch (error) {
+        tried.push({ skill: k.name, answer: "drop", error: error?.code ?? "failed" });
+        continue;
+      }
+      let ok2 = true;
+      for (const step of steps) {
+        const write = asWrite(step);
+        if (write.error || write.input.path !== path) {
+          tried.push({ skill: k.name, answer: "drop", error: write.error ?? "rewrite.path" });
+          ok2 = false;
+          break;
+        }
+        const [w2] = await call([{ id: `${c.id}-repair-${n + 1}-${step.id}`, ...write }], inner);
+        sub.push({ ...w2, input: { path, skill: k.name }, within: c.id, by: "harness" });
+        if (w2.answer !== "ok" || w2.result && typeof w2.result === "object" && "error" in w2.result) {
+          tried.push({ skill: k.name, answer: w2.answer === "ok" ? "drop" : w2.answer, ...w2.result?.error ? { error: w2.result.error } : {} });
+          ok2 = false;
+          break;
+        }
+      }
+      if (!ok2) {
+        await back();
+        continue;
+      }
+      const [again] = await call([{ id: `${c.id}-repair-${n + 1}-check`, name: c.name, input: c.input ?? {} }], inner);
+      sub.push({ ...again, input: c.input ?? {}, within: c.id, by: "harness" });
+      const checks = again.answer === "ok" && again.result?.status === 0 ? "passed" : "failed";
+      let claims = "none";
+      if (checks === "passed") {
+        const after = theoremsOf2(project);
+        if ([...stated].some(([name, statement]) => after.get(name) !== statement)) claims = "failed";
+        else if (stated.size > 0 && c.name === "prism.check") claims = "proved";
+        else if (stated.size > 0) {
+          const [proved] = await call([{ id: `${c.id}-repair-${n + 1}-prove`, name: "prism.check", input: { dir: project || "." } }], inner);
+          sub.push({ ...proved, input: { dir: project || "." }, within: c.id, by: "harness" });
+          claims = proved.answer === "ok" && proved.result?.status === 0 ? "proved" : "failed";
+        }
+      }
+      const answer2 = await judge2({ checks, claims, harm });
+      tried.push({ skill: k.name, answer: answer2 });
+      if (answer2 === "keep") {
+        return { ...again.result, repaired: {
+          skill: k.name,
+          path,
+          failed: { status: failed.status, diagnostics: diagnostics.slice(0, 8).map((d) => ({ code: d?.code ?? null, message: String(d?.message ?? "").slice(0, 300), line: d?.primary?.line_start ?? null })) },
+          note: `The check failed. The learned skill ${k.name} rewrote ${path} and the check then passed${claims === "proved" ? ", with every theorem the project stated still stated and proved" : ""}. The file is no longer what you wrote: read it before you change it again.`
+        } };
+      }
+      await back();
+      if (claims === "failed") await harms.note(k.name);
+      if (answer2 === "ask") break;
+    }
+    return { ...failed, repair: { tried, ...tried.at(-1)?.answer === "ask" ? { waiting: `The learned skill ${tried.at(-1).skill} repairs this, and it waits for the person's yes; the module is as you left it.` } : {} } };
+  }
   let helpers = null;
   const useHelpers = (h) => {
     helpers = h;
@@ -26955,7 +27105,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
             const steps = stepsWith(found.skill, c.input?.vars ?? {});
             const ran = [];
             for (const step of steps) {
-              const [r] = await call([{ ...step, id: `${c.id}-${step.id}` }], caller);
+              const write = step.name === "rewrite" ? asWrite(step) : step;
+              const [r] = write.error ? [{ id: `${c.id}-${step.id}`, name: "rewrite", answer: "ok", result: write }] : await call([{ ...write, id: `${c.id}-${step.id}` }], caller);
               ran.push(r);
               if (r.answer !== "ok" || r.result && typeof r.result === "object" && "error" in r.result) break;
             }
@@ -26975,6 +27126,14 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       } catch (error) {
         result = { error: error?.code ?? "failed", message: String(error?.message ?? error) };
       }
+      if (REPAIRED.includes(c.name) && !caller.repairing && result && typeof result === "object" && Number.isInteger(result.status) && result.status !== 0) {
+        const sub = [];
+        const repaired = await repairAfter(c, result, caller, sub);
+        if (repaired) {
+          result = repaired;
+          out.push(...sub);
+        }
+      }
       const label3 = store ? (await store.putBlob(enc33.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
@@ -26987,7 +27146,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     candidates.clear();
   };
   const all = () => [...toolList(), ...Object.entries(machineRows).map(([name, t]) => ({ name, description: t.description, schema: t.schema })), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session, useHarms });
 }
 var COMPONENTS, enc33, dec28, CLASS, SELECTION, selected, UNSUPPORTED, LEXLEAN_CODE, str3, obj3, dirArg, TOOLS, toolList, mcpToolList, quote, NETWORK, outside;
 var init_agent_tools = __esm({
@@ -30507,7 +30666,7 @@ var init_agent_scoreboard = __esm({
 });
 
 // ui-surfaces.mjs
-var SURFACES, ROLES3, DESK;
+var SURFACES, ROLES3, DESK, APPS, SNAP_NAMES, DESK_CODES, LAYOUTS, PANEL_SAYS, PANEL_CODES, SIDE_SAYS, SIDE_CODES, CARD_SAYS, CARD_CODES, FRAME_SAYS, FRAME_CODES;
 var init_ui_surfaces = __esm({
   "ui-surfaces.mjs"() {
     SURFACES = Object.freeze({
@@ -30791,6 +30950,115 @@ var init_ui_surfaces = __esm({
       "budget.full": "Every helper slot is busy. Q waits for one to finish.",
       "budget.idle": "No helper is running."
     });
+    APPS = Object.freeze([
+      Object.freeze({ "id": "assistant", "title": "Q", "url": "./agents.html", "icon": "#i-spark" }),
+      Object.freeze({ "id": "editor", "title": "Code Editor", "url": "./space.html#new", "icon": "#i-code" }),
+      Object.freeze({ "id": "projects", "title": "Projects", "url": "./space.html", "icon": "#i-folder" }),
+      Object.freeze({ "id": "console", "title": "System Console", "url": "./console.html", "icon": "#i-terminal" })
+    ]);
+    SNAP_NAMES = Object.freeze(["full", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "left-third", "middle-third", "right-third", "left-two-thirds", "right-two-thirds"]);
+    DESK_CODES = Object.freeze({ "events": { "launch": 1, "focus": 2, "close": 3, "minimise": 4, "toggleMax": 5, "drop": 6, "openView": 7, "grab": 8, "move": 9, "release": 10, "snapTo": 11, "dock": 12, "refit": 13, "restore": 14, "offer": 15, "withdraw": 16 }, "grips": { "move": 1, "east": 2, "south": 3, "west": 4, "southEast": 5, "southWest": 6 }, "eventNumbers": 15, "deskNumbers": 12, "windowNumbers": 9 });
+    LAYOUTS = Object.freeze([
+      Object.freeze(["left", "right"]),
+      Object.freeze(["left-two-thirds", "right-third"]),
+      Object.freeze(["left-third", "middle-third", "right-third"]),
+      Object.freeze(["top-left", "top-right", "bottom-left", "bottom-right"])
+    ]);
+    PANEL_SAYS = Object.freeze([
+      "Not saved: {why}",
+      "Checking {name}: it must verify, with every vector replayed\u2026",
+      "{name} is installed: {what}. Q may call them from its next request.",
+      "Not installed (the extend word answered {what}): {why}.",
+      "Not installed (the extend word answered {what}).",
+      "{name} removed: Q no longer has its tools.",
+      "Plugins are not open on this page.",
+      "Not kept: no key was typed.",
+      "Not kept: that looks like a {owner} key, and the provider chosen is {chosen}. Choose {owner} and paste it again.",
+      "Kept sealed as {name}, for {host} only. It is never shown again.",
+      "Not kept: {why}",
+      "{name} runs in this tab: its {size} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.",
+      "Not granted: a model needs its name and a key.",
+      "{name} may be called in this holospace.",
+      "The catalogue is not open on this page.",
+      "Nothing in Skillz or the Hermes marketplace fits those words.",
+      "Fetching {name} at its pinned version\u2026",
+      "Not added ({what}): {why}.",
+      "Not added ({what}).",
+      "{name} is added: Q reads it when a request fits it.",
+      "Saved.",
+      "Not added: that is not an address.",
+      "Not added: a remote server is reached only over HTTPS.",
+      "{name}: {count} tools found. Give each a class to let the agent use it.",
+      "Not added: {why}",
+      "Not added: a page is read only over HTTPS.",
+      "@Docs {name}: {host} may be read.",
+      "{host} may be read for @Web.",
+      "Web search by {name}: the key is sealed, for {host} only. What comes back is read as untrusted.",
+      "Not kept: {why}.",
+      "share publishes to the IPFS node at {name}. Allow {origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).",
+      "Not kept: no token was typed.",
+      "share publishes to github:{name}; the token is sealed, for api.github.com only.",
+      "surface-kit is not offered on this page.",
+      "share hands the holo over as a file again; nothing is published.",
+      "{name} removed: Q no longer reads it.",
+      "@Docs {name} removed.",
+      "{host} may no longer be read.",
+      "The keys could not be listed: {why}",
+      "{name} removed, and every model that used it.",
+      "{name} may no longer be called.",
+      "{what}: {name}.",
+      "{what}: not allowed.",
+      "{name} removed.",
+      "That version of this screen failed before; the screen stays as it is.",
+      "That change to this screen did not hold (missing: {what}); it is back as it was.",
+      "share publishes to the IPFS node at {ipfs}.",
+      "share publishes to github:{github}.",
+      "share hands the holo over as a file: nowhere to publish is named.",
+      "Not connected.",
+      "Connecting to this machine's port {port}\u2026",
+      "Nothing answers on this machine's port {port}. Start holospace-mcp-bridge, then connect.",
+      "Waiting for your answer.",
+      "Paired with {name}\u2026: it may read, and edit its own branch for you to review.",
+      "Paired with {name}\u2026: it may read only.",
+      "Not paired: {why}.",
+      "Not paired.",
+      "Not connected: {why}.",
+      "{name}: {host} ({header})",
+      "{name} (in this tab, no key, nothing leaves this device)",
+      "{name} ({label}, key {key}, keeps nothing)",
+      "{name} ({label}, key {key}, may keep requests)",
+      "{name}: {what}",
+      "{name}: {why}"
+    ]);
+    PANEL_CODES = Object.freeze({ "on": { "look": 0, "paint": 1, "keyProvider": 2, "modelProvider": 3, "keysListed": 4, "submit": 5, "request": 6, "choice": 7, "done": 8, "installFile": 9, "item": 10, "addSkill": 11, "keysFailed": 12, "bridgeState": 13, "pairAsked": 14, "connectFailed": 15, "pairAnswered": 16, "connect": 17, "disconnect": 18, "drawAsked": 19 }, "form": { "key": 1, "model": 2, "skills": 3, "limits": 4, "server": 5, "page": 6, "search": 7, "ipfs": 8, "github": 9 }, "request": { "file": 1, "kit": 2, "stop": 3 }, "item": { "skill": 1, "plugin": 2, "doc": 3, "host": 4, "key": 5, "model": 6, "class": 7, "server": 8 }, "do": { "grantKey": 1, "grantLocal": 2, "grantModel": 3, "searchSkills": 4, "saveLimits": 5, "addServer": 6, "addPage": 7, "grantSearch": 8, "keepIpfs": 9, "grantGithub": 10, "chooseFile": 11, "installKit": 12, "stopPublishing": 13, "keepChoice": 14, "installFile": 15, "addSkill": 16, "itemSkill": 21, "itemPlugin": 22, "itemDoc": 23, "itemHost": 24, "itemKey": 25, "itemModel": 26, "itemClass": 27, "itemServer": 28, "settleNone": 30, "settleRead": 31, "settleWrite": 32, "connect": 33, "disconnect": 34, "putSurface": 40, "restoreSurface": 41 }, "outcome": { "done": 1, "failed": 2, "unsaved": 3 }, "bridge": { "off": 0, "connecting": 1, "unreachable": 2, "pairing": 3, "paired": 4, "refused": 5 }, "pick": { "none": 0, "providerKey": 1, "keptKey": 2 }, "paint": { "nothing": 0, "settings": 1, "plugins": 2 }, "row": { "key": 1, "model": 2, "result": 3, "plugin": 4 }, "eventNumbers": 5, "stateNumbers": 18, "viewNumbers": 15, "rowNumbers": 4 });
+    SIDE_SAYS = Object.freeze([
+      "Pinned",
+      "Projects",
+      "A project begins with your first message.",
+      "Drag a project here.",
+      "Pin",
+      "Unpin",
+      "Move to",
+      "New section\u2026",
+      "Remove from the sidebar",
+      "Rename",
+      "Delete the section",
+      "Section name",
+      "More for {name}",
+      "More for the section {name}",
+      "Show the chats of {name}",
+      "Hide the chats of {name}",
+      "Q is working",
+      "Q answered",
+      "{n} file changed on Q's branch",
+      "{n} files changed on Q's branch",
+      "More"
+    ]);
+    SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
+    CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
+    CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
+    FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q"]);
+    FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 21 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
   }
 });
 
@@ -31026,9 +31294,10 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     const passed = checks.every((c) => c.answer === "ok" && c.result?.status === 0);
     const summary = checks.map((c) => ({ tool: c.name, answer: c.answer, status: c.result?.status ?? null }));
     const standing = settings.selfImprove === true ? "granted" : "none";
-    const improved = await ask(kernels, "improve", { proposer: "agent", checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none" });
+    const proposer = settings.principal === "outside" ? "outside" : "agent";
+    const improved = await ask(kernels, "improve", { proposer, checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none", tainted: tools.session?.tainted ? "yes" : "no" });
     if (improved !== "keep") return { answer: improved, checks: summary, heldout };
-    const answer2 = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: "fresh" });
+    const answer2 = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: consent ? "fresh" : standing === "granted" ? "standing" : "none" });
     if (answer2 !== "load") return { answer: answer2, checks: summary, heldout };
     const at = `${root}/${proposal.path}`;
     if (!live2.fs.exists(at.slice(0, at.lastIndexOf("/")))) live2.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
