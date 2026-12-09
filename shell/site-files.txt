@@ -186,6 +186,7 @@ views-dom.mjs
 views-feed.mjs
 views.mjs
 voice-audio.mjs
+voice-dock.mjs
 voice-echo.mjs
 voice-engines.mjs
 voice-kokoro-gpu.mjs
