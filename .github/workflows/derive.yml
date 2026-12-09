@@ -18,6 +18,9 @@ on:
       surface:
         description: "1: each round edits the settings surface's Agents heading, as the self-edit test does"
         default: "0"
+      extra:
+        description: "Lines to type and time in place of the rest, joined by ;;"
+        default: ""
       edits:
         description: "Per folder: path::was=>now, joined by ;;"
         default: "app/src/App.lex.tex::heading := \"Hologram boot\"=>heading := \"Hologram boots\";;app/src/App.lex.tex::heading := \"hologram-ui\"=>heading := \"hologram-ui \""
@@ -63,6 +66,7 @@ jobs:
           MEASURE_EDITS: ${{ inputs.edits }}
           MEASURE_ROUNDS: ${{ inputs.rounds }}
           MEASURE_WHOLE: ${{ inputs.whole }}
+          MEASURE_EXTRA: ${{ inputs.extra }}
           MEASURE_SURFACE: ${{ inputs.surface }}
         run: |
           node frame/build.mjs && node bundle.mjs && (node self.mjs || true) && node precache.mjs

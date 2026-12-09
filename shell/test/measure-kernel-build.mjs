@@ -108,8 +108,11 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
         return result;
       };
       if (!WHOLE) await run("enter", `cd ${project}`);
-      const ROUNDS = Number(process.env.MEASURE_ROUNDS ?? 0);
-      if (ROUNDS > 0) await run("cold", WHOLE ? `check ${project} --json` : "check --json");
+      // MEASURE_EXTRA: lines typed as they are, joined by ;; (each timed), in place of the rest.
+      const EXTRA = (process.env.MEASURE_EXTRA ?? "").split(";;").map((l) => l.trim()).filter(Boolean);
+      for (const line of EXTRA) await run("extra", line);
+      const ROUNDS = EXTRA.length ? -1 : Number(process.env.MEASURE_ROUNDS ?? 0);
+      if (ROUNDS < 0) { /* extra lines only */ } else if (ROUNDS > 0) await run("cold", WHOLE ? `check ${project} --json` : "check --json");
       else {
       await run("cold", "build --json");
       await run("cold", "verify --json");
