@@ -33,14 +33,19 @@ const alone = (work) => {
   return next;
 };
 
-/** A state's bytes: one spelling for one state, its keys in order, so the same memory has the same address anywhere. */
-export const memoryBytes = ({ prev = null, rules = [], means = [] }) => enc.encode(JSON.stringify({ means, prev, rules, schema: MEMORY_SCHEMA }));
+/**
+ * A state's bytes: one spelling for one state, its keys in order, so the same memory has the same address anywhere.
+ * `count` is how many states came before it, the longest way: one more than the state it was made on, and when two
+ * are made one, one more than the higher. A state with a lower count than one already agreed on is an older one.
+ */
+export const memoryBytes = ({ prev = null, rules = [], means = [], count = 0 }) => enc.encode(JSON.stringify({ count, means, prev, rules, schema: MEMORY_SCHEMA }));
 /** The state the bytes spell, or null when they are not one. */
 export function readMemory(bytes) {
   let read;
   try { read = JSON.parse(dec.decode(bytes)); } catch { return null; }
-  if (read?.schema !== MEMORY_SCHEMA || !table(read.rules) || !table(read.means) || !(read.prev === null || LABEL.test(read.prev))) return null;
-  return { prev: read.prev, rules: read.rules, means: read.means };
+  const count = read?.count ?? 0;
+  if (read?.schema !== MEMORY_SCHEMA || !table(read.rules) || !table(read.means) || !(read.prev === null || LABEL.test(read.prev)) || !Number.isSafeInteger(count) || count < 0) return null;
+  return { prev: read.prev, rules: read.rules, means: read.means, count };
 }
 
 /**
@@ -51,7 +56,7 @@ export function readMemory(bytes) {
  */
 export function qMemory({ open, delay = 150 }) {
   const counts = { saved: 0, same: 0, conflicts: 0, failed: 0, renewed: 0 };
-  let store = null, label = null, state = { prev: null, rules: [], means: [] }, wanted = null, timer = null, writing = Promise.resolve();
+  let store = null, label = null, state = { prev: null, rules: [], means: [], count: 0 }, wanted = null, timer = null, writing = Promise.resolve();
   const read = async () => {
     const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
     const object = at ? await store.getObject(at) : null;
@@ -74,7 +79,7 @@ export function qMemory({ open, delay = 150 }) {
     const next = { rules: part.rules ?? state.rules, means: part.means ?? state.means };
     if (label && same(next.rules, state.rules) && same(next.means, state.means)) { counts.same += 1; return; }
     for (let turn = 0; turn < 3; turn += 1) {
-      const now = { prev: label, ...next };
+      const now = { prev: label, ...next, count: state.count + 1 };
       const manifest = await put(now);
       try { await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label }); label = manifest; state = now; counts.saved += 1; return; }
       catch (error) {
@@ -105,7 +110,7 @@ export function qMemory({ open, delay = 150 }) {
       const next = writing.then(async () => {
         await ready;
         return alone(async () => {
-          const now = { prev: label, rules: [...(part.rules ?? state.rules)], means: [...(part.means ?? state.means)] };
+          const now = { prev: label, rules: [...(part.rules ?? state.rules)], means: [...(part.means ?? state.means)], count: state.count + 1 };
           if ((await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG)) !== label) { counts.conflicts += 1; return false; }
           const manifest = await put(now);
           await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
@@ -117,12 +122,12 @@ export function qMemory({ open, delay = 150 }) {
       return next.catch((error) => (error?.code === "store.conflict" ? false : true));
     },
     /** The address a state has, here and on any device: the same state is the same object. */
-    labelOf: async (given) => { await ready; return put({ prev: given.prev, rules: given.rules, means: given.means }); },
+    labelOf: async (given) => { await ready; return put({ prev: given.prev, rules: given.rules, means: given.means, count: given.count ?? 0 }); },
     /** Make `given` the state that stands, as it is, so it keeps the address it has elsewhere. */
     adopt(given) {
       const next = writing.then(async () => {
         await ready;
-        const now = { prev: given.prev, rules: [...given.rules], means: [...given.means] };
+        const now = { prev: given.prev, rules: [...given.rules], means: [...given.means], count: given.count ?? state.count + 1 };
         const manifest = await put(now);
         await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
         label = manifest; state = now; counts.saved += 1;
@@ -140,11 +145,11 @@ export function qMemory({ open, delay = 150 }) {
       const next = writing.then(async () => { await ready; const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG); if (at !== label) { const found = await read().catch(() => null); if (found) { label = found.at; state = found.got; counts.renewed += 1; } } });
       writing = next.catch(() => {});
       await writing;
-      return { prev: state.prev, rules: [...state.rules], means: [...state.means] };
+      return { prev: state.prev, rules: [...state.rules], means: [...state.means], count: state.count };
     },
     /** The address of the state that stands, or null before the first. */
     label: () => label,
-    state: () => ({ prev: state.prev, rules: [...state.rules], means: [...state.means] }),
+    state: () => ({ prev: state.prev, rules: [...state.rules], means: [...state.means], count: state.count }),
     counts: () => ({ ...counts }),
   };
 }

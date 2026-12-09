@@ -11323,7 +11323,7 @@ var alone = (work) => {
   });
   return next;
 };
-var memoryBytes = ({ prev = null, rules = [], means = [] }) => enc4.encode(JSON.stringify({ means, prev, rules, schema: MEMORY_SCHEMA }));
+var memoryBytes = ({ prev = null, rules = [], means = [], count = 0 }) => enc4.encode(JSON.stringify({ count, means, prev, rules, schema: MEMORY_SCHEMA }));
 function readMemory(bytes) {
   let read;
   try {
@@ -11331,12 +11331,13 @@ function readMemory(bytes) {
   } catch {
     return null;
   }
-  if (read?.schema !== MEMORY_SCHEMA || !table(read.rules) || !table(read.means) || !(read.prev === null || LABEL3.test(read.prev))) return null;
-  return { prev: read.prev, rules: read.rules, means: read.means };
+  const count = read?.count ?? 0;
+  if (read?.schema !== MEMORY_SCHEMA || !table(read.rules) || !table(read.means) || !(read.prev === null || LABEL3.test(read.prev)) || !Number.isSafeInteger(count) || count < 0) return null;
+  return { prev: read.prev, rules: read.rules, means: read.means, count };
 }
 function qMemory({ open: open2, delay = 150 }) {
   const counts = { saved: 0, same: 0, conflicts: 0, failed: 0, renewed: 0 };
-  let store = null, label = null, state = { prev: null, rules: [], means: [] }, wanted = null, timer = null, writing = Promise.resolve();
+  let store = null, label = null, state = { prev: null, rules: [], means: [], count: 0 }, wanted = null, timer = null, writing = Promise.resolve();
   const read = async () => {
     const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
     const object = at ? await store.getObject(at) : null;
@@ -11366,7 +11367,7 @@ function qMemory({ open: open2, delay = 150 }) {
       return;
     }
     for (let turn2 = 0; turn2 < 3; turn2 += 1) {
-      const now = { prev: label, ...next };
+      const now = { prev: label, ...next, count: state.count + 1 };
       const manifest = await put(now);
       try {
         await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
@@ -11414,7 +11415,7 @@ function qMemory({ open: open2, delay = 150 }) {
       const next = writing.then(async () => {
         await ready2;
         return alone(async () => {
-          const now = { prev: label, rules: [...part.rules ?? state.rules], means: [...part.means ?? state.means] };
+          const now = { prev: label, rules: [...part.rules ?? state.rules], means: [...part.means ?? state.means], count: state.count + 1 };
           if (await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG) !== label) {
             counts.conflicts += 1;
             return false;
@@ -11435,13 +11436,13 @@ function qMemory({ open: open2, delay = 150 }) {
     /** The address a state has, here and on any device: the same state is the same object. */
     labelOf: async (given) => {
       await ready2;
-      return put({ prev: given.prev, rules: given.rules, means: given.means });
+      return put({ prev: given.prev, rules: given.rules, means: given.means, count: given.count ?? 0 });
     },
     /** Make `given` the state that stands, as it is, so it keeps the address it has elsewhere. */
     adopt(given) {
       const next = writing.then(async () => {
         await ready2;
-        const now = { prev: given.prev, rules: [...given.rules], means: [...given.means] };
+        const now = { prev: given.prev, rules: [...given.rules], means: [...given.means], count: given.count ?? state.count + 1 };
         const manifest = await put(now);
         await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
         label = manifest;
@@ -11475,11 +11476,11 @@ function qMemory({ open: open2, delay = 150 }) {
       writing = next.catch(() => {
       });
       await writing;
-      return { prev: state.prev, rules: [...state.rules], means: [...state.means] };
+      return { prev: state.prev, rules: [...state.rules], means: [...state.means], count: state.count };
     },
     /** The address of the state that stands, or null before the first. */
     label: () => label,
-    state: () => ({ prev: state.prev, rules: [...state.rules], means: [...state.means] }),
+    state: () => ({ prev: state.prev, rules: [...state.rules], means: [...state.means], count: state.count }),
     counts: () => ({ ...counts })
   };
 }

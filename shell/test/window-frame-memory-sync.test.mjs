@@ -10,7 +10,7 @@ import { ready as hashReady } from "../hash.mjs";
 import { kappaRemote } from "../kappa-remote.mjs";
 import { labelOf, memoryBacking, openStore } from "../store.mjs";
 import { MEMORY_REPOSITORY, memoryBytes, qMemory } from "../window-frame-memory.mjs";
-import { REMOTE_TAG, SYNCED_TAG, memoryKeys, memoryNamespace, openState, qMemorySync, sealState } from "../window-frame-memory-sync.mjs";
+import { REMOTE_TAG, SEALED_BLOCK, SYNCED_TAG, memoryKeys, memoryNamespace, openState, qMemorySync, sealState } from "../window-frame-memory-sync.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -54,7 +54,11 @@ test("a state is sealed the same way each time, opens only with the person's sec
   const a = await sealState(keys, PRISM, state), b = await sealState(keys, PRISM, state);
   assert.equal(labelOf(a), labelOf(b), "one state, one sealed address");
   assert.notEqual(labelOf(a), labelOf(await sealState(keys, PRISM, memoryBytes({ rules: [1, 7, 1902], means: [3, 4] }))));
-  assert.deepEqual(await openState(keys, PRISM, a), state);
+  assert.deepEqual((await openState(keys, PRISM, a)).slice(0, state.length), state);
+  assert.equal((await openState(keys, PRISM, a)).length, SEALED_BLOCK);
+  const full = memoryBytes({ rules: Array.from({ length: 288 }, (_, i) => 4808584372417000 + i), means: Array.from({ length: 200 }, (_, i) => 4808584372417000 + i) });
+  assert.ok(full.length < SEALED_BLOCK, `the fullest tables are ${full.length} bytes`);
+  assert.equal((await sealState(keys, PRISM, full)).length, a.length, "sealed, the emptiest and the fullest memory are the same size");
   assert.ok(!dec.decode(a).includes("1901"), "the tables are not in what is sealed");
   await assert.rejects(openState(await memoryKeys(WRONG), PRISM, a), { code: "memory.sealed" });
   await assert.rejects(openState(keys, OTHER, a), { code: "memory.sealed" });
@@ -152,4 +156,42 @@ test("another person's secret, a changed sealed state and a tag naming something
   assert.equal(fresh.memory.label(), null);
   reg.blobs.set(label, kept);
   assert.equal((await (await device(reg)).sync.sync()).answer, "took");
+});
+
+// Found by the SI session: a registry's keeper who set the tag back to an older sealed state rolled back the very
+// device that made the newer one, and a rule the person had undone came back.
+test("an older state put back in the registry is not taken by a device that has agreed on a newer one", async () => {
+  const reg = registry();
+  const phone = await device(reg);
+  await phone.teach({ rules: [1, 7, 1901] });
+  await phone.sync.sync();
+  const older = reg.tags.get(REMOTE_TAG);
+  await phone.teach({ rules: [1, 7, 1901, 1, 8, 1901] });
+  await phone.sync.sync();
+  await phone.teach({ rules: [1, 8, 1901] }); // the first rule undone
+  await phone.sync.sync();
+  const stands = phone.memory.label();
+  reg.tags.set(REMOTE_TAG, older);
+  const said = await phone.sync.sync();
+  assert.equal(said.answer, "pushed");
+  assert.ok(said.older);
+  assert.equal(phone.memory.label(), stands);
+  assert.deepEqual(phone.memory.state().rules, [1, 8, 1901], "the undone rule did not come back");
+  assert.notEqual(reg.tags.get(REMOTE_TAG), older, "and the registry has the newer one again");
+  assert.equal(phone.sync.counts().older, 1);
+  // A registry that lost its tag: a second device that is behind pushes its own, and the first does not take it.
+  const desk = await device(reg);
+  reg.tags.set(REMOTE_TAG, older);
+  await desk.sync.sync();
+  reg.tags.delete(REMOTE_TAG);
+  assert.equal((await desk.sync.sync()).answer, "pushed");
+  assert.equal((await phone.sync.sync()).answer, "pushed");
+  assert.equal(phone.memory.label(), stands);
+  assert.equal((await desk.sync.sync()).answer, "took");
+  assert.equal(desk.memory.label(), stands);
+  // Stated limit: a device that has never synced has agreed on nothing, and takes what it is handed.
+  reg.tags.set(REMOTE_TAG, older);
+  const fresh = await device(reg);
+  assert.equal((await fresh.sync.sync()).answer, "took");
+  assert.deepEqual(fresh.memory.state().rules, [1, 7, 1901]);
 });

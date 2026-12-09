@@ -26,7 +26,9 @@ test("a state has one spelling and so one address, and what is not a state is no
   const a = memoryBytes({ rules: [1, 7, 1901], means: [3, 4], prev: null });
   assert.equal(labelOf(a), labelOf(memoryBytes({ means: [3, 4], prev: null, rules: [1, 7, 1901] })));
   assert.notEqual(labelOf(a), labelOf(memoryBytes({ rules: [1, 7, 1902], means: [3, 4] })));
-  assert.deepEqual(readMemory(a), { prev: null, rules: [1, 7, 1901], means: [3, 4] });
+  assert.deepEqual(readMemory(a), { prev: null, rules: [1, 7, 1901], means: [3, 4], count: 0 });
+  assert.equal(readMemory(memoryBytes({ count: 7 })).count, 7);
+  assert.equal(readMemory(new TextEncoder().encode('{"schema":"hologram/q-memory/1","rules":[],"means":[],"prev":null,"count":-1}')), null);
   const enc = new TextEncoder();
   for (const not of ["{", "[]", '{"schema":"other","rules":[],"means":[],"prev":null}', '{"schema":"hologram/q-memory/1","rules":[-1],"means":[],"prev":null}', '{"schema":"hologram/q-memory/1","rules":[],"means":"x","prev":null}', '{"schema":"hologram/q-memory/1","rules":[],"means":[],"prev":"sha256:00"}']) assert.equal(readMemory(enc.encode(not)), null, not);
 });
