@@ -1,7 +1,7 @@
 // The front door's hand-over to the app (front-app.mjs): what is done for someone who has come in.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { APP_LINK, frontPlan } from "../front-app.mjs";
+import { APP_LINK, frontPlan, inAppOrigin } from "../front-app.mjs";
 import { appLink } from "../get-app.mjs";
 
 const windows = appLink({ platform: "Windows", arch: "x86" });
@@ -17,6 +17,18 @@ test("a system with no app is told so, and Not now is kept for the tab", () => {
   assert.equal(frontPlan({ inApp: false, installer: phone, gesture: true, later: false }), "none");
   assert.equal(frontPlan({ inApp: false, installer: windows, gesture: true, later: true }), "nothing");
   assert.equal(frontPlan({ inApp: false, installer: phone, gesture: false, later: true }), "nothing");
+});
+
+test("the app is known by its own origin on every system, phones included, and no website has it", () => {
+  // Windows and Android (Tauri's http://<scheme>.localhost), macOS, Linux and iOS (its own scheme).
+  assert.equal(inAppOrigin("http://hologram.localhost"), true);
+  assert.equal(inAppOrigin("hologram://localhost"), true);
+  for (const site of ["https://gethologram.ai", "http://localhost:4173", "https://hologram.localhost", "http://hologram.localhost:8080", "http://evil.hologram.localhost", "null", ""]) {
+    assert.equal(inAppOrigin(site), false, site);
+  }
+  // In the phone app a guest is asked nothing: the proved door word decides what follows (PR 238 saw "none" here).
+  const phone = appLink({ platform: "Android", ua: "Linux; Android 14" });
+  assert.equal(frontPlan({ inApp: inAppOrigin("http://hologram.localhost"), installer: phone, gesture: true, later: false }), "nothing");
 });
 
 test("the link is one the app maps to a page of its own release", () => {

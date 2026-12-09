@@ -28,6 +28,25 @@ export function frontPlan({ inApp, installer, gesture, later }) {
   return gesture ? "open" : "prompt";
 }
 
+/**
+ * Whether a page of `origin` is inside the app: the app serves its release on its own scheme, which no website has
+ * (`hologram://localhost` on macOS, Linux and iOS; `http://hologram.localhost` on Windows and Android, Tauri's custom
+ * protocol; desktop-tauri/src-tauri/src/lib.rs `release_url`). The desktop's Browser bridge is not the test: the
+ * phones' core does not inject it, and a phone in the app was told there is no app for it (PR 238, measured).
+ */
+export function inAppOrigin(origin) {
+  return origin === "hologram://localhost" || origin === "http://hologram.localhost";
+}
+
+/** The page is inside the app: on the app's own origin, or given the desktop's Browser bridge. */
+const inAppHere = () => {
+  let origin = "";
+  try { origin = location.origin; } catch { /* no location: not a page */ }
+  // A custom scheme's origin is opaque ("null") in some engines: its protocol and host say the same.
+  if (origin === "null") try { origin = `${location.protocol}//${location.host}`; } catch { /* as above */ }
+  return inAppOrigin(origin) || Boolean(globalThis.hologramBrowser);
+};
+
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (store, key) => { try { return store.getItem(key) === "1"; } catch { return false; } };
 const keep = (store, key) => { try { store.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
@@ -43,7 +62,7 @@ export async function installerHere(nav = navigator) {
  * Start the hand-over in `layer` (an empty element over the page). Gives { state, enter(gesture), leave() }: enter when
  * someone comes in, leave when they go. state.phase: idle | opening | prompt | none | handed.
  */
-export function startFrontApp({ layer, inApp = Boolean(globalThis.hologramBrowser), installer = installerHere(), wait = 2000, open = (href) => { el("a", { href }).click(); } }) {
+export function startFrontApp({ layer, inApp = inAppHere(), installer = installerHere(), wait = 2000, open = (href) => { el("a", { href }).click(); } }) {
   const state = { phase: "idle", plan: null };
   let timer = null, away = false;
   const noteAway = () => { if (document.visibilityState === "hidden" || !document.hasFocus()) away = true; };
