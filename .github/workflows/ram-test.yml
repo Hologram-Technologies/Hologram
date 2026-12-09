@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  HV_COMMIT: fc5fbf38767e1404910869a81048b7f32821a3d6
+  HV_COMMIT: 1440f7781abb01b90c06f462c5acbcfefe7555d6
   HV_OLD: eba76f8c47b2c080b37396a16235b2c0cbd17f8e
   BASE: blake3:8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d
   RELEASE: https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf
