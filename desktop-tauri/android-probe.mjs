@@ -1,0 +1,371 @@
+// What the Android webview gives Hologram's page, asked from outside the app (mobile.yml, the emulator job). The debug
+// APK is installed on a running emulator or phone with adb and started; the webview of a debug build answers Chrome's
+// DevTools protocol on a local socket (webview_devtools_remote_<pid>), which adb forwards to this computer. Every
+// question is then one expression evaluated in the page the app itself opened. Nothing in the app is changed or built
+// for this: the same APK a person would install.
+//
+// An answer is either measured, with its value, or "not measured" with the reason. Nothing is guessed. The run fails
+// only when the page the app shows is not the release's own (http://hologram.localhost/), or cannot be reached at all.
+//
+//   node desktop-tauri/android-probe.mjs --apk <file or folder> [--gradle <folder>] [--out <folder>]
+//   node desktop-tauri/android-probe.mjs --planted          the same check with a wrong address: must fail, and exits 0 only then
+//   node desktop-tauri/android-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port, to try the questions
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import { join } from "node:path";
+
+const arg = (name, otherwise = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? otherwise : process.argv[i + 1] ?? otherwise; };
+const flag = (name) => process.argv.includes(`--${name}`);
+const PACKAGE = arg("package", "ai.gethologram.desktop");
+const EXPECT = arg("expect", "http://hologram.localhost/");
+const OUT = arg("out", "android-probe");
+const PORT = Number(arg("port", "9222"));
+const PLANTED = flag("planted");
+const CDP_ONLY = arg("cdp");
+const WAIT = Number(arg("wait", PLANTED ? "15" : "120")) * 1000;
+const EMULATOR = "an emulator's answer, not a phone's";
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const measured = (value, note) => ({ measured: true, value, ...(note ? { note } : {}) });
+const notMeasured = (reason) => ({ measured: false, reason: String(reason).slice(0, 600) });
+const adb = (args, { binary = false, timeout = 60000 } = {}) => {
+  if (CDP_ONLY) throw new Error("no device in this run");
+  const out = execFileSync("adb", args, { timeout, maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "pipe"] });
+  return binary ? out : out.toString("utf8").trim();
+};
+const attempt = (ask) => { try { return measured(ask()); } catch (e) { return notMeasured(e.stderr?.toString().trim() || e.message); } };
+
+// --- Chrome's DevTools protocol, over a WebSocket written out here: no Origin header is sent (the webview refuses a
+// --- socket from an origin it was not told to allow), and nothing is installed on the runner for it.
+const getJson = (path) => new Promise((done, fail) => {
+  const req = http.get(`${CDP_ONLY ?? `http://127.0.0.1:${PORT}`}${path}`, { timeout: 5000 }, (res) => {
+    let text = "";
+    res.setEncoding("utf8").on("data", (d) => (text += d)).on("end", () => { try { done(JSON.parse(text)); } catch { fail(new Error(`not JSON from ${path}: ${text.slice(0, 120)}`)); } });
+  });
+  req.on("timeout", () => req.destroy(new Error(`no answer from ${path}`))).on("error", fail);
+});
+
+function connect(wsUrl) {
+  return new Promise((done, fail) => {
+    const u = new URL(wsUrl);
+    const req = http.request({ host: u.hostname, port: u.port, path: u.pathname + u.search, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": randomBytes(16).toString("base64") } });
+    req.on("error", fail);
+    req.on("response", (res) => fail(new Error(`the DevTools socket answered ${res.statusCode}, not an upgrade`)));
+    req.on("upgrade", (_res, socket, head) => {
+      let buffer = head, parts = [], id = 0;
+      const waiting = new Map(), listeners = [];
+      const frame = (opcode, payload) => {
+        const n = payload.length, mask = randomBytes(4);
+        const header = n < 126 ? Buffer.from([0x80 | opcode, 0x80 | n]) : n < 65536 ? Buffer.from([0x80 | opcode, 0x80 | 126, n >> 8, n & 255]) : Buffer.concat([Buffer.from([0x80 | opcode, 0x80 | 127]), (() => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(n)); return b; })()]);
+        const body = Buffer.from(payload);
+        for (let i = 0; i < n; i++) body[i] ^= mask[i & 3];
+        socket.write(Buffer.concat([header, mask, body]));
+      };
+      const message = (text) => {
+        const m = JSON.parse(text);
+        if (m.id && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); m.error ? w.fail(new Error(`${w.method}: ${m.error.message}`)) : w.done(m.result); }
+        else if (m.method) for (const l of listeners) l(m);
+      };
+      socket.on("data", (d) => {
+        buffer = Buffer.concat([buffer, d]);
+        for (;;) {
+          if (buffer.length < 2) return;
+          let n = buffer[1] & 127, at = 2;
+          if (n === 126) { if (buffer.length < 4) return; n = buffer.readUInt16BE(2); at = 4; } else if (n === 127) { if (buffer.length < 10) return; n = Number(buffer.readBigUInt64BE(2)); at = 10; }
+          if (buffer.length < at + n) return;
+          const opcode = buffer[0] & 15, fin = buffer[0] & 0x80, payload = buffer.subarray(at, at + n);
+          buffer = buffer.subarray(at + n);
+          if (opcode === 9) frame(10, payload);
+          else if (opcode === 8) socket.end();
+          else if (opcode <= 2) { parts.push(payload); if (fin) { const text = Buffer.concat(parts).toString("utf8"); parts = []; message(text); } }
+        }
+      });
+      const gone = () => { for (const w of waiting.values()) w.fail(new Error(`${w.method}: the DevTools socket closed`)); waiting.clear(); };
+      socket.on("close", gone).on("error", gone);
+      done({
+        on: (l) => listeners.push(l),
+        close: () => socket.destroy(),
+        send: (method, params = {}, timeout = 30000) => new Promise((done, fail) => {
+          const mine = ++id;
+          const timer = setTimeout(() => { waiting.delete(mine); fail(new Error(`${method}: no answer in ${timeout / 1000} s`)); }, timeout);
+          waiting.set(mine, { method, done: (v) => { clearTimeout(timer); done(v); }, fail: (e) => { clearTimeout(timer); fail(e); } });
+          frame(1, Buffer.from(JSON.stringify({ id: mine, method, params })));
+        }),
+      });
+    });
+    req.end();
+  });
+}
+
+/** One question to the page: an expression, awaited, its value by copy. A thrown error is the answer's reason. */
+async function ask(page, expression, timeout = 30000) {
+  try {
+    const r = await page.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true }, timeout);
+    if (r.exceptionDetails) return notMeasured(`the page threw: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+    return measured(r.result.value);
+  } catch (e) { return notMeasured(e.message); }
+}
+
+// --- The questions, each a script the page runs. `within` bounds a promise so a call that never answers is named.
+const WITHIN = `const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + " did not answer in " + ms / 1000 + " s")), ms))]);`;
+
+const Q_PAGE = `(() => ({
+  url: location.href, origin: location.origin, title: document.title, ready: document.readyState,
+  booted: !!document.getElementById("new-chat"),
+  shows: (document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400),
+  viewport: { width: innerWidth, height: innerHeight, ratio: devicePixelRatio },
+  secure: isSecureContext, serviceWorker: "serviceWorker" in navigator,
+  cores: navigator.hardwareConcurrency ?? null, deviceMemory: navigator.deviceMemory ?? null,
+  tauri: typeof window.__TAURI_INTERNALS__,
+}))()`;
+
+const Q_ISOLATION = `(() => ({ crossOriginIsolated: self.crossOriginIsolated, SharedArrayBuffer: typeof SharedArrayBuffer, Atomics: typeof Atomics, secure: isSecureContext }))()`;
+
+const Q_AGENT = `(async () => ({ userAgent: navigator.userAgent, brands: navigator.userAgentData?.brands ?? null, mobile: navigator.userAgentData?.mobile ?? null, platform: navigator.userAgentData?.platform ?? navigator.platform }))()`;
+
+const Q_GPU = `(async () => { ${WITHIN}
+  const gl = (() => { try { const g = document.createElement("canvas").getContext("webgl2"); if (!g) return null; const x = g.getExtension("WEBGL_debug_renderer_info"); return { vendor: x ? g.getParameter(x.UNMASKED_VENDOR_WEBGL) : g.getParameter(g.VENDOR), renderer: x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER) }; } catch (e) { return { error: String(e) }; } })();
+  if (!("gpu" in navigator) || !navigator.gpu) return { gpu: false, adapter: null, webgl2: gl };
+  let adapter = null, why = null, fallback = null;
+  try { const a = await within(navigator.gpu.requestAdapter(), 15000, "requestAdapter"); if (a) { const i = a.info ?? (a.requestAdapterInfo ? await a.requestAdapterInfo() : {}); adapter = { vendor: i.vendor ?? "", architecture: i.architecture ?? "", device: i.device ?? "", description: i.description ?? "", fallback: a.isFallbackAdapter ?? i.isFallbackAdapter ?? null, features: [...a.features].sort(), maxBufferSize: a.limits?.maxBufferSize ?? null, maxTextureDimension2D: a.limits?.maxTextureDimension2D ?? null }; } } catch (e) { why = String(e); }
+  try { const f = await within(navigator.gpu.requestAdapter({ forceFallbackAdapter: true }), 15000, "requestAdapter, fallback"); fallback = f ? true : false; } catch (e) { fallback = String(e); }
+  return { gpu: true, adapter, why, softwareAdapter: fallback, format: navigator.gpu.getPreferredCanvasFormat?.() ?? null, webgl2: gl };
+})()`;
+
+// Grown only: address space asked for, a 64 MiB step at a time, to the first refusal or wasm's own 4 GiB ceiling.
+const Q_MEMORY = `(() => {
+  const grow = (described) => { let m; try { m = new WebAssembly.Memory(described); } catch (e) { return { error: String(e) }; }
+    let pages = described.initial, stopped = null;
+    for (;;) { const step = Math.min(1024, 65536 - pages); if (step <= 0) { stopped = "wasm's own ceiling, 65536 pages"; break; } try { m.grow(step); pages += step; } catch (e) { stopped = String(e); break; } }
+    return { pages, MiB: pages / 16, bytes: m.buffer.byteLength, stopped }; };
+  const out = { noMaximum: grow({ initial: 1 }), maximumDeclared: grow({ initial: 1, maximum: 65536 }) };
+  out.shared = typeof SharedArrayBuffer === "function" ? grow({ initial: 1, maximum: 65536, shared: true }) : { error: "no SharedArrayBuffer here" };
+  return out;
+})()`;
+
+// Grown and written: one byte in every 4 KiB of each new 64 MiB, so the memory is really the page's. The page may be
+// killed for it; each step is said on the console first, so the last step reached is known from outside.
+const Q_MEMORY_TOUCHED = `(() => { let m = new WebAssembly.Memory({ initial: 1 }), pages = 1, stopped = null;
+  for (;;) { const step = Math.min(1024, 65536 - pages); if (step <= 0) { stopped = "wasm's own ceiling, 65536 pages"; break; }
+    try { m.grow(step); } catch (e) { stopped = String(e); break; }
+    const b = new Uint8Array(m.buffer); for (let i = pages * 65536; i < (pages + step) * 65536; i += 4096) b[i] = 1;
+    pages += step; console.log("hologram-probe touched " + pages / 16); }
+  return { MiB: pages / 16, stopped }; })()`;
+
+const Q_RTC = `(async () => { ${WITHIN}
+  if (typeof RTCPeerConnection !== "function") return { RTCPeerConnection: typeof RTCPeerConnection, channel: null };
+  const a = new RTCPeerConnection(), b = new RTCPeerConnection(), began = performance.now(), kinds = new Set();
+  try {
+    a.onicecandidate = (e) => { if (e.candidate) { kinds.add(e.candidate.type + (/\\.local/.test(e.candidate.address ?? e.candidate.candidate) ? " (mDNS name)" : "")); b.addIceCandidate(e.candidate); } };
+    b.onicecandidate = (e) => { if (e.candidate) a.addIceCandidate(e.candidate); };
+    const said = new Promise((done, no) => { b.ondatachannel = (e) => { e.channel.onmessage = (m) => done(m.data); e.channel.onerror = () => no(new Error("the channel failed")); }; });
+    const channel = a.createDataChannel("probe");
+    channel.onopen = () => channel.send("hologram");
+    await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription);
+    await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription);
+    const got = await within(said, 20000, "the data channel");
+    return { RTCPeerConnection: "function", channel: got === "hologram", ms: Math.round(performance.now() - began), candidates: [...kinds].sort() };
+  } catch (e) { return { RTCPeerConnection: "function", channel: false, why: String(e), ice: a.iceConnectionState, candidates: [...kinds].sort() }; }
+  finally { a.close(); b.close(); }
+})()`;
+
+const Q_PASSKEY = `(async () => { ${WITHIN}
+  if (typeof PublicKeyCredential !== "function") return { PublicKeyCredential: typeof PublicKeyCredential, credentials: typeof navigator.credentials };
+  const call = async (name) => { const f = PublicKeyCredential[name]; if (typeof f !== "function") return "no such call"; try { return await within(f.call(PublicKeyCredential), 15000, name); } catch (e) { return "refused: " + e; } };
+  return { PublicKeyCredential: "function", credentials: typeof navigator.credentials, userVerifyingPlatformAuthenticator: await call("isUserVerifyingPlatformAuthenticatorAvailable"), conditionalMediation: await call("isConditionalMediationAvailable"), clientCapabilities: await call("getClientCapabilities") };
+})()`;
+
+// Where a machine would be: the bridge the desktop app gives its page, and the command itself asked of the core.
+const Q_MACHINE = `(async () => { ${WITHIN}
+  const out = { url: location.href, bridge: typeof window.hologramMachine, linuxEntry: (() => { const l = document.getElementById("linux-entry"); return l ? { hidden: l.hidden, text: l.innerText.trim().slice(0, 200) } : null; })(), entryState: (() => { try { return JSON.parse(JSON.stringify(window.hologramLinuxEntry?.state ?? null)); } catch { return null; } })() };
+  if (window.hologramMachine) { try { const l = await within(window.hologramMachine.list(), 10000, "hologramMachine.list"); out.list = { backend: l.backend, available: l.available, engine: l.engine, why: l.why }; } catch (e) { out.list = "refused: " + (e.code ?? "") + " " + (e.message ?? e); } }
+  const t = window.__TAURI_INTERNALS__;
+  if (typeof t?.invoke !== "function") out.command = "no way to ask: the page has no __TAURI_INTERNALS__.invoke";
+  else { try { const l = await within(t.invoke("machine_list", { body: {} }), 10000, "machine_list"); out.command = { answered: { backend: l?.backend, available: l?.available, engine: l?.engine, why: l?.why } }; } catch (e) { out.command = { refused: typeof e === "string" ? e : (e?.message ?? JSON.stringify(e)) }; } }
+  return out;
+})()`;
+
+// --- The device and the APK.
+function findApk(where) {
+  if (!where || !existsSync(where)) throw new Error(`no APK at ${where}`);
+  if (statSync(where).isFile()) return where;
+  const all = readdirSync(where, { recursive: true }).map((f) => join(where, String(f))).filter((f) => f.endsWith(".apk"));
+  const pick = all.find((f) => /x86_64/.test(f)) ?? all.find((f) => /universal/.test(f)) ?? all[0];
+  if (!pick) throw new Error(`no APK under ${where}`);
+  return pick;
+}
+
+function gradleFacts(dir) {
+  if (!dir || !existsSync(dir)) return notMeasured(`the generated Gradle project was not handed to this run (${dir ?? "no --gradle"})`);
+  const files = readdirSync(dir, { recursive: true }).map(String).filter((f) => /build\.gradle(\.kts)?$/.test(f));
+  const out = { files: files.map((f) => f.replaceAll("\\", "/")) };
+  for (const f of files) {
+    const text = readFileSync(join(dir, f), "utf8");
+    for (const key of ["minSdk", "targetSdk", "compileSdk"]) { const m = text.match(new RegExp(`\\b${key}(?:Version)?\\s*(?:=\\s*|\\()(\\d+)`)); if (m && out[key] === undefined) out[key] = Number(m[1]); }
+    const id = text.match(/applicationId\s*=\s*"([^"]+)"/); if (id) out.applicationId = id[1];
+  }
+  return out.minSdk === undefined && out.targetSdk === undefined ? notMeasured(`no minSdk or targetSdk line in ${out.files.join(", ") || "any build.gradle file"}`) : measured(out);
+}
+
+function apkFacts(apk) {
+  const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+  const tools = sdk && existsSync(join(sdk, "build-tools")) ? readdirSync(join(sdk, "build-tools")).sort((a, b) => a.localeCompare(b, "en", { numeric: true })) : [];
+  if (!tools.length) return notMeasured("no aapt2 on this computer (no Android build-tools)");
+  return attempt(() => {
+    const text = execFileSync(join(sdk, "build-tools", tools.at(-1), "aapt2"), ["dump", "badging", apk], { maxBuffer: 64 << 20 }).toString("utf8");
+    const one = (re) => text.match(re)?.[1] ?? null;
+    return { package: one(/package: name='([^']+)'/), versionName: one(/versionName='([^']+)'/), minSdk: Number(one(/^(?:sdkVersion|minSdkVersion):'(\d+)'/m)), targetSdk: Number(one(/^targetSdkVersion:'(\d+)'/m)), nativeCode: one(/^native-code: (.+)$/m), debuggable: /application-debuggable/.test(text) };
+  });
+}
+
+const screenshot = (name) => attempt(() => { const png = adb(["exec-out", "screencap", "-p"], { binary: true }); if (png.length < 1000 || png.readUInt32BE(0) !== 0x89504e47) throw new Error("screencap gave no PNG"); writeFileSync(join(OUT, name), png); return { file: name, bytes: png.length, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }; });
+
+async function startAndFindPage(answers) {
+  if (!CDP_ONLY) {
+    const launcher = attempt(() => adb(["shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", PACKAGE]).split(/\r?\n/).at(-1).trim());
+    const started = launcher.measured && launcher.value.includes("/")
+      ? attempt(() => adb(["shell", "am", "start", "-W", "-n", launcher.value]))
+      : attempt(() => adb(["shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1"]));
+    answers.start = { activity: launcher, said: started.measured ? measured(Object.fromEntries(started.value.split(/\r?\n/).map((l) => l.split(": ")).filter((p) => p.length === 2 && /^(Status|LaunchState|TotalTime|WaitTime)$/.test(p[0])))) : started };
+    if (!started.measured) throw new Error(`the app did not start: ${started.reason}`);
+  }
+  const began = Date.now();
+  let seen = [], socket = null, last = "nothing yet";
+  while (Date.now() - began < WAIT) {
+    try {
+      if (!CDP_ONLY) {
+        const pid = adb(["shell", "pidof", PACKAGE]).split(/\s+/)[0];
+        if (!pid) throw new Error(`${PACKAGE} is not running`);
+        const sockets = [...adb(["shell", "cat", "/proc/net/unix"]).matchAll(/@(webview_devtools_remote_\d+)/g)].map((m) => m[1]);
+        const mine = sockets.find((s) => s.endsWith(`_${pid}`));
+        if (!mine) throw new Error(`the app (pid ${pid}) has opened no DevTools socket; sockets here: ${[...new Set(sockets)].join(", ") || "none"}`);
+        if (socket !== mine) { adb(["forward", `tcp:${PORT}`, `localabstract:${mine}`]); socket = mine; }
+      }
+      const targets = await getJson("/json/list");
+      seen = targets.map((t) => `${t.type} ${t.url}`);
+      const page = targets.find((t) => t.type === "page" && t.url.startsWith(EXPECT));
+      if (page) return { page, socket, ms: Date.now() - began, seen };
+      last = `no page at ${EXPECT}; the webview shows: ${seen.join(" | ") || "nothing"}`;
+    } catch (e) { last = e.stderr?.toString().trim() || e.message; }
+    await sleep(1000);
+  }
+  throw new Error(last);
+}
+
+// --- The run.
+const answers = { schema: "hologram/android-probe/1", at: new Date().toISOString(), package: PACKAGE, expected: EXPECT };
+let failure = null;
+
+async function run() {
+  mkdirSync(OUT, { recursive: true });
+  if (PLANTED) {
+    // The planted defect (AGENTS.md, gate quality): the same check, told to expect another address, must refuse.
+    try { await startAndFindPage({}); } catch (e) { console.log(`planted defect caught: ${e.message}`); return; }
+    throw new Error(`the load check passed for ${EXPECT}: it cannot fail`);
+  }
+  if (!CDP_ONLY) {
+    const prop = (name) => adb(["shell", "getprop", name]);
+    answers.device = attempt(() => ({ android: prop("ro.build.version.release"), sdk: Number(prop("ro.build.version.sdk")), abi: prop("ro.product.cpu.abi"), model: prop("ro.product.model"), build: prop("ro.build.fingerprint"), emulator: prop("ro.kernel.qemu") === "1" || prop("ro.boot.qemu") === "1", screen: adb(["shell", "wm", "size"]).replace(/\s+/g, " "), density: adb(["shell", "wm", "density"]).replace(/\s+/g, " "), memory: adb(["shell", "cat", "/proc/meminfo"]).match(/MemTotal:\s+(\d+ kB)/)?.[1] }));
+    const apk = findApk(arg("apk"));
+    answers.apk = { file: apk.replaceAll("\\", "/"), bytes: statSync(apk).size, sha256: createHash("sha256").update(readFileSync(apk)).digest("hex"), manifest: apkFacts(apk) };
+    answers.gradle = gradleFacts(arg("gradle"));
+    const installed = attempt(() => adb(["install", "-r", apk], { timeout: 300000 }));
+    answers.install = installed;
+    if (!installed.measured) throw new Error(`adb install refused the APK: ${installed.reason}`);
+    answers.installed = attempt(() => { const text = adb(["shell", "dumpsys", "package", PACKAGE]); return { minSdk: Number(text.match(/minSdk=(\d+)/)?.[1]), targetSdk: Number(text.match(/targetSdk=(\d+)/)?.[1]), versionName: text.match(/versionName=(\S+)/)?.[1], abi: text.match(/primaryCpuAbi=(\S+)/)?.[1], flags: text.match(/^\s*flags=\[(.*)\]/m)?.[1] }; });
+    answers.webviewPackage = attempt(() => { const text = adb(["shell", "dumpsys", "webviewupdate"]); return { current: text.match(/Current WebView package \(name, version\): \(([^)]+)\)/)?.[1] ?? null, lines: text.split(/\r?\n/).filter((l) => /Current WebView|Valid package/.test(l)).map((l) => l.trim()).slice(0, 6) }; });
+  } else answers.gradle = gradleFacts(arg("gradle"));
+
+  const found = await startAndFindPage(answers);
+  answers.load = measured({ url: found.page.url, title: found.page.title, socket: found.socket, msToPage: found.ms, targets: found.seen });
+  answers.webview = await getJson("/json/version").then((v) => measured({ browser: v.Browser, protocol: v["Protocol-Version"], userAgent: v["User-Agent"], package: v["Android-Package"] ?? null, v8: v["V8-Version"] ?? null }), (e) => notMeasured(e.message));
+
+  const page = await connect(found.page.webSocketDebuggerUrl);
+  let touched = 0, crashed = false;
+  page.on((m) => {
+    if (m.method === "Runtime.consoleAPICalled") { const t = String(m.params.args?.[0]?.value ?? "").match(/^hologram-probe touched ([\d.]+)$/); if (t) touched = Number(t[1]); }
+    if (m.method === "Inspector.targetCrashed") crashed = true;
+  });
+  await page.send("Runtime.enable"); await page.send("Page.enable"); await page.send("Inspector.enable").catch(() => {});
+
+  // 1. The page: wait for the document, then for the shell's own script to draw (as the desktop's exit test does).
+  let first = notMeasured("the page never answered");
+  for (const began = Date.now(); Date.now() - began < 60000; await sleep(500)) { first = await ask(page, Q_PAGE); if (first.measured && first.value.ready === "complete" && first.value.booted) break; }
+  answers.page = first;
+  await sleep(1500);
+  answers.screenshotFirst = screenshot("first.png");
+  if (!first.measured || !first.value.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${first.measured ? first.value.url : first.reason}`);
+
+  answers.isolation = await ask(page, Q_ISOLATION);
+  answers.agent = await ask(page, Q_AGENT);
+  answers.gpu = await ask(page, Q_GPU, 60000);
+  answers.rtc = await ask(page, Q_RTC, 45000);
+  answers.passkey = await ask(page, Q_PASSKEY, 60000);
+  answers.machine = await ask(page, Q_MACHINE, 45000);
+  answers.memory = await ask(page, Q_MEMORY, 120000);
+
+  // 8. Where a machine would be: the front door (index.html), where the desktop app puts the machine's screen.
+  const door = new URL("index.html", EXPECT).href;
+  const went = await page.send("Page.navigate", { url: door }).then((r) => (r.errorText ? notMeasured(`the webview refused ${door}: ${r.errorText}`) : measured(door)), (e) => notMeasured(e.message));
+  let there = notMeasured("the front door never answered");
+  if (went.measured) for (const began = Date.now(); Date.now() - began < 30000; await sleep(500)) { there = await ask(page, `({ url: location.href, ready: document.readyState, entry: typeof window.hologramLinuxEntry })`); if (there.measured && there.value.url === door && there.value.ready === "complete" && there.value.entry !== "undefined") break; }
+  await sleep(4000);
+  answers.machinePlace = { went, there, machine: went.measured ? await ask(page, Q_MACHINE, 45000) : notMeasured("not asked: the front door did not open"), shows: went.measured ? await ask(page, `(document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400)`) : notMeasured("not asked"), screenshot: screenshot("machine-place.png") };
+
+  // 4, second half, last because the page may not survive it.
+  const grown = await ask(page, Q_MEMORY_TOUCHED, 180000);
+  answers.memoryTouched = grown.measured ? grown : notMeasured(`${grown.reason}; the last step the page reported was ${touched} MiB written${crashed ? "; the webview reported its page crashed" : ""}`);
+  answers.memoryTouchedLastStepMiB = touched;
+  page.close();
+}
+
+// --- The summary: the eight answers, each "not measured" said as such.
+const cell = (v) => String(v).replaceAll("|", "\\|").replace(/\s+/g, " ");
+const say = (a, words) => (!a ? "not measured: not reached" : a.measured ? cell(words(a.value)) : `not measured: ${cell(a.reason)}`);
+function summary() {
+  const a = answers, rows = [];
+  const mem = (m) => (m?.error ? `refused (${m.error})` : `${m.MiB} MiB (stopped by: ${m.stopped})`);
+  rows.push(["1. The page loads at `http://hologram.localhost/`", say(a.load, (v) => `yes: ${v.url}, ${v.msToPage} ms from start to a page in the webview`)]);
+  rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "drew the agents page" : "did not draw the agents page within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`)]);
+  rows.push(["2. `crossOriginIsolated`", say(a.isolation, (v) => v.crossOriginIsolated)]);
+  rows.push(["2. `typeof SharedArrayBuffer`", say(a.isolation, (v) => v.SharedArrayBuffer)]);
+  rows.push([`3. \`navigator.gpu\` (${EMULATOR})`, say(a.gpu, (v) => (v.gpu ? `present; requestAdapter() ${v.adapter ? `answered: ${JSON.stringify({ vendor: v.adapter.vendor, architecture: v.adapter.architecture, description: v.adapter.description, fallback: v.adapter.fallback })}` : `gave no adapter${v.why ? ` (${v.why})` : ""}`}; a software adapter: ${v.softwareAdapter}` : "absent, so requestAdapter() cannot be asked") + `; WebGL 2: ${v.webgl2 ? v.webgl2.renderer ?? v.webgl2.error : "none"}`)]);
+  rows.push([`4. Largest \`WebAssembly.Memory\`, grown (${EMULATOR})`, say(a.memory, (v) => `no maximum: ${mem(v.noMaximum)}; maximum declared: ${mem(v.maximumDeclared)}; shared: ${mem(v.shared)}`)]);
+  rows.push([`4. The same, every page written (${EMULATOR})`, say(a.memoryTouched, (v) => mem(v))]);
+  rows.push(["5. `RTCPeerConnection`, a data channel between two local peers", say(a.rtc, (v) => (v.RTCPeerConnection !== "function" ? `RTCPeerConnection is ${v.RTCPeerConnection}` : v.channel ? `present; a message crossed in ${v.ms} ms; candidates: ${v.candidates.join(", ")}` : `present; no message crossed (${v.why}; ice ${v.ice}; candidates: ${v.candidates.join(", ") || "none"})`))]);
+  rows.push(["6. `PublicKeyCredential`", say(a.passkey, (v) => (v.PublicKeyCredential === "function" ? `present; isUserVerifyingPlatformAuthenticatorAvailable(): ${v.userVerifyingPlatformAuthenticator} (${EMULATOR}: no screen lock or fingerprint is enrolled on it); conditional mediation: ${v.conditionalMediation}` : `absent (typeof ${v.PublicKeyCredential}); navigator.credentials is ${v.credentials}`))]);
+  rows.push(["7. The webview", say(a.webview, (v) => `${v.browser}${v.package ? `, package ${v.package}` : ""}`) + (a.webviewPackage?.measured && a.webviewPackage.value.current ? `; the system's: ${cell(a.webviewPackage.value.current)}` : "")]);
+  rows.push(["7. User agent", say(a.agent, (v) => v.userAgent)]);
+  rows.push(["7. minSdk / targetSdk, the generated Gradle project", say(a.gradle, (v) => `${v.minSdk} / ${v.targetSdk} (compileSdk ${v.compileSdk ?? "not stated"}; ${v.files.join(", ")})`)]);
+  rows.push(["7. minSdk / targetSdk, the APK and the installed package", `${say(a.apk?.manifest, (v) => `${v.minSdk} / ${v.targetSdk}, debuggable ${v.debuggable}, native code ${v.nativeCode}`)}; installed: ${say(a.installed, (v) => `${v.minSdk} / ${v.targetSdk}, ${v.abi}`)}`]);
+  rows.push(["8. Where a machine would be: the bridge", say(a.machine, (v) => `window.hologramMachine is ${v.bridge}; machine_list asked of the core: ${JSON.stringify(v.command)}`)]);
+  rows.push(["8. Where a machine would be: the front door", say(a.machinePlace?.went, (v) => v) + `; ${say(a.machinePlace?.machine, (v) => `#linux-entry ${v.linuxEntry ? (v.linuxEntry.hidden ? "hidden" : `shown: "${v.linuxEntry.text}"`) : "absent"}; entry state ${JSON.stringify(v.entryState)}`)}; screenshot: ${say(a.machinePlace?.screenshot, (v) => `${v.file}, ${v.width}x${v.height}`)}`]);
+  const d = a.device?.measured ? a.device.value : null;
+  return [
+    "### android, the app on an emulator",
+    "",
+    d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
+    a.apk ? `APK: ${a.apk.file.split("/").at(-1)}, ${a.apk.bytes} bytes, sha256 ${a.apk.sha256}. Debug build, unsigned by any release key.` : "",
+    failure ? `\n**Failed: ${cell(failure)}**` : "",
+    "",
+    "| Question | Answer |",
+    "|---|---|",
+    ...rows.map(([q, v]) => `| ${q} | ${v} |`),
+    "",
+    `Screenshots kept in this run's artifact: ${["screenshotFirst", "machinePlace"].map((k) => (k === "machinePlace" ? a.machinePlace?.screenshot : a[k])).filter((s) => s?.measured).map((s) => s.value.file).join(", ") || "none"}.`,
+    "",
+  ].join("\n");
+}
+
+try { await run(); } catch (e) { failure = e.message; }
+if (PLANTED) { if (failure) console.error(failure); process.exit(failure ? 1 : 0); }
+if (failure) answers.failed = failure;
+if (!CDP_ONLY) { try { writeFileSync(join(OUT, "logcat.txt"), adb(["logcat", "-d", "-t", "4000"])); } catch { /* the device is gone */ } }
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, "android-probe.json"), JSON.stringify(answers, null, 2) + "\n");
+writeFileSync(join(OUT, "summary.md"), summary());
+console.log(summary());
+if (failure) { console.error(`android probe failed: ${failure}`); process.exit(1); }
+process.exit(0);

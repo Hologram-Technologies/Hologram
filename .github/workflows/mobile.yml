@@ -1,7 +1,8 @@
 # Hologram on phones (docs/prompts/TAURI-GPUI-PROMPT.md, step 2c): the same Rust core as the desktop app
 # (desktop-tauri/src-tauri, src/lib.rs `run`), the same certified crates and the same shell release, built for Android and
 # iOS. Android: Tauri's own project is made on the runner (`tauri android init`) and a debug APK built for arm64 phones
-# and x86_64 emulators, kept as the run's artifacts. iOS: the core is built for iPhones; an app bundle needs a signing
+# and x86_64 emulators, kept as the run's artifacts, and the x86_64 one run on an emulator to record what the webview
+# gives the page (desktop-tauri/android-probe.mjs). iOS: the core is built for iPhones; an app bundle needs a signing
 # team, which is not configured, so none is built.
 name: mobile
 
@@ -89,6 +90,82 @@ jobs:
           name: hologram-android
           path: desktop-tauri/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+      # The Gradle project is made on this runner and is not in the tree: its build files, for the emulator job to read
+      # minSdk and targetSdk from.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hologram-android-gradle
+          path: |
+            desktop-tauri/src-tauri/gen/android/**/build.gradle.kts
+            desktop-tauri/src-tauri/gen/android/**/tauri.properties
+          if-no-files-found: error
+
+  # The debug APK above, run: an x86_64 Android emulator on this runner's KVM boots a pinned system image, adb installs
+  # the APK and starts it, and android-probe.mjs asks the page the app opened, through the debug webview's DevTools
+  # socket forwarded by adb, what the webview gives it. Nothing in the app is changed for this. GPU and memory answers
+  # are an emulator's, not a phone's.
+  android-emulator:
+    name: android, the app on an emulator
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # The system image, pinned by API level, target and ABI; the revision the SDK gave is written to the summary.
+      API_LEVEL: "34"
+      TARGET: google_apis
+      ARCH: x86_64
+      PROFILE: pixel_6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-android
+          path: apk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-android-gradle
+          path: gradle
+      # The emulator needs /dev/kvm, which the hosted runner has but does not open to the runner's user.
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          find apk gradle -type f | sort
+      - name: Boot, install, start, ask
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: ${{ env.TARGET }}
+          arch: ${{ env.ARCH }}
+          profile: ${{ env.PROFILE }}
+          ram-size: 4096M
+          disk-size: 6000M
+          force-avd-creation: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          # Each line is its own shell: the probe's exit says whether the page was the release's; the planted run must
+          # be refused (a wrong address is not found), or the check could not fail.
+          script: |
+            HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node desktop-tauri/android-probe.mjs --apk apk --gradle gradle --out android-probe
+            node desktop-tauri/android-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
+      - name: The answers
+        if: always()
+        run: |
+          if [ -f android-probe/summary.md ]; then cat android-probe/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "### android, the app on an emulator: no answers were written" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: hologram-android-probe
+          path: android-probe
+          if-no-files-found: warn
 
   ios:
     name: ios, the core
