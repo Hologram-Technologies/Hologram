@@ -17,6 +17,10 @@ concurrency:
 defaults:
   run:
     working-directory: shell
+env:
+  # prism-code records and sends the gaps it meets unless this is off (prism-code src/gaps.mjs): nothing leaves CI.
+  PRISM_TELEMETRY: "0"
+
 jobs:
   # The toolchain the shell's prism-code verbs run is prism-code's npm release: this fails, naming the steps that re-pin
   # it, when npm has a newer one (toolchain/pin.mjs --check).

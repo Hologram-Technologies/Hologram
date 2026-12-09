@@ -18,8 +18,21 @@ function joinChunks(chunks) {
 export function streamModule(EventEmitter) {
   const queue = (fn) => queueMicrotask(fn);
   const byteLength = (chunk) => (typeof chunk === "string" ? new TextEncoder().encode(chunk).length : chunk?.length ?? 1);
+  const [kPull, kFlow, kMaybeEnd, kNext, kFinish] = ["pull", "flow", "maybeEnd", "next", "finish"].map((name) => Symbol(`stream.${name}`));
+  // As Node's, each stream class is a function: older packages call Stream.call(this) or Readable.call(this, options)
+  // under util.inherits (send does, under serve-static and so express.static), and Readable(options) without new gives
+  // a new one. An ES class still extends it. `methods` holds the prototype's methods; `init` is the constructor's body.
+  function asFunction(name, methods, init) {
+    const F = { [name]: function (...args) { if (!(this instanceof F)) return new F(...args); init.apply(this, args); } }[name];
+    F.prototype = methods.prototype;
+    Object.defineProperty(F.prototype, "constructor", { value: F, writable: true, configurable: true });
+    Object.setPrototypeOf(F, Object.getPrototypeOf(methods));
+    for (const key of Object.getOwnPropertyNames(methods)) if (!["length", "name", "prototype"].includes(key)) Object.defineProperty(F, key, Object.getOwnPropertyDescriptor(methods, key));
+    return F;
+  }
 
-  class Stream extends EventEmitter {
+  // Node's legacy Stream: EventEmitter's constructor, called on `this` whether or not it came by new.
+  const Stream = asFunction("Stream", class extends EventEmitter {
     pipe(dest, options = {}) {
       const ondata = (chunk) => { if (dest.write(chunk) === false && this.pause) { this.pause(); dest.once("drain", () => this.resume()); } };
       const onend = () => dest.end();
@@ -42,15 +55,13 @@ export function streamModule(EventEmitter) {
       }
       return this;
     }
-  }
+  }, function (options) { EventEmitter.call(this, options); });
 
-  class Readable extends Stream {
-    constructor(options = {}) {
-      super();
-      this._readableState = { buffer: [], length: 0, flowing: null, ended: false, endEmitted: false, reading: false, objectMode: Boolean(options.objectMode ?? options.readableObjectMode), highWaterMark: options.highWaterMark ?? (options.objectMode ? 16 : 16384), encoding: options.encoding ?? null, destroyed: false };
-      if (typeof options.read === "function") this._read = options.read;
-      if (typeof options.destroy === "function") this._destroy = options.destroy;
-      this.readable = true;
+  const Readable = asFunction("Readable", class extends Stream {
+    static from(iterable, options = {}) {
+      const iterator = (iterable[Symbol.asyncIterator] ?? iterable[Symbol.iterator]).call(iterable);
+      const r = new Readable({ objectMode: true, ...options, async read() { try { const { value, done } = await iterator.next(); this.push(done ? null : value); } catch (error) { this.destroy(error); } } });
+      return r;
     }
     get readableFlowing() { return this._readableState.flowing; }
     get readableEnded() { return this._readableState.endEmitted; }
@@ -60,32 +71,32 @@ export function streamModule(EventEmitter) {
     _read() { throw Object.assign(new Error("The _read() method is not implemented"), { code: "ERR_METHOD_NOT_IMPLEMENTED" }); }
     push(chunk, encoding) {
       const s = this._readableState;
-      if (chunk === null) { s.ended = true; this.#maybeEnd(); return false; }
+      if (chunk === null) { s.ended = true; this[kMaybeEnd](); return false; }
       if (!s.objectMode && typeof chunk === "string") chunk = s.encoding ? chunk : Buffer.from(chunk, encoding);
       s.buffer.push(chunk);
       s.length += s.objectMode ? 1 : byteLength(chunk);
       s.reading = false;
-      if (s.flowing) queue(() => this.#flow());
+      if (s.flowing) queue(() => this[kFlow]());
       else this.emit("readable");
       return s.length < s.highWaterMark;
     }
     unshift(chunk) { const s = this._readableState; s.buffer.unshift(chunk); s.length += s.objectMode ? 1 : byteLength(chunk); }
     read() {
       const s = this._readableState;
-      if (s.buffer.length === 0) { this.#pull(); this.#maybeEnd(); return null; }
+      if (s.buffer.length === 0) { this[kPull](); this[kMaybeEnd](); return null; }
       const chunk = s.buffer.shift();
       s.length -= s.objectMode ? 1 : byteLength(chunk);
-      this.#pull();
+      this[kPull]();
       return s.encoding && typeof chunk !== "string" ? chunk.toString(s.encoding) : chunk;
     }
     setEncoding(encoding) { this._readableState.encoding = encoding; return this; }
     on(name, fn) {
       super.on(name, fn);
       if (name === "data" && this._readableState.flowing !== false) this.resume();
-      if (name === "readable") queue(() => this.#pull());
+      if (name === "readable") queue(() => this[kPull]());
       return this;
     }
-    resume() { const s = this._readableState; s.flowing = true; queue(() => this.#flow()); return this; }
+    resume() { const s = this._readableState; s.flowing = true; queue(() => this[kFlow]()); return this; }
     pause() { this._readableState.flowing = false; return this; }
     isPaused() { return this._readableState.flowing === false; }
     destroy(error) {
@@ -96,23 +107,23 @@ export function streamModule(EventEmitter) {
       if (this._destroy) this._destroy(error ?? null, done); else done(error);
       return this;
     }
-    #pull() {
+    [kPull]() {
       const s = this._readableState;
       if (s.reading || s.ended || s.destroyed || s.length >= s.highWaterMark) return;
       s.reading = true;
       try { this._read(s.highWaterMark); } catch (error) { this.destroy(error); }
     }
-    #flow() {
+    [kFlow]() {
       const s = this._readableState;
       while (s.flowing && s.buffer.length) {
         const chunk = s.buffer.shift();
         s.length -= s.objectMode ? 1 : byteLength(chunk);
         this.emit("data", s.encoding && typeof chunk !== "string" ? chunk.toString(s.encoding) : chunk);
       }
-      if (s.flowing) this.#pull();
-      this.#maybeEnd();
+      if (s.flowing) this[kPull]();
+      this[kMaybeEnd]();
     }
-    #maybeEnd() {
+    [kMaybeEnd]() {
       const s = this._readableState;
       if (s.ended && s.buffer.length === 0 && !s.endEmitted && (s.flowing || this.listenerCount("readable") > 0 || this.listenerCount("end") > 0)) {
         s.endEmitted = true;
@@ -134,23 +145,15 @@ export function streamModule(EventEmitter) {
         wake = null;
       }
     }
-    static from(iterable, options = {}) {
-      const iterator = (iterable[Symbol.asyncIterator] ?? iterable[Symbol.iterator]).call(iterable);
-      const r = new Readable({ objectMode: true, ...options, async read() { try { const { value, done } = await iterator.next(); this.push(done ? null : value); } catch (error) { this.destroy(error); } } });
-      return r;
-    }
-  }
+  }, function (options = {}) {
+    Stream.call(this);
+    this._readableState = { buffer: [], length: 0, flowing: null, ended: false, endEmitted: false, reading: false, objectMode: Boolean(options.objectMode ?? options.readableObjectMode), highWaterMark: options.highWaterMark ?? (options.objectMode ? 16 : 16384), encoding: options.encoding ?? null, destroyed: false };
+    if (typeof options.read === "function") this._read = options.read;
+    if (typeof options.destroy === "function") this._destroy = options.destroy;
+    this.readable = true;
+  });
 
-  class Writable extends Stream {
-    constructor(options = {}) {
-      super();
-      this._writableState = { length: 0, ending: false, ended: false, finished: false, writing: false, buffer: [], needDrain: false, objectMode: Boolean(options.objectMode ?? options.writableObjectMode), highWaterMark: options.highWaterMark ?? (options.objectMode ? 16 : 16384), decodeStrings: options.decodeStrings !== false, destroyed: false };
-      if (typeof options.write === "function") this._write = options.write;
-      if (typeof options.writev === "function") this._writev = options.writev;
-      if (typeof options.final === "function") this._final = options.final;
-      if (typeof options.destroy === "function") this._destroy = options.destroy;
-      this.writable = true;
-    }
+  const Writable = asFunction("Writable", class extends Stream {
     get writableLength() { return this._writableState.length; }
     get writableEnded() { return this._writableState.ending; }
     get writableFinished() { return this._writableState.finished; }
@@ -167,23 +170,23 @@ export function streamModule(EventEmitter) {
       const ok = s.length < s.highWaterMark;
       if (!ok) s.needDrain = true;
       s.buffer.push({ chunk, encoding: encoding ?? "buffer", cb });
-      if (!s.writing) this.#next();
+      if (!s.writing) this[kNext]();
       return ok;
     }
-    #next() {
+    [kNext]() {
       const s = this._writableState;
       const item = s.buffer.shift();
       if (!item) {
         s.writing = false;
         if (s.needDrain && s.length < s.highWaterMark) { s.needDrain = false; queue(() => this.emit("drain")); }
-        if (s.ending && !s.finished) this.#finish();
+        if (s.ending && !s.finished) this[kFinish]();
         return;
       }
       s.writing = true;
       const after = (error) => {
         s.length -= s.objectMode ? 1 : byteLength(item.chunk);
         if (error) { queue(() => { item.cb?.(error); this.emit("error", error); }); return; }
-        queue(() => { item.cb?.(); this.#next(); });
+        queue(() => { item.cb?.(); this[kNext](); });
       };
       try { this._write(item.chunk, item.encoding, after); } catch (error) { after(error); }
     }
@@ -195,10 +198,10 @@ export function streamModule(EventEmitter) {
       if (s.ending) { if (cb) queue(cb); return this; }
       s.ending = true;
       if (cb) this.once("finish", cb);
-      if (!s.writing && s.buffer.length === 0) this.#finish();
+      if (!s.writing && s.buffer.length === 0) this[kFinish]();
       return this;
     }
-    #finish() {
+    [kFinish]() {
       const s = this._writableState;
       if (s.finished || s.ended) return;
       s.ended = true;
@@ -216,20 +219,26 @@ export function streamModule(EventEmitter) {
     cork() {}
     uncork() {}
     setDefaultEncoding() { return this; }
-  }
+  }, function (options = {}) {
+    Stream.call(this);
+    this._writableState = { length: 0, ending: false, ended: false, finished: false, writing: false, buffer: [], needDrain: false, objectMode: Boolean(options.objectMode ?? options.writableObjectMode), highWaterMark: options.highWaterMark ?? (options.objectMode ? 16 : 16384), decodeStrings: options.decodeStrings !== false, destroyed: false };
+    if (typeof options.write === "function") this._write = options.write;
+    if (typeof options.writev === "function") this._writev = options.writev;
+    if (typeof options.final === "function") this._final = options.final;
+    if (typeof options.destroy === "function") this._destroy = options.destroy;
+    this.writable = true;
+  });
 
   // A Duplex is a Readable with a Writable's methods and state beside it.
-  class Duplex extends Readable {
-    constructor(options = {}) {
-      super(options);
-      const w = new Writable(options);
-      this._writableState = w._writableState;
-      for (const name of ["_write", "_writev", "_final"]) if (typeof options[name.slice(1)] === "function") this[name] = options[name.slice(1)];
-      this.writable = true;
-      this._autoClose = options.autoDestroy === false ? false : undefined;
-      if (options.allowHalfOpen === false) this.once("end", () => this.end());
-    }
-  }
+  const Duplex = asFunction("Duplex", class extends Readable {}, function (options = {}) {
+    Readable.call(this, options);
+    const w = new Writable(options);
+    this._writableState = w._writableState;
+    for (const name of ["_write", "_writev", "_final"]) if (typeof options[name.slice(1)] === "function") this[name] = options[name.slice(1)];
+    this.writable = true;
+    this._autoClose = options.autoDestroy === false ? false : undefined;
+    if (options.allowHalfOpen === false) this.once("end", () => this.end());
+  });
   for (const name of ["write", "end", "cork", "uncork", "setDefaultEncoding"]) Duplex.prototype[name] = Writable.prototype[name];
   for (const name of ["writableLength", "writableEnded", "writableFinished", "writableObjectMode", "writableHighWaterMark"]) Object.defineProperty(Duplex.prototype, name, Object.getOwnPropertyDescriptor(Writable.prototype, name));
   // Writable's private steps belong to Writable instances; a Duplex runs them through a Writable over its own state.
@@ -248,24 +257,23 @@ export function streamModule(EventEmitter) {
     return w;
   }
 
-  class Transform extends Duplex {
-    constructor(options = {}) {
-      super(options);
-      if (typeof options.transform === "function") this._transform = options.transform;
-      if (typeof options.flush === "function") this._flush = options.flush;
-      // A final of the caller's runs first; the transform's own end (flush, then the readable side ended) still follows,
-      // as Node's does (React Router's server entry passes one, to clear a timer).
-      // A subclass's own _final (parse5's RewritingStream, under Angular) is followed by the same end, as Node's
-      // prefinish follows it.
-      const theirs = typeof options.final === "function" ? options.final : this._final !== Transform.prototype._final ? this._final : null;
-      if (theirs) { const own = Transform.prototype._final; this._final = (cb) => theirs.call(this, (error) => (error ? cb(error) : own.call(this, cb))); }
-      this._read = () => {};
-    }
+  const Transform = asFunction("Transform", class extends Duplex {
     _transform() { throw Object.assign(new Error("The _transform() method is not implemented"), { code: "ERR_METHOD_NOT_IMPLEMENTED" }); }
     _write(chunk, encoding, cb) { this._transform(chunk, encoding, (error, data) => { if (data !== undefined && data !== null) this.push(data); cb(error); }); }
     _final(cb) { const done = (error, data) => { if (data !== undefined && data !== null) this.push(data); this.push(null); cb(error); }; if (this._flush) this._flush(done); else done(); }
-  }
-  class PassThrough extends Transform { constructor(options) { super(options); this._transform = (chunk, _e, cb) => cb(null, chunk); } }
+  }, function (options = {}) {
+    Duplex.call(this, options);
+    if (typeof options.transform === "function") this._transform = options.transform;
+    if (typeof options.flush === "function") this._flush = options.flush;
+    // A final of the caller's runs first; the transform's own end (flush, then the readable side ended) still follows,
+    // as Node's does (React Router's server entry passes one, to clear a timer).
+    // A subclass's own _final (parse5's RewritingStream, under Angular) is followed by the same end, as Node's
+    // prefinish follows it.
+    const theirs = typeof options.final === "function" ? options.final : this._final !== Transform.prototype._final ? this._final : null;
+    if (theirs) { const own = Transform.prototype._final; this._final = (cb) => theirs.call(this, (error) => (error ? cb(error) : own.call(this, cb))); }
+    this._read = () => {};
+  });
+  const PassThrough = asFunction("PassThrough", class extends Transform {}, function (options) { Transform.call(this, options); this._transform = (chunk, _e, cb) => cb(null, chunk); });
 
   function finished(stream, options, cb) {
     if (typeof options === "function") cb = options;

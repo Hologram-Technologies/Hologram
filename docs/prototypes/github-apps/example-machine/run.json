@@ -1,0 +1,90 @@
+{
+ "address": "dylanaraps/pfetch",
+ "commit": "a906ff89680c78cec9785f3ff49ca8b272a0f96b",
+ "tree": "287f23f756b91e672f1be6d24f954bad540c7a6b",
+ "manifest": "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8",
+ "model": "blake3:480278e4128e86bcc2b6942a650a8e2795568ea98859c5bdfa3907d9a3b453be",
+ "kind": 10,
+ "lane": 3,
+ "plan": [
+  {
+   "step": "hold",
+   "fields": [
+    "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8"
+   ]
+  },
+  {
+   "step": "machine",
+   "fields": [
+    10,
+    2048,
+    1536
+   ]
+  },
+  {
+   "step": "run",
+   "fields": [
+    0,
+    "pfetch"
+   ]
+  },
+  {
+   "step": "keep",
+   "fields": [
+    "slept"
+   ]
+  }
+ ],
+ "machineAsked": [
+  10,
+  2048,
+  1536
+ ],
+ "base": {
+  "snapshot": "blake3:d8d371fe3265185d81158fcbe212ae764efafc2927c364b5e46edf72aa5004ef",
+  "store": "/root/hvstore-api",
+  "disk": "/root/hdebian/disk.img",
+  "hv": "/root/hv-flush-target/release/hv",
+  "scratch": "/root/holo-apps-scratch/ov"
+ },
+ "startKey": "blake3:68e3a748bacc395a65c651aaa6ce2299b7a8c883fcb3463273839273c66868a9",
+ "first": {
+  "exit": 0,
+  "aroundHvS": 1.142008706,
+  "sleepS": 0.598,
+  "bytesWritten": 14480614,
+  "snapshot": "blake3:0253d1f9db6710a15ad11a8a0cc3453afe9cb32a37038f9b846882f07be4b3ee",
+  "appS": 0.08,
+  "said": "\u001b[1m\u001b[31m  _____\n\u001b[31m /  __ \\\n\u001b[31m|  /    |\n\u001b[31m|  \\___-\n\u001b[31m-_\n\u001b[31m  --_\n\u001b[0m\u001b[6A\u001b[13C\u001b[31m\u001b[1m\u001b[32m\u001b[1mroot\u001b[1m@\u001b[32m\u001b[1mholo-debian\u001b[0m\u001b[38D\u001b[7C\u001b[39m\u001b[0m\n\u001b[13C\u001b[31m\u001b[1mos\u001b[0m\u001b[2D\u001b[7C\u001b[39mDebian GNU/Linux 13 (trixie)\u001b[0m\n\u001b[13C\u001b[31m\u001b[1mhost\u001b[0m\u001b[4D\u001b[7C\u001b[39mx86_64\u001b[0m\n\u001b[13C\u001b[31m\u001b[1mkernel\u001b[0m\u001b[6D\u001b[7C\u001b[39m6.12.118+deb13-amd64\u001b[0m\n\u001b[13C\u001b[31m\u001b[1muptime\u001b[0m\u001b[6D\u001b[7C\u001b[39m0m\u001b[0m\n\u001b[13C\u001b[31m\u001b[1mpkgs\u001b[0m\u001b[4D\u001b[7C\u001b[39m136\u001b[0m\n\u001b[13C\u001b[31m\u001b[1mmemory\u001b[0m\u001b[6D\u001b[7C\u001b[39m206M / 1973M\u001b[0m\n\n"
+ },
+ "repeats": [
+  {
+   "exit": 0,
+   "aroundHvS": 0.42520193,
+   "fromNodeS": 0.534,
+   "appS": 0.133,
+   "same": true
+  },
+  {
+   "exit": 0,
+   "aroundHvS": 0.479695642,
+   "fromNodeS": 0.61,
+   "appS": 0.174,
+   "same": true
+  },
+  {
+   "exit": 0,
+   "aroundHvS": 0.393149538,
+   "fromNodeS": 0.526,
+   "appS": 0.112,
+   "same": true
+  }
+ ],
+ "timesMs": {
+  "github": 231,
+  "lexleanOpen": 33,
+  "model": 198,
+  "firstMachine": 1289,
+  "firstTotal": 1753
+ }
+}

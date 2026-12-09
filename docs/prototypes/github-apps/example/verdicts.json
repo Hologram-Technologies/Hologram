@@ -1,0 +1,114 @@
+{
+ "kernel": {
+  "ms": 2740.60000000149,
+  "resumed": false,
+  "known": 0,
+  "labels": {
+   "kernel": "blake3:2f254140590074724ca1a8033080e0ae0834a018e06481ad7ccf7de9b80f175a",
+   "library": "blake3:f5502e3d8e4fd563f8bd352b427883149abd5dca0e6c47002fe686a5ddeae995"
+  },
+  "lowering": "blake3:c4689e3c3c70221c5b155327c1e115ad25fbedefca4ea9129e7cd7b8a49e5037",
+  "commit": "67ba3a17656fae808cfa9e6b7419591e35c977c6",
+  "loadedFrom": "the admitted bytes"
+ },
+ "proved": {
+  "seq": 1,
+  "kappa": "blake3:83ec503586f1b37816ffc4e29aa297fd071a8b041f77508226523f52410a29a5",
+  "model": "holo-apps",
+  "ms": 84,
+  "ok": true,
+  "judged": 10,
+  "remembered": 0,
+  "declarations": 18,
+  "refusal": null,
+  "written": "lexlean/semantic-snapshot/4",
+  "semantic_id": "blake3:e3f3cbff1f168a528e3e47bb9945e01833eaf86b234bec7a823be92b9f393408",
+  "theorems": [
+   {
+    "name": "Demo.Model.a_page_app_starts_no_machine",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.an_unknown_kind_is_refused",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.a_folder_with_only_a_page_is_a_page_app",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.a_grant_never_passes_the_cap",
+    "proof": "linear_arithmetic",
+    "status": "proved",
+    "remembered": false,
+    "ms": 6,
+    "axioms": [
+     "Quot.sound",
+     "propext"
+    ]
+   },
+   {
+    "name": "Demo.Model.a_build_step_names_no_host",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.a_step_naming_a_host_outside_the_list_is_not_listed",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.a_shell_program_runs_in_the_machine",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.a_shell_program_plan_names_no_host",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.every_kind_reaches_only_its_listed_hosts_and_only_while_it_installs",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   },
+   {
+    "name": "Demo.Model.this_plan_reaches_only_listed_hosts",
+    "proof": "decide",
+    "status": "proved, on fewer axioms than declared",
+    "remembered": false,
+    "ms": 6,
+    "axioms": []
+   }
+  ]
+ },
+ "error": null,
+ "wallMs": 2882.5
+}
