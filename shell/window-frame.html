@@ -536,7 +536,6 @@
      its tallest widget (its own height, as on a desktop) up to the box; adding a widget moves to the row of the dots, on
      the left, with Q's orb at its right, out of the strip's way. */
   html[data-size="1"] #home { container-type: size; }
-  html[data-size="1"] #home:has(.tiles[data-some="true"]) { --above-tiles: 300px; }
   html[data-size="1"] #home:has(.tiles[data-some="true"]) .quicks > :not(.adder) { display: none; }
   html[data-size="1"] #home:has(.tiles[data-some="true"]) .quicks { position: absolute; left: 16px; bottom: 6px; padding: 0; }
   html[data-size="1"] #orbbox { left: auto !important; top: auto !important; right: 16px; bottom: 6px; width: 48px; height: 48px; }
@@ -550,6 +549,18 @@
   html[data-size="1"] #pict .pgrip { display: none; }
   html[data-size="1"] #pict .pbar { opacity: 1; }
   html[data-size="1"] #home .views { bottom: 14px; }
+  /* A widget taller than the strip: its foot fades under a chevron, and a tap there raises it as a sheet at its own
+     height (window-frame-phone.mjs), the same tile still loaded, scrolled if taller than the screen, with a grabber. */
+  html[data-size="1"] .wtile[data-cut]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52px; z-index: 2; cursor: pointer; background: linear-gradient(transparent, color-mix(in srgb, var(--card) 92%, transparent) 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center 24px / 22px no-repeat; }
+  html[data-size="1"] .wtile[data-open] { position: fixed !important; left: 0 !important; right: 0; top: auto !important; bottom: calc(var(--nav) + var(--safe-b)); width: 100% !important; height: min(calc(var(--own) + 28px), 100dvh - var(--head) - var(--safe-t) - var(--nav) - var(--safe-b) - 8px) !important; max-height: none; z-index: 40; padding-top: 28px; overflow-y: auto; overscroll-behavior: contain; border-radius: 14px 14px 0 0; border-bottom: 0; scroll-snap-align: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.3), 0 -8px 32px rgba(0, 0, 0, 0.35); }
+  html[data-size="1"] .wtile[data-open] .wframe { height: var(--own); }
+  html[data-size="1"] .wtile[data-open] .wgrab { display: none; }
+  html[data-size="1"] .wtile[data-open]::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 28px; z-index: 3; background: linear-gradient(var(--t3), var(--t3)) center 10px / 36px 5px no-repeat; }
+  html[data-size="1"] .wtile[data-open] { background: #1c1c1e; scrollbar-width: none; }
+  html[data-size="1"][data-theme="light"] .wtile[data-open] { background: #ffffff; }
+  html[data-platform="android"][data-size="1"] .wtile[data-open] { border-radius: 28px 28px 0 0; background: #211f26; }
+  html[data-platform="android"][data-size="1"][data-theme="light"] .wtile[data-open] { background: #f3edf7; }
+  html[data-size="1"] #home:has(.wtile[data-open]) .tiles { overflow: visible; }
   /* The tab bar. */
   html[data-size="1"] #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav) + var(--safe-b)); padding: 0 env(safe-area-inset-right, 0px) var(--safe-b) env(safe-area-inset-left, 0px); background: color-mix(in srgb, var(--g) 82%, transparent); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border-top: 1px solid var(--line); }
   html[data-size="1"] #tabbar[hidden] { display: none !important; }

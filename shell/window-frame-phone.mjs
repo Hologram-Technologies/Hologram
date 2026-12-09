@@ -103,17 +103,68 @@ export function phoneFeel({ root, list, main, back, close, canBack }) {
   }, { passive: true });
   root.addEventListener("touchend", () => {
     if (!pull) return;
-    const { sheet, dy, at, live } = pull; pull = null;
+    const { sheet, dy, at, live, tile: wasTile } = pull; pull = null;
     if (!live) return;
     const fast = dy / Math.max(1, performance.now() - at) > 0.5;
     if (dy > 90 || fast) {
       sheet.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(100%)" }], { duration: 200, easing: "ease-in" })
-        .finished.finally(() => { sheet.style.transform = ""; close(); });
+        .finished.finally(() => { sheet.style.transform = ""; if (wasTile) lower(); else close(); });
     } else {
       sheet.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
       sheet.style.transform = "";
     }
   });
 
-  return { drawn };
+  // A widget taller than the phone's strip: the strip shows its top, marked with a chevron at its foot (data-cut), and a
+  // tap there raises the same tile, still loaded, as a sheet at its own height (data-open), scrolled if it is taller
+  // than the screen. A tap outside it, a pull down from its top, or Escape lowers it. This is the host's, not the model's:
+  // which tile is open is not a state of the frame, as Home's docked widget (#wpop) is not.
+  let open = null;
+  const ownHeight = (tile) => parseFloat(tile.style.height) || 0;
+  const markCut = () => {
+    // The room above the strip is measured, not guessed: Home's rows are the clock and greeting, then the chat box's
+    // row (150px, window-frame.mjs), so the strip begins below that row.
+    const home = root.querySelector("#home"), top = home?.querySelector(".top");
+    if (home && top && was.compact) {
+      const above = Math.round(top.getBoundingClientRect().bottom - home.getBoundingClientRect().top + 150 + 8);
+      if (above > 150) home.style.setProperty("--above-tiles", `${above}px`);
+    } else home?.style.removeProperty("--above-tiles");
+    for (const tile of root.querySelectorAll("#home .tiles .wtile")) {
+      if (tile === open) continue;
+      const cut = was.compact && !tile.hidden && ownHeight(tile) > tile.clientHeight + 2;
+      tile.toggleAttribute("data-cut", cut);
+    }
+  };
+  const lower = () => {
+    if (!open) return;
+    const tile = open; open = null;
+    const done = () => { tile.removeAttribute("data-open"); tile.style.removeProperty("--own"); markCut(); };
+    if (still()) done(); else tile.animate([{ transform: "none" }, { transform: "translateY(100%)" }], { duration: 220, easing: "ease-in" }).finished.finally(done);
+  };
+  const raise = (tile) => {
+    lower();
+    open = tile;
+    tile.style.setProperty("--own", `${ownHeight(tile)}px`);
+    tile.removeAttribute("data-cut");
+    tile.setAttribute("data-open", "");
+    tile.scrollTop = 0;
+    play(tile, "sheet");
+  };
+  new MutationObserver(() => requestAnimationFrame(markCut)).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "hidden", "data-some"] });
+  addEventListener("resize", () => requestAnimationFrame(markCut));
+  const sized = new ResizeObserver(() => markCut());
+  new MutationObserver(() => { for (const tile of root.querySelectorAll("#home .tiles .wtile")) sized.observe(tile); }).observe(root, { subtree: true, childList: true });
+  root.addEventListener("click", (e) => {
+    const tile = e.target.closest?.(".wtile[data-cut]");
+    if (tile && e.target === tile && was.compact) { e.stopPropagation(); raise(tile); }
+  }, true);
+  addEventListener("pointerdown", (e) => { if (open && !open.contains(e.target)) { e.stopPropagation(); lower(); } }, true);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); lower(); } });
+  root.addEventListener("touchstart", (e) => {
+    if (!open || e.touches.length !== 1 || !open.contains(e.target) || open.scrollTop > 0) return;
+    pull = { y: e.touches[0].clientY, at: performance.now(), dy: 0, sheet: open, live: false, tile: true };
+  }, { passive: true });
+
+  function drawnAll(at) { drawn(at); if (!at.compact) lower(); requestAnimationFrame(markCut); }
+  return { drawn: drawnAll };
 }
