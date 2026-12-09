@@ -44,6 +44,7 @@ export function readFrameAnswer(text) {
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
 const SVG = "http://www.w3.org/2000/svg";
 const ICONS = {
+  home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
   plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
   machine: [["rect", { x: 2.5, y: 3, width: 11, height: 7.5, rx: 1 }], ["path", { d: "M6 13h4M8 10.5V13" }]],
@@ -87,8 +88,8 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
-const ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
+const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
 /**
@@ -173,7 +174,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
   // A view opened from the column: its tab is picked when one is open, and added when none is.
   const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -233,12 +234,32 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
 
-  const talk = el("div", { id: "conv" }, q);
+  // The desktop, drawn over the chat page while no chat is open: the time, the day, a greeting, and round buttons for
+  // the views a person goes to most. Q's own box sits between them, in its page; nothing here covers it or takes a
+  // press meant for it. The words are the model's; the time and day are the device's, in its own language.
+  const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });
+  const tick = () => {
+    const now = new Date(), h = now.getHours();
+    clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    day.textContent = now.toLocaleDateString([], { month: "short", day: "numeric" });
+    greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}, ${SAMPLE.person.name}.`;
+    setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
+  };
+  tick();
+  const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
+  const home = el("div", { id: "home", hidden: "" },
+    el("div", { class: "top" }, el("div", { class: "dial" }, clock, day), greet),
+    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))));
+  // Q's orb, at the corner of the window wherever Q is not already the whole view: on the desktop it puts the caret
+  // in Q's box, and beside a page it opens Q on that page.
+  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
+  orb.addEventListener("click", (e) => { e.stopPropagation(); if (browsingNow()) send(ON.assist, 1); else { q?.focus(); askQ(""); } });
+  const talk = el("div", { id: "conv" }, q, home);
   // What is open beside the chat sits in a card of its own: a ground of its own, a line and round corners, a small
   // space all around it, so a page held there reads as a screen set into the window.
   const card = el("div", { id: "card" });
   const side = el("div", { id: "side" }, card);
-  const main = el("div", { id: "main" }, talk, side);
+  const main = el("div", { id: "main" }, talk, side, orb);
   const app = el("div", { id: "app" }, strip, column, main);
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
@@ -261,6 +282,9 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const bar = el("div", { id: "bar", role: "menubar" }, el("span", { id: "mark", role: "img", "aria-label": words("Hologram") }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns, el("span", { class: "sp" }), themeBtn, fullBtn);
   menuBtns.push(themeBtn);
   const newChat = () => { wanted = 0; send(ON.newChat); tell(""); };
+  // Home is the view with no chat open and nothing beside it: the person's desktop. It is a state the model already
+  // has (its welcome), reached by its own events.
+  const goHome = () => { newChat(); if (view && view.panelMode !== MODE.hidden) send(ON.panel); };
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
@@ -502,6 +526,10 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);
+    // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
+    const atHome = v.welcome && v.panelMode === MODE.hidden;
+    home.hidden = !atHome; home.inert = v.modal;
+    orb.hidden = !(atHome || browsingNow()); orb.inert = v.modal;
     if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;
