@@ -250,6 +250,13 @@ statement = "A change to the agent's harness is kept only once checked and built
 theorems = ["HolospaceImproveProofs.improveInv001Holds", "HolospaceImproveProofs.improveInv002Holds", "HolospaceImproveProofs.improveInv003Holds", "HolospaceImproveProofs.improveInv004Holds", "HolospaceImproveProofs.improveInv005Holds", "HolospaceImproveProofs.improveInv006Holds", "HolospaceImproveProofs.improveInv007Holds", "HolospaceImproveProofs.improveInv008Holds", "HolospaceImproveProofs.improveInv009Holds", "HolospaceImproveProofs.improveInv010Holds", "HolospaceImproveProofs.improveInv011Holds", "HolospaceImproveProofs.improveInv012Holds"]
 
 [[id]]
+id = "HK-1033"
+level = "build"
+suite = "holospace"
+statement = "A skill's rewrite at a failed check is kept only when the module then checks and every theorem the project stated before the rewrite is still stated as it was and proved; never for an outside agent or in a tainted session without the person's yes; a peer's or a registry skill unasked only where those theorems are proved, and withdrawn on its first harm; the agent never withdraws the person's own skill"
+theorems = ["HolospaceRepairProofs.repairInv001Holds", "HolospaceRepairProofs.repairInv002Holds", "HolospaceRepairProofs.repairInv003Holds", "HolospaceRepairProofs.repairInv004Holds", "HolospaceRepairProofs.repairInv005Holds", "HolospaceRepairProofs.repairInv006Holds", "HolospaceRepairProofs.repairInv007Holds", "HolospaceRepairProofs.repairInv008Holds", "HolospaceRepairProofs.repairInv009Holds", "HolospaceRepairProofs.repairInv010Holds", "HolospaceRepairProofs.repairInv011Holds", "HolospaceRepairProofs.repairInv012Holds", "HolospaceRepairProofs.repairInv013Holds"]
+
+[[id]]
 id = "HK-96"
 level = "build"
 suite = "holospace"
