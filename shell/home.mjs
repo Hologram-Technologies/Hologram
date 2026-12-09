@@ -298,7 +298,9 @@ function boot() {
   let who = null; // the login state, as login.mjs last told it
   const keyOf = (now) => (now?.signedIn && now.account?.prism ? `holo.windows:${now.account.prism}` : null);
   const desktopKey = () => keyOf(who);
-  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, bar: () => (document.body.classList.contains("in-session") ? 32 : 0), onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
+  // Where the top bar ends: 32px on a desktop, more on a phone (a finger's row, below the status bar; home.css).
+  const barBottom = () => Math.round(document.querySelector(".panel")?.getBoundingClientRect().bottom ?? 32) || 32;
+  const windows = startWindows({ layer: document.getElementById("windows"), dock: null, key: desktopKey, bar: () => (document.body.classList.contains("in-session") ? barBottom() : 0), onChange: (count) => document.body.classList.toggle("has-windows", count > 0) });
   let restoredFor = null;
   let wasIn = null;
   // The desktop's icons: apps, folders and a Trash, kept per account like the windows (desk.mjs).
