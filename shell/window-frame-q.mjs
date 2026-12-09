@@ -69,6 +69,33 @@ export function qMatch({ ask, commands, facts = () => "" }) {
   return { answer };
 }
 
+/**
+ * What was said, heard as a command or not: `hear(words)` gives the command to do now, or null for words to pass on
+ * to Q's chat. Speech is acted on only when it is plainly a command, since a question may hold a command's word
+ * ("what is dark matter"): either the person paired these very words with a command (a rule), or every word that
+ * is not a small one names the same command first when asked alone. The rule and each naming are the models'; that
+ * all of them must agree is this file's, and it only ever holds back.
+ */
+export function qHear({ match, rules }) {
+  const counts = { heard: 0, did: 0, passed: 0 };
+  async function hear(words) {
+    counts.heard += 1;
+    const pass = () => { counts.passed += 1; return null; };
+    if (!phrase(words)) return pass();
+    const ruled = await rules.find(words).catch(() => 0);
+    const first = (await match.answer(words, ruled)).find((o) => o.what === "do");
+    if (!first) return pass();
+    if (first.from !== "rule") {
+      const each = weighty(words);
+      if (!each.length) return pass();
+      for (const w of each) if ((await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) return pass();
+    }
+    counts.did += 1;
+    return first;
+  }
+  return { hear, counts: () => ({ ...counts }) };
+}
+
 /** An answer of the rules word read: the command found (0 for none), then the table after. */
 export function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });

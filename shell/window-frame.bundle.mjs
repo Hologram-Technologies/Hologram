@@ -10425,6 +10425,28 @@ function qMatch({ ask, commands, facts = () => "" }) {
   }
   return { answer };
 }
+function qHear({ match, rules }) {
+  const counts = { heard: 0, did: 0, passed: 0 };
+  async function hear(words2) {
+    counts.heard += 1;
+    const pass = () => {
+      counts.passed += 1;
+      return null;
+    };
+    if (!phrase(words2)) return pass();
+    const ruled = await rules.find(words2).catch(() => 0);
+    const first = (await match.answer(words2, ruled)).find((o) => o.what === "do");
+    if (!first) return pass();
+    if (first.from !== "rule") {
+      const each = weighty(words2);
+      if (!each.length) return pass();
+      for (const w of each) if ((await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) return pass();
+    }
+    counts.did += 1;
+    return first;
+  }
+  return { hear, counts: () => ({ ...counts }) };
+}
 function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
   const n = text.trim().split(" ").map(Number);
@@ -10907,6 +10929,15 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (o.from === "rule") r.dataset.from = "rule";
     return r;
   };
+  const ears = qHear({ match, rules });
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
+    const id = event.data.id;
+    ears.hear(event.data.text.slice(0, 400)).catch(() => null).then((c) => {
+      if (c) send(c.kind, c.a);
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "heard", id, say: c ? c.say : "" }, location.origin);
+    });
+  });
   let listing = 0, listed = Promise.resolve();
   const list = () => listed = (async () => {
     const typed2 = find.value.trim(), turn = listing += 1;
@@ -11269,7 +11300,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs

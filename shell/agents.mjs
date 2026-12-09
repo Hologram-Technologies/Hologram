@@ -475,6 +475,26 @@ function followSurfaces(value) {
 // the person's first press: the address is not a literal, so the home's bundle does not carry them. The press goes
 // through the same door (ai.voice), which the voice word decides; it needs no project, since the first thing said
 // begins one, as the first thing typed does.
+// What was said is offered to the window frame first (window-frame.mjs, its `heard`): it answers the words of the
+// command it did, or none. Alone in a tab there is no frame, and a frame that does not answer in time did nothing.
+let heardSay = "", heardN = 0;
+const heardWaiting = new Map();
+const HEARD_WAIT_MS = 800;
+function heardByFrame(text) {
+  heardSay = "";
+  if (window.parent === window || !text.trim()) return Promise.resolve(false);
+  const id = (heardN += 1);
+  return new Promise((resolve) => {
+    const done = (say) => { if (!heardWaiting.delete(id)) return; heardSay = say; resolve(Boolean(say)); };
+    heardWaiting.set(id, done);
+    setTimeout(() => done(""), HEARD_WAIT_MS);
+    window.parent.postMessage({ hologramFrame: 1, type: "heard", id, text: text.slice(0, 400) }, location.origin);
+  });
+}
+addEventListener("message", (event) => {
+  if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard") return;
+  heardWaiting.get(event.data.id)?.(typeof event.data.say === "string" ? event.data.say.slice(0, 80) : "");
+});
 let voiceOpening = null;
 const voiceOf = () => (voiceOpening ??= (async () => {
   const h = await library();
@@ -637,6 +657,13 @@ async function fromPanel(m) {
     } else if (m.type === "restored") {
       // The panel has drawn the conversation it was given: how long that took, and since the page began when it was the reload's own.
       if (state.restoring) { state.timings.restore = performance.now() - state.restoring.t0; if (state.reopened) { state.timings.restoredSinceLoad ??= performance.now(); } state.restoring = null; }
+    } else if (m.type === "send" && m.voice === true && (await heardByFrame(String(m.text ?? "")))) {
+      // Said, and plainly one of the frame's commands: the frame has done it, with no language model and no project
+      // begun. Q says the command's own words back, where the loop is waiting for an answer, and the panel shows them.
+      const said = `${heardSay}.`;
+      const out = state.voice?.speak({ mark: "voice" });
+      out?.text(said); out?.done();
+      post({ type: "answer", id: m.id, result: { answer: said, calls: [] } });
     } else if (m.type === "send") {
       state.sent += 1;
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.

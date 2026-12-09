@@ -13,7 +13,7 @@ import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame, openRules, openMatch } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
-import { qMatch, qRules, keptTable } from "./window-frame-q.mjs";
+import { qMatch, qRules, qHear, keptTable } from "./window-frame-q.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -288,6 +288,18 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
   const rules = qRules({ ask: askRules, ...keptTable((() => { try { return localStorage; } catch { return null; } })()) });
   const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  // What the person says to Q is heard here first (agents.mjs asks before it sends the words to the agent): words
+  // that are plainly one of the frame's commands are done at once, with no language model, and Q says the command's
+  // own words back; anything else is passed on to Q's chat as before.
+  const ears = qHear({ match, rules });
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
+    const id = event.data.id;
+    ears.hear(event.data.text.slice(0, 400)).catch(() => null).then((c) => {
+      if (c) send(c.kind, c.a);
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "heard", id, say: c ? c.say : "" }, location.origin);
+    });
+  });
   let listing = 0, listed = Promise.resolve();
   const list = () => (listed = (async () => {
     const typed = find.value.trim(), turn = (listing += 1);
@@ -514,5 +526,5 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

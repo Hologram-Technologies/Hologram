@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { openRules, openMatch } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
-import { qMatch, qRules, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
+import { qMatch, qRules, qHear, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -110,4 +110,22 @@ test("words with no rule are answered without the model, a found rule is asked o
   // A planted rule naming a command that is not the frame's is still judged by the model, not by the copy.
   const planted = qRules({ ask: counted, table: [phraseNumber("terminal"), 9999] });
   assert.equal(await planted.find("terminal"), 0);
+});
+
+test("what is said is done only when it is plainly a command; a question holding a command's word is passed on", async () => {
+  const rules = qRules({ ask });
+  const ears = qHear({ match, rules });
+  const did = async (words) => (await ears.hear(words))?.say ?? null;
+  assert.equal(await did("Open the browser, please."), "Browser");
+  assert.equal(await did("Dark"), "Dark");
+  assert.equal(await did("hide the column"), "Show or hide the column");
+  assert.equal(await did("what is dark matter"), null, "one word names a command, another names none");
+  assert.equal(await did("dark light"), null, "two words name two commands");
+  assert.equal(await did("tell me about the weather"), null);
+  assert.equal(await did("the"), null, "small words alone are no command");
+  assert.equal(await did(""), null);
+  assert.equal(await did("night mode"), null, "words never paired");
+  await rules.learn("night mode", DARK);
+  assert.equal(await did("Night mode."), "Dark", "the person's own pairing is done as said");
+  assert.deepEqual(ears.counts(), { heard: 10, did: 4, passed: 6 });
 });
