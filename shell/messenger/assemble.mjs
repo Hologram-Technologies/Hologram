@@ -50,6 +50,7 @@ const PATCHES = [
   ['a === "info" ? (S.panel = true, drawPanel()) :', 'a === "access" ? accessRecord(r) : a === "info" ? (S.panel = true, drawPanel()) :', "and opens it"],
   ['await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);', () => `await (async () => { const b = new Uint8Array(await (await fetch(new URL("../app.holo", HOME), { cache: "no-store" })).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); if (h !== ${JSON.stringify(named.sha256)}) throw new Error("the rules holo is not the one this page pins"); return (await import("../worker-runtime/index.mjs")).loadArchive(b); })();`, "the rules holo is checked against the page's pin before it is opened"],
   ["} catch (e) { RULES.note = String(e && e.message || e); }", "} catch (e) { RULES.note = String(e && e.message || e); rulesRefused(RULES.note); }", "a rules archive that is refused or cannot be read stops the page; it does not run on its built-in copies"],
+  ["const esc = s => String(s).replace(", "const esc = s => __noSlot(String(s)).replace(", "the page's escaping removes a typed slot marker"],
   ["rendezvous: L.tp.ntfyRendezvous(),", `rendezvous: hologramRendezvous(${JSON.stringify(RELAY)}), iceServers: [{ urls: ${JSON.stringify(STUN)} }],`, "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"],
 ];
 // Hologram's relay takes one topic per stream; the engine's ntfy adapter asks for a comma-joined list.
@@ -58,7 +59,7 @@ const PATCHES = [
 // (style-src-attr), no frames, the relay as the one outside host, and its own Trusted Types policy name.
 // For a two-origin trial on one computer only: the frame is built for one host, so the second origin must be let to fetch it.
 const TRIAL = process.env.MESSENGER_TRIAL_CONNECT ? " " + process.env.MESSENGER_TRIAL_CONNECT : "";
-const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' ${RELAY}${TRIAL}; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types messenger messenger-parse prism-frame prism-panels">`;
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' ${RELAY}${TRIAL}; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types messenger-parse prism-frame prism-panels">`;
 // STOPGAP, said plainly: the carried page sets markup from strings in about 70 places, escaping outside values with its own
 // esc(). Until those are rewritten to build nodes, the page's one policy, "messenger", is a filter: every string set as
 // markup is parsed into an inert document, cut down to an allowlist of elements and attributes, and written back. Anything
@@ -83,11 +84,42 @@ const __ttClean = (node) => { for (const el of [...node.children]) { const tag =
     if (tag === "svg") for (const inner of [...el.querySelectorAll("*")]) if (!__ttShapes.has(inner.localName.toLowerCase())) { __ttDropped.push("svg <" + inner.localName + ">"); inner.remove(); }
     __ttClean(el); } };
 const __ttParse = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger-parse", { createHTML: (s) => s }) : null;
-const __ttFilter = (s) => { const doc = new DOMParser().parseFromString(__ttParse ? __ttParse.createHTML("<template>" + s + "</template>") : "<template>" + s + "</template>", "text/html"), t = doc.querySelector("template");
-  if (!t) { __ttDropped.push("unparsed"); return ""; } __ttClean(t.content); return t.innerHTML; };
-const __tt = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger", { createHTML: __ttFilter }) : { createHTML: __ttFilter };
-{ for (const name of ["innerHTML", "outerHTML"]) { const d = Object.getOwnPropertyDescriptor(Element.prototype, name); Object.defineProperty(Element.prototype, name, { ...d, set(v) { d.set.call(this, typeof v === "string" ? __tt.createHTML(v) : v); } }); }
-  const ins = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (where, v) { return ins.call(this, where, typeof v === "string" ? __tt.createHTML(v) : v); }; }
+// Text slots. slot(text) keeps the text in a table and puts a marker (two private-use characters around a number) in the
+// markup string in its place. The parser sees only the marker. After the one parse, each marker in a text node or an
+// attribute value is replaced by its text, set as text, never parsed. The same text gets the same marker, so two draws
+// of the same thing still compare equal. A marker typed by a person is removed before it can be read as one.
+const __sA = String.fromCharCode(0xE000), __sB = String.fromCharCode(0xE001), __slotIds = new Map(), __slotText = [];
+const __noSlot = (t) => t.indexOf(__sA) < 0 && t.indexOf(__sB) < 0 ? t : t.split(__sA).join("").split(__sB).join("");
+const slot = (v) => { const t = __noSlot(String(v)); if (t === "") return ""; let id = __slotIds.get(t); if (id === undefined) { id = __slotText.length; __slotText.push(t); __slotIds.set(t, id); } return __sA + id.toString(36) + __sB; };
+const __slotOut = (str, each) => str.indexOf(__sA) < 0 ? str : str.split(__sA).map((part, i) => { if (!i) return part; const k = part.indexOf(__sB); if (k < 0) return part; const t = __slotText[parseInt(part.slice(0, k), 36)]; return (t === undefined ? "" : each ? each(t) : t) + part.slice(k + 1); }).join("");
+const __slotFill = (root) => { const w = document.createTreeWalker(root, 5); for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (n.nodeType === 3) { if (n.data.indexOf(__sA) >= 0) n.data = __slotOut(n.data); continue; }
+    for (const a of [...n.attributes]) { if (a.value.indexOf(__sA) < 0) continue; const name = a.name.toLowerCase(), v = __slotOut(a.value);
+      if ((name === "href" || name === "src" || name === "poster") ? !__ttUrl(name, v) : name === "style") { __ttDropped.push(n.localName + " " + name + " (filled)"); n.removeAttribute(a.name); } else n.setAttribute(a.name, v); } } };
+// One parse, no second one: the string is parsed into an inert document, cut to the allowlist, its slots filled, and the
+// nodes themselves are moved into the page. Nothing is written back to a string and read again.
+const __ttBuild = (s, inSvg) => { const html = "<template>" + (inSvg ? "<svg>" + s + "</svg>" : s) + "</template>";
+  const doc = new DOMParser().parseFromString(__ttParse ? __ttParse.createHTML(html) : html, "text/html"), t = doc.querySelector("template");
+  if (!t) { __ttDropped.push("unparsed"); return document.createDocumentFragment(); }
+  __ttClean(t.content); __slotFill(t.content);
+  const out = document.createDocumentFragment(), from = inSvg ? t.content.querySelector("svg") : t.content;
+  if (from) for (const c of [...from.childNodes]) out.append(document.adoptNode(c));
+  return out; };
+const __svgNs = "http://www.w3.org/2000/svg";
+{ const dIn = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"), dOut = Object.getOwnPropertyDescriptor(Element.prototype, "outerHTML");
+  Object.defineProperty(Element.prototype, "innerHTML", { ...dIn, set(v) { if (typeof v !== "string") return dIn.set.call(this, v); const el = this.localName === "template" ? this.content : this; el.replaceChildren(__ttBuild(v, this.namespaceURI === __svgNs && this.localName !== "foreignObject")); } });
+  Object.defineProperty(Element.prototype, "outerHTML", { ...dOut, set(v) { if (typeof v !== "string") return dOut.set.call(this, v); const p = this.parentElement; this.replaceWith(__ttBuild(v, !!p && p.namespaceURI === __svgNs)); } });
+  const ins = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (where, v) { if (typeof v !== "string") return ins.call(this, where, v);
+    const w = String(where).toLowerCase(), outside = w === "beforebegin" || w === "afterend", ctx = outside ? this.parentElement : this, f = __ttBuild(v, !!ctx && ctx.namespaceURI === __svgNs);
+    if (w === "beforebegin") this.before(f); else if (w === "afterbegin") this.prepend(f); else if (w === "beforeend") this.append(f); else if (w === "afterend") this.after(f); else throw new SyntaxError("insertAdjacentHTML: " + where); };
+  // A marker must never reach a person through a sink that is not markup: these fill it as plain text (or, for a file the page writes, as escaped text).
+  const dText = Object.getOwnPropertyDescriptor(Node.prototype, "textContent"); Object.defineProperty(Node.prototype, "textContent", { ...dText, set(v) { dText.set.call(this, typeof v === "string" ? __slotOut(v) : v); } });
+  const dInner = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText"); Object.defineProperty(HTMLElement.prototype, "innerText", { ...dInner, set(v) { dInner.set.call(this, typeof v === "string" ? __slotOut(v) : v); } });
+  const setA = Element.prototype.setAttribute; Element.prototype.setAttribute = function (n, v) { return setA.call(this, n, typeof v === "string" ? __slotOut(v) : v); };
+  const dTitle = Object.getOwnPropertyDescriptor(Document.prototype, "title"); Object.defineProperty(Document.prototype, "title", { ...dTitle, set(v) { dTitle.set.call(this, __slotOut(String(v))); } });
+  const amp = (t) => t.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;").split("'").join("&#39;");
+  const B = globalThis.Blob; globalThis.Blob = function (parts, opts) { return new B(Array.isArray(parts) ? parts.map((x) => typeof x === "string" ? __slotOut(x, amp) : x) : parts, opts); }; globalThis.Blob.prototype = B.prototype;
+  if (navigator.clipboard && navigator.clipboard.writeText) { const wr = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => wr(__slotOut(String(t))); } }
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-reload]")) location.reload(); });
 `;
 const RENDEZVOUS = `
@@ -237,7 +269,7 @@ const style = /<style>([\s\S]*?)<\/style>/.exec(html), scripts = [...html.matchA
 if (!style || scripts.length !== 2) throw new Error("the page is not one style and two scripts any more");
 await writeFile(join(here, "view", "messenger.css"), style[1] + String.fromCharCode(10) + LOOK);
 await writeFile(join(here, "view", "messenger-theme.js"), THEME);
-await writeFile(join(here, "view", "messenger.js"), TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload"));
+await writeFile(join(here, "view", "messenger.js"), TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot("));   // text put straight into a template goes in as a slot
 html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));
 
