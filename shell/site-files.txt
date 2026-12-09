@@ -212,3 +212,7 @@ worker.mjs
 workspace-store.mjs
 workspace.mjs
 ws-client.mjs
+catalog-page.mjs
+catalog-view.mjs
+catalog.css
+catalog.html
