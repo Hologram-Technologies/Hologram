@@ -14244,7 +14244,7 @@ ${state}`));
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : [], null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
     [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)])],
-    [["Keys and models", () => send(ON.settings)], ...v.host === HOST.browser ? [["Get Hologram", () => {
+    [["Keys and models", () => openKeys2()], ...v.host === HOST.browser ? [["Get Hologram", () => {
       send(ON.close);
       open(GET_APP, "_blank", "noopener");
     }]] : []],
@@ -14498,6 +14498,17 @@ ${state}`));
   });
   const pages = /* @__PURE__ */ new Map();
   const here2 = /* @__PURE__ */ new Set();
+  let keysOpen = false;
+  window.addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "settings") return;
+    keysOpen = event.data.open === true;
+    if (view) draw();
+  });
+  const openKeys2 = () => {
+    send(ON.close);
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "settings" }, location.origin);
+    q?.focus();
+  };
   const askQ = (text3) => {
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: text3 }, location.origin);
     q?.focus();
@@ -14688,10 +14699,10 @@ ${state}`));
     }
     talk.classList.toggle("welcome", v.welcome);
     const atHome = v.welcome && v.panelMode === MODE.hidden;
-    home.hidden = !atHome;
+    home.hidden = !atHome || keysOpen;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
-    orbBox.hidden = !atHome || orbGone;
+    orbBox.hidden = !atHome || orbGone || keysOpen;
     orbBox.inert = v.modal;
     orbBack.hidden = !orbGone;
     if (!orbBox.hidden) placeOrb();
@@ -14760,6 +14771,11 @@ ${state}`));
         });
         return b;
       })))] : [],
+      ...v.section === 2 && q ? [el("div", { class: "opt" }, el("div", {}, words("Keys and models")), (() => {
+        const b = el("button", { class: "go", type: "button", "aria-label": words("Keys and models") }, words("Settings"));
+        b.addEventListener("click", () => openKeys2());
+        return b;
+      })())] : [],
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });

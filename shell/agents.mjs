@@ -116,6 +116,9 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
+  // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
+  // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
+  if (event.data.type === "settings") { $("customize").click(); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
@@ -976,8 +979,10 @@ document.addEventListener("pointerdown", (event) => { if (picking && !event.targ
 $("pick-back").addEventListener("pointerdown", closePick);
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
+// Framed, the frame is told while the settings are shown, so nothing of its own is drawn over them.
+const tellSettings = (open) => { if (FRAMED) window.parent.postMessage({ hologramFrame: 1, type: "settings", open }, location.origin); };
 $("customize").addEventListener("click", async () => {
-  $("settings").hidden = false;
+  $("settings").hidden = false; tellSettings(true);
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
@@ -986,7 +991,7 @@ $("customize").addEventListener("click", async () => {
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});
 });
-$("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
+$("settings-close").addEventListener("click", () => { $("settings").hidden = true; tellSettings(false); offerModels().catch(() => {}); });
 // A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
 // ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
 const linked = parseLink(location.hash);

@@ -922,7 +922,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
     [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)])],
-    [["Keys and models", () => send(ON.settings)], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
+    [["Keys and models", () => openKeys()], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
     [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]],
   ][n - 1];
 
@@ -1097,6 +1097,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Every message of the frame is one notice: centred, a title, one plain sentence saying what is so and why, the
   // step that resolves it where there is one, and always "Ask Q", which puts the matter to Q in the chat's box
   // for the person to send. The sentences are the model's words.
+  // Keys, models, MCP servers and outside agents are the chat page's own settings (agents.mjs, Customize): asked of
+  // that page, which shows them over itself. The frame's own dialog closes first.
+  // While that page shows its settings, the home's clock and tiles are not drawn over them.
+  let keysOpen = false;
+  window.addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "settings") return;
+    keysOpen = event.data.open === true; if (view) draw();
+  });
+  const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "settings" }, location.origin); q?.focus(); };
   const askQ = (text) => { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin); q?.focus(); };
   const notice = (iconName, heading, text, actions = []) => {
     const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
@@ -1211,9 +1220,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     talk.classList.toggle("welcome", v.welcome);
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
     const atHome = v.welcome && v.panelMode === MODE.hidden;
-    home.hidden = !atHome; home.inert = v.modal;
+    home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
-    orbBox.hidden = !atHome || orbGone; orbBox.inert = v.modal;
+    orbBox.hidden = !atHome || orbGone || keysOpen; orbBox.inert = v.modal;
     orbBack.hidden = !orbGone;
     if (!orbBox.hidden) placeOrb();
     if (liveOrb) { if (!orbBox.hidden && !living) living = liven(); if (orbBox.hidden) living?.pause?.(); else living?.resume?.(); }
@@ -1247,6 +1256,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       // The look is the model's (the theme event), so it is set here as anywhere else.
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
+      // "Q and models": the keys and models are kept by the chat page; this row opens them there.
+      ...(v.section === 2 && q ? [el("div", { class: "opt" }, el("div", {}, words("Keys and models")), (() => { const b = el("button", { class: "go", type: "button", "aria-label": words("Keys and models") }, words("Settings")); b.addEventListener("click", () => openKeys()); return b; })())] : []),
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
