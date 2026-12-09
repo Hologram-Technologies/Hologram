@@ -265,8 +265,12 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
         if (keep && ok) idle = current = worker; else { worker.terminate(); live -= 1; if (current === worker) current = null; }
         fn();
       };
-      const timer = setTimeout(() => end(() => settle.reject(Object.assign(new Error(`the job did not end within ${timeoutMs} ms`), { code: "engine.time" }))), timeoutMs);
+      // Where the job was when it ran out of time: the last stage its worker reported, and how long before.
+      let marked = null;
+      const where = () => (marked ? `; it last reported "${marked.text}", ${Math.round(performance.now() - marked.at)} ms before` : "; its worker reported nothing");
+      const timer = setTimeout(() => end(() => settle.reject(Object.assign(new Error(`the job did not end within ${timeoutMs} ms${where()}`), { code: "engine.time" }))), timeoutMs);
       worker.onmessage = ({ data }) => {
+        if (data?.mark) { marked = { text: String(data.mark), at: performance.now() }; return; }
         if (data?.say) return say(data.say.fd, data.say.text);
         if (data?.done) {
           if (keep && data.done.kernelOpen) holds.add(`kernel open ${data.done.kernelOpen}`);

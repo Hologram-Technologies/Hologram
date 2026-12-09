@@ -16725,7 +16725,8 @@ function verdictKey({ derive, kappa: kappa3 }, modelFiles, { toolchain, lexlean,
 var BUILD_DOMAIN = "holospace/toolchain-build/1";
 var buildKey = ({ derive }, recordKey, evaluator, sources) => derive(BUILD_DOMAIN, [recordKey, evaluator, sources ? "sources" : "no-sources"]);
 var diagnostic = ({ code, message, file = null, line = null, column = null, remediation = null, severity = "error", ...more }) => ({ code: code ?? "report.uncoded", severity, file, line, column, message: String(message ?? ""), remediation, ...more });
-async function gate(job, m, { write, kernel, shown, record = false, out = {} }) {
+async function gate(job, m, { write, kernel, shown, record = false, out = {}, mark = () => {
+} }) {
   const timings = out.timings = {};
   const begun = performance.now();
   const files = new Map(job.project.files);
@@ -16782,8 +16783,10 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   const fromLexLean = (list) => (list ?? []).map(m.build.placed).map((d) => diagnostic({ code: d.code, message: d.message, severity: d.severity === "warning" ? "warning" : "error", file: d.file ? shown(model === "" ? d.file.replace(/^\//, "") : `${model}/${d.file.replace(/^\//, "")}`) : null, line: d.line, column: d.column, remediation: d.code === "LLC0102" ? "Run prism-code lock, or prism-code build, which does it first: either writes lexlean.lock again for the project as it is, and keeps it only when LexLean accepts it. Never edit the lock by hand." : null }));
   timings.contract = Math.round(performance.now() - begun);
   let at = performance.now();
+  mark("LexLean is reading the model");
   const taken = await m.lexlean.lexleanSnapshot(job.admitted, modelFiles);
   timings.lexleanSnapshot = Math.round(performance.now() - at);
+  mark(`LexLean read the model in ${timings.lexleanSnapshot} ms`);
   if (!taken.ok && taken.check && !taken.check.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check.diagnostics)], writes, modelFiles };
   if (!taken.ok) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check?.diagnostics), diagnostic({ code: "model.unchecked", message: "LexLean refused the model, so it has no semantic snapshot." })], writes, modelFiles };
   let proved;
@@ -16803,8 +16806,10 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     } };
     try {
       at = performance.now();
+      mark("Lean's kernel is opening");
       const k = await kernel();
       timings.kernelOpen = Math.round(performance.now() - at);
+      mark(`Lean's kernel opened in ${timings.kernelOpen} ms, and is judging the theorems`);
       at = performance.now();
       proved = await m.prove.kernelProver(k, { record, known, keep: (map) => {
         out.known = [...map];
@@ -16813,6 +16818,7 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
       return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
     }
     timings.prove = Math.round(performance.now() - at);
+    mark(`Lean's kernel judged the theorems in ${timings.prove} ms`);
     if (keys && proved.ok === true) remember = { key: record ? keys.record : keys.plain, proved };
   }
   const prefix = /^module_prefix\s*=\s*"([^"]+)"/m.exec(textOf3(modelFiles.get("/lexlean.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
@@ -16855,8 +16861,10 @@ function lockOf(m, modelFiles) {
   return { stale: !held || textOf3(held) !== candidate.text, candidate };
 }
 async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
-}, warm = null }) {
+}, warm = null, mark = () => {
+} }) {
   const started = performance.now();
+  mark("the job began");
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
   if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
@@ -17066,7 +17074,7 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
   say(2, `${job.command}: LexLean, then Lean's kernel\u2026
 `);
   const out = {};
-  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
+  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out, mark });
   remember = gated.remember ?? null;
   knownNow = out.known ?? null;
   timingsNow = out.timings ?? null;
@@ -17262,7 +17270,7 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text2) => globalThis.postMessage({ say: { fd, text: text2 } }) });
+      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text2) => globalThis.postMessage({ say: { fd, text: text2 } }), mark: (text2) => globalThis.postMessage({ mark: text2 }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });

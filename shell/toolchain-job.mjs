@@ -200,7 +200,7 @@ const diagnostic = ({ code, message, file = null, line = null, column = null, re
  * kernel and the model said. `shown(path)` is a path of the project as the report names it.
  * Resolves { code (null when it passed), summary, diagnostics, checked, proved, snapshot, writes }.
  */
-async function gate(job, m, { write, kernel, shown, record = false, out = {} }) {
+async function gate(job, m, { write, kernel, shown, record = false, out = {}, mark = () => {} }) {
   // How long each part of the judgement takes, said back with the result (never part of prism-code's report).
   const timings = (out.timings = {});
   const begun = performance.now();
@@ -254,8 +254,10 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   // diagnostic is an error (diagnostic.rs: "Severity is constant"), so a model it takes has nothing more to say.
   // A model it refuses is checked (prism-code's lexleanSnapshot runs `check` then), and refused with what check said.
   let at = performance.now();
+  mark("LexLean is reading the model");
   const taken = await m.lexlean.lexleanSnapshot(job.admitted, modelFiles);
   timings.lexleanSnapshot = Math.round(performance.now() - at);
+  mark(`LexLean read the model in ${timings.lexleanSnapshot} ms`);
   if (!taken.ok && taken.check && !taken.check.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check.diagnostics)], writes, modelFiles };
   if (!taken.ok) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check?.diagnostics), diagnostic({ code: "model.unchecked", message: "LexLean refused the model, so it has no semantic snapshot." })], writes, modelFiles };
   let proved;
@@ -280,14 +282,17 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     const proofs = { get: async (key) => bundles.get(key) ?? null, put: async (key, bytes) => { bundles.set(key, bytes); } };
     try {
       at = performance.now();
+      mark("Lean's kernel is opening");
       const k = await kernel();
       timings.kernelOpen = Math.round(performance.now() - at);
+      mark(`Lean's kernel opened in ${timings.kernelOpen} ms, and is judging the theorems`);
       at = performance.now();
       proved = await m.prove.kernelProver(k, { record, known, keep: (map) => { out.known = [...map]; }, proofs })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
     } catch (error) {
       return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
     }
     timings.prove = Math.round(performance.now() - at);
+    mark(`Lean's kernel judged the theorems in ${timings.prove} ms`);
     // Only a verdict that proves every theorem is kept: anything else is judged again next time.
     if (keys && proved.ok === true) remember = { key: record ? keys.record : keys.plain, proved };
   }
@@ -336,8 +341,10 @@ function lockOf(m, modelFiles) {
  * Resolves { code, summary, diagnostics, writes: [[path, bytes]], holo? } for the model verbs (prism/report/1's
  * members, exit 0, 1 or 2 as model-cli.mjs says), or { code, json, text, error } for inspect.
  */
-export async function runJob(job, { mount, load = null, say = () => {}, warm = null }) {
+export async function runJob(job, { mount, load = null, say = () => {}, warm = null, mark = () => {} }) {
   const started = performance.now();
+  // `mark(text)` is told each stage as it is reached, so a job that runs out of time can say where it was.
+  mark("the job began");
   // `warm` is what a worker kept open from its earlier jobs (keptOpen()): prism-code's modules mounted, by the
   // toolchain's label; LexLean compiled, by its label; Lean's kernel opened, by its three pins. Each is used only on
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
@@ -526,7 +533,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   }
   say(2, `${job.command}: LexLean, then Lean's kernel…\n`);
   const out = {};
-  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
+  const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out, mark });
   remember = gated.remember ?? null;
   knownNow = out.known ?? null;
   timingsNow = out.timings ?? null;
@@ -727,7 +734,7 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
+      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }), mark: (text) => globalThis.postMessage({ mark: text }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });

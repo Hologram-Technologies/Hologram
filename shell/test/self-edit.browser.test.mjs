@@ -186,6 +186,10 @@ async function opened(name, t) {
       // mid-load) is another fault than a check that is slow, and the two are told apart here.
       const alive = await Promise.race([page.evaluate(() => { const from = performance.now(); return new Promise((done) => setTimeout(() => done(Math.round(performance.now() - from)), 0)); }).then((ms) => `the page answers (a timer in ${ms} ms)`, (e) => `the page refused: ${e.message}`), new Promise((done) => setTimeout(() => done("the page does not answer in 15 s"), 15_000))]);
       error.message += ` [${alive}; ${page.workers().length} worker(s) live]`;
+      // A tool that ran out of its own time answers just after this wait does: what it answered says where it was.
+      const asked = model.turn;
+      for (let waited = 0; waited < 30_000 && model.turn === asked; waited += 500) await new Promise((next) => setTimeout(next, 500));
+      if (model.turn > asked) error.message += `\nthe tool then answered: ${(resultsOf(model.bodies.at(-1))[0]?.text ?? "").slice(0, 600)}`;
       throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
     });
     return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
