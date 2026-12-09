@@ -42,3 +42,14 @@ test("the steps name the file, and the unsigned warning only while the installer
   assert.deepEqual(stepsFor(RELEASE_PAGE), [], "no installer for the system: no steps, the one sentence is said instead");
   for (const s of [...win, ...stepsFor(file("Hologram-mac-universal.dmg")), ...stepsFor(file("Hologram-linux-arm64.AppImage"))]) assert.ok(["file", "shield", "window"].includes(s.icon));
 });
+
+test("inside the phone app, with no desktop bridge, Get Hologram is hidden: the app's own origin says it is the app", async () => {
+  const { startGetApp } = await import("../get-app.mjs");
+  const had = Object.getOwnPropertyDescriptor(globalThis, "location");
+  for (const origin of ["http://hologram.localhost", "hologram://localhost"]) {
+    Object.defineProperty(globalThis, "location", { value: { origin, protocol: "", host: "" }, configurable: true });
+    const button = { hidden: false };
+    try { await startGetApp(button); } finally { if (had) Object.defineProperty(globalThis, "location", had); else delete globalThis.location; }
+    assert.equal(button.hidden, true, origin);
+  }
+});

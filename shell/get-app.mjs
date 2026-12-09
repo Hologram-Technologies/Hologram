@@ -128,7 +128,7 @@ export function showSteps(href) {
 /** Points the top bar's button at this system's installer, or hides it inside the desktop app. */
 export async function startGetApp(button) {
   if (!button) return;
-  if (globalThis.hologramBrowser || /Electron\//.test(navigator.userAgent)) { button.hidden = true; return; }
+  if ((await import("./front-app.mjs")).inApp() || /Electron\//.test(navigator.userAgent)) { button.hidden = true; return; }
   let arch = "";
   try { arch = (await navigator.userAgentData?.getHighEntropyValues?.(["architecture"]))?.architecture ?? ""; } catch { /* the user agent says enough */ }
   const { href } = appLink({ platform: navigator.userAgentData?.platform ?? navigator.platform ?? "", arch, ua: navigator.userAgent });

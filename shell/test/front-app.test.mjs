@@ -1,7 +1,7 @@
 // The front door's hand-over to the app (front-app.mjs): what is done for someone who has come in.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { APP_LINK, frontPlan, inAppOrigin } from "../front-app.mjs";
+import { APP_LINK, frontPlan, inApp, inAppOrigin } from "../front-app.mjs";
 import { appLink } from "../get-app.mjs";
 
 const windows = appLink({ platform: "Windows", arch: "x86" });
@@ -27,8 +27,15 @@ test("the app is known by its own origin on every system, phones included, and n
     assert.equal(inAppOrigin(site), false, site);
   }
   // In the phone app a guest is asked nothing: the proved door word decides what follows (PR 238 saw "none" here).
-  const phone = appLink({ platform: "Android", ua: "Linux; Android 14" });
-  assert.equal(frontPlan({ inApp: inAppOrigin("http://hologram.localhost"), installer: phone, gesture: true, later: false }), "nothing");
+  assert.equal(frontPlan({ inApp: inApp({ origin: "http://hologram.localhost", bridge: undefined }), installer: phone, gesture: true, later: false }), "nothing");
+});
+
+test("in the app is the bridge, or exactly the app's origin: the one answer the front door and Get Hologram share", () => {
+  assert.equal(inApp({ origin: "https://gethologram.ai", bridge: {} }), true, "the desktop's bridge");
+  assert.equal(inApp({ origin: "http://hologram.localhost", bridge: undefined }), true, "Android and Windows, no bridge");
+  assert.equal(inApp({ origin: "hologram://localhost", bridge: undefined }), true, "iOS, macOS and Linux, no bridge");
+  assert.equal(inApp({ origin: "https://gethologram.ai", bridge: undefined }), false, "the site in a phone's browser");
+  assert.equal(inApp({ origin: "http://some-port.localhost:5173", bridge: undefined }), false, "a developer's page");
 });
 
 test("the link is one the app maps to a page of its own release", () => {

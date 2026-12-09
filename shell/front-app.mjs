@@ -38,14 +38,21 @@ export function inAppOrigin(origin) {
   return origin === "hologram://localhost" || origin === "http://hologram.localhost";
 }
 
-/** The page is inside the app: on the app's own origin, or given the desktop's Browser bridge. */
-const inAppHere = () => {
-  let origin = "";
-  try { origin = location.origin; } catch { /* no location: not a page */ }
-  // A custom scheme's origin is opaque ("null") in some engines: its protocol and host say the same.
-  if (origin === "null") try { origin = `${location.protocol}//${location.host}`; } catch { /* as above */ }
-  return inAppOrigin(origin) || Boolean(globalThis.hologramBrowser);
-};
+/** This page's origin; a custom scheme's origin is opaque ("null") in some engines, so its protocol and host say it. */
+function originHere() {
+  try {
+    const origin = globalThis.location?.origin ?? "";
+    return origin === "null" ? `${location.protocol}//${location.host}` : origin;
+  } catch { return ""; }
+}
+
+/**
+ * The page is inside the app: given the desktop's Browser bridge, or on exactly the app's own origin. The one answer
+ * the front door (here) and the top bar's "Get Hologram" (get-app.mjs) both use.
+ */
+export function inApp({ origin = originHere(), bridge = globalThis.hologramBrowser } = {}) {
+  return Boolean(bridge) || inAppOrigin(origin);
+}
 
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (store, key) => { try { return store.getItem(key) === "1"; } catch { return false; } };
@@ -62,7 +69,7 @@ export async function installerHere(nav = navigator) {
  * Start the hand-over in `layer` (an empty element over the page). Gives { state, enter(gesture), leave() }: enter when
  * someone comes in, leave when they go. state.phase: idle | opening | prompt | none | handed.
  */
-export function startFrontApp({ layer, inApp = inAppHere(), installer = installerHere(), wait = 2000, open = (href) => { el("a", { href }).click(); } }) {
+export function startFrontApp({ layer, inApp: here = inApp(), installer = installerHere(), wait = 2000, open = (href) => { el("a", { href }).click(); } }) {
   const state = { phase: "idle", plan: null };
   let timer = null, away = false;
   const noteAway = () => { if (document.visibilityState === "hidden" || !document.hasFocus()) away = true; };
@@ -113,7 +120,7 @@ export function startFrontApp({ layer, inApp = inAppHere(), installer = installe
   return {
     state,
     async enter(gesture) {
-      state.plan = frontPlan({ inApp, installer: await installer, gesture, later: kept(sessionStorage, LATER) });
+      state.plan = frontPlan({ inApp: here, installer: await installer, gesture, later: kept(sessionStorage, LATER) });
       if (state.plan === "open") tryOpen();
       else if (state.plan === "prompt") prompt();
       else if (state.plan === "none") none();
