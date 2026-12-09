@@ -89,7 +89,8 @@ function toRgba(words) {
 
 /** Drawing with WebGPU, or null where it cannot. `lost()` is called if the device is lost or fails after this. */
 async function gpuDrawer(canvas, lost) {
-  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+  // A device with two graphics processors gives its weaker one unless asked; the browser may still decide otherwise.
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
   const device = await adapter?.requestDevice().catch(() => null);
   if (!device) return null;
   try {
