@@ -75,7 +75,7 @@ textarea { font-size: var(--prose); padding: 12px 14px 4px; }
 /* ---- Inside Hologram's window frame (html.framed) ---------------------------------------------------------------------
    The composer is one line: the + at the left, the words, then the microphone and send; the model's name and the
    context ring sit under the box, at the right. Only the layout changes; every control is the panel's own. */
-html.framed body, html.framed .app { background: var(--tone-talk, #181818); }
+html.framed body, html.framed .app { background: var(--tone-talk, #191919); }
 html.framed .composer { background: var(--tone-box, #303030) !important; border: 1px solid var(--tone-boxedge, #3b3b3b) !important; }
 html.framed .msg.user .bubble { background: #262626; }
 html.framed { --col: 768px; }
