@@ -220,7 +220,12 @@ function apkFacts(apk) {
   });
 }
 
-const screenshot = (name) => attempt(() => { const png = adb(["exec-out", "screencap", "-p"], { binary: true }); if (png.length < 1000 || png.readUInt32BE(0) !== 0x89504e47) throw new Error("screencap gave no PNG"); writeFileSync(join(OUT, name), png); return { file: name, bytes: png.length, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }; });
+// A system dialog left from boot (seen: "Pixel Launcher isn't responding") would cover the app: closed first, and the
+// window in front recorded with each screenshot, so a picture of something else is visible as such.
+const clearDialogs = () => { try { adb(["shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS"]); } catch { /* recorded by the focus line */ } };
+const focus = () => { try { return adb(["shell", "dumpsys", "window"]).match(/mCurrentFocus=(.*)/)?.[1]?.trim() ?? null; } catch { return null; } };
+const shot = (name) => { clearDialogs(); return screenshot(name); };
+const screenshot = (name) => attempt(() => { const png = adb(["exec-out", "screencap", "-p"], { binary: true }); if (png.length < 1000 || png.readUInt32BE(0) !== 0x89504e47) throw new Error("screencap gave no PNG"); writeFileSync(join(OUT, name), png); return { file: name, bytes: png.length, width: png.readUInt32BE(16), height: png.readUInt32BE(20), inFront: focus() }; });
 
 async function startAndFindPage(answers) {
   if (!CDP_ONLY) {
@@ -271,6 +276,10 @@ async function run() {
     const apk = findApk(arg("apk"));
     answers.apk = { file: apk.replaceAll("\\", "/"), bytes: statSync(apk).size, sha256: createHash("sha256").update(readFileSync(apk)).digest("hex"), manifest: apkFacts(apk) };
     answers.gradle = gradleFacts(arg("gradle"));
+    // Crash and not-responding dialogs off, for the emulator's own apps settling after boot (a system setting of the
+    // emulator, not of the app).
+    answers.dialogsOff = attempt(() => adb(["shell", "settings", "put", "global", "hide_error_dialogs", "1"]) || "hide_error_dialogs 1");
+    clearDialogs();
     const installed = attempt(() => adb(["install", "-r", apk], { timeout: 300000 }));
     answers.install = installed;
     if (!installed.measured) throw new Error(`adb install refused the APK: ${installed.reason}`);
@@ -295,7 +304,7 @@ async function run() {
   for (const began = Date.now(); Date.now() - began < 60000; await sleep(500)) { first = await ask(page, Q_PAGE); if (first.measured && first.value.ready === "complete" && first.value.booted) break; }
   answers.page = first;
   await sleep(1500);
-  answers.screenshotFirst = screenshot("first.png");
+  answers.screenshotFirst = shot("first.png");
   if (!first.measured || !first.value.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${first.measured ? first.value.url : first.reason}`);
 
   answers.isolation = await ask(page, Q_ISOLATION);
@@ -312,12 +321,22 @@ async function run() {
   let there = notMeasured("the front door never answered");
   if (went.measured) for (const began = Date.now(); Date.now() - began < 30000; await sleep(500)) { there = await ask(page, `({ url: location.href, ready: document.readyState, entry: typeof window.hologramLinuxEntry })`); if (there.measured && there.value.url === door && there.value.ready === "complete" && there.value.entry !== "undefined") break; }
   await sleep(4000);
-  answers.machinePlace = { went, there, machine: went.measured ? await ask(page, Q_MACHINE, 45000) : notMeasured("not asked: the front door did not open"), shows: went.measured ? await ask(page, `(document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400)`) : notMeasured("not asked"), screenshot: screenshot("machine-place.png") };
+  const text = `(document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400)`;
+  answers.door = { went, there, shows: went.measured ? await ask(page, text) : notMeasured("not asked"), screenshot: went.measured ? shot("door.png") : notMeasured("not taken: the front door did not open") };
+  // The machine's place is shown only to someone who is in: come in as a guest, the way a person would, by the
+  // welcome's own "Continue as guest" (#login-guest), then look.
+  const guest = went.measured ? await ask(page, `(() => { const b = document.getElementById("login-guest"); if (!b) return "no #login-guest on this page"; b.click(); return "clicked"; })()`) : notMeasured("not asked: the front door did not open");
+  await sleep(6000);
+  answers.machinePlace = { guest, url: await ask(page, "location.href"), machine: went.measured ? await ask(page, Q_MACHINE, 45000) : notMeasured("not asked: the front door did not open"), shows: went.measured ? await ask(page, text) : notMeasured("not asked"), screenshot: went.measured ? shot("machine-place.png") : notMeasured("not taken: the front door did not open") };
 
-  // 4, second half, last because the page may not survive it.
+  // 4, second half, last because the page may not survive it. The system's low-memory kills while it runs are counted
+  // from logcat, so a figure reached only by the system emptying itself is seen as that.
+  try { writeFileSync(join(OUT, "logcat-before-memory.txt"), adb(["logcat", "-d", "-t", "4000"])); adb(["logcat", "-c"]); } catch { /* counted as unknown below */ }
   const grown = await ask(page, Q_MEMORY_TOUCHED, 180000);
   answers.memoryTouched = grown.measured ? grown : notMeasured(`${grown.reason}; the last step the page reported was ${touched} MiB written${crashed ? "; the webview reported its page crashed" : ""}`);
   answers.memoryTouchedLastStepMiB = touched;
+  answers.memoryTouchedSystem = attempt(() => { const log = adb(["logcat", "-d", "-s", "lowmemorykiller:I", "ActivityManager:I"]); const kills = [...log.matchAll(/lowmemorykiller: Kill '([^']+)'/g)].map((m) => m[1]); return { lowMemoryKills: kills.length, killed: [...new Set(kills)].slice(0, 20), appKilled: kills.includes(PACKAGE) || new RegExp(`Process ${PACKAGE.replaceAll(".", "\\.")} .*(died|has died)`).test(log), swap: adb(["shell", "cat", "/proc/meminfo"]).match(/SwapTotal:\s+(\d+ kB)/)?.[1] ?? null }; });
+  answers.memoryTouchedAppAlive = attempt(() => Boolean(adb(["shell", "pidof", PACKAGE])));
   page.close();
 }
 
@@ -328,12 +347,12 @@ function summary() {
   const a = answers, rows = [];
   const mem = (m) => (m?.error ? `refused (${m.error})` : `${m.MiB} MiB (stopped by: ${m.stopped})`);
   rows.push(["1. The page loads at `http://hologram.localhost/`", say(a.load, (v) => `yes: ${v.url}, ${v.msToPage} ms from start to a page in the webview`)]);
-  rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "drew the agents page" : "did not draw the agents page within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`)]);
+  rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "drew the agents page" : "did not draw the agents page within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`) + `; screenshot: ${say(a.screenshotFirst, (v) => `${v.file}, in front: ${v.inFront}`)}`]);
   rows.push(["2. `crossOriginIsolated`", say(a.isolation, (v) => v.crossOriginIsolated)]);
   rows.push(["2. `typeof SharedArrayBuffer`", say(a.isolation, (v) => v.SharedArrayBuffer)]);
   rows.push([`3. \`navigator.gpu\` (${EMULATOR})`, say(a.gpu, (v) => (v.gpu ? `present; requestAdapter() ${v.adapter ? `answered: ${JSON.stringify({ vendor: v.adapter.vendor, architecture: v.adapter.architecture, description: v.adapter.description, fallback: v.adapter.fallback })}` : `gave no adapter${v.why ? ` (${v.why})` : ""}`}; a software adapter: ${v.softwareAdapter}` : "absent, so requestAdapter() cannot be asked") + `; WebGL 2: ${v.webgl2 ? v.webgl2.renderer ?? v.webgl2.error : "none"}`)]);
   rows.push([`4. Largest \`WebAssembly.Memory\`, grown (${EMULATOR})`, say(a.memory, (v) => `no maximum: ${mem(v.noMaximum)}; maximum declared: ${mem(v.maximumDeclared)}; shared: ${mem(v.shared)}`)]);
-  rows.push([`4. The same, every page written (${EMULATOR})`, say(a.memoryTouched, (v) => mem(v))]);
+  rows.push([`4. The same, every page written (${EMULATOR})`, say(a.memoryTouched, (v) => mem(v)) + `; meanwhile the system ${say(a.memoryTouchedSystem, (v) => `made ${v.lowMemoryKills} low-memory kills${v.killed.length ? ` (${v.killed.slice(0, 6).join(", ")}${v.killed.length > 6 ? ", ..." : ""})` : ""}, Hologram itself ${v.appKilled ? "among them" : "not among them"}; swap ${v.swap}`)}; the app ${say(a.memoryTouchedAppAlive, (v) => (v ? "still running after" : "not running after"))}`]);
   rows.push(["5. `RTCPeerConnection`, a data channel between two local peers", say(a.rtc, (v) => (v.RTCPeerConnection !== "function" ? `RTCPeerConnection is ${v.RTCPeerConnection}` : v.channel ? `present; a message crossed in ${v.ms} ms; candidates: ${v.candidates.join(", ")}` : `present; no message crossed (${v.why}; ice ${v.ice}; candidates: ${v.candidates.join(", ") || "none"})`))]);
   rows.push(["6. `PublicKeyCredential`", say(a.passkey, (v) => (v.PublicKeyCredential === "function" ? `present; isUserVerifyingPlatformAuthenticatorAvailable(): ${v.userVerifyingPlatformAuthenticator} (${EMULATOR}: no screen lock or fingerprint is enrolled on it); conditional mediation: ${v.conditionalMediation}` : `absent (typeof ${v.PublicKeyCredential}); navigator.credentials is ${v.credentials}`))]);
   rows.push(["7. The webview", say(a.webview, (v) => `${v.browser}${v.package ? `, package ${v.package}` : ""}`) + (a.webviewPackage?.measured && a.webviewPackage.value.current ? `; the system's: ${cell(a.webviewPackage.value.current)}` : "")]);
@@ -341,7 +360,9 @@ function summary() {
   rows.push(["7. minSdk / targetSdk, the generated Gradle project", say(a.gradle, (v) => `${v.minSdk} / ${v.targetSdk} (compileSdk ${v.compileSdk ?? "not stated"}; ${v.files.join(", ")})`)]);
   rows.push(["7. minSdk / targetSdk, the APK and the installed package", `${say(a.apk?.manifest, (v) => `${v.minSdk} / ${v.targetSdk}, debuggable ${v.debuggable}, native code ${v.nativeCode}`)}; installed: ${say(a.installed, (v) => `${v.minSdk} / ${v.targetSdk}, ${v.abi}`)}`]);
   rows.push(["8. Where a machine would be: the bridge", say(a.machine, (v) => `window.hologramMachine is ${v.bridge}; machine_list asked of the core: ${JSON.stringify(v.command)}`)]);
-  rows.push(["8. Where a machine would be: the front door", say(a.machinePlace?.went, (v) => v) + `; ${say(a.machinePlace?.machine, (v) => `#linux-entry ${v.linuxEntry ? (v.linuxEntry.hidden ? "hidden" : `shown: "${v.linuxEntry.text}"`) : "absent"}; entry state ${JSON.stringify(v.entryState)}`)}; screenshot: ${say(a.machinePlace?.screenshot, (v) => `${v.file}, ${v.width}x${v.height}`)}`]);
+  const pic = (s) => say(s, (v) => `${v.file}, ${v.width}x${v.height}, in front: ${v.inFront}`);
+  rows.push(["8. The front door before coming in", say(a.door?.went, (v) => v) + `; shows "${say(a.door?.shows, (v) => v.slice(0, 120))}"; screenshot: ${pic(a.door?.screenshot)}`]);
+  rows.push(["8. Where a machine would be: in, as a guest", `guest: ${say(a.machinePlace?.guest, (v) => v)}; at ${say(a.machinePlace?.url, (v) => v)}; ${say(a.machinePlace?.machine, (v) => `#linux-entry ${v.linuxEntry ? (v.linuxEntry.hidden ? "hidden" : `shown: "${v.linuxEntry.text}"`) : "absent"}; entry state ${JSON.stringify(v.entryState)}`)}; shows "${say(a.machinePlace?.shows, (v) => v.slice(0, 120))}"; screenshot: ${pic(a.machinePlace?.screenshot)}`]);
   const d = a.device?.measured ? a.device.value : null;
   return [
     "### android, the app on an emulator",
@@ -354,7 +375,7 @@ function summary() {
     "|---|---|",
     ...rows.map(([q, v]) => `| ${q} | ${v} |`),
     "",
-    `Screenshots kept in this run's artifact: ${["screenshotFirst", "machinePlace"].map((k) => (k === "machinePlace" ? a.machinePlace?.screenshot : a[k])).filter((s) => s?.measured).map((s) => s.value.file).join(", ") || "none"}.`,
+    `Screenshots kept in this run's artifact: ${[a.screenshotFirst, a.door?.screenshot, a.machinePlace?.screenshot].filter((s) => s?.measured).map((s) => s.value.file).join(", ") || "none"}.`,
     "",
   ].join("\n");
 }

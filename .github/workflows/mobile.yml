@@ -153,7 +153,9 @@ jobs:
           disable-animations: true
           # Each line is its own shell: the probe's exit says whether the page was the release's; the planted run must
           # be refused (a wrong address is not found), or the check could not fail.
+          # The pause lets the emulator's own apps settle after boot (the launcher answered "not responding" without it).
           script: |
+            sleep 45
             HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node desktop-tauri/android-probe.mjs --apk apk --gradle gradle --out android-probe
             node desktop-tauri/android-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
       - name: The answers
