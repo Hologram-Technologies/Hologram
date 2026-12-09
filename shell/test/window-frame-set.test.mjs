@@ -64,3 +64,19 @@ test("a press no person made changes nothing, by the real model", async () => {
   assert.equal(s.on("askBeforeEveryCommand"), true);
   assert.equal(await real("1 3 0 0 1 1 0 1 1"), "refused: ask set with its numbers");
 });
+
+test("where the app keeps them, what it holds is believed and each change is handed to it", async () => {
+  const held = { now: [1, 1, 0, 0, 1, 1], sets: 0 };
+  const native = { get: async () => held.now, set: async (b) => { held.now = b; held.sets += 1; return b; } };
+  const s = qSet({ ask: real, native });
+  await s.settled();
+  assert.equal(s.on("reduceMotion"), true);
+  assert.equal(s.on("askBeforeEveryCommand"), false);
+  assert.equal(held.sets, 0);
+  await s.flip("askBeforeEveryCommand", { byPerson: true });
+  assert.deepEqual(held.now, [1, 1, 1, 0, 1, 1]);
+  assert.equal(held.sets, 1);
+  const odd = qSet({ ask: real, native: { get: async () => [1, 1, 5], set: async () => [] } });
+  await odd.settled();
+  assert.equal(odd.on("askBeforeEveryCommand"), true);
+});

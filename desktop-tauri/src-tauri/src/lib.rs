@@ -40,6 +40,9 @@ mod machine;
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
+// The switches of Settings, kept on the app's own side (src/settings.rs); a phone keeps them in the page for now.
+#[cfg(desktop)]
+mod settings;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -267,7 +270,9 @@ pub fn run() {
             machine::machine_prepare,
             machine::machine_watch,
             machine::machine_watched,
-            machine::machine_unwatch
+            machine::machine_unwatch,
+            settings::settings_get,
+            settings::settings_set
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())
@@ -299,7 +304,7 @@ pub fn run() {
             let probing = probe.clone();
             let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
+            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home)).initialization_script(settings::bridge(&home));
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,

@@ -18,7 +18,11 @@ export function readSet(text) {
   return Array.isArray(list) && list.length === FIRST.length && list.every((b) => b === 0 || b === 1) ? list : [...FIRST];
 }
 
-export function qSet({ ask, store = null, onChange = () => {} }) {
+/**
+ * `native` is the app's own keeper where there is one (`{ get(), set(switches) }`, each answering the six kept): then
+ * what the app holds is what is believed, and each change is handed to it. Without it the page's own `store` keeps them.
+ */
+export function qSet({ ask, store = null, native = null, onChange = () => {} }) {
   let bits = readSet((() => { try { return store?.getItem(SET_KEPT); } catch { return null; } })());
   let chain = Promise.resolve();
   const counts = { asked: 0, refused: 0 };
@@ -28,13 +32,17 @@ export function qSet({ ask, store = null, onChange = () => {} }) {
       const answer = String(await ask([op, at, byPerson ? 1 : 0, ...bits].join(" ")));
       const n = answer.split(" ").map(Number);
       if (answer.startsWith("refused") || n.length !== FIRST.length || n.some((b) => b !== 0 && b !== 1)) { counts.refused += 1; return false; }
+      const changed = op !== OP.look;
       bits = n;
+      if (native && changed) await native.set(bits).catch(() => {});
       try { store?.setItem(SET_KEPT, JSON.stringify(bits)); } catch { /* not kept: it stands until the page goes */ }
       onChange();
       return true;
     }).catch(() => false);
     return chain;
   };
+  // What the app holds comes first, where there is an app; what it gives is read as strictly as kept text.
+  if (native) chain = chain.then(() => native.get()).then((held) => { bits = readSet(JSON.stringify(held)); }).catch(() => {});
   // What was kept is put to the model once before it is believed.
   run(OP.look, 0);
   return {

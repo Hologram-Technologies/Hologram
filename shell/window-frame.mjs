@@ -123,7 +123,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -876,7 +876,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // itself acts on one, less motion, which stops its transitions and animations.
   const SWITCH_OF = { "Reduce motion": "reduceMotion", "Ask before Q writes to your project": "askBeforeQWrites", "Ask before every command in a machine": "askBeforeEveryCommand", "Let agents read the Linux screen": "agentsReadLinuxScreen", "Size from this device": "sizeFromDevice", "Device biometrics": "deviceBiometrics" };
   const tellSet = (to) => { const note = { hologramFrame: 1, type: "settings", on: sets.view() }; for (const f of to ? [to] : [q, ...pages.values()]) f?.contentWindow?.postMessage(note, location.origin); };
-  const sets = qSet({ ask: askSet, store: (() => { try { return localStorage; } catch { return null; } })(), onChange: () => {
+  const sets = qSet({ ask: askSet, native: nativeSet, store: (() => { try { return localStorage; } catch { return null; } })(), onChange: () => {
     if (sets.on("reduceMotion")) document.documentElement.dataset.motion = "less"; else delete document.documentElement.dataset.motion;
     tellSet(); if (view) draw();
   } });

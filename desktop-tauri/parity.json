@@ -111,6 +111,12 @@
   },
   "machine_unwatch": {
    "capability": "machine"
+  },
+  "settings_get": {
+   "capability": "settings"
+  },
+  "settings_set": {
+   "capability": "settings"
   }
  },
  "capabilities": [
@@ -171,6 +177,18 @@
     "export": "startMachine",
     "how": "the same machine in the tab's emulator, by the same label",
     "cost": "much slower in the tab: Debian 13 boots to a shell in 39 s in the tab against 4.35 s under a native hypervisor (QEMU+KVM in WSL2), and the tab's reference workload runs 217 to 289 times slower (docs/prompts/TAURI-GPUI-PROMPT.md step 1a, from docs/NATIVE-MACHINE.md). The app's own numbers come with step 2d."
+   }
+  },
+  {
+   "id": "settings",
+   "capability": "hologram-settings",
+   "app": "the six switches of Settings kept in the app's own data folder (desktop-tauri/src-tauri/src/settings.rs), read and written by Hologram's own window only; which switch changes is decided by ui/app/src/QSet.lex.tex in the page",
+   "browser": {
+    "form": "module",
+    "module": "window-frame-set.mjs",
+    "export": "qSet",
+    "how": "the same six switches, decided by the same model, kept in the tab's own storage for this site",
+    "cost": "none in speed; in a tab the values are kept by the browser, so clearing the site's data sets them back, and nothing outside the page can read them"
    }
   }
  ],

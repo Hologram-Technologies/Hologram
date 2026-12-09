@@ -11896,7 +11896,7 @@ function readSet(text3) {
   }
   return Array.isArray(list) && list.length === FIRST2.length && list.every((b) => b === 0 || b === 1) ? list : [...FIRST2];
 }
-function qSet({ ask, store = null, onChange = () => {
+function qSet({ ask, store = null, native = null, onChange = () => {
 } }) {
   let bits = readSet((() => {
     try {
@@ -11916,7 +11916,10 @@ function qSet({ ask, store = null, onChange = () => {
         counts.refused += 1;
         return false;
       }
+      const changed = op !== OP3.look;
       bits = n;
+      if (native && changed) await native.set(bits).catch(() => {
+      });
       try {
         store?.setItem(SET_KEPT, JSON.stringify(bits));
       } catch {
@@ -11926,6 +11929,10 @@ function qSet({ ask, store = null, onChange = () => {
     }).catch(() => false);
     return chain2;
   };
+  if (native) chain2 = chain2.then(() => native.get()).then((held) => {
+    bits = readSet(JSON.stringify(held));
+  }).catch(() => {
+  });
   run(OP3.look, 0);
   return {
     /** A switch pressed, by its name; `byPerson` is true only for a press the browser says a person made. */
@@ -12840,7 +12847,7 @@ function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = global
   if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1) return "ios";
   return "";
 }
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try {
     asked = new URL(location.href).searchParams.get("platform") ?? "";
@@ -14095,7 +14102,7 @@ ${state}`));
     const note = { hologramFrame: 1, type: "settings", on: sets.view() };
     for (const f of to ? [to] : [q, ...pages.values()]) f?.contentWindow?.postMessage(note, location.origin);
   };
-  const sets = qSet({ ask: askSet, store: (() => {
+  const sets = qSet({ ask: askSet, native: nativeSet, store: (() => {
     try {
       return localStorage;
     } catch {
