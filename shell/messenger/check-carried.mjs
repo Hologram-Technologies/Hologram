@@ -31,6 +31,12 @@ for (const part of Object.keys(PARTS)) {
   const a = want[part].files, b = now[part];
   for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[f] !== b[f]) faults.push(`${f}: ${!a[f] ? "not recorded" : !b[f] ? "missing" : "differs from its record"}`);
 }
+// The engine's own manifest names a BLAKE3 for each of its files, the room kernel archive among them: checked with the carried hash.
+const { blake3Hex } = await import(new URL("./worker-runtime/blake3.mjs", import.meta.url).href);
+const top0 = join(here, "engine", kept.engine.version), manifest = JSON.parse(await readFile(join(top0, "manifest.json"), "utf8"));
+if (manifest.version !== kept.engine.version || manifest.commit !== kept.engine.commit) faults.push("engine/manifest.json: names another version or commit than carried.json");
+for (const [name, hash] of Object.entries(manifest.files)) { let b = null; try { b = await readFile(join(top0, name)); } catch { /* reported below */ }
+  if (!b || blake3Hex(new Uint8Array(b)) !== hash) faults.push(`engine/${name}: ${b ? "differs from" : "is missing against"} the engine's manifest`); }
 const checkouts = { engine: arg("--engine"), "worker-runtime": arg("--runtime") };
 const compared = {};
 for (const part of Object.keys(PARTS)) {
@@ -46,5 +52,5 @@ for (const part of Object.keys(PARTS)) {
   }
   compared[part] = { equal, withoutASourceFile: none };
 }
-console.log(JSON.stringify({ recorded: { engine: Object.keys(want.engine.files).length, "worker-runtime": Object.keys(want["worker-runtime"].files).length }, compared, faults }, null, 2));
+console.log(JSON.stringify({ byTheEnginesManifest: Object.keys(manifest.files).length, recorded: { engine: Object.keys(want.engine.files).length, "worker-runtime": Object.keys(want["worker-runtime"].files).length }, compared, faults }, null, 2));
 process.exit(faults.length ? 1 : 0);

@@ -103,4 +103,11 @@ held first message survived a reload and arrived once after Join.
 - Tried once in a two-person chat: two members, two decisions, no console errors.
 - The model (seven theorems) was verified by the LexLean engine as a draft on 2026-12-09, after two runs that failed on form. The engine reports the state only.
 
+### The four carried files with no source file
+
+- `engine/.../manifest.json`: written by the engine's release build. It names the version, the source commit and a BLAKE3 for each of the 45 other engine files. The check compares every one. What the version string itself is a hash of was not established here.
+- `engine/.../room-kernel.holo`: the proved room kernel, built upstream from the model text under `app/` at the recorded commit, inside a locked SDK container image that the engine's repository names by digest in its `prismpm.lock`. Its BLAKE3, 49314054eca4766616655455137a7c02b07a9febd16e96940ba555e246e83195, is the one the manifest names; checked. It was NOT rebuilt from the model text here: that needs the container image and was not tried. So this archive is trusted by its hash in the release manifest, not by a rebuild.
+- `worker-runtime/packaging.json`: the receipt the runtime's packaging step writes, naming each file's source and its hash before and after.
+- `worker-runtime/node-crypto-shim.mjs`: copied unchanged from holo-messenger's `try/vendor/` at the recorded commit, one level above the directory the check compares.
+
 - The licence texts of the carried parts are in `licences/`, copied unchanged from the repositories they came from.
