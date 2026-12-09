@@ -182,6 +182,10 @@ async function opened(name, t) {
     // Should it not come, what the chat and the model saw is said with the timeout, not only that it timed out.
     await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 }).catch(async (error) => {
       const said = await chat.locator(".thread").innerText().catch(() => "");
+      // Whether the page still answers: a page that has stopped (WebKit under this tool has, when a frame was taken out
+      // mid-load) is another fault than a check that is slow, and the two are told apart here.
+      const alive = await Promise.race([page.evaluate(() => { const from = performance.now(); return new Promise((done) => setTimeout(() => done(Math.round(performance.now() - from)), 0)); }).then((ms) => `the page answers (a timer in ${ms} ms)`, (e) => `the page refused: ${e.message}`), new Promise((done) => setTimeout(() => done("the page does not answer in 15 s"), 15_000))]);
+      error.message += ` [${alive}; ${page.workers().length} worker(s) live]`;
       throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
     });
     return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
