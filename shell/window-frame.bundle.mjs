@@ -12183,6 +12183,119 @@ async function openMemoryStore() {
 
 // window-frame.mjs
 init_hash();
+
+// window-frame-phone.mjs
+var MOTION = {
+  ios: {
+    push: { frames: [{ transform: "translateX(100%)" }, { transform: "none" }], ms: 380, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+    pop: { frames: [{ transform: "translateX(-28%)", opacity: 0.85 }, { transform: "none", opacity: 1 }], ms: 380, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+    swap: { frames: [{ opacity: 0 }, { opacity: 1 }], ms: 180, easing: "ease-out" },
+    sheet: { frames: [{ transform: "translateY(100%)" }, { transform: "none" }], ms: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+    screen: { frames: [{ transform: "translateY(100%)" }, { transform: "none" }], ms: 460, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
+  },
+  android: {
+    push: { frames: [{ transform: "translateX(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], ms: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    pop: { frames: [{ transform: "translateX(-12%)", opacity: 0 }, { transform: "none", opacity: 1 }], ms: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    swap: { frames: [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }], ms: 210, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
+    sheet: { frames: [{ transform: "translateY(100%)" }, { transform: "none" }], ms: 350, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
+    screen: { frames: [{ transform: "translateY(8%)", opacity: 0 }, { transform: "none", opacity: 1 }], ms: 300, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" }
+  }
+};
+var still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+var platformNow = () => document.documentElement.dataset.platform === "android" ? "android" : "ios";
+function phoneFeel({ root, list, main, back, close, canBack }) {
+  let was = { compact: false, screen: "", sheet: null, full: null };
+  const play = (el2, kind) => {
+    if (!el2 || still()) return;
+    const m = MOTION[platformNow()][kind];
+    el2.animate(m.frames, { duration: m.ms, easing: m.easing });
+  };
+  function drawn(at) {
+    if (at.compact && was.compact) {
+      if (at.screen !== was.screen) {
+        if (at.screen === "list") play(list, "pop");
+        else if (was.screen === "list") play(main, "push");
+        else play(main, "swap");
+      }
+      if (at.sheet && at.sheet !== was.sheet) play(at.sheet, "sheet");
+      if (at.full && at.full !== was.full) play(at.full, "screen");
+    }
+    was = at;
+  }
+  let edge = null;
+  root.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    if (!was.compact || was.sheet || platformNow() !== "ios" || e.touches.length !== 1 || t.clientX > 24 || !canBack()) return;
+    edge = { x: t.clientX, y: t.clientY, at: performance.now(), dx: 0, el: was.full ?? main, live: false };
+  }, { passive: true });
+  root.addEventListener("touchmove", (e) => {
+    if (!edge) return;
+    const t = e.touches[0];
+    edge.dx = Math.max(0, t.clientX - edge.x);
+    if (!edge.live && Math.abs(t.clientY - edge.y) > edge.dx) {
+      edge = null;
+      return;
+    }
+    edge.live = edge.live || edge.dx > 8;
+    if (edge.live) edge.el.style.transform = `translateX(${edge.dx}px)`;
+  }, { passive: true });
+  root.addEventListener("touchend", () => {
+    if (!edge) return;
+    const { el: el2, dx, at, live } = edge;
+    edge = null;
+    if (!live) return;
+    const fast = dx / Math.max(1, performance.now() - at) > 0.5;
+    const width = root.clientWidth || innerWidth;
+    if (dx > width / 3 || fast) {
+      el2.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${width}px)` }], { duration: 220, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }).finished.finally(() => {
+        el2.style.transform = "";
+        back();
+      });
+    } else {
+      el2.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+      el2.style.transform = "";
+    }
+  });
+  root.addEventListener("touchcancel", () => {
+    if (edge) {
+      edge.el.style.transform = "";
+      edge = null;
+    }
+  });
+  let pull = null;
+  root.addEventListener("touchstart", (e) => {
+    const sheet = was.sheet;
+    if (!was.compact || !sheet || e.touches.length !== 1 || !sheet.contains(e.target)) return;
+    const t = e.touches[0], top = sheet.getBoundingClientRect().top;
+    if (t.clientY - top > 48 && sheet.scrollTop > 0) return;
+    pull = { y: t.clientY, at: performance.now(), dy: 0, sheet, live: false };
+  }, { passive: true });
+  root.addEventListener("touchmove", (e) => {
+    if (!pull) return;
+    pull.dy = Math.max(0, e.touches[0].clientY - pull.y);
+    pull.live = pull.live || pull.dy > 6;
+    if (pull.live) pull.sheet.style.transform = `translateY(${pull.dy}px)`;
+  }, { passive: true });
+  root.addEventListener("touchend", () => {
+    if (!pull) return;
+    const { sheet, dy, at, live } = pull;
+    pull = null;
+    if (!live) return;
+    const fast = dy / Math.max(1, performance.now() - at) > 0.5;
+    if (dy > 90 || fast) {
+      sheet.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(100%)" }], { duration: 200, easing: "ease-in" }).finished.finally(() => {
+        sheet.style.transform = "";
+        close();
+      });
+    } else {
+      sheet.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+      sheet.style.transform = "";
+    }
+  });
+  return { drawn };
+}
+
+// window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
 var THEME_NAME = Object.fromEntries(Object.entries(THEME2).map(([name, n]) => [n, name]));
@@ -12667,12 +12780,12 @@ ${state}`));
   const liven = () => {
     try {
       const o = liveOrb(orb.querySelector("canvas"));
-      const still = orb.querySelector("img");
+      const still2 = orb.querySelector("img");
       o.onLevel = () => {
-        still.style.opacity = "0";
+        still2.style.opacity = "0";
       };
       if (o.mode === "webgl") setTimeout(() => {
-        still.style.opacity = "0";
+        still2.style.opacity = "0";
       }, 400);
       return o;
     } catch {
@@ -12702,6 +12815,13 @@ ${state}`));
   const side = el("div", { id: "side" }, card);
   const main = el("div", { id: "main" }, talk, side, orb);
   const app = el("div", { id: "app" }, strip, column, main);
+  entries.forEach((b, i) => {
+    b.dataset.entry = ENTRIES[i];
+  });
+  column.querySelector("nav").dataset.large = words("Projects");
+  column.addEventListener("scroll", (e) => {
+    root.toggleAttribute("data-scrolled", (e.target.scrollTop ?? 0) > 36);
+  }, true);
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
   const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME2[name]), held: wallHeld2 });
   const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
@@ -12939,6 +13059,7 @@ ${state}`));
   addEventListener("popstate", () => {
     if (view && view.size === SIZE2.compact && canBack(view)) send(ON.back);
   });
+  const feel = phoneFeel({ root, list: column, main, back: () => send(ON.back), close: () => send(ON.close), canBack: () => Boolean(view) && canBack(view) });
   const keepBack = (v) => {
     try {
       if (v.size === SIZE2.compact && canBack(v) && history.state?.hologramBack !== 1) history.pushState({ hologramBack: 1 }, "");
@@ -13136,6 +13257,7 @@ ${state}`));
     }
     const listShown = v.size === SIZE2.compact && v.columnMode !== MODE.hidden && !v.overlay;
     title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
+    app.toggleAttribute("data-list", listShown);
     const menuHome = v.size === SIZE2.compact ? root : column;
     if (menu.parentElement !== menuHome) {
       if (menuHome === column) column.insertBefore(menu, column.lastElementChild);
@@ -13200,6 +13322,9 @@ ${state}`));
     if (v.effect === DO.focusPrompt) q?.focus();
     if (v.overlay === OVER.settings && !set.contains(document.activeElement)) closeSet.focus();
     if (searching && !pal.contains(document.activeElement)) find.focus();
+    const sheetOpen = [menu, rowMenu, addMenu, barMenu].find((m) => !m.hidden) ?? null;
+    const fullOpen = v.overlay === OVER.settings ? set : v.overlay === OVER.palette ? pal : null;
+    feel.drawn({ compact: v.size === SIZE2.compact, screen: listShown ? "list" : v.welcome ? "home" : `${v.chat}:${currentTab(v)}`, sheet: sheetOpen, full: fullOpen });
   }
   function send(kind, a = 0, b = 0) {
     if (kind === LISTEN.kind) {
