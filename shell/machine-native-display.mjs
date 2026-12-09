@@ -146,10 +146,23 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // The app's pushed looks. A watch's first look is the whole screen; `given` says a frame of this watch was handed
   // over. Pushed and asked-for looks are never mixed: the app keeps one record of what a screen's viewer has, and two
   // answers in flight could arrive out of order and leave an older tile over a newer one.
-  let unwatch = null, given = false, stopped = false;
-  const watch = () => typeof machine.watch === "function"
-    ? machine.watch({ id }, (buffer) => { pushed = true; take(buffer); }).then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false)
-    : Promise.resolve(false);
+  // A watch begun anew waits for the app to have ended the last one (`anew`): the app ends a machine's watch by the
+  // machine's name, and its calls are not answered in the order they were made, so an end that arrived after the new
+  // watch's beginning would end the new one, and the page would wait on a watch that sends nothing. A look of a watch
+  // that is no longer this display's (`turn`) is left.
+  let unwatch = null, given = false, stopped = false, turn = 0;
+  const watch = () => {
+    if (typeof machine.watch !== "function") return Promise.resolve(false);
+    const mine = ++turn;
+    return machine.watch({ id }, (buffer) => { if (mine !== turn) return; pushed = true; take(buffer); })
+      .then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false);
+  };
+  const anew = () => {
+    const off = unwatch;
+    unwatch = null;
+    turn++;
+    return Promise.resolve().then(() => off?.()).catch(() => null).then(watch);
+  };
   let watching = watch();
   return {
     backend: "native",
@@ -157,9 +170,8 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
       if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: full || blank })); }
       else if ((full && given) || renew) {
         // The whole screen again: the watch is begun anew, and its first look is that.
-        unwatch();
-        [unwatch, given, tiles, top, bottom, last, blank, renew, waiting] = [null, false, new Map(), Infinity, -1, null, false, false, 0];
-        watching = watch();
+        [given, tiles, top, bottom, last, blank, renew, waiting] = [false, new Map(), Infinity, -1, null, false, false, 0];
+        watching = anew();
         if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: true })); }
       }
       const frame = give();

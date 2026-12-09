@@ -312,3 +312,25 @@ test("a native machine hands its display the page's word for a screen that canno
   assert.equal(await started.display.frame({ full: true }), null);
   assert.deepEqual(told, ["the screen came in a form this page cannot read"]);
 });
+
+test("a watch begun anew waits for the last one's end, so a late end never ends the new watch", async () => {
+  // The app as it is: one watch a machine, ended by the machine's name, and an end that is answered late.
+  let live = null, watches = 0;
+  const machine = {
+    watch: async (_, onLook) => { watches++; live = onLook; return () => new Promise((done) => setTimeout(() => { live = null; done(); }, 5)); },
+  };
+  const display = nativeDisplay(machine, "ubuntu");
+  await display.frame();
+  const first = live;
+  first(look({ width: 0, height: 0 }));
+  first(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const asked = display.frame();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(watches, 2);
+  assert.ok(live && live !== first, "the new watch is the one the app holds");
+  first(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 9 }] }));
+  live(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 5 }] }));
+  assert.equal(await asked, null);
+  const frame = await display.frame();
+  assert.equal(new Uint8Array(frame.pixels)[0], 5, "the ended watch's look is left");
+});
