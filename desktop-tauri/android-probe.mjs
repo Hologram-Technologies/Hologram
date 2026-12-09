@@ -223,7 +223,8 @@ function apkFacts(apk) {
 // A system dialog left from boot (seen: "Pixel Launcher isn't responding") would cover the app: closed first, and the
 // window in front recorded with each screenshot, so a picture of something else is visible as such.
 const clearDialogs = () => { try { adb(["shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS"]); } catch { /* recorded by the focus line */ } };
-const focus = () => { try { return adb(["shell", "dumpsys", "window"]).match(/mCurrentFocus=(.*)/)?.[1]?.trim() ?? null; } catch { return null; } };
+// The activity on top, as the activity manager names it (window focus can name the launcher while the app is shown).
+const focus = () => { try { const text = adb(["shell", "dumpsys", "activity", "activities"]); return (text.match(/topResumedActivity=(.*)/) ?? text.match(/mResumedActivity: ?(.*)/))?.[1]?.trim() ?? null; } catch { return null; } };
 const shot = (name) => { clearDialogs(); return screenshot(name); };
 const screenshot = (name) => attempt(() => { const png = adb(["exec-out", "screencap", "-p"], { binary: true }); if (png.length < 1000 || png.readUInt32BE(0) !== 0x89504e47) throw new Error("screencap gave no PNG"); writeFileSync(join(OUT, name), png); return { file: name, bytes: png.length, width: png.readUInt32BE(16), height: png.readUInt32BE(20), inFront: focus() }; });
 
