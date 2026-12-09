@@ -1,0 +1,41 @@
+{
+ "kind": "reserved",
+ "note": "bound: {\"k\":\"first\"}; found 4 time(s)",
+ "skill": {
+  "module": "ReservedRepairSkill",
+  "when": "LexLean's diagnostics hold the words llp2001, keyword, variable",
+  "words": [
+   "llp2001",
+   "keyword",
+   "variable"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"{{?k}}\",\"replace\":\"used\",\"holes\":{\"k\":\"diagnostic\"},\"at\":{\"k\":\"`{{?k}}` is a keyword\"}}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llp2001 keyword variable here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "before": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Shelf,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: line, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: shelfCap,\n  parameters: [],\n  result: Nat,\n  body: 51,\n  executable: true\n}\n\ndefinition{\n  name: measureOf,\n  parameters: [items : (List Shelf)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Shelf.line amount tag => (amount + (measureOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: shelfLeft,\n  parameters: [first : Nat],\n  result: Nat,\n  body: (prim subtract (shelfCap) first : Nat),\n  executable: true\n}\n\ndefinition{\n  name: shelfFits,\n  parameters: [first : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (shelfLeft first))),\n  executable: true\n}\n\ndefinition{\n  name: shelfSample,\n  parameters: [],\n  result: (List Shelf),\n  body: (cons (ctor Shelf.line 8 0) (cons (ctor Shelf.line 4 3) (cons (ctor Shelf.line 9 0) (cons (ctor Shelf.line 1 0) (nil Shelf))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "diagnostics": [
+  {
+   "code": "LLP2001",
+   "message": "phase link: semantic notation: `first` is a keyword; write `var{name: first}` for a variable of that name",
+   "primary": {
+    "path": "app/src/Model.lex.tex"
+   },
+   "line": 36
+  }
+ ],
+ "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Shelf,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: line, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: shelfCap,\n  parameters: [],\n  result: Nat,\n  body: 51,\n  executable: true\n}\n\ndefinition{\n  name: measureOf,\n  parameters: [items : (List Shelf)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Shelf.line amount tag => (amount + (measureOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: shelfLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (shelfCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: shelfFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (shelfLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: shelfSample,\n  parameters: [],\n  result: (List Shelf),\n  body: (cons (ctor Shelf.line 8 0) (cons (ctor Shelf.line 4 3) (cons (ctor Shelf.line 9 0) (cons (ctor Shelf.line 1 0) (nil Shelf))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"
+}

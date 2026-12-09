@@ -1,0 +1,41 @@
+{
+ "kind": "constant",
+ "note": "bound: {\"c\":\"queueCap\"}; found 1 time(s)",
+ "skill": {
+  "module": "ConstantRepairSkill",
+  "when": "LexLean's diagnostics hold the words llt4001, unbound, local",
+  "words": [
+   "llt4001",
+   "unbound",
+   "local"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"(prim subtract {{?c}} \",\"replace\":\"(prim subtract ({{?c}}) \",\"holes\":{\"c\":\"diagnostic\"},\"at\":{\"c\":\"unbound local `{{?c}}`\"}}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llt4001 unbound local here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "before": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Queue,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: entry, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: queueCap,\n  parameters: [],\n  result: Nat,\n  body: 93,\n  executable: true\n}\n\ndefinition{\n  name: sumOf,\n  parameters: [items : (List Queue)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Queue.entry amount tag => (amount + (sumOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: queueLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract queueCap used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: queueFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (queueLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: queueSample,\n  parameters: [],\n  result: (List Queue),\n  body: (cons (ctor Queue.entry 1 4) (cons (ctor Queue.entry 4 2) (cons (ctor Queue.entry 2 1) (cons (ctor Queue.entry 2 4) (nil Queue))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "diagnostics": [
+  {
+   "code": "LLT4001",
+   "message": "phase link: definition `queueLeft`: unbound local `queueCap`",
+   "primary": {
+    "path": "app/src/Model.lex.tex"
+   },
+   "line": 32
+  }
+ ],
+ "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Queue,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: entry, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: queueCap,\n  parameters: [],\n  result: Nat,\n  body: 93,\n  executable: true\n}\n\ndefinition{\n  name: sumOf,\n  parameters: [items : (List Queue)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Queue.entry amount tag => (amount + (sumOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: queueLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (queueCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: queueFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (queueLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: queueSample,\n  parameters: [],\n  result: (List Queue),\n  body: (cons (ctor Queue.entry 1 4) (cons (ctor Queue.entry 4 2) (cons (ctor Queue.entry 2 1) (cons (ctor Queue.entry 2 4) (nil Queue))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"
+}

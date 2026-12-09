@@ -1,0 +1,32 @@
+{
+ "kind": "nil",
+ "note": "a declaration hole must say where in the declaration it binds",
+ "skill": {
+  "module": "RefusedNilRepairSkill",
+  "when": "LexLean's diagnostics hold the words llp2001, expected, type, found",
+  "words": [
+   "llp2001",
+   "expected",
+   "type",
+   "found"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"(nil)\",\"replace\":\"(nil {{?t}})\",\"holes\":{\"t\":\"declaration\"},\"at\":{},\"scope\":\"declaration\"}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llp2001 expected type found here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "refuse": "skill.holes",
+ "when": "written"
+}

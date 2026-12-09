@@ -1,0 +1,41 @@
+{
+ "kind": "equals",
+ "note": "bound: {\"a\":\"want\"}; found 1 time(s)",
+ "skill": {
+  "module": "EqualsRepairSkill",
+  "when": "LexLean's diagnostics hold the words llt4001, prop, bool",
+  "words": [
+   "llt4001",
+   "prop",
+   "bool"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"(if ({{?a}} = 0) then\",\"replace\":\"(if ({{?a}} =? 0) then\",\"holes\":{\"a\":\"token\"},\"scope\":\"declaration\"}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llt4001 prop bool here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "before": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Quota,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: share, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: quotaCap,\n  parameters: [],\n  result: Nat,\n  body: 83,\n  executable: true\n}\n\ndefinition{\n  name: weighOf,\n  parameters: [items : (List Quota)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Quota.share amount tag => (amount + (weighOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: quotaLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (quotaCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: quotaFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want = 0) then true else (want <=? (quotaLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: quotaSample,\n  parameters: [],\n  result: (List Quota),\n  body: (cons (ctor Quota.share 4 1) (cons (ctor Quota.share 8 1) (cons (ctor Quota.share 4 0) (nil Quota)))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "diagnostics": [
+  {
+   "code": "LLT4001",
+   "message": "phase link: definition `quotaFits`: if condition has type Prop, expected Bool",
+   "primary": {
+    "path": "app/src/Model.lex.tex"
+   },
+   "line": 40
+  }
+ ],
+ "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Quota,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: share, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: quotaCap,\n  parameters: [],\n  result: Nat,\n  body: 83,\n  executable: true\n}\n\ndefinition{\n  name: weighOf,\n  parameters: [items : (List Quota)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Quota.share amount tag => (amount + (weighOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: quotaLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (quotaCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: quotaFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (quotaLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: quotaSample,\n  parameters: [],\n  result: (List Quota),\n  body: (cons (ctor Quota.share 4 1) (cons (ctor Quota.share 8 1) (cons (ctor Quota.share 4 0) (nil Quota)))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"
+}

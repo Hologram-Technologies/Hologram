@@ -1,0 +1,42 @@
+{
+ "kind": "nil",
+ "note": "bound: {\"t\":\"Crate\"}; found 1 time(s)",
+ "skill": {
+  "module": "NilRepairSkill",
+  "when": "LexLean's diagnostics hold the words llp2001, expected, type, found",
+  "words": [
+   "llp2001",
+   "expected",
+   "type",
+   "found"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"(nil)\",\"replace\":\"(nil {{?t}})\",\"holes\":{\"t\":\"declaration\"},\"at\":{\"t\":\"(List {{?t}})\"},\"scope\":\"declaration\"}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llp2001 expected type found here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "before": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Crate,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: slot, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: crateCap,\n  parameters: [],\n  result: Nat,\n  body: 60,\n  executable: true\n}\n\ndefinition{\n  name: tallyOf,\n  parameters: [items : (List Crate)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Crate.slot amount tag => (amount + (tallyOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: crateLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (crateCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: crateFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (crateLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: crateSample,\n  parameters: [],\n  result: (List Crate),\n  body: (cons (ctor Crate.slot 1 3) (cons (ctor Crate.slot 6 4) (cons (ctor Crate.slot 6 0) (cons (ctor Crate.slot 8 2) (nil))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "diagnostics": [
+  {
+   "code": "LLP2001",
+   "message": "phase link: semantic notation: expected a type, found `)`",
+   "primary": {
+    "path": "app/src/Model.lex.tex"
+   },
+   "line": 52
+  }
+ ],
+ "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Crate,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: slot, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: crateCap,\n  parameters: [],\n  result: Nat,\n  body: 60,\n  executable: true\n}\n\ndefinition{\n  name: tallyOf,\n  parameters: [items : (List Crate)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Crate.slot amount tag => (amount + (tallyOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: crateLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (crateCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: crateFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (crateLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: crateSample,\n  parameters: [],\n  result: (List Crate),\n  body: (cons (ctor Crate.slot 1 3) (cons (ctor Crate.slot 6 4) (cons (ctor Crate.slot 6 0) (cons (ctor Crate.slot 8 2) (nil Crate))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"
+}

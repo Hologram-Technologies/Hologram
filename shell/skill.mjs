@@ -28,13 +28,84 @@ export function checkSkill(skill) {
   for (const s of skill.steps) {
     if (!/^[a-z][a-z0-9_.-]{0,47}$/.test(s?.tool ?? "") || s.tool === "skill.run") refuse("skill.steps", `${JSON.stringify(s?.tool)} is not a step a skill may take`);
     if (typeof s.input !== "string") refuse("skill.steps", "a step's input is its JSON text");
-    try { JSON.parse(s.input.replace(VAR, "x")); } catch { refuse("skill.steps", `${s.tool}'s input is not JSON`); }
+    let input;
+    try { input = JSON.parse(s.input.replace(VAR, "x")); } catch { refuse("skill.steps", `${s.tool}'s input is not JSON`); }
+    if (s.tool === "rewrite") { const bad = checkRewrite(input); if (bad) refuse(bad.error, `a rewrite step: ${bad.message}`); }
   }
   if (!Array.isArray(skill.examples) || !skill.examples.some((e) => e.applies) || !skill.examples.some((e) => !e.applies)) refuse("skill.examples", "a skill has goals it applies to and goals it does not");
   for (const e of skill.examples) if (typeof e.goal !== "string" || !e.goal || typeof e.applies !== "boolean") refuse("skill.examples", "an example is a goal and whether the skill applies");
   const failing = skill.examples.filter((e) => applies(skill, e.goal) !== e.applies);
   if (failing.length) refuse("skill.examples", `the skill's words do not answer its own examples: ${failing.map((e) => JSON.stringify(e.goal)).join(", ")}`);
   return skill;
+}
+
+// A rewrite step with holes (docs/Q-HARNESS.md). A literal find repairs the same text written again; a hole lets a
+// repair carry to the next module, where the names differ. A hole is written {{?name}} and stands for one LexLean
+// name (letters, digits, _ ' .), never for an expression; the same hole is the same text everywhere. What binds it is
+// declared in the step's input, `holes: { name: "token" | "declaration" | "diagnostic" }`:
+//   token        bound where find matches. A find that still has a token hole must match exactly once.
+//   diagnostic   bound from the failed check's diagnostics before find is matched: by `at[name]`, a text with that one
+//                hole, or with no `at` from the one name the diagnostics quote.
+//   declaration  bound by `at[name]` inside the declaration the first diagnostic's line falls in.
+// A find whose holes are all bound before matching is literal text, and every occurrence is rewritten, as a find
+// with no hole is. A bound hole matches whole names only. `scope: "declaration"` matches find only inside that
+// declaration. Nothing here writes: `rewriteText` gives the module's new text or why not.
+const N = "A-Za-z0-9_'.", HOLE = /\{\{\?([a-z][a-z0-9]{0,23})\}\}/g, esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const fail = (code, message) => ({ error: code, message }), holesIn = (s) => [...String(s ?? "").matchAll(HOLE)].map((m) => m[1]);
+const whole = (inner) => `(?<![${N}])${inner}(?![${N}])`;
+
+/** Refusals that need no module: decided when the skill is written. */
+export function checkRewrite(input) {
+  const { find, replace, holes = {}, at = {}, scope = "module" } = input ?? {};
+  if (typeof find !== "string" || !find || typeof replace !== "string") return fail("rewrite.form", "a rewrite names a path, the text to find and its replacement");
+  if (!["module", "declaration"].includes(scope)) return fail("skill.holes", "scope is module or declaration");
+  for (const [name, kind] of Object.entries(holes)) { if (!/^[a-z][a-z0-9]{0,23}$/.test(name) || !["token", "declaration", "diagnostic"].includes(kind)) return fail("skill.holes", `${name}: a hole is a token, a declaration or a diagnostic hole`);
+    if (kind === "declaration" && typeof at[name] !== "string") return fail("skill.holes", `${name}: a declaration hole says where it binds`);
+    if (kind === "token" && name in at) return fail("skill.holes", `${name}: a token hole binds in find`);
+    if (kind === "token" && !holesIn(find).includes(name)) return fail("skill.holes", `${name}: a token hole must be in find`);
+    if (name in at && (holesIn(at[name]).length !== 1 || holesIn(at[name])[0] !== name)) return fail("skill.holes", `${name}: its pattern holds that one hole`); }
+  for (const name of new Set([...holesIn(find), ...holesIn(replace)])) if (!(name in holes)) return fail("skill.holes", `${name} is not declared`);
+  for (const name of Object.keys(holes)) if (![...holesIn(find), ...holesIn(replace)].includes(name)) return fail("skill.holes", `${name} is declared and never used`);
+  for (const name of Object.keys(at)) if (!(name in holes)) return fail("skill.holes", `${name} has a pattern and is not declared`);
+  return null;
+}
+
+/** A pattern with holes as a regular expression: bound holes as their text, the rest as one name each, repeats equal. */
+function regexOf(pattern, bound, flags) {
+  const seen = new Set(); let out = "", last = 0;
+  for (const m of pattern.matchAll(HOLE)) { out += esc(pattern.slice(last, m.index)); last = m.index + m[0].length; const name = m[1];
+    out += name in bound ? whole(esc(bound[name])) : seen.has(name) ? whole(`\\k<${name}>`) : whole(`(?<${name}>[${N}]+)`); seen.add(name); }
+  return new RegExp(out + esc(pattern.slice(last)), flags);
+}
+
+/** The declaration a line falls in: [start, end) character offsets, or null. */
+export function declarationAt(text, line) {
+  const lines = text.split("\n"); let s = Math.min(Math.max(line - 1, 0), lines.length - 1);
+  while (s >= 0 && !/^(definition|theorem|inductive|structure)\{/.test(lines[s])) s--;
+  if (s < 0) return null; let e = s; while (e < lines.length && lines[e] !== "}") e++;
+  const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0); return [off(s), Math.min(off(e + 1), text.length)];
+}
+
+/** The rewrite as the module's new text, or why not. diagnostics: [{ code, message, line }] of this module. */
+export function rewriteText(input, text, diagnostics = []) {
+  const bad = checkRewrite(input); if (bad) return bad;
+  const { find, replace, holes = {}, at = {}, scope = "module" } = input, bound = {};
+  if (!diagnostics.length && (scope === "declaration" || Object.values(holes).some((kind) => kind !== "token"))) return fail("rewrite.diagnostic", "this rewrite binds from a failed check's diagnostics, and there is none here");
+  const needsRegion = scope === "declaration" || Object.values(holes).includes("declaration");
+  const region = needsRegion ? declarationAt(text, diagnostics[0]?.line ?? diagnostics[0]?.primary?.line_start ?? 0) : null;
+  if (needsRegion && !region) return fail("rewrite.nomatch", "the diagnostic names no declaration");
+  for (const [name, kind] of Object.entries(holes)) { if (kind === "token") continue; let got;
+    if (kind === "diagnostic") { const said = diagnostics.map((d) => String(d?.message ?? ""));
+      got = at[name] ? said.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1])); }
+    else got = [...text.slice(region[0], region[1]).matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name]);
+    const distinct = [...new Set(got)]; if (!distinct.length) return fail("rewrite.nomatch", `${name} binds nothing`); if (distinct.length > 1) return fail("rewrite.ambiguous", `${name} could be ${distinct.join(" or ")}`); bound[name] = distinct[0]; }
+  const free = [...new Set(holesIn(find))].filter((n) => !(n in bound)), [from, to] = region && scope === "declaration" ? region : [0, text.length], part = text.slice(from, to);
+  const hits = [...part.matchAll(regexOf(find, bound, "g"))];
+  if (!hits.length) return fail("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
+  if (free.length && hits.length > 1) return fail("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
+  const fill = (groups) => replace.replace(HOLE, (_, name) => bound[name] ?? groups?.[name] ?? "");
+  const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
+  return { content: text.slice(0, from) + mended + text.slice(to), bound: { ...bound, ...(hits[0].groups ?? {}) }, times: hits.length };
 }
 
 /** The goal's words, lower case. */
