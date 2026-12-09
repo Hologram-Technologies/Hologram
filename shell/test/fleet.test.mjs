@@ -364,6 +364,6 @@ test("container: the Pod description is a function of the specification, and ask
     { ...spec, ports: [0] }, { ...spec, ports: [70000] }, { ...spec, ports: [80, 80] }, { ...spec, ports: "80" }, { ...spec, memoryMiB: 0 }, { ...spec, memoryMiB: 1.5 }, { ...spec, memoryMiB: undefined }, { ...spec, outbound: "api" }];
   for (const b of bad) assert.equal(containerPod(b), null, JSON.stringify(b));
   // The card a person is shown: every environment name, never a value.
-  assert.deepEqual(containerCard(spec), { name: "notes-api", image: spec.image, command: ["/bin/server", "--port", "8080"], env: ["ALPHA", "ZED"], ports: [8080, 9090], memoryMiB: 128, outbound: ["api.example.com"] });
+  assert.deepEqual(containerCard(spec), { name: "notes-api", image: spec.image, command: ["/bin/server", "--port", "8080"], env: ["ALPHA", "ZED"], envSecret: false, ports: [8080, 9090], memoryMiB: 128, outbound: ["api.example.com"] });
   assert.equal(containerCard({ ...spec, privileged: true }), null);
 });

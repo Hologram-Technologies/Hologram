@@ -13103,6 +13103,7 @@ var init_kernel = __esm({
       size: "size",
       attach: "attach",
       cores: "cores",
+      container: "container",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18783,7 +18784,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:188768c1ef11a32fec038a87b1a2a4bf9b3e007511717b27c1a48d1044fd89a1") ? "blake3:188768c1ef11a32fec038a87b1a2a4bf9b3e007511717b27c1a48d1044fd89a1" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:0353650ec40b173c33c8df662116ffacc455a29eebe7b8b73f93b795411f311a") ? "blake3:0353650ec40b173c33c8df662116ffacc455a29eebe7b8b73f93b795411f311a" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24186,9 +24187,10 @@ var init_fleet = __esm({
       sleep: ["holder", "pool", "storage"],
       size: ["memory", "processors", "use", "pressure"],
       attach: ["holder", "use", "place"],
-      cores: ["size", "processors", "engine"]
+      cores: ["size", "processors", "engine"],
+      container: ["device", "specification", "admission", "checks", "user", "reach", "room"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"], container: ["start"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });

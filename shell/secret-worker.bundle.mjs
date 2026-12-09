@@ -9480,6 +9480,7 @@ var WORDS = Object.freeze({
   size: "size",
   attach: "attach",
   cores: "cores",
+  container: "container",
   bind: "bind",
   kind: "kind",
   name: "name",

@@ -410,7 +410,9 @@ const ENV = /^[A-Za-z_][A-Za-z0-9_]*$/;
  * run time is in it. It writes no field the workload word refuses: never privileged, no host path, port or
  * namespace, no added capability; every capability dropped, no privilege gained, a read-only root, root inside not
  * the machine's (`hostUsers: false`), a memory limit always. A specification with an unknown field, or a field of
- * the wrong type, gives null: it is not started.
+ * the wrong type, gives null: it is not started. A value in `env` is not secret: the specification is plain text
+ * stored under its address and travels wherever it does, so it must not hold a password or a key. There is no
+ * reference form for a secret of the vault, so a container has no governed way to receive one.
  */
 export function containerPod(spec) {
   const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -455,6 +457,7 @@ export function containerCard(spec) {
     image: spec.image,
     command: [...(spec.command ?? []), ...(spec.args ?? [])],
     env: Object.keys(spec.env ?? {}).sort(),
+    envSecret: false, // the card says so: values are stored in plain text with the specification, never a password or key
     ports: [...(spec.ports ?? [])].sort((x, y) => x - y),
     memoryMiB: spec.memoryMiB,
     outbound: [...(spec.outbound ?? [])].sort(),
