@@ -5,6 +5,7 @@ export { prismExec } from "./agent-prism.mjs";
 export { editorCheck } from "./agent-lexlean.mjs";
 export { withDriveTools } from "./agent-drive.mjs";
 export { machineDriver } from "./machine-driver.mjs";
+export { linuxBridge } from "./linux-bridge.mjs";
 export { agentInbox } from "./agent-inbox.mjs";
 export { effectiveSettings } from "./agent-policy.mjs";
 // The network's side of the page's agent (docs/NET-KERNEL.md): they build on the agent's own modules (branches, signed
