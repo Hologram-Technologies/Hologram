@@ -24132,8 +24132,13 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: ENGINE_HOLDS }));
+  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: engineHolds(device) }));
   return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
+}
+function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
 }
 function coresLabels(what) {
   const n = what?.processors;
@@ -24193,7 +24198,7 @@ var init_fleet = __esm({
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
     CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
-    ENGINE_HOLDS = "twelve";
+    ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
   }
 });
 

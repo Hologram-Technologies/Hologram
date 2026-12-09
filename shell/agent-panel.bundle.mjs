@@ -10364,6 +10364,7 @@ var SIZES = Object.freeze({
   large: Object.freeze({ processors: 4, memoryMiB: 3072 })
 });
 var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+var ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
 
 // cluster.mjs
 var DEFAULT_POOL = Object.freeze({ name: "default", min: 1, max: SEATS, spot: false });

@@ -320,7 +320,7 @@ export function scaleLabels(what) {
  */
 export async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: ENGINE_HOLDS }));
+  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: engineHolds(device) }));
   return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
 
@@ -328,12 +328,24 @@ export async function sizeFor(fleet, device, use) {
 export const CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
 
 /**
- * The most processors the engine is measured to hold for one machine, as the `cores` word's label. A fact of the
- * engine, not a choice. Read on a 24-processor Windows computer (WHP), 2026-12-09: machines of 8 and of 12 processors
- * each booted cold, slept and woke twice with every processor back, and 12 threads did 2.58 times the work of 4
- * (8 threads: 1.74). Not yet read on KVM or macOS at more than 4, nor on a phone.
+ * The most processors the engine is measured to hold for one machine, by the hypervisor it runs on, as the `cores`
+ * word's label. A fact of the engine, not a choice. Windows' hypervisor (WHP), read on a 24-processor computer,
+ * 2026-12-09: machines of 8 and of 12 processors each booted cold, slept and woke twice with every processor back,
+ * and 12 threads did 2.58 times the work of 4 (8 threads: 1.74). Above four is not yet read on KVM or on macOS, nor
+ * on a phone, so every other host reads "four".
  */
-export const ENGINE_HOLDS = "twelve";
+export const ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
+
+/**
+ * What the engine holds on this device. The app's own word for its hypervisor (`device.hypervisor`) when it gives
+ * one; else Windows is read from the browser's name for the system, since the app's engine there runs on WHP alone.
+ * Anything not known reads "four".
+ */
+export function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
+}
 
 /**
  * cores' labels. `what` is { size, processors, engine }: the size word's answer, the device's logical processors as
