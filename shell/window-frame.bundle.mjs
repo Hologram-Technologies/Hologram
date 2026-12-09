@@ -9667,6 +9667,7 @@ var init_kernel = __esm({
       size: "size",
       attach: "attach",
       cores: "cores",
+      container: "container",
       bind: "bind",
       kind: "kind",
       name: "name",

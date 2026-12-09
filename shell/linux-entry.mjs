@@ -14,6 +14,7 @@ import { startNativeMachine } from "./machine-native-display.mjs";
 export const MACHINE = "desktop";
 const LATER = "holo.linux-later"; // this tab chose Hologram's own desktop
 const IMAGE = "holo.linux-image"; // the image this person chose, kept on this device
+const IMAGE_AUTO = "holo.linux-image-auto"; // the image decided for this device when the person chose none
 
 /**
  * The Linux images a person can choose, Alpine first and the one used when nothing is chosen. Each is its own machine
@@ -34,6 +35,64 @@ export const IMAGES = Object.freeze({
 /** The image for what was kept: the one named, when it is one of IMAGES; otherwise Alpine. */
 export function imageOf(chosen) {
   return typeof chosen === "string" && Object.hasOwn(IMAGES, chosen) ? chosen : "alpine";
+}
+
+/** The free storage, in GB, a device needs before Ubuntu is chosen for it: its disk as published, room to grow, and a sleep. */
+export const UBUNTU_ROOM_GIB = 16;
+/** The processors the published Ubuntu image runs on, as an app may name them. */
+const UBUNTU_ARCH = Object.freeze(["x86_64", "x64", "amd64"]);
+
+/**
+ * The image a device starts when its person has chosen none: a name of IMAGES. First match wins:
+ *   chosen   the person's own choice, always;
+ *   held     a machine this device has had (the ids the app lists, whether or not one is asleep now): its image,
+ *            Alpine's first, so a person who ran one stays on it and is never moved to one nobody asked for;
+ *   size     the fleet kernel's `size` word's answer for this device ({ name }), and storageFreeGiB its free storage:
+ *            Ubuntu when the size is medium or large, at least UBUNTU_ROOM_GIB are free and the processor is
+ *            x86-64 (`arch`: the Ubuntu image is published for that one only); otherwise Alpine.
+ * A fact that was not read counts on the small side: an unknown size, free storage or processor gives Alpine.
+ */
+export function imageFor({ chosen, held, size, storageFreeGiB, arch } = {}) {
+  if (typeof chosen === "string" && Object.hasOwn(IMAGES, chosen)) return chosen;
+  const ids = Array.isArray(held) ? held : [];
+  for (const name of Object.keys(IMAGES)) if (ids.includes(IMAGES[name].id)) return name;
+  const roomy = size?.name === "medium" || size?.name === "large";
+  return roomy && UBUNTU_ARCH.includes(arch) && Number.isFinite(storageFreeGiB) && storageFreeGiB >= UBUNTU_ROOM_GIB ? "ubuntu" : "alpine";
+}
+
+/**
+ * The ids of the machines the app's list names, or undefined when it names none readably. The app answers
+ * { backend, available, engine, why, machines } with `machines` an object keyed by machine id (machine.rs, machine_list);
+ * an array of ids or of { id } is read too.
+ */
+export function machinesHeld(listed) {
+  const of = (list) => list.map((m) => (typeof m === "string" ? m : m?.id)).filter((id) => typeof id === "string");
+  if (Array.isArray(listed)) return of(listed);
+  const machines = listed?.machines;
+  if (Array.isArray(machines)) return of(machines);
+  return machines && typeof machines === "object" ? Object.keys(machines) : undefined;
+}
+
+/**
+ * The image for this device, decided once and kept (`store` is localStorage's shape): the person's choice when there
+ * is one, else what was decided before, else imageFor's answer from the app's facts, kept so it never changes by
+ * itself afterwards. `bridge.list()` names the machines held and `bridge.device()` the device; `sizeOf(bridge)` is
+ * sizeHere. Anything that cannot be read is left unread, which gives Alpine; that answer is not kept, so a later
+ * start with the facts present decides properly.
+ */
+export async function imageHere(bridge, sizeOf, store) {
+  const read = (key) => { try { const v = store?.getItem(key); return typeof v === "string" && Object.hasOwn(IMAGES, v) ? v : null; } catch { return null; } };
+  const before = read(IMAGE) ?? read(IMAGE_AUTO);
+  if (before) return before;
+  const quiet = async (ask) => { try { return await ask(); } catch { return undefined; } };
+  const [listed, device, size] = await Promise.all([quiet(() => bridge?.list?.()), quiet(() => bridge?.device?.()), quiet(() => sizeOf?.(bridge))]);
+  const held = machinesHeld(listed);
+  // The machines held could not be read: nothing is decided, since one may be sleeping here.
+  if (held === undefined) return "alpine";
+  const told = device && typeof device === "object";
+  const name = imageFor({ held, size: told ? size : undefined, storageFreeGiB: told ? device.storageFreeGiB : undefined, arch: told ? device.arch : undefined });
+  if (name !== "alpine" || held.length > 0 || (told && Number.isFinite(device.storageFreeGiB) && typeof device.arch === "string" && size?.name)) { try { store?.setItem(IMAGE_AUTO, name); } catch { /* decided again next time */ } }
+  return name;
 }
 
 /** How much larger an image that scales draws for a display of `ratio` device pixels each: quarters, from 1 to 3. */
@@ -147,7 +206,7 @@ const el = (tag, props = {}) => Object.assign(document.createElement(tag), props
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
 const sizes = () => { try { return localStorage; } catch { return null; } };
-const chosen = () => { try { return imageOf(localStorage.getItem(IMAGE)); } catch { return "alpine"; } };
+const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typeof own === "string" && Object.hasOwn(IMAGES, own) ? own : null; } catch { return null; } };
 
 /**
  * Start the entry in `layer` (an empty element over the page, under the top bar). Gives { state, can, enter(), leave() }.
@@ -159,9 +218,13 @@ const chosen = () => { try { return imageOf(localStorage.getItem(IMAGE)); } catc
  * words the sentence and progress 0..1, or null when it is not known. It may return a function, called once when the
  * wait ends (the screen is shown, a refusal is said, or the person leaves); the last one returned is the one called.
  * A splash that throws changes nothing: the plain sentence stays.
+ * `image` null (no choice kept) has the image decided from the device at the first start (imageHere); `onImage`, when
+ * given, is told the image then, so a menu can mark it.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null }) {
+  // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
   const state = { phase: "idle", reason: "", image: imageOf(first) };
+  let decided = first !== null && first !== undefined;
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
   const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
@@ -227,6 +290,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     waiting("Starting Linux");
     try {
       const [width, height] = size();
+      if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
+      if (state.phase !== "waking") return;
       const image = IMAGES[state.image];
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
       const onProgress = (progress) => { if (state.phase === "waking") waiting(progressWords(progress), share(progress)); };
@@ -276,10 +341,13 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
      * first and the chosen one started; anything else leaves things as they are.
      */
     async choose(name) {
-      if (!Object.hasOwn(IMAGES, name) || name === state.image) return state.image;
+      if (!Object.hasOwn(IMAGES, name)) return state.image;
+      // Choosing the image already in use changes nothing on screen, but it is now the person's choice and is kept.
+      if (name === state.image) { decided = true; try { localStorage.setItem(IMAGE, name); } catch { /* kept for this page only */ } return state.image; }
       const shown = state.phase === "linux" || state.phase === "waking";
       if (shown) await Promise.resolve(this.leave()).catch(() => {});
       state.image = name;
+      decided = true;
       try { localStorage.setItem(IMAGE, name); } catch { /* kept for this page only */ }
       if (shown) await enter();
       return state.image;
