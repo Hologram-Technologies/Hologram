@@ -16865,6 +16865,8 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
 } }) {
   const started = performance.now();
   mark("the job began");
+  let image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
+  if (image) job.kernelImage = null;
   const mountKey = job.toolchain ?? null;
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
   if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
@@ -16929,7 +16931,6 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
   }
   let opened2 = null;
   let keptImage = null;
-  const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
   const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
   const open = () => prove.openKernelFrom(job.kernel.pins, {
     store: kernelStore,
@@ -16941,6 +16942,7 @@ async function runJob(job, { mount: mount2, load: load3 = null, say = () => {
       keptImage = bytes;
     }
   }).then((k) => {
+    image = null;
     if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
     if (k.setAside) {
       say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded
@@ -17270,7 +17272,7 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text2) => globalThis.postMessage({ say: { fd, text: text2 } }), mark: (text2) => globalThis.postMessage({ mark: text2 }) });
+      const result = await runJob(data.job, { mount: blobMount, warm: data.job.once ? null : warm, say: (fd, text2) => globalThis.postMessage({ say: { fd, text: text2 } }), mark: (text2) => globalThis.postMessage({ mark: text2 }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });

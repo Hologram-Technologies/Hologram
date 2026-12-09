@@ -345,6 +345,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const started = performance.now();
   // `mark(text)` is told each stage as it is reached, so a job that runs out of time can say where it was.
   mark("the job began");
+  // The kernel's image is as large as the kernel's memory: it is taken from the job here and let go once the kernel
+  // has opened from it, so the job does not hold a second copy of that memory while LexLean and the kernel work.
+  let image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
+  if (image) job.kernelImage = null;
   // `warm` is what a worker kept open from its earlier jobs (keptOpen()): prism-code's modules mounted, by the
   // toolchain's label; LexLean compiled, by its label; Lean's kernel opened, by its three pins. Each is used only on
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
@@ -401,12 +405,12 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // answer); otherwise it loads the library and hands its image back for the next job.
   let opened = null;
   let keptImage = null;
-  const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
   const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
   const open = () => prove.openKernelFrom(job.kernel.pins, {
     store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: warm !== null,
     image, keepImage: image ? null : (bytes) => { keptImage = bytes; },
   }).then((k) => {
+    image = null;
     if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
     if (k.setAside) { say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded\n`); keptImage = null; }
     return k;
@@ -734,7 +738,9 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
     try {
-      const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }), mark: (text) => globalThis.postMessage({ mark: text }) });
+      // A worker given one job only (`once`: WebKit, see workerHost) keeps nothing open for a next one, so its kernel
+      // is not held resettable: that is a whole copy of the kernel's memory nothing would ever lay back.
+      const result = await runJob(data.job, { mount: blobMount, warm: data.job.once ? null : warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }), mark: (text) => globalThis.postMessage({ mark: text }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
     } catch (error) {
       globalThis.postMessage({ failed: { code: error?.code ?? "toolchain.failed", message: String(error?.message ?? error) } });

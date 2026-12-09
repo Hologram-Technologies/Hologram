@@ -276,7 +276,8 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
           if (keep && data.done.kernelOpen) holds.add(`kernel open ${data.done.kernelOpen}`);
           return end(() => settle.resolve(data.done), { ok: true });
         }
-        if (data?.failed) end(() => settle.reject(Object.assign(new Error(data.failed.message), { code: data.failed.code })));
+        // A failure with no code of its own (the engine ran out of memory, say) names the stage it came at.
+        if (data?.failed) end(() => settle.reject(Object.assign(new Error(data.failed.code === "toolchain.failed" ? `${data.failed.message}${where()}` : data.failed.message), { code: data.failed.code })));
       };
       worker.onerror = (event) => { event.preventDefault?.(); end(() => settle.reject(Object.assign(new Error(event.message || "the toolchain's worker failed"), { code: "engine.trap" }))); };
       // Content-addressed hand-off (as Hologram moves a κ once): the parts a job needs that never change between jobs
@@ -285,7 +286,7 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       // holds is never emptied. Only a job's own bytes (a kernel image, a kept build) are transferred.
       const holds = heldBy.get(worker) ?? new Set();
       heldBy.set(worker, holds);
-      const sent = { ...job };
+      const sent = { ...job, ...(keep ? {} : { once: true }) };
       if (job.lexlean && holds.has(job.lexlean.kappa)) sent.lexlean = { ...job.lexlean, bytes: null };
       const kernelKey = job.kernel ? ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ") : null;
       if (kernelKey && holds.has(kernelKey)) sent.kernel = { ...job.kernel, files: null };
