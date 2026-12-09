@@ -10488,7 +10488,19 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   });
   const addrText = el("span", { class: "tt" });
   const reload = el("button", { class: "ib sm", type: "button", "aria-label": words("Reload"), title: words("Reload") }, icon("reload", "i sm"));
-  const addr = el("div", { id: "addr" }, reload, addrText);
+  const hist = (name, glyph, by) => {
+    const b = el("button", { class: "ib sm hist", type: "button", "aria-label": words(name), title: words(name) }, icon(glyph, "i sm"));
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      try {
+        heldNow()?.contentWindow?.history.go(by);
+      } catch {
+      }
+    });
+    return b;
+  };
+  const navs = el("span", { id: "navs" }, hist("Back", "back", -1), hist("Forward", "fwd", 1), reload);
+  const addr = el("div", { id: "addr" }, addrText);
   const outside = el("button", { class: "ib", id: "outside", type: "button", "aria-label": words("Open in a new tab"), title: words("Open in a new tab") }, icon("out"));
   const heldNow = () => pages.get(say(view?.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] ?? 0)) ?? null;
   reload.addEventListener("click", (e) => {
@@ -10540,7 +10552,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     told = key;
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "", beside: Boolean(s) && beside, hint: words("Ask Q anything") }, location.origin);
   };
-  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, askPage, outside);
+  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), navs, addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
   const strip = el(
     "div",
@@ -10906,7 +10918,8 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
       addMenu.style.top = px(at.bottom + 4);
     }
     const kind = v.tabs[v.tab - 1] ?? 0;
-    addr.hidden = outside.hidden = !kind;
+    addr.hidden = outside.hidden = navs.hidden = !kind;
+    app.classList.toggle("browsing", browsingNow());
     const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named = kind ? titleOf(heldNow()) : "";
     addrText.replaceChildren(...named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]);
     tellSubject();

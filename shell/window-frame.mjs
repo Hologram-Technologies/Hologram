@@ -112,7 +112,10 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // Beside the tabs, what the current tab shows and where: reload it, read its address, open it in a tab of its own.
   const addrText = el("span", { class: "tt" });
   const reload = el("button", { class: "ib sm", type: "button", "aria-label": words("Reload"), title: words("Reload") }, icon("reload", "i sm"));
-  const addr = el("div", { id: "addr" }, reload, addrText);
+  // The page's own history, as a browser's bar has it: back and forward act on the page in view, where it lets them.
+  const hist = (name, glyph, by) => { const b = el("button", { class: "ib sm hist", type: "button", "aria-label": words(name), title: words(name) }, icon(glyph, "i sm")); b.addEventListener("click", (e) => { e.stopPropagation(); try { heldNow()?.contentWindow?.history.go(by); } catch { /* another site's page */ } }); return b; };
+  const navs = el("span", { id: "navs" }, hist("Back", "back", -1), hist("Forward", "fwd", 1), reload);
+  const addr = el("div", { id: "addr" }, addrText);
   const outside = el("button", { class: "ib", id: "outside", type: "button", "aria-label": words("Open in a new tab"), title: words("Open in a new tab") }, icon("out"));
   const heldNow = () => pages.get(say(view?.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] ?? 0)) ?? null;
   reload.addEventListener("click", (e) => { e.stopPropagation(); heldNow()?.contentWindow?.location.reload(); });
@@ -144,7 +147,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (key === told && !again) return; told = key;
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "", beside: Boolean(s) && beside, hint: words("Ask Q anything") }, location.origin);
   };
-  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, askPage, outside);
+  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), navs, addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
   const strip = el("div", { id: "strip" },
     btn(words("Show or hide the column"), "side", ON.column), el("button", { class: "ib", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back")), el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
@@ -371,7 +374,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => launch(i + 1))); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
-    addr.hidden = outside.hidden = !kind; const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
+    addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
     addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
     tellInView();

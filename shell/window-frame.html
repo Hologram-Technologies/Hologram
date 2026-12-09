@@ -110,7 +110,17 @@
   #seg #addtab { width: 26px; height: 26px; border-radius: 50%; }
   #addr { flex: 1 1 120px; min-width: 0; max-width: 420px; margin: 0 auto; height: 30px; display: flex; align-items: center; gap: var(--px-spacea); padding: 0 var(--px-spacec) 0 var(--px-spacea); border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--t); }
   #addr .tt { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; padding-right: 22px; }
-  #addr[hidden], #outside[hidden], .tight #addr { display: none; }
+  #addr[hidden], #outside[hidden], #navs[hidden], .tight #addr { display: none; }
+  #navs { display: flex; align-items: center; gap: 1px; }
+  #navs .hist { display: none; }
+  /* A page being browsed: the strip is a browser's bar from the column to the window's edge. Back, forward and
+     reload, then the address across all the room there is, then Ask Q. The chat's title is not drawn. */
+  #app.browsing #navs .hist { display: inline-grid; }
+  #app.browsing #title { display: none; }
+  #app.browsing #addr { flex: 1 1 auto; max-width: none; margin: 0; padding: 0 var(--px-spacec); }
+  #app.browsing #addr .tt { text-align: left; padding-right: 0; font-weight: 500; }
+  #app.browsing[data-panel="3"] #tabs { flex: 1; margin-left: var(--px-spacec); }
+  #app.browsing[data-panel="3"][data-column="1"] #tabs { margin-left: calc(var(--col) - 100px + var(--px-spaced)); }
   #addr .site { opacity: 0.55; }
   .ib.sm { width: 22px; height: 22px; border-radius: 50%; }
   .ib:disabled { opacity: 0.4; }
