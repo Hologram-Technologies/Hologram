@@ -235,3 +235,19 @@ statement = "A home ask that is not its numbers is refused with the words to ask
 theorems = ["App.a_home_ask_that_is_not_its_numbers_is_refused"]
 failure = "refused: ask home with its numbers"
 negative = "UI-25"
+
+[[id]]
+id = "UI-26"
+level = "build"
+suite = "app"
+statement = "The Messenger heading is decided by its model: rows are in the order of their sections and as sent within one, a muted conversation is not counted, the count stops at ninety-nine, a row pressed is the one open, and no conversations is an empty heading"
+theorems = ["QRooms.rows_are_in_the_order_of_their_sections_and_as_sent_within_one", "QRooms.a_muted_conversation_is_not_counted", "QRooms.the_count_on_the_heading_stops_at_ninety_nine", "QRooms.a_row_pressed_is_the_one_open", "QRooms.looking_leaves_the_open_row_as_it_was", "QRooms.no_conversations_is_an_empty_heading", "QRooms.an_ask_that_is_not_the_heading_s_is_not_taken"]
+
+[[id]]
+id = "UI-27"
+level = "build"
+suite = "app"
+statement = "A rooms ask that is not its numbers is refused with the words to ask with its numbers"
+theorems = ["App.a_rooms_ask_that_is_not_its_numbers_is_refused"]
+failure = "refused: ask rooms with its numbers"
+negative = "UI-27"

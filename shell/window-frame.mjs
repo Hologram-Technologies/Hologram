@@ -11,9 +11,10 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms } from "./desk-kernel.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
+import { qRooms, readRooms } from "./window-frame-rooms.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
 import { qMemory } from "./window-frame-memory.mjs";
@@ -106,7 +107,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -238,6 +239,30 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     head.addEventListener("click", (e) => { e.stopPropagation(); const shown = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", String(shown)); rows.hidden = !shown; });
     return [head, rows];
   });
+  // The Messenger heading (window-frame-rooms.mjs): a row for each conversation its page says it has, in the order
+  // and with the count its model answers. It shows only while a page has sent a list; a row pressed opens that conversation.
+  const roomRows = el("div", { class: "kids", role: "group" });
+  const roomCount = el("span", { class: "count", hidden: "" });
+  const roomHead = el("button", { class: "head", type: "button", "aria-expanded": "true", hidden: "" }, words("Messenger"), roomCount, icon("down", "i tw"));
+  roomHead.addEventListener("click", (e) => { e.stopPropagation(); const on = roomHead.getAttribute("aria-expanded") !== "true"; roomHead.setAttribute("aria-expanded", String(on)); roomRows.hidden = !on; });
+  const drawRooms = () => {
+    const v = talks.view();
+    roomHead.hidden = v.rows.length === 0;
+    roomRows.hidden = roomHead.hidden || roomHead.getAttribute("aria-expanded") !== "true";
+    roomCount.hidden = v.total === 0; roomCount.textContent = String(v.total);
+    roomRows.replaceChildren(...v.rows.map((r) => {
+      const b = row(r.name, "chat", () => talks.open(r.id), r.unread > 0 ? [el("span", { class: "count", text: String(Math.min(99, r.unread)) })] : []);
+      b.classList.add("room"); b.dataset.muted = String(r.muted); b.setAttribute("aria-current", String(v.open === r.id));
+      return b;
+    }));
+  };
+  const talks = qRooms({ ask: askRooms, onChange: () => drawRooms() });
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
+    const list = readRooms(event.data), source = event.source;
+    if (list && source && source !== window) talks.notice(list, { to: (message) => source.postMessage(message, location.origin) });
+  });
+  tree.unshift(roomHead, roomRows);
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...["Rename", "Pin", "Archive"].map((t) => { const r = row(words(t), null, () => send(ON.close)); r.setAttribute("role", "menuitem"); return r; }));
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);

@@ -197,3 +197,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_home_ask_that_is_not_its_numbers_is_refused
     Then the answer to home for a fourth view is exactly: refused: ask home with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-26 @build
+  Scenario: The Messenger heading is decided by its model: rows are in the order of their sections and as sent within one, a muted conversation is not counted, the count stops at ninety-nine, a row pressed is the one open, and no conversations is an empty heading
+    Given the model in app/src/QRooms.lex.tex
+    When prism-code check has Lean's kernel prove its seven theorems
+    Then the rooms word's answer is the count on the heading, the row open, how many rows, then their order
+    And prism-code build replays an ask that opens a row, answered with the model's numbers
+
+  @UI-27 @build @rejects
+  Scenario: A rooms ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QRooms.lex.tex
+    When prism-code check has Lean's kernel prove App.a_rooms_ask_that_is_not_its_numbers_is_refused
+    Then the answer to rooms for a fifth section is exactly: refused: ask rooms with its numbers
+    And prism-code build replays an acceptance vector answered with that text

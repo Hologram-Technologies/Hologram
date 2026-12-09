@@ -304,6 +304,12 @@
   #pict[data-mode="float"] .pgrip { display: block; }
   #pict .pgrip::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border-right: 1.5px solid rgba(255, 255, 255, 0.7); border-bottom: 1.5px solid rgba(255, 255, 255, 0.7); border-radius: 0 0 3px 0; opacity: 0; transition: opacity 0.15s ease; }
   #pict:hover .pgrip::after { opacity: 1; }
+  /* The Messenger heading's count and rows. */
+  #col .count { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; font-size: 11px; font-weight: 600; line-height: 1; }
+  #col .count[hidden] { display: none; }
+  #col .head .count { margin-left: 6px; margin-right: auto; }
+  .row.room[data-muted="true"] { opacity: 0.55; }
+  .row.room[aria-current="true"] { background: color-mix(in srgb, currentColor 9%, transparent); }
   /* A docked widget opened beside the column. */
   #wpop { position: fixed; width: 320px; height: min(420px, 100vh - 80px); z-index: 40; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--boxedge); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5); animation: tile-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
   #wpop[hidden], #wpop iframe[hidden] { display: none; }

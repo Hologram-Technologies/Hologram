@@ -6464,7 +6464,7 @@ var init_verify = __esm({
         return [...require2];
       }
       const LABEL4 = /^blake3:[0-9a-f]{64}$/;
-      const ID = /^[0-9a-f]{64}$/;
+      const ID2 = /^[0-9a-f]{64}$/;
       const orNullOf = (pattern, value) => typeof value === "string" && pattern.test(value) ? value : null;
       async function reprovedOf(reprove, bytes) {
         const refused2 = (reason2) => ({ passed: false, theorems: [], semantic_id: null, kernel: null, library: null, reason: reason2 });
@@ -6484,7 +6484,7 @@ var init_verify = __esm({
         }));
         const passed = result.passed === true && theorems.length > 0 && theorems.every((t) => t.status === "proved");
         const reason = passed ? null : typeof result.reason === "string" && result.reason !== "" ? result.reason : "The kernel did not accept a proof of every theorem.";
-        return { passed, theorems, semantic_id: orNullOf(ID, result.semantic_id), kernel: orNullOf(LABEL4, result.kernel), library: orNullOf(LABEL4, result.library), reason };
+        return { passed, theorems, semantic_id: orNullOf(ID2, result.semantic_id), kernel: orNullOf(LABEL4, result.kernel), library: orNullOf(LABEL4, result.library), reason };
       }
       async function sourcesOf(relex, bytes, present) {
         const claim = { present, matchesSnapshot: null, semantic_id: null, lexlean: null, reason: present ? null : "The holo carries no sources object." };
@@ -6502,7 +6502,7 @@ var init_verify = __esm({
         return {
           present,
           matchesSnapshot: matches2,
-          semantic_id: orNullOf(ID, result.semantic_id),
+          semantic_id: orNullOf(ID2, result.semantic_id),
           lexlean: orNullOf(LABEL4, result.lexlean),
           reason: matches2 ? null : typeof result.reason === "string" && result.reason !== "" ? result.reason : "The sources do not give the holo's snapshot."
         };
@@ -11102,7 +11102,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
@@ -11444,6 +11444,7 @@ var openWake = (options) => openWord("wake", options);
 var openMeans = (options) => openWord("means", options);
 var openDock = (options) => openWord("dock", options);
 var openHome = (options) => openWord("home", options);
+var openRooms = (options) => openWord("rooms", options);
 
 // window-frame-dock.mjs
 var DOCK_MOST = 8;
@@ -11803,6 +11804,69 @@ function qHome({ ask, kept = null, onChange = () => {
     /** The view a widget is on, or 0. */
     where: (key) => viewOf(at(key)),
     state,
+    settled: () => chain2,
+    counts
+  };
+}
+
+// window-frame-rooms.mjs
+var ROOMS_MOST = 50;
+var ID = /^[a-z0-9.-]{1,64}$/;
+function readRooms(data) {
+  if (!data || data.hologramFrame !== 1 || data.type !== "rooms" || !Array.isArray(data.rooms) || data.rooms.length > ROOMS_MOST) return null;
+  const seen = /* @__PURE__ */ new Set(), rooms = [];
+  for (const r of data.rooms) {
+    if (!r || typeof r.id !== "string" || !ID.test(r.id) || seen.has(r.id)) return null;
+    if (typeof r.name !== "string" || !r.name.trim() || r.name.length > 80) return null;
+    if (![1, 2, 3, 4].includes(r.section) || !Number.isSafeInteger(r.unread) || r.unread < 0 || typeof r.muted !== "boolean") return null;
+    seen.add(r.id);
+    rooms.push({ id: r.id, name: r.name, section: r.section, unread: Math.min(r.unread, 9999), muted: r.muted });
+  }
+  return rooms;
+}
+function qRooms({ ask, onChange = () => {
+} }) {
+  let rooms = [], open2 = "", to = null, chain2 = Promise.resolve();
+  let shown2 = { total: 0, open: "", rows: [] };
+  const counts = { asked: 0, refused: 0 };
+  const run = (op, room) => {
+    chain2 = chain2.then(async () => {
+      counts.asked += 1;
+      const at = rooms.findIndex((r) => r.id === open2) + 1;
+      const answer = String(await ask([op, room, at, rooms.length, ...rooms.flatMap((r) => [r.section, r.unread, r.muted ? 1 : 0])].join(" ")));
+      const n = answer.split(" ").map(Number);
+      if (answer.startsWith("refused") || n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length !== 3 + n[2]) {
+        counts.refused += 1;
+        return false;
+      }
+      open2 = rooms[n[1] - 1]?.id ?? "";
+      shown2 = { total: n[0], open: open2, rows: n.slice(3).flatMap((i) => rooms[i - 1] ? [rooms[i - 1]] : []) };
+      onChange();
+      return true;
+    }).catch(() => false);
+    return chain2;
+  };
+  return {
+    /** A page's list, already read (readRooms); `to` posts back to that page. */
+    notice(list, { to: post = null } = {}) {
+      rooms = list;
+      to = post;
+      return run(0, 0);
+    },
+    /** A row pressed: the model makes it the open one, and the page is told to open it. */
+    async open(id) {
+      const room = rooms.findIndex((r) => r.id === id) + 1;
+      if (!room || !await run(1, room)) return false;
+      to?.({ hologramFrame: 1, type: "open", id });
+      return true;
+    },
+    /** The page is gone: no rows. */
+    gone() {
+      rooms = [];
+      to = null;
+      return run(0, 0);
+    },
+    view: () => shown2,
     settled: () => chain2,
     counts
   };
@@ -12512,7 +12576,7 @@ var APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device",
 var ICON_OF = { "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain2 = Promise.resolve();
@@ -12730,6 +12794,36 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     });
     return [head, rows];
   });
+  const roomRows = el("div", { class: "kids", role: "group" });
+  const roomCount = el("span", { class: "count", hidden: "" });
+  const roomHead = el("button", { class: "head", type: "button", "aria-expanded": "true", hidden: "" }, words("Messenger"), roomCount, icon("down", "i tw"));
+  roomHead.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const on = roomHead.getAttribute("aria-expanded") !== "true";
+    roomHead.setAttribute("aria-expanded", String(on));
+    roomRows.hidden = !on;
+  });
+  const drawRooms = () => {
+    const v = talks.view();
+    roomHead.hidden = v.rows.length === 0;
+    roomRows.hidden = roomHead.hidden || roomHead.getAttribute("aria-expanded") !== "true";
+    roomCount.hidden = v.total === 0;
+    roomCount.textContent = String(v.total);
+    roomRows.replaceChildren(...v.rows.map((r) => {
+      const b = row(r.name, "chat", () => talks.open(r.id), r.unread > 0 ? [el("span", { class: "count", text: String(Math.min(99, r.unread)) })] : []);
+      b.classList.add("room");
+      b.dataset.muted = String(r.muted);
+      b.setAttribute("aria-current", String(v.open === r.id));
+      return b;
+    }));
+  };
+  const talks = qRooms({ ask: askRooms, onChange: () => drawRooms() });
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
+    const list2 = readRooms(event.data), source = event.source;
+    if (list2 && source && source !== window) talks.notice(list2, { to: (message) => source.postMessage(message, location.origin) });
+  });
+  tree.unshift(roomHead, roomRows);
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...["Rename", "Pin", "Archive"].map((t) => {
     const r = row(words(t), null, () => send(ON.close));
     r.setAttribute("role", "menuitem");

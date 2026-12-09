@@ -125,3 +125,5 @@ export const openMeans = (options) => openWord("means", options);
 export const openDock = (options) => openWord("dock", options);
 /** The person's desktop, its three views and the widgets on each: `home <op> <view> <widget> <count> <now> <table…>`. */
 export const openHome = (options) => openWord("home", options);
+/** The Messenger heading: `rooms <op> <room> <open> <count> <section unread muted>…`. */
+export const openRooms = (options) => openWord("rooms", options);

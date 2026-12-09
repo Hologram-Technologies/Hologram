@@ -182,11 +182,12 @@
     "wake",
     "means",
     "dock",
-    "home"
+    "home",
+    "rooms"
    ],
-   "blake3": "blake3:df6652d27951ac172b5f9a146048e581e290408915c194e0fff8d2d9d8eba32e",
-   "sha256": "sha256:6bfd4e0ba0321fb96979ab1f99f1607fc34c99058d9789f19633dd2e29521b7b",
-   "vectors": 30,
+   "blake3": "blake3:66272a6db3f60cfe517f53db541243b13ed6e7eb69cf793997d783606cd09401",
+   "sha256": "sha256:777d35f0bac050eb80272d6963395023adc2e70b4bcf4376e3c4841ca68ebc79",
+   "vectors": 32,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
