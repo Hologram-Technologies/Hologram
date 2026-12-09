@@ -2,8 +2,9 @@
 # (desktop-tauri/src-tauri, src/lib.rs `run`), the same certified crates and the same shell release, built for Android and
 # iOS. Android: Tauri's own project is made on the runner (`tauri android init`) and a debug APK built for arm64 phones
 # and x86_64 emulators, kept as the run's artifacts, and the x86_64 one run on an emulator to record what the webview
-# gives the page (desktop-tauri/android-probe.mjs). iOS: the core is built for iPhones; an app bundle needs a signing
-# team, which is not configured, so none is built.
+# gives the page (desktop-tauri/phone-probe.mjs). iOS: the core is built for iPhones; an app bundle for a phone
+# needs a signing team, which is not configured, so none is built; a debug app for the simulator needs none, and is run
+# there with the same probe.
 name: mobile
 
 on:
@@ -101,7 +102,7 @@ jobs:
           if-no-files-found: error
 
   # The debug APK above, run: an x86_64 Android emulator on this runner's KVM boots a pinned system image, adb installs
-  # the APK and starts it, and android-probe.mjs asks the page the app opened, through the debug webview's DevTools
+  # the APK and starts it, and phone-probe.mjs asks the page the app opened, through the debug webview's DevTools
   # socket forwarded by adb, what the webview gives it. Nothing in the app is changed for this. GPU and memory answers
   # are an emulator's, not a phone's.
   android-emulator:
@@ -156,8 +157,8 @@ jobs:
           # The pause lets the emulator's own apps settle after boot (the launcher answered "not responding" without it).
           script: |
             sleep 45
-            HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node desktop-tauri/android-probe.mjs --apk apk --gradle gradle --out android-probe
-            node desktop-tauri/android-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
+            HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node desktop-tauri/phone-probe.mjs --apk apk --gradle gradle --out android-probe
+            node desktop-tauri/phone-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
       - name: The answers
         if: always()
         run: |
@@ -198,3 +199,106 @@ jobs:
           cargo build --release --locked --lib --target aarch64-apple-ios
           cargo build --release --locked --lib --target aarch64-apple-ios-sim
           ls -l target/aarch64-apple-ios/release/libhologram_desktop_lib.a | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The same probe on an iPhone simulator: Tauri's own Xcode project made on the runner (`tauri ios init`), a debug app
+  # built for the simulator (no signing team: a simulator build needs none, and nothing here could install on a phone),
+  # installed and started with simctl, its WKWebView (inspectable in a debug build) read through ios_webkit_debug_proxy.
+  # GPU and memory answers are a simulator's, which runs on the Mac's own GPU and memory, not a phone's.
+  ios-simulator:
+    name: ios, the app on a simulator
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      DEVICE: iPhone 16
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop-tauri/src-tauri
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The shell release
+        run: |
+          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rust, pinned, with the simulator's target
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Restore the Tauri CLI
+        id: cli
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      - name: Build the Tauri CLI, pinned
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: Save the Tauri CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      # Xcode's project is generated by XcodeGen; the inspector proxy reads the simulator's WebKit. Both from Homebrew,
+      # their versions written to the summary.
+      - name: XcodeGen and the inspector proxy
+        run: |
+          brew install xcodegen ios-webkit-debug-proxy
+          {
+            echo "### ios, the tools"
+            echo
+            echo "- $(xcodebuild -version | tr '\n' ' ')"
+            echo "- xcodegen $(xcodegen --version 2>&1 | tail -1)"
+            echo "- $(brew list --versions ios-webkit-debug-proxy)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: iOS's project
+        run: |
+          echo "$HOME/.tauri-cli/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.tauri-cli/bin:$PATH"
+          cargo-tauri ios init --ci
+      - name: The app, for the simulator
+        run: |
+          cargo-tauri ios build --debug --target aarch64-sim --ci
+          find gen/apple -name '*.app' -maxdepth 5 -type d -print | tee app-paths.txt
+          test -s app-paths.txt
+      - name: Boot the simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | node -e '
+            const all = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const ios = Object.keys(all).filter((r) => /SimRuntime\.iOS-/.test(r)).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+            for (const r of ios.reverse()) { const d = all[r].find((x) => x.name === process.env.DEVICE); if (d) { console.log(d.udid); break; } }')
+          test -n "$udid"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Ask
+        run: |
+          sock=""
+          for i in $(seq 1 30); do sock=$(lsof -aUc launchd_sim 2>/dev/null | awk '$NF ~ /webinspectord_sim\.socket/ {print $NF; exit}'); [ -n "$sock" ] && break; sleep 2; done
+          echo "inspector socket: ${sock:-none}"
+          test -n "$sock"
+          ios_webkit_debug_proxy -s "unix:$sock" -F > ../../ios-proxy.log 2>&1 &
+          sleep 3
+          app=$(head -1 app-paths.txt)
+          cd ../..
+          node desktop-tauri/phone-probe.mjs --ios --app "desktop-tauri/src-tauri/$app" --udid "${{ steps.sim.outputs.udid }}" --out ios-probe
+          node desktop-tauri/phone-probe.mjs --ios --planted --expect hologram://hologram.invalid/ --out ios-probe-planted
+      - name: The answers
+        if: always()
+        working-directory: .
+        run: |
+          if [ -f ios-probe/summary.md ]; then cat ios-probe/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "### ios, the app on a simulator: no answers were written" >> "$GITHUB_STEP_SUMMARY"; fi
+          cp ios-proxy.log ios-probe/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: hologram-ios-probe
+          path: ios-probe
+          if-no-files-found: warn

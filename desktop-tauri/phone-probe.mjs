@@ -1,15 +1,17 @@
-// What the Android webview gives Hologram's page, asked from outside the app (mobile.yml, the emulator job). The debug
-// APK is installed on a running emulator or phone with adb and started; the webview of a debug build answers Chrome's
-// DevTools protocol on a local socket (webview_devtools_remote_<pid>), which adb forwards to this computer. Every
-// question is then one expression evaluated in the page the app itself opened. Nothing in the app is changed or built
-// for this: the same APK a person would install.
+// What a phone's webview gives Hologram's page, asked from outside the app (mobile.yml, the emulator and simulator
+// jobs). Android: the debug APK is installed on a running emulator or phone with adb and started; the webview of a debug
+// build answers Chrome's DevTools protocol on a local socket (webview_devtools_remote_<pid>), which adb forwards here.
+// iOS: the debug simulator app is installed and started with simctl; its WKWebView (inspectable in a debug build)
+// answers WebKit's inspector protocol through ios_webkit_debug_proxy. Every question is then one expression evaluated
+// in the page the app itself opened. Nothing in the app is changed or built for this.
 //
 // An answer is either measured, with its value, or "not measured" with the reason. Nothing is guessed. The run fails
-// only when the page the app shows is not the release's own (http://hologram.localhost/), or cannot be reached at all.
+// only when the page the app shows is not the release's own, or cannot be reached at all.
 //
-//   node desktop-tauri/android-probe.mjs --apk <file or folder> [--gradle <folder>] [--out <folder>]
-//   node desktop-tauri/android-probe.mjs --planted          the same check with a wrong address: must fail, and exits 0 only then
-//   node desktop-tauri/android-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port, to try the questions
+//   node desktop-tauri/phone-probe.mjs --apk <file or folder> [--gradle <folder>] [--out <folder>]
+//   node desktop-tauri/phone-probe.mjs --ios --app <Hologram.app> [--udid <simulator>] [--proxy <http://127.0.0.1:9222>]
+//   node desktop-tauri/phone-probe.mjs [--ios] --planted --expect <a wrong address>    must fail the load check; exits 0 only then
+//   node desktop-tauri/phone-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -19,13 +21,16 @@ import { join } from "node:path";
 const arg = (name, otherwise = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? otherwise : process.argv[i + 1] ?? otherwise; };
 const flag = (name) => process.argv.includes(`--${name}`);
 const PACKAGE = arg("package", "ai.gethologram.desktop");
-const EXPECT = arg("expect", "http://hologram.localhost/");
-const OUT = arg("out", "android-probe");
+const IOS = flag("ios");
+const UDID = arg("udid", "booted");
+const PROXY = arg("proxy", "http://127.0.0.1:9222");
+const EXPECT = arg("expect", IOS ? "hologram://localhost/" : "http://hologram.localhost/");
+const OUT = arg("out", IOS ? "ios-probe" : "android-probe");
 const PORT = Number(arg("port", "9222"));
 const PLANTED = flag("planted");
 const CDP_ONLY = arg("cdp");
 const WAIT = Number(arg("wait", PLANTED ? "15" : "120")) * 1000;
-const EMULATOR = "an emulator's answer, not a phone's";
+const EMULATOR = IOS ? "a simulator's answer, not a phone's" : "an emulator's answer, not a phone's";
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const measured = (value, note) => ({ measured: true, value, ...(note ? { note } : {}) });
@@ -39,8 +44,8 @@ const attempt = (ask) => { try { return measured(ask()); } catch (e) { return no
 
 // --- Chrome's DevTools protocol, over a WebSocket written out here: no Origin header is sent (the webview refuses a
 // --- socket from an origin it was not told to allow), and nothing is installed on the runner for it.
-const getJson = (path) => new Promise((done, fail) => {
-  const req = http.get(`${CDP_ONLY ?? `http://127.0.0.1:${PORT}`}${path}`, { timeout: 5000 }, (res) => {
+const getJson = (path, base = IOS ? PROXY : CDP_ONLY ?? `http://127.0.0.1:${PORT}`) => new Promise((done, fail) => {
+  const req = http.get(`${base}${path}`, { timeout: 5000 }, (res) => {
     let text = "";
     res.setEncoding("utf8").on("data", (d) => (text += d)).on("end", () => { try { done(JSON.parse(text)); } catch { fail(new Error(`not JSON from ${path}: ${text.slice(0, 120)}`)); } });
   });
@@ -99,8 +104,48 @@ function connect(wsUrl) {
   });
 }
 
+/**
+ * WebKit's inspector (iOS): the socket speaks for the page only through Target.sendMessageToTarget, and answers as
+ * Target.dispatchMessageFromTarget events. Returned with the same `send` and `on` as a CDP page.
+ */
+async function webkitPage(wsUrl) {
+  const outer = await connect(wsUrl);
+  let target = null, id = 0;
+  const waiting = new Map(), listeners = [];
+  const ready = new Promise((done) => outer.on((m) => {
+    if (m.method === "Target.targetCreated" && m.params.targetInfo?.type === "page") { target = m.params.targetInfo.targetId; done(); }
+    if (m.method === "Target.dispatchMessageFromTarget" && m.params.targetId === target) {
+      const inner = JSON.parse(m.params.message);
+      if (inner.id && waiting.has(inner.id)) { const w = waiting.get(inner.id); waiting.delete(inner.id); inner.error ? w.fail(new Error(`${w.method}: ${inner.error.message}`)) : w.done(inner.result); }
+      else if (inner.method) for (const l of listeners) l(inner);
+    }
+  }));
+  await Promise.race([ready, sleep(10000).then(() => { throw new Error("WebKit's inspector named no page target in 10 s"); })]);
+  return {
+    webkit: true,
+    on: (l) => listeners.push(l),
+    close: () => outer.close(),
+    send: (method, params = {}, timeout = 30000) => new Promise((done, fail) => {
+      const mine = ++id;
+      const timer = setTimeout(() => { waiting.delete(mine); fail(new Error(`${method}: no answer in ${timeout / 1000} s`)); }, timeout);
+      waiting.set(mine, { method, done: (v) => { clearTimeout(timer); done(v); }, fail: (e) => { clearTimeout(timer); fail(e); } });
+      outer.send("Target.sendMessageToTarget", { targetId: target, message: JSON.stringify({ id: mine, method, params }) }, timeout).catch((e) => { clearTimeout(timer); waiting.delete(mine); fail(e); });
+    }),
+  };
+}
+
 /** One question to the page: an expression, awaited, its value by copy. A thrown error is the answer's reason. */
 async function ask(page, expression, timeout = 30000) {
+  if (page.webkit) {
+    // WebKit has no awaitPromise on evaluate: the value is made a promise, then awaited by its object id.
+    try {
+      const r = await page.send("Runtime.evaluate", { expression: `Promise.resolve(${expression})`, returnByValue: false, emulateUserGesture: true }, timeout);
+      if (r.wasThrown) return notMeasured(`the page threw: ${r.result?.description}`);
+      const a = await page.send("Runtime.awaitPromise", { promiseObjectId: r.result.objectId, returnByValue: true }, timeout);
+      if (a.wasThrown) return notMeasured(`the page threw: ${a.result?.description ?? JSON.stringify(a.result?.value)}`);
+      return measured(a.result.value);
+    } catch (e) { return notMeasured(e.message); }
+  }
   try {
     const r = await page.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true }, timeout);
     if (r.exceptionDetails) return notMeasured(`the page threw: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
@@ -261,7 +306,7 @@ async function startAndFindPage(answers) {
 }
 
 // --- The run.
-const answers = { schema: "hologram/android-probe/1", at: new Date().toISOString(), package: PACKAGE, expected: EXPECT };
+const answers = { schema: "hologram/phone-probe/1", platform: IOS ? "ios" : "android", at: new Date().toISOString(), package: PACKAGE, expected: EXPECT };
 let failure = null;
 
 async function run() {
@@ -341,13 +386,103 @@ async function run() {
   page.close();
 }
 
+// --- iOS: the simulator, simctl and the inspector proxy.
+const simctl = (args, { timeout = 120000 } = {}) => execFileSync("xcrun", ["simctl", ...args], { timeout, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").trim();
+const plist = (file, key) => execFileSync("plutil", ["-extract", key, "raw", "-o", "-", file]).toString("utf8").trim();
+const shotIos = (name) => attempt(() => { const file = join(OUT, name); simctl(["io", UDID, "screenshot", "--type=png", file]); const png = readFileSync(file); return { file: name, bytes: png.length, width: png.readUInt32BE(16), height: png.readUInt32BE(20), inFront: "not read on iOS (simctl names no front app)" }; });
+
+async function findIosPage() {
+  const began = Date.now();
+  let last = "nothing yet";
+  while (Date.now() - began < WAIT) {
+    try {
+      const pages = await getJson("/json");
+      const page = pages.find((p) => String(p.url).startsWith(EXPECT));
+      if (page) return { page, ms: Date.now() - began, seen: pages.map((p) => p.url) };
+      last = `no page at ${EXPECT}; the inspector lists: ${pages.map((p) => p.url).join(" | ") || "nothing (is the webview inspectable?)"}`;
+    } catch (e) { last = `the inspector proxy at ${PROXY}: ${e.message}`; }
+    await sleep(1000);
+  }
+  throw new Error(last);
+}
+
+async function runIos() {
+  mkdirSync(OUT, { recursive: true });
+  if (PLANTED) {
+    try { await findIosPage(); } catch (e) { console.log(`planted defect caught: ${e.message}`); return; }
+    throw new Error(`the load check passed for ${EXPECT}: it cannot fail`);
+  }
+  answers.device = attempt(() => {
+    const all = JSON.parse(simctl(["list", "devices", "booted", "-j"])).devices;
+    const [runtime, devices] = Object.entries(all).find(([, d]) => d.length) ?? [];
+    const d = devices?.find((x) => UDID === "booted" || x.udid === UDID) ?? devices?.[0];
+    return { model: d?.name, udid: d?.udid, runtime: runtime?.replace(/^com\.apple\.CoreSimulator\.SimRuntime\./, ""), simulator: true };
+  });
+  const app = arg("app");
+  if (!app || !existsSync(app)) throw new Error(`no simulator app at ${app}`);
+  const info = join(app, "Info.plist");
+  answers.bundle = attempt(() => ({ file: app.replaceAll("\\", "/"), id: plist(info, "CFBundleIdentifier"), version: plist(info, "CFBundleShortVersionString"), minimumOS: plist(info, "MinimumOSVersion"), platforms: (() => { try { return plist(info, "CFBundleSupportedPlatforms.0"); } catch { return null; } })(), sdk: (() => { try { return plist(info, "DTPlatformVersion"); } catch { return null; } })() }));
+  const id = answers.bundle.measured ? answers.bundle.value.id : PACKAGE;
+  answers.install = attempt(() => simctl(["install", UDID, app], { timeout: 300000 }) || "installed");
+  if (!answers.install.measured) throw new Error(`simctl install refused the app: ${answers.install.reason}`);
+  answers.start = attempt(() => simctl(["launch", UDID, id]));
+  if (!answers.start.measured) throw new Error(`the app did not start: ${answers.start.reason}`);
+
+  const found = await findIosPage();
+  answers.load = measured({ url: found.page.url, title: found.page.title, msToPage: found.ms, targets: found.seen });
+  const page = await webkitPage(found.page.webSocketDebuggerUrl);
+  await page.send("Runtime.enable").catch(() => {});
+
+  let first = notMeasured("the page never answered");
+  for (const began = Date.now(); Date.now() - began < 60000; await sleep(500)) { first = await ask(page, Q_PAGE); if (first.measured && first.value.ready === "complete" && first.value.booted) break; }
+  answers.page = first;
+  await sleep(1500);
+  answers.screenshotFirst = shotIos("first.png");
+  if (!first.measured || !first.value.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${first.measured ? first.value.url : first.reason}`);
+
+  answers.isolation = await ask(page, Q_ISOLATION);
+  answers.agent = await ask(page, Q_AGENT);
+  answers.webview = answers.agent.measured ? measured({ browser: `WebKit of ${answers.device.measured ? answers.device.value.runtime : "this simulator"} (${answers.agent.value.userAgent.match(/AppleWebKit\/[\d.]+/)?.[0] ?? "no WebKit version in the agent"})` }) : answers.agent;
+  answers.gpu = await ask(page, Q_GPU, 60000);
+  answers.rtc = await ask(page, Q_RTC, 45000);
+  answers.passkey = await ask(page, Q_PASSKEY, 60000);
+  answers.machine = await ask(page, Q_MACHINE, 45000);
+  answers.memory = await ask(page, Q_MEMORY, 120000);
+
+  // 8. As on Android: the front door, then in as a guest. Navigation is the page's own (location), and the page target
+  // stays the same across it in WebKit's inspector.
+  const door = new URL("index.html", EXPECT).href;
+  const went = await ask(page, `(location.href = ${JSON.stringify(door)}, "asked")`).then((r) => (r.measured ? measured(door) : r));
+  await sleep(2000);
+  let there = notMeasured("the front door never answered");
+  let reader = page;
+  if (went.measured) for (const began = Date.now(); Date.now() - began < 30000; await sleep(1000)) {
+    there = await ask(reader, `({ url: location.href, ready: document.readyState, entry: typeof window.hologramLinuxEntry })`);
+    if (there.measured && there.value.url === door && there.value.ready === "complete" && there.value.entry !== "undefined") break;
+    // A navigation may give the page a new inspector target: find it again by address.
+    try { const again = (await getJson("/json")).find((p) => p.url === door); if (again && !there.measured) { reader.close(); reader = await webkitPage(again.webSocketDebuggerUrl); } } catch { /* asked again next round */ }
+  }
+  await sleep(4000);
+  const text = `(document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400)`;
+  answers.door = { went, there, shows: went.measured ? await ask(reader, text) : notMeasured("not asked"), screenshot: went.measured ? shotIos("door.png") : notMeasured("not taken: the front door did not open") };
+  const guest = went.measured ? await ask(reader, `(() => { const b = document.getElementById("login-guest"); if (!b) return "no #login-guest on this page"; b.click(); return "clicked"; })()`) : notMeasured("not asked: the front door did not open");
+  await sleep(6000);
+  answers.machinePlace = { guest, url: await ask(reader, "location.href"), machine: went.measured ? await ask(reader, Q_MACHINE, 45000) : notMeasured("not asked"), shows: went.measured ? await ask(reader, text) : notMeasured("not asked"), screenshot: went.measured ? shotIos("machine-place.png") : notMeasured("not taken") };
+
+  const grown = await ask(reader, Q_MEMORY_TOUCHED, 180000);
+  answers.memoryTouched = grown;
+  answers.memoryTouchedSystem = notMeasured("the simulator has no low-memory killer log like Android's; its memory is the Mac's");
+  answers.memoryTouchedAppAlive = attempt(() => simctl(["spawn", UDID, "launchctl", "list"]).includes(`UIKitApplication:${id}`));
+  reader.close();
+}
+
 // --- The summary: the eight answers, each "not measured" said as such.
 const cell = (v) => String(v).replaceAll("|", "\\|").replace(/\s+/g, " ");
 const say = (a, words) => (!a ? "not measured: not reached" : a.measured ? cell(words(a.value)) : `not measured: ${cell(a.reason)}`);
 function summary() {
   const a = answers, rows = [];
   const mem = (m) => (m?.error ? `refused (${m.error})` : `${m.MiB} MiB (stopped by: ${m.stopped})`);
-  rows.push(["1. The page loads at `http://hologram.localhost/`", say(a.load, (v) => `yes: ${v.url}, ${v.msToPage} ms from start to a page in the webview`)]);
+  rows.push([`1. The page loads at \`${EXPECT}\``, say(a.load, (v) => `yes: ${v.url}, ${v.msToPage} ms from start to a page in the webview`)]);
   rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "drew the agents page" : "did not draw the agents page within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`) + `; screenshot: ${say(a.screenshotFirst, (v) => `${v.file}, in front: ${v.inFront}`)}`]);
   rows.push(["2. `crossOriginIsolated`", say(a.isolation, (v) => v.crossOriginIsolated)]);
   rows.push(["2. `typeof SharedArrayBuffer`", say(a.isolation, (v) => v.SharedArrayBuffer)]);
@@ -358,17 +493,21 @@ function summary() {
   rows.push(["6. `PublicKeyCredential`", say(a.passkey, (v) => (v.PublicKeyCredential === "function" ? `present; isUserVerifyingPlatformAuthenticatorAvailable(): ${v.userVerifyingPlatformAuthenticator} (${EMULATOR}: no screen lock or fingerprint is enrolled on it); conditional mediation: ${v.conditionalMediation}` : `absent (typeof ${v.PublicKeyCredential}); navigator.credentials is ${v.credentials}`))]);
   rows.push(["7. The webview", say(a.webview, (v) => `${v.browser}${v.package ? `, package ${v.package}` : ""}`) + (a.webviewPackage?.measured && a.webviewPackage.value.current ? `; the system's: ${cell(a.webviewPackage.value.current)}` : "")]);
   rows.push(["7. User agent", say(a.agent, (v) => v.userAgent)]);
-  rows.push(["7. minSdk / targetSdk, the generated Gradle project", say(a.gradle, (v) => `${v.minSdk} / ${v.targetSdk} (compileSdk ${v.compileSdk ?? "not stated"}; ${v.files.join(", ")})`)]);
-  rows.push(["7. minSdk / targetSdk, the APK and the installed package", `${say(a.apk?.manifest, (v) => `${v.minSdk} / ${v.targetSdk}, debuggable ${v.debuggable}, native code ${v.nativeCode}`)}; installed: ${say(a.installed, (v) => `${v.minSdk} / ${v.targetSdk}, ${v.abi}`)}`]);
+  if (IOS) rows.push(["7. Minimum iOS and the SDK built with, the app's Info.plist", say(a.bundle, (v) => `minimum iOS ${v.minimumOS}; built with the ${v.platforms ?? "?"} SDK ${v.sdk ?? "not stated"}; ${v.id} ${v.version}`)]);
+  else {
+    rows.push(["7. minSdk / targetSdk, the generated Gradle project", say(a.gradle, (v) => `${v.minSdk} / ${v.targetSdk} (compileSdk ${v.compileSdk ?? "not stated"}; ${v.files.join(", ")})`)]);
+    rows.push(["7. minSdk / targetSdk, the APK and the installed package", `${say(a.apk?.manifest, (v) => `${v.minSdk} / ${v.targetSdk}, debuggable ${v.debuggable}, native code ${v.nativeCode}`)}; installed: ${say(a.installed, (v) => `${v.minSdk} / ${v.targetSdk}, ${v.abi}`)}`]);
+  }
   rows.push(["8. Where a machine would be: the bridge", say(a.machine, (v) => `window.hologramMachine is ${v.bridge}; machine_list asked of the core: ${JSON.stringify(v.command)}`)]);
   const pic = (s) => say(s, (v) => `${v.file}, ${v.width}x${v.height}, in front: ${v.inFront}`);
   rows.push(["8. The front door before coming in", say(a.door?.went, (v) => v) + `; shows "${say(a.door?.shows, (v) => v.slice(0, 120))}"; screenshot: ${pic(a.door?.screenshot)}`]);
   rows.push(["8. Where a machine would be: in, as a guest", `guest: ${say(a.machinePlace?.guest, (v) => v)}; at ${say(a.machinePlace?.url, (v) => v)}; ${say(a.machinePlace?.machine, (v) => `#linux-entry ${v.linuxEntry ? (v.linuxEntry.hidden ? "hidden" : `shown: "${v.linuxEntry.text}"`) : "absent"}; entry state ${JSON.stringify(v.entryState)}`)}; shows "${say(a.machinePlace?.shows, (v) => v.slice(0, 120))}"; screenshot: ${pic(a.machinePlace?.screenshot)}`]);
   const d = a.device?.measured ? a.device.value : null;
   return [
-    "### android, the app on an emulator",
+    IOS ? "### ios, the app on a simulator" : "### android, the app on an emulator",
     "",
-    d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
+    IOS ? (d ? `Device: ${d.model}, ${d.runtime}, a simulator on this Mac (${d.udid}).` : "Device: not measured.") : d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
+    IOS && a.bundle?.measured ? `App: ${a.bundle.value.file.split("/").at(-1)}, a debug build for the simulator, signed by no team.` : "",
     a.apk ? `APK: ${a.apk.file.split("/").at(-1)}, ${a.apk.bytes} bytes, sha256 ${a.apk.sha256}. Debug build, unsigned by any release key.` : "",
     failure ? `\n**Failed: ${cell(failure)}**` : "",
     "",
@@ -381,13 +520,13 @@ function summary() {
   ].join("\n");
 }
 
-try { await run(); } catch (e) { failure = e.message; }
+try { await (IOS ? runIos() : run()); } catch (e) { failure = e.message; }
 if (PLANTED) { if (failure) console.error(failure); process.exit(failure ? 1 : 0); }
 if (failure) answers.failed = failure;
-if (!CDP_ONLY) { try { writeFileSync(join(OUT, "logcat.txt"), adb(["logcat", "-d", "-t", "4000"])); } catch { /* the device is gone */ } }
+if (!CDP_ONLY && !IOS) { try { writeFileSync(join(OUT, "logcat.txt"), adb(["logcat", "-d", "-t", "4000"])); } catch { /* the device is gone */ } }
 mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, "android-probe.json"), JSON.stringify(answers, null, 2) + "\n");
+writeFileSync(join(OUT, IOS ? "ios-probe.json" : "android-probe.json"), JSON.stringify(answers, null, 2) + "\n");
 writeFileSync(join(OUT, "summary.md"), summary());
 console.log(summary());
-if (failure) { console.error(`android probe failed: ${failure}`); process.exit(1); }
+if (failure) { console.error(`${IOS ? "ios" : "android"} probe failed: ${failure}`); process.exit(1); }
 process.exit(0);
