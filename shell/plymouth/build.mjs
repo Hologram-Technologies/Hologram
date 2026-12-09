@@ -4,6 +4,9 @@
 //
 //   node plymouth/build.mjs                       the web's frames, SIZE pixels, into plymouth/hologram/
 //   node plymouth/build.mjs --size 176 --out DIR  frames for a plymouthd screen (Holo Linux's root), into DIR
+//   node plymouth/build.mjs --pulse               the pulsing H: the whole mark from the first frame, a wave of light
+//                                                 passing outward through its dots, as throbber-NNNN frames that
+//                                                 loop, PULSE_SIZE pixels, into plymouth/hologram_pulse/
 //
 // No dependencies: each pixel's coverage is computed from the circles exactly (with a soft glow on the H's dots), and
 // the PNG is written with node:zlib, so the same sources always give the same bytes. Frames are SIZE pixels square: four
@@ -26,7 +29,7 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 
 /** One dot at progress p (0..1): its scale, its opacity and the strength of its glow. At p = 1 every dot is whole. */
-export function pose(dot, p) {
+export function assemble(dot, p) {
   const q = Math.hypot(dot.x, dot.y) / 104;
   if (!dot.big) {
     const a = smooth((p - q * 0.45) / 0.18);
@@ -38,8 +41,22 @@ export function pose(dot, p) {
   return { scale, alpha: smooth(a / 0.4), glow };
 }
 
-/** RGBA pixels of the mark at progress p, SIZE square, on transparent ground. */
-export function render(marks, p, size = SIZE) {
+export const PULSE_SIZE = 1056;
+export const PULSE_FRAMES = 24;
+/**
+ * One dot of the pulsing H at t (0..1, one turn of the loop): every dot is whole at every t; a wave leaves the
+ * centre and reaches the rim, lifting each dot it passes (a little larger, brighter, its glow up) and letting it
+ * settle. t = 0 and t = 1 are the same picture, so the loop has no seam.
+ */
+export function pulse(dot, t) {
+  const q = Math.hypot(dot.x, dot.y) / 104;
+  const phase = (((t - q * 0.5) % 1) + 1) % 1;
+  const lift = Math.sin(Math.PI * Math.min(1, phase / 0.55)) ** 2;
+  return dot.big ? { scale: 1 + 0.1 * lift, alpha: 1, glow: 0.35 + 0.65 * lift } : { scale: 1 + 0.25 * lift, alpha: 0.4 + 0.35 * lift, glow: 0 };
+}
+
+/** RGBA pixels of the mark at progress p, SIZE square, on transparent ground. `pose` says how each dot stands at p. */
+export function render(marks, p, size = SIZE, pose = assemble) {
   const unit = size / 208;
   const px = new Float32Array(size * size * 4); // premultiplied
   for (const dot of marks) {
@@ -86,15 +103,22 @@ function chunk(type, data) {
   return Buffer.concat([head, body, tail]);
 }
 
-/** A PNG of RGBA pixels, width = height = size. */
-export function png(rgba, size) {
+/** A PNG of RGBA pixels, width = height = size. `filter` 4 is Paeth on every row; 0 (the H theme's, unchanged) is none. */
+export function png(rgba, size, filter = 0) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
   const raw = Buffer.alloc((size * 4 + 1) * size);
   for (let y = 0; y < size; y += 1) {
-    raw[y * (size * 4 + 1)] = 0;
-    Buffer.from(rgba.buffer, y * size * 4, size * 4).copy(raw, y * (size * 4 + 1) + 1);
+    const at = y * (size * 4 + 1);
+    if (filter !== 4) { raw[at] = 0; Buffer.from(rgba.buffer, y * size * 4, size * 4).copy(raw, at + 1); continue; }
+    // PNG's Paeth filter: each byte less its best neighbour, which packs the glow's smooth slopes far smaller.
+    raw[at] = 4;
+    for (let i = 0; i < size * 4; i += 1) {
+      const a = i >= 4 ? rgba[y * size * 4 + i - 4] : 0, b = y ? rgba[(y - 1) * size * 4 + i] : 0, c = i >= 4 && y ? rgba[(y - 1) * size * 4 + i - 4] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      raw[at + 1 + i] = (rgba[y * size * 4 + i] - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 0xff;
+    }
   }
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", new Uint8Array(0))]);
 }
@@ -103,15 +127,20 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, "/").replace(
   const flag = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
   const size = Number(flag("--size") ?? SIZE);
   if (!Number.isInteger(size) || size < 16 || size > 2048) throw new Error(`--size ${flag("--size")} is not a frame size in pixels`);
-  const out = flag("--out") ? pathToFileURL(`${resolve(flag("--out"))}/`) : new URL("./hologram/", import.meta.url);
+  const pulsing = process.argv.includes("--pulse");
+  const side = flag("--size") ? size : pulsing ? PULSE_SIZE : size;
+  const out = flag("--out") ? pathToFileURL(`${resolve(flag("--out"))}/`) : new URL(pulsing ? "./hologram_pulse/" : "./hologram/", import.meta.url);
   mkdirSync(out, { recursive: true });
-  for (const name of readdirSync(out)) if (/^progress-\d+\.png$/.test(name)) rmSync(new URL(name, out));
+  for (const name of readdirSync(out)) if (/^(progress|throbber)-\d+\.png$/.test(name)) rmSync(new URL(name, out));
   const marks = dots(readFileSync(new URL("../favicon.svg", import.meta.url), "utf8"));
+  const count = pulsing ? PULSE_FRAMES : FRAMES;
   let bytes = 0;
-  for (let f = 0; f < FRAMES; f += 1) {
-    const file = png(render(marks, f / (FRAMES - 1), size), size);
+  for (let f = 0; f < count; f += 1) {
+    const file = pulsing ? png(render(marks, f / count, side, pulse), side, 4) : png(render(marks, f / (FRAMES - 1), side), side);
     bytes += file.length;
-    writeFileSync(new URL(`progress-${String(f).padStart(4, "0")}.png`, out), file);
+    writeFileSync(new URL(`${pulsing ? "throbber" : "progress"}-${String(f).padStart(4, "0")}.png`, out), file);
   }
-  console.log(`${FRAMES} frames, ${size}px, ${(bytes / 1024).toFixed(0)} KiB`);
+  console.log(`${count} frames, ${side}px, ${(bytes / 1024).toFixed(0)} KiB`);
 }
+
+export { assemble as pose };

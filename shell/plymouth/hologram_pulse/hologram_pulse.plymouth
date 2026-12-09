@@ -1,0 +1,36 @@
+[Plymouth Theme]
+Name=Hologram pulse
+Description=The Hologram mark, whole from the first frame, a wave of light passing through its dots.
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/hologram_pulse
+HorizontalAlignment=.5
+VerticalAlignment=.5
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.96
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x606060
+ProgressBarForegroundColor=0xffffff
+MessageBelowAnimation=true
+# The web player shows the frames at half their pixels, so they stay sharp on any screen. plymouthd ignores it.
+X-Web-ImageScale=2
+# How many throbber-NNNN frames there are, numbered from 0000, and that there are no progress frames, so the web player asks
+# for exactly these files instead of probing for names.
+X-Web-ProgressFrames=0
+X-Web-ThrobberFrames=24
+# One turn of the loop takes two seconds in the page, each frame fading into the next.
+X-Web-FramesPerSecond=12
+X-Web-Blend=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false

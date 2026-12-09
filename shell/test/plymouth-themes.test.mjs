@@ -82,3 +82,15 @@ test("Hologram's own H is a choice like any other, kept with no files to fetch",
   await readFile(here(`plymouth/hologram/${OWN[0].still}`));
   await readFile(here("plymouth/hologram/hologram.plymouth"));
 });
+
+test("the pulsing H is whole in every frame and its loop has no seam", async () => {
+  const { dots, pulse, PULSE_FRAMES } = await import("../plymouth/build.mjs");
+  const { OWN } = await import("../boot-themes.mjs");
+  const marks = dots(await readFile(here("favicon.svg"), "utf8"));
+  for (let f = 0; f < PULSE_FRAMES; f += 1) for (const d of marks) { const p = pulse(d, f / PULSE_FRAMES); assert.ok(p.scale >= 1 && p.alpha >= 0.4); }
+  for (const d of marks) assert.ok(Math.abs(pulse(d, 0).scale - pulse(d, 1).scale) < 1e-9);
+  const own = OWN.find((t) => t.id === "hologram_pulse");
+  await readFile(here(`plymouth/hologram_pulse/${own.still}`));
+  const theme = await readFile(here("plymouth/hologram_pulse/hologram_pulse.plymouth"), "utf8");
+  assert.match(theme, new RegExp(`X-Web-ThrobberFrames=${PULSE_FRAMES}\b`));
+});
