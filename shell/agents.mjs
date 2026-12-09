@@ -90,7 +90,10 @@ const tellFrame = () => {
   window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: String(p.name ?? ""), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
 };
 if (FRAMED) window.addEventListener("message", (event) => {
-  if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "open") return;
+  if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
+  // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
+  if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
+  if (event.data.type !== "open") return;
   const id = String(event.data.id ?? "");
   if (id === "" || remembered().some((p) => p.id === id)) choose(id).catch(() => {});
 });
@@ -700,6 +703,10 @@ window.addEventListener("message", (event) => {
 });
 // The panel is loaded only now, with the listener above in place: its first word, "ready", is heard.
 $("chat").src = FRAMED ? "./agents-panel.html?framed" : "./agents-panel.html";
+if (FRAMED) $("chat").addEventListener("load", () => { const inner = $("chat").contentDocument?.documentElement; if (inner && document.documentElement.dataset.theme) { inner.dataset.theme = document.documentElement.dataset.theme; paint(inner); } });
+// The frame's dark grounds, as it sent them: only six-digit colours are taken.
+let kept = null;
+function paint(rootEl) { for (const [k, v] of Object.entries(kept?.tones ?? {})) if (/^[a-z]{1,12}$/.test(k) && /^#[0-9a-f]{6}$/.test(String(v))) rootEl.style.setProperty(`--tone-${k}`, v); }
 // Ctrl/Cmd+Shift+Space talks, as in the editor (the extension's holospace.talk), when the page itself has the keys.
 window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));

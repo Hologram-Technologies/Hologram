@@ -75,7 +75,9 @@ textarea { font-size: var(--prose); padding: 12px 14px 4px; }
 /* ---- Inside Hologram's window frame (html.framed) ---------------------------------------------------------------------
    The composer is one line: the + at the left, the words, then the microphone and send; the model's name and the
    context ring sit under the box, at the right. Only the layout changes; every control is the panel's own. */
-html.framed body, html.framed .app { background: #1f1f1f; }
+html.framed body, html.framed .app { background: var(--tone-talk, #181818); }
+html.framed .composer { background: var(--tone-box, #303030) !important; border: 1px solid var(--tone-boxedge, #3b3b3b) !important; }
+html.framed .msg.user .bubble { background: #262626; }
 html.framed { --col: 768px; }
 html.framed .composer { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; align-items: center; column-gap: 2px; padding: 5px 8px; margin-bottom: 40px; border-radius: 14px; background: #242424; border-color: #2f2f2f; }
 html.framed .composer .chips { grid-column: 1 / -1; padding: 2px 2px 4px; }
@@ -86,10 +88,23 @@ html.framed .composer .icon.plus { grid-column: 1; grid-row: 2; }
 html.framed .composer textarea, html.framed .app.fresh textarea { grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 200px; padding: 1px 8px; font-size: 15px; line-height: 22px; field-sizing: content; }
 html.framed .composer .pick.mode { grid-column: 3; grid-row: 2; }
 html.framed .composer .pick.use { grid-column: 4; grid-row: 2; }
-html.framed .composer .icon.mic { grid-column: 5; grid-row: 2; }
-html.framed .composer .send { grid-column: 6; grid-row: 2; width: 28px; height: 28px; }
+html.framed .composer .icon.mic { grid-column: 6; grid-row: 2; }
+html.framed .composer .send { grid-column: 5; grid-row: 2; width: 28px; height: 28px; }
 html.framed .composer .controls > .pick:not(.mode):not(.use) { position: absolute; right: 30px; top: calc(100% + 8px); color: var(--muted); }
 html.framed .composer .ring { position: absolute; right: 6px; top: calc(100% + 10px); }
 html.framed .app.fresh .composer { border-radius: 14px; }
 html.framed .suggest { display: none !important; }
 html.framed .composer, html.framed .app.fresh .composer { width: 100%; }
+
+/* The frame's themes, by name on the root (agents.mjs sets it): light gives the panel's colours their light values;
+   immersive lets the frame's picture show through. */
+html.framed[data-theme="light"] { --bg: #ffffff; --surface: #f6f5f1; --surface-2: #eeece6; --surface-3: #e4e1d9; --line: #e2dfd6; --line-strong: #cfcbc0; --text: #1b1b19; --text-2: #55534d; --muted: #8d8a82; --faint: #a9a69e; --accent: #2f6fde; color-scheme: light; --bubble: #eeece6; }
+html.framed[data-theme="light"] body, html.framed[data-theme="light"] .app { background: #ffffff; }
+html.framed[data-theme="light"] .composer { background: #ffffff !important; border-color: #d9d5cb !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); }
+html.framed[data-theme="light"] .msg.user .bubble { background: #f1efe9; }
+html.framed[data-theme="light"] .msg.assistant { color: #1b1b19; }
+html.framed[data-theme="light"] .msg.assistant strong { color: #000; }
+html.framed[data-theme="light"] .msg.assistant code, html.framed[data-theme="light"] .code { background: #f1efe9; border-color: #e2dfd6; }
+html.framed[data-theme="light"] .msg.user .chip { background: #e4e1d9; border-color: #d6d2c8; }
+html.framed[data-theme="immersive"] body, html.framed[data-theme="immersive"] .app { background: transparent; }
+html.framed[data-theme="immersive"] .composer { background: rgba(28, 28, 32, 0.72) !important; border-color: rgba(255, 255, 255, 0.14) !important; backdrop-filter: blur(18px); }

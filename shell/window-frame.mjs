@@ -12,7 +12,10 @@ import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { openWindowFrame } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 
-const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND } = FRAME_CODES;
+const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
+const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
+const THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
+const KEPT = "hologram.frame.theme";
 const say = (n) => (n ? FRAME_SAYS[n - 1] : "");
 const sayNumber = (text) => FRAME_SAYS.indexOf(text) + 1;
 const words = (text) => { if (!sayNumber(text)) throw new Error(`the frame's model has no word "${text}"`); return text; };
@@ -23,7 +26,7 @@ export function readFrameAnswer(text) {
   const n = text.trim().split(" ").map(Number);
   const used = FRAME_CODES.stateNumbers + n[FRAME_CODES.stateNumbers - 1];
   const v = n.slice(used);
-  const [splash, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal, welcome, chat, section, tab, effect, titleSay, host, count] = v;
+  const [splash, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal, welcome, chat, section, tab, effect, titleSay, host, theme, count] = v;
   const items = [];
   let at = FRAME_CODES.viewNumbers + 1;
   for (let i = 0; i < count; i += 1, at += 2) items.push({ say: v[at], group: v[at + 1] });
@@ -31,7 +34,7 @@ export function readFrameAnswer(text) {
   at += 1 + v[at];
   // What a tab may hold: kind k is the k-th of these, said by its word.
   const kinds = v.slice(at + 1, at + 1 + v[at]);
-  return { state: n.slice(0, used).join(" "), view: { tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
+  return { state: n.slice(0, used).join(" "), view: { theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
 }
 
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
@@ -58,6 +61,10 @@ const ICONS = {
   key: [["circle", { cx: 5.5, cy: 10.5, r: 2.3 }], ["path", { d: "m7.2 8.8 5.3-5.3M10.5 5.5l1.5 1.5" }]],
   app: [["rect", { x: 3, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 3, y: 9, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 9, width: 4, height: 4, rx: 1 }]],
   merged: [["circle", { cx: 4.5, cy: 4, r: 1.4 }], ["circle", { cx: 4.5, cy: 12, r: 1.4 }], ["circle", { cx: 11.5, cy: 12, r: 1.4 }], ["path", { d: "M4.5 5.4v5.2M4.5 5.4c0 4 3 6.6 5.6 6.6" }]],
+  sun: [["circle", { cx: 8, cy: 8, r: 2.6 }], ["path", { d: "M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" }]],
+  moon: [["path", { d: "M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" }]],
+  image: [["rect", { x: 2.5, y: 3, width: 11, height: 10, rx: 1.5 }], ["circle", { cx: 6, cy: 6.5, r: 1 }], ["path", { d: "M3 11.5l3-3 2.2 2.2 2-2 2.8 2.8" }]],
+  full: [["path", { d: "M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" }]],
   reload: [["path", { d: "M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5" }]],
   changes: [["rect", { x: 3, y: 2.5, width: 10, height: 11, rx: 1.5 }], ["path", { d: "M8 5v3M6.5 6.5h3M6.5 10.5h3" }]],
   branch: [["circle", { cx: 5, cy: 4, r: 1.4 }], ["circle", { cx: 5, cy: 12, r: 1.4 }], ["circle", { cx: 11, cy: 6, r: 1.4 }], ["path", { d: "M5 5.4v5.2M11 7.4c0 2-2.5 2-6 2.6" }]],
@@ -76,7 +83,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-const ICON_OF = { "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
+const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 const ENTRIES = ["New chat", "Search", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
@@ -114,7 +121,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     btn(words("Show or hide the column"), "side", ON.column), el("button", { class: "ib", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back")), el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title, moreStrip, el("span", { class: "sp" }), tabs, btn(words("Show or hide the panel"), "panel", ON.panel));
 
-  const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button" }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
+  const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
   const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
@@ -144,6 +151,8 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // and a press tells that page to open it. Only that frame, of this same origin, is heard or told.
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  const tellTheme = () => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin);
+  q?.addEventListener("load", tellTheme);
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -152,6 +161,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   };
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
+    tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
     wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
     drawChats();
@@ -189,13 +199,22 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     b.addEventListener("pointerenter", () => { if (view && view.overlay > OVER.add && view.overlay < OVER.settings && view.overlay !== OVER.add + i + 1) send(ON.menu, i + 1); });
     return b;
   });
-  const bar = el("div", { id: "bar", role: "menubar" }, el("img", { id: "mark", src: "./favicon.svg", alt: "" }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns);
+  // At the right of the top line: the theme (a fifth menu, the model's, which stays open while themes are tried) and
+  // full screen, which is the window's own and asked of the browser.
+  const themeBtn = el("button", { class: "ib", id: "themebtn", type: "button", "aria-label": words("Theme"), title: words("Theme"), "aria-haspopup": "menu", "aria-expanded": "false" }, icon("sun"));
+  themeBtn.addEventListener("click", (e) => { e.stopPropagation(); send(ON.menu, MENUS.length + 1); });
+  const fullBtn = el("button", { class: "ib", id: "fullbtn", type: "button", "aria-label": words("Full screen"), title: words("Full screen"), "aria-pressed": "false" }, icon("full"));
+  fullBtn.addEventListener("click", (e) => { e.stopPropagation(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
+  document.addEventListener("fullscreenchange", () => fullBtn.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement))));
+  const bar = el("div", { id: "bar", role: "menubar" }, el("span", { id: "mark", role: "img", "aria-label": words("Hologram") }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns, el("span", { class: "sp" }), themeBtn, fullBtn);
+  menuBtns.push(themeBtn);
   const newChat = () => { wanted = 0; send(ON.newChat); tell(""); };
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
-    [["Show or hide the column", () => send(ON.column)], ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)])],
+    [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)])],
     [["Keys and models", () => send(ON.settings)], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
+    [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]],
   ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
@@ -257,15 +276,20 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // -- the view, drawn --
   const px = (n) => `${n}px`;
   for (const [k, v] of Object.entries(PX)) root.style.setProperty(`--px-${k.toLowerCase()}`, px(v));
+  // The dark theme's grounds are the model's numbers too; the other themes' are the style sheet's.
+  for (const [k, v] of Object.entries(TONE)) root.style.setProperty(`--tone-${k.toLowerCase()}`, hex(v));
   function draw() {
     const v = view;
     const menuAt = v.overlay > OVER.add && v.overlay < OVER.settings ? v.overlay - OVER.add : 0;
     menuBtns.forEach((b, i) => b.setAttribute("aria-expanded", String(i + 1 === menuAt)));
     barMenu.hidden = !menuAt; bar.inert = v.modal;
+    // The theme is the view's; the page under the chat is told, and the choice is kept for the next start.
+    const themeName = THEME_NAME[v.theme] ?? "dark";
+    if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); try { localStorage.setItem(KEPT, String(v.theme)); } catch { /* not kept */ } }
     grip.hidden = v.panelMode !== MODE.docked; grip.inert = v.modal; grip.style.right = px(v.panelWide - 4);
     if (menuAt) {
-      barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1]); r.setAttribute("role", "menuitem"); return r; }));
-      barMenu.style.left = px(menuBtns[menuAt - 1].getBoundingClientRect().left);
+      barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1]); r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem"); if (it.length > 2) r.setAttribute("aria-checked", String(it[2])); return r; }));
+      barMenu.style.left = px(Math.max(6, Math.min(menuBtns[menuAt - 1].getBoundingClientRect().left, root.clientWidth - 256)));
     }
     splash.classList.toggle("gone", !v.splash);
     if (v.splash) splash.hidden = false; else if (!splash.hidden) setTimeout(() => { if (!view.splash) splash.hidden = true; }, 320);
@@ -354,5 +378,6 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   addEventListener("resize", sized);
 
   send(ON.sized, Math.round(width()), host);
+  try { const kept = Number(localStorage.getItem(KEPT)); if (kept) send(ON.theme, kept); } catch { /* none kept */ }
   return { send, settled: () => chain, state: () => state, view: () => view, timings, started: () => send(ON.started) };
 }

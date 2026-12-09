@@ -58,10 +58,10 @@ test("one menu gives way to the next, and a second press closes it", async () =>
 });
 
 test("the regions fill the window, a narrow window floats the column, and the panel takes the conversation's place", async () => {
-  for (const width of [375, 700, 759, 760, 800, 1099, 1100, 1440, 2000, 2560]) for (const events of [[], [[ON.panel]], [[ON.column]], [[ON.column], [ON.panel]]]) {
+  for (const width of [375, 700, 759, 760, 800, 1099, 1100, 1440, 2000, 2560]) for (const events of [[], [[ON.panel]], [[ON.column]], [[ON.column], [ON.column]], [[ON.column], [ON.panel]]]) {
     const { view } = await run([[ON.sized, width, HOST.browser], [ON.started], ...events]);
     assert.equal(view.columnWide + view.talkWide + view.panelWide, width, `the regions do not fill ${width}`);
-    assert.equal(view.columnWide, view.columnMode === MODE.docked ? PX.column : 0);
+    assert.equal(view.columnWide, view.columnMode === MODE.docked ? PX.column : view.columnMode === MODE.rail ? PX.rail : 0);
     if (view.panelMode === MODE.instead) assert.equal(view.talkWide, 0);
   }
   const narrow = await run([[ON.sized, 1440, HOST.browser], [ON.started], [ON.sized, 700, HOST.browser]]);
@@ -90,7 +90,7 @@ test("a menu of the top line opens, gives way to the next, closes on a second pr
   assert.equal((await run([...wide, [ON.menu, 1], [ON.menu, 3]])).view.overlay, OVER.view);
   assert.equal((await run([...wide, [ON.menu, 4], [ON.menu, 4]])).view.overlay, OVER.none);
   assert.equal((await run([...wide, [ON.menu, 2]])).view.modal, false);
-  assert.equal((await run([...wide, [ON.menu, 5]])).view.overlay, OVER.none, "no fifth menu");
+  assert.equal((await run([...wide, [ON.menu, 6]])).view.overlay, OVER.none, "no sixth menu");
   assert.equal((await run([...wide, [ON.settings], [ON.menu, 1]])).view.overlay, OVER.settings);
   assert.equal((await run([...wide, [ON.menu, 1], [ON.newChat]])).view.overlay, OVER.none, "an entry taken closes its menu");
 });
@@ -105,6 +105,27 @@ test("the panel's width is the person's within the model's bounds, and the regio
   assert.equal((await run([[ON.panelWide, 0]], dragged.state)).view.panelWide, (await run(docked)).view.panelWide, "asking for none gives the model's own width");
   assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 596, "nothing is dragged behind settings");
   assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 286) * 60 / 100), "the share is kept as the window is sized");
+});
+
+test("the column steps full, condensed, closed; a narrow window has no rail", async () => {
+  const one = await run([...wide, [ON.column]]);
+  assert.deepEqual([one.view.columnMode, one.view.columnWide], [MODE.rail, PX.rail]);
+  assert.equal(one.view.columnWide + one.view.talkWide + one.view.panelWide, 1440);
+  assert.equal((await run([[ON.column]], one.state)).view.columnMode, MODE.hidden);
+  assert.equal((await run([[ON.column], [ON.column]], one.state)).view.columnMode, MODE.docked);
+  assert.equal((await run([[ON.column, 1]], one.state)).view.columnMode, MODE.docked);
+  assert.equal((await run([[ON.column, 3], [ON.column, 2]], one.state)).view.columnMode, MODE.rail);
+  assert.equal((await run([[ON.sized, 700, HOST.browser], [ON.started], [ON.column, 2]])).view.columnMode, MODE.floating);
+  assert.equal((await run([[ON.settings], [ON.column]], one.state)).view.columnMode, MODE.rail, "nothing behind settings acts");
+});
+
+test("a theme chosen is the one shown, its menu stays open, and an unknown theme is not taken", async () => {
+  const THEME = FRAME_CODES.theme;
+  assert.equal((await run(wide)).view.theme, THEME.dark);
+  const light = await run([...wide, [ON.menu, 5], [ON.theme, THEME.light]]);
+  assert.deepEqual([light.view.theme, light.view.overlay], [THEME.light, OVER.theme]);
+  assert.equal((await run([[ON.theme, THEME.immersive], [ON.theme, 7]], light.state)).view.theme, THEME.immersive);
+  assert.equal((await run([[ON.close], [ON.settings], [ON.theme, THEME.dark]], light.state)).view.theme, THEME.light, "nothing behind settings acts");
 });
 
 test("Get Hologram is offered in the browser and not in the app", async () => {
