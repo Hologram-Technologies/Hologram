@@ -187,11 +187,12 @@
     "rooms",
     "set",
     "fit",
-    "keys"
+    "keys",
+    "scene"
    ],
-   "blake3": "blake3:cdb0af8eb4ccba4b5b6e39ae242b16808d2f4e5b6f80778b405a313d58592563",
-   "sha256": "sha256:1ec5683e39f05b3b1a4172a400816e521861413385a8e9329f9a72196302f0a6",
-   "vectors": 39,
+   "blake3": "blake3:735b9e56a150cbc19c097db7aaa30ddf43b7d5a2fa5de121c1060369abf45d5b",
+   "sha256": "sha256:9cbfcd507b7e23d6031a52b948c82155617f3f7a11b8cefcf5a7077bddd1d6a3",
+   "vectors": 41,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

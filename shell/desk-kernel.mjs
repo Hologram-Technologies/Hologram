@@ -133,3 +133,5 @@ export const openSet = (options) => openWord("set", options);
 export const openFit = (options) => openWord("fit", options);
 /** Which keys do which command: `keys <0 Windows and others, 1 Apple>`. */
 export const openKeys = (options) => openWord("keys", options);
+/** The scene word (QScene.lex.tex): how a screen is cut into tiles, which drawer draws it, how sharp, how many tiles are kept. */
+export const openScene = (options) => openWord("scene", options);

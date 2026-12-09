@@ -9516,7 +9516,8 @@ var WORDS = Object.freeze({
   rooms: "rooms",
   set: "set",
   fit: "fit",
-  keys: "keys"
+  keys: "keys",
+  scene: "scene"
 });
 var kappa3 = (bytes2) => `blake3:${blake3Hex(bytes2)}`;
 var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;

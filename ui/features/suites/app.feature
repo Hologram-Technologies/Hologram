@@ -253,3 +253,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_keys_ask_that_is_not_its_number_is_refused
     Then the answer to a keys ask that is not its numbers is exactly: refused: ask keys with its number
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-34 @build
+  Scenario: How a screen is drawn from tiles is decided by a model: the screen is cut into tiles 64 on a side, rounded up, a GPU is used whenever there is one, a late frame lowers sharpness one step and never under half, a quick one raises it, and the store keeps at least two screens of tiles
+    Given the model in app/src/QScene.lex.tex
+    When prism-code check has Lean's kernel prove its 10 theorems
+    Then the scene word's answer is the model's numbers
+    And prism-code build replays an ask answered with the model's numbers
+
+  @UI-35 @build @rejects
+  Scenario: A scene ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QScene.lex.tex
+    When prism-code check has Lean's kernel prove App.a_scene_ask_that_is_not_its_numbers_is_refused
+    Then the answer to a scene ask that is not its numbers is exactly: refused: ask scene with its numbers
+    And prism-code build replays an acceptance vector answered with that text

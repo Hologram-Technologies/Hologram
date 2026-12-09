@@ -1,0 +1,130 @@
+\begin{lexlean}{QScene}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: tileSide, parameters: [], result: Nat, body: 64, executable: true}
+
+definition{name: sideMost, parameters: [], result: Nat, body: 8192, executable: true}
+
+definition{name: keepMost, parameters: [], result: Nat, body: 65536, executable: true}
+
+definition{name: countOf, parameters: [side : Nat], result: Nat, body: (prim quotient (side + 63) 64 0 : Nat), executable: true}
+
+definition{name: coversOk, parameters: [side : Nat], result: Bool, body: ((side <=? (prim multiply (countOf side) 64 : Nat)) && ((prim multiply (countOf side) 64 : Nat) <? (side + 64))), executable: true}
+
+definition{name: pathOf, parameters: [gpu : Nat, gl : Nat], result: Nat, body: (if (gpu =? 1) then 3 else (if (gl =? 1) then 2 else 1)), executable: true}
+
+definition{name: periodOf, parameters: [refresh : Nat], result: Nat, body: (prim quotient 10000 refresh 0 : Nat), executable: true}
+
+definition{name: downOf, parameters: [scale : Nat], result: Nat, body: (if (scale =? 100) then 75 else 50), executable: true}
+
+definition{name: upOf, parameters: [scale : Nat], result: Nat, body: (if (scale =? 50) then 75 else 100), executable: true}
+
+definition{name: scaleFor, parameters: [refresh : Nat, frame : Nat, scale : Nat], result: Nat, body: (if ((periodOf refresh) <? frame) then (downOf scale) else (if ((prim multiply frame 2 : Nat) <=? (periodOf refresh)) then (upOf scale) else scale)), executable: true}
+
+definition{name: leastKept, parameters: [w : Nat, h : Nat], result: Nat, body: (prim multiply 2 (prim multiply (countOf w) (countOf h) : Nat) : Nat), executable: true}
+
+definition{name: keepFor, parameters: [w : Nat, h : Nat, budget : Nat], result: Nat, body: (if ((prim multiply budget 64 : Nat) <? (leastKept w h)) then (leastKept w h) else (if ((keepMost) <? (prim multiply budget 64 : Nat)) then (keepMost) else (prim multiply budget 64 : Nat))), executable: true}
+
+definition{name: sceneFor, parameters: [w : Nat, h : Nat, gpu : Nat, gl : Nat, refresh : Nat, frame : Nat, scale : Nat, budget : Nat], result: (List Nat), body: (cons (countOf w) (cons (countOf h) (cons (pathOf gpu gl) (cons (scaleFor refresh frame scale) (cons (keepFor w h budget) (nil Nat)))))), executable: true}
+
+definition{name: sceneNums, parameters: [list : (List Nat)], result: (List Nat), body: (sceneFor (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::nthOr list 3) (WindowDesk::nthOr list 4) (WindowDesk::nthOr list 5) (WindowDesk::nthOr list 6) (WindowDesk::nthOr list 7)), executable: true}
+
+definition{name: sceneOk, parameters: [list : (List Nat)], result: Bool, body: (((((((((((((WindowDesk::numsLength list) =? 8) && (1 <=? (WindowDesk::nthOr list 0))) && ((WindowDesk::nthOr list 0) <=? (sideMost))) && (1 <=? (WindowDesk::nthOr list 1))) && ((WindowDesk::nthOr list 1) <=? (sideMost))) && ((WindowDesk::nthOr list 2) <=? 1)) && ((WindowDesk::nthOr list 3) <=? 1)) && (1 <=? (WindowDesk::nthOr list 4))) && ((WindowDesk::nthOr list 4) <=? 480)) && ((WindowDesk::nthOr list 5) <=? 100000)) && ((((WindowDesk::nthOr list 6) =? 100) || ((WindowDesk::nthOr list 6) =? 75)) || ((WindowDesk::nthOr list 6) =? 50))) && ((WindowDesk::nthOr list 7) <=? 4096)), executable: true}
+
+definition{name: sceneRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b207363656e65207769746820697473206e756d62657273}
+
+definition{
+  name: sceneAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (sceneOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (sceneNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (sceneRefusal)) else (sceneRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_4k_screen_is_60_by_34_tiles_drawn_by_the_gpu_at_full_sharpness,
+  parameters: [],
+  statement: ((sceneFor 3840 2160 1 0 120 50 100 256) = (cons 60 (cons 34 (cons 3 (cons 100 (cons 16384 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_screen_that_is_not_a_whole_number_of_tiles_is_rounded_up,
+  parameters: [],
+  statement: ((sceneFor 1366 768 0 1 60 100 100 64) = (cons 22 (cons 12 (cons 2 (cons 100 (cons 4096 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: with_no_gpu_and_no_webgl_the_plain_canvas_draws,
+  parameters: [],
+  statement: ((sceneFor 1920 1080 0 0 60 100 100 64) = (cons 30 (cons 17 (cons 1 (cons 100 (cons 4096 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_gpu_is_always_used_when_there_is_one,
+  parameters: [],
+  statement: ((((pathOf 1 0) =? 3) && (((pathOf 1 1) =? 3) && (((pathOf 0 1) =? 2) && ((pathOf 0 0) =? 1)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_late_frame_lowers_sharpness_one_step_and_never_under_half,
+  parameters: [],
+  statement: ((((scaleFor 60 220 100) =? 75) && (((scaleFor 60 220 75) =? 50) && (((scaleFor 60 220 50) =? 50) && ((scaleFor 120 90 100) =? 75)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_frame_done_in_half_the_time_raises_sharpness_one_step_and_never_over_full,
+  parameters: [],
+  statement: ((((scaleFor 60 60 50) =? 75) && (((scaleFor 60 60 75) =? 100) && (((scaleFor 60 60 100) =? 100) && ((scaleFor 120 40 75) =? 100)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_frame_done_in_time_but_not_in_half_keeps_its_sharpness,
+  parameters: [],
+  statement: ((((scaleFor 60 100 75) =? 75) && (((scaleFor 60 166 50) =? 50) && ((scaleFor 120 83 100) =? 100))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_store_keeps_at_least_two_screens_of_tiles_and_at_most_its_most,
+  parameters: [],
+  statement: ((((keepFor 3840 2160 1) =? 4080) && (((keepFor 3840 2160 4096) =? 65536) && (((keepFor 1920 1080 64) =? 4096) && ((keepFor 1920 1080 0) =? 1020)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: at_every_size_tried_the_tiles_cover_the_side_and_the_last_one_starts_inside_it,
+  parameters: [],
+  statement: (((coversOk 1) && ((coversOk 63) && ((coversOk 64) && ((coversOk 65) && ((coversOk 320) && ((coversOk 1280) && ((coversOk 1366) && ((coversOk 1920) && ((coversOk 2160) && ((coversOk 2560) && ((coversOk 3840) && ((coversOk 4320) && ((coversOk 7680) && (coversOk 8192)))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_a_scene_s_numbers_is_not_taken,
+  parameters: [],
+  statement: (((sceneOk (cons 1920 (cons 1080 (cons 1 (cons 1 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat)))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (nil Nat)))))))))) && ((not (sceneOk (cons 0 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 8193 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 2 (cons 0 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 0 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 90 (cons 64 (nil Nat))))))))))) && (not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (cons 4097 (nil Nat)))))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -9703,7 +9703,8 @@ var init_kernel = __esm({
       rooms: "rooms",
       set: "set",
       fit: "fit",
-      keys: "keys"
+      keys: "keys",
+      scene: "scene"
     });
     kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
     pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;

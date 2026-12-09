@@ -299,3 +299,19 @@ statement = "A keys ask that is not its number is refused with the words to ask 
 theorems = ["App.a_keys_ask_that_is_not_its_number_is_refused"]
 failure = "refused: ask keys with its number"
 negative = "UI-33"
+
+[[id]]
+id = "UI-34"
+level = "build"
+suite = "app"
+statement = "How a screen is drawn from tiles is decided by a model: the screen is cut into tiles 64 on a side, rounded up, a GPU is used whenever there is one, a late frame lowers sharpness one step and never under half, a quick one raises it, and the store keeps at least two screens of tiles"
+theorems = ["QScene.a_4k_screen_is_60_by_34_tiles_drawn_by_the_gpu_at_full_sharpness", "QScene.a_screen_that_is_not_a_whole_number_of_tiles_is_rounded_up", "QScene.with_no_gpu_and_no_webgl_the_plain_canvas_draws", "QScene.a_gpu_is_always_used_when_there_is_one", "QScene.a_late_frame_lowers_sharpness_one_step_and_never_under_half", "QScene.a_frame_done_in_half_the_time_raises_sharpness_one_step_and_never_over_full", "QScene.a_frame_done_in_time_but_not_in_half_keeps_its_sharpness", "QScene.the_store_keeps_at_least_two_screens_of_tiles_and_at_most_its_most", "QScene.at_every_size_tried_the_tiles_cover_the_side_and_the_last_one_starts_inside_it", "QScene.an_ask_that_is_not_a_scene_s_numbers_is_not_taken"]
+
+[[id]]
+id = "UI-35"
+level = "build"
+suite = "app"
+statement = "A scene ask that is not its numbers is refused with the words to ask with its numbers"
+theorems = ["App.a_scene_ask_that_is_not_its_numbers_is_refused"]
+failure = "refused: ask scene with its numbers"
+negative = "UI-35"

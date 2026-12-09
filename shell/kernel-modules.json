@@ -1179,7 +1179,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:cdb0af8eb4ccba4b5b6e39ae242b16808d2f4e5b6f80778b405a313d58592563",
+   "blake3": "blake3:735b9e56a150cbc19c097db7aaa30ddf43b7d5a2fa5de121c1060369abf45d5b",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1229,8 +1229,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:bf292645cd7810ef015cdbffbfbb7117f7b69b3e973fd6668fb32dec300e1127",
-     "linked": "blake3:afd6124d708624e9e175b91e5b78d7ead9ac013433d9d89add634a3cf8a92585"
+     "kappa": "blake3:14007ba744574faab55dd9a2ac987869a3ca93a34b4158447d9f6e1afec4012f",
+     "linked": "blake3:20b1ace081978069a7fc2261b13dec0f0f0161a919a10c410698335f9167ec02"
     },
     {
      "name": "BrowserViews",
@@ -1326,6 +1326,11 @@
      "name": "QRules",
      "kappa": "blake3:7b6c6e009757fd199281e889642ccaa8055278a0357c4eb7433fb642f66ec5ff",
      "linked": "blake3:ebe0d28ef217885085764c43a12cd10811c8800500e49196d118bd3ea5791437"
+    },
+    {
+     "name": "QScene",
+     "kappa": "blake3:64a53f0ed8ec2d16cb387d8a6f438cd2159cdca00c147d71b232732f1849f53e",
+     "linked": "blake3:9063a9776f636ae480c5b1caa38e0b21557fb0f5394c854fe33d26e9edba4623"
     },
     {
      "name": "QSet",
