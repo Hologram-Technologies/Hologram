@@ -211,3 +211,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_rooms_ask_that_is_not_its_numbers_is_refused
     Then the answer to rooms for a fifth section is exactly: refused: ask rooms with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-28 @build
+  Scenario: The switches of Settings are decided by their model: a switch pressed is the only one that changes, pressed twice it is as it was, looking changes none, and set back they stand as at first with every guard on
+    Given the model in app/src/QSet.lex.tex
+    When prism-code check has Lean's kernel prove its seven theorems
+    Then the set word's answer is the six switches, each 0 or 1
+    And prism-code build replays an ask that presses a switch, answered with the model's numbers
+
+  @UI-29 @build @rejects
+  Scenario: A set ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QSet.lex.tex
+    When prism-code check has Lean's kernel prove App.a_set_ask_that_is_not_its_numbers_is_refused
+    Then the answer to set for a seventh switch is exactly: refused: ask set with its numbers
+    And prism-code build replays an acceptance vector answered with that text

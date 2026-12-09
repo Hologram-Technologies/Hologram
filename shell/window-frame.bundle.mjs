@@ -11445,6 +11445,7 @@ var openMeans = (options) => openWord("means", options);
 var openDock = (options) => openWord("dock", options);
 var openHome = (options) => openWord("home", options);
 var openRooms = (options) => openWord("rooms", options);
+var openSet = (options) => openWord("set", options);
 
 // window-frame-dock.mjs
 var DOCK_MOST = 8;
@@ -11882,6 +11883,68 @@ function qRooms({ ask, onChange = () => {
   };
 }
 
+// window-frame-set.mjs
+var SWITCHES = Object.freeze(["reduceMotion", "askBeforeQWrites", "askBeforeEveryCommand", "agentsReadLinuxScreen", "sizeFromDevice", "deviceBiometrics"]);
+var SET_KEPT = "holo.settings.1";
+var FIRST2 = Object.freeze([0, 1, 1, 0, 1, 1]);
+var OP3 = Object.freeze({ look: 0, flip: 1, reset: 2 });
+function readSet(text3) {
+  let list = null;
+  try {
+    list = JSON.parse(String(text3 ?? ""));
+  } catch {
+  }
+  return Array.isArray(list) && list.length === FIRST2.length && list.every((b) => b === 0 || b === 1) ? list : [...FIRST2];
+}
+function qSet({ ask, store = null, onChange = () => {
+} }) {
+  let bits = readSet((() => {
+    try {
+      return store?.getItem(SET_KEPT);
+    } catch {
+      return null;
+    }
+  })());
+  let chain2 = Promise.resolve();
+  const counts = { asked: 0, refused: 0 };
+  const run = (op, at) => {
+    chain2 = chain2.then(async () => {
+      counts.asked += 1;
+      const answer = String(await ask([op, at, ...bits].join(" ")));
+      const n = answer.split(" ").map(Number);
+      if (answer.startsWith("refused") || n.length !== FIRST2.length || n.some((b) => b !== 0 && b !== 1)) {
+        counts.refused += 1;
+        return false;
+      }
+      bits = n;
+      try {
+        store?.setItem(SET_KEPT, JSON.stringify(bits));
+      } catch {
+      }
+      onChange();
+      return true;
+    }).catch(() => false);
+    return chain2;
+  };
+  run(OP3.look, 0);
+  return {
+    /** A switch pressed, by its name. */
+    flip(name) {
+      const at = SWITCHES.indexOf(name) + 1;
+      return at ? run(OP3.flip, at) : Promise.resolve(false);
+    },
+    /** All six as they first stood. */
+    reset() {
+      return run(OP3.reset, 0);
+    },
+    on: (name) => bits[SWITCHES.indexOf(name)] === 1,
+    /** Every switch by name, for an owner to read. */
+    view: () => Object.fromEntries(SWITCHES.map((name, i) => [name, bits[i] === 1])),
+    settled: () => chain2,
+    counts
+  };
+}
+
 // window-frame-sample.mjs
 var SAMPLE = Object.freeze({
   person: { name: "Ilya", identity: "Prism ID on this device" },
@@ -11915,7 +11978,7 @@ var SAMPLE = Object.freeze({
 
 // window-frame-q.mjs
 var SMALL2 = /* @__PURE__ */ new Set(["a", "an", "the", "to", "me", "my", "please", "q", "hey", "can", "you", "i", "want", "is", "on", "in", "of", "this", "that", "it", "what", "whats", "show", "open", "go", "tell", "about", "and", "or", "for", "with", "now"]);
-var OP3 = { find: 0, keep: 1, undo: 2 };
+var OP4 = { find: 0, keep: 1, undo: 2 };
 var BY_PERSON = 1;
 var tokens = (text3) => String(text3 ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
 var weighty = (text3) => tokens(text3).filter((w) => !SMALL2.has(w));
@@ -12105,7 +12168,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
   const again = (read) => {
     table2 = [];
     took();
-    for (let i = 0; i < read.length; i += 2) one(OP3.keep, read[i], read[i + 1], true).catch(() => {
+    for (let i = 0; i < read.length; i += 2) one(OP4.keep, read[i], read[i + 1], true).catch(() => {
     });
   };
   const pairs = (v) => Array.isArray(v) && v.length % 2 === 0 && v.every((x) => Number.isSafeInteger(x) && x >= 0);
@@ -12153,7 +12216,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
     learn: async (x, y) => {
       const nx = wordNumber(x), ny = wordNumber(y);
       if (!nx || !ny) return 0;
-      const got = await changed(() => one(OP3.keep, nx, ny));
+      const got = await changed(() => one(OP4.keep, nx, ny));
       if (got) counts.kept += 1;
       return got ? numberWord(got) : 0;
     },
@@ -12161,7 +12224,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
       counts.undone += 1;
       const nx = wordNumber(x);
       if (!nx) return 0;
-      return changed(() => one(OP3.undo, nx, 0));
+      return changed(() => one(OP4.undo, nx, 0));
     },
     settled: () => came.then(() => chain2),
     table: () => [...table2],
@@ -12205,7 +12268,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
   const one = (op, set, command, by) => {
     const next = chain2.then(async () => {
       counts.asked += 1;
-      if (fresh && op !== OP3.find) {
+      if (fresh && op !== OP4.find) {
         const now = await Promise.resolve().then(fresh).catch(() => null);
         if (Array.isArray(now) && now.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(now) !== null && (now.length !== table2.length || now.some((x, i) => x !== table2[i]))) {
           table2 = now;
@@ -12259,7 +12322,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
         counts.again += 1;
         return foundFor.get(key);
       }
-      const from2 = table2, c = await one(OP3.find, set, 0, 0);
+      const from2 = table2, c = await one(OP4.find, set, 0, 0);
       if (table2 === from2) foundFor.set(key, c);
       if (c) counts.found += 1;
       return c;
@@ -12267,7 +12330,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
     learn: async (words2, command) => {
       const set = ruleSet(canon(words2));
       if (!set) return 0;
-      const c = await changed(() => one(OP3.keep, set, commandNumber(command), BY_PERSON));
+      const c = await changed(() => one(OP4.keep, set, commandNumber(command), BY_PERSON));
       if (c) counts.kept += 1;
       return c;
     },
@@ -12275,7 +12338,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
       const set = ruleSet(canon(words2));
       if (!set) return 0;
       counts.undone += 1;
-      return changed(() => one(OP3.undo, set, 0, 0));
+      return changed(() => one(OP4.undo, set, 0, 0));
     },
     table: () => [...table2],
     counts: () => ({ ...counts, rules: held.size })
@@ -12777,7 +12840,7 @@ function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = global
   if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1) return "ios";
   return "";
 }
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try {
     asked = new URL(location.href).searchParams.get("platform") ?? "";
@@ -12998,6 +13061,7 @@ ${state}`));
     tellTheme();
     tellSubject(true);
     tellWake(false);
+    tellSet(q);
   });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
@@ -14026,23 +14090,23 @@ ${state}`));
     [["Immersive", () => send(ON.theme, THEME2.immersive), v.theme === THEME2.immersive], ["Dark", () => send(ON.theme, THEME2.dark), v.theme === THEME2.dark], ["Light", () => send(ON.theme, THEME2.light), v.theme === THEME2.light]]
   ][n - 1];
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
-  const CALM_KEY = "holo.motion.1";
-  let calm = false;
-  try {
-    calm = localStorage.getItem(CALM_KEY) === "1";
-  } catch {
-  }
-  const setCalm = (on) => {
-    calm = on === true;
-    if (calm) document.documentElement.dataset.motion = "less";
-    else delete document.documentElement.dataset.motion;
-    try {
-      if (calm) localStorage.setItem(CALM_KEY, "1");
-      else localStorage.removeItem(CALM_KEY);
-    } catch {
-    }
+  const SWITCH_OF = { "Reduce motion": "reduceMotion", "Ask before Q writes to your project": "askBeforeQWrites", "Ask before every command in a machine": "askBeforeEveryCommand", "Let agents read the Linux screen": "agentsReadLinuxScreen", "Size from this device": "sizeFromDevice", "Device biometrics": "deviceBiometrics" };
+  const tellSet = (to) => {
+    const note = { hologramFrame: 1, type: "settings", on: sets.view() };
+    for (const f of to ? [to] : [q, ...pages.values()]) f?.contentWindow?.postMessage(note, location.origin);
   };
-  setCalm(calm);
+  const sets = qSet({ ask: askSet, store: (() => {
+    try {
+      return localStorage;
+    } catch {
+      return null;
+    }
+  })(), onChange: () => {
+    if (sets.on("reduceMotion")) document.documentElement.dataset.motion = "less";
+    else delete document.documentElement.dataset.motion;
+    tellSet();
+    if (view) draw();
+  } });
   const closeSet = btn(words("Close settings"), "x", ON.close);
   const pane = el("section", {});
   const set = el("div", { id: "set", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-t" }, el("header", {}, el("span", { id: "set-t", text: words("Settings") }), el("span", { class: "sp" }), closeSet), el("aside", {}, ...sections), pane);
@@ -14305,6 +14369,7 @@ ${state}`));
       const held2 = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` : src });
       held2.addEventListener("load", () => {
         tellTheme();
+        tellSet(held2);
         if (view) draw(view);
         tellInView(held2);
         tellName(held2);
@@ -14522,7 +14587,7 @@ ${state}`));
       if (i + 1 === v.section) s.setAttribute("aria-current", "true");
       else s.removeAttribute("aria-current");
     });
-    if (differs3("pane", `${v.section} ${v.theme} ${calm}`)) pane.replaceChildren(
+    if (differs3("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(
       el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       ...v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => {
         const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME2[t.toLowerCase()]), text: words(t) });
@@ -14535,12 +14600,9 @@ ${state}`));
         return b;
       })))] : [],
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
-        const mine = o.label === "Reduce motion", on = mine ? calm : Boolean(o.on);
+        const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
-        if (mine) sw.addEventListener("click", () => {
-          setCalm(!calm);
-          draw();
-        });
+        if (name) sw.addEventListener("click", () => sets.flip(name));
         else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       })
@@ -14628,7 +14690,7 @@ ${state}`));
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settings: () => sets.view(), settled: () => chain2, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs

@@ -11,10 +11,11 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet } from "./desk-kernel.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
 import { qRooms, readRooms } from "./window-frame-rooms.mjs";
+import { qSet } from "./window-frame-set.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
 import { qMemory } from "./window-frame-memory.mjs";
@@ -122,7 +123,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -254,7 +255,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
-  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); });
+  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); tellSet(q); });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -870,12 +871,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
-  // Less motion: kept on this device, and it stops every transition and animation of the frame.
-  const CALM_KEY = "holo.motion.1";
-  let calm = false;
-  try { calm = localStorage.getItem(CALM_KEY) === "1"; } catch { /* no store: off */ }
-  const setCalm = (on) => { calm = on === true; if (calm) document.documentElement.dataset.motion = "less"; else delete document.documentElement.dataset.motion; try { if (calm) localStorage.setItem(CALM_KEY, "1"); else localStorage.removeItem(CALM_KEY); } catch { /* not kept */ } };
-  setCalm(calm);
+  // The switches of Settings are their model's (QSet.lex.tex, the set word): a press is asked of it and its answer stands,
+  // kept on this device. Each is told to Q's page and to every page held, by name, for its owner to act on; the frame
+  // itself acts on one, less motion, which stops its transitions and animations.
+  const SWITCH_OF = { "Reduce motion": "reduceMotion", "Ask before Q writes to your project": "askBeforeQWrites", "Ask before every command in a machine": "askBeforeEveryCommand", "Let agents read the Linux screen": "agentsReadLinuxScreen", "Size from this device": "sizeFromDevice", "Device biometrics": "deviceBiometrics" };
+  const tellSet = (to) => { const note = { hologramFrame: 1, type: "settings", on: sets.view() }; for (const f of to ? [to] : [q, ...pages.values()]) f?.contentWindow?.postMessage(note, location.origin); };
+  const sets = qSet({ ask: askSet, store: (() => { try { return localStorage; } catch { return null; } })(), onChange: () => {
+    if (sets.on("reduceMotion")) document.documentElement.dataset.motion = "less"; else delete document.documentElement.dataset.motion;
+    tellSet(); if (view) draw();
+  } });
   const closeSet = btn(words("Close settings"), "x", ON.close);
   const pane = el("section", {});
   const set = el("div", { id: "set", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-t" }, el("header", {}, el("span", { id: "set-t", text: words("Settings") }), el("span", { class: "sp" }), closeSet), el("aside", {}, ...sections), pane);
@@ -1060,7 +1064,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       // A framed page is told the look in its address, so it draws right the first time, and again on each change.
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
       const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex(TONE.card).slice(1)}` : src });
-      held.addEventListener("load", () => { tellTheme(); if (view) draw(view); tellInView(held); tellName(held); });
+      held.addEventListener("load", () => { tellTheme(); tellSet(held); if (view) draw(view); tellInView(held); tellName(held); });
       pages.set(name, held);
     }
     return pages.get(name);
@@ -1183,15 +1187,14 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (!searching) scope = "";
     app.inert = v.modal;
     if (differs("section", v.section)) sections.forEach((s, i) => { if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
-    if (differs("pane", `${v.section} ${v.theme} ${calm}`)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
+    if (differs("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       // The look is the model's (the theme event), so it is set here as anywhere else.
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
-        // "Reduce motion" is the frame's own and is kept on this device; a row whose owner is not joined yet is shown as it stands and cannot be pressed.
-        const mine = o.label === "Reduce motion", on = mine ? calm : Boolean(o.on);
+        const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
-        if (mine) sw.addEventListener("click", () => { setCalm(!calm); draw(); }); else sw.disabled = true;
+        if (name) sw.addEventListener("click", () => sets.flip(name)); else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       }));
     // Focus moves only when the model asks.
@@ -1249,5 +1252,5 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

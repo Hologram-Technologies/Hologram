@@ -183,11 +183,12 @@
     "means",
     "dock",
     "home",
-    "rooms"
+    "rooms",
+    "set"
    ],
-   "blake3": "blake3:5c446fe8d64a713e88f46d12e8db3a1116aa10d75e2e621341e8a7a39a428757",
-   "sha256": "sha256:a429c572e196e75ee1114b652e39f059d3c3df3b33ad696c12c089c8d86f3135",
-   "vectors": 32,
+   "blake3": "blake3:5222b281f4f7307ae020dac897b229fd979e382da46c3214389fd036d4320a71",
+   "sha256": "sha256:1fa2786ef2c72803d49322cecc0f7d22ae7ed0d74c10b45939f5acc3ea8811ae",
+   "vectors": 34,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

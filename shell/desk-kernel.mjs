@@ -127,3 +127,5 @@ export const openDock = (options) => openWord("dock", options);
 export const openHome = (options) => openWord("home", options);
 /** The Messenger heading: `rooms <op> <room> <open> <count> <section unread muted>…`. */
 export const openRooms = (options) => openWord("rooms", options);
+/** The switches of Settings: `set <op> <switch> <six switches>`. */
+export const openSet = (options) => openWord("set", options);
