@@ -145,6 +145,139 @@ export function rewriteText(input, text, diagnostics = []) {
   return { content: text.slice(0, from) + mended + text.slice(to), bound: { ...bound, ...(hits[0].groups ?? {}) }, times: hits.length };
 }
 
+// A rewrite step from two texts of one module (docs/Q-HARNESS.md). `rewriteFrom` takes the module as it failed a
+// check, the diagnostics of that check, and the module as it then passed, and gives a skill with one rewrite step
+// that turns the first text into the second, or says why not. It is text in, skill out: it runs no check and no
+// model. The step is as small as the difference allows, and the names the module itself declares are holes, so the
+// step can fit a module where those names differ:
+//   - the lines that differ are compared token by token; the step covers the changed tokens and one or two tokens
+//     around them, or, when the same small change is made several times, that one change;
+//   - a name the diagnostics quote is a diagnostic hole; another declared name in `find` is a token hole; a declared
+//     name that only the new text holds is bound from the declaration when the mistake's declaration can be found
+//     (by a placed diagnostic's line, or by a name the diagnostics quote), and is otherwise kept as text;
+//   - a quoted name replaced by one other name everywhere is a rename of that name.
+// A candidate is returned only if `rewriteText` with it turns `before` into `after` exactly. That shows the step
+// repeats this one change; whether it is right for another module is for the check there to say.
+const TOKENS = /[A-Za-z0-9_'.]+|\s+|[^\sA-Za-z0-9_'.]/g;
+const tokensOf = (text) => text.match(TOKENS) ?? [];
+const isSpace = (t) => /^\s+$/.test(t), isName = (t) => /^[A-Za-z_][A-Za-z0-9_'.]*$/.test(t);
+const SAID_LITTLE = new Set(["phase", "link", "semantic", "notation"]);
+// Bounds: a module is at most the agent's file limit, 4 MiB; a step's find and its replace are each at most 400
+// characters. It makes one step or none: none when the texts differ in a theorem (rewrite.theorem), when no one step
+// gives the second text (rewrite.none), or when the diagnostic gives no word besides its code (rewrite.words).
+const MODULE_MOST = 4 * 1024 * 1024, STEP_MOST = 400;
+
+/** What changed between two token lists: [{ a, aEnd, b, bEnd }], a's [a, aEnd) became b's [b, bEnd). */
+function editsOf(A, B) {
+  const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0, open = null;
+  const close = () => { if (open) { out.push({ ...open, aEnd: i, bEnd: j }); open = null; } };
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { close(); i++; j++; continue; }
+    open ??= { a: i, b: j };
+    if (j < m && (i === n || L[i][j + 1] >= L[i + 1][j])) j++; else i++;
+  }
+  close();
+  return out;
+}
+
+/** The names a module declares: after `name:`, and the binders of a parameter list. */
+function declaredIn(text) {
+  const out = new Set();
+  for (const m of text.matchAll(/(?:^|[{\s])name:\s*([A-Za-z_][A-Za-z0-9_']*)/gm)) out.add(m[1]);
+  for (const m of text.matchAll(/[[,]\s*([A-Za-z_][A-Za-z0-9_']*)\s*:/g)) out.add(m[1]);
+  return out;
+}
+
+/** Where a diagnostic hole binds: the quoted name with the two words before it, or after it when none come before. */
+function saidAt(messages, name, hole) {
+  for (const message of messages) {
+    const at = message.indexOf("`" + name + "`"); if (at < 0) continue;
+    const before = message.slice(0, at).split(" ").filter(Boolean).slice(-2), after = message.slice(at + name.length + 2).split(" ").filter(Boolean).slice(0, 2);
+    const usable = (words) => words.length > 0 && !words.join(" ").includes("`") && !words.join(" ").includes("{{");
+    if (usable(before)) return `${before.join(" ")} \`{{?${hole}}}\``;
+    if (usable(after)) return `\`{{?${hole}}}\` ${after.join(" ")}`;
+  }
+  return null;
+}
+
+/**
+ * A skill with one rewrite step that turns `before` into `after`, from the failed check's `diagnostics`
+ * ([{ code, message, primary: { path, line_start } }]): { skill }, or { error, message } when none is found.
+ */
+export function rewriteFrom({ before, after, diagnostics = [] } = {}) {
+  if (typeof before !== "string" || typeof after !== "string" || before === after) return fail("rewrite.same", "two different texts of one module are needed");
+  if (!diagnostics.length || typeof diagnostics[0]?.code !== "string") return fail("rewrite.diagnostic", "the failed check's diagnostics are needed");
+  if (before.length > MODULE_MOST || after.length > MODULE_MOST) return fail("rewrite.size", "a module is at most 4 MiB");
+  const theorems = (text) => { const lines = text.split("\n"), all = declarationsOf(lines); return all === null ? null : all.filter((d) => lines[d.from].startsWith("theorem{")).map((d) => lines.slice(d.from, d.to + 1).join("\n")).join("\n\n"); };
+  if (theorems(before) === null || theorems(before) !== theorems(after)) return fail("rewrite.theorem", "the two texts differ in a theorem, or a declaration has no end: no step is made that changes what the project states");
+  const messages = diagnostics.map((d) => String(d?.message ?? "")), quoted = new Set(messages.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1])));
+  const declared = declaredIn(before);
+  const named = (t) => isName(t) && (quoted.has(t) || declared.has(t) || declared.has(t.split(".")[0]));
+  const x = before.split("\n"), y = after.split("\n");
+  let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  let p = x.length, q = y.length; while (p > i && q > i && x[p - 1] === y[q - 1]) { p--; q--; }
+  // The declaration the change is in, and how a step can find it again: by a placed diagnostic's line, or by a name.
+  const span = declarationAt(before, Math.min(i + 1, x.length)), same = (s) => s && span && s[0] === span[0] && s[1] === span[1];
+  const placed = diagnostics.find((d) => Number.isInteger(lineOf(d)) && !UNPLACED.has(d?.code));
+  const byLine = Boolean(placed) && same(declarationAt(before, lineOf(placed))), byName = byLine ? null : [...quoted].find((name) => same(declarationNamed(before, name))) ?? null;
+  const inside = span && (byLine || byName) && p <= before.slice(0, span[1]).split("\n").length ? before.slice(span[0], span[1]) : null;
+
+  /** A find and a replace as a step's input, the module's names made holes; `bindNew` binds new names from the declaration. */
+  const stepOf = (find, replace, bindNew) => {
+    const holes = {}, at = {}, hole = new Map(), letters = "abcdefghijklmnopqrstuvwxyz";
+    const take = (name, kind) => { const h = letters[hole.size] ?? `h${hole.size}`; hole.set(name, h); holes[h] = kind; return h; };
+    for (const t of tokensOf(find)) if (named(t) && !hole.has(t)) { if (quoted.has(t)) { const h = take(t, "diagnostic"), where = saidAt(messages, t, h); if (where) at[h] = where; } else take(t, "token"); }
+    for (const t of tokensOf(replace)) {
+      if (!named(t) || hole.has(t)) continue;
+      if (quoted.has(t)) { const h = take(t, "diagnostic"), where = saidAt(messages, t, h); if (where) at[h] = where; continue; }
+      if (!bindNew || !inside) continue;
+      const T = tokensOf(inside), k = T.indexOf(t); if (k < 0) continue;
+      let l = k - 1; while (l >= 0 && isSpace(T[l])) l--; let r = k + 1; while (r < T.length && isSpace(T[r])) r++;
+      if (l < 0 || r >= T.length || named(T[l]) || named(T[r])) continue;
+      const h = take(t, "declaration"); at[h] = `${T.slice(l, k).join("")}{{?${h}}}${T.slice(k + 1, r + 1).join("")}`;
+    }
+    const put = (text) => tokensOf(text).map((t) => (hole.has(t) ? `{{?${hole.get(t)}}}` : t)).join("");
+    const input = { find: put(find), replace: put(replace), ...(Object.keys(holes).length ? { holes } : {}), ...(Object.keys(at).length ? { at } : {}) };
+    if (inside) { input.scope = "declaration"; if (byName) { let h = hole.get(byName); if (!h) { h = take(byName, "diagnostic"); input.holes = holes; const where = saidAt(messages, byName, h); if (where) { at[h] = where; input.at = at; } } input.named = h; } }
+    return input;
+  };
+
+  const candidates = [];
+  // A rename: one quoted name became one other name, everywhere it stood.
+  { const A = tokensOf(before), B = tokensOf(after), pairs = new Set();
+    if (A.length === B.length) { for (let k = 0; k < A.length; k++) if (A[k] !== B[k]) pairs.add(`${A[k]}\n${B[k]}`);
+      if (pairs.size === 1) { const [was, now] = [...pairs][0].split("\n"); if (quoted.has(was) && isName(now)) { const where = saidAt(messages, was, "a"); candidates.push({ find: "{{?a}}", replace: now, holes: { a: "diagnostic" }, ...(where ? { at: { a: where } } : {}) }); } } } }
+  // The lines that differ, with the line after them for something to hold on to, token by token.
+  const tail = p < x.length ? `\n${x[p]}` : "", A = tokensOf(x.slice(i, p).join("\n") + tail), B = tokensOf(y.slice(i, q).join("\n") + tail), edits = editsOf(A, B);
+  const around = (first, last, k) => {
+    let s = first.a, n = 0; while (s > 0 && n < k) { s--; if (!isSpace(A[s])) n++; }
+    let e = last.aEnd; n = 0; while (e < A.length && n < k) { if (!isSpace(A[e])) n++; e++; }
+    return [A.slice(s, e).join(""), B.slice(first.b - (first.a - s), last.bEnd + (e - last.aEnd)).join("")];
+  };
+  if (edits.length) {
+    const each = edits.map((e) => around(e, e, 1));
+    if (edits.length > 1 && each.every(([f, r]) => f === each[0][0] && r === each[0][1])) candidates.push(stepOf(each[0][0], each[0][1], true), stepOf(each[0][0], each[0][1], false));
+    for (const k of [2, 1, 3]) { const [f, r] = around(edits[0], edits[edits.length - 1], k); if (f) candidates.push(stepOf(f, r, true), stepOf(f, r, false)); }
+    candidates.push(stepOf(A.join(""), B.join(""), true), stepOf(A.join(""), B.join(""), false));
+  }
+  const PATH = "x.lex.tex", step = candidates.find((c) => c.find.length <= STEP_MOST && c.replace.length <= STEP_MOST && !checkRewrite({ path: PATH, ...c }) && rewriteText({ path: PATH, ...c }, before, diagnostics).content === after);
+  if (!step) return fail("rewrite.none", "no one rewrite step turns the first text into the second");
+  // The skill: the code and the message's own words say when it fits.
+  const code = diagnostics[0].code, plain = messages[0].replace(/`[^`]*`/g, " ").toLowerCase();
+  const said = [...new Set(plain.match(/[a-z][a-z0-9-]+/g) ?? [])].filter((w) => w.length >= 4 && w.length <= 24 && !SAID_LITTLE.has(w)).map((w, k) => [w, k]).sort((u, v) => v[0].length - u[0].length || u[1] - v[1]).slice(0, 3).map(([w]) => w);
+  const mine = new Set([...declared, ...quoted].flatMap((name) => name.toLowerCase().split(".")));
+  const words = [code.toLowerCase(), ...said.filter((w) => !mine.has(w))].filter((w, k, all) => WORD.test(w) && all.indexOf(w) === k);
+  if (words.length < 2) return fail("rewrite.words", "the diagnostic says nothing but its code: a skill never fits on a code alone");
+  const input = JSON.stringify({ path: "{{path}}", ...step });
+  let sum = 2166136261; for (const ch of input) sum = Math.imul(sum ^ ch.codePointAt(0), 16777619) >>> 0;
+  const cap = (w) => w[0].toUpperCase() + w.slice(1).replace(/[^A-Za-z0-9]/g, "");
+  const module = `${words.map(cap).join("").slice(0, 28)}${sum.toString(16).padStart(8, "0").slice(0, 4).toUpperCase()}RepairSkill`;
+  const skill = { module, when: `LexLean answers ${code}: ${messages[0].replace(/`[^`]*`/g, "a name").slice(0, 200)}`, words, steps: [{ tool: "rewrite", input }], examples: [{ goal: `${words.join(" ")} here`, applies: true }, { goal: "something else", applies: false }] };
+  try { return { skill: checkSkill(skill) }; } catch (error) { return fail(error?.code ?? "skill.form", error?.message ?? "the skill could not be written"); }
+}
+
 /** The goal's words, lower case. */
 const wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
 
