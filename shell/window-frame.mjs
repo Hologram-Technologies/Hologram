@@ -11,7 +11,7 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, keptTable } from "./window-frame-q.mjs";
 
@@ -94,7 +94,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -285,7 +285,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // nothing, every command is offered under them, and the one chosen is kept as a rule for those words. The rules are
   // their model's (QRules, the rules word): this page hands it the table and keeps the table it answers. Words that
   // are not a command at all go to Q's chat, the one place a language model answers.
-  const match = qMatch({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
+  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
   const rules = qRules({ ask: askRules, ...keptTable((() => { try { return localStorage; } catch { return null; } })()) });
   const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
   let listing = 0, listed = Promise.resolve();
@@ -293,12 +293,15 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     const typed = find.value.trim(), turn = (listing += 1);
     const ruled = typed ? await rules.find(typed).catch(() => 0) : 0;
     if (turn !== listing) return;
-    const got = match.answer(typed, ruled), does = got.filter((o) => o.what === "do");
+    const got = await match.answer(typed, ruled).catch(() => []);
+    if (turn !== listing) return;
+    const all = typed && got.length === 0 ? await match.answer("") : [];
+    const does = got.filter((o) => o.what === "do");
     const rows = does.map((o, i) => doRow(o, typed, Boolean(typed) && i > 0));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
       rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
-      if (got.length === 0) rows.push(...match.answer("").map((o) => doRow(o, typed, true)));
+      rows.push(...all.map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);
   })());

@@ -2,15 +2,20 @@
 // page in view has handed over. Nothing here can do what a press cannot: a command is one of the model's events, sent
 // the way a press sends it, and the model refuses what is not allowed.
 //
-// Acting: the words are matched against the commands' own words (the model's). Knowing: the facts are lines of plain
-// text, "Name: value", from the page in view; they are that page's text, only ever shown as text. Keeping: when the
-// person types words and then picks a command the words did not put first, that pairing is kept as a rule.
+// Acting: which command the words name is decided by its model, ui/app/src/QMatch.lex.tex, asked through the ui
+// kernel's match word with the words as typed: it answers the frame's commands the words name, best first. Knowing:
+// the facts are lines of plain text, "Name: value", from the page in view; they are that page's text, only ever shown
+// as text. Keeping: when the person types words and then picks a command the words did not put first, that pairing is
+// kept as a rule.
 //
-// The rules are decided by their model, ui/app/src/QRules.lex.tex, asked through the ui kernel's rules word: what
-// makes a rule (only a person's pick of one of the frame's commands), what a lookup may answer (only a command that
-// is still the frame's), what undoing does and how many are kept. This file hands the model the table as numbers and
-// keeps the table it answers; it decides none of that. What IS this file's, and trusted hand-written code: the
-// matching of words to commands and facts, and the number a phrase is known by.
+// The rules are decided by their model, ui/app/src/QRules.lex.tex, asked through the rules word: what makes a rule
+// (only a person's pick of one of the frame's commands), what a lookup may answer (only a command that is still the
+// frame's), what undoing does and how many are kept. This file hands the model the table as numbers and keeps the
+// table it answers; it decides none of that.
+//
+// What IS this file's, and trusted hand-written code: the matching of words to a page's fact lines, the number a
+// phrase is known by, and the two shortcuts qRules names. The model reads the letters a to z and the digits; any
+// other letter ends a word there, so words in other scripts name no command and go to Q's chat.
 
 const SMALL = new Set(["a", "an", "the", "to", "me", "my", "please", "q", "hey", "can", "you", "i", "want", "is", "on", "in", "of", "this", "that", "it", "what", "whats", "show", "open", "go", "tell", "about", "and", "or", "for", "with", "now"]);
 const OP = { find: 0, keep: 1, undo: 2 }, BY_PERSON = 1;
@@ -25,7 +30,7 @@ export const phraseNumber = (text) => { let h = 0x811c9dc5; for (const b of new 
 /** A command as the model numbers it: its event's kind and argument. */
 export const commandNumber = ({ kind, a }) => kind * 100 + a;
 
-// How well the asked words name a line: the share of the asked words found in it, a whole word above a word's start.
+// How well the asked words name a fact line: the share of the asked words found in it, a whole word above a word's start.
 const fit = (asked, line) => {
   if (!asked.length) return 0;
   const have = tokens(line);
@@ -34,21 +39,29 @@ const fit = (asked, line) => {
   return hit / asked.length;
 };
 
+/** An answer of the match word read: the numbers of the commands found, best first. Too long a phrase finds none. */
+export function readMatchAnswer(text) {
+  if (/^refused/.test(text)) return [];
+  const n = text.trim().split(" ").map(Number);
+  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length !== n[0] + 1) throw Object.assign(new Error("the match word answered what is not a list"), { code: "match.answer" });
+  return n.slice(1);
+}
+
 /**
- * The matching, with no rules: `commands()` gives the frame's commands now, each { say, kind, a }; `facts()` the
+ * `ask(line)` is the match word; `commands()` gives the frame's commands now, each { say, kind, a }; `facts()` the
  * page's fact lines as one string. `answer(words, ruled)` lists { what: "do", say, kind, a, from } and
- * { what: "fact", text }; `ruled` is the number of the command the model's rule names for these words, or 0.
+ * { what: "fact", text }; `ruled` is the number of the command the model's rule names for these words, or 0. The
+ * commands and their order are the model's; a command the model names that the frame does not show now is left out.
  */
-export function qMatch({ commands, facts = () => "" }) {
-  function answer(words, ruled = 0) {
-    const all = commands(), asked = weighty(words), key = phrase(words);
+export function qMatch({ ask, commands, facts = () => "" }) {
+  async function answer(words, ruled = 0) {
+    const all = commands(), key = phrase(words);
     if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
     const out = [];
     const byRule = ruled ? all.find((c) => commandNumber(c) === ruled) : null;
     if (byRule) out.push({ what: "do", ...byRule, from: "rule" });
-    const scored = all.map((c) => [fit(asked.length ? asked : tokens(words), c.say), c]).filter(([n]) => n > 0).sort((x, y) => y[0] - x[0]);
-    for (const [, c] of scored) if (!out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
-    const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    for (const n of readMatchAnswer(await ask(String(words).replace(/[\u0000-\u001f]+/g, " ").trim()))) { const c = all.find((x) => commandNumber(x) === n); if (c && !out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" }); }
+    const asked = weighty(words), lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
     const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || (!asked.length && /\bwhat\b/.test(key));
     for (const line of lines) if (whole || (asked.length && fit(asked, line) >= 0.5)) out.push({ what: "fact", text: line.slice(0, 240) });
     return out;

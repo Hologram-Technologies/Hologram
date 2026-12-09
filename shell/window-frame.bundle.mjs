@@ -10345,6 +10345,7 @@ function openWord(word, { bytes = null } = {}) {
 }
 var openWindowFrame = (options) => openWord("window", options);
 var openRules = (options) => openWord("rules", options);
+var openMatch = (options) => openWord("match", options);
 
 // window-frame-sample.mjs
 var SAMPLE = Object.freeze({
@@ -10400,16 +10401,24 @@ var fit = (asked, line) => {
   for (const w of asked) hit += have.includes(w) ? 1 : have.some((h) => h.startsWith(w) && w.length > 1) ? 0.6 : 0;
   return hit / asked.length;
 };
-function qMatch({ commands, facts = () => "" }) {
-  function answer(words2, ruled = 0) {
-    const all = commands(), asked = weighty(words2), key = phrase(words2);
+function readMatchAnswer(text) {
+  if (/^refused/.test(text)) return [];
+  const n = text.trim().split(" ").map(Number);
+  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length !== n[0] + 1) throw Object.assign(new Error("the match word answered what is not a list"), { code: "match.answer" });
+  return n.slice(1);
+}
+function qMatch({ ask, commands, facts = () => "" }) {
+  async function answer(words2, ruled = 0) {
+    const all = commands(), key = phrase(words2);
     if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
     const out = [];
     const byRule = ruled ? all.find((c) => commandNumber(c) === ruled) : null;
     if (byRule) out.push({ what: "do", ...byRule, from: "rule" });
-    const scored = all.map((c) => [fit(asked.length ? asked : tokens(words2), c.say), c]).filter(([n]) => n > 0).sort((x, y) => y[0] - x[0]);
-    for (const [, c] of scored) if (!out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
-    const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    for (const n of readMatchAnswer(await ask(String(words2).replace(/[\u0000-\u001f]+/g, " ").trim()))) {
+      const c = all.find((x) => commandNumber(x) === n);
+      if (c && !out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
+    }
+    const asked = weighty(words2), lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
     const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || !asked.length && /\bwhat\b/.test(key);
     for (const line of lines) if (whole || asked.length && fit(asked, line) >= 0.5) out.push({ what: "fact", text: line.slice(0, 240) });
     return out;
@@ -10589,7 +10598,7 @@ var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/de
 var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 var ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain2 = Promise.resolve();
@@ -10880,7 +10889,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), hos
     send(ON.close);
     send(kind, a);
   };
-  const match = qMatch({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
+  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
   const rules = qRules({ ask: askRules, ...keptTable((() => {
     try {
       return localStorage;
@@ -10903,7 +10912,10 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), hos
     const typed2 = find.value.trim(), turn = listing += 1;
     const ruled = typed2 ? await rules.find(typed2).catch(() => 0) : 0;
     if (turn !== listing) return;
-    const got = match.answer(typed2, ruled), does = got.filter((o) => o.what === "do");
+    const got = await match.answer(typed2, ruled).catch(() => []);
+    if (turn !== listing) return;
+    const all = typed2 && got.length === 0 ? await match.answer("") : [];
+    const does = got.filter((o) => o.what === "do");
     const rows = does.map((o, i) => doRow(o, typed2, Boolean(typed2) && i > 0));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed2) {
@@ -10912,7 +10924,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), hos
         if (browsingNow()) send(ON.assist, 1);
         askQ(typed2);
       }, [el("span", { class: "said", text: typed2 })]));
-      if (got.length === 0) rows.push(...match.answer("").map((o) => doRow(o, typed2, true)));
+      rows.push(...all.map((o) => doRow(o, typed2, true)));
     }
     found.replaceChildren(...rows);
   })();

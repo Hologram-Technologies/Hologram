@@ -177,11 +177,12 @@
     "side",
     "card",
     "window",
-    "rules"
+    "rules",
+    "match"
    ],
-   "blake3": "blake3:4b839682efcaeb84c590132730b21da972d821be5758a8a858c1907d7c9a92ca",
-   "sha256": "sha256:eb7b5f6287442d9fc877a248325aa00fa76da901be57ad5ec6a6f3fca8d15ef0",
-   "vectors": 20,
+   "blake3": "blake3:405ebf9e484f4e0f83c0535b6d4eff5d72a8929cc93d8cd848b22963bb85e45b",
+   "sha256": "sha256:bdb1f0f1bc6c0b52e2736227bc9a344fceca332f459bf5fb1da6a389d0349312",
+   "vectors": 22,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

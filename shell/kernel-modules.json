@@ -1169,7 +1169,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:4b839682efcaeb84c590132730b21da972d821be5758a8a858c1907d7c9a92ca",
+   "blake3": "blake3:405ebf9e484f4e0f83c0535b6d4eff5d72a8929cc93d8cd848b22963bb85e45b",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1219,8 +1219,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:63de6e49d79a66f1fc866fbea7d31f2d3acd1abaa00ae1eebb724c8c12ff25b6",
-     "linked": "blake3:f437383bf16f4f9e579c8052cd787ba0167c2a078e4aa13a583ecad74beef2fa"
+     "kappa": "blake3:a0613cb3b368796684f68989796e240b58ccf745b9905bb14a397cd3c3efe7d7",
+     "linked": "blake3:b31ba2265708f29316ef5eab06f9cc1298ac823ba5984b5898a1662b3b04b561"
     },
     {
      "name": "BrowserViews",
@@ -1271,6 +1271,11 @@
      "name": "QHandsProofs",
      "kappa": "blake3:48cb5185ca5ce07663a5cea5b13dac67591713b044b9b65bc59511719169281e",
      "linked": "blake3:1aabb3e85b1c1ed165399f2bec62bc0f44dfc1f988d35f3a0fb6584fd4b417e4"
+    },
+    {
+     "name": "QMatch",
+     "kappa": "blake3:f4a79614d36a4d758136beed1753ec2e6e385553b6911429a54e5415a1137000",
+     "linked": "blake3:938246243e25b7b10b50249b8d9f46f6bfa8ed3c7b4dcaa5de4f2b201016e1f9"
     },
     {
      "name": "QRules",

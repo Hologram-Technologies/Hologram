@@ -126,3 +126,18 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_rules_ask_without_its_numbers_is_refused
     Then the answer to rules with too few numbers is exactly: refused: ask rules with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-16 @build
+  Scenario: Which of the frame's commands a phrase names is decided by its model: a command's own words find it first, small words, capitals and marks change nothing, the start of a word is enough and a whole word counts more, a tie goes to the first command, a plural finds its singular, words that name no command find none, and every command found is the frame's; each held on the cases its theorem names, for the letters a to z and the digits only
+    Given the model in app/src/QMatch.lex.tex
+    When prism-code check has Lean's kernel prove its twelve theorems
+    Then the match word's answer is how many commands the phrase names, then their numbers, best first
+    And prism-code build replays a phrase with capitals, small words and marks, answered with the model's numbers
+    And letters outside a to z and the digits end a word, and the facts of a page are matched by the page's own code
+
+  @UI-17 @build @rejects
+  Scenario: A match ask of more than eighty letters is refused with the words to ask with fewer
+    Given the model in app/src/QMatch.lex.tex
+    When prism-code check has Lean's kernel prove App.a_match_ask_of_too_many_letters_is_refused
+    Then the answer to match with eighty-one letters is exactly: refused: ask match with fewer words
+    And prism-code build replays an acceptance vector answered with that text

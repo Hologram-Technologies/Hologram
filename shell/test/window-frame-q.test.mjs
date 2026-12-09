@@ -4,34 +4,49 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { openRules } from "../desk-kernel.mjs";
+import { openRules, openMatch } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
 import { qMatch, qRules, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
-const ask = openRules({ bytes: async (path) => new Uint8Array(await readFile(new URL(path, shell))) });
+const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
+const ask = openRules({ bytes }), askMatch = openMatch({ bytes });
 const { on: ON, theme: THEME, kind: KIND } = FRAME_CODES;
 const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Browser", ON.addTab, KIND.browser], ["Linux", ON.addTab, KIND.linux], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]].map(([say, kind, a]) => ({ say, kind, a }));
 const DARK = COMMANDS[5];
 const FACTS = "Time of day: afternoon\nWeather: 12°, Overcast, London\nHeadline: Vinyl in 2026 (Ars Technica)\nHeadline: Iran holds public holiday (FT)";
-const match = qMatch({ commands: () => COMMANDS, facts: () => FACTS });
-const first = (words, ruled = 0) => match.answer(words, ruled).find((o) => o.what === "do");
+const match = qMatch({ ask: askMatch, commands: () => COMMANDS, facts: () => FACTS });
+const first = async (words, ruled = 0) => (await match.answer(words, ruled)).find((o) => o.what === "do");
+const factsOf = async (words) => (await match.answer(words)).filter((o) => o.what === "fact").map((o) => o.text);
 
-test("words name a command by the model's own words, whatever small words are round them", () => {
-  assert.deepEqual([first("open the browser").kind, first("open the browser").a], [ON.addTab, KIND.browser]);
-  assert.equal(first("Settings please").say, "Settings");
-  assert.equal(first("hide the column").say, "Show or hide the column");
-  assert.equal(first("go dark").say, "Dark");
-  assert.equal(first("brow").say, "Browser", "the start of a word is enough");
-  assert.equal(first("zebra"), undefined, "words that name nothing find nothing");
-  assert.deepEqual(match.answer("").map((o) => o.say), COMMANDS.map((c) => c.say), "no words lists every command");
+test("the model names the command the words mean, whatever small words, capitals and marks are round them", async () => {
+  const browser = await first("Open the BROWSER, please!");
+  assert.deepEqual([browser.kind, browser.a, browser.from], [ON.addTab, KIND.browser, "words"]);
+  assert.equal((await first("Settings please")).say, "Settings");
+  assert.equal((await first("hide the column")).say, "Show or hide the column");
+  assert.equal((await first("go dark")).say, "Dark");
+  assert.equal((await first("brow")).say, "Browser", "the start of a word is enough");
+  assert.equal(await first("zebra"), undefined, "words that name nothing find nothing");
+  assert.equal(await first("настройки"), undefined, "letters the model does not read name nothing");
+  assert.equal(await first("a".repeat(81)), undefined, "a phrase the model refuses as too long finds nothing");
+  assert.deepEqual((await match.answer("")).map((o) => o.say), COMMANDS.map((c) => c.say), "no words lists every command");
 });
 
-test("the page's facts are found by name or value, and all of them when the page is asked about", () => {
-  assert.deepEqual(match.answer("weather").filter((o) => o.what === "fact").map((o) => o.text), ["Weather: 12°, Overcast, London"]);
-  assert.equal(match.answer("headlines").filter((o) => o.what === "fact").length, 2);
-  assert.equal(match.answer("what is on this page").filter((o) => o.what === "fact").length, 4);
-  assert.equal(match.answer("settings").filter((o) => o.what === "fact").length, 0);
+test("every command the frame offers is found first by its own words, as the model reads them", async () => {
+  const { FRAME_SAYS } = await import("../ui-surfaces.mjs");
+  const model = await readFile(new URL("../../ui/app/src/QMatch.lex.tex", import.meta.url), "utf8");
+  const texts = [...model.match(/name: textOf,[^\n]*/)[0].matchAll(/then 0x([0-9a-f]+)/g)].map((m) => Buffer.from(m[1], "hex").toString("utf8"));
+  assert.equal(texts.length, 13);
+  for (const text of texts) assert.ok(FRAME_SAYS.includes(text), `"${text}" is one of the frame model's own words`);
+  for (const c of COMMANDS) assert.ok(texts.includes(c.say));
+  for (const c of COMMANDS) assert.equal((await first(c.say)).say, c.say);
+});
+
+test("the page's facts are found by name or value, and all of them when the page is asked about", async () => {
+  assert.deepEqual(await factsOf("weather"), ["Weather: 12°, Overcast, London"]);
+  assert.equal((await factsOf("headlines")).length, 2);
+  assert.equal((await factsOf("what is on this page")).length, 4);
+  assert.equal((await factsOf("settings")).length, 0);
 });
 
 test("the model keeps a person's pick as a rule, finds it for the same words, and lets it go when undone", async () => {
@@ -41,7 +56,8 @@ test("the model keeps a person's pick as a rule, finds it for the same words, an
   assert.equal(await rules.learn("night mode", DARK), commandNumber(DARK));
   assert.deepEqual(kept, [phraseNumber("night mode"), commandNumber(DARK)]);
   const ruled = await rules.find("Night mode!");
-  assert.deepEqual([first("Night mode!", ruled).say, first("Night mode!", ruled).from], ["Dark", "rule"]);
+  const byRule = await first("Night mode!", ruled);
+  assert.deepEqual([byRule.say, byRule.from], ["Dark", "rule"]);
   await rules.learn("settings stuff", COMMANDS[1]);
   await rules.undo("night mode");
   assert.equal(await rules.find("night mode"), 0);

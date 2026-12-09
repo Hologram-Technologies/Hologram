@@ -4,16 +4,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { openRules } from "../desk-kernel.mjs";
+import { openRules, openMatch } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
 import { qMatch, qRules, keptTable, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
-const ask = openRules({ bytes: async (path) => new Uint8Array(await readFile(new URL(path, shell))) });
+const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
+const ask = openRules({ bytes }), askMatch = openMatch({ bytes });
 const { on: ON, theme: THEME, kind: KIND } = FRAME_CODES;
 const COMMANDS = Object.fromEntries([["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Browser", ON.addTab, KIND.browser], ["Linux", ON.addTab, KIND.linux], ["Files", ON.addTab, KIND.files], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]].map(([say, kind, a]) => [say, { say, kind, a }]));
 const FACTS = "Weather: 12°, Overcast, London\nHeadline: Night mode arrives for city trams (FT)";
-const match = qMatch({ commands: () => Object.values(COMMANDS), facts: () => FACTS });
+const match = qMatch({ ask: askMatch, commands: () => Object.values(COMMANDS), facts: () => FACTS });
 
 // The script: what a person types, and the command they mean (null: not a command, it goes to Q's chat).
 const TAUGHT = [["night mode", "Dark"], ["bright", "Light"], ["web", "Browser"], ["prefs", "Settings"], ["fresh start", "New chat"], ["penguin", "Linux"], ["my documents", "Files"], ["tidy up", "Show or hide the column"]];
@@ -25,7 +26,7 @@ const REWORDED = { "night mode": ["evening look", "lights off"], bright: ["dayti
 // One use, as the page does it: the model's rule first, then the words, then the person's pick (kept), else the chat.
 async function use(rules, words, meant) {
   const ruled = await rules.find(words);
-  const first = match.answer(words, ruled).find((o) => o.what === "do");
+  const first = (await match.answer(words, ruled)).find((o) => o.what === "do");
   if (first && first.say === meant) return first.from === "rule" ? "rule" : "match";
   if (meant === null) return first?.from === "rule" ? "wrong" : "chat";
   await rules.learn(words, COMMANDS[meant]);
@@ -57,7 +58,7 @@ test("a rule never fires where it should not", async () => {
   // A taught phrase that is also in a page's fact lines: the fact line is shown as a fact, and makes no rule.
   const fresh = qRules({ ask });
   assert.equal(await fresh.find("night mode"), 0);
-  assert.ok(match.answer("night mode").some((o) => o.what === "fact"), "the line is found as a fact");
+  assert.ok((await match.answer("night mode")).some((o) => o.what === "fact"), "the line is found as a fact");
   assert.deepEqual(fresh.table(), [], "and reading it kept nothing");
   // A rule whose command has left the frame, planted in the kept table.
   assert.equal(await qRules({ ask, table: [...rules.table().slice(0, 1), 9999] }).find(TAUGHT[0][0]), 0);

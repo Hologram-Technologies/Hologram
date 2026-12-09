@@ -155,3 +155,19 @@ statement = "A rules ask whose numbers do not decode is refused with the words t
 theorems = ["App.a_rules_ask_without_its_numbers_is_refused"]
 failure = "refused: ask rules with its numbers"
 negative = "UI-15"
+
+[[id]]
+id = "UI-16"
+level = "build"
+suite = "app"
+statement = "Which of the frame's commands a phrase names is decided by its model: a command's own words find it first, small words, capitals and marks change nothing, the start of a word is enough and a whole word counts more, a tie goes to the first command, a plural finds its singular, words that name no command find none, and every command found is the frame's; each held on the cases its theorem names, for the letters a to z and the digits only"
+theorems = ["QMatch.each_command_s_own_words_find_it_first", "QMatch.a_tab_s_or_a_theme_s_own_word_finds_it_first", "QMatch.the_rest_of_the_commands_are_found_by_their_own_words", "QMatch.small_words_and_capitals_and_marks_change_nothing", "QMatch.the_start_of_a_word_is_enough", "QMatch.a_tie_goes_to_the_first_command", "QMatch.a_whole_word_counts_more_than_the_start_of_one", "QMatch.words_that_name_no_command_find_none", "QMatch.a_plural_finds_its_singular", "QMatch.every_command_found_is_the_frame_s", "QMatch.an_ask_of_too_many_letters_is_refused", "QMatch.the_answer_counts_what_it_found"]
+
+[[id]]
+id = "UI-17"
+level = "build"
+suite = "app"
+statement = "A match ask of more than eighty letters is refused with the words to ask with fewer"
+theorems = ["App.a_match_ask_of_too_many_letters_is_refused"]
+failure = "refused: ask match with fewer words"
+negative = "UI-17"
