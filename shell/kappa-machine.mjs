@@ -8,7 +8,7 @@
 // are cut out again, each with its fourth bytes set to 255 (the rule agreed with the engine, kappa-scene.mjs).
 // The pointer comes apart from the picture: its place and hot spot here, its image by the bridge's own call, so the
 // host draws it and a moving pointer changes no tile.
-import { TILE, gridOf, tileAt } from "./kappa-scene.mjs";
+import { TILE, TILE_BYTES, gridOf, tileAt } from "./kappa-scene.mjs";
 
 const HEAD = 52;
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -44,4 +44,26 @@ export function lookReader() {
       return { width, height, format, grid, reset, frames, pointer: { visible: visible === 1, x: px, y: py, hotX, hotY, image }, changes };
     },
   };
+}
+
+/**
+ * The engine's own changed tiles, read with no copy of the screen and nothing cut: hologram-hv's `look_tiles`
+ * (virtio/gpu.rs, in the revision the app pins) writes each changed tile as its place and size (x, y, width, height,
+ * four little-endian u32) and then 64 rows of 64 pixels, an edge's rest zero. That is the scene's tile but for the
+ * fourth bytes, which are set here to 255 inside the tile's own width and height before it is named. The app's bridge
+ * has no call for it yet (machine.rs answers `look`, read by lookReader above); this is the reader that call will feed.
+ * `tilesOf(width, bytes)` gives [{ index, pixels }], or throws machine.tiles.
+ */
+export function tilesOf(width, bytes) {
+  const ENTRY = 16 + TILE_BYTES;
+  if (!(bytes instanceof Uint8Array) || bytes.length % ENTRY !== 0 || !(width >= 1)) refuse("machine.tiles", "not the engine's tiles");
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), cols = Math.ceil(width / TILE), out = [];
+  for (let at = 0; at < bytes.length; at += ENTRY) {
+    const x = v.getUint32(at, true), y = v.getUint32(at + 4, true), w = v.getUint32(at + 8, true), h = v.getUint32(at + 12, true);
+    if (x % TILE || y % TILE || w < 1 || h < 1 || w > TILE || h > TILE || x + w > width) refuse("machine.tiles", "a tile that is not on the grid");
+    const pixels = bytes.slice(at + 16, at + ENTRY);
+    for (let row = 0; row < h; row += 1) for (let col = 0; col < w; col += 1) pixels[(row * TILE + col) * 4 + 3] = 255;
+    out.push({ index: (y / TILE) * cols + x / TILE, pixels });
+  }
+  return out;
 }

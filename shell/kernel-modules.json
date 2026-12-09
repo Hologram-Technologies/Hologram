@@ -1357,13 +1357,13 @@
   {
    "name": "scene",
    "holo": "kernels/hologram-scene.holo",
-   "blake3": "blake3:a36e4b1bdcc5b311096c0470cc5eb18c1b1fc440db5e13b387d44b92783b50f6",
+   "blake3": "blake3:62aacec892548bb8f70edf3b6976a0845e9857cf8f1f3db855d374fa81e829be",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
      "name": "App",
      "kappa": "blake3:25e853b5574c25d1b0a5785b4752404705365df174a99b772ec70271a8ad105b",
-     "linked": "blake3:683f7a9d4a3a7e213c0d7621bb37200e53ae956861eefa37c2f4bc3f8220963a"
+     "linked": "blake3:686c678c7b83f4bf5098102c8ea3b4ce6a5fe5c594e1e5c947b4b225f6f563f1"
     },
     {
      "name": "Foundation.Bytes",
@@ -1382,8 +1382,8 @@
     },
     {
      "name": "Scene",
-     "kappa": "blake3:f26725d36044d2ee6a0b7245ff52d141608c119a0ef7c444679198b1a2376680",
-     "linked": "blake3:4c7d05f5422cebbfc73432dff6f1dfd9c9002b9472124b7965b25b38b00dfd8f"
+     "kappa": "blake3:9f52e09056b7d90b60abea1b2793ed5ca97beade012a93c58aabf0f59d2c8ef0",
+     "linked": "blake3:164100b1a23e2506aeda973950baa22f4281462ee179f5af81f54b70a90f0174"
     }
    ]
   }

@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { FORMAT, TILE, TILE_BYTES, changedTiles, coarseOf, differ, gridOf, keepScene, keyedNames, openScene as openKept, sceneNames, sceneReceiver, sceneSender, tileStore } from "../kappa-scene.mjs";
-import { lookReader } from "../kappa-machine.mjs";
+import { lookReader, tilesOf } from "../kappa-machine.mjs";
 import { layersReceiver, layersSender } from "../kappa-layers.mjs";
 import { memoryBacking } from "../backing.mjs";
 import { openScene } from "../desk-kernel.mjs";
@@ -184,4 +184,27 @@ test("a machine's look is read into the tiles it touched, its pointer apart, wit
   assert.equal(reader.take(look({ w: 320, h: 200, rects: [] })).reset, true, "another size starts again");
   assert.throws(() => reader.take(new Uint8Array(10)), (e) => e.code === "machine.look");
   assert.throws(() => reader.take(look({ w: 200, h: 130, rects: [{ x: 190, y: 0, w: 20, h: 5, colour: [0, 0, 0, 0] }] })), (e) => e.code === "machine.look");
+});
+
+test("the engine's own tiles give the same names as the same screen read as rectangles", () => {
+  const w = 200, h = 130, colour = [30, 20, 10, 0];
+  const look = new Uint8Array(52 + 16 + w * h * 4), v = new DataView(look.buffer);
+  [w, h, 2, 1, 0, 0, 0, 0, 0].forEach((n, i) => v.setUint32(i * 4, n, true));
+  [0, 0, w, h].forEach((n, k) => v.setUint32(52 + k * 4, n, true));
+  for (let p = 0; p < w * h; p += 1) look.set(colour, 68 + p * 4);
+  const byRects = lookReader().take(look).changes;
+  // The same screen as the engine's look_tiles writes it: place and size, then 64 rows of 64, an edge's rest zero.
+  const cols = Math.ceil(w / TILE), rows = Math.ceil(h / TILE), ENTRY = 16 + TILE_BYTES, tiles = new Uint8Array(cols * rows * ENTRY), tv = new DataView(tiles.buffer);
+  for (let i = 0; i < cols * rows; i += 1) {
+    const x = (i % cols) * TILE, y = Math.floor(i / cols) * TILE, tw = Math.min(TILE, w - x), th = Math.min(TILE, h - y);
+    [x, y, tw, th].forEach((n, k) => tv.setUint32(i * ENTRY + k * 4, n, true));
+    for (let row = 0; row < th; row += 1) for (let col = 0; col < tw; col += 1) tiles.set(colour, i * ENTRY + 16 + (row * TILE + col) * 4);
+  }
+  const byTiles = tilesOf(w, tiles);
+  const a = sceneSender(cols, rows, 2).frame(byRects), b = sceneSender(cols, rows, 2).frame(byTiles);
+  assert.equal(b.root, a.root);
+  assert.equal(byTiles.length, 12);
+  assert.throws(() => tilesOf(w, tiles.subarray(0, 100)), (e) => e.code === "machine.tiles");
+  tv.setUint32(0, 3, true);
+  assert.throws(() => tilesOf(w, tiles), (e) => e.code === "machine.tiles");
 });

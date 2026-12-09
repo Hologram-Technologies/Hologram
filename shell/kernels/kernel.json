@@ -200,8 +200,8 @@
    "words": [
     "scene"
    ],
-   "blake3": "blake3:a36e4b1bdcc5b311096c0470cc5eb18c1b1fc440db5e13b387d44b92783b50f6",
-   "sha256": "sha256:dc863cfd103e0b4d884e851c17a058e974b3f4f023fe7c2d171712c89b2a71f2",
+   "blake3": "blake3:62aacec892548bb8f70edf3b6976a0845e9857cf8f1f3db855d374fa81e829be",
+   "sha256": "sha256:0db9ac6429e4f16b270fd0bd9ab218092348f40f2752a583c47d46dd280c846b",
    "vectors": 3,
    "source": "https://gethologram.ai/scene/app.holo"
   }

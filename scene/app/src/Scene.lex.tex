@@ -50,49 +50,65 @@ definition{name: rightOf, parameters: [x : Nat, w : Nat, side : Nat], result: Na
 
 definition{name: spanOf, parameters: [l : Nat, r : Nat], result: Nat, body: (if (l <? r) then (prim subtract r l : Nat) else 0), executable: true}
 
-definition{name: fieldOf, parameters: [list : (List Nat), i : Nat, k : Nat], result: Nat, body: (Nums::nthOr list ((2 + (prim multiply 5 i : Nat)) + k)), executable: true}
-
-definition{name: lOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (leftOf (fieldOf list i 0)), executable: true}
-
-definition{name: rOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 0) (fieldOf list i 2) (Nums::nthOr list 0)), executable: true}
-
-definition{name: tOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (leftOf (fieldOf list i 1)), executable: true}
-
-definition{name: bOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 1) (fieldOf list i 3) (Nums::nthOr list 1)), executable: true}
-
-definition{name: seenAt, parameters: [list : (List Nat), i : Nat], result: Bool, body: (((lOf list i) <? (rOf list i)) && ((tOf list i) <? (bOf list i))), executable: true}
-
-definition{name: insideOf, parameters: [list : (List Nat), a : Nat, b : Nat], result: Bool, body: (((((lOf list a) <=? (lOf list b)) && ((rOf list b) <=? (rOf list a))) && ((tOf list a) <=? (tOf list b))) && ((bOf list b) <=? (bOf list a))), executable: true}
-
 definition{
-  name: coveredFrom,
-  parameters: [list : (List Nat), i : Nat, fuel : Nat],
+  name: coveredBy,
+  parameters: [covers : (List Nat), l : Nat, r : Nat, t : Nat, b : Nat, fuel : Nat],
   result: Bool,
   body: (match fuel
     | Nat.zero => false
-    | Nat.succ j => ((((fieldOf list j 4) =? 1) && (insideOf list j i)) || (coveredFrom list i j))),
+    | Nat.succ f => (match covers
+      | List.nil => false
+      | List.cons cl c1 => (match c1
+        | List.nil => false
+        | List.cons cr c2 => (match c2
+          | List.nil => false
+          | List.cons ct c3 => (match c3
+            | List.nil => false
+            | List.cons cb c4 => (((((cl <=? l) && (r <=? cr)) && (ct <=? t)) && (b <=? cb)) || (coveredBy c4 l r t b f))))))),
   recursive_argument: fuel,
   executable: true
 }
 
-definition{name: hiddenOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (if (seenAt list i) then (if (coveredFrom list i i) then 1 else 0) else 1), executable: true}
+definition{name: withCover, parameters: [covers : (List Nat), l : Nat, r : Nat, t : Nat, b : Nat, solid : Nat], result: (List Nat), body: (if (solid =? 1) then (cons l (cons r (cons t (cons b covers)))) else covers), executable: true}
 
-definition{name: layerOut, parameters: [list : (List Nat), i : Nat, rest : (List Nat)], result: (List Nat), body: (if (seenAt list i) then (cons (prim subtract (lOf list i) (bias) : Nat) (cons (prim subtract (tOf list i) (bias) : Nat) (cons (spanOf (lOf list i) (rOf list i)) (cons (spanOf (tOf list i) (bOf list i)) (cons (hiddenOf list i) rest))))) else (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 rest)))))), executable: true}
+definition{name: layerOut, parameters: [covers : (List Nat), l : Nat, r : Nat, t : Nat, b : Nat, rest : (List Nat)], result: (List Nat), body: (if ((l <? r) && (t <? b)) then (cons (prim subtract l (bias) : Nat) (cons (prim subtract t (bias) : Nat) (cons (spanOf l r) (cons (spanOf t b) (cons (if (coveredBy covers l r t b (layersMost)) then 1 else 0) rest))))) else (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 rest)))))), executable: true}
 
 definition{
-  name: layersFrom,
-  parameters: [list : (List Nat), n : Nat, fuel : Nat],
+  name: layersWalk,
+  parameters: [list : (List Nat), wide : Nat, high : Nat, covers : (List Nat), fuel : Nat],
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (nil Nat)
-    | Nat.succ f => (layerOut list (prim subtract n (1 + f) : Nat) (layersFrom list n f))),
+    | Nat.succ f => (match list
+      | List.nil => (nil Nat)
+      | List.cons x r1 => (match r1
+        | List.nil => (nil Nat)
+        | List.cons y r2 => (match r2
+          | List.nil => (nil Nat)
+          | List.cons lw r3 => (match r3
+            | List.nil => (nil Nat)
+            | List.cons lh r4 => (match r4
+              | List.nil => (nil Nat)
+              | List.cons solid r5 => (layerOut covers (leftOf x) (rightOf x lw wide) (leftOf y) (rightOf y lh high) (layersWalk r5 wide high (withCover covers (leftOf x) (rightOf x lw wide) (leftOf y) (rightOf y lh high) solid) f)))))))),
   recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: layersOf,
+  parameters: [list : (List Nat), fuel : Nat],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (nil Nat)
+    | List.cons wide r1 => (match r1
+      | List.nil => (nil Nat)
+      | List.cons high r2 => (layersWalk r2 wide high (nil Nat) fuel))),
   executable: true
 }
 
 definition{name: layersCount, parameters: [list : (List Nat)], result: Nat, body: (prim quotient (prim subtract (Nums::numsLength list) 2 : Nat) 5 0 : Nat), executable: true}
 
-definition{name: layersNums, parameters: [list : (List Nat)], result: (List Nat), body: (layersFrom list (layersCount list) (layersCount list)), executable: true}
+definition{name: layersNums, parameters: [list : (List Nat)], result: (List Nat), body: (layersOf list (layersCount list)), executable: true}
 
 definition{
   name: allAtMost,
