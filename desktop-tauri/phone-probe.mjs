@@ -16,7 +16,9 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { blake3Hex } from "../shell/hash.mjs";
 
 const arg = (name, otherwise = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? otherwise : process.argv[i + 1] ?? otherwise; };
 const flag = (name) => process.argv.includes(`--${name}`);
@@ -232,6 +234,35 @@ const Q_MACHINE = `(async () => { ${WITHIN}
   return out;
 })()`;
 
+// --- κ: every input and every record named by BLAKE3 of its bytes, as the release and the store name theirs.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const kappa = (bytes) => `blake3:${blake3Hex(bytes instanceof Uint8Array ? bytes : new TextEncoder().encode(bytes))}`;
+/** A folder (an iOS .app) as one κ: its files' paths and κs, sorted, in one canonical text. */
+const kappaOfTree = (dir) => kappa(readdirSync(dir, { recursive: true }).map(String).filter((f) => statSync(join(dir, f)).isFile()).sort().map((f) => `${f.replaceAll("\\", "/")} ${kappa(readFileSync(join(dir, f)))}`).join("\n"));
+
+// --- The front door's proved word on this device. `door` is a LexLean model (agent/app/src/HolospaceDoor.lex.tex),
+// proved for every input; shell/test/door-table.json is its whole table, named by the model's κ (`holo`). The page's
+// five facts are read here, the table says what the word answers for them, and the page must have done that.
+const DOOR_TABLE = join(HERE, "..", "shell", "test", "door-table.json");
+const Q_DOOR_FACTS = `(() => { const e = window.hologramLinuxEntry, l = document.getElementById("linux-entry");
+  let later = null; try { later = sessionStorage.getItem("holo.linux-later") === "1"; } catch {}
+  return { bridge: typeof window.hologramMachine === "object" && window.hologramMachine !== null, later, entry: e ? { phase: e.state?.phase, can: e.can } : null, shown: l ? !l.hidden : null }; })()`;
+function doorCheck(facts, who) {
+  if (!facts.measured) return notMeasured(`the page's facts: ${facts.reason}`);
+  if (!existsSync(DOOR_TABLE)) return notMeasured(`the word's table is not in this checkout (${DOOR_TABLE})`);
+  const bytes = readFileSync(DOOR_TABLE), table = JSON.parse(bytes.toString("utf8"));
+  const f = facts.value;
+  if (f.later === null) return notMeasured("the page's sessionStorage could not be read, so the fact `later` is unknown");
+  // peer and wasm: the page has no such fact yet (linux-entry.mjs: "never true yet: not built"), so they are absent.
+  const request = [who === "in" ? 1 : 0, f.later ? 1 : 0, f.bridge ? 1 : 0, 0, 0].join("");
+  const row = table.rows.find((r) => r.request === request);
+  if (!row) return notMeasured(`the table has no row ${request}`);
+  const here = f.shown === true || (f.entry && f.entry.phase !== "idle");
+  const did = here ? "here" : "not here";
+  const agrees = (row.answer === "here") === here && (who !== "in" || f.entry === null || (f.entry.can === true) === (row.answer === "here"));
+  return measured({ model: table.holo, table: kappa(bytes), request, facts: { who, later: f.later, bridge: f.bridge, peer: "none (not built)", wasm: "absent (not built)" }, proved: row.answer, did, can: f.entry?.can ?? null, agrees });
+}
+
 // --- The device and the APK.
 function findApk(where) {
   if (!where || !existsSync(where)) throw new Error(`no APK at ${where}`);
@@ -320,7 +351,7 @@ async function run() {
     const prop = (name) => adb(["shell", "getprop", name]);
     answers.device = attempt(() => ({ android: prop("ro.build.version.release"), sdk: Number(prop("ro.build.version.sdk")), abi: prop("ro.product.cpu.abi"), model: prop("ro.product.model"), build: prop("ro.build.fingerprint"), emulator: prop("ro.kernel.qemu") === "1" || prop("ro.boot.qemu") === "1", screen: adb(["shell", "wm", "size"]).replace(/\s+/g, " "), density: adb(["shell", "wm", "density"]).replace(/\s+/g, " "), memory: adb(["shell", "cat", "/proc/meminfo"]).match(/MemTotal:\s+(\d+ kB)/)?.[1] }));
     const apk = findApk(arg("apk"));
-    answers.apk = { file: apk.replaceAll("\\", "/"), bytes: statSync(apk).size, sha256: createHash("sha256").update(readFileSync(apk)).digest("hex"), manifest: apkFacts(apk) };
+    answers.apk = { file: apk.replaceAll("\\", "/"), bytes: statSync(apk).size, kappa: kappa(readFileSync(apk)), sha256: createHash("sha256").update(readFileSync(apk)).digest("hex"), manifest: apkFacts(apk) };
     answers.gradle = gradleFacts(arg("gradle"));
     // Crash and not-responding dialogs off, for the emulator's own apps settling after boot (a system setting of the
     // emulator, not of the app).
@@ -368,12 +399,12 @@ async function run() {
   if (went.measured) for (const began = Date.now(); Date.now() - began < 30000; await sleep(500)) { there = await ask(page, `({ url: location.href, ready: document.readyState, entry: typeof window.hologramLinuxEntry })`); if (there.measured && there.value.url === door && there.value.ready === "complete" && there.value.entry !== "undefined") break; }
   await sleep(4000);
   const text = `(document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400)`;
-  answers.door = { went, there, shows: went.measured ? await ask(page, text) : notMeasured("not asked"), screenshot: went.measured ? shot("door.png") : notMeasured("not taken: the front door did not open") };
+  answers.door = { went, there, shows: went.measured ? await ask(page, text) : notMeasured("not asked"), screenshot: went.measured ? shot("door.png") : notMeasured("not taken: the front door did not open"), word: went.measured ? doorCheck(await ask(page, Q_DOOR_FACTS), "out") : notMeasured("not asked") };
   // The machine's place is shown only to someone who is in: come in as a guest, the way a person would, by the
   // welcome's own "Continue as guest" (#login-guest), then look.
   const guest = went.measured ? await ask(page, `(() => { const b = document.getElementById("login-guest"); if (!b) return "no #login-guest on this page"; b.click(); return "clicked"; })()`) : notMeasured("not asked: the front door did not open");
   await sleep(6000);
-  answers.machinePlace = { guest, url: await ask(page, "location.href"), machine: went.measured ? await ask(page, Q_MACHINE, 45000) : notMeasured("not asked: the front door did not open"), shows: went.measured ? await ask(page, text) : notMeasured("not asked"), screenshot: went.measured ? shot("machine-place.png") : notMeasured("not taken: the front door did not open") };
+  answers.machinePlace = { guest, url: await ask(page, "location.href"), machine: went.measured ? await ask(page, Q_MACHINE, 45000) : notMeasured("not asked: the front door did not open"), shows: went.measured ? await ask(page, text) : notMeasured("not asked"), screenshot: went.measured ? shot("machine-place.png") : notMeasured("not taken: the front door did not open"), word: guest.measured && guest.value === "clicked" ? doorCheck(await ask(page, Q_DOOR_FACTS), "in") : notMeasured("not asked: the probe did not come in") };
 
   // 4, second half, last because the page may not survive it. The system's low-memory kills while it runs are counted
   // from logcat, so a figure reached only by the system emptying itself is seen as that.
@@ -422,6 +453,7 @@ async function runIos() {
   if (!app || !existsSync(app)) throw new Error(`no simulator app at ${app}`);
   const info = join(app, "Info.plist");
   answers.bundle = attempt(() => ({ file: app.replaceAll("\\", "/"), id: plist(info, "CFBundleIdentifier"), version: plist(info, "CFBundleShortVersionString"), minimumOS: plist(info, "MinimumOSVersion"), platforms: (() => { try { return plist(info, "CFBundleSupportedPlatforms.0"); } catch { return null; } })(), sdk: (() => { try { return plist(info, "DTPlatformVersion"); } catch { return null; } })() }));
+  answers.appKappa = attempt(() => kappaOfTree(app));
   const id = answers.bundle.measured ? answers.bundle.value.id : PACKAGE;
   answers.install = attempt(() => simctl(["install", UDID, app], { timeout: 300000 }) || "installed");
   if (!answers.install.measured) throw new Error(`simctl install refused the app: ${answers.install.reason}`);
@@ -464,10 +496,10 @@ async function runIos() {
   }
   await sleep(4000);
   const text = `(document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400)`;
-  answers.door = { went, there, shows: went.measured ? await ask(reader, text) : notMeasured("not asked"), screenshot: went.measured ? shotIos("door.png") : notMeasured("not taken: the front door did not open") };
+  answers.door = { went, there, shows: went.measured ? await ask(reader, text) : notMeasured("not asked"), screenshot: went.measured ? shotIos("door.png") : notMeasured("not taken: the front door did not open"), word: went.measured ? doorCheck(await ask(reader, Q_DOOR_FACTS), "out") : notMeasured("not asked") };
   const guest = went.measured ? await ask(reader, `(() => { const b = document.getElementById("login-guest"); if (!b) return "no #login-guest on this page"; b.click(); return "clicked"; })()`) : notMeasured("not asked: the front door did not open");
   await sleep(6000);
-  answers.machinePlace = { guest, url: await ask(reader, "location.href"), machine: went.measured ? await ask(reader, Q_MACHINE, 45000) : notMeasured("not asked"), shows: went.measured ? await ask(reader, text) : notMeasured("not asked"), screenshot: went.measured ? shotIos("machine-place.png") : notMeasured("not taken") };
+  answers.machinePlace = { guest, url: await ask(reader, "location.href"), machine: went.measured ? await ask(reader, Q_MACHINE, 45000) : notMeasured("not asked"), shows: went.measured ? await ask(reader, text) : notMeasured("not asked"), screenshot: went.measured ? shotIos("machine-place.png") : notMeasured("not taken"), word: guest.measured && guest.value === "clicked" ? doorCheck(await ask(reader, Q_DOOR_FACTS), "in") : notMeasured("not asked: the probe did not come in") };
 
   const grown = await ask(reader, Q_MEMORY_TOUCHED, 180000);
   answers.memoryTouched = grown;
@@ -502,6 +534,9 @@ function summary() {
   const pic = (s) => say(s, (v) => `${v.file}, ${v.width}x${v.height}, in front: ${v.inFront}`);
   rows.push(["8. The front door before coming in", say(a.door?.went, (v) => v) + `; shows "${say(a.door?.shows, (v) => v.slice(0, 120))}"; screenshot: ${pic(a.door?.screenshot)}`]);
   rows.push(["8. Where a machine would be: in, as a guest", `guest: ${say(a.machinePlace?.guest, (v) => v)}; at ${say(a.machinePlace?.url, (v) => v)}; ${say(a.machinePlace?.machine, (v) => `#linux-entry ${v.linuxEntry ? (v.linuxEntry.hidden ? "hidden" : `shown: "${v.linuxEntry.text}"`) : "absent"}; entry state ${JSON.stringify(v.entryState)}`)}; shows "${say(a.machinePlace?.shows, (v) => v.slice(0, 120))}"; screenshot: ${pic(a.machinePlace?.screenshot)}`]);
+  const word = (w) => say(w, (v) => `${v.agrees ? "agrees" : "DISAGREES"}: facts ${JSON.stringify(v.facts)} (request ${v.request}); the proved word answers "${v.proved}"; the page did "${v.did}"; table ${v.table}, model ${v.model}`);
+  rows.push(["8. The door word (LexLean, proved), before coming in", word(a.door?.word)]);
+  rows.push(["8. The door word (LexLean, proved), in as a guest", word(a.machinePlace?.word)]);
   const d = a.device?.measured ? a.device.value : null;
   return [
     IOS ? "### ios, the app on a simulator" : "### android, the app on an emulator",
@@ -509,6 +544,7 @@ function summary() {
     IOS ? (d ? `Device: ${d.model}, ${d.runtime}, a simulator on this Mac (${d.udid}).` : "Device: not measured.") : d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
     IOS && a.bundle?.measured ? `App: ${a.bundle.value.file.split("/").at(-1)}, a debug build for the simulator, signed by no team.` : "",
     a.apk ? `APK: ${a.apk.file.split("/").at(-1)}, ${a.apk.bytes} bytes, sha256 ${a.apk.sha256}. Debug build, unsigned by any release key.` : "",
+    `Record: inputs κ ${a.inputsKappa}; app κ ${a.inputs?.app}; probe κ ${a.inputs?.probe}.`,
     failure ? `\n**Failed: ${cell(failure)}**` : "",
     "",
     "| Question | Answer |",
@@ -521,6 +557,12 @@ function summary() {
 }
 
 try { await (IOS ? runIos() : run()); } catch (e) { failure = e.message; }
+// The proved word is a gate: a page that did other than the table says, on any device, fails the run.
+for (const [where, w] of [["before coming in", answers.door?.word], ["in as a guest", answers.machinePlace?.word]]) if (!failure && w?.measured && !w.value.agrees) failure = `the page did "${w.value.did}" ${where} where the proved door word answers "${w.value.proved}" for request ${w.value.request}`;
+// The record, named by κ: what was measured, of which app, by which probe, under which word.
+const inputs = { platform: IOS ? "ios" : "android", app: answers.apk?.kappa ?? answers.appKappa?.value ?? null, probe: kappa(readFileSync(fileURLToPath(import.meta.url))), word: answers.machinePlace?.word?.value?.model ?? null, device: answers.device?.measured ? answers.device.value : null };
+answers.inputs = inputs;
+answers.inputsKappa = kappa(JSON.stringify(inputs));
 if (PLANTED) { if (failure) console.error(failure); process.exit(failure ? 1 : 0); }
 if (failure) answers.failed = failure;
 if (!CDP_ONLY && !IOS) { try { writeFileSync(join(OUT, "logcat.txt"), adb(["logcat", "-d", "-t", "4000"])); } catch { /* the device is gone */ } }
