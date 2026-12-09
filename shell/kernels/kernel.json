@@ -85,15 +85,16 @@
     "door",
     "extend",
     "improve",
+    "repair",
     "roster",
     "hold",
     "budget",
     "account",
     "arrive"
    ],
-   "blake3": "blake3:0561f4ffa3adcedb46aab3b614922cb919b3a07d757bb64fb9ba64c3ebd6fb8f",
-   "sha256": "sha256:cf51f3f8ef0e0cc416e430cc82330d57309cdc77e0fc1db9699bf457c98c718c",
-   "vectors": 569,
+   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
+   "sha256": "sha256:a28f98ab3e239b1ca03fee52d835d48c9f67f9a6b28fe878f9d11b7aaabf0311",
+   "vectors": 594,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

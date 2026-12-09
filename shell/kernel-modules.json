@@ -374,7 +374,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:0561f4ffa3adcedb46aab3b614922cb919b3a07d757bb64fb9ba64c3ebd6fb8f",
+   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -399,8 +399,8 @@
     },
     {
      "name": "HolospaceAgent",
-     "kappa": "blake3:ff95106f940b63b3841c2fbd4048bd5e5ded69562c0536dc9ec059f015041a59",
-     "linked": "blake3:556196e066e33a49014a38f31c1dd049e18c14de94561b13307bfca2fa152502"
+     "kappa": "blake3:9d88a4ffa603aeae9436f1faa7ab3870f0483dae5727a0b7dcad4de47122c649",
+     "linked": "blake3:f12fd41b47bdecf88950e88d532eb361c3b51b69dad313073d419bea30e7e664"
     },
     {
      "name": "HolospaceApply",
@@ -671,6 +671,16 @@
      "name": "HolospaceRememberProofs",
      "kappa": "blake3:9ba6f90763b0f1c2722e1029504e67f252ec0fc4f4173ae2b0e37bfb2e79c83a",
      "linked": "blake3:d65dcc6a3960dbec654937f3f6636d907933301e0b78df451dd887df8ae4fcf4"
+    },
+    {
+     "name": "HolospaceRepair",
+     "kappa": "blake3:f98d0e07de20f7b2e70644d8f2ee4c1e51b371776c33ea75a42b14bbd48783a7",
+     "linked": "blake3:be25b9bc901cad17e1aa03c14329e39c339565cd6ceee9bcaf89f8072eeedf12"
+    },
+    {
+     "name": "HolospaceRepairProofs",
+     "kappa": "blake3:3faf86eb301688832117293a51167beed067ccadb5d3776a258e002ee9089a4f",
+     "linked": "blake3:ba18fdbcd1a1e82abdb3b3efbfef41dd2a41a1657b10ebbf6c2224d55027c5da"
     },
     {
      "name": "HolospaceReview",
