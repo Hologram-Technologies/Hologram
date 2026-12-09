@@ -128,6 +128,16 @@ test("a theme chosen is the one shown, its menu stays open, and an unknown theme
   assert.equal((await run([[ON.close], [ON.settings], [ON.theme, THEME.dark]], light.state)).view.theme, THEME.light, "nothing behind settings acts");
 });
 
+test("a state the model did not make is refused: the page cannot hand back a share, tab or look out of range", async () => {
+  const { state } = await run([...wide, [ON.addTab, 5]]);
+  const n = state.split(" ").map(Number);
+  assert.notEqual(await ask(`${ON.look} 0 0 ${state}`), "refused: ask window with its numbers", "its own state is taken");
+  for (const [at, value] of [[1, 3], [3, 11], [8, 2], [10, 150], [10, 0], [11, 9], [13, 7]]) {
+    const bad = [...n]; bad[at] = value;
+    assert.equal(await ask(`${ON.look} 0 0 ${bad.join(" ")}`), "refused: ask window with its numbers", `field ${at} as ${value}`);
+  }
+});
+
 test("Get Hologram is offered in the browser and not in the app", async () => {
   const offered = async (host) => (await run([[ON.sized, 1440, host], [ON.started], [ON.account]])).view.items.map((i) => say(i.say));
   assert.deepEqual(await offered(HOST.browser), ["Settings", "Usage", "Language", "Help", "Get Hologram", "Devices", "Keys and models", "Sign out"]);
