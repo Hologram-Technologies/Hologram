@@ -1,0 +1,91 @@
+# Test only, not for main. Prints the DRM planes of the guest before and after the measured pointer stretch.
+name: whether KWin uses the device cursor plane, on the published Ubuntu image
+'on':
+  push:
+    branches:
+    - ubuntu/test-cursor
+permissions:
+  contents: read
+env:
+  BASE: blake3:8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d
+  RELEASE: https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf
+  DISK: disk-4a8c4d65f7bef1de70be4eb1b7cb96a5e967576aee5a050d9500c78bbf731fa6.img.zst
+  DISK_SHA256: 9fdf6c612c9a0b72dfd14a9cbeb81e433e784be1c98f9356a4513a6b0212cf74
+  BOOT: boot-8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d.tar
+  BOOT_SHA256: 127318eaabeac7502f86cdc3b171d683cc547ad9403aff7bb323469683b615be
+  MODULES: lib/modules/7.0.0-44-generic/kernel
+  SCREEN: 1920x1080
+  ALLOW: archive.ubuntu.com,security.ubuntu.com
+  HV_SHIPPED: 4a909bfa
+jobs:
+  cursor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - name: Room on the runner, and its hypervisor
+      run: 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+        ls -l /dev/kvm
+
+        grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
+
+        command -v zstd || sudo apt-get install -y -qq zstd
+
+        '
+    - name: hologram-hv as shipped
+      run: 'git clone -q https://github.com/Hologram-Technologies/hologram-compute.git hc
+
+        git -C hc checkout -q "$HV_SHIPPED" && git -C hc rev-parse HEAD
+
+        rustup toolchain install 1.95 --profile minimal
+
+        ( cd hc && cargo +1.95 build --release --locked -p hologram-hv --bin hv && install -D target/release/hv "$RUNNER_TEMP/bin/hv" )
+
+        '
+    - name: The published image, checked against its record
+      run: 'mkdir -p "$RUNNER_TEMP/ubuntu/boot" && cd "$RUNNER_TEMP/ubuntu"
+
+        curl -sSL --fail --retry 3 -o boot.tar "$RELEASE/$BOOT"
+
+        curl -sSL --fail --retry 3 -o disk.img.zst "$RELEASE/$DISK"
+
+        echo "$BOOT_SHA256  boot.tar" | sha256sum -c -
+
+        echo "$DISK_SHA256  disk.img.zst" | sha256sum -c -
+
+        tar -xf boot.tar -C boot && rm boot.tar
+
+        zstd -d --long=27 --rm -q disk.img.zst -o disk.img
+
+        sudo "$RUNNER_TEMP/bin/hv" import --store "$RUNNER_TEMP/store" --vmlinuz boot/vmlinuz --agent boot/agent --modules "boot/$MODULES" --disk disk.img | tee import.txt
+
+        grep -qx "base $BASE" import.txt || { echo "this engine does not name the published image $BASE"; exit 1; }
+
+        '
+    - name: The desktop in software, with a benchmark
+      run: 'cd "$RUNNER_TEMP/ubuntu"
+
+        base=$(sed -n ''s/^base //p'' import.txt)
+
+        sudo env HV_SECCOMP=kill timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base"             --screen "$SCREEN" --mem 3072 --cpus 4 --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/soft" --measure 4             --setup ''exec 2>&1; mount -t debugfs none /sys/kernel/debug 2>/dev/null; echo "--- planes"; for f in /sys/kernel/debug/dri/*/state; do grep -E "^plane|crtc=|fb=|crtc-pos=|src-pos=|^crtc|active=" $f; done | head -30; echo "--- framebuffers"; grep -E "^framebuffer|size=|format=" /sys/kernel/debug/dri/*/framebuffer 2>/dev/null | head -14; echo "--- kwin env"; tr "\0" "\n" < /proc/$(pgrep -o kwin_wayland)/environ | grep -i -E "KWIN|CURSOR" ; echo "--- end"'' --app ''mount -t debugfs none /sys/kernel/debug 2>/dev/null; echo "--- planes"; for f in /sys/kernel/debug/dri/*/state; do grep -E "^plane|crtc=|fb=|crtc-pos=|src-pos=|^crtc|active=" $f; done | head -30; echo "--- framebuffers"; grep -E "^framebuffer|size=|format=" /sys/kernel/debug/dri/*/framebuffer 2>/dev/null | head -14; echo "--- kwin env"; tr "\0" "\n" < /proc/$(pgrep -o kwin_wayland)/environ | grep -i -E "KWIN|CURSOR" ; echo "--- end"''             > soft.txt 2> soft.log || echo "hv_screen_exit $?" >> soft.txt
+
+        cat soft.txt
+
+        echo "--- hv standard error (last 30 lines)"; tail -n 30 soft.log
+
+        sudo chown "$USER" soft*.png 2>/dev/null || true
+
+        '
+    - name: Keep what was printed
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: guest-software-baseline
+        path: '${{ runner.temp }}/ubuntu/*.txt
+
+          ${{ runner.temp }}/ubuntu/*.log
+
+          ${{ runner.temp }}/ubuntu/*.png
+
+          '
+        if-no-files-found: ignore
