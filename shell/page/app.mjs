@@ -69,6 +69,7 @@ const renderer = createRenderer($("page"), { hosts: HOSTS, media, onEvent, items
 // Every tree the model gives goes out as a frame of the pieces not sent before and comes back checked by address.
 // The last tree is kept in this browser and drawn at the next start, before the model, its code or any source exists.
 const KEPT_KEY = framed ? "hologram.home.kept.framed" : "hologram.home.kept";   // the framed tree has no field of its own, so it is kept apart
+const VISIT_KEY = "hologram.home.visit";     // when this browser last read the page: a time, nothing else
 const SCROLL_KEY = "hologram.home.scroll";   // per tab: { root, top }
 const scrollBox = () => [$("stage"), document.scrollingElement].find((e) => e && e.scrollHeight > e.clientHeight + 4) ?? document.scrollingElement;
 // While the tree on screen is the kept one it is old: it is marked so, it takes no press, and nothing is told to the
@@ -498,7 +499,7 @@ function valueOf(it, fns) {
   home.byHref.set(new URL(`https://${to.host}${slug}`).href, it);
   return value;
 }
-const setSky = (sky) => { if (sky) { home.sky = sky; home.place = sky.place; home.days = sky.days.map((d) => ({ c: 0, f0: d.name, f1: d.sky, f2: d.high, f3: d.low })); } };
+const setSky = (sky) => { if (sky) { home.sky = sky; home.place = sky.place; home.days = sky.days.map((d) => ({ c: 0, f0: d.name, f1: d.sky, f2: d.high, f3: d.low })); home.greet?.facts(); } };
 /** Chooses what goes where from the admitted items, hands the lists to the model's home root and draws. */
 // One story, many sources. The page only counts: how many words two headlines share, how many words the shorter one
 // has, and whether both come from one outlet. Whether that makes them one story is the model's `joined` rule. A story
@@ -596,6 +597,17 @@ async function refresh() {
   await reading;
   const readMs = performance.now() - t0;
   const fresh = all.filter((it) => it.fresh).length;
+  // What is new since the last visit: the stories whose own time is later than when this browser last read the page
+  // (kept as a time only). A first visit has nothing to compare with and says nothing; a count too large to mean
+  // anything to a person (100 or more) is not said either.
+  if (home.sinceVisit === undefined) {
+    let last = 0; try { last = Number(localStorage.getItem(VISIT_KEY)) || 0; } catch {}
+    const n = last > 0 ? all.filter((it) => Number.isFinite(it.at) && it.at > last && it.at <= Date.now()).length : 0;
+    home.sinceVisit = n < 100 ? n : 0;
+  }
+  try { localStorage.setItem(VISIT_KEY, String(Date.now())); } catch {}
+  home.heads = [...all.filter((it) => it.group === "top"), ...all.filter((it) => it.group !== "top")].filter((it) => typeof it.headline === "string" && it.headline).slice(0, 5).map((it) => ({ headline: it.headline, source: it.source }));
+  setTimeout(() => home.greet?.facts(), 600);   // once this reading is composed and drawn
   for (const it of all) it.fresh = false;
   out = compose(all, fns);
   if (firstDrawMs === null) firstDrawMs = performance.now() - t0;
@@ -809,6 +821,28 @@ if (homeMode) { player.mount(document.body); player.dock($("frame"), () => arran
 if (homeMode) import("./now.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("now", () => null))).catch((e) => { lab.nowError = String(e.message); });
 // publishers' own marks beside their names on the page's stories
 if (homeMode) import("./logos.mjs").then((m) => m.mount($("page"))).catch((e) => { lab.logosError = String(e.message); });
+// The top line as a greeting (greeting.mjs). To a frame the page also says, as event 22, the public facts the line was
+// made from (time of day, the weather, the first headlines), so a line Q writes can be about what is on the page; and,
+// as event 21, that the greeting was pressed. Only what any visitor's page shows is said: nothing of the wallet, the
+// account, or anything typed.
+const dayPart = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "morning" : h >= 12 && h < 18 ? "afternoon" : "evening"; };
+const greetFacts = () => ({ fresh: home.sinceVisit ?? 0, now: home.sky?.days?.[0]?.high ?? "", sky: home.sky?.days?.[0]?.sky ?? "", place: String(home.sky?.place ?? "").split(" · ")[0] });
+let factsTold = "";
+function tellFacts() {
+  if (!framed) return;
+  const f = greetFacts(), lines = [`Time of day: ${dayPart()}`];
+  if (f.now && f.sky && f.place) lines.push(`Weather: ${f.now}, ${f.sky}, ${f.place}`);
+  if (f.fresh > 0) lines.push(`New stories since the last visit: ${f.fresh}`);
+  for (const it of home.heads ?? []) if (typeof it?.headline === "string") lines.push(`Headline: ${it.headline.slice(0, 160)}${typeof it.source === "string" ? ` (${it.source.slice(0, 40)})` : ""}`);
+  const text = lines.join("\n"); if (text === factsTold) return; factsTold = text;
+  lab.out.push({ event: 22, argument: 0, text }); window.parent.postMessage({ hologram: 1, event: 22, argument: 0, text }, location.origin);
+}
+if (homeMode) import("./greeting.mjs").then((m) => {
+  const g = m.mount($("page"), greetFacts, (text) => { if (framed) { lab.out.push({ event: 21, argument: 0, text }); window.parent.postMessage({ hologram: 1, event: 21, argument: 0, text }, location.origin); } });
+  home.greet = { name: g.name, say: g.say, facts: () => { g.facts(); tellFacts(); } };
+  if (framed) $("page").classList.add("pressable");
+  home.greet.facts();
+}).catch((e) => { lab.greetingError = String(e.message); });
 if (homeMode) import("./video.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("video", () => document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.videoError = String(e.message); });
 // the Games card sits under the Video card, else as the Video card would
 if (homeMode) import("./games.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("games", () => document.querySelector("#frame > #video:not([hidden])") ?? document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.gamesError = String(e.message); });
@@ -941,6 +975,10 @@ if (framed) {
     // another tab is shown, hidden in a way the browser does not report, so the page is told; it then stops asking for
     // news and lists as it does in a hidden tab, and catches up when it is in view again.
     if (d.event === 16) { const was = window.hologramAway === true; window.hologramAway = d.argument === 0; lab.away = window.hologramAway; if (was !== window.hologramAway) dispatchEvent(new Event("visibilitychange")); return; }
+    // Events 19 and 20: the person's name, and a line of Q's for the greeting (an empty one takes it away again). Both
+    // are text, shown as text; the name is held in memory only.
+    if (d.event === 19) { home.greet?.name(typeof d.text === "string" ? d.text : ""); return; }
+    if (d.event === 20) { home.greet?.say(typeof d.text === "string" ? d.text : ""); return; }
     if (d.event === 4) onEvent(4, 0, "");            // back. Search text is not taken from the frame: its field searches the web only (owner, 2026-12-08).
   });
   $("page").addEventListener("auxclick", (e) => { const a = e.target.closest?.("a.link"); if (a && e.button === 1) { e.preventDefault(); linkOut(2, a.href); } });
@@ -963,7 +1001,7 @@ if (homeMode) {
   const begin = async () => { if (!s.code?.fns || width === 0) { setTimeout(begin, 30); return; } await refresh(); setInterval(() => { if (!away()) refresh(); }, REFRESH_MS); };
   begin();
   let minute = -1;
-  setInterval(() => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); if (home.on && m !== minute) { minute = m; onEvent(1, m, ""); } }, 5000);
+  setInterval(() => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); if (home.on && m !== minute) { minute = m; onEvent(1, m, ""); home.greet?.facts(); } }, 5000);
   const strip = document.createElement("p");
   strip.id = "homestatus";
   document.body.append(strip);
