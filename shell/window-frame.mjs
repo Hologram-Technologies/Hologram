@@ -73,7 +73,9 @@ const el = (tag, attrs = {}, ...kids) => {
   e.append(...kids.filter((k) => k !== null && k !== undefined));
   return e;
 };
-const ICON_OF = { Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
+// Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
+const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
+const ICON_OF = { "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 const ENTRIES = ["New chat", "Search", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
@@ -81,7 +83,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser, width = () => root.clientWidth }) {
+export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -104,7 +106,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     title, moreStrip, el("span", { class: "sp" }), tabs, btn(words("Show or hide the panel"), "panel", ON.panel));
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button" }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") send(ON.newChat); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); }));
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -112,7 +114,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const treeRow = (item, depth) => {
     const kids = item.children?.length ? el("div", { class: "kids", role: "group" }, ...item.children.map((c) => treeRow(c, depth + 1))) : null;
     const open = el("button", { class: "open", type: "button" }, el("span", { class: "tt", text: item.title }));
-    open.addEventListener("click", (e) => { e.stopPropagation(); send(ON.chat, item.chat); });
+    open.addEventListener("click", (e) => { e.stopPropagation(); item.press(); });
     const line = el("div", { class: "row tree", role: "treeitem" }, open);
     line.style.setProperty("--depth", String(depth));
     if (kids) {
@@ -124,12 +126,33 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     const more = el("button", { class: "mo", type: "button", "aria-label": `${words("More")}: ${item.title}` }, icon("more"));
     more.addEventListener("click", (e) => { e.stopPropagation(); moreAt = more; send(ON.more); });
     line.append(more);
-    chatRows.set(item.chat, line);
+    if (item.chat) chatRows.set(item.chat, line);
     return kids ? el("div", {}, line, kids) : line;
   };
   let moreAt = null;
-  const tree = SAMPLE.groups.flatMap((g) => {
-    const rows = el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow(r, 0)));
+  // Q's chat is the home's own page (agents.html?framed), framed here: the same session, kernel and panel as the home.
+  // It says which projects this browser remembers and which is open; a row here is one of them, numbered by its place,
+  // and a press tells that page to open it. Only that frame, of this same origin, is heard or told.
+  const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
+  const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  let chats = [], wanted = null;
+  const work = el("div", { class: "kids", role: "group" });
+  const drawChats = () => {
+    chatRows.clear();
+    work.replaceChildren(...chats.map((p, i) => treeRow({ title: p.name, chat: i + 1, mark: p.changed ? "open" : p.chats ? "draft" : "", count: p.changed || 0, dot: p.working ? "wait" : p.unread ? "unread" : "", press: () => { wanted = i + 1; send(ON.chat, i + 1); tell(p.id); } }, 0)));
+  };
+  if (q) addEventListener("message", (event) => {
+    if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
+    chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
+    wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    drawChats();
+    // The open chat is that page's to say: the model is told, so the title and the current row follow it.
+    if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted); else if (view) draw();
+  });
+  // A machine's row opens its Linux screen as a tab beside the chat. The rows are sample data: no machine is read yet.
+  const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND.linux) })) }, 0))) }))];
+  const tree = groups.flatMap((g) => {
+    const rows = g.rows;
     const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, g.title, icon("down", "i tw"));
     head.addEventListener("click", (e) => { e.stopPropagation(); const shown = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", String(shown)); rows.hidden = !shown; });
     return [head, rows];
@@ -141,17 +164,28 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
 
-  const thread = el("div", { id: "thread" }, el("div", {}));
-  const input = el("textarea", { id: "ask", rows: "1", placeholder: words("Ask Q to change the model, or describe what you want"), "aria-label": words("Message Q") });
-  const go = el("button", { class: "round go", type: "button", "aria-label": words("Send") }, icon("send"));
-  const submit = () => { if (!input.value.trim()) return; input.value = ""; send(ON.chat, SAMPLE.firstChat); };
-  go.addEventListener("click", submit);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
-  const dock = el("div", { id: "dock" }, el("div", {}, el("div", { id: "box" }, input, el("div", { class: "bar" }, el("button", { class: "round", type: "button", "aria-label": "Add" }, icon("plus")), el("span", { class: "sp" }), go)), el("div", { id: "under" }, el("span", { text: SAMPLE.status }))));
-  const talk = el("div", { id: "conv" }, thread, dock);
+  const talk = el("div", { id: "conv" }, q);
   const side = el("div", { id: "side" });
   const main = el("div", { id: "main" }, talk, side);
   const app = el("div", { id: "app" }, strip, column, main);
+  // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
+  // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
+  const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
+  const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
+  const menuBtns = MENUS.map((t, i) => {
+    const b = el("button", { class: "mb", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" }, t);
+    b.addEventListener("click", (e) => { e.stopPropagation(); send(ON.menu, i + 1); });
+    b.addEventListener("pointerenter", () => { if (view && view.overlay > OVER.add && view.overlay < OVER.settings && view.overlay !== OVER.add + i + 1) send(ON.menu, i + 1); });
+    return b;
+  });
+  const bar = el("div", { id: "bar", role: "menubar" }, el("img", { id: "mark", src: "./favicon.svg", alt: "" }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns);
+  const newChat = () => { wanted = 0; send(ON.newChat); tell(""); };
+  const menuItems = (n, v) => [
+    [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
+    [["Search", () => send(ON.palette)]],
+    [["Show or hide the column", () => send(ON.column)], ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)])],
+    [["Keys and models", () => send(ON.settings)], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
+  ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
   const closeSet = btn(words("Close settings"), "x", ON.close);
@@ -172,7 +206,19 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const palVeil = el("div", { id: "palveil", class: "veil", hidden: "" }, pal);
   palVeil.addEventListener("click", (e) => { if (e.target === palVeil) send(ON.close); });
   const splash = el("div", { id: "start" }, el("div", { class: "slot", text: SAMPLE.splash }));
-  root.append(splash, app, veil, palVeil, rowMenu, addMenu);
+  // The edge between the conversation and the panel is the person's to drag: the page says how wide the panel is
+  // wanted, the model keeps it within its bounds, and the widths drawn are again the view's. A double press asks for
+  // the model's own width. The pointer is held by the edge, so the frames under it do not take the drag.
+  const grip = el("div", { id: "grip", role: "separator", "aria-orientation": "vertical", "aria-label": words("Show or hide the panel"), tabindex: "0", hidden: "" });
+  let dragTo = 0, dragging = 0;
+  const wantWide = (wide) => { dragTo = Math.max(1, Math.round(wide)); if (!dragging) dragging = requestAnimationFrame(() => { dragging = 0; send(ON.panelWide, dragTo); }); };
+  grip.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); grip.setPointerCapture(e.pointerId); root.classList.add("dragging"); });
+  grip.addEventListener("pointermove", (e) => { if (grip.hasPointerCapture(e.pointerId)) wantWide(root.getBoundingClientRect().right - e.clientX); });
+  const drop = (e) => { if (grip.hasPointerCapture(e.pointerId)) grip.releasePointerCapture(e.pointerId); root.classList.remove("dragging"); };
+  grip.addEventListener("pointerup", drop); grip.addEventListener("pointercancel", drop);
+  grip.addEventListener("dblclick", () => send(ON.panelWide, 0));
+  grip.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); send(ON.panelWide, Math.max(1, view.panelWide + (e.key === "ArrowLeft" ? 24 : -24))); } });
+  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu);
   // Arrow keys walk the column's rows, as in a tree.
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -182,16 +228,34 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     e.preventDefault(); rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
   });
 
+  // What a tab holds, where Hologram already has it as a page of this origin: the Linux tab is the machines page, the
+  // Browser tab the projected home page (the HTML session's page, framed as its contract says: page/index.html?home&framed).
+  // Each is framed once and kept, so going back to a tab shows it as it was left. A page this checkout does not have
+  // is not framed: its tab says what will be there.
+  const pages = new Map();
+  const here = new Set();
+  const pageOf = (name) => {
+    const src = pages_[name];
+    if (!src || !here.has(name)) return null;
+    if (!pages.has(name)) pages.set(name, el("iframe", { class: "held", title: name, src }));
+    return pages.get(name);
+  };
+  const pages_ = tabPages ?? {};
+  for (const [name, src] of Object.entries(pages_)) fetch(src, { method: "HEAD" }).then((r) => { if (r.ok) { here.add(name); if (view) { side.dataset.kind = ""; draw(); } } }, () => {});
+
   // -- the view, drawn --
   const px = (n) => `${n}px`;
   for (const [k, v] of Object.entries(PX)) root.style.setProperty(`--px-${k.toLowerCase()}`, px(v));
-  const drawThread = (chat) => {
-    const inner = thread.firstElementChild;
-    inner.replaceChildren(...(SAMPLE.chats[chat]?.messages ?? []).map((m) => m.me ? el("div", { class: "me", text: m.text }) : m.work ? el("div", { class: "work", text: m.text }) : el("p", { class: "q", text: m.text })));
-  };
-  let drawnChat = null;
   function draw() {
     const v = view;
+    const menuAt = v.overlay > OVER.add && v.overlay < OVER.settings ? v.overlay - OVER.add : 0;
+    menuBtns.forEach((b, i) => b.setAttribute("aria-expanded", String(i + 1 === menuAt)));
+    barMenu.hidden = !menuAt; bar.inert = v.modal;
+    grip.hidden = v.panelMode !== MODE.docked; grip.inert = v.modal; grip.style.right = px(v.panelWide - 4);
+    if (menuAt) {
+      barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1]); r.setAttribute("role", "menuitem"); return r; }));
+      barMenu.style.left = px(menuBtns[menuAt - 1].getBoundingClientRect().left);
+    }
     splash.classList.toggle("gone", !v.splash);
     if (v.splash) splash.hidden = false; else if (!splash.hidden) setTimeout(() => { if (!view.splash) splash.hidden = true; }, 320);
     app.dataset.column = String(v.columnMode); app.dataset.panel = String(v.panelMode);
@@ -215,11 +279,11 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     const kind = v.tabs[v.tab - 1] ?? 0;
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
-      side.replaceChildren(...(kind ? [el("div", { class: "tool" }, el("span", { class: "addr", text: SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) })), el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
+      const held = kind ? pageOf(kindSay(kind)) : null;
+      side.replaceChildren(...(held ? [held] : kind ? [el("div", { class: "tool" }, el("span", { class: "addr", text: SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) })), el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
-    title.textContent = v.welcome ? say(v.titleSay) : (SAMPLE.chats[v.chat]?.title ?? "");
+    title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);
-    if (drawnChat !== v.chat) { drawThread(v.chat); drawnChat = v.chat; }
     for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;
@@ -244,7 +308,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }), ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), el("span", { class: `sw${o.on ? " on" : ""}`, role: "img", "aria-label": o.on ? "on" : "off" }))));
     // Focus moves only when the model asks.
     if (v.effect === DO.focusBack) (before?.isConnected ? before : acct).focus();
-    if (v.effect === DO.focusPrompt) input.focus();
+    if (v.effect === DO.focusPrompt) q?.focus();
     if (v.overlay === OVER.settings && !set.contains(document.activeElement)) closeSet.focus();
     if (searching && !pal.contains(document.activeElement)) find.focus();
   }
@@ -262,7 +326,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     return chain;
   }
 
-  document.addEventListener("click", (e) => { if (view && (view.overlay === OVER.account || view.overlay === OVER.more || view.overlay === OVER.add) && !menu.contains(e.target) && !rowMenu.contains(e.target) && !addMenu.contains(e.target)) send(ON.close); });
+  document.addEventListener("click", (e) => { if (view && view.overlay && !view.modal && !menu.contains(e.target) && !rowMenu.contains(e.target) && !addMenu.contains(e.target) && !barMenu.contains(e.target)) send(ON.close); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && view?.overlay) { e.preventDefault(); send(ON.close); }
     else if ((e.ctrlKey || e.metaKey) && (e.key === "," || e.code === "Comma")) { e.preventDefault(); send(ON.settings); }

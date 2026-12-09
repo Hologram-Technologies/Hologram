@@ -35,7 +35,7 @@ Feature: app
   @UI-04 @build
   Scenario: The desk's windows snap to halves, quarters and thirds with a gap between them, a dropped window is fitted to the desk at least 360 by 260, an app opens one window, and closing the front window focuses the next
     Given the model in app/src/WindowDesk.lex.tex
-    When prism-code check has Lean's kernel prove its thirteen theorems
+    When prism-code check has Lean's kernel prove its fourteen theorems
     Then a window dropped at an edge or a corner takes that part of the desk, less half the gap on each inner side
     And a window dropped anywhere else is fitted to the desk, never smaller than 360 by 260
     And the shell's test window-desk holds the apps, snaps and layouts shell/wm.mjs draws, and each answer the desk word gives, to the model
@@ -68,7 +68,7 @@ Feature: app
   @UI-08 @build
   Scenario: The home sidebar's model decides its sections, folds, pins and menus: a project is folded unless it is the current one, a project moved by its menu into a section the person names is drawn there, a name left empty makes no section, the Projects section is never deleted and a deleted one gives its projects back to Projects, a pinned project is drawn first under Pinned, and a folded section shows no projects
     Given the model in app/src/SideProjects.lex.tex
-    When prism-code check has Lean's kernel prove its twelve theorems
+    When prism-code check has Lean's kernel prove its thirteen theorems
     Then the side word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
     And a section is made only from a name the person typed, and the Projects section is never deleted
     And prism-code build replays the sidebar's first draw and a project listed and pinned, each answered with the model's numbers
@@ -84,7 +84,7 @@ Feature: app
   @UI-10 @build
   Scenario: The agents list's card is decided by its model: Q is never renamed or deleted, a second press while the card works asks nothing, a name LexLean refuses is said and the card stays open, deleting the open agent goes home, details offer write only when Q holds it, and Q is current when no agent is open
     Given the model in app/src/AgentCard.lex.tex
-    When prism-code check has Lean's kernel prove its eleven theorems
+    When prism-code check has Lean's kernel prove its twelve theorems
     Then the card word's answer is the numbers of step and of view of the next state, by definition, and an event of kind 0 asks no effect and a second changes nothing
     And each act the card asks is the roster word's to decide; the card only says what the answer was
     And prism-code build replays the list's first draw and a card opened for a new agent, each answered with the model's numbers

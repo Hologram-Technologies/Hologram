@@ -71,3 +71,25 @@ textarea { font-size: var(--prose); padding: 12px 14px 4px; }
 .send { width: 30px; height: 30px; }
 .suggest { margin-left: max(16px, calc((100% - var(--col)) / 2)); }
 .app.fresh .composer { width: calc(100% - 32px); }
+
+/* ---- Inside Hologram's window frame (html.framed) ---------------------------------------------------------------------
+   The composer is one line: the + at the left, the words, then the microphone and send; the model's name and the
+   context ring sit under the box, at the right. Only the layout changes; every control is the panel's own. */
+html.framed body, html.framed .app { background: #1c1c1c; }
+html.framed { --col: 768px; }
+html.framed .composer { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; align-items: center; column-gap: 2px; padding: 5px 8px; margin-bottom: 40px; border-radius: 14px; background: #242424; border-color: #2f2f2f; }
+html.framed .composer .chips { grid-column: 1 / -1; padding: 2px 2px 4px; }
+html.framed .composer .chips:empty { display: none; }
+html.framed .composer .controls { display: contents; }
+html.framed .composer .controls .spacer { display: none; }
+html.framed .composer .icon.plus { grid-column: 1; grid-row: 2; }
+html.framed .composer textarea, html.framed .app.fresh textarea { grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 200px; padding: 1px 8px; font-size: 15px; line-height: 22px; field-sizing: content; }
+html.framed .composer .pick.mode { grid-column: 3; grid-row: 2; }
+html.framed .composer .pick.use { grid-column: 4; grid-row: 2; }
+html.framed .composer .icon.mic { grid-column: 5; grid-row: 2; }
+html.framed .composer .send { grid-column: 6; grid-row: 2; width: 28px; height: 28px; }
+html.framed .composer .controls > .pick:not(.mode):not(.use) { position: absolute; right: 30px; top: calc(100% + 8px); color: var(--muted); }
+html.framed .composer .ring { position: absolute; right: 6px; top: calc(100% + 10px); }
+html.framed .app.fresh .composer { border-radius: 14px; }
+html.framed .suggest { display: none !important; }
+html.framed .composer, html.framed .app.fresh .composer { width: 100%; }

@@ -1139,7 +1139,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:61aa73c0e5e2689b00bf70a9a7523a9fafcdffc758c7da695252ad5d5b77d967",
+   "blake3": "blake3:b55de3c33b4d0264504aebd92f876354fec071fb8ca2c2852e20370e5fdcb216",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1190,7 +1190,7 @@
     {
      "name": "App",
      "kappa": "blake3:2ea8cadb2ec9cffddee4e95427c57cf9be8cb4e362cbff92d7be395bd7564dbe",
-     "linked": "blake3:bdc0dc9ac21f40a422f81643a0dcb230d1f31d2713059bbc78c86f16417203a8"
+     "linked": "blake3:065ecbd24cb324efba50be2b6b63030fcf60d6879450ca97d04c3070a2483812"
     },
     {
      "name": "BrowserViews",
@@ -1214,8 +1214,8 @@
     },
     {
      "name": "FrameShell",
-     "kappa": "blake3:ca6c71c8297dff554c70dd1721e368b3ad364a3b9cb678ca058307cd167af4d3",
-     "linked": "blake3:b0aad288536b25f3a4f9a549d45dafacff8c23483105036393fb5994f9af268e"
+     "kappa": "blake3:adb8307eaf6d53c8165e310e1df6bf93427a1796d1d69aa195b663bc926a712d",
+     "linked": "blake3:ac22c7bec84c2a80f3e251ae99be380b43c7f2fb60907068e56c16200b8e3137"
     },
     {
      "name": "HelperRoles",

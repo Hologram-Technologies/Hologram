@@ -85,6 +85,28 @@ test("the panel's tabs are the model's: added, picked, closed, never more than i
   assert.equal((await run([...wide, [ON.add], [ON.addTab, KIND.files]])).view.overlay, OVER.none);
 });
 
+test("a menu of the top line opens, gives way to the next, closes on a second press, and never over settings", async () => {
+  assert.equal((await run([...wide, [ON.menu, 1]])).view.overlay, OVER.file);
+  assert.equal((await run([...wide, [ON.menu, 1], [ON.menu, 3]])).view.overlay, OVER.view);
+  assert.equal((await run([...wide, [ON.menu, 4], [ON.menu, 4]])).view.overlay, OVER.none);
+  assert.equal((await run([...wide, [ON.menu, 2]])).view.modal, false);
+  assert.equal((await run([...wide, [ON.menu, 5]])).view.overlay, OVER.none, "no fifth menu");
+  assert.equal((await run([...wide, [ON.settings], [ON.menu, 1]])).view.overlay, OVER.settings);
+  assert.equal((await run([...wide, [ON.menu, 1], [ON.newChat]])).view.overlay, OVER.none, "an entry taken closes its menu");
+});
+
+test("the panel's width is the person's within the model's bounds, and the regions still fill", async () => {
+  const docked = [[ON.sized, 1280, HOST.browser], [ON.started], [ON.panel]];
+  const dragged = await run([...docked, [ON.panelWide, 600]]);
+  assert.deepEqual([dragged.view.columnWide, dragged.view.talkWide, dragged.view.panelWide], [286, 398, 596]);
+  const least = await run([...docked, [ON.panelWide, 5]]), most = await run([...docked, [ON.panelWide, 5000]]);
+  assert.ok(least.view.panelWide < dragged.view.panelWide && most.view.panelWide > dragged.view.panelWide && most.view.talkWide > 250);
+  for (const v of [least.view, most.view]) assert.equal(v.columnWide + v.talkWide + v.panelWide, 1280);
+  assert.equal((await run([[ON.panelWide, 0]], dragged.state)).view.panelWide, (await run(docked)).view.panelWide, "asking for none gives the model's own width");
+  assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 596, "nothing is dragged behind settings");
+  assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 286) * 60 / 100), "the share is kept as the window is sized");
+});
+
 test("Get Hologram is offered in the browser and not in the app", async () => {
   const offered = async (host) => (await run([[ON.sized, 1440, host], [ON.started], [ON.account]])).view.items.map((i) => say(i.say));
   assert.deepEqual(await offered(HOST.browser), ["Settings", "Usage", "Language", "Help", "Get Hologram", "Devices", "Keys and models", "Sign out"]);

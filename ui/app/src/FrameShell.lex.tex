@@ -40,6 +40,10 @@ definition{name: onCloseTab, parameters: [], result: Nat, body: 15, executable: 
 
 definition{name: onAdd, parameters: [], result: Nat, body: 16, executable: true}
 
+definition{name: onMenu, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: onPanelWide, parameters: [], result: Nat, body: 18, executable: true}
+
 definition{name: overNone, parameters: [], result: Nat, body: 0, executable: true}
 
 definition{name: overAccount, parameters: [], result: Nat, body: 1, executable: true}
@@ -48,9 +52,17 @@ definition{name: overMore, parameters: [], result: Nat, body: 2, executable: tru
 
 definition{name: overAdd, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: overSettings, parameters: [], result: Nat, body: 4, executable: true}
+definition{name: overFile, parameters: [], result: Nat, body: 4, executable: true}
 
-definition{name: overPalette, parameters: [], result: Nat, body: 5, executable: true}
+definition{name: overEdit, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: overView, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: overHelp, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: overSettings, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: overPalette, parameters: [], result: Nat, body: 9, executable: true}
 
 definition{name: kindChanges, parameters: [], result: Nat, body: 1, executable: true}
 
@@ -103,6 +115,24 @@ definition{name: pxSettingsWide, parameters: [], result: Nat, body: 820, executa
 definition{name: pxSettingsTall, parameters: [], result: Nat, body: 620, executable: true}
 
 definition{name: pxSettingsList, parameters: [], result: Nat, body: 180, executable: true}
+
+definition{name: pxBar, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{name: pxSpaceA, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: pxSpaceB, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: pxSpaceC, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: pxSpaceD, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: pxSpaceE, parameters: [], result: Nat, body: 26, executable: true}
+
+definition{name: pxSpaceF, parameters: [], result: Nat, body: 42, executable: true}
+
+definition{name: pxTextSmall, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: pxTextLarge, parameters: [], result: Nat, body: 24, executable: true}
 
 definition{name: sayNewChat, parameters: [], result: Nat, body: 1, executable: true}
 
@@ -186,11 +216,19 @@ definition{name: sayAddATab, parameters: [], result: Nat, body: 40, executable: 
 
 definition{name: sayCloseTab, parameters: [], result: Nat, body: 41, executable: true}
 
-definition{name: sayLast, parameters: [], result: Nat, body: 41, executable: true}
+definition{name: sayFile, parameters: [], result: Nat, body: 42, executable: true}
+
+definition{name: sayEdit, parameters: [], result: Nat, body: 43, executable: true}
+
+definition{name: sayView, parameters: [], result: Nat, body: 44, executable: true}
+
+definition{name: sayHologram, parameters: [], result: Nat, body: 45, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 45, executable: true}
 
 definition{name: frameEventNumbers, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: frameStateNumbers, parameters: [], result: Nat, body: 11, executable: true}
+definition{name: frameStateNumbers, parameters: [], result: Nat, body: 12, executable: true}
 
 definition{name: frameViewNumbers, parameters: [], result: Nat, body: 15, executable: true}
 
@@ -200,11 +238,19 @@ definition{name: mostTabs, parameters: [], result: Nat, body: 8, executable: tru
 
 definition{name: mostKinds, parameters: [], result: Nat, body: 6, executable: true}
 
+definition{name: mostMenus, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: shareStart, parameters: [], result: Nat, body: 38, executable: true}
+
+definition{name: shareLeast, parameters: [], result: Nat, body: 25, executable: true}
+
+definition{name: shareMost, parameters: [], result: Nat, body: 70, executable: true}
+
 definition{
   name: frameSays,
   parameters: [],
   result: (List String),
-  body: (cons "New chat" (cons "Search" (cons "Projects" (cons "Machines" (cons "Apps" (cons "More" (cons "Settings" (cons "Usage" (cons "Language" (cons "Help" (cons "Devices" (cons "Get Hologram" (cons "Keys and models" (cons "Sign out" (cons "General" (cons "Q and models" (cons "Guard" (cons "Prism ID" (cons "Files" (cons "Linux" (cons "Terminal" (cons "Browser" (cons "Show or hide the column" (cons "Show or hide the panel" (cons "Back" (cons "Forward" (cons "More for this chat" (cons "Close settings" (cons "Search settings" (cons "Message Q" (cons "Ask Q to change the model, or describe what you want" (cons "Send" (cons "Open something beside the chat" (cons "Nothing open beside the chat" (cons "Rename" (cons "Pin" (cons "Archive" (cons "Changes" (cons "Side chat" (cons "Add a tab" (cons "Close tab" (nil String))))))))))))))))))))))))))))))))))))))))))
+  body: (cons "New chat" (cons "Search" (cons "Projects" (cons "Machines" (cons "Apps" (cons "More" (cons "Settings" (cons "Usage" (cons "Language" (cons "Help" (cons "Devices" (cons "Get Hologram" (cons "Keys and models" (cons "Sign out" (cons "General" (cons "Q and models" (cons "Guard" (cons "Prism ID" (cons "Files" (cons "Linux" (cons "Terminal" (cons "Browser" (cons "Show or hide the column" (cons "Show or hide the panel" (cons "Back" (cons "Forward" (cons "More for this chat" (cons "Close settings" (cons "Search settings" (cons "Message Q" (cons "Ask Q to change the model, or describe what you want" (cons "Send" (cons "Open something beside the chat" (cons "Nothing open beside the chat" (cons "Rename" (cons "Pin" (cons "Archive" (cons "Changes" (cons "Side chat" (cons "Add a tab" (cons "Close tab" (cons "File" (cons "Edit" (cons "View" (cons "Hologram" (nil String))))))))))))))))))))))))))))))))))))))))))))))
 }
 
 definition{
@@ -233,6 +279,7 @@ structure{
     {name: section, type: Nat},
     {name: tab, type: Nat},
     {name: effect, type: Nat},
+    {name: share, type: Nat},
     {name: tabs, type: (List Nat)}
   ]
 }
@@ -252,7 +299,7 @@ definition{
   name: initialFrame,
   parameters: [],
   result: FrameState,
-  body: (record FrameState {phase := 0, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}),
+  body: (record FrameState {phase := 0, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}),
   executable: true
 }
 
@@ -301,14 +348,6 @@ definition{name: closes, parameters: [s : FrameState, e : FrameEvent], result: B
 definition{name: picks, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isOn e (onTab)) && (isFree s)) && (inRange (project e a) (tabCount s))), executable: true}
 
 definition{
-  name: step,
-  parameters: [s : FrameState, e : FrameEvent],
-  result: FrameState,
-  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if ((isOn e (onColumn)) && (isFree s)) then (flipped (project s column)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column))), panel := (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel))), overlay := (if (isOn e (onClose)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay)))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if ((isOn e (onClose)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
-  executable: true
-}
-
-definition{
   name: columnMode,
   parameters: [s : FrameState],
   result: Nat,
@@ -336,7 +375,7 @@ definition{
   name: panelWide,
   parameters: [s : FrameState],
   result: Nat,
-  body: (if (isSet (project s panel)) then (if ((project s width) <? (pxInstead)) then (prim subtract (project s width) (columnWide s) : Nat) else (prim quotient (prim multiply (prim subtract (project s width) (columnWide s) : Nat) 41 : Nat) 100 0 : Nat)) else 0),
+  body: (if (isSet (project s panel)) then (if ((project s width) <? (pxInstead)) then (prim subtract (project s width) (columnWide s) : Nat) else (prim quotient (prim multiply (prim subtract (project s width) (columnWide s) : Nat) (project s share) : Nat) 100 0 : Nat)) else 0),
   executable: true
 }
 
@@ -345,6 +384,18 @@ definition{
   parameters: [s : FrameState],
   result: Nat,
   body: (prim subtract (prim subtract (project s width) (columnWide s) : Nat) (panelWide s) : Nat),
+  executable: true
+}
+
+definition{name: shareKept, parameters: [q : Nat], result: Nat, body: (if (q <? (shareLeast)) then (shareLeast) else (if ((shareMost) <? q) then (shareMost) else q)), executable: true}
+
+definition{name: shareOf, parameters: [s : FrameState, wide : Nat], result: Nat, body: (if (isSet wide) then (shareKept (prim quotient (prim multiply wide 100 : Nat) (prim subtract (project s width) (columnWide s) : Nat) 0 : Nat)) else (shareStart)), executable: true}
+
+definition{
+  name: step,
+  parameters: [s : FrameState, e : FrameEvent],
+  result: FrameState,
+  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if ((isOn e (onColumn)) && (isFree s)) then (flipped (project s column)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column))), panel := (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel))), overlay := (if (isOn e (onClose)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if (((isOn e (onMenu)) && (isFree s)) && (inRange (project e a) (mostMenus))) then (if ((project s overlay) =? ((overAdd) + (project e a))) then (overNone) else ((overAdd) + (project e a))) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay))))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if ((isOn e (onClose)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0)), share := (if (((isOn e (onPanelWide)) && (isFree s)) && ((panelMode s) =? (modeDocked))) then (shareOf s (project e a)) else (project s share)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
   executable: true
 }
 
@@ -379,7 +430,7 @@ definition{
   name: stateNums,
   parameters: [s : FrameState, tail : (List Nat)],
   result: (List Nat),
-  body: (cons (project s phase) (cons (project s column) (cons (project s panel) (cons (project s overlay) (cons (project s chat) (cons (project s width) (cons (project s host) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (tabCount s) (tabsShown (project s tabs) tail)))))))))))),
+  body: (cons (project s phase) (cons (project s column) (cons (project s panel) (cons (project s overlay) (cons (project s chat) (cons (project s width) (cons (project s host) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (project s share) (cons (tabCount s) (tabsShown (project s tabs) tail))))))))))))),
   executable: true
 }
 
@@ -406,7 +457,7 @@ definition{
   name: stateAt,
   parameters: [list : (List Nat)],
   result: FrameState,
-  body: (record FrameState {phase := (WindowDesk::nthOr list 0), column := (WindowDesk::nthOr list 1), panel := (WindowDesk::nthOr list 2), overlay := (WindowDesk::nthOr list 3), chat := (WindowDesk::nthOr list 4), width := (WindowDesk::nthOr list 5), host := (WindowDesk::nthOr list 6), section := (WindowDesk::nthOr list 7), tab := (WindowDesk::nthOr list 8), effect := (WindowDesk::nthOr list 9), tabs := (takeNums (WindowDesk::nthOr list 10) (WindowDesk::dropNums list 11))}),
+  body: (record FrameState {phase := (WindowDesk::nthOr list 0), column := (WindowDesk::nthOr list 1), panel := (WindowDesk::nthOr list 2), overlay := (WindowDesk::nthOr list 3), chat := (WindowDesk::nthOr list 4), width := (WindowDesk::nthOr list 5), host := (WindowDesk::nthOr list 6), section := (WindowDesk::nthOr list 7), tab := (WindowDesk::nthOr list 8), effect := (WindowDesk::nthOr list 9), share := (WindowDesk::nthOr list 10), tabs := (takeNums (WindowDesk::nthOr list 11) (WindowDesk::dropNums list 12))}),
   executable: true
 }
 
@@ -432,7 +483,7 @@ definition{
   name: decodeFrame,
   parameters: [list : (List Nat)],
   result: (Option FrameAsk),
-  body: (if ((WindowDesk::numsLength list) =? (frameEventNumbers)) then (ctor Option.some [FrameAsk] (record FrameAsk {event := (eventAt list), state := (initialFrame)})) else (if ((((frameEventNumbers) + (frameStateNumbers)) <=? (WindowDesk::numsLength list)) && ((WindowDesk::numsLength list) =? (((frameEventNumbers) + (frameStateNumbers)) + (WindowDesk::nthOr list 13)))) then (ctor Option.some [FrameAsk] (record FrameAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (frameEventNumbers)))})) else (ctor Option.none [FrameAsk]))),
+  body: (if ((WindowDesk::numsLength list) =? (frameEventNumbers)) then (ctor Option.some [FrameAsk] (record FrameAsk {event := (eventAt list), state := (initialFrame)})) else (if ((((frameEventNumbers) + (frameStateNumbers)) <=? (WindowDesk::numsLength list)) && ((WindowDesk::numsLength list) =? (((frameEventNumbers) + (frameStateNumbers)) + (WindowDesk::nthOr list 14)))) then (ctor Option.some [FrameAsk] (record FrameAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (frameEventNumbers)))})) else (ctor Option.none [FrameAsk]))),
   executable: true
 }
 
@@ -466,16 +517,16 @@ theorem{
 
 theorem{
   name: closing_settings_returns_what_was_behind_and_asks_focus_back,
-  parameters: [c : Nat, p : Nat, ch : Nat, w : Nat, h : Nat, sec : Nat, t : Nat, ts : (List Nat)],
-  statement: ((step (step (record FrameState {phase := 1, column := c, panel := p, overlay := 0, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, tabs := ts}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 7, a := 0, b := 0})) = (record FrameState {phase := 1, column := c, panel := p, overlay := 0, chat := ch, width := w, host := h, section := sec, tab := t, effect := 2, tabs := ts})),
+  parameters: [c : Nat, p : Nat, ch : Nat, w : Nat, h : Nat, sec : Nat, t : Nat, ts : (List Nat), sh : Nat],
+  statement: ((step (step (record FrameState {phase := 1, column := c, panel := p, overlay := 0, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, share := sh, tabs := ts}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 7, a := 0, b := 0})) = (record FrameState {phase := 1, column := c, panel := p, overlay := 0, chat := ch, width := w, host := h, section := sec, tab := t, effect := 2, share := sh, tabs := ts})),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
   name: while_settings_is_open_nothing_behind_it_acts,
-  parameters: [c : Nat, p : Nat, ch : Nat, w : Nat, h : Nat, sec : Nat, t : Nat, ts : (List Nat)],
-  statement: ((step (step (step (step (step (step (step (step (step (step (step (record FrameState {phase := 1, column := c, panel := p, overlay := 4, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, tabs := ts}) (record FrameEvent {kind := 1, a := 0, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0})) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 4, a := 0, b := 0})) (record FrameEvent {kind := 6, a := 0, b := 0})) (record FrameEvent {kind := 8, a := 0, b := 0})) (record FrameEvent {kind := 9, a := 5, b := 0})) (record FrameEvent {kind := 12, a := 1, b := 0})) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) (record FrameEvent {kind := 16, a := 0, b := 0})) = (record FrameState {phase := 1, column := c, panel := p, overlay := 4, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, tabs := ts})),
+  parameters: [c : Nat, p : Nat, ch : Nat, w : Nat, h : Nat, sec : Nat, t : Nat, ts : (List Nat), sh : Nat],
+  statement: ((step (step (step (step (step (step (step (step (step (step (step (step (step (record FrameState {phase := 1, column := c, panel := p, overlay := 8, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, share := sh, tabs := ts}) (record FrameEvent {kind := 1, a := 0, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0})) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 4, a := 0, b := 0})) (record FrameEvent {kind := 6, a := 0, b := 0})) (record FrameEvent {kind := 8, a := 0, b := 0})) (record FrameEvent {kind := 9, a := 5, b := 0})) (record FrameEvent {kind := 12, a := 1, b := 0})) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) (record FrameEvent {kind := 16, a := 0, b := 0})) (record FrameEvent {kind := 17, a := 1, b := 0})) (record FrameEvent {kind := 18, a := 600, b := 0})) = (record FrameState {phase := 1, column := c, panel := p, overlay := 8, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, share := sh, tabs := ts})),
   proof: reflexivity{},
   axioms: []
 }
@@ -483,7 +534,7 @@ theorem{
 theorem{
   name: one_menu_gives_way_to_the_next_and_a_second_press_closes_it,
   parameters: [],
-  statement: ((((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 4, a := 0, b := 0})) overlay) =? (overMore)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 3, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 5, a := 0, b := 0})) overlay) =? (overSettings)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0})) overlay) =? (overNone)) && ((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 6, a := 0, b := 0})) overlay) =? (overSettings)))))) = true),
+  statement: ((((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 4, a := 0, b := 0})) overlay) =? (overMore)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 3, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 5, a := 0, b := 0})) overlay) =? (overSettings)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0})) overlay) =? (overNone)) && ((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 6, a := 0, b := 0})) overlay) =? (overSettings)))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -491,7 +542,7 @@ theorem{
 theorem{
   name: the_regions_fill_the_window_at_every_size_kept,
   parameters: [],
-  statement: ((((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 375) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 700) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 800) && (((((columnWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 1099) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 1100) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 1440) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 2000) && (((((columnWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 2560) && ((((columnWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 2560))))))))) = true),
+  statement: ((((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 375) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 700) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 800) && (((((columnWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 1099) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 1100) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 1440) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 2000) && (((((columnWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 2560) && ((((columnWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}))) =? 2560))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -499,7 +550,7 @@ theorem{
 theorem{
   name: a_narrow_window_floats_the_column_and_the_panel_takes_the_talk_s_place,
   parameters: [],
-  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) column) =? 0) && (((columnMode (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0}))) =? (modeFloating)) && (((talkWide (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0}))) =? 700) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 10, a := 1280, b := 0})) column) =? 1) && (((panelMode (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 900, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0}))) =? (modeInstead)) && (((talkWide (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 900, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0}))) =? 0) && ((talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) =? 1012))))))) = true),
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) column) =? 0) && (((columnMode (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0}))) =? (modeFloating)) && (((talkWide (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0}))) =? 700) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 10, a := 1280, b := 0})) column) =? 1) && (((panelMode (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 900, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0}))) =? (modeInstead)) && (((talkWide (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 900, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0}))) =? 0) && ((talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)})) =? 1063))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -507,7 +558,7 @@ theorem{
 theorem{
   name: get_hologram_is_offered_in_the_browser_and_not_in_the_app,
   parameters: [],
-  statement: ((((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (nil Nat)) 15) =? 8) && (((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 1, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (nil Nat)) 15) =? 7) && ((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (nil Nat)) 24) =? (sayGetHologram)))) = true),
+  statement: ((((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (nil Nat)) 15) =? 8) && (((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 1, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (nil Nat)) 15) =? 7) && ((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (nil Nat)) 24) =? (sayGetHologram)))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -515,7 +566,31 @@ theorem{
 theorem{
   name: a_tab_added_is_shown_and_current_and_closing_it_shows_its_neighbour,
   parameters: [],
-  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) tab) =? 1) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) panel) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) tab) =? 2) && (((WindowDesk::nthOr (project (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tabs) 0) =? 5) && (((project (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tab) =? 1) && (((project (step (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 12, a := 1, b := 0})) (record FrameEvent {kind := 15, a := 2, b := 0})) tab) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tab) =? 0) && (((tabCount (step (step (step (step (step (step (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0}))) =? (mostTabs)) && ((tabCount (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 9, b := 0}))) =? 0))))))))) = true),
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) tab) =? 1) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) panel) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) tab) =? 2) && (((WindowDesk::nthOr (project (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tabs) 0) =? 5) && (((project (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tab) =? 1) && (((project (step (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 12, a := 1, b := 0})) (record FrameEvent {kind := 15, a := 2, b := 0})) tab) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tab) =? 0) && (((tabCount (step (step (step (step (step (step (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0}))) =? (mostTabs)) && ((tabCount (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 9, b := 0}))) =? 0))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_menu_of_the_top_line_opens_gives_way_and_closes,
+  parameters: [],
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 1, b := 0})) overlay) =? (overFile)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 1, b := 0})) (record FrameEvent {kind := 17, a := 3, b := 0})) overlay) =? (overView)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 4, b := 0})) (record FrameEvent {kind := 17, a := 4, b := 0})) overlay) =? (overNone)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 2, b := 0})) (record FrameEvent {kind := 7, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 1, b := 0})) (record FrameEvent {kind := 8, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 5, b := 0})) overlay) =? (overNone)) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 0, b := 0})) overlay) =? (overNone)) && ((not (isModal (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 17, a := 4, b := 0})))) && ((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 17, a := 2, b := 0})) overlay) =? (overEdit)))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_panel_s_width_is_the_person_s_within_bounds_and_the_regions_still_fill,
+  parameters: [],
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0})) share) =? 60) && (((panelWide (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0}))) =? 596) && (((((columnWide (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0}))) + (talkWide (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0})))) + (panelWide (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0})))) =? 1280) && (((project (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 5, b := 0})) share) =? (shareLeast)) && (((project (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 5000, b := 0})) share) =? (shareMost)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0})) (record FrameEvent {kind := 18, a := 0, b := 0})) share) =? (shareStart)) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 18, a := 600, b := 0})) share) =? (shareStart)) && ((project (step (step (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), tabs := (nil Nat)}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 18, a := 600, b := 0})) share) =? (shareStart))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: each_space_is_the_one_before_by_about_the_golden_ratio_and_so_is_the_split,
+  parameters: [],
+  statement: (((((prim multiply 3 (pxSpaceA) : Nat) <=? (prim multiply 2 (pxSpaceB) : Nat)) && ((prim multiply 10 (pxSpaceB) : Nat) <=? (prim multiply 17 (pxSpaceA) : Nat))) && ((((prim multiply 3 (pxSpaceB) : Nat) <=? (prim multiply 2 (pxSpaceC) : Nat)) && ((prim multiply 10 (pxSpaceC) : Nat) <=? (prim multiply 17 (pxSpaceB) : Nat))) && ((((prim multiply 3 (pxSpaceC) : Nat) <=? (prim multiply 2 (pxSpaceD) : Nat)) && ((prim multiply 10 (pxSpaceD) : Nat) <=? (prim multiply 17 (pxSpaceC) : Nat))) && ((((prim multiply 3 (pxSpaceD) : Nat) <=? (prim multiply 2 (pxSpaceE) : Nat)) && ((prim multiply 10 (pxSpaceE) : Nat) <=? (prim multiply 17 (pxSpaceD) : Nat))) && ((((prim multiply 3 (pxSpaceE) : Nat) <=? (prim multiply 2 (pxSpaceF) : Nat)) && ((prim multiply 10 (pxSpaceF) : Nat) <=? (prim multiply 17 (pxSpaceE) : Nat))) && ((((prim multiply 3 (pxText) : Nat) <=? (prim multiply 2 (pxTextLarge) : Nat)) && ((prim multiply 10 (pxTextLarge) : Nat) <=? (prim multiply 17 (pxText) : Nat))) && (((prim multiply 3 (shareStart) : Nat) <=? (prim multiply 2 (prim subtract 100 (shareStart) : Nat) : Nat)) && ((prim multiply 10 (prim subtract 100 (shareStart) : Nat) : Nat) <=? (prim multiply 17 (shareStart) : Nat))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -539,7 +614,7 @@ theorem{
 theorem{
   name: an_encoded_frame_ask_decodes_to_itself,
   parameters: [],
-  statement: ((decodeFrame (eventNums (record FrameEvent {kind := 12, a := 1, b := 0}) (stateNums (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, tabs := (cons 2 (cons 5 (nil Nat)))}) (nil Nat)))) = (ctor Option.some [FrameAsk] (record FrameAsk {event := (record FrameEvent {kind := 12, a := 1, b := 0}), state := (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, tabs := (cons 2 (cons 5 (nil Nat)))})}))),
+  statement: ((decodeFrame (eventNums (record FrameEvent {kind := 12, a := 1, b := 0}) (stateNums (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, share := (shareStart), tabs := (cons 2 (cons 5 (nil Nat)))}) (nil Nat)))) = (ctor Option.some [FrameAsk] (record FrameAsk {event := (record FrameEvent {kind := 12, a := 1, b := 0}), state := (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, share := (shareStart), tabs := (cons 2 (cons 5 (nil Nat)))})}))),
   proof: reflexivity{},
   axioms: []
 }

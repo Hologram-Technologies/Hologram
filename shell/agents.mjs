@@ -79,6 +79,22 @@ const state = { unread: new Set(), changed: new Map(), HOME, h: null, opening: n
 // is given it, to read what the page did.
 if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.holospaceHome = state;
 
+// Inside Hologram's window frame (window-frame.html frames this page as agents.html?framed): the frame draws the
+// column and the strip, so this page shows the chat alone, tells the frame which projects this browser remembers and
+// which is open, and opens the one the frame names. Only the page that frames it, of this same origin, is told or
+// heard, and it may name only a project remembered here, or none (a new chat).
+const FRAMED = window.parent !== window && new URLSearchParams(location.search).has("framed");
+if (FRAMED) document.body.classList.add("framed");
+const tellFrame = () => {
+  if (!FRAMED) return;
+  window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: String(p.name ?? ""), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
+};
+if (FRAMED) window.addEventListener("message", (event) => {
+  if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "open") return;
+  const id = String(event.data.id ?? "");
+  if (id === "" || remembered().some((p) => p.id === id)) choose(id).catch(() => {});
+});
+
 async function library() {
   // One opening, however many ask at once: two would each open the store, and the second would be left read only.
   state.opening ??= openHolospace({ reprove: "pinned" });
@@ -457,6 +473,7 @@ function shown() {
   side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
   commands();
   panel.refresh();
+  tellFrame();
   $("side-back").disabled = state.at <= 0;
   $("side-forward").disabled = state.at >= state.visited.length - 1;
   if (state.ready) post({ type: "history", chats: (list.find((p) => p.id === project?.id)?.chats ?? []).map((c) => ({ note: c.title, at: c.at })) });
@@ -527,7 +544,11 @@ async function commands() {
 
 // Where the panel says an empty chat's composer is: the pickers are put just above it, and back in their row once
 // something has been said.
+// The chat's frame moves when the window is sized though the composer inside it does not: the pickers are placed again.
+let placed = null;
+window.addEventListener("resize", () => { if (placed) place(placed); });
 function place(m) {
+  placed = m;
   const where = $("where");
   const floating = m.fresh === true && Number.isFinite(m.top) && Number.isFinite(m.left);
   where.classList.toggle("floating", floating);
@@ -678,7 +699,7 @@ window.addEventListener("message", (event) => {
   fromPanel(event.data.message ?? {});
 });
 // The panel is loaded only now, with the listener above in place: its first word, "ready", is heard.
-$("chat").src = "./agents-panel.html";
+$("chat").src = FRAMED ? "./agents-panel.html?framed" : "./agents-panel.html";
 // Ctrl/Cmd+Shift+Space talks, as in the editor (the extension's holospace.talk), when the page itself has the keys.
 window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));
