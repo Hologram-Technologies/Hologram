@@ -461,6 +461,8 @@ export async function gpuDrawer(canvas, width, height, { cols, rows } = gridOf(w
     },
     stop() { atlas.destroy(); screen.destroy(); part.destroy(); },
     lost: device.lost,
+    // Which GPU was given, not only asked for: a browser may ignore the preference. { vendor, architecture, device, description }.
+    adapter: (({ vendor = "", architecture = "", device: model = "", description = "" } = {}) => ({ vendor, architecture, device: model, description }))(adapter.info),
   };
   return drawer;
 }
