@@ -32,9 +32,9 @@
    "code": "LLP2001",
    "message": "phase link: semantic notation: `first` is a keyword; write `var{name: first}` for a variable of that name",
    "primary": {
-    "path": "app/src/Model.lex.tex"
-   },
-   "line": 36
+    "path": "src/App.lex.tex",
+    "line_start": 36
+   }
   }
  ],
  "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{firstly Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Docket,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: unit, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: docketCap,\n  parameters: [],\n  result: Nat,\n  body: 49,\n  executable: true\n}\n\ndefinition{\n  name: sumOf,\n  parameters: [items : (List Docket)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Docket.unit amount tag => (amount + (sumOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: docketLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (docketCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: docketFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (docketLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: docketSample,\n  parameters: [],\n  result: (List Docket),\n  body: (cons (ctor Docket.unit 8 3) (cons (ctor Docket.unit 7 1) (cons (ctor Docket.unit 5 4) (cons (ctor Docket.unit 1 1) (nil Docket))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"

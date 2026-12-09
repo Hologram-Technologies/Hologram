@@ -32,9 +32,9 @@
    "code": "LLP2001",
    "message": "phase link: semantic notation: expected a type, found `)`",
    "primary": {
-    "path": "app/src/Model.lex.tex"
-   },
-   "line": 52
+    "path": "src/App.lex.tex",
+    "line_start": 52
+   }
   }
  ],
  "refuse": "rewrite.nomatch",

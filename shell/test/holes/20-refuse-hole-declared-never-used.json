@@ -1,6 +1,6 @@
 {
  "kind": "equals",
- "note": "q is declared and neither find nor replace holds it",
+ "note": "q is declared and neither find, replace nor `named` holds it",
  "skill": {
   "module": "RefusedEqualsRepairSkill",
   "when": "LexLean's diagnostics hold the words llt4001, prop, bool",
@@ -12,7 +12,7 @@
   "steps": [
    {
     "tool": "rewrite",
-    "input": "{\"path\":\"{{path}}\",\"find\":\"(if ({{?a}} = 0) then\",\"replace\":\"(if ({{?a}} =? 0) then\",\"holes\":{\"a\":\"token\",\"q\":\"diagnostic\"},\"scope\":\"declaration\"}"
+    "input": "{\"path\":\"{{path}}\",\"find\":\"(if ({{?a}} = 0) then\",\"replace\":\"(if ({{?a}} =? 0) then\",\"holes\":{\"a\":\"token\",\"q\":\"diagnostic\"}}"
    }
   ],
   "examples": [

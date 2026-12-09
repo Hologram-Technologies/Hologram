@@ -1,6 +1,6 @@
 {
  "kind": "equals",
- "note": "the same hole must bind the same text everywhere: `(want <=? (xLeft ` does not match",
+ "note": "LLT4001 is placed at the module's first declaration whatever declaration holds the mistake, so its line names none: a rewrite scoped to the declaration writes nothing",
  "skill": {
   "module": "EqualsRepairSkill",
   "when": "LexLean's diagnostics hold the words llt4001, prop, bool",
@@ -12,7 +12,7 @@
   "steps": [
    {
     "tool": "rewrite",
-    "input": "{\"path\":\"{{path}}\",\"find\":\"({{?a}} <=? ({{?a}} \",\"replace\":\"({{?a}} <? ({{?a}} \",\"holes\":{\"a\":\"token\"},\"scope\":\"declaration\"}"
+    "input": "{\"path\":\"{{path}}\",\"find\":\"(if ({{?a}} = 0) then\",\"replace\":\"(if ({{?a}} =? 0) then\",\"holes\":{\"a\":\"token\"},\"scope\":\"declaration\"}"
    }
   ],
   "examples": [
@@ -30,11 +30,11 @@
  "diagnostics": [
   {
    "code": "LLT4001",
-   "message": "phase link: definition `quotaFits`: if condition has type Prop, expected Bool",
+   "message": "phase link: if condition has type Prop, expected Bool",
    "primary": {
-    "path": "app/src/Model.lex.tex"
-   },
-   "line": 40
+    "path": "src/App.lex.tex",
+    "line_start": 5
+   }
   }
  ],
  "refuse": "rewrite.nomatch",

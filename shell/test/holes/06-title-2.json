@@ -32,9 +32,9 @@
    "code": "LLL1004",
    "message": "`Basket` is not a phrase concept",
    "primary": {
-    "path": "app/src/Model.lex.tex"
-   },
-   "line": 3
+    "path": "src/App.lex.tex",
+    "line_start": 3
+   }
   }
  ],
  "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Basket,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: line, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: basketCap,\n  parameters: [],\n  result: Nat,\n  body: 42,\n  executable: true\n}\n\ndefinition{\n  name: weighOf,\n  parameters: [items : (List Basket)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Basket.line amount tag => (amount + (weighOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: basketLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (basketCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: basketFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (basketLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: basketSample,\n  parameters: [],\n  result: (List Basket),\n  body: (cons (ctor Basket.line 1 0) (cons (ctor Basket.line 6 0) (nil Basket))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"

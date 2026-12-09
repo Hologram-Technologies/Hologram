@@ -1,6 +1,6 @@
 {
  "kind": "ctor",
- "note": "the diagnostic quotes two names and the hole does not say which",
+ "note": "two diagnostics quote two names and the hole does not say which (the second diagnostic is made up for this vector)",
  "skill": {
   "module": "CtorRepairSkill",
   "when": "LexLean's diagnostics hold the words llt4001, forward, missing",
@@ -30,11 +30,19 @@
  "diagnostics": [
   {
    "code": "LLT4001",
-   "message": "phase link: definition `rosterSample`: forward or missing function `Roster.piece`",
+   "message": "phase link: forward or missing function `Roster.piece`",
    "primary": {
-    "path": "app/src/Model.lex.tex"
-   },
-   "line": 48
+    "path": "src/App.lex.tex",
+    "line_start": 5
+   }
+  },
+  {
+   "code": "LLT4001",
+   "message": "phase link: unbound local `otherName`",
+   "primary": {
+    "path": "src/App.lex.tex",
+    "line_start": 5
+   }
   }
  ],
  "refuse": "rewrite.ambiguous",

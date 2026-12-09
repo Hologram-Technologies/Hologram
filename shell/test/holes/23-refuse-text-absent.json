@@ -1,6 +1,6 @@
 {
  "kind": "minus",
- "note": "the skill's text is not in the module (a constant mistake, the minus skill)",
+ "note": "the skill's text is not in the module",
  "skill": {
   "module": "MinusRepairSkill",
   "when": "LexLean's diagnostics hold the words llp2001, operator, operand",
@@ -30,11 +30,11 @@
  "diagnostics": [
   {
    "code": "LLT4001",
-   "message": "phase link: definition `packetLeft`: unbound local `packetCap`",
+   "message": "phase link: unbound local `packetCap`",
    "primary": {
-    "path": "app/src/Model.lex.tex"
-   },
-   "line": 32
+    "path": "src/App.lex.tex",
+    "line_start": 5
+   }
   }
  ],
  "refuse": "rewrite.nomatch",
