@@ -37,7 +37,7 @@ if (!answer) { console.error(`no answer from the page in ${seconds} s`); process
 console.log(JSON.stringify({ ...answer, ms }));
 const ours = /^(hologram:\/\/localhost|http:\/\/hologram\.localhost)$/.test(answer.origin);
 if (!ours) { console.error(`the page is not the release's: ${answer.origin}`); process.exit(1); }
-if (answer.booted !== true) { console.error("the release's page loaded, but the shell's script did not draw the agents page"); process.exit(1); }
+if (answer.booted !== true) { console.error("the release's page loaded, but the shell's script did not draw the app's first page"); process.exit(1); }
 console.log(`the release opened and its script ran, in ${ms} ms from start`);
 if (browse) {
   const b = answer.browser ?? { error: "no answer about the Browser" };

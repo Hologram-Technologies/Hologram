@@ -183,7 +183,8 @@ const PROBE: &str = r#"(() => {
     } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
   };
   const look = () => {
-    const booted = !!document.getElementById("new-chat");
+    // Drawn by the page's own script: the frame's tab strip on a computer, the chat page's New chat on a phone.
+    const booted = !!(document.getElementById("strip") || document.getElementById("new-chat"));
     if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
     const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
     const url = __BROWSE__;
