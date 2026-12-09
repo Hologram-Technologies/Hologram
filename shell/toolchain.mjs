@@ -252,6 +252,8 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       const worker = reused ? idle : new Worker(scriptURL(entry), { type: "module" });
       idle = null;
       if (!reused) live += 1;
+      const measureFrom = Date.now();
+      console.warn(`MEASURE job starts: ${job?.command} ${JSON.stringify(job?.args ?? job?.argv ?? null)} files ${job?.project?.files?.length ?? "?"} model ${job?.project?.model ?? "?"} cwd ${job?.cwd ?? "?"} live workers ${live} reused ${reused}`);
       let settle;
       const done = new Promise((resolve, reject) => { settle = { resolve, reject }; });
       let ended = false;
@@ -259,6 +261,7 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       const end = (fn, { ok = false } = {}) => {
         if (ended) return;
         ended = true;
+        console.warn(`MEASURE job ends: ${job?.command} after ${Date.now() - measureFrom} ms ok ${ok}`);
         clearTimeout(timer);
         worker.onmessage = null;
         worker.onerror = null;
@@ -267,7 +270,7 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       };
       const timer = setTimeout(() => end(() => settle.reject(Object.assign(new Error(`the job did not end within ${timeoutMs} ms`), { code: "engine.time" }))), timeoutMs);
       worker.onmessage = ({ data }) => {
-        if (data?.say) return say(data.say.fd, data.say.text);
+        if (data?.say) { console.warn(`MEASURE job says at ${Date.now() - measureFrom} ms: ${String(data.say.text).slice(0, 160)}`); return say(data.say.fd, data.say.text); }
         if (data?.done) {
           if (keep && data.done.kernelOpen) holds.add(`kernel open ${data.done.kernelOpen}`);
           return end(() => settle.resolve(data.done), { ok: true });

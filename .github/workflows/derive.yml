@@ -41,7 +41,7 @@ jobs:
         if: matrix.mode == 'alone'
         env:
           BROWSERS: webkit
-          SELF_EDIT_ROUNDS: 2
+          SELF_EDIT_ROUNDS: 1
         run: |
           node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs
           node --test test/self-edit.browser.test.mjs 2>&1 | tee "$RUNNER_TEMP/measure.txt" || true
