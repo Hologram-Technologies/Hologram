@@ -2328,6 +2328,7 @@ var init_agent_kernel = __esm({
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
       improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
+      repair: ["origin", "checks", "claims", "harm", "principal", "tainted", "consent"],
       roster: ["action", "principal", "target", "name", "reach", "consent"],
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -2341,7 +2342,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse4 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -13081,6 +13082,7 @@ var init_kernel = __esm({
       arrive: "arrive",
       extend: "extend",
       improve: "improve",
+      repair: "repair",
       roster: "roster",
       hold: "hold",
       budget: "budget",
@@ -18781,7 +18783,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:8307393c123f30c5c371a6b624aa6b989036a61ae5bc503d8d0f7efa2da6aa20") ? "blake3:8307393c123f30c5c371a6b624aa6b989036a61ae5bc503d8d0f7efa2da6aa20" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:188768c1ef11a32fec038a87b1a2a4bf9b3e007511717b27c1a48d1044fd89a1") ? "blake3:188768c1ef11a32fec038a87b1a2a4bf9b3e007511717b27c1a48d1044fd89a1" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24037,6 +24039,7 @@ function stepsOf(calls, effectOf) {
   const kept = [];
   for (const c of calls) {
     if (c.answer !== "ok" || c.result && typeof c.result === "object" && "error" in c.result) continue;
+    if (c.by === "harness") continue;
     if (["checkpoint", "restore", "diff", "skill.run", "remember", "plugins.install"].includes(c.name)) continue;
     const check = c.name === "prism.check" || c.name === "lexlean_check" || c.name === "prism.build";
     if (check && c.result?.status !== 0) continue;
@@ -26716,6 +26719,122 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   const useSkills = (fn) => {
     skillsNow = fn;
   };
+  const REPAIR_TRIES = 3;
+  const REPAIRED = ["lexlean_check", "prism.check"];
+  const harmed = /* @__PURE__ */ new Set();
+  let harms = { seen: async (name) => harmed.has(name), note: async (name) => {
+    harmed.add(name);
+  } };
+  const useHarms = (kept) => {
+    harms = kept;
+  };
+  const asWrite = (step) => {
+    const path = rel(step.input?.path), find = step.input?.find, replace = step.input?.replace;
+    if (typeof find !== "string" || !find || typeof replace !== "string") return { error: "rewrite.form", message: "a rewrite names a path, the text to find and its replacement" };
+    const at = `${root}/${path}`;
+    if (!path.endsWith(".lex.tex") || !branch.vfs.fs.exists(at)) return { error: "rewrite.path", message: `${path} is no LexLean module of the branch` };
+    const held = branch.vfs.fs.readFile(at);
+    const text2 = typeof held === "string" ? held : dec28.decode(held);
+    if (!text2.includes(find)) return { error: "rewrite.nomatch", message: `${path} does not hold the text this rewrite replaces` };
+    return { name: "write_file", input: { path, content: text2.split(find).join(replace) } };
+  };
+  const theoremsOf2 = (project) => {
+    const stated = /* @__PURE__ */ new Map();
+    for (const [path, bytes2] of filesOf(branch.vfs, root)) {
+      if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || project !== "" && !path.startsWith(`${project}/`)) continue;
+      const text2 = typeof bytes2 === "string" ? bytes2 : dec28.decode(bytes2);
+      for (const m of text2.matchAll(/theorem\{\s*name:\s*([A-Za-z_][\w']*)\s*,([\s\S]*?)\n\s*proof:/g)) stated.set(`${path}#${m[1]}`, m[2].replace(/\s+/g, " ").trim());
+    }
+    return stated;
+  };
+  async function repairAfter(c, failed, caller, sub) {
+    const project = rel(String(c.input?.project ?? c.input?.dir ?? "")).replace(/^\.$/, "").replace(/\/+$/, "");
+    const diagnostics = Array.isArray(failed.report?.diagnostics) ? failed.report.diagnostics : [];
+    const paths = [.../* @__PURE__ */ new Set([
+      ...diagnostics.map((d) => d?.primary?.path).filter((p) => typeof p === "string").map((p) => [project, "app", p].filter(Boolean).join("/")),
+      ...(failed.places ?? []).map((p) => p.file)
+    ])].filter((p) => typeof p === "string" && p.endsWith(".lex.tex") && branch.vfs.fs.exists(`${root}/${p}`));
+    if (paths.length !== 1) return null;
+    const path = paths[0];
+    const said2 = diagnostics.map((d) => `${d?.code ?? ""} ${d?.message ?? ""}`).join(" ");
+    const fits = (await skillsNow()).filter((k) => k.skill.steps.every((s) => s.tool === "rewrite") && applies(k.skill, said2)).slice(0, REPAIR_TRIES);
+    if (!fits.length) return null;
+    const inner = { ...caller, repairing: true, consent: /* @__PURE__ */ new Set() };
+    const facts = { origin: "own", principal: session.principal === "outside" ? "outside" : "agent", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" };
+    const judge2 = async (more) => (await askAll(kernels, [["repair", { ...facts, ...more }]]))[0];
+    const held = branch.vfs.fs.readFile(`${root}/${path}`);
+    const before = typeof held === "string" ? held : dec28.decode(held);
+    const stated = theoremsOf2(project);
+    const back = async () => {
+      await branch.write(path, before);
+      const now = branch.vfs.fs.readFile(`${root}/${path}`);
+      if ((typeof now === "string" ? now : dec28.decode(now)) !== before) throw Object.assign(new Error(`${path} could not be put back as it was before the repair`), { code: "repair.rollback" });
+    };
+    const tried = [];
+    for (const [n, k] of fits.entries()) {
+      const harm = await harms.seen(k.name) ? "seen" : "none";
+      const best = await judge2({ checks: "passed", claims: "proved", harm });
+      if (best !== "keep" && best !== "ask") {
+        tried.push({ skill: k.name, answer: best });
+        continue;
+      }
+      let steps;
+      try {
+        steps = stepsWith(k.skill, { path });
+      } catch (error) {
+        tried.push({ skill: k.name, answer: "drop", error: error?.code ?? "failed" });
+        continue;
+      }
+      let ok2 = true;
+      for (const step of steps) {
+        const write = asWrite(step);
+        if (write.error || write.input.path !== path) {
+          tried.push({ skill: k.name, answer: "drop", error: write.error ?? "rewrite.path" });
+          ok2 = false;
+          break;
+        }
+        const [w2] = await call([{ id: `${c.id}-repair-${n + 1}-${step.id}`, ...write }], inner);
+        sub.push({ ...w2, input: { path, skill: k.name }, within: c.id, by: "harness" });
+        if (w2.answer !== "ok" || w2.result && typeof w2.result === "object" && "error" in w2.result) {
+          tried.push({ skill: k.name, answer: w2.answer === "ok" ? "drop" : w2.answer, ...w2.result?.error ? { error: w2.result.error } : {} });
+          ok2 = false;
+          break;
+        }
+      }
+      if (!ok2) {
+        await back();
+        continue;
+      }
+      const [again] = await call([{ id: `${c.id}-repair-${n + 1}-check`, name: c.name, input: c.input ?? {} }], inner);
+      sub.push({ ...again, input: c.input ?? {}, within: c.id, by: "harness" });
+      const checks = again.answer === "ok" && again.result?.status === 0 ? "passed" : "failed";
+      let claims = "none";
+      if (checks === "passed") {
+        const after = theoremsOf2(project);
+        if ([...stated].some(([name, statement]) => after.get(name) !== statement)) claims = "failed";
+        else if (stated.size > 0 && c.name === "prism.check") claims = "proved";
+        else if (stated.size > 0) {
+          const [proved] = await call([{ id: `${c.id}-repair-${n + 1}-prove`, name: "prism.check", input: { dir: project || "." } }], inner);
+          sub.push({ ...proved, input: { dir: project || "." }, within: c.id, by: "harness" });
+          claims = proved.answer === "ok" && proved.result?.status === 0 ? "proved" : "failed";
+        }
+      }
+      const answer2 = await judge2({ checks, claims, harm });
+      tried.push({ skill: k.name, answer: answer2 });
+      if (answer2 === "keep") {
+        return { ...again.result, repaired: {
+          skill: k.name,
+          path,
+          failed: { status: failed.status, diagnostics: diagnostics.slice(0, 8).map((d) => ({ code: d?.code ?? null, message: String(d?.message ?? "").slice(0, 300), line: d?.primary?.line_start ?? null })) },
+          note: `The check failed. The learned skill ${k.name} rewrote ${path} and the check then passed${claims === "proved" ? ", with every theorem the project stated still stated and proved" : ""}. The file is no longer what you wrote: read it before you change it again.`
+        } };
+      }
+      await back();
+      if (claims === "failed") await harms.note(k.name);
+      if (answer2 === "ask") break;
+    }
+    return { ...failed, repair: { tried, ...tried.at(-1)?.answer === "ask" ? { waiting: `The learned skill ${tried.at(-1).skill} repairs this, and it waits for the person's yes; the module is as you left it.` } : {} } };
+  }
   let helpers = null;
   const useHelpers = (h) => {
     helpers = h;
@@ -26982,7 +27101,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
             const steps = stepsWith(found.skill, c.input?.vars ?? {});
             const ran = [];
             for (const step of steps) {
-              const [r] = await call([{ ...step, id: `${c.id}-${step.id}` }], caller);
+              const write = step.name === "rewrite" ? asWrite(step) : step;
+              const [r] = write.error ? [{ id: `${c.id}-${step.id}`, name: "rewrite", answer: "ok", result: write }] : await call([{ ...write, id: `${c.id}-${step.id}` }], caller);
               ran.push(r);
               if (r.answer !== "ok" || r.result && typeof r.result === "object" && "error" in r.result) break;
             }
@@ -27002,6 +27122,14 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       } catch (error) {
         result = { error: error?.code ?? "failed", message: String(error?.message ?? error) };
       }
+      if (REPAIRED.includes(c.name) && !caller.repairing && result && typeof result === "object" && Number.isInteger(result.status) && result.status !== 0) {
+        const sub = [];
+        const repaired = await repairAfter(c, result, caller, sub);
+        if (repaired) {
+          result = repaired;
+          out.push(...sub);
+        }
+      }
       const label3 = store ? (await store.putBlob(enc33.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
@@ -27014,7 +27142,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     candidates.clear();
   };
   const all = () => [...toolList(), ...Object.entries(machineRows).map(([name, t]) => ({ name, description: t.description, schema: t.schema })), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session, useHarms });
 }
 var COMPONENTS, enc33, dec28, CLASS, SELECTION, selected, UNSUPPORTED, LEXLEAN_CODE, str3, obj3, dirArg, TOOLS, toolList, mcpToolList, quote, NETWORK, outside;
 var init_agent_tools = __esm({

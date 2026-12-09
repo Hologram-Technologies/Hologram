@@ -222,6 +222,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with improve are answered by the agent kernel, by HolospaceImprove
 
+  @HK-1033 @build
+  Scenario: A skill's rewrite at a failed check is kept only when the module then checks and every theorem the project stated before the rewrite is still stated as it was and proved; never for an outside agent or in a tainted session without the person's yes; a peer's or a registry skill unasked only where those theorems are proved, and withdrawn on its first harm; the agent never withdraws the person's own skill
+    Given the model in app/src/HolospaceRepairProofs.lex.tex
+    When prism-code check proves its 13 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with repair are answered by the agent kernel, by HolospaceRepair
+
   @HK-96 @build
   Scenario: A named agent is made, renamed, pinned or deleted only as the roster allows: it never holds more than Q does, Q itself is never renamed or deleted, no two agents share a name, and only the person, with a fresh yes, deletes an agent or changes what it may hold
     Given the model in app/src/HolospaceRosterProofs.lex.tex
