@@ -18,6 +18,7 @@ import { createMedia } from "./media.mjs";
 import { canonical, recordAddress } from "./kappa.mjs";
 import { sender, receiver } from "./stream.mjs";
 import { search as musicSearch, albumTracks, videoFor, player } from "./music.mjs";
+import { WIDGETS, announce } from "./dock.mjs";
 import { table, where } from "./table.mjs";
 import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, youtube, weather, body, article, extract, located, bluesky, gdelt, matchesCid, live, opened, commons } from "./sources.mjs";
 /** True when nobody can see this page: the tab is hidden, or the frame that shows it says its tab is not in view (event 16). */
@@ -39,7 +40,11 @@ const homeMode = new URLSearchParams(location.search).has("home") || !["localhos
 // Framed: the page is the home of a frame that has its own field. The model then draws no field of its own, search text
 // comes in from the frame as event 2, and a link that leaves is reported to the frame as event 10 instead of followed.
 const framed = homeMode && new URLSearchParams(location.search).has("framed") && window.parent !== window;
-if (homeMode) { document.body.classList.add("viewonly", "homeonly"); if (new URLSearchParams(location.search).has("details")) document.body.classList.add("details"); $("page").classList.add("home"); document.title = "Hologram"; }
+if (homeMode) { document.body.classList.add("viewonly", "homeonly"); if (new URLSearchParams(location.search).has("details")) document.body.classList.add("details");
+  // One widget alone (?widget=<its address>): the same page with only that widget in view, filling the window, so a
+  // frame can show it in a column or on a desktop and it works there as it does here. home.css does the showing.
+  { const one = WIDGETS.find((w) => w.key === new URLSearchParams(location.search).get("widget")); if (one) document.body.dataset.solo = one.id; }
+  announce((key) => `${location.pathname}?home&framed&widget=${key}`); $("page").classList.add("home"); document.title = "Hologram"; }
 
 // A key for matching an answer to the text that was sent. It is local to this page and is not the model's address:
 // the address is LexLean's own source ID, which comes back with the projection (see `code.sourceId`).

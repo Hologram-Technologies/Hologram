@@ -34,8 +34,20 @@ const still = (video) => { try { return video && video.videoWidth ? draw(video, 
  * { playing, title, by, art, video, at, length, next, prev, search }; `act(what, message)` does what the frame asked,
  * and for "search" answers a list of { id, title, by, art }.
  */
+/** A widget's address: the BLAKE3 label of the text that names it. The same every visit and every release. */
+export const keyOf = (id) => kappa(new TextEncoder().encode(`hologram/widget/1 home ${id}`));
+/** Every widget of the home page: its name, and whether it says what plays (a card with controls) as well. */
+export const WIDGETS = [["music", "Music", true], ["video", "Video", true], ["now", "Now", false], ["films", "Films", false], ["games", "Games", false], ["wallet", "Wallet", false], ["github", "GitHub", false], ["markets", "Markets", false], ["weather", "Weather", false]]
+  .map(([id, name, plays]) => ({ id, name, plays, key: keyOf(id) }));
+/** Says to the frame which widgets this page has and the address that shows each one alone; said again when asked. */
+export function announce(addressOf) {
+  if (!framed) return;
+  const say = () => parent.postMessage({ hologramFrame: 1, type: "widgets", items: WIDGETS.map((w) => ({ key: w.key, name: w.name, plays: w.plays, address: addressOf(w.key) })) }, location.origin);
+  addEventListener("message", (e) => { if (e.source === parent && e.origin === location.origin && e.data?.hologramFrame === 1 && e.data.type === "widgets" && !e.data.items) say(); });
+  say();
+}
 export function widget(id, name, read, act) {
-  const key = kappa(new TextEncoder().encode(`hologram/widget/1 home ${id}`));   // the same every visit and every release
+  const key = keyOf(id);
   const stat = (seen[id] = { key, framed, sent: 0, last: null, asked: [] }); show();
   if (!framed) return { key, tell() {} };
   let fixed = "", sentAt = -1, sentTime = 0, timer = 0, live = false, grabbed = null, grabbedFor = "";
