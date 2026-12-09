@@ -382,11 +382,12 @@ async function run() {
   answers.page = first;
   await sleep(1500);
   answers.screenshotFirst = shot("first.png");
-  if (!first.measured || !first.value.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${first.measured ? first.value.url : first.reason}`);
   // A webview too old for the shell's script shows the shell's update page (old-webview.js) and nothing else: that page
-  // is the answer for such a device, checked here, and the rest is not asked of it.
-  answers.oldWebview = await ask(page, `({ shown: document.documentElement.getAttribute("data-old-webview"), says: (document.querySelector('[role="alert"]')?.innerText ?? "").replace(/\s+/g, " ").trim() })`);
-  if (answers.oldWebview.measured && answers.oldWebview.value.shown) { page.close(); return; }
+  // is the answer for such a device, checked here, and the rest is not asked of it. The question is ES5, as the page's
+  // other questions are not: an old engine refuses them as it refuses the shell.
+  answers.oldWebview = await ask(page, `(function () { var box = document.querySelector('[role="alert"]'); return { shown: document.documentElement.getAttribute("data-old-webview"), url: location.href, says: box ? box.innerText.replace(/\s+/g, " ").trim() : "" }; })()`);
+  if (answers.oldWebview.measured && answers.oldWebview.value.shown && answers.oldWebview.value.url.startsWith(EXPECT)) { page.close(); return; }
+  if (!first.measured || !first.value.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${first.measured ? first.value.url : first.reason}`);
 
   answers.isolation = await ask(page, Q_ISOLATION);
   answers.agent = await ask(page, Q_AGENT);
