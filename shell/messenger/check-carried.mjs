@@ -37,6 +37,12 @@ const top0 = join(here, "engine", kept.engine.version), manifest = JSON.parse(aw
 if (manifest.version !== kept.engine.version || manifest.commit !== kept.engine.commit) faults.push("engine/manifest.json: names another version or commit than carried.json");
 for (const [name, hash] of Object.entries(manifest.files)) { let b = null; try { b = await readFile(join(top0, name)); } catch { /* reported below */ }
   if (!b || blake3Hex(new Uint8Array(b)) !== hash) faults.push(`engine/${name}: ${b ? "differs from" : "is missing against"} the engine's manifest`); }
+// Only loadArchive refuses an altered archive in this runtime; parseArchive and resolveArchive record the failure and go on.
+// So neither may be named anywhere in the engine or in the page, assembled or carried: every archive must go through load or loadArchive.
+for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]vendor[\/]/.test(x)), join(here, "view", "messenger.js"), join(here, "carried", "client.html"), join(here, "assemble.mjs")]) {
+  let text; try { text = await readFile(f, "utf8"); } catch { continue; }
+  if (/(parseArchive|resolveArchive)/.test(text)) faults.push(`${relative(here, f).split("\\").join("/")}: names parseArchive or resolveArchive; an altered archive could be used`);
+}
 const checkouts = { engine: arg("--engine"), "worker-runtime": arg("--runtime") };
 const compared = {};
 for (const part of Object.keys(PARTS)) {
