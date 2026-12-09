@@ -11365,18 +11365,18 @@ function attributesAfter(step, result) {
   return {};
 }
 function tracingMiddleware(tracer, step) {
-  return (next, context) => async (args) => tracer.startActiveSpan(`prism.${step}`, { kind: KIND_INTERNAL, attributes: attributesBefore(step, args, context) }, async (span) => {
+  return (next, context) => async (args) => tracer.startActiveSpan(`prism.${step}`, { kind: KIND_INTERNAL, attributes: attributesBefore(step, args, context) }, async (span2) => {
     try {
       const result = await next(args);
-      span.setAttributes(attributesAfter(step, result));
+      span2.setAttributes(attributesAfter(step, result));
       return result;
     } catch (error) {
-      span.recordException(error);
-      span.setStatus({ code: STATUS_ERROR, message: error?.message ?? String(error) });
-      if (error?.code) span.setAttribute("prism.error.code", error.code);
+      span2.recordException(error);
+      span2.setStatus({ code: STATUS_ERROR, message: error?.message ?? String(error) });
+      if (error?.code) span2.setAttribute("prism.error.code", error.code);
       throw error;
     } finally {
-      span.end();
+      span2.end();
     }
   });
 }
@@ -23984,7 +23984,7 @@ function checkSkill(skill) {
   return skill;
 }
 function checkRewrite(input) {
-  const { find, replace, holes = {}, at = {}, scope = "module" } = input ?? {};
+  const { find, replace, holes = {}, at = {}, scope = "module", named } = input ?? {};
   if (typeof find !== "string" || !find || typeof replace !== "string") return fail4("rewrite.form", "a rewrite names a path, the text to find and its replacement");
   if (!["module", "declaration"].includes(scope)) return fail4("skill.holes", "scope is module or declaration");
   for (const [name, kind] of Object.entries(holes)) {
@@ -23995,7 +23995,8 @@ function checkRewrite(input) {
     if (name in at && (holesIn(at[name]).length !== 1 || holesIn(at[name])[0] !== name)) return fail4("skill.holes", `${name}: its pattern holds that one hole`);
   }
   for (const name of /* @__PURE__ */ new Set([...holesIn(find), ...holesIn(replace)])) if (!(name in holes)) return fail4("skill.holes", `${name} is not declared`);
-  for (const name of Object.keys(holes)) if (![...holesIn(find), ...holesIn(replace)].includes(name)) return fail4("skill.holes", `${name} is declared and never used`);
+  if (named !== void 0 && holes[named] !== "diagnostic") return fail4("skill.holes", "the declaration is named by a diagnostic hole");
+  for (const name of Object.keys(holes)) if (![...holesIn(find), ...holesIn(replace), named].includes(name)) return fail4("skill.holes", `${name} is declared and never used`);
   for (const name of Object.keys(at)) if (!(name in holes)) return fail4("skill.holes", `${name} has a pattern and is not declared`);
   return null;
 }
@@ -24011,37 +24012,61 @@ function regexOf(pattern, bound, flags) {
   }
   return new RegExp(out + esc(pattern.slice(last)), flags);
 }
+function declarationsOf(lines) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^[a-z][a-z_]*\{/.test(lines[i])) continue;
+    let to = i;
+    const depth = (line) => [...line].reduce((n, c) => n + (c === "{" ? 1 : c === "}" ? -1 : 0), 0);
+    if (depth(lines[i]) !== 0) {
+      to = i + 1;
+      while (to < lines.length && lines[to] !== "}" && !/^[a-z][a-z_]*\{/.test(lines[to]) && !lines[to].startsWith("\\end{")) to++;
+      if (lines[to] !== "}") return null;
+    }
+    out.push({ from: i, to, name: /(?:^|[{\s])name:\s*([A-Za-z0-9_'.]+)\s*(?:,|\}|$)/m.exec(lines.slice(i, to + 1).join("\n"))?.[1] ?? null });
+    i = to;
+  }
+  return out;
+}
 function declarationAt(text2, line) {
-  const lines = text2.split("\n");
-  let s = Math.min(Math.max(line - 1, 0), lines.length - 1);
-  while (s >= 0 && !/^(definition|theorem|inductive|structure)\{/.test(lines[s])) s--;
-  if (s < 0) return null;
-  let e = s;
-  while (e < lines.length && lines[e] !== "}") e++;
-  const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0);
-  return [off(s), Math.min(off(e + 1), text2.length)];
+  const lines = text2.split("\n"), all = declarationsOf(lines), d = all?.find((x) => x.from <= line - 1 && line - 1 <= x.to);
+  return d ? span(lines, d) : null;
+}
+function declarationNamed(text2, name) {
+  const lines = text2.split("\n"), found = (declarationsOf(lines) ?? []).filter((x) => x.name === name);
+  return found.length === 1 ? span(lines, found[0]) : null;
 }
 function rewriteText(input, text2, diagnostics = []) {
   const bad = checkRewrite(input);
   if (bad) return bad;
-  const { find, replace, holes = {}, at = {}, scope = "module" } = input, bound = {};
-  if (!diagnostics.length && (scope === "declaration" || Object.values(holes).some((kind) => kind !== "token"))) return fail4("rewrite.diagnostic", "this rewrite binds from a failed check's diagnostics, and there is none here");
+  const { find, replace, holes = {}, at = {}, scope = "module", named } = input, bound = {};
   const needsRegion = scope === "declaration" || Object.values(holes).includes("declaration");
-  const region = needsRegion ? declarationAt(text2, diagnostics[0]?.line ?? diagnostics[0]?.primary?.line_start ?? 0) : null;
-  if (needsRegion && !region) return fail4("rewrite.nomatch", "the diagnostic names no declaration");
-  for (const [name, kind] of Object.entries(holes)) {
-    if (kind === "token") continue;
-    let got;
-    if (kind === "diagnostic") {
-      const said2 = diagnostics.map((d) => String(d?.message ?? ""));
-      got = at[name] ? said2.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said2.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1]));
-    } else got = [...text2.slice(region[0], region[1]).matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name]);
+  if (!diagnostics.length && (needsRegion || Object.values(holes).includes("diagnostic"))) return fail4("rewrite.diagnostic", "this rewrite binds from a failed check's diagnostics, and there is none here");
+  const bind = (name, got) => {
     const distinct = [...new Set(got)];
     if (!distinct.length) return fail4("rewrite.nomatch", `${name} binds nothing`);
     if (distinct.length > 1) return fail4("rewrite.ambiguous", `${name} could be ${distinct.join(" or ")}`);
     bound[name] = distinct[0];
+    return null;
+  };
+  const said2 = diagnostics.map((d) => String(d?.message ?? ""));
+  for (const [name, kind] of Object.entries(holes)) {
+    if (kind !== "diagnostic") continue;
+    const no = bind(name, at[name] ? said2.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said2.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1])));
+    if (no) return no;
   }
-  const free = [...new Set(holesIn(find))].filter((n) => !(n in bound)), [from, to] = region && scope === "declaration" ? region : [0, text2.length], part = text2.slice(from, to);
+  let region = null;
+  if (needsRegion) {
+    const placed = diagnostics.find((d) => Number.isInteger(lineOf3(d)) && !UNPLACED.has(d?.code));
+    region = named ? declarationNamed(text2, bound[named]) : placed ? declarationAt(text2, lineOf3(placed)) : null;
+    if (!region) return fail4("rewrite.nomatch", named ? `no one declaration is named ${bound[named]}` : "the diagnostics place the mistake in no declaration");
+  }
+  for (const [name, kind] of Object.entries(holes)) {
+    if (kind !== "declaration") continue;
+    const no = bind(name, [...text2.slice(region[0], region[1]).matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name]));
+    if (no) return no;
+  }
+  const free = [...new Set(holesIn(find))].filter((n) => !(n in bound)), [from, to] = scope === "declaration" ? region : [0, text2.length], part = text2.slice(from, to);
   const hits = [...part.matchAll(regexOf(find, bound, "g"))];
   if (!hits.length) return fail4("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
   if (free.length && hits.length > 1) return fail4("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
@@ -24132,7 +24157,7 @@ function generalise(steps, vars = {}) {
     return { tool: s.name, input: text2 };
   });
 }
-var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
+var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, UNPLACED, lineOf3, span, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
 var init_skill = __esm({
   "skill.mjs"() {
     refuse26 = (code, message) => {
@@ -24148,6 +24173,12 @@ var init_skill = __esm({
     fail4 = (code, message) => ({ error: code, message });
     holesIn = (s) => [...String(s ?? "").matchAll(HOLE)].map((m) => m[1]);
     whole = (inner) => `(?<![${N}])${inner}(?![${N}])`;
+    UNPLACED = /* @__PURE__ */ new Set(["LLT4001"]);
+    lineOf3 = (d) => d?.line ?? d?.primary?.line_start;
+    span = (lines, d) => {
+      const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0);
+      return [off(d.from), off(d.to) + lines[d.to].length];
+    };
     wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
     variablesOf = (skill) => [...new Set(skill.steps.flatMap((s) => [...s.input.matchAll(VAR)].map((m) => m[1])))].sort();
     STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
@@ -24158,7 +24189,7 @@ var init_skill = __esm({
 });
 
 // fleet.mjs
-function lineOf3(word, labels2) {
+function lineOf4(word, labels2) {
   const fields2 = FIELDS3[word] ?? refuse27("fleet.word", `${JSON.stringify(word)} is not a word of the fleet kernel`);
   return fields2.map((name) => typeof labels2?.[name] === "string" && WORD3.test(labels2[name]) ? labels2[name] : "?").join(" ");
 }
@@ -24233,7 +24264,7 @@ function coresLabels(what) {
 function fleetKernel(kernels) {
   const asker = {
     async ask(word, labels2) {
-      const line = lineOf3(word, labels2);
+      const line = lineOf4(word, labels2);
       try {
         return String(await kernels[word].decide(line));
       } catch {
@@ -24242,7 +24273,7 @@ function fleetKernel(kernels) {
     },
     async demand(word, labels2, go = GO2[word]) {
       const answer2 = await asker.ask(word, labels2);
-      if (!go.includes(answer2)) refuse27(`fleet.${word}`, `the fleet kernel's ${word} word answered ${answer2} for ${word} ${lineOf3(word, labels2)}`, { answer: answer2, line: `${word} ${lineOf3(word, labels2)}` });
+      if (!go.includes(answer2)) refuse27(`fleet.${word}`, `the fleet kernel's ${word} word answered ${answer2} for ${word} ${lineOf4(word, labels2)}`, { answer: answer2, line: `${word} ${lineOf4(word, labels2)}` });
       return answer2;
     }
   };
@@ -30633,10 +30664,10 @@ function partsOf({ system = "", files = "", tools = [], messages = [] }) {
   }
   return { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
 }
-function stepsText(span, { most = 1500 } = {}) {
+function stepsText(span2, { most = 1500 } = {}) {
   const cut = (text2) => text2.length > most ? `${text2.slice(0, most)} [cut: ${text2.length - most} more characters]` : text2;
   const lines = [];
-  for (const message of span) {
+  for (const message of span2) {
     for (const block2 of blocksOf2(message)) {
       if (block2.type === "text") lines.push(`${message.role === "assistant" ? "The agent said" : "It was told"}: ${cut(block2.text)}`);
       else if (block2.type === "tool_use") lines.push(`The agent called ${block2.name} with ${cut(JSON.stringify(block2.input ?? {}))}`);
@@ -30649,9 +30680,9 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   const pairs = Math.floor((messages.length - 1) / 2);
   const steps = pairs - keep2;
   if (messages.length < 3 || messages[0].role !== "user" || steps < 1) return { messages: null, kept: "nothing old enough" };
-  const span = messages.slice(1, 1 + 2 * steps);
-  if (span.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
-  const bytes2 = enc36.encode(JSON.stringify(span));
+  const span2 = messages.slice(1, 1 + 2 * steps);
+  if (span2.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
+  const bytes2 = enc36.encode(JSON.stringify(span2));
   let label3 = null, original = "missing";
   try {
     label3 = (await store.putBlob(bytes2)).label;
@@ -30660,8 +30691,8 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   } catch {
     original = "missing";
   }
-  const own = span.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
-  const items = [...new Set(span.flatMap((m) => m.role === "assistant" ? ["turn"] : blocksOf2(m).some((b) => b.type === "tool_result") ? ["result"] : []))];
+  const own = span2.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
+  const items = [...new Set(span2.flatMap((m) => m.role === "assistant" ? ["turn"] : blocksOf2(m).some((b) => b.type === "tool_result") ? ["result"] : []))];
   if (!items.length) return { messages: null, kept: "nothing but the person's own words" };
   const all = async (call) => {
     for (const item of items) if (await decide2({ item, fill, original, call }) !== "summarise") return false;
@@ -30670,7 +30701,7 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   if (!await all("allowed")) return { messages: null, kept: fill !== "over" ? "under the threshold" : original !== "kept" ? "the steps could not be stored" : "the compact word answered keep" };
   let text2 = null;
   try {
-    text2 = String(await summarise(stepsText(span)) ?? "").trim();
+    text2 = String(await summarise(stepsText(span2)) ?? "").trim();
   } catch {
     text2 = null;
   }
@@ -31491,8 +31522,8 @@ Predict their next edit in this file, usually the same change carried on somewhe
       return null;
     }
     if (!e || e.none || !Number.isSafeInteger(e.line) || e.line < 1 || typeof e.old !== "string" || typeof e.new !== "string" || !e.old || e.old === e.new) return null;
-    const span = e.old.split("\n").length;
-    return lines.slice(e.line - 1, e.line - 1 + span).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
+    const span2 = e.old.split("\n").length;
+    return lines.slice(e.line - 1, e.line - 1 + span2).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
   }
   async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen2 = await modelFor(modelName);
