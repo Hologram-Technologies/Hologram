@@ -907,7 +907,7 @@ body[data-solo="music"] #frame > #player, body[data-solo="video"] #frame > #film
 body[data-solo="games"] #frame > #games, body[data-solo="wallet"] #frame > #wallet, body[data-solo="github"] #frame > #github, body[data-solo="markets"] #frame > #markets,
 body[data-solo="weather"] #page aside.weather {
   visibility: visible; pointer-events: auto; position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; min-height: 100% !important; max-height: 100%;
-  margin: 0; box-sizing: border-box; border-radius: 0; overflow-y: auto; scrollbar-width: thin; z-index: 3;
+  margin: 0; box-sizing: border-box; border-radius: 0; overflow: hidden; z-index: 3;   /* what does not fit is cut, never scrolled: the widget says how tall it is (dock.mjs) */
 }
 body[data-solo="video"] #frame > #film { height: 100% !important; overflow: hidden; }
 body[data-solo="games"] #frame > #games-found { visibility: visible; pointer-events: auto; }
