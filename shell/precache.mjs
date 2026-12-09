@@ -34,7 +34,9 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 const LATER_PAGES = ["names.html", "machines.html"];
 const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs"];
 const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
-const LATER = [...LATER_PAGES, ...LATER_KERNELS, "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+// page is Hologram's home page (the frame's Browser tab opens page/index.html): 17 MB with its games and wallet, so it
+// is kept as it is first asked, and a first visit fetches none of it.
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";

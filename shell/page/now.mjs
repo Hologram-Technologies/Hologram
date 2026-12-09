@@ -191,7 +191,10 @@ export async function mount(frame, anchorOf) {
   // In the desktop app the page reads each feed itself through the app's one reading word (hologramBrowser.read: GET
   // only, no cookies, 2 MB, about 6 s), not more often than every five minutes a feed. A refusal is an answer: the
   // feed is left until the next round and nothing is asked again in its place.
-  const reader = window.hologramBrowser?.read, feeds = brands.filter((b) => b.how === "feed"); stat.reader = typeof reader === "function"; stat.read = 0; stat.notNow = 0;
+  // Framed by the app's window (same origin), the reading word is on the window above: it is used from there, since the
+  // app puts it on the top window only. A frame of another origin gives none, and the page falls back as in a tab.
+  let above = null; try { if (window.parent !== window) above = window.parent.hologramBrowser ?? null; } catch { above = null; }
+  const reader = window.hologramBrowser?.read ?? (typeof above?.read === "function" ? (address) => above.read(address) : undefined), feeds = brands.filter((b) => b.how === "feed"); stat.reader = typeof reader === "function"; stat.read = 0; stat.notNow = 0;
   const textOf = (bytes) => (typeof bytes === "string" ? bytes : new TextDecoder().decode(bytes instanceof ArrayBuffer || ArrayBuffer.isView(bytes) ? bytes : Uint8Array.from(bytes ?? [])));
   const readFeeds = () => { if (document.hidden) return; for (const b of feeds) Promise.resolve().then(() => reader(b.address)).then((a) => {
     if (!a || a.status < 200 || a.status > 299) { stat.notNow++; return; }
