@@ -1,7 +1,8 @@
 // The ui kernel's words: the ui kernel (ui/, Hologram's interface model, built by prism-code into a pinned holo) asked
 // for a model's next state and view, through App.lex.tex `dispatch`: the desk word for the desk's windows
 // (WindowDesk.lex.tex `step` and `view`), the panel word for the AI settings panel (AgentPanel.lex.tex), the side word
-// for the home sidebar (SideProjects.lex.tex), the card word for the agents list's card (AgentCard.lex.tex). The kernel is
+// for the home sidebar (SideProjects.lex.tex), the card word for the agents list's card (AgentCard.lex.tex), the window word for the
+// window frame (FrameShell.lex.tex). The kernel is
 // opened by the fixed rule every on-demand kernel is (kernel.mjs): pinned bytes by both names, verified as a holo,
 // its vectors settled by its pin. Nothing here decides anything; it carries the request and the answer.
 import { onDemandKernel, onDemandOf } from "./kernel.mjs";
@@ -110,3 +111,5 @@ export const openPanel = (options) => openWord("panel", options);
 export const openSide = (options) => openWord("side", options);
 /** The card word (agents-roster.mjs): the agents list and its card. */
 export const openCard = (options) => openWord("card", options);
+/** The window word (window-frame.mjs): the window frame. */
+export const openWindowFrame = (options) => openWord("window", options);

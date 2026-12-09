@@ -1,0 +1,547 @@
+\begin{lexlean}{FrameShell}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: onLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: onColumn, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: onPanel, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: onAccount, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: onMore, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: onSettings, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: onPalette, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: onClose, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: onNewChat, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: onChat, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: onSized, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: onSection, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: onTab, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: onStarted, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: onAddTab, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: onCloseTab, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: onAdd, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: overNone, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: overAccount, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: overMore, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: overAdd, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: overSettings, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: overPalette, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: kindChanges, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: kindBrowser, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: kindFiles, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: kindTerminal, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: kindLinux, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: kindSideChat, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: modeHidden, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: modeDocked, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: modeFloating, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: modeInstead, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doFocusPrompt, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: doFocusBack, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: hostBrowser, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hostApp, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: pxStrip, parameters: [], result: Nat, body: 45, executable: true}
+
+definition{name: pxColumn, parameters: [], result: Nat, body: 286, executable: true}
+
+definition{name: pxRow, parameters: [], result: Nat, body: 34, executable: true}
+
+definition{name: pxIndent, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{name: pxReading, parameters: [], result: Nat, body: 768, executable: true}
+
+definition{name: pxText, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: pxRadius, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: pxNarrow, parameters: [], result: Nat, body: 760, executable: true}
+
+definition{name: pxInstead, parameters: [], result: Nat, body: 1100, executable: true}
+
+definition{name: pxSettingsWide, parameters: [], result: Nat, body: 820, executable: true}
+
+definition{name: pxSettingsTall, parameters: [], result: Nat, body: 620, executable: true}
+
+definition{name: pxSettingsList, parameters: [], result: Nat, body: 180, executable: true}
+
+definition{name: sayNewChat, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: saySearch, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sayProjects, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: sayMachines, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: sayApps, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: sayMore, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: saySettings, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: sayUsage, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: sayLanguage, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: sayHelp, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: sayDevices, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: sayGetHologram, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: sayKeysAndModels, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: saySignOut, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: sayGeneral, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: sayQAndModels, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: sayGuard, parameters: [], result: Nat, body: 17, executable: true}
+
+definition{name: sayPrismID, parameters: [], result: Nat, body: 18, executable: true}
+
+definition{name: sayFiles, parameters: [], result: Nat, body: 19, executable: true}
+
+definition{name: sayLinux, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{name: sayTerminal, parameters: [], result: Nat, body: 21, executable: true}
+
+definition{name: sayBrowser, parameters: [], result: Nat, body: 22, executable: true}
+
+definition{name: sayShowOrHideTheColumn, parameters: [], result: Nat, body: 23, executable: true}
+
+definition{name: sayShowOrHideThePanel, parameters: [], result: Nat, body: 24, executable: true}
+
+definition{name: sayBack, parameters: [], result: Nat, body: 25, executable: true}
+
+definition{name: sayForward, parameters: [], result: Nat, body: 26, executable: true}
+
+definition{name: sayMoreForThisChat, parameters: [], result: Nat, body: 27, executable: true}
+
+definition{name: sayCloseSettings, parameters: [], result: Nat, body: 28, executable: true}
+
+definition{name: saySearchSettings, parameters: [], result: Nat, body: 29, executable: true}
+
+definition{name: sayMessageQ, parameters: [], result: Nat, body: 30, executable: true}
+
+definition{name: sayAskQToChangeThe, parameters: [], result: Nat, body: 31, executable: true}
+
+definition{name: saySend, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{name: sayOpenSomethingBesideTheChat, parameters: [], result: Nat, body: 33, executable: true}
+
+definition{name: sayNothingOpenBesideTheChat, parameters: [], result: Nat, body: 34, executable: true}
+
+definition{name: sayRename, parameters: [], result: Nat, body: 35, executable: true}
+
+definition{name: sayPin, parameters: [], result: Nat, body: 36, executable: true}
+
+definition{name: sayArchive, parameters: [], result: Nat, body: 37, executable: true}
+
+definition{name: sayChanges, parameters: [], result: Nat, body: 38, executable: true}
+
+definition{name: saySideChat, parameters: [], result: Nat, body: 39, executable: true}
+
+definition{name: sayAddATab, parameters: [], result: Nat, body: 40, executable: true}
+
+definition{name: sayCloseTab, parameters: [], result: Nat, body: 41, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 41, executable: true}
+
+definition{name: frameEventNumbers, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: frameStateNumbers, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: frameViewNumbers, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: mostSections, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: mostTabs, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: mostKinds, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{
+  name: frameSays,
+  parameters: [],
+  result: (List String),
+  body: (cons "New chat" (cons "Search" (cons "Projects" (cons "Machines" (cons "Apps" (cons "More" (cons "Settings" (cons "Usage" (cons "Language" (cons "Help" (cons "Devices" (cons "Get Hologram" (cons "Keys and models" (cons "Sign out" (cons "General" (cons "Q and models" (cons "Guard" (cons "Prism ID" (cons "Files" (cons "Linux" (cons "Terminal" (cons "Browser" (cons "Show or hide the column" (cons "Show or hide the panel" (cons "Back" (cons "Forward" (cons "More for this chat" (cons "Close settings" (cons "Search settings" (cons "Message Q" (cons "Ask Q to change the model, or describe what you want" (cons "Send" (cons "Open something beside the chat" (cons "Nothing open beside the chat" (cons "Rename" (cons "Pin" (cons "Archive" (cons "Changes" (cons "Side chat" (cons "Add a tab" (cons "Close tab" (nil String))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: frameWordsCount,
+  parameters: [list : (List String)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (frameWordsCount rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+structure{
+  name: FrameState,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: phase, type: Nat},
+    {name: column, type: Nat},
+    {name: panel, type: Nat},
+    {name: overlay, type: Nat},
+    {name: chat, type: Nat},
+    {name: width, type: Nat},
+    {name: host, type: Nat},
+    {name: section, type: Nat},
+    {name: tab, type: Nat},
+    {name: effect, type: Nat},
+    {name: tabs, type: (List Nat)}
+  ]
+}
+
+structure{
+  name: FrameEvent,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: a, type: Nat},
+    {name: b, type: Nat}
+  ]
+}
+
+definition{
+  name: initialFrame,
+  parameters: [],
+  result: FrameState,
+  body: (record FrameState {phase := 0, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}),
+  executable: true
+}
+
+definition{name: isSet, parameters: [k : Nat], result: Bool, body: (0 <? k), executable: true}
+
+definition{name: isOn, parameters: [e : FrameEvent, k : Nat], result: Bool, body: ((project e kind) =? k), executable: true}
+
+definition{name: flipped, parameters: [k : Nat], result: Nat, body: (if (isSet k) then 0 else 1), executable: true}
+
+definition{name: isNarrow, parameters: [width : Nat], result: Bool, body: (width <? (pxNarrow)), executable: true}
+
+definition{name: isModal, parameters: [s : FrameState], result: Bool, body: ((overSettings) <=? (project s overlay)), executable: true}
+
+definition{name: isFree, parameters: [s : FrameState], result: Bool, body: (not (isModal s)), executable: true}
+
+definition{name: inRange, parameters: [k : Nat, most : Nat], result: Bool, body: ((isSet k) && (k <=? most)), executable: true}
+
+definition{
+  name: withTab,
+  parameters: [list : (List Nat), k : Nat],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (cons k (nil Nat))
+    | List.cons head rest => (cons head (withTab rest k))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: withoutTab,
+  parameters: [list : (List Nat), at : Nat],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (nil Nat)
+    | List.cons head rest => (if (at =? 1) then rest else (cons head (withoutTab rest (prim subtract at 1 : Nat))))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{name: tabCount, parameters: [s : FrameState], result: Nat, body: (WindowDesk::numsLength (project s tabs)), executable: true}
+
+definition{name: adds, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((isOn e (onAddTab)) && (isFree s)) && (inRange (project e a) (mostKinds))) && ((tabCount s) <? (mostTabs))), executable: true}
+
+definition{name: closes, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isOn e (onCloseTab)) && (isFree s)) && (inRange (project e a) (tabCount s))), executable: true}
+
+definition{name: picks, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isOn e (onTab)) && (isFree s)) && (inRange (project e a) (tabCount s))), executable: true}
+
+definition{
+  name: step,
+  parameters: [s : FrameState, e : FrameEvent],
+  result: FrameState,
+  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if ((isOn e (onColumn)) && (isFree s)) then (flipped (project s column)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column))), panel := (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel))), overlay := (if (isOn e (onClose)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay)))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if ((isOn e (onClose)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
+  executable: true
+}
+
+definition{
+  name: columnMode,
+  parameters: [s : FrameState],
+  result: Nat,
+  body: (if (isSet (project s column)) then (if (isNarrow (project s width)) then (modeFloating) else (modeDocked)) else (modeHidden)),
+  executable: true
+}
+
+definition{
+  name: columnWide,
+  parameters: [s : FrameState],
+  result: Nat,
+  body: (if ((isSet (project s column)) && (not (isNarrow (project s width)))) then (pxColumn) else 0),
+  executable: true
+}
+
+definition{
+  name: panelMode,
+  parameters: [s : FrameState],
+  result: Nat,
+  body: (if (isSet (project s panel)) then (if ((project s width) <? (pxInstead)) then (modeInstead) else (modeDocked)) else (modeHidden)),
+  executable: true
+}
+
+definition{
+  name: panelWide,
+  parameters: [s : FrameState],
+  result: Nat,
+  body: (if (isSet (project s panel)) then (if ((project s width) <? (pxInstead)) then (prim subtract (project s width) (columnWide s) : Nat) else (prim quotient (prim multiply (prim subtract (project s width) (columnWide s) : Nat) 41 : Nat) 100 0 : Nat)) else 0),
+  executable: true
+}
+
+definition{
+  name: talkWide,
+  parameters: [s : FrameState],
+  result: Nat,
+  body: (prim subtract (prim subtract (project s width) (columnWide s) : Nat) (panelWide s) : Nat),
+  executable: true
+}
+
+definition{
+  name: accountItems,
+  parameters: [s : FrameState, tail : (List Nat)],
+  result: (List Nat),
+  body: (if ((project s host) =? (hostBrowser)) then (cons 8 (cons (saySettings) (cons 1 (cons (sayUsage) (cons 1 (cons (sayLanguage) (cons 1 (cons (sayHelp) (cons 1 (cons (sayGetHologram) (cons 2 (cons (sayDevices) (cons 2 (cons (sayKeysAndModels) (cons 2 (cons (saySignOut) (cons 3 tail))))))))))))))))) else (cons 7 (cons (saySettings) (cons 1 (cons (sayUsage) (cons 1 (cons (sayLanguage) (cons 1 (cons (sayHelp) (cons 1 (cons (sayDevices) (cons 2 (cons (sayKeysAndModels) (cons 2 (cons (saySignOut) (cons 3 tail)))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: tabsShown,
+  parameters: [list : (List Nat), tail : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => tail
+    | List.cons head rest => (cons head (tabsShown rest tail))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [s : FrameState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayNewChat)) (cons (project s host) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 6 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) tail))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stateNums,
+  parameters: [s : FrameState, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project s phase) (cons (project s column) (cons (project s panel) (cons (project s overlay) (cons (project s chat) (cons (project s width) (cons (project s host) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (tabCount s) (tabsShown (project s tabs) tail)))))))))))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [e : FrameEvent, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project e kind) (cons (project e a) (cons (project e b) tail))),
+  executable: true
+}
+
+definition{
+  name: takeNums,
+  parameters: [count : Nat, list : (List Nat)],
+  result: (List Nat),
+  body: (match count
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (cons (WindowDesk::nthOr list 0) (takeNums fewer (WindowDesk::dropNums list 1)))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: stateAt,
+  parameters: [list : (List Nat)],
+  result: FrameState,
+  body: (record FrameState {phase := (WindowDesk::nthOr list 0), column := (WindowDesk::nthOr list 1), panel := (WindowDesk::nthOr list 2), overlay := (WindowDesk::nthOr list 3), chat := (WindowDesk::nthOr list 4), width := (WindowDesk::nthOr list 5), host := (WindowDesk::nthOr list 6), section := (WindowDesk::nthOr list 7), tab := (WindowDesk::nthOr list 8), effect := (WindowDesk::nthOr list 9), tabs := (takeNums (WindowDesk::nthOr list 10) (WindowDesk::dropNums list 11))}),
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: FrameEvent,
+  body: (record FrameEvent {kind := (WindowDesk::nthOr list 0), a := (WindowDesk::nthOr list 1), b := (WindowDesk::nthOr list 2)}),
+  executable: true
+}
+
+structure{
+  name: FrameAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: FrameEvent},
+    {name: state, type: FrameState}
+  ]
+}
+
+definition{
+  name: decodeFrame,
+  parameters: [list : (List Nat)],
+  result: (Option FrameAsk),
+  body: (if ((WindowDesk::numsLength list) =? (frameEventNumbers)) then (ctor Option.some [FrameAsk] (record FrameAsk {event := (eventAt list), state := (initialFrame)})) else (if ((((frameEventNumbers) + (frameStateNumbers)) <=? (WindowDesk::numsLength list)) && ((WindowDesk::numsLength list) =? (((frameEventNumbers) + (frameStateNumbers)) + (WindowDesk::nthOr list 13)))) then (ctor Option.some [FrameAsk] (record FrameAsk {event := (eventAt list), state := (stateAt (WindowDesk::dropNums list (frameEventNumbers)))})) else (ctor Option.none [FrameAsk]))),
+  executable: true
+}
+
+definition{
+  name: frameAnswerNums,
+  parameters: [ask : FrameAsk],
+  result: (List Nat),
+  body: (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat))),
+  executable: true
+}
+
+definition{name: frameRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2077696e646f77207769746820697473206e756d62657273}
+
+definition{
+  name: frameAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeFrame (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (frameRefusal)
+    | Option.some ask => (WindowDesk::numsText (frameAnswerNums ask))) else (frameRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_frame_say_has_its_words,
+  parameters: [],
+  statement: ((frameWordsCount (frameSays)) = (sayLast)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: closing_settings_returns_what_was_behind_and_asks_focus_back,
+  parameters: [c : Nat, p : Nat, ch : Nat, w : Nat, h : Nat, sec : Nat, t : Nat, ts : (List Nat)],
+  statement: ((step (step (record FrameState {phase := 1, column := c, panel := p, overlay := 0, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, tabs := ts}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 7, a := 0, b := 0})) = (record FrameState {phase := 1, column := c, panel := p, overlay := 0, chat := ch, width := w, host := h, section := sec, tab := t, effect := 2, tabs := ts})),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: while_settings_is_open_nothing_behind_it_acts,
+  parameters: [c : Nat, p : Nat, ch : Nat, w : Nat, h : Nat, sec : Nat, t : Nat, ts : (List Nat)],
+  statement: ((step (step (step (step (step (step (step (step (step (step (step (record FrameState {phase := 1, column := c, panel := p, overlay := 4, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, tabs := ts}) (record FrameEvent {kind := 1, a := 0, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0})) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 4, a := 0, b := 0})) (record FrameEvent {kind := 6, a := 0, b := 0})) (record FrameEvent {kind := 8, a := 0, b := 0})) (record FrameEvent {kind := 9, a := 5, b := 0})) (record FrameEvent {kind := 12, a := 1, b := 0})) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) (record FrameEvent {kind := 16, a := 0, b := 0})) = (record FrameState {phase := 1, column := c, panel := p, overlay := 4, chat := ch, width := w, host := h, section := sec, tab := t, effect := 0, tabs := ts})),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_menu_gives_way_to_the_next_and_a_second_press_closes_it,
+  parameters: [],
+  statement: ((((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 4, a := 0, b := 0})) overlay) =? (overMore)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 3, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 5, a := 0, b := 0})) overlay) =? (overSettings)) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 3, a := 0, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0})) overlay) =? (overNone)) && ((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 5, a := 0, b := 0})) (record FrameEvent {kind := 6, a := 0, b := 0})) overlay) =? (overSettings)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_regions_fill_the_window_at_every_size_kept,
+  parameters: [],
+  statement: ((((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 375) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 700) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 800, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 800) && (((((columnWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 1099, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 1099) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1100, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 1100) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 1440, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 1440) && (((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 2000) && (((((columnWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 0, panel := 1, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 2560) && ((((columnWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) + (talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) + (panelWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 2560, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}))) =? 2560))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_narrow_window_floats_the_column_and_the_panel_takes_the_talk_s_place,
+  parameters: [],
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) column) =? 0) && (((columnMode (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0}))) =? (modeFloating)) && (((talkWide (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 1, a := 0, b := 0}))) =? 700) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 700, b := 0})) (record FrameEvent {kind := 10, a := 1280, b := 0})) column) =? 1) && (((panelMode (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 900, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0}))) =? (modeInstead)) && (((talkWide (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 10, a := 900, b := 0})) (record FrameEvent {kind := 2, a := 0, b := 0}))) =? 0) && ((talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 2000, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)})) =? 1012))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: get_hologram_is_offered_in_the_browser_and_not_in_the_app,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (nil Nat)) 15) =? 8) && (((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 1, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (nil Nat)) 15) =? 7) && ((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (nil Nat)) 24) =? (sayGetHologram)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_tab_added_is_shown_and_current_and_closing_it_shows_its_neighbour,
+  parameters: [],
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) tab) =? 1) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) panel) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) tab) =? 2) && (((WindowDesk::nthOr (project (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tabs) 0) =? 5) && (((project (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tab) =? 1) && (((project (step (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 14, a := 5, b := 0})) (record FrameEvent {kind := 12, a := 1, b := 0})) (record FrameEvent {kind := 15, a := 2, b := 0})) tab) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) (record FrameEvent {kind := 15, a := 1, b := 0})) tab) =? 0) && (((tabCount (step (step (step (step (step (step (step (step (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0})) (record FrameEvent {kind := 14, a := 3, b := 0}))) =? (mostTabs)) && ((tabCount (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 9, b := 0}))) =? 0))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_view_waits_for_the_start_to_end,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (initialFrame) (nil Nat)) 0) =? 1) && ((WindowDesk::nthOr (view (step (initialFrame) (record FrameEvent {kind := 13, a := 0, b := 0})) (nil Nat)) 0) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_frame_answer_is_the_view_of_its_step,
+  parameters: [ask : FrameAsk],
+  statement: ((frameAnswerNums ask) = (stateNums (step (project ask state) (project ask event)) (view (step (project ask state) (project ask event)) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_frame_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeFrame (eventNums (record FrameEvent {kind := 12, a := 1, b := 0}) (stateNums (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, tabs := (cons 2 (cons 5 (nil Nat)))}) (nil Nat)))) = (ctor Option.some [FrameAsk] (record FrameAsk {event := (record FrameEvent {kind := 12, a := 1, b := 0}), state := (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, tabs := (cons 2 (cons 5 (nil Nat)))})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

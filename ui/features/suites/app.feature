@@ -96,3 +96,18 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_card_ask_without_its_numbers_is_refused
     Then the answer to card with too few numbers is exactly: refused: ask card with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-12 @build
+  Scenario: The window frame is decided by its model: closing settings returns exactly what was behind it and asks focus back, while settings is open nothing behind it acts, one menu gives way to the next, the regions fill the window at every size kept, a narrow window floats the column and the panel takes the conversation its place, Get Hologram is offered in the browser and not in the app, and the view waits for the start to end
+    Given the model in app/src/FrameShell.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the window word's answer is the numbers of step and of view of the next state, by definition
+    And the widths of the column, the conversation and the panel, the modes of each and the account menu's entries are the view's numbers, and the page draws no other
+    And the size rule is proved at the nine sizes the theorem names, not at every width
+
+  @UI-13 @build @rejects
+  Scenario: A window ask whose numbers do not decode is refused with the words to ask the window
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_frame_ask_without_its_numbers_is_refused
+    Then the answer to window with too few numbers is exactly: refused: ask window with its numbers
+    And prism-code build replays an acceptance vector answered with that text
