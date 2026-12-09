@@ -1,0 +1,6 @@
+# Outputs of assemble.mjs: fetched by pin or assembled, never committed.
+app.holo
+carried.json
+engine/
+view/
+worker-runtime/

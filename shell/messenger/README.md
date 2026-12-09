@@ -1,0 +1,86 @@
+# shell/messenger
+
+A messenger page carried from the holo-messenger client and its pinned engine, assembled by `assemble.mjs`.
+Source here: `assemble.mjs`, this file, `model/` and `trial/`. Everything else is output and is not committed (`.gitignore`).
+
+    node shell/frame/build.mjs
+    node shell/messenger/assemble.mjs <holo-messenger checkout>
+
+## What the assembly changes
+
+- Engine, rules archive and runtime are fetched once, checked against their pins, and served from this folder.
+- The relay and the address server are the ones the device link already uses.
+- The assistant chat and its remote host are off.
+- The identity frame is the one built from `shell/frame`.
+- Signed in on this origin (`holo.account`): no welcome step, no name step, no notification step. The account's name is used only when the identities match (see Account binding).
+- The limits are shown once as a note, not as a screen to press through.
+- Opening a link starts the chat with no dialog. No prompt to name the other person. No prompt to pass messages on (stays off; a setting).
+- In a direct chat the other person has not joined, text is held and sent when they join.
+- The look is the window frame's tokens. Themes dark, light, immersive arrive by the frame's theme message or `?theme=`.
+
+## The page's policy
+
+The page carries a policy in the shape of the shell's as the first element of its head. It differs where the page needs it:
+`blob:` and `data:` pictures it makes itself, style attributes in its markup, no frames, the relay as the one outside host,
+and the policy names `messenger prism-frame prism-panels`. `MESSENGER_TRIAL_CONNECT` adds one host for a two-origin trial
+on one computer and is not for any published build.
+
+Third run, under this policy with Trusted Types enforced: no console errors, a message crossed between two origins, and a
+held first message survived a reload and arrived once after Join.
+
+## Tried (one computer, two origins, 2026-12-09)
+
+- Page boots with no console errors. No request leaves the origin except to the relay.
+- Second person opened the first person's link, started a chat, the first person joined, a message arrived.
+- Second run, after the changes below: a message sent before the other person joined arrived once they joined.
+
+## Not done
+
+- The chat identity is made by the frame in the browser. It is not yet shown to be the account's Prism ID.
+- Markup is still set from strings (about 70 places). A named policy, `messenger`, passes them through unchanged: a stopgap that satisfies the browser and adds no protection beyond the page's own escaping. The rewrite to built nodes is not done.
+- Not opened inside the shell's tab, only on its own under its own policy.
+- Still asked of the person: Join on an invitation. It stays: it is the consent to admit a sender.
+- Held text is kept in this browser's storage, unsealed, until it is sent. A held reply, file or card is not kept across a reload.
+- Invitation links are reusable and carry no expiry. No verify code step.
+- The page's rules are mostly hand copies; few are asked of the proved archive.
+- No timing or size measured. Two networks not tried. Relay-off not tried. Installed app not tried. Upstream tests not run.
+
+## The relay, as read in the engine's transport
+
+- No message goes through the relay. It carries hello, offer and answer for connection setup, as plain JSON.
+- So the relay sees network addresses, session ids and timing. It does not see message text or who is in a chat by name; topics are hashes.
+- Messages travel device to device, sealed. The page's first-run note says this.
+
+## The left column and its model
+
+- `model/` holds a small LexLean model, `Messenger.Column`, with only what this page decides: the section of a conversation (Invitations, Favourites, Groups, People), that every conversation is in exactly one section, and how a section's unread count adds.
+- It says nothing about what a member or an agent may do. Those rules are the agent kernel's and the shared-space model's; nothing proved here is a guarantee about an agent.
+- Checked by the LexLean engine as a draft, and its verification task returned "verified" for the six theorems (2026-12-09). The engine gave the state only, no per-theorem detail.
+- The page orders its column by that rule and draws a heading per section, one-line rows, a mark for a group and a picture for a person. The page's copy of the rule is by hand until it asks a built archive.
+- `model/` has no lock or Lean workspace files yet.
+
+## People and agents
+
+- Every control has a role and a name; the page was driven end to end through its accessibility tree in the trials above.
+- No agent is a member of any conversation, and none is built here.
+
+## Framed (built)
+
+- `?framed` marks the page as inside the window frame. `?framed=rows` also hides the page's own rail and column, so the frame's column is the only one.
+- When framed, the page tells its parent (same origin only) the conversations on each change: `{ hologramFrame: 1, type: "rooms", total, rooms: [{ id, name, section, unread, muted }] }`, at most 50, names cut to 80 characters, section 1 to 4.
+- It opens a conversation when the parent sends `{ hologramFrame: 1, type: "open", id }`.
+- `trial/host.html` is a stand-in for the frame, for a local look only. Tried once: the list arrived, pressing a row opened that conversation, no console errors. In the stand-in the conversation pane stayed narrow; not looked into.
+- The frame's side (a Messenger heading with one row per conversation) is on another branch. The frame has no tab kind that loads this page yet, so the two have not been tried together.
+
+## Account binding (checked, not made)
+
+- The page compares the account record's Prism ID with the engine's identity. Only when they are equal does it take the account's name. When an account is present and they differ, it says so once and uses no account name.
+- Nothing here makes them equal. That is the account's work.
+
+## Access record (built)
+
+- The room menu has "Access record": who is in the room with their standing, what is in the path, and every decision about who may be in the room, in the room's own order, each with the device that signed it.
+- It is read from the room's signed events. It decides nothing; the room kernel decided, and refused events are not kept, so none are shown.
+- Which events count as a decision is `model/src/Messenger/Record.lex.tex`; the page's function is a hand copy of it.
+- Tried once in a two-person chat: two members, two decisions, no console errors.
+- The model (seven theorems) was verified by the LexLean engine as a draft on 2026-12-09, after two runs that failed on form. The engine reports the state only.
