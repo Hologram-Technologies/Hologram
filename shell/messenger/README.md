@@ -103,6 +103,13 @@ held first message survived a reload and arrived once after Join.
 - Tried once in a two-person chat: two members, two decisions, no console errors.
 - The model (seven theorems) was verified by the LexLean engine as a draft on 2026-12-09, after two runs that failed on form. The engine reports the state only.
 
+### The second runtime (prism-code 0.11.5), what is known
+
+- What this page's archives are opened and checked by is 0.11.5, not the repository's pin. A label or "verified" shown by this page speaks for 0.11.5 only.
+- From the release notes of 0.11.6 to 0.11.14 (read by the LexLean coordinator, not an audit): none says an archive could pass a check it should fail. One fix concerns models that use Result; no model this page runs uses Result (searched the engine's and the client's model text: none). An older guest did not free memory, so a long session can grow.
+- Tried here once with the carried 0.11.5 reader: the room kernel archive and the rules archive unchanged were accepted; each with one bit flipped at three places (six cases) was refused by `loadArchive` as altered. `parseArchive` on its own does not refuse an altered body; it records that the footer does not match, and `loadArchive` is what refuses.
+- Not tried: a valid archive under a wrong pinned label; the same vectors run under both runtimes and compared; the page under 0.11.14.
+
 ### The four carried files with no source file
 
 - `engine/.../manifest.json`: written by the engine's release build. It names the version, the source commit and a BLAKE3 for each of the 45 other engine files. The check compares every one. What the version string itself is a hash of was not established here.
