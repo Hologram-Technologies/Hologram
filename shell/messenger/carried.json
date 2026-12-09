@@ -1,0 +1,55 @@
+{
+  "source": {
+    "repository": "Hologram-Technologies/holo-messenger",
+    "commit": "7ccd3b28cbfae4148ae02fba3a33a545fdb5e4f1",
+    "licence": "MIT OR Apache-2.0"
+  },
+  "engine": {
+    "repository": "UOR-Foundation/uor-comms",
+    "version": "c83aa00fc1594820281c4af9132387b8f9364f306aa316acac1e39337ea455f3",
+    "commit": "2d28037297b0c8fc073ab7801f216d4bd08df9aa",
+    "licence": "MIT OR Apache-2.0",
+    "vendored": "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)"
+  },
+  "rules": {
+    "sha256": "651f3d1bba8139ab206f3fd91cbea348ff5301ece3792a5981ff6989738c72b7",
+    "blake3": "7d6a0e968b74cfe3207fdfcce70471a491ecbdf2ef60e5d06fb4e65364521a90",
+    "url": "https://hologram-technologies.github.io/holo-messenger/holo/7d6a0e968b74cfe3207fdfcce70471a491ecbdf2ef60e5d06fb4e65364521a90.holo"
+  },
+  "relay": "https://relay.gethologram.ai",
+  "stun": "stun:stun.cloudflare.com:3478",
+  "changes": [
+    "rules, frame and emoji are read from this folder, never an outside site",
+    "the engine is carried here, pinned and checked, not fetched from a public site",
+    "the page's own Q chat posted questions in clear to a server; Q is the frame's",
+    "no address for that server is kept",
+    "no picture is fetched from an outside site",
+    "the identity frame is Hologram's own (shell/frame), whose relay is Hologram's, not the page's pinned copy whose relay is ntfy.sh",
+    "pinned to the frame this checkout built (shell/frame/published/current.json)",
+    "signed in to Hologram is signed in to Messenger: no welcome step",
+    "the name is the Hologram account's: no name step",
+    "the limits are still said once, without a screen that must be pressed through",
+    "notifications are a setting (You, Notifications), not a first-run step",
+    "the notice says what this build does",
+    "opening a link starts the chat",
+    "no prompt to name someone; they show under the name they publish",
+    "passing messages on stays off until turned on in Privacy; no prompt",
+    "a first message waits for the other person to join",
+    "held text is sent once they have joined",
+    "the column is ordered by section, then as before",
+    "a heading before each section that has a row",
+    "a group's row carries a mark, a person's row their picture",
+    "each redraw of the list tells the frame, if framed and changed",
+    "the room menu offers the access record",
+    "and opens it",
+    "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"
+  ],
+  "hostsStillNamedInThePage": [
+    "http://a",
+    "https://a",
+    "https://creativecommons.org",
+    "https://relay.gethologram.ai",
+    "https://www.apache.org",
+    "https://www.openstreetmap.org"
+  ]
+}

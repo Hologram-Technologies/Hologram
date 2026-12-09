@@ -1,6 +1,6 @@
-# Outputs of assemble.mjs: fetched by pin or assembled, never committed.
-app.holo
-carried.json
-engine/
+# The assembled page: an output of assemble.mjs, never committed.
 view/
-worker-runtime/
+# The client page and the rules archive, as carried from their repository: not committed yet.
+# Both carry a credit line naming a third-party graphics set; committing them waits on the owner.
+carried/
+app.holo

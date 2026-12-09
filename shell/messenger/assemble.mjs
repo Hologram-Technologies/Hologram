@@ -14,8 +14,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// With no argument the page is assembled from the parts carried in this folder: no network and no second checkout.
+// With a holo-messenger checkout the carried parts are refreshed from it and from their pins first.
+const REFRESH = Boolean(process.argv[2]);
 const src = resolve(process.argv[2] ?? "");
-if (!process.argv[2]) throw new Error("usage: node assemble.mjs <holo-messenger checkout>");
 const mod = (p) => import(pathToFileURL(join(src, p)).href);
 const RELAY = "https://relay.gethologram.ai";            // shell/relay.mjs RELAY_DEFAULT
 const STUN = "stun:stun.cloudflare.com:3478";            // shell/relay.mjs STUN_DEFAULT
@@ -150,30 +152,39 @@ const LOOK = `:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(`${u}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
 
-for (const d of ["view", "worker-runtime", "engine"]) await rm(join(here, d), { recursive: true, force: true });
+await rm(join(here, "view"), { recursive: true, force: true });
 await mkdir(join(here, "view"), { recursive: true });
+let pin, named;
+if (REFRESH) {
+  for (const d of ["worker-runtime", "engine", "carried"]) await rm(join(here, d), { recursive: true, force: true });
 
-// 1. the runtime
-const { prepareWorkerRuntime } = await mod("bootstrap/worker-runtime.mjs");
-await prepareWorkerRuntime(here, join(src, "try", "vendor"));
-const { blake3Hex } = await mod("try/vendor/prism-code/src/index.mjs");
+  // 1. the runtime
+  const { prepareWorkerRuntime } = await mod("bootstrap/worker-runtime.mjs");
+  await prepareWorkerRuntime(here, join(src, "try", "vendor"));
+  const { blake3Hex } = await mod("try/vendor/prism-code/src/index.mjs");
 
-// 2. the engine, by the page's own checker
-const { fetchEngine, pinned } = await mod("client/tests/fetch-engine.mjs");
-const pin = await pinned();
-await fetchEngine(pin.version, join(here, "engine", pin.version));
+  // 2. the engine, by the page's own checker
+  const { fetchEngine, pinned } = await mod("client/tests/fetch-engine.mjs");
+  pin = await pinned();
+  await fetchEngine(pin.version, join(here, "engine", pin.version));
 
-// 3. the rules holo
-const named = JSON.parse(new TextDecoder().decode(await get(HOLO_SITE + "holo.json")));
-const holo = await get(named.url);
-if (blake3Hex(holo) !== named.blake3 || sha256(holo) !== named.sha256) throw new Error("the rules holo is not the one its publisher names");
-await writeFile(join(here, "app.holo"), holo);
+  // 3. the rules holo
+  named = JSON.parse(new TextDecoder().decode(await get(HOLO_SITE + "holo.json")));
+  const holo = await get(named.url);
+  if (blake3Hex(holo) !== named.blake3 || sha256(holo) !== named.sha256) throw new Error("the rules holo is not the one its publisher names");
+  await writeFile(join(here, "app.holo"), holo);
 
-// 4. the emoji
-for (const v of (await readdir(join(src, "client", "emoji"))).filter((n) => /^v/.test(n))) await cp(join(src, "client", "emoji", v), join(here, "view", "emoji", v), { recursive: true });
+  // 4. the emoji
+  for (const v of (await readdir(join(src, "client", "emoji"))).filter((n) => /^v/.test(n))) await cp(join(src, "client", "emoji", v), join(here, "view", "emoji", v), { recursive: true });
+  await mkdir(join(here, "carried"), { recursive: true });
+  await cp(join(src, "client", "index.html"), join(here, "carried", "client.html"));
+} else {
+  const kept = JSON.parse(await readFile(join(here, "carried.json"), "utf8"));
+  pin = { version: kept.engine.version, commit: kept.engine.commit }; named = kept.rules;
+}
 
 // 5. the page, split
-let html = await readFile(join(src, "client", "index.html"), "utf8");
+let html = await readFile(join(here, "carried", "client.html"), "utf8");
 const applied = [];
 for (const [find, put, why] of PATCHES) { const n = html.split(find).length - 1; if (n !== 1) throw new Error(`expected once, found ${n} times: ${find.slice(0, 60)}`); html = html.replace(find, typeof put === "function" ? put : () => put); applied.push({ find, put, why }); }
 const style = /<style>([\s\S]*?)<\/style>/.exec(html), scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

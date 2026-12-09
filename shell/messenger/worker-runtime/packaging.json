@@ -1,0 +1,209 @@
+{
+  "schema": "prism/worker-runtime-packaging/1",
+  "files": [
+    {
+      "path": "browser.mjs",
+      "source": "prism-code/src/browser.mjs",
+      "source_sha256": "3a4ad27d76f727191da470336ae058127233651f3897d5aa380dec328dc8e83a",
+      "output_sha256": "3a4ad27d76f727191da470336ae058127233651f3897d5aa380dec328dc8e83a"
+    },
+    {
+      "path": "index.mjs",
+      "source": "prism-code/src/index.mjs",
+      "source_sha256": "9ffac5737db95702cbe11d1d7b5016e884d7e8487722811671f64311bb169d39",
+      "output_sha256": "9ffac5737db95702cbe11d1d7b5016e884d7e8487722811671f64311bb169d39"
+    },
+    {
+      "path": "archive.mjs",
+      "source": "prism-code/src/archive.mjs",
+      "source_sha256": "474cd80bbfbdbbca866c36da8325a597d1f8991a90338fee8b65bd4d64ff685c",
+      "output_sha256": "474cd80bbfbdbbca866c36da8325a597d1f8991a90338fee8b65bd4d64ff685c"
+    },
+    {
+      "path": "attestations.mjs",
+      "source": "prism-code/src/attestations.mjs",
+      "source_sha256": "993d14a61a96b894e5b4235cd10472c4c729ad3906a2b4a74a3e637bc0de789b",
+      "output_sha256": "993d14a61a96b894e5b4235cd10472c4c729ad3906a2b4a74a3e637bc0de789b"
+    },
+    {
+      "path": "blake3.mjs",
+      "source": "prism-code/src/blake3.mjs",
+      "source_sha256": "9c5edd9d6dc100f49a1009ae7900ceb8f042c4920312a2481a78c08bfa2eb279",
+      "output_sha256": "9c5edd9d6dc100f49a1009ae7900ceb8f042c4920312a2481a78c08bfa2eb279"
+    },
+    {
+      "path": "canonical/index.js",
+      "source": "prism-code/src/canonical/index.js",
+      "source_sha256": "66d549ac059a637693727f3a1128aaf22a18c380a20f848e056209bfad377386",
+      "output_sha256": "66d549ac059a637693727f3a1128aaf22a18c380a20f848e056209bfad377386"
+    },
+    {
+      "path": "capabilities.mjs",
+      "source": "prism-code/src/capabilities.mjs",
+      "source_sha256": "918d4e00635f76a79947049f47427ac12afe2f1881dfdf849b4f91ee77b3a464",
+      "output_sha256": "918d4e00635f76a79947049f47427ac12afe2f1881dfdf849b4f91ee77b3a464"
+    },
+    {
+      "path": "closure.mjs",
+      "source": "prism-code/src/closure.mjs",
+      "source_sha256": "88aefa6d63b4e2a7c921b41d9e626a679f783a7fc70ecabfab5502a6c735a8b1",
+      "output_sha256": "88aefa6d63b4e2a7c921b41d9e626a679f783a7fc70ecabfab5502a6c735a8b1"
+    },
+    {
+      "path": "containers.mjs",
+      "source": "prism-code/src/containers.mjs",
+      "source_sha256": "0aa07de472229f5c9c9f7289be77c9d73256b6575d098b48f1669ff9bbe0a41e",
+      "output_sha256": "0aa07de472229f5c9c9f7289be77c9d73256b6575d098b48f1669ff9bbe0a41e"
+    },
+    {
+      "path": "core.mjs",
+      "source": "prism-code/src/core.mjs",
+      "source_sha256": "876a36957a30e7fdc2f556974cd31bfd7865718f8507a47ff7c0e543ae6447fe",
+      "output_sha256": "876a36957a30e7fdc2f556974cd31bfd7865718f8507a47ff7c0e543ae6447fe"
+    },
+    {
+      "path": "errors-namespace.mjs",
+      "source": "prism-code/src/errors-namespace.mjs",
+      "source_sha256": "ac954ec7c52698029d28552432b06d8fda9a15812747b57663080ce2ad623bf2",
+      "output_sha256": "ac954ec7c52698029d28552432b06d8fda9a15812747b57663080ce2ad623bf2"
+    },
+    {
+      "path": "errors.mjs",
+      "source": "prism-code/src/errors.mjs",
+      "source_sha256": "479aa3d08ac17aa86f3b0d85e26a564cf7a79e2ffdd11e92fe46009aa3505f64",
+      "output_sha256": "479aa3d08ac17aa86f3b0d85e26a564cf7a79e2ffdd11e92fe46009aa3505f64"
+    },
+    {
+      "path": "inspect.mjs",
+      "source": "prism-code/src/inspect.mjs",
+      "source_sha256": "472678fb9251cfbe8b62a4afeac95ed369f12aec7ce91d233fe67707c257d54d",
+      "output_sha256": "472678fb9251cfbe8b62a4afeac95ed369f12aec7ce91d233fe67707c257d54d"
+    },
+    {
+      "path": "lock.mjs",
+      "source": "prism-code/src/lock.mjs",
+      "source_sha256": "9755344da23d805c21e526f1e198dce1d29a5da270c418dfbbc8ebcf942132f5",
+      "output_sha256": "9755344da23d805c21e526f1e198dce1d29a5da270c418dfbbc8ebcf942132f5"
+    },
+    {
+      "path": "manifest.mjs",
+      "source": "prism-code/src/manifest.mjs",
+      "source_sha256": "7141b7659f55f13ff118fc45bf7a7176ec654da1fc4721abc053ff68b748f4f3",
+      "output_sha256": "7141b7659f55f13ff118fc45bf7a7176ec654da1fc4721abc053ff68b748f4f3"
+    },
+    {
+      "path": "middleware.mjs",
+      "source": "prism-code/src/middleware.mjs",
+      "source_sha256": "30ed888983f10dbb7d2ec37a688a3d215e8a6c6e7ce959fc6857d0da3974e5c3",
+      "output_sha256": "30ed888983f10dbb7d2ec37a688a3d215e8a6c6e7ce959fc6857d0da3974e5c3"
+    },
+    {
+      "path": "networks.mjs",
+      "source": "prism-code/src/networks.mjs",
+      "source_sha256": "545e8d289c8a8407aab48d20d150a8d3d257066bf893d0edc422b4064a4a5a92",
+      "output_sha256": "545e8d289c8a8407aab48d20d150a8d3d257066bf893d0edc422b4064a4a5a92"
+    },
+    {
+      "path": "provenance.mjs",
+      "source": "prism-code/src/provenance.mjs",
+      "source_sha256": "e17bd52b8902ac5d8e98c39ac1d454cee1f8028a12816a6b12e85df9a741fdff",
+      "output_sha256": "e17bd52b8902ac5d8e98c39ac1d454cee1f8028a12816a6b12e85df9a741fdff"
+    },
+    {
+      "path": "replay.mjs",
+      "source": "prism-code/src/replay.mjs",
+      "source_sha256": "9754b1de1e736ed5cd29c7083ce67ca5f09215403d4fb0f2784187949641d074",
+      "output_sha256": "9754b1de1e736ed5cd29c7083ce67ca5f09215403d4fb0f2784187949641d074"
+    },
+    {
+      "path": "session.mjs",
+      "source": "prism-code/src/session.mjs",
+      "source_sha256": "61f76358c47d1fe58770f5313bbc1d1a2970ffed3804f42ffbcff882852989ef",
+      "output_sha256": "61f76358c47d1fe58770f5313bbc1d1a2970ffed3804f42ffbcff882852989ef"
+    },
+    {
+      "path": "sha256.mjs",
+      "source": "prism-code/src/sha256.mjs",
+      "source_sha256": "db76486568f68112fb56690600a0c3646a57dd933439568e0ee8a30252273795",
+      "output_sha256": "db76486568f68112fb56690600a0c3646a57dd933439568e0ee8a30252273795"
+    },
+    {
+      "path": "system.mjs",
+      "source": "prism-code/src/system.mjs",
+      "source_sha256": "fbd25228d83ca0ac338fd560c54067efbd2e72ee5d3a674baa3b4d5c8f744b0b",
+      "output_sha256": "fbd25228d83ca0ac338fd560c54067efbd2e72ee5d3a674baa3b4d5c8f744b0b"
+    },
+    {
+      "path": "toml.mjs",
+      "source": "prism-code/src/toml.mjs",
+      "source_sha256": "d74b3410c4aa6ce94e6606e016a182171c37a067a2990096b5146c5119df83e2",
+      "output_sha256": "d74b3410c4aa6ce94e6606e016a182171c37a067a2990096b5146c5119df83e2"
+    },
+    {
+      "path": "tracing.mjs",
+      "source": "prism-code/src/tracing.mjs",
+      "source_sha256": "eccddce8d953de6d150afc2e6c072a16de6891888401c2a89b6471931c92dddd",
+      "output_sha256": "eccddce8d953de6d150afc2e6c072a16de6891888401c2a89b6471931c92dddd"
+    },
+    {
+      "path": "uorc.mjs",
+      "source": "prism-code/src/uorc.mjs",
+      "source_sha256": "b15360841eb348ff810fe5b4ff3371f20188c7ff16e018e8e1805655afc5be77",
+      "output_sha256": "b15360841eb348ff810fe5b4ff3371f20188c7ff16e018e8e1805655afc5be77"
+    },
+    {
+      "path": "vendor/spec/assurance-levels.mjs",
+      "source": "prism-code/src/vendor/spec/assurance-levels.mjs",
+      "source_sha256": "527e84b3fb5619e4916129e08f8a68170e0b7557b848f29e86b2de08fc30b26f",
+      "output_sha256": "527e84b3fb5619e4916129e08f8a68170e0b7557b848f29e86b2de08fc30b26f"
+    },
+    {
+      "path": "vendor/spec/constants.mjs",
+      "source": "prism-code/src/vendor/spec/constants.mjs",
+      "source_sha256": "c85b1ca5b0bf3eefc6e5b9d85f715f5d2a755a3d3f8ec9d3dc3157e644e12140",
+      "output_sha256": "c85b1ca5b0bf3eefc6e5b9d85f715f5d2a755a3d3f8ec9d3dc3157e644e12140"
+    },
+    {
+      "path": "vendor/verify.mjs",
+      "source": "prism-code/src/vendor/verify.mjs",
+      "source_sha256": "7bf9fb19bafc509347a8070cf32becf01f89fd7c0b202af6c4c6a5d4a32f2286",
+      "output_sha256": "7bf9fb19bafc509347a8070cf32becf01f89fd7c0b202af6c4c6a5d4a32f2286"
+    },
+    {
+      "path": "verify-namespace.mjs",
+      "source": "prism-code/src/verify-namespace.mjs",
+      "source_sha256": "e7d01f02b32b53763d86ce359e4b631168f5ea66e88bfe349d6eaee1ad8c87f9",
+      "output_sha256": "e7d01f02b32b53763d86ce359e4b631168f5ea66e88bfe349d6eaee1ad8c87f9"
+    },
+    {
+      "path": "verify.mjs",
+      "source": "prism-code/src/verify.mjs",
+      "source_sha256": "74b32d7543c2edffec9c0b0077398d13be395279d859e44f07ed044cb53b3405",
+      "output_sha256": "74b32d7543c2edffec9c0b0077398d13be395279d859e44f07ed044cb53b3405"
+    },
+    {
+      "path": "version.mjs",
+      "source": "prism-code/src/version.mjs",
+      "source_sha256": "144b1ad90c7885fcbfcc8bb99937ba5237006c3cb12cd0f497cdd46aa516182f",
+      "output_sha256": "144b1ad90c7885fcbfcc8bb99937ba5237006c3cb12cd0f497cdd46aa516182f"
+    },
+    {
+      "path": "view.mjs",
+      "source": "prism-code/src/view.mjs",
+      "source_sha256": "33f722d5b6a54880f68316e883b01677437cdf17270f6ee3253d2abf8e593c97",
+      "output_sha256": "33f722d5b6a54880f68316e883b01677437cdf17270f6ee3253d2abf8e593c97"
+    },
+    {
+      "path": "volumes.mjs",
+      "source": "prism-code/src/volumes.mjs",
+      "source_sha256": "35b794e2f700e56ef03ce9834a9988e2fdfc5ce9c9509592482aeae72463a12b",
+      "output_sha256": "35b794e2f700e56ef03ce9834a9988e2fdfc5ce9c9509592482aeae72463a12b"
+    },
+    {
+      "path": "node-crypto-shim.mjs",
+      "source": "node-crypto-shim.mjs",
+      "source_sha256": "17e14ec711a69371ac44ec7e5b1a1138bf7f2a7a4d43e005931e6d47a238ea1d",
+      "output_sha256": "17e14ec711a69371ac44ec7e5b1a1138bf7f2a7a4d43e005931e6d47a238ea1d"
+    }
+  ]
+}

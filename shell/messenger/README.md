@@ -1,10 +1,26 @@
 # shell/messenger
 
 A messenger page carried from the holo-messenger client and its pinned engine, assembled by `assemble.mjs`.
-Source here: `assemble.mjs`, this file, `model/` and `trial/`. Everything else is output and is not committed (`.gitignore`).
+Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled page (`view/`) is an output and is not committed.
 
     node shell/frame/build.mjs
-    node shell/messenger/assemble.mjs <holo-messenger checkout>
+    node shell/messenger/assemble.mjs                          # from the parts carried here, no network
+    node shell/messenger/assemble.mjs <holo-messenger checkout>  # refresh the carried parts first
+
+## Carried parts
+
+| Part | From | Pin | Licence |
+|---|---|---|---|
+| `engine/` | UOR-Foundation/uor-comms | version c83aa00f..., commit 2d28037 | MIT OR Apache-2.0 |
+| `engine/.../vendor/noble/` | @noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 | as the engine carries them | MIT |
+| `app.holo` (rules) | holo-messenger's published archive | blake3 7d6a0e96..., sha256 651f3d1b... | MIT OR Apache-2.0 |
+| `worker-runtime/` | prism-code 0.11.5, as vendored by holo-messenger | commit 7ccd3b2 | MIT |
+| `carried/client.html` | Hologram-Technologies/holo-messenger `client/index.html` | commit 7ccd3b2 | MIT OR Apache-2.0 |
+
+- `carried/client.html` and `app.holo` are NOT in the repository yet. Until they are, the first command needs one run of the second to put them there.
+- The emoji graphics are not carried. The page has not been looked at without them.
+- A build from the carried parts and a build from the checkout gave the same three page files (same SHA-256), once.
+- The runtime is prism-code 0.11.5; the rest of this repository pins a later one.
 
 ## What the assembly changes
 
@@ -84,3 +100,5 @@ held first message survived a reload and arrived once after Join.
 - Which events count as a decision is `model/src/Messenger/Record.lex.tex`; the page's function is a hand copy of it.
 - Tried once in a two-person chat: two members, two decisions, no console errors.
 - The model (seven theorems) was verified by the LexLean engine as a draft on 2026-12-09, after two runs that failed on form. The engine reports the state only.
+
+- The licence texts of the carried parts are in `licences/`, copied unchanged from the repositories they came from.
