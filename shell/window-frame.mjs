@@ -13,6 +13,7 @@ import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
+import { qMind, keptRules } from "./window-frame-q.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -274,12 +275,27 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const veil = el("div", { id: "veil", hidden: "" }, set);
   veil.addEventListener("click", (e) => { if (e.target === veil) send(ON.close); });
   // The palette: the frame's commands in one list. Choosing one closes the palette, then sends that command's event.
-  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND).map(([, k]) => [null, ON.addTab, k])];
+  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME.immersive], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]];
   const commands = () => COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]);
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => { send(ON.close); send(kind, a); };
-  const list = () => found.replaceChildren(...commands().filter(([t]) => t.toLowerCase().includes(find.value.trim().toLowerCase())).map(([t, kind, a]) => row(t, ICON_OF[t] ?? "chev", () => choose(kind, a))));
+  // The search box is Q with no language model (window-frame-q.mjs): the words find the frame's own commands and the
+  // facts the page in view handed over. A fact is that page's text and is only ever set as text. When the words name
+  // no command, every command is offered under them, and the one chosen is kept as a rule for those words. Words that
+  // are not a command at all go to Q's chat, the one place a language model answers.
+  const mind = qMind({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, ...keptRules((() => { try { return localStorage; } catch { return null; } })()) });
+  const doRow = (o, typed, other) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (typed) mind.learn(typed, o.say); choose(o.kind, o.a); }); if (other) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  const list = () => {
+    const typed = find.value.trim(), got = mind.answer(typed), does = got.filter((o) => o.what === "do");
+    const rows = does.map((o) => doRow(o, typed, false));
+    for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
+    if (typed) {
+      rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
+      if (!does.length) rows.push(...mind.answer("").map((o) => doRow(o, typed, true)));
+    }
+    found.replaceChildren(...rows);
+  };
   find.addEventListener("input", list);
   find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); found.querySelector(".row")?.click(); } });
   const pal = el("div", { id: "pal", role: "dialog", "aria-modal": "true", "aria-label": words("Search") }, find, found);
@@ -480,5 +496,5 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, mind, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

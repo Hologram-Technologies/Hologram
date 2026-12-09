@@ -4725,19 +4725,19 @@ var init_verify = __esm({
       const at = (token) => `line ${token.line}, column ${token.column}`;
       const parseError = (token, message) => new RegoError("parse", `${at(token)}: ${message}`);
       function lex(source) {
-        const tokens = [];
+        const tokens2 = [];
         let i = 0;
         let line = 1;
         let lineStart = 0;
         const here2 = () => ({ line, column: i - lineStart + 1 });
         const push = (type, value, position, length) => {
-          tokens.push({ type, value, ...position });
+          tokens2.push({ type, value, ...position });
           i += length;
         };
         while (i < source.length) {
           const c = source[i];
           if (c === "\n") {
-            if (tokens.at(-1)?.type !== "newline") tokens.push({ type: "newline", ...here2() });
+            if (tokens2.at(-1)?.type !== "newline") tokens2.push({ type: "newline", ...here2() });
             i++;
             line++;
             lineStart = i;
@@ -4785,12 +4785,12 @@ var init_verify = __esm({
             push("punctuation", mark, here2(), mark.length);
           }
         }
-        tokens.push({ type: "end", ...here2() });
-        return tokens;
+        tokens2.push({ type: "end", ...here2() });
+        return tokens2;
       }
       class Parser {
-        constructor(tokens) {
-          this.tokens = tokens;
+        constructor(tokens2) {
+          this.tokens = tokens2;
           this.index = 0;
           this.depth = 0;
         }
@@ -10373,6 +10373,70 @@ var SAMPLE = Object.freeze({
   }
 });
 
+// window-frame-q.mjs
+var RULES_MOST = 200;
+var SMALL2 = /* @__PURE__ */ new Set(["a", "an", "the", "to", "me", "my", "please", "q", "hey", "can", "you", "i", "want", "is", "on", "in", "of", "this", "that", "it", "what", "whats", "show", "open", "go", "tell", "about", "and", "or", "for", "with", "now"]);
+var tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+var weighty = (text) => tokens(text).filter((w) => !SMALL2.has(w));
+var phrase = (text) => tokens(text).join(" ");
+var fit = (asked, line) => {
+  if (!asked.length) return 0;
+  const have = tokens(line);
+  let hit = 0;
+  for (const w of asked) hit += have.includes(w) ? 1 : have.some((h) => h.startsWith(w) && w.length > 1) ? 0.6 : 0;
+  return hit / asked.length;
+};
+function qMind({ commands, facts = () => "", rules = /* @__PURE__ */ new Map(), keep = () => {
+} }) {
+  const known = () => new Map(commands().map((c) => [c.say, c]));
+  function answer(words2) {
+    const all = commands(), by = known(), asked = weighty(words2), key = phrase(words2);
+    if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
+    const out = [];
+    const ruled = rules.get(key);
+    if (ruled !== void 0) {
+      if (by.has(ruled)) out.push({ what: "do", ...by.get(ruled), from: "rule" });
+      else {
+        rules.delete(key);
+        keep(rules);
+      }
+    }
+    const scored = all.map((c) => [fit(asked.length ? asked : tokens(words2), c.say), c]).filter(([n]) => n > 0).sort((x, y) => y[0] - x[0]);
+    for (const [, c] of scored) if (!out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
+    const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || !asked.length && /\bwhat\b/.test(key);
+    for (const line of lines) if (whole || asked.length && fit(asked, line) >= 0.5) out.push({ what: "fact", text: line.slice(0, 240) });
+    return out;
+  }
+  function learn(words2, say2) {
+    const key = phrase(words2);
+    if (!key || !known().has(say2)) return false;
+    const first = answer(words2).find((o) => o.what === "do");
+    if (first?.say === say2) return false;
+    rules.delete(key);
+    rules.set(key, say2);
+    while (rules.size > RULES_MOST) rules.delete(rules.keys().next().value);
+    keep(rules);
+    return true;
+  }
+  return { answer, learn, rules };
+}
+function keptRules(store, name = "holo.q.rules") {
+  let rules = /* @__PURE__ */ new Map();
+  try {
+    const read = JSON.parse(store?.getItem(name) ?? "[]");
+    if (Array.isArray(read)) rules = new Map(read.filter((p) => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string").slice(-RULES_MOST));
+  } catch {
+  }
+  const keep = (now) => {
+    try {
+      store?.setItem(name, JSON.stringify([...now]));
+    } catch {
+    }
+  };
+  return { rules, keep };
+}
+
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -10742,7 +10806,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   veil.addEventListener("click", (e) => {
     if (e.target === veil) send(ON.close);
   });
-  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k])];
+  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME2.immersive], ["Dark", ON.theme, THEME2.dark], ["Light", ON.theme, THEME2.light]];
   const commands = () => COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]);
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
@@ -10750,7 +10814,36 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     send(ON.close);
     send(kind, a);
   };
-  const list = () => found.replaceChildren(...commands().filter(([t]) => t.toLowerCase().includes(find.value.trim().toLowerCase())).map(([t, kind, a]) => row(t, ICON_OF[t] ?? "chev", () => choose(kind, a))));
+  const mind = qMind({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, ...keptRules((() => {
+    try {
+      return localStorage;
+    } catch {
+      return null;
+    }
+  })()) });
+  const doRow = (o, typed2, other) => {
+    const r = row(o.say, ICON_OF[o.say] ?? "chev", () => {
+      if (typed2) mind.learn(typed2, o.say);
+      choose(o.kind, o.a);
+    });
+    if (other) r.classList.add("other");
+    if (o.from === "rule") r.dataset.from = "rule";
+    return r;
+  };
+  const list = () => {
+    const typed2 = find.value.trim(), got = mind.answer(typed2), does = got.filter((o) => o.what === "do");
+    const rows = does.map((o) => doRow(o, typed2, false));
+    for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
+    if (typed2) {
+      rows.push(row(words("Ask Q"), "chat", () => {
+        send(ON.close);
+        if (browsingNow()) send(ON.assist, 1);
+        askQ(typed2);
+      }, [el("span", { class: "said", text: typed2 })]));
+      if (!does.length) rows.push(...mind.answer("").map((o) => doRow(o, typed2, true)));
+    }
+    found.replaceChildren(...rows);
+  };
   find.addEventListener("input", list);
   find.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -11072,7 +11165,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, mind, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs
