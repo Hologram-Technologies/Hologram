@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sha: [118fb56e243c6134a22a3b6666f06f7913e911b1, 4389a774cb2cf9c5584d5b95590b586d60497700]
+        sha: [118fb56e243c6134a22a3b6666f06f7913e911b1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -39,16 +39,13 @@ jobs:
         run: |
           npm install -g playwright@1.56.1
           npx playwright install --with-deps webkit
-      - name: The two tests, alone, six times each
+      - name: The two tests, alone, twelve times
         env:
           BROWSERS: webkit
         run: |
           node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs
-          for i in 1 2 3 4 5 6; do
-            echo "MEASURE terminal round $i starts, available $(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo) MiB"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
             node --test --test-timeout=420000 "--test-name-pattern=Terminal runs init" test/toolchain.browser.test.mjs > "$RUNNER_TEMP/t.txt" 2>&1 || true
-            grep -E "^(not ok|ok) |^# webkit: init|error:|duration_ms" "$RUNNER_TEMP/t.txt" | sed "s/^/MEASURE terminal $i: /" | head -8
-            echo "MEASURE embedder round $i starts"
-            node --test --test-timeout=420000 "--test-name-pattern=pinned embedder" test/agent-semantic.browser.test.mjs > "$RUNNER_TEMP/e.txt" 2>&1 || true
-            grep -E "^(not ok|ok) |error:|duration_ms" "$RUNNER_TEMP/e.txt" | sed "s/^/MEASURE embedder $i: /" | head -6
+            grep -E "^(not ok|ok) " "$RUNNER_TEMP/t.txt" | sed "s/^/MEASURE terminal $i: /" | cut -c1-80
+            if grep -q "^not ok" "$RUNNER_TEMP/t.txt"; then sed -n '/^not ok/,/^  .../p' "$RUNNER_TEMP/t.txt" | cut -c1-1500 | head -60 | sed "s/^/MEASURE failed $i: /"; fi
           done
