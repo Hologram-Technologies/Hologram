@@ -31,7 +31,7 @@ const still = (video) => { try { return video && video.videoWidth ? draw(video, 
 
 /**
  * One widget. `id` names it on this page ("music", "video"); `read()` answers null when nothing is loaded, else
- * { playing, title, by, art, video, at, length, next, prev, search }; `act(what, message)` does what the frame asked,
+ * { playing, title, by, art, video, rect, at, length, next, prev, search }; `act(what, message)` does what the frame asked,
  * and for "search" answers a list of { id, title, by, art }.
  */
 /** A widget's address: the BLAKE3 label of the text that names it. The same every visit and every release. */
@@ -60,6 +60,7 @@ export function widget(id, name, read, act) {
     if (!art && s.video) { const what = cut(s.title, 120); if (grabbedFor !== what || !grabbed) { grabbed = still(s.video); grabbedFor = what; } art = grabbed; }
     const m = { state: s.playing ? "playing" : "paused", title: cut(s.title, 120), by: cut(s.by, 120), at: Math.max(0, Math.round(Number(s.at) || 0)), length: Math.max(0, Math.round(Number(s.length) || 0)), next: !!s.next, prev: !!s.prev, search: !!s.search };
     if (art) m.art = art;
+    if (Array.isArray(s.rect) && s.rect.length === 4 && s.rect.every(Number.isFinite) && s.rect[2] > 0 && s.rect[3] > 0) m.rect = s.rect.map(Math.round);   // where a film's picture is in this page's view
     return m;
   };
   function tell() {
@@ -67,7 +68,7 @@ export function widget(id, name, read, act) {
     const m = now();
     if (!m) { if (live) { live = false; fixed = ""; post({ state: "gone" }); } return; }
     live = true;
-    const f = JSON.stringify([m.state, m.title, m.by, m.art?.length ?? 0, m.length, m.next, m.prev, m.search]), t = performance.now();
+    const f = JSON.stringify([m.state, m.title, m.by, m.art?.length ?? 0, m.length, m.next, m.prev, m.search, m.rect ?? 0]), t = performance.now();
     if (f === fixed) {                                     // only the position moved: said at most once a second
       if (m.at === sentAt) return;
       if (t - sentTime < 1000) { timer = setTimeout(tell, 1000 - (t - sentTime)); return; }

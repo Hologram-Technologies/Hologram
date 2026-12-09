@@ -673,7 +673,8 @@ export async function mount(frame, anchorOf) {
   const docked = widget("video", "Video", () => {
     const c = cur; if (!c || box.hidden) return null;
     if (c.kind !== 2 && video.muted && !video.paused) return null;   // a film playing without sound (started by the page, or silent under music) asks for no card
-    const about = { title: c.it.headline ?? "Film", by: c.kick || c.it.source || "", art: c.it.image, next: !!nextWay, prev: false, search: false };
+    const r = box.getBoundingClientRect();
+    const about = { title: c.it.headline ?? "Film", by: c.kick || c.it.source || "", art: c.it.image, next: !!nextWay, prev: false, search: false, rect: [r.left, r.top, r.width, r.height] };
     if (c.kind === 2) return c.say ? { ...about, playing: their.playing, at: their.at, length: their.length } : null;
     const base = c.base || 0, d = c.total || (Number.isFinite(video.duration) ? video.duration - base : 0) || c.it.media?.seconds || 0;
     return { ...about, video, playing: !video.paused, at: Math.max(0, video.currentTime - base), length: c.live ? 0 : d };
