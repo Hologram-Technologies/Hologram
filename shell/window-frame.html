@@ -61,6 +61,21 @@
   .tabx { position: absolute; right: 3px; width: 18px; height: 18px; display: none; place-items: center; border-radius: 4px; color: var(--t2); background: var(--hi2); }
   .tabwrap:hover .tabx, .tabx:focus-visible { display: grid; }
   .tabx:hover { color: var(--t); }
+  /* The panel's heading: its views in one pill, the current one named and tinted, the others as icons; then what the
+     view shows, with reload; then open it outside. */
+  #seg { display: flex; align-items: center; gap: 2px; min-width: 0; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  #seg .tab { height: 26px; border-radius: 999px; padding: 0 var(--px-spacec); }
+  #seg .tab[aria-selected="false"] { width: 30px; padding: 0; justify-content: center; }
+  #seg .tab[aria-selected="false"] span { display: none; }
+  #seg .tab[aria-selected="true"] { background: rgba(91, 157, 255, 0.16); color: var(--blue); box-shadow: inset 0 0 0 1px rgba(91, 157, 255, 0.45); font-weight: 600; }
+  #seg .tabwrap:has(.tab[aria-selected="false"]) .tabx { display: none; }
+  #seg #addtab { width: 26px; height: 26px; border-radius: 50%; }
+  #addr { flex: 1 1 120px; min-width: 0; max-width: 420px; margin: 0 auto; height: 30px; display: flex; align-items: center; gap: var(--px-spacea); padding: 0 var(--px-spacec) 0 var(--px-spacea); border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--t); }
+  #addr .tt { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; padding-right: 22px; }
+  #addr[hidden], #outside[hidden], .tight #addr { display: none; }
+  .ib.sm { width: 22px; height: 22px; border-radius: 50%; }
+  .ib:disabled { opacity: 0.4; }
+  #tabs { gap: var(--px-spaceb); }
   #addmenu { position: fixed; right: auto; bottom: auto; width: 230px; z-index: 25; }
   .launch { margin: auto; width: 230px; display: flex; flex-direction: column; gap: 2px; }
   .tab { display: flex; align-items: center; gap: var(--px-spaceb); height: 28px; padding: 0 var(--px-spacec); border-radius: 6px; color: var(--t2); flex: none; }
@@ -132,7 +147,7 @@
   #under { display: flex; justify-content: flex-end; gap: var(--px-spacec); margin-top: var(--px-spaceb); padding-right: var(--px-spaceb); color: var(--t3); }
   #conv { background: var(--g); }
   #side { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 var(--px-spacec) var(--px-spacec) var(--px-spacec); background: var(--g0); }
-  #card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: var(--px-radius); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.28); }
+  #card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--px-radius) + var(--px-spaceb)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.28); }
   #app[data-panel="3"] #side { padding-top: var(--px-spacec); }
   #side .tool { display: flex; align-items: center; height: 30px; padding: 0 var(--px-spaceb); border-bottom: 1px solid var(--line); }
   #side .addr { flex: 1; height: 22px; border-radius: 6px; padding: 0 var(--px-spaceb); display: flex; align-items: center; color: var(--t3); background: var(--hi); }

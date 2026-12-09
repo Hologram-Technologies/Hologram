@@ -58,6 +58,7 @@ const ICONS = {
   key: [["circle", { cx: 5.5, cy: 10.5, r: 2.3 }], ["path", { d: "m7.2 8.8 5.3-5.3M10.5 5.5l1.5 1.5" }]],
   app: [["rect", { x: 3, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 3, y: 9, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 9, width: 4, height: 4, rx: 1 }]],
   merged: [["circle", { cx: 4.5, cy: 4, r: 1.4 }], ["circle", { cx: 4.5, cy: 12, r: 1.4 }], ["circle", { cx: 11.5, cy: 12, r: 1.4 }], ["path", { d: "M4.5 5.4v5.2M4.5 5.4c0 4 3 6.6 5.6 6.6" }]],
+  reload: [["path", { d: "M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5" }]],
   changes: [["rect", { x: 3, y: 2.5, width: 10, height: 11, rx: 1.5 }], ["path", { d: "M8 5v3M6.5 6.5h3M6.5 10.5h3" }]],
   branch: [["circle", { cx: 5, cy: 4, r: 1.4 }], ["circle", { cx: 5, cy: 12, r: 1.4 }], ["circle", { cx: 11, cy: 6, r: 1.4 }], ["path", { d: "M5 5.4v5.2M11 7.4c0 2-2.5 2-6 2.6" }]],
 };
@@ -93,13 +94,21 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // -- elements, made once --
   const btn = (label, iconName, kind, a = 0, cls = "ib") => { const b = el("button", { class: cls, type: "button", "aria-label": label, title: label }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); send(kind, a); }); return b; };
   const title = el("span", { id: "title" });
-  const moreStrip = el("button", { class: "ib", type: "button", "aria-label": words("More for this chat"), title: words("More for this chat") }, icon("more"));
+  const moreStrip = el("button", { class: "ib sm", type: "button", "aria-label": words("More for this chat"), title: words("More for this chat") }, icon("down", "i sm"));
   moreStrip.addEventListener("click", (e) => { e.stopPropagation(); moreAt = moreStrip; send(ON.more); });
   // The panel's tabs: exactly the view's, in its order. The plus opens the model's list of what a tab may hold.
   const tabList = el("span", { id: "tablist", role: "tablist" });
   const addBtn = el("button", { class: "ib", id: "addtab", type: "button", "aria-label": words("Add a tab"), title: words("Add a tab"), "aria-haspopup": "menu" }, icon("plus"));
   addBtn.addEventListener("click", (e) => { e.stopPropagation(); send(ON.add); });
-  const tabs = el("span", { id: "tabs" }, tabList, addBtn);
+  // Beside the tabs, what the current tab shows and where: reload it, read its address, open it in a tab of its own.
+  const addrText = el("span", { class: "tt" });
+  const reload = el("button", { class: "ib sm", type: "button", "aria-label": words("Reload"), title: words("Reload") }, icon("reload", "i sm"));
+  const addr = el("div", { id: "addr" }, reload, addrText);
+  const outside = el("button", { class: "ib", id: "outside", type: "button", "aria-label": words("Open in a new tab"), title: words("Open in a new tab") }, icon("out"));
+  const heldNow = () => pages.get(say(view?.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] ?? 0)) ?? null;
+  reload.addEventListener("click", (e) => { e.stopPropagation(); heldNow()?.contentWindow?.location.reload(); });
+  outside.addEventListener("click", (e) => { e.stopPropagation(); const at = heldNow(); if (at) open(at.src, "_blank", "noopener"); });
+  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
   const strip = el("div", { id: "strip" },
     btn(words("Show or hide the column"), "side", ON.column), el("button", { class: "ib", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back")), el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
@@ -160,7 +169,6 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...["Rename", "Pin", "Archive"].map((t) => { const r = row(words(t), null, () => send(ON.close)); r.setAttribute("role", "menuitem"); return r; }));
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);
-  acct.querySelector(".tt").append(el("span", { class: "dimmer", text: ` \u00b7 ${SAMPLE.person.place}` }));
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
 
@@ -280,10 +288,13 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => launch(i + 1))); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
+    addr.hidden = outside.hidden = !kind; addrText.textContent = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "";
+    reload.disabled = outside.disabled = !(kind && pageOf(kindSay(kind)));
+    tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
       const held = kind ? pageOf(kindSay(kind)) : null;
-      card.replaceChildren(...(held ? [held] : kind ? [el("div", { class: "tool" }, el("span", { class: "addr", text: SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) })), el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
+      card.replaceChildren(...(held ? [held] : kind ? [el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);

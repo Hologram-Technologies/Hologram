@@ -3,7 +3,7 @@
 // (SideProjects.lex.tex), the machines and the account will be joined. Q's chat and the Work rows are real (agents.html?framed). The frame itself, its regions,
 // widths, menus, overlay and focus, is the model's (FrameShell.lex.tex), not this file's.
 export const SAMPLE = Object.freeze({
-  person: { name: "Ilya", place: "this device", identity: "Prism ID on this device" },
+  person: { name: "Ilya", identity: "Prism ID on this device" },
   status: "asks before it writes",
   address: "ui/app/src",
   emptyHint: "Files, the Linux screen, a terminal, the browser or an app open here.",
