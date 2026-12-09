@@ -65,7 +65,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Every host the page asks: its own, the toolchain's κ folder (answered from the mirror) and the provider.
       const hosts = new Set();
       // (A blob: or data: address is of this page's own making and names no host.)
-      context.on("request", (request) => { try { const at = new URL(request.url()); if (at.protocol === "http:" || at.protocol === "https:") hosts.add(at.host); } catch { /* not an address */ } });
+      // The names page shown inside a Browser tab reads its own web sources, as it is made to and as its own tests hold; this
+      // count is of the agent's page, so what a names page's frame asks is left out of it (the owner's word, 2026-12-09).
+      const fromNames = (request) => { try { return /\/names\.html(#|$)/.test(request.frame().url()); } catch { return false; } };
+      context.on("request", (request) => { try { if (fromNames(request)) return; const at = new URL(request.url()); if (at.protocol === "http:" || at.protocol === "https:") hosts.add(at.host); } catch { /* not an address */ } });
       await context.route(`${SOURCE}*`, async (route) => {
         const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
         try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
@@ -260,6 +263,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The names page has opened its kernels before it is replaced: WebKit under Playwright stops the whole page when a
       // names page is taken out while it is still loading (seen on main as well; hologram-coordination.md, "WebKit stops").
       await names.waitForFunction(() => window.names?.ready === true, null, { timeout: 60_000 });
+      // ... and has finished reading for the words typed, where it can within 20 s: replaced mid-read, WebKit stops the same way.
+      await names.waitForFunction(() => Boolean(window.names.page || window.names.error || window.names.last), null, { timeout: 20_000 }).catch(() => {});
       await names.evaluate((to) => parent.postMessage({ type: "hologram.open", url: "javascript:alert(1)" }, location.origin) || parent.postMessage({ type: "hologram.open", url: to }, location.origin), `${url}test/web-fixture-2.html`);
       await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "The second page");
       await page.fill(".aside-url", `${url}test/web-fixture.html`);
