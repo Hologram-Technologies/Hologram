@@ -11,9 +11,10 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
-import { qMatch, qRules, keptTable } from "./window-frame-q.mjs";
+import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
+import { qMemory } from "./window-frame-memory.mjs";
 import { kappa } from "./hash.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
@@ -46,6 +47,7 @@ export function readFrameAnswer(text) {
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
 const SVG = "http://www.w3.org/2000/svg";
 const ICONS = {
+  home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
   plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
   machine: [["rect", { x: 2.5, y: 3, width: 11, height: 7.5, rx: 1 }], ["path", { d: "M6 13h4M8 10.5V13" }]],
@@ -89,8 +91,8 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
-const ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
+const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
 /**
@@ -108,7 +110,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -207,7 +209,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
   // A view opened from the column: its tab is picked when one is open, and added when none is.
   const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -237,7 +239,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
-  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); });
+  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -267,12 +269,32 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
 
-  const talk = el("div", { id: "conv" }, q);
+  // The desktop, drawn over the chat page while no chat is open: the time, the day, a greeting, and round buttons for
+  // the views a person goes to most. Q's own box sits between them, in its page; nothing here covers it or takes a
+  // press meant for it. The words are the model's; the time and day are the device's, in its own language.
+  const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });
+  const tick = () => {
+    const now = new Date(), h = now.getHours();
+    clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    day.textContent = now.toLocaleDateString([], { month: "short", day: "numeric" });
+    greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}, ${SAMPLE.person.name}.`;
+    setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
+  };
+  tick();
+  const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
+  const home = el("div", { id: "home", hidden: "" },
+    el("div", { class: "top" }, el("div", { class: "dial" }, clock, day), greet),
+    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))));
+  // Q's orb, at the corner of the window wherever Q is not already the whole view: on the desktop it puts the caret
+  // in Q's box, and beside a page it opens Q on that page.
+  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
+  orb.addEventListener("click", (e) => { e.stopPropagation(); if (browsingNow()) send(ON.assist, 1); else { q?.focus(); askQ(""); } });
+  const talk = el("div", { id: "conv" }, q, home);
   // What is open beside the chat sits in a card of its own: a ground of its own, a line and round corners, a small
   // space all around it, so a page held there reads as a screen set into the window.
   const card = el("div", { id: "card" });
   const side = el("div", { id: "side" }, card);
-  const main = el("div", { id: "main" }, talk, side);
+  const main = el("div", { id: "main" }, talk, side, orb);
   const app = el("div", { id: "app" }, strip, column, main);
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
@@ -295,6 +317,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const bar = el("div", { id: "bar", role: "menubar" }, el("span", { id: "mark", role: "img", "aria-label": words("Hologram") }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns, el("span", { class: "sp" }), themeBtn, fullBtn);
   menuBtns.push(themeBtn);
   const newChat = () => { wanted = 0; send(ON.newChat); tell(""); };
+  // Home is the view with no chat open and nothing beside it: the person's desktop. It is a state the model already
+  // has (its welcome), reached by its own events.
+  const goHome = () => { newChat(); if (view && view.panelMode !== MODE.hidden) send(ON.panel); };
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
@@ -311,7 +336,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   veil.addEventListener("click", (e) => { if (e.target === veil) send(ON.close); });
   // The palette: the frame's commands in one list. Choosing one closes the palette, then sends that command's event.
   const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME.immersive], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]];
-  const commands = () => COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]);
+  const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => { send(ON.close); send(kind, a); };
@@ -320,20 +345,82 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // nothing, every command is offered under them, and the one chosen is kept as a rule for those words. The rules are
   // their model's (QRules, the rules word): this page hands it the table and keeps the table it answers. Words that
   // are not a command at all go to Q's chat, the one place a language model answers.
-  const match = qMatch({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
-  const rules = qRules({ ask: askRules, ...keptTable((() => { try { return localStorage; } catch { return null; } })()) });
-  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text) => means.canon(text) });
+  const keptIn = (name) => keptTable((() => { try { return localStorage; } catch { return null; } })(), name);
+  // That one word means another (QMeans.lex.tex): kept only at the person's own yes, and read before every match and rule.
+  // Where the host gives a store, Q's memory is one object in it under one address (window-frame-memory.mjs), read
+  // before the first ask. Tables kept by this page before then are carried into it once; with no store, or one that
+  // does not open, the tables are kept by this page as before.
+  const localRules = keptIn(), localMeans = keptIn("holo.q.means.1");
+  const memory = openMemory ? qMemory({ open: openMemory }) : null;
+  let inStore = false;
+  const stored = memory ? memory.ready.then((found) => { inStore = true; if (!found) memory.keep({ rules: localRules.table, means: localMeans.table }); return found ? memory.state() : { rules: localRules.table, means: localMeans.table }; }, () => ({ rules: localRules.table, means: localMeans.table })) : null;
+  const keptBy = (local, part) => (memory ? { from: stored.then((tables) => tables[part]), fresh: () => (inStore ? memory.renewed().then((now) => now[part]) : null), keep: (table) => (inStore ? memory.commit({ [part]: table }) : local.keep(table)) } : local);
+  const means = qMeans({ ask: askMeans, ...keptBy(localMeans, "means") });
+  const rules = qRules({ ask: askRules, ...keptBy(localRules, "rules"), canon: means.canon });
+  // A pick that teaches keeps the phrase as a rule. Where the phrase and the command's own words differ by exactly one
+  // word, the person is then asked once whether that word means the other from now on: the first row goes on with the
+  // phrase alone, the second keeps the meaning, and lets the rule go since the meaning covers it.
+  const askMeaning = (m, typed, o) => {
+    listing += 1;
+    const only = row(`Just “${typed.trim().slice(0, 40)}”`, ICON_OF[o.say] ?? "chev", () => choose(o.kind, o.a));
+    const both = row(`“${m.x}” always means “${m.y}”`, "chev", () => { rules.undo(typed).then(() => means.learn(m.x, m.y)).then((kept) => (kept ? 0 : rules.learn(typed, o))).catch(() => {}); choose(o.kind, o.a); });
+    both.dataset.means = `${m.x} ${m.y}`; only.dataset.means = "";
+    found.replaceChildren(only, both);
+  };
+  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); const m = teaches && o.kind !== LISTEN.kind ? means.offer(typed, o) : null; if (m) askMeaning(m, typed, o); else choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  // What the person says to Q is heard here first (agents.mjs asks before it sends the words to the agent): words
+  // that are plainly one of the frame's commands are done at once, with no language model, and Q says the command's
+  // own words back; words that plainly ask for the page in view are answered with its own lines, as text; anything
+  // else is passed on to Q's chat as before.
+  const ears = qHear({ match, rules, facts: () => facts });
+  // Listening for Q's name (QWake.lex.tex): off until the person turns it on, by the command among the others; kept
+  // on this device. While it is on, Q's page asks here whether each thing heard is for Q before anything is shown,
+  // sent or kept. The microphone itself still opens only at the person's own press (the voice word's rule).
+  const WAKE_KEY = "holo.q.wake";
+  const wakes = qWake({ ask: askWake });
+  let waking = false;
+  try { waking = localStorage.getItem(WAKE_KEY) === "1"; } catch { /* no store: off */ }
+  function tellWake(press) { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", on: waking, press: press === true }, location.origin); }
+  function setWake(on) { waking = on === true; try { if (waking) localStorage.setItem(WAKE_KEY, "1"); else localStorage.removeItem(WAKE_KEY); } catch { /* not kept */ } tellWake(true); }
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "wake" || typeof event.data.text !== "string") return;
+    const id = event.data.id;
+    (waking ? wakes.heard(event.data.text.slice(0, 2000), event.data.attending === true) : Promise.resolve({ verdict: "yes", words: event.data.text })).then((got) => {
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", id, verdict: got.verdict, words: got.words }, location.origin);
+    });
+  });
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
+    const id = event.data.id;
+    ears.hear(event.data.text.slice(0, 400)).catch(() => null).then((c) => {
+      if (c?.what === "do") send(c.kind, c.a);
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "heard", id, say: c ? c.say : "" }, location.origin);
+    });
+  });
   let listing = 0, listed = Promise.resolve();
   const list = () => (listed = (async () => {
     const typed = find.value.trim(), turn = (listing += 1);
     const ruled = typed ? await rules.find(typed).catch(() => 0) : 0;
     if (turn !== listing) return;
-    const got = match.answer(typed, ruled), does = got.filter((o) => o.what === "do");
-    const rows = does.map((o, i) => doRow(o, typed, Boolean(typed) && i > 0));
+    const got = await match.answer(typed, ruled).catch(() => []);
+    if (turn !== listing) return;
+    const all = typed && got.length === 0 ? await match.answer("") : [];
+    const does = got.filter((o) => o.what === "do");
+    // Enter takes the first row. A command is first only when the words plainly are that command (a rule of the
+    // person's, or every word that is not a small one names it), the same test as for words said aloud. A command
+    // that some word of a sentence happens to name is still offered, under the row that puts the words to Q.
+    const sure = typed && does.length ? await ears.plainly(typed).catch(() => null) : null;
+    if (turn !== listing) return;
+    const first = !typed || (sure && does[0].say === sure.say);
+    const askRow = () => row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]);
+    const rows = [];
+    if (typed && !first) rows.push(askRow());
+    rows.push(...does.map((o, i) => { const r = doRow(o, typed, Boolean(typed) && (i > 0 || !first)); if (typed && !first) r.classList.add("other"); return r; }));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
-      rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
-      if (got.length === 0) rows.push(...match.answer("").map((o) => doRow(o, typed, true)));
+      if (first) rows.push(askRow());
+      rows.push(...all.map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);
   })());
@@ -494,6 +581,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);
+    // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
+    const atHome = v.welcome && v.panelMode === MODE.hidden;
+    home.hidden = !atHome; home.inert = v.modal;
+    orb.hidden = !(atHome || browsingNow()); orb.inert = v.modal;
     if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;
@@ -524,6 +615,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   }
 
   function send(kind, a = 0, b = 0) {
+    if (kind === LISTEN.kind) { setWake(!waking); return chain; }
     if (kind === ON.settings || kind === ON.account || kind === ON.palette) { const at = document.activeElement; if (at && at !== document.body && !menu.contains(at) && !pal.contains(at) && !set.contains(at)) before = at; }
     chain = chain.then(async () => {
       const began = performance.now();
@@ -566,5 +658,5 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

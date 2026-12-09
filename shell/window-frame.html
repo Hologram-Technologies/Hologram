@@ -202,7 +202,31 @@
   #askpage.named span { display: inline; }
   #askpage[aria-pressed="true"] { background: var(--hi); color: var(--t); }
   /* The page's card (the browser's ground) sits on the column's ground, so its rounded edge shows all the way round. */
-  #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+  /* The desktop: over the chat page while no chat is open. Q's box is that page's, at its middle; the time and the
+     greeting sit above it and the round buttons below, and only the buttons take a press. */
+  #home { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-rows: calc(50% - 6vh - 96px) 150px 1fr; justify-items: center; color: var(--t1); }
+  #home[hidden] { display: none; }
+  #home .top { align-self: end; display: grid; justify-items: center; gap: var(--px-spacee); padding-bottom: var(--px-spaced); }
+  #home .dial { position: relative; width: 168px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 4px; }
+  /* The ring: an arc around the time, open at the lower right. */
+  #home .dial::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid transparent; border-top-color: color-mix(in srgb, var(--t1) 62%, transparent); border-left-color: color-mix(in srgb, var(--t1) 62%, transparent); transform: rotate(-18deg); }
+  #home .clock { font-size: 44px; font-weight: 300; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+  #home .day { font-size: var(--px-textsmall); color: var(--t2); letter-spacing: 0.04em; }
+  #home .greet { margin: 0; font-size: 34px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); text-wrap: balance; }
+  #home .quicks { grid-row: 3; align-self: start; display: flex; gap: var(--px-spacec); padding-top: var(--px-spaced); pointer-events: auto; }
+  .quick { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
+  .quick:hover, .quick:focus-visible { color: var(--t1); border-color: color-mix(in srgb, var(--t1) 34%, transparent); transform: translateY(-1px); }
+  .quick .i { width: 18px; height: 18px; }
+  html[data-theme="immersive"] .quick { backdrop-filter: blur(18px) saturate(1.2); }
+  html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet { text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45); }
+  @media (max-height: 640px) { #home .dial { display: none; } #home .greet { font-size: 26px; } }
+  @media (max-height: 460px) { #home .top, #home .quicks { display: none; } }
+  #main { position: relative; }
+  #orb { position: absolute; right: var(--px-spaced); bottom: var(--px-spaced); width: 44px; height: 44px; border-radius: 50%; padding: 0; background: none; z-index: 3; transition: transform 0.2s ease, filter 0.2s ease; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45)); }
+  #orb[hidden] { display: none; }
+  #orb img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  #orb:hover, #orb:focus-visible { transform: scale(1.06); filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55)) brightness(1.1); }
   .held { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; background: var(--card); }
   #q { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--g); }
   #thread { flex: 1; overflow: auto; padding: var(--px-spacee) var(--px-spacee) var(--px-spaceb); scrollbar-width: thin; }

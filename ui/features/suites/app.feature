@@ -113,16 +113,59 @@ Feature: app
     And prism-code build replays an acceptance vector answered with that text
 
   @UI-14 @build
-  Scenario: The rules the search box keeps are decided by their model: only a person's pick of one of the frame's commands makes a rule, a rule is found only while its command is the frame's, a rule undone is not found and leaves the others as they were, the same words kept again replace their rule, and a table at its bound lets its oldest rule go; each held on the cases its theorem names
-    Given the model in app/src/QRules.lex.tex
-    When prism-code check has Lean's kernel prove its eleven theorems
+  Scenario: The rules the search box keeps are decided by their model: a rule is kept under its word set itself, the numbers of its words in order, so two word sets never share a rule and a rule answers only the very set it was kept under; only a person's pick of one of the frame's commands keeps one, of four words of ten letters at most; undone, it is gone and the others are as they were; forty-eight at most; no rule can close a tab or open the account or a menu; each held on the cases its theorem names
+    Given the models in app/src/QKept.lex.tex and app/src/QRules.lex.tex
+    When prism-code check has Lean's kernel prove the twelve theorems of the first and the eleven of the second
     Then the rules word's answer is the command found and the table after, by definition
     And prism-code build replays an ask to keep a rule, answered with the model's numbers
-    And the matching of words to commands is the page's hand-written code, not the model's
+    And which words are small ones, and the number of each word, are read by the page's hand-written code
 
   @UI-15 @build @rejects
   Scenario: A rules ask whose numbers do not decode is refused with the words to ask the rules
     Given the model in app/src/QRules.lex.tex
     When prism-code check has Lean's kernel prove App.a_rules_ask_without_its_numbers_is_refused
     Then the answer to rules with too few numbers is exactly: refused: ask rules with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-16 @build
+  Scenario: Which of the frame's commands a phrase names is decided by its model: a command's own words find it first, small words, capitals and marks change nothing, the start of a word is enough and a whole word counts more, a tie goes to the first command, a plural finds its singular, words that name no command find none, and every command found is the frame's; each held on the cases its theorem names, for the letters a to z and the digits only
+    Given the model in app/src/QMatch.lex.tex
+    When prism-code check has Lean's kernel prove its thirteen theorems
+    Then the match word's answer is how many commands the phrase names, then their numbers, best first
+    And prism-code build replays a phrase with capitals, small words and marks, answered with the model's numbers
+    And letters outside a to z and the digits end a word, and the facts of a page are matched by the page's own code
+
+  @UI-17 @build @rejects
+  Scenario: A match ask of more than eighty letters is refused with the words to ask with fewer
+    Given the model in app/src/QMatch.lex.tex
+    When prism-code check has Lean's kernel prove App.a_match_ask_of_too_many_letters_is_refused
+    Then the answer to match with eighty-one letters is exactly: refused: ask match with fewer words
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-18 @build
+  Scenario: Whether what was heard is for Q is decided by its model: words led by Hey Q are, and begin after it; words not led by it are not, nor is Hey Q in the middle of what is said, nor another name after hey; Hey Q alone asks Q to attend; while Q attends, words are for Q without it; silence never is; each held on the cases its theorem names, with Q's name as q, queue or cue
+    Given the model in app/src/QWake.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems, and the three in app/src/QWakeProofs.lex.tex for every first word, second word and count of words
+    Then the wake word's answer is the verdict, not for Q, for Q or attend, then where the words begin
+    And prism-code build replays words led by Hey Q, answered with the model's numbers
+
+  @UI-19 @build @rejects
+  Scenario: A wake ask of more than eighty letters heard is refused with the words to ask with fewer
+    Given the model in app/src/QWake.lex.tex
+    When prism-code check has Lean's kernel prove App.a_wake_ask_past_the_most_heard_is_refused
+    Then the answer to wake with eighty-one letters is exactly: refused: ask wake with fewer words
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-20 @build
+  Scenario: That one word means another is kept by its model only on a person's yes: the word must not be a small one nor name a command, and it means only a word of the frame's own commands, so a meaning never leads to another; undone, it is gone and the others are as they were; kept again, it takes its new meaning; a full table lets its oldest go; each held on the cases its theorem names, for words of ten letters at most
+    Given the model in app/src/QMeans.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the means word's answer is the meaning found, or none, then the table after
+    And prism-code build replays an ask to keep, answered with the model's numbers
+
+  @UI-21 @build @rejects
+  Scenario: A means ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QMeans.lex.tex
+    When prism-code check has Lean's kernel prove App.a_means_ask_that_is_not_its_numbers_is_refused
+    Then the answer to means with an op that is none of find, keep and undo is exactly: refused: ask means with its numbers
     And prism-code build replays an acceptance vector answered with that text

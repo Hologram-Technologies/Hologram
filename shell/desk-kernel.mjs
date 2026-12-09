@@ -115,3 +115,9 @@ export const openCard = (options) => openWord("card", options);
 export const openWindowFrame = (options) => openWord("window", options);
 /** The rules word (window-frame-q.mjs): the rules the search box keeps. */
 export const openRules = (options) => openWord("rules", options);
+/** The match word (window-frame-q.mjs): which of the frame's commands a phrase names. */
+export const openMatch = (options) => openWord("match", options);
+/** The wake word (window-frame-q.mjs): whether what was heard is for Q, and where its words begin. */
+export const openWake = (options) => openWord("wake", options);
+/** The means word (window-frame-q.mjs): that one word means another, kept on a person's yes. */
+export const openMeans = (options) => openWord("means", options);

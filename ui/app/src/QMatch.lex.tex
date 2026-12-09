@@ -1,0 +1,281 @@
+\begin{lexlean}{QMatch}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{FrameShell}
+\importmodule{QRules}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: phraseMost, parameters: [], result: Nat, body: 80, executable: true}
+
+definition{name: commandsCount, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: listenForQ, parameters: [], result: Nat, body: 2101, executable: true}
+
+definition{name: tokenFull, parameters: [], result: Nat, body: 177917621779460413, executable: true}
+
+definition{name: letter, parameters: [d : Nat], result: Nat, body: (if ((97 <=? d) && (d <=? 122)) then (prim subtract d 96 : Nat) else (if ((65 <=? d) && (d <=? 90)) then (prim subtract d 64 : Nat) else (if ((48 <=? d) && (d <=? 57)) then (prim subtract d 21 : Nat) else 0))), executable: true}
+
+definition{
+  name: tokensFrom,
+  parameters: [s : Bytes, i : Nat, acc : Nat, fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (if (0 <? acc) then (cons acc (nil Nat)) else (nil Nat))
+    | Nat.succ rest => (match (WindowDesk::byteAt s i)
+      | Option.none => (if (0 <? acc) then (cons acc (nil Nat)) else (nil Nat))
+      | Option.some d => (if ((letter d) =? 0) then (if (0 <? acc) then (cons acc (tokensFrom s (i + 1) 0 rest)) else (tokensFrom s (i + 1) 0 rest)) else (tokensFrom s (i + 1) (if (acc <? (tokenFull)) then ((prim multiply acc 37 : Nat) + (letter d)) else acc) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{name: folded, parameters: [t : Nat], result: Nat, body: (if ((50653 <=? t) && ((prim remainder t 37 0 : Nat) =? 19)) then (prim quotient t 37 0 : Nat) else t), executable: true}
+
+definition{
+  name: has,
+  parameters: [list : (List Nat), t : Nat],
+  result: Bool,
+  body: (match list
+    | List.nil => false
+    | List.cons head rest => ((head =? t) || (has rest t))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{name: smallWords, parameters: [], result: (List Nat), body: (cons 1 (cons 51 (cons 27681 (cons 755 (cons 486 (cons 506 (cons 1132248586 (cons 17 (cons 11162 (cons 4158 (cons 34801 (cons 9 (cons 1166926 (cons 352 (cons 569 (cons 347 (cons 561 (cons 1024364 (cons 1024069 (cons 353 (cons 1176028 (cons 43513055 (cons 973937 (cons 781898 (cons 274 (cons 1020361 (cons 1996799 (cons 1891 (cons 573 (cons 8787 (cons 1178088 (cons 19744 (nil Nat))))))))))))))))))))))))))))))))), executable: true}
+
+definition{
+  name: foldedAll,
+  parameters: [list : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (nil Nat)
+    | List.cons head rest => (cons (folded head) (foldedAll rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: weighty,
+  parameters: [list : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (nil Nat)
+    | List.cons head rest => (if (has (smallWords) head) then (weighty rest) else (cons (folded head) (weighty rest)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{name: asked, parameters: [raw : (List Nat)], result: (List Nat), body: (if ((WindowDesk::numsLength (weighty raw)) =? 0) then (foldedAll raw) else (weighty raw)), executable: true}
+
+definition{
+  name: startOf,
+  parameters: [t : Nat, u : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ rest => (if (u =? t) then true else (if (u <? t) then false else (startOf t (prim quotient u 37 0 : Nat) rest)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: more, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <=? b) then b else a), executable: true}
+
+definition{
+  name: hitIn,
+  parameters: [words : (List Nat), t : Nat],
+  result: Nat,
+  body: (match words
+    | List.nil => 0
+    | List.cons head rest => (if (head =? t) then 2 else (more (if ((37 <=? t) && (startOf t head (phraseMost))) then 1 else 0) (hitIn rest t)))),
+  recursive_argument: words,
+  executable: true
+}
+
+definition{
+  name: score,
+  parameters: [wanted : (List Nat), words : (List Nat)],
+  result: Nat,
+  body: (match wanted
+    | List.nil => 0
+    | List.cons head rest => ((hitIn words head) + (score rest words))),
+  recursive_argument: wanted,
+  executable: true
+}
+
+definition{name: textOf, parameters: [i : Nat], result: Bytes, body: (if (i =? 1) then 0x4e65772063686174 else (if (i =? 2) then 0x53657474696e6773 else (if (i =? 3) then 0x53686f77206f7220686964652074686520636f6c756d6e else (if (i =? 4) then 0x53686f77206f722068696465207468652070616e656c else (if (i =? 5) then 0x4368616e676573 else (if (i =? 6) then 0x42726f77736572 else (if (i =? 7) then 0x46696c6573 else (if (i =? 8) then 0x5465726d696e616c else (if (i =? 9) then 0x4c696e7578 else (if (i =? 10) then 0x536964652063686174 else (if (i =? 11) then 0x496d6d657273697665 else (if (i =? 12) then 0x4461726b else (if (i =? 13) then 0x4c69676874 else (if (i =? 14) then 0x4c697374656e20666f72204865792051 else 0x))))))))))))))}
+
+definition{name: numberOf, parameters: [i : Nat], result: Nat, body: (if (i =? 1) then (QRules::command (FrameShell::onNewChat) 0) else (if (i =? 2) then (QRules::command (FrameShell::onSettings) 0) else (if (i =? 3) then (QRules::command (FrameShell::onColumn) 0) else (if (i =? 4) then (QRules::command (FrameShell::onPanel) 0) else (if (i =? 5) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindChanges)) else (if (i =? 6) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindBrowser)) else (if (i =? 7) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindFiles)) else (if (i =? 8) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindTerminal)) else (if (i =? 9) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindLinux)) else (if (i =? 10) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindSideChat)) else (if (i =? 11) then (QRules::command (FrameShell::onTheme) (FrameShell::themeImmersive)) else (if (i =? 12) then (QRules::command (FrameShell::onTheme) (FrameShell::themeDark)) else (if (i =? 13) then (QRules::command (FrameShell::onTheme) (FrameShell::themeLight)) else (if (i =? 14) then (listenForQ) else 0)))))))))))))), executable: true}
+
+definition{name: wordsOf, parameters: [i : Nat], result: (List Nat), body: (foldedAll (tokensFrom (textOf i) 0 0 (Foundation.Bytes::byteLength (textOf i)))), axioms: [Quot.sound, propext]}
+
+definition{
+  name: scoresFrom,
+  parameters: [wanted : (List Nat), i : Nat, fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ rest => (cons (score wanted (wordsOf i)) (scoresFrom wanted (i + 1) rest))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: mostOf,
+  parameters: [list : (List Nat)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (more head (mostOf rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: firstAt,
+  parameters: [list : (List Nat), v : Nat, i : Nat],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (if (head =? v) then i else (firstAt rest v (i + 1)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: without,
+  parameters: [list : (List Nat), at : Nat],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (nil Nat)
+    | List.cons head rest => (if (at =? 1) then (cons 0 rest) else (cons head (without rest (prim subtract at 1 : Nat))))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: ranked,
+  parameters: [scores : (List Nat), fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ rest => (if ((mostOf scores) =? 0) then (nil Nat) else (cons (numberOf (firstAt scores (mostOf scores) 1)) (ranked (without scores (firstAt scores (mostOf scores) 1)) rest)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: matchNums, parameters: [s : Bytes, from : Nat], result: (List Nat), body: (ranked (scoresFrom (asked (tokensFrom s from 0 (Foundation.Bytes::byteLength s))) 1 (commandsCount)) (commandsCount)), axioms: [Quot.sound, propext]}
+
+definition{name: matchRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206d61746368207769746820666577657220776f726473}
+
+definition{name: matchAnswer, parameters: [s : Bytes, from : Nat], result: Bytes, body: (if ((Foundation.Bytes::byteLength s) <=? (from + (phraseMost))) then (WindowDesk::numsText (cons (WindowDesk::numsLength (matchNums s from)) (matchNums s from))) else (matchRefusal)), axioms: [Quot.sound, propext]}
+
+
+theorem{
+  name: each_command_s_own_words_find_it_first,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368204e65772063686174 6) 0) =? 800) && (((WindowDesk::nthOr (matchNums 0x6d617463682053657474696e6773 6) 0) =? 500) && (((WindowDesk::nthOr (matchNums 0x6d617463682053686f77206f7220686964652074686520636f6c756d6e 6) 0) =? 100) && ((WindowDesk::nthOr (matchNums 0x6d617463682053686f77206f722068696465207468652070616e656c 6) 0) =? 200)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_tab_s_or_a_theme_s_own_word_finds_it_first,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368204368616e676573 6) 0) =? 1401) && (((WindowDesk::nthOr (matchNums 0x6d617463682042726f77736572 6) 0) =? 1402) && (((WindowDesk::nthOr (matchNums 0x6d617463682046696c6573 6) 0) =? 1403) && ((WindowDesk::nthOr (matchNums 0x6d61746368205465726d696e616c 6) 0) =? 1404)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_rest_of_the_commands_are_found_by_their_own_words,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368204c696e7578 6) 0) =? 1405) && (((WindowDesk::nthOr (matchNums 0x6d6174636820536964652063686174 6) 0) =? 1406) && (((WindowDesk::nthOr (matchNums 0x6d6174636820496d6d657273697665 6) 0) =? 1903) && (((WindowDesk::nthOr (matchNums 0x6d61746368204461726b 6) 0) =? 1901) && ((WindowDesk::nthOr (matchNums 0x6d61746368204c69676874 6) 0) =? 1902))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: small_words_and_capitals_and_marks_change_nothing,
+  parameters: [],
+  statement: ((matchNums 0x6d61746368204f70656e207468652042524f575345522c20706c6561736521 6) = (cons 1402 (nil Nat))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_start_of_a_word_is_enough,
+  parameters: [],
+  statement: ((matchNums 0x6d617463682062726f77 6) = (cons 1402 (nil Nat))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_tie_goes_to_the_first_command,
+  parameters: [],
+  statement: ((matchNums 0x6d617463682063686174 6) = (cons 800 (cons 1406 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_whole_word_counts_more_than_the_start_of_one,
+  parameters: [],
+  statement: ((matchNums 0x6d61746368206368616e67657320636861 6) = (cons 1401 (cons 800 (cons 1406 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: words_that_name_no_command_find_none,
+  parameters: [],
+  statement: ((matchNums 0x6d61746368207a656272612063726f7373696e67 6) = (nil Nat)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_plural_finds_its_singular,
+  parameters: [],
+  statement: ((matchNums 0x6d617463682066696c65 6) = (cons 1403 (nil Nat))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_command_found_is_the_frame_s,
+  parameters: [],
+  statement: (((QRules::ours (WindowDesk::nthOr (matchNums 0x6d617463682073686f77206f722068696465 6) 0)) && ((QRules::ours (WindowDesk::nthOr (matchNums 0x6d617463682073686f77206f722068696465 6) 1)) && ((QRules::ours (WindowDesk::nthOr (matchNums 0x6d61746368206461726b206c69676874 6) 0)) && (QRules::ours (WindowDesk::nthOr (matchNums 0x6d61746368206461726b206c69676874 6) 1))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_of_too_many_letters_is_refused,
+  parameters: [],
+  statement: ((matchAnswer 0x6d6174636820616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161 6) = (matchRefusal)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_answer_counts_what_it_found,
+  parameters: [],
+  statement: ((matchAnswer 0x6d61746368206461726b 6) = 0x312031393031),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: q_s_own_switch_is_found_by_its_words_and_is_no_command_a_rule_may_hold,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368206c697374656e 6) 0) =? 2101) && ((((WindowDesk::nthOr (matchNums 0x6d61746368204865792051 6) 0) =? 2101) && ((WindowDesk::numsLength (matchNums 0x6d61746368206c697374656e 6)) =? 1)) && (if (QRules::ours (listenForQ)) then false else true))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
