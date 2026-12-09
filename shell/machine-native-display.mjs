@@ -110,7 +110,7 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
       return;
     }
     if (!look.width) { blank = true; return; }
-    if (blank && pushed) { renew = true; return; }
+    if (blank && pushed) { renew = true; seen = false; return; } // a watch begun anew marks its own first pixels
     blank = false;
     if (look.width !== width || look.height !== height) {
       [width, height] = [look.width, look.height];
@@ -120,6 +120,7 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
     }
     const band = patch(screen, width, look);
     if (!band) return;
+    // On a wake this is the screen as it slept, arriving: the look's cost, not the desktop redrawn or usable.
     if (!seen) { seen = true; timed("holo:linux:first-pixels", { id }); }
     // Kept in the order they came. A look's pieces are runs of tiles of any width, so one may lie over part of
     // another: only a piece of the very same place and size takes an earlier one's place (and moves to the end), and
