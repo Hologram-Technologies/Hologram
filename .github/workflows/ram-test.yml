@@ -1,11 +1,11 @@
-# Test only, not for main. hologram-compute PR 224 (a machine's memory above 3 GiB) against the Ubuntu image people
+# Test only, not for main. On a hosted Windows runner, whose hypervisor is the Windows Hypervisor Platform (WHP). hologram-compute PR 224 (a machine's memory above 3 GiB) against the Ubuntu image people
 # already have, fetched as published (no root is built, so Canonical's servers take no part):
 # 1. a sleep made by the engine the app ships today, at 3072 MiB, woken by the new engine;
 # 2. at 8192 MiB, 5 GiB of random bytes held in memory across a sleep and two wakes.
-name: memory above 3 GiB, on the published image
+name: memory above 3 GiB on Windows (WHP), on the published image
 on:
   push:
-    branches: [ubuntu/test-ram-8g]
+    branches: [ubuntu/test-ram-whp]
 permissions:
   contents: read
 env:
@@ -23,16 +23,18 @@ env:
   CPUS: 4
 jobs:
   memory:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Room on the runner, and its hypervisor
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h / "$RUNNER_TEMP" | cat
-          ls -l /dev/kvm
-          grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
-          command -v zstd || sudo apt-get install -y -qq zstd
+          df -h | cat
+          powershell -NoProfile -Command "(Get-CimInstance Win32_ComputerSystem) | Format-List NumberOfLogicalProcessors,TotalPhysicalMemory,HypervisorPresent"
+          command -v zstd || choco install zstandard -y --no-progress
+          command -v zstd && zstd --version
       - name: hologram-hv with memory above 3 GiB
         uses: actions/checkout@v4
         with:
@@ -47,13 +49,15 @@ jobs:
           path: hc-old
       - name: Build both
         run: |
+          T=$(cygpath -m "$RUNNER_TEMP"); export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
           rustup toolchain install 1.95 --profile minimal
-          ( cd hc && cargo +1.95 build --release --locked -p hologram-hv --bin hv && install -D target/release/hv "$RUNNER_TEMP/bin/hv" )
-          ( cd hc-old && cargo +1.95 build --release --locked -p hologram-hv --bin hv && install -D target/release/hv "$RUNNER_TEMP/bin/hv-old" )
-          ls -l "$RUNNER_TEMP/bin"
+          ( cd hc && cargo +1.95 build --release --locked -p hologram-hv --bin hv && install -D target/release/hv.exe "$T/bin/hv.exe" )
+          ( cd hc-old && cargo +1.95 build --release --locked -p hologram-hv --bin hv && install -D target/release/hv.exe "$T/bin/hv-old.exe" )
+          ls -l "$T/bin"
       - name: The published image, checked against its record
         run: |
-          mkdir -p "$RUNNER_TEMP/ubuntu/boot" && cd "$RUNNER_TEMP/ubuntu"
+          T=$(cygpath -m "$RUNNER_TEMP"); export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
+          mkdir -p "$T/ubuntu/boot" && cd "$T/ubuntu"
           curl -sSL --fail --retry 3 -o boot.tar "$RELEASE/$BOOT"
           curl -sSL --fail --retry 3 -o disk.img.zst "$RELEASE/$DISK"
           echo "$BOOT_SHA256  boot.tar" | sha256sum -c -
@@ -61,33 +65,34 @@ jobs:
           tar -xf boot.tar -C boot && rm boot.tar
           zstd -d --long=27 --rm -q disk.img.zst -o disk.img
           ls -l boot disk.img
-          sudo "$RUNNER_TEMP/bin/hv" import --store "$RUNNER_TEMP/store" --vmlinuz boot/vmlinuz --agent boot/agent --modules "boot/$MODULES" --disk disk.img | tee import.txt
+          "$T/bin/hv" import --store "$T/store" --vmlinuz boot/vmlinuz --agent boot/agent --modules "boot/$MODULES" --disk disk.img | tee import.txt
           grep -qx "base $BASE" import.txt || { echo "the new engine does not name the published image $BASE"; exit 1; }
       # Test only. A sleep made by the shipped engine at 3072 MiB, woken by the new one: the machine a person
       # already has. The guest writes a line to memory and to its disk before the sleep and reads both after.
       - name: An old 3 GB sleep woken on the new engine
         run: |
-          cd "$RUNNER_TEMP/ubuntu"
-          sudo "$RUNNER_TEMP/bin/hv-old" import --store "$RUNNER_TEMP/store-old" --vmlinuz boot/vmlinuz --agent boot/agent \
+          T=$(cygpath -m "$RUNNER_TEMP"); export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
+          cd "$T/ubuntu"
+          "$T/bin/hv-old" import --store "$T/store-old" --vmlinuz boot/vmlinuz --agent boot/agent \
             --modules "boot/$MODULES" --disk disk.img | tee import-old.txt
           grep -qx "base $BASE" import-old.txt || { echo "the shipped engine does not name the published image $BASE"; exit 1; }
           base=$(sed -n 's/^base //p' import-old.txt)
-          sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv-old" screen --store "$RUNNER_TEMP/store-old" --base "$base" \
-            --screen "$SCREEN" --mem 3072 --cpus 4 --png "$RUNNER_TEMP/ubuntu/old" --measure 1 --sleep \
+          env timeout 2400 "$T/bin/hv-old" screen --store "$T/store-old" --base "$base" \
+            --screen "$SCREEN" --mem 3072 --cpus 4 --png "$T/ubuntu/old" --measure 1 --sleep \
             --app 'exec 2>&1; echo kept-before-the-sleep > /run/kept.txt; echo kept-before-the-sleep > /home/holo/kept.txt; mkdir -p /run/big && mount -t tmpfs -o size=600m tmpfs /run/big && head -c 512M /dev/urandom > /run/big/f; echo before_$(sha256sum < /run/big/f); echo before_$(grep MemTotal /proc/meminfo)' \
             > old.txt 2> old.log || echo "hv_screen_exit $?" >> old.txt
           cat old.txt; tail -n 20 old.log
           snap=$(sed -n 's/^snapshot //p' old.txt)
           [ -n "$snap" ] || { echo "the shipped engine took no snapshot"; exit 1; }
           # The control: the same sleep woken by the engine that made it, with the same command.
-          sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv-old" screen --store "$RUNNER_TEMP/store-old" --snapshot "$snap" \
-            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldsame" --measure 1 --setup "cat /proc/loadavg; free -m" \
+          env HV_PREFETCH=all timeout 1800 "$T/bin/hv-old" screen --store "$T/store-old" --snapshot "$snap" \
+            --disk disk.img --screen "$SCREEN" --png "$T/ubuntu/oldsame" --measure 1 --setup "cat /proc/loadavg; free -m" \
             --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
             > oldsame.txt 2> oldsame.log || echo "hv_screen_exit $?" >> oldsame.txt
           echo '--- control: the old engine waking its own sleep'; cat oldsame.txt; tail -n 20 oldsame.log
           echo '--- the new engine waking it'
-          sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store-old" --snapshot "$snap" \
-            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldwake" --measure 1 --setup "cat /proc/loadavg; free -m" \
+          env HV_PREFETCH=all timeout 1800 "$T/bin/hv" screen --store "$T/store-old" --snapshot "$snap" \
+            --disk disk.img --screen "$SCREEN" --png "$T/ubuntu/oldwake" --measure 1 --setup "cat /proc/loadavg; free -m" \
             --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
             > oldwake.txt 2> oldwake.log || echo "hv_screen_exit $?" >> oldwake.txt
           cat oldwake.txt; tail -n 20 oldwake.log
@@ -98,24 +103,25 @@ jobs:
           grep -q '^app| mem_kept-before-the-sleep' oldwake.txt && grep -q '^app| disk_kept-before-the-sleep' oldwake.txt && grep -q '^app| cpus_4' oldwake.txt \
             || { echo "the woken machine is not the one that slept"; exit 1; }
           ! grep -q hv_screen_exit old.txt oldwake.txt || exit 1
-          sudo rm -rf "$RUNNER_TEMP/store-old"
+          rm -rf "$T/store-old"
       # Test only. Memory above 4 GiB across a sleep: 5 GiB of random bytes held in the guest's memory, hashed
       # before the sleep and after the wake. This is the part two regions add: their dirty pages joined into one sleep.
       - name: 5 GiB in memory across a sleep at the size asked
         if: always()
         run: |
-          cd "$RUNNER_TEMP/ubuntu"
+          T=$(cygpath -m "$RUNNER_TEMP"); export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
+          cd "$T/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
-          sudo env HV_SECCOMP=kill timeout 1200 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
-            --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --png "$RUNNER_TEMP/ubuntu/big" --measure 1 --sleep \
+          env timeout 3000 "$T/bin/hv" screen --store "$T/store" --base "$base" \
+            --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --png "$T/ubuntu/big" --measure 1 --sleep \
             --app 'exec 2>&1; mkdir -p /run/big && mount -t tmpfs -o size=6g tmpfs /run/big && head -c 5G /dev/urandom > /run/big/f; echo before_$(sha256sum < /run/big/f); echo before_$(grep MemTotal /proc/meminfo); free -m | sed -n 2p' \
             > big.txt 2> big.log || echo "hv_screen_exit $?" >> big.txt
           cat big.txt; tail -n 20 big.log
           snap=$(sed -n 's/^snapshot //p' big.txt)
           [ -n "$snap" ] || { echo "no snapshot was taken"; exit 1; }
           for n in 1 2; do
-            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap" \
-              --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/bigwake$n" --measure 1 \
+            env HV_PREFETCH=all timeout 2400 "$T/bin/hv" screen --store "$T/store" --snapshot "$snap" \
+              --disk disk.img --screen "$SCREEN" --png "$T/ubuntu/bigwake$n" --measure 1 \
               --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo cpus_$(nproc)' \
               > "bigwake$n.txt" 2> "bigwake$n.log" || echo "hv_screen_exit $?" >> "bigwake$n.txt"
             cat "bigwake$n.txt"; tail -n 20 "bigwake$n.log"
@@ -134,7 +140,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: memory-above-3g
+          name: memory-above-3g-whp
           path: |
             ${{ runner.temp }}/ubuntu/*.txt
             ${{ runner.temp }}/ubuntu/*.log
