@@ -526,13 +526,20 @@
      positions and sizes kept from a desktop are not used here (they stay kept for the desktop). Adding one, and a docked
      widget opened, rise as sheets; a floating picture keeps to a corner above the tab bar. */
   html[data-size="1"], html[data-size="1"] body { overflow-x: clip; }
-  html[data-size="1"] #home .tiles { inset: auto 0 88px 0; height: 160px; display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; pointer-events: auto; overscroll-behavior-x: contain; }
+  html[data-size="1"] #home .tiles { inset: auto 0 64px 0; height: auto; max-height: calc(100cqh - 64px - var(--above-tiles, 360px)); align-items: flex-end; display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; pointer-events: auto; overscroll-behavior-x: contain; }
   html[data-size="1"] #home .tiles::-webkit-scrollbar { display: none; }
   html[data-size="1"] #home .tiles[data-some="false"] { display: none; }
-  html[data-size="1"] .wtile { position: relative !important; left: auto !important; top: auto !important; width: calc(100vw - 32px) !important; height: 100% !important; flex: none; scroll-snap-align: center; border-radius: 22px; }
+  html[data-size="1"] .wtile { position: relative !important; left: auto !important; top: auto !important; width: calc(100vw - 32px) !important; min-height: 96px; max-height: calc(100cqh - 64px - var(--above-tiles, 360px)); flex: none; scroll-snap-align: center; border-radius: 22px; }
   html[data-size="1"] .wtile .wsize { display: none; }
   html[data-size="1"] .wtile .wgrab { opacity: 1; }
-  @media (max-height: 700px) { html[data-size="1"] #home .tiles { height: 120px; bottom: 80px; } }
+  /* A view with widgets on a phone: the quick buttons the tab bar already carries make way, so the strip can be as tall as
+     its tallest widget (its own height, as on a desktop) up to the box; adding a widget moves to the row of the dots, on
+     the left, with Q's orb at its right, out of the strip's way. */
+  html[data-size="1"] #home { container-type: size; }
+  html[data-size="1"] #home:has(.tiles[data-some="true"]) { --above-tiles: 300px; }
+  html[data-size="1"] #home:has(.tiles[data-some="true"]) .quicks > :not(.adder) { display: none; }
+  html[data-size="1"] #home:has(.tiles[data-some="true"]) .quicks { position: absolute; left: 16px; bottom: 6px; padding: 0; }
+  html[data-size="1"] #orbbox { left: auto !important; top: auto !important; right: 16px; bottom: 6px; width: 48px; height: 48px; }
   html[data-size="1"] .wpick { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(var(--nav) + var(--safe-b) + 8px); transform: none; min-width: 0; max-height: 60dvh; overflow-y: auto; border-radius: 14px; padding: 6px; z-index: 30; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.22), 0 8px 32px rgba(0, 0, 0, 0.35); }
   html[data-size="1"] .wpick .prow { height: 48px; font-size: 16px; }
   html[data-platform="android"][data-size="1"] .wpick { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 22px 8px calc(var(--safe-b) + 12px); background: #211f26; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.32); }
