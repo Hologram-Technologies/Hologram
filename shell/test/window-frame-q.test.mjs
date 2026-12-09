@@ -1,63 +1,76 @@
 // Q in the frame with no language model (window-frame-q.mjs): words find the frame's commands and the page's facts,
-// and a choice the words did not find is kept as a rule.
+// and the rules a person's picks make are held by their model (ui/app/src/QRules.lex.tex), asked here through the
+// ui kernel's rules word as the page asks it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { qMind, keptRules, phrase, RULES_MOST } from "../window-frame-q.mjs";
+import { readFile } from "node:fs/promises";
+import { openRules } from "../desk-kernel.mjs";
+import { FRAME_CODES } from "../ui-surfaces.mjs";
+import { qMatch, qRules, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
 
-const COMMANDS = [["New chat", 8, 0], ["Settings", 5, 0], ["Show or hide the column", 1, 0], ["Browser", 14, 2], ["Linux", 14, 5], ["Dark", 19, 1], ["Light", 19, 2], ["Ask Q", 20, 0]].map(([say, kind, a]) => ({ say, kind, a }));
+const shell = new URL("../", import.meta.url);
+const ask = openRules({ bytes: async (path) => new Uint8Array(await readFile(new URL(path, shell))) });
+const { on: ON, theme: THEME, kind: KIND } = FRAME_CODES;
+const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Browser", ON.addTab, KIND.browser], ["Linux", ON.addTab, KIND.linux], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]].map(([say, kind, a]) => ({ say, kind, a }));
+const DARK = COMMANDS[5];
 const FACTS = "Time of day: afternoon\nWeather: 12°, Overcast, London\nHeadline: Vinyl in 2026 (Ars Technica)\nHeadline: Iran holds public holiday (FT)";
-const mind = (over = {}) => qMind({ commands: () => COMMANDS, facts: () => FACTS, ...over });
-const first = (m, words) => m.answer(words).find((o) => o.what === "do");
+const match = qMatch({ commands: () => COMMANDS, facts: () => FACTS });
+const first = (words, ruled = 0) => match.answer(words, ruled).find((o) => o.what === "do");
 
 test("words name a command by the model's own words, whatever small words are round them", () => {
-  const m = mind();
-  assert.deepEqual([first(m, "open the browser").kind, first(m, "open the browser").a], [14, 2]);
-  assert.equal(first(m, "Settings please").say, "Settings");
-  assert.equal(first(m, "hide the column").say, "Show or hide the column");
-  assert.equal(first(m, "go dark").say, "Dark");
-  assert.equal(first(m, "brow").say, "Browser", "the start of a word is enough");
-  assert.equal(first(m, "zebra"), undefined, "words that name nothing find nothing");
-});
-
-test("no words lists every command, in the model's order", () => {
-  assert.deepEqual(mind().answer("").map((o) => o.say), COMMANDS.map((c) => c.say));
+  assert.deepEqual([first("open the browser").kind, first("open the browser").a], [ON.addTab, KIND.browser]);
+  assert.equal(first("Settings please").say, "Settings");
+  assert.equal(first("hide the column").say, "Show or hide the column");
+  assert.equal(first("go dark").say, "Dark");
+  assert.equal(first("brow").say, "Browser", "the start of a word is enough");
+  assert.equal(first("zebra"), undefined, "words that name nothing find nothing");
+  assert.deepEqual(match.answer("").map((o) => o.say), COMMANDS.map((c) => c.say), "no words lists every command");
 });
 
 test("the page's facts are found by name or value, and all of them when the page is asked about", () => {
-  const m = mind();
-  assert.deepEqual(m.answer("weather").filter((o) => o.what === "fact").map((o) => o.text), ["Weather: 12°, Overcast, London"]);
-  assert.equal(m.answer("headlines").filter((o) => o.what === "fact").length, 2);
-  assert.equal(m.answer("what is on this page").filter((o) => o.what === "fact").length, 4);
-  assert.equal(m.answer("settings").filter((o) => o.what === "fact").length, 0);
+  assert.deepEqual(match.answer("weather").filter((o) => o.what === "fact").map((o) => o.text), ["Weather: 12°, Overcast, London"]);
+  assert.equal(match.answer("headlines").filter((o) => o.what === "fact").length, 2);
+  assert.equal(match.answer("what is on this page").filter((o) => o.what === "fact").length, 4);
+  assert.equal(match.answer("settings").filter((o) => o.what === "fact").length, 0);
 });
 
-test("a choice the words did not put first is kept as a rule, and found at once the next time", () => {
+test("the model keeps a person's pick as a rule, finds it for the same words, and lets it go when undone", async () => {
   let kept = null;
-  const m = mind({ keep: (r) => { kept = [...r]; } });
-  assert.equal(first(m, "night mode"), undefined);
-  assert.equal(m.learn("night mode", "Dark"), true);
-  assert.deepEqual([first(m, "Night mode!").say, first(m, "night mode").from], ["Dark", "rule"]);
-  assert.deepEqual(kept, [["night mode", "Dark"]]);
-  assert.equal(m.learn("go dark", "Dark"), false, "words that already find it teach nothing");
-  assert.equal(m.learn("night mode", "No such command"), false, "only one of the model's commands can be learned");
+  const rules = qRules({ ask, keep: (t) => { kept = t; } });
+  assert.equal(await rules.find("night mode"), 0);
+  assert.equal(await rules.learn("night mode", DARK), commandNumber(DARK));
+  assert.deepEqual(kept, [phraseNumber("night mode"), commandNumber(DARK)]);
+  const ruled = await rules.find("Night mode!");
+  assert.deepEqual([first("Night mode!", ruled).say, first("Night mode!", ruled).from], ["Dark", "rule"]);
+  await rules.learn("settings stuff", COMMANDS[1]);
+  await rules.undo("night mode");
+  assert.equal(await rules.find("night mode"), 0);
+  assert.deepEqual(rules.table(), [phraseNumber("settings stuff"), commandNumber(COMMANDS[1])], "the other rule is as it was");
 });
 
-test("a rule whose command is no longer the model's is dropped, not followed", () => {
-  const rules = new Map([["terminal", "Terminal"]]);
-  const m = mind({ rules });
-  assert.equal(first(m, "terminal"), undefined);
-  assert.equal(rules.size, 0);
+test("the model makes no rule for a command that is not the frame's, and finds none through a table that names one", async () => {
+  const rules = qRules({ ask });
+  assert.equal(await rules.learn("do the thing", { kind: 99, a: 99 }), 0);
+  assert.deepEqual(rules.table(), []);
+  const planted = qRules({ ask, table: [phraseNumber("terminal"), 9999] });
+  assert.equal(await planted.find("terminal"), 0);
 });
 
-test("the rules are bounded, and read back from the device's store", () => {
-  const held = new Map();
-  const store = { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => held.set(k, v) };
-  const { rules, keep } = keptRules(store);
-  const m = mind({ rules, keep });
-  for (let i = 0; i < RULES_MOST + 20; i += 1) m.learn(`phrase number ${i}`, "Dark");
-  assert.equal(rules.size, RULES_MOST);
-  const again = keptRules(store).rules;
-  assert.equal(again.size, RULES_MOST);
-  assert.equal(again.get(phrase(`phrase number ${RULES_MOST + 19}`)), "Dark");
-  assert.equal(keptRules({ getItem: () => "{not rules" }).rules.size, 0);
+test("the model keeps two hundred rules and lets the oldest go", async () => {
+  const rules = qRules({ ask });
+  for (let i = 0; i < 203; i += 1) await rules.learn(`phrase number ${i}`, DARK);
+  assert.equal(rules.table().length, 400);
+  assert.equal(await rules.find("phrase number 0"), 0);
+  assert.equal(await rules.find("phrase number 202"), commandNumber(DARK));
+});
+
+test("a kept table that is not a table is refused by the model and let go; one that does not read is none", async () => {
+  assert.match(await ask("1 2"), /^refused: ask rules with its numbers$/);
+  const rules = qRules({ ask, table: [5] });
+  assert.equal(await rules.find("anything"), 0);
+  assert.deepEqual(rules.table(), []);
+  const held = new Map([["holo.q.rules.2", "{not a table"]]);
+  assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, []);
+  held.set("holo.q.rules.2", "[7,1902]");
+  assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, [7, 1902]);
 });

@@ -1,0 +1,178 @@
+\begin{lexlean}{QRules}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{FrameShell}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: rulesMost, parameters: [], result: Nat, body: 200, executable: true}
+
+definition{name: opFind, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: opKeep, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: opUndo, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: byPerson, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: rulesEventNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: command, parameters: [kind : Nat, a : Nat], result: Nat, body: ((prim multiply kind 100 : Nat) + a), executable: true}
+
+definition{
+  name: ours,
+  parameters: [c : Nat],
+  result: Bool,
+  body: ((c =? (command (FrameShell::onNewChat) 0)) || ((c =? (command (FrameShell::onSettings) 0)) || ((c =? (command (FrameShell::onColumn) 0)) || ((c =? (command (FrameShell::onPanel) 0)) || ((((command (FrameShell::onAddTab) 1) <=? c) && (c <=? (command (FrameShell::onAddTab) 6))) || (((command (FrameShell::onTheme) 1) <=? c) && (c <=? (command (FrameShell::onTheme) 3)))))))),
+  executable: true
+}
+
+definition{
+  name: findRule,
+  parameters: [fuel : Nat, t : (List Nat), key : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if (((WindowDesk::nthOr t 0) =? key) && (1 <? (WindowDesk::numsLength t))) then (WindowDesk::nthOr t 1) else (findRule fewer (WindowDesk::dropNums t 2) key))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: withoutRule,
+  parameters: [fuel : Nat, t : (List Nat), key : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? key) then (withoutRule fewer (WindowDesk::dropNums t 2) key) else (cons (WindowDesk::nthOr t 0) (cons (WindowDesk::nthOr t 1) (withoutRule fewer (WindowDesk::dropNums t 2) key)))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: withRule,
+  parameters: [t : (List Nat), key : Nat, c : Nat],
+  result: (List Nat),
+  body: (match t
+    | List.nil => (cons key (cons c (nil Nat)))
+    | List.cons head rest => (cons head (withRule rest key c))),
+  recursive_argument: t,
+  executable: true
+}
+
+definition{name: found, parameters: [t : (List Nat), key : Nat], result: Nat, body: (if (ours (findRule (WindowDesk::numsLength t) t key)) then (findRule (WindowDesk::numsLength t) t key) else 0), executable: true}
+
+definition{name: within, parameters: [t : (List Nat), most : Nat], result: (List Nat), body: (if ((prim multiply most 2 : Nat) <? (WindowDesk::numsLength t)) then (WindowDesk::dropNums t 2) else t), executable: true}
+
+definition{name: undone, parameters: [t : (List Nat), key : Nat], result: (List Nat), body: (withoutRule (WindowDesk::numsLength t) t key), executable: true}
+
+definition{name: keepRule, parameters: [t : (List Nat), key : Nat, c : Nat, by : Nat, most : Nat], result: (List Nat), body: (if (((by =? (byPerson)) && (ours c)) && (0 <? key)) then (within (withRule (undone t key) key c) most) else t), executable: true}
+
+definition{name: tableAfter, parameters: [op : Nat, key : Nat, c : Nat, by : Nat, t : (List Nat)], result: (List Nat), body: (if (op =? (opKeep)) then (keepRule t key c by (rulesMost)) else (if (op =? (opUndo)) then (undone t key) else t)), executable: true}
+
+definition{name: rulesNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::nthOr list 3) (WindowDesk::dropNums list (rulesEventNumbers))) (WindowDesk::nthOr list 1)) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::nthOr list 3) (WindowDesk::dropNums list (rulesEventNumbers)))), executable: true}
+
+definition{name: rulesOk, parameters: [list : (List Nat)], result: Bool, body: ((((rulesEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (opUndo))) && (((WindowDesk::numsLength list) <=? ((rulesEventNumbers) + (prim multiply (rulesMost) 2 : Nat))) && ((prim multiply (prim quotient (WindowDesk::numsLength list) 2 0 : Nat) 2 : Nat) =? (WindowDesk::numsLength list)))), executable: true}
+
+definition{name: rulesRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2072756c6573207769746820697473206e756d62657273}
+
+definition{
+  name: rulesAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (rulesOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (rulesNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (rulesRefusal)) else (rulesRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_commands_are_the_frame_s_events_and_no_others,
+  parameters: [],
+  statement: (((ours 800) && ((ours 500) && ((ours 100) && ((ours 200) && ((ours 1401) && ((ours 1406) && ((ours 1901) && ((ours 1903) && ((not (ours 0)) && ((not (ours 1407)) && ((not (ours 1904)) && (not (ours 9999))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rule_is_found_only_while_its_command_is_the_frame_s,
+  parameters: [],
+  statement: ((((found (cons 7 (cons 9999 (cons 8 (cons 1902 (nil Nat))))) 7) =? 0) && (((found (cons 7 (cons 9999 (cons 8 (cons 1902 (nil Nat))))) 8) =? 1902) && ((found (cons 7 (cons 9999 (cons 8 (cons 1902 (nil Nat))))) 3) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_a_person_s_pick_of_one_of_the_frame_s_commands_makes_a_rule,
+  parameters: [],
+  statement: ((keepRule (nil Nat) 5 1902 1 200) = (cons 5 (cons 1902 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: words_that_are_not_a_person_s_pick_make_no_rule,
+  parameters: [],
+  statement: ((keepRule (cons 1 (cons 800 (nil Nat))) 5 1902 0 200) = (cons 1 (cons 800 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_command_that_is_not_the_frame_s_makes_no_rule,
+  parameters: [],
+  statement: ((keepRule (cons 1 (cons 800 (nil Nat))) 5 9999 1 200) = (cons 1 (cons 800 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rule_undone_is_not_found_and_the_others_are_as_they_were,
+  parameters: [],
+  statement: ((undone (cons 1 (cons 800 (cons 2 (cons 500 (cons 3 (cons 1902 (nil Nat))))))) 2) = (cons 1 (cons 800 (cons 3 (cons 1902 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_same_words_kept_again_replace_their_rule,
+  parameters: [],
+  statement: ((keepRule (cons 1 (cons 800 (cons 2 (cons 500 (nil Nat))))) 1 1902 1 200) = (cons 2 (cons 500 (cons 1 (cons 1902 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_table_at_its_bound_lets_its_oldest_rule_go,
+  parameters: [],
+  statement: ((keepRule (cons 1 (cons 800 (cons 2 (cons 500 (nil Nat))))) 3 1902 1 2) = (cons 2 (cons 500 (cons 3 (cons 1902 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_to_keep_answers_the_command_and_the_table_after,
+  parameters: [],
+  statement: ((rulesNums (cons 1 (cons 5 (cons 1902 (cons 1 (cons 1 (cons 800 (nil Nat)))))))) = (cons 1902 (cons 1 (cons 800 (cons 5 (cons 1902 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_whose_table_is_not_pairs_is_not_taken,
+  parameters: [],
+  statement: (((not (rulesOk (cons 0 (cons 5 (cons 0 (cons 0 (cons 1 (nil Nat)))))))) && ((not (rulesOk (cons 3 (cons 5 (cons 0 (cons 0 (nil Nat))))))) && (rulesOk (cons 0 (cons 5 (cons 0 (cons 0 (cons 1 (cons 800 (nil Nat)))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_rule_can_close_a_tab_or_open_the_account_or_a_menu,
+  parameters: [],
+  statement: (((not (ours (command (FrameShell::onCloseTab) 1))) && ((not (ours (command (FrameShell::onAccount) 0))) && ((not (ours (command (FrameShell::onClose) 0))) && (not (ours (command (FrameShell::onMenu) 1)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -3,19 +3,27 @@
 // the way a press sends it, and the model refuses what is not allowed.
 //
 // Acting: the words are matched against the commands' own words (the model's). Knowing: the facts are lines of plain
-// text, "Name: value", from the page in view; they are that page's text, only ever shown as text. Learning: when the
-// person types words and then picks a command the words did not put first, that pairing is kept as a rule, and the
-// same words find that command at once next time. A rule is used only while its command is still one of the model's;
-// a rule whose command is gone is dropped. The rules are bounded and are the person's own, kept on this device.
+// text, "Name: value", from the page in view; they are that page's text, only ever shown as text. Keeping: when the
+// person types words and then picks a command the words did not put first, that pairing is kept as a rule.
+//
+// The rules are decided by their model, ui/app/src/QRules.lex.tex, asked through the ui kernel's rules word: what
+// makes a rule (only a person's pick of one of the frame's commands), what a lookup may answer (only a command that
+// is still the frame's), what undoing does and how many are kept. This file hands the model the table as numbers and
+// keeps the table it answers; it decides none of that. What IS this file's, and trusted hand-written code: the
+// matching of words to commands and facts, and the number a phrase is known by.
 
-export const RULES_MOST = 200;
 const SMALL = new Set(["a", "an", "the", "to", "me", "my", "please", "q", "hey", "can", "you", "i", "want", "is", "on", "in", "of", "this", "that", "it", "what", "whats", "show", "open", "go", "tell", "about", "and", "or", "for", "with", "now"]);
+const OP = { find: 0, keep: 1, undo: 2 }, BY_PERSON = 1;
 
-/** The words as they are compared: lower case, letters and digits only, plurals folded, small words left out. */
+/** The words as they are compared: lower case, letters and digits only, plurals folded. */
 export const tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
 const weighty = (text) => tokens(text).filter((w) => !SMALL.has(w));
 /** What a rule is kept under: every word, in order, so "open the browser" and "browser" are different rules. */
 export const phrase = (text) => tokens(text).join(" ");
+/** The number a phrase is known to the model by (FNV-1a, 32 bits, never 0). Two phrases can share one; then the later rule stands. */
+export const phraseNumber = (text) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(phrase(text))) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h || 1; };
+/** A command as the model numbers it: its event's kind and argument. */
+export const commandNumber = ({ kind, a }) => kind * 100 + a;
 
 // How well the asked words name a line: the share of the asked words found in it, a whole word above a word's start.
 const fit = (asked, line) => {
@@ -27,49 +35,68 @@ const fit = (asked, line) => {
 };
 
 /**
- * `commands()` gives the frame's commands now, each { say, kind, a }; `facts()` the page's fact lines as one string;
- * `rules` is a Map of phrase to a command's words; `keep(rules)` is called when the rules change.
- * Gives { answer(words), learn(words, say), rules }. An answer is a list of { what: "do", say, kind, a, from } and
- * { what: "fact", text }.
+ * The matching, with no rules: `commands()` gives the frame's commands now, each { say, kind, a }; `facts()` the
+ * page's fact lines as one string. `answer(words, ruled)` lists { what: "do", say, kind, a, from } and
+ * { what: "fact", text }; `ruled` is the number of the command the model's rule names for these words, or 0.
  */
-export function qMind({ commands, facts = () => "", rules = new Map(), keep = () => {} }) {
-  const known = () => new Map(commands().map((c) => [c.say, c]));
-
-  function answer(words) {
-    const all = commands(), by = known(), asked = weighty(words), key = phrase(words);
+export function qMatch({ commands, facts = () => "" }) {
+  function answer(words, ruled = 0) {
+    const all = commands(), asked = weighty(words), key = phrase(words);
     if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
     const out = [];
-    // A kept rule first, while its command is still one of the model's; otherwise the rule is let go.
-    const ruled = rules.get(key);
-    if (ruled !== undefined) { if (by.has(ruled)) out.push({ what: "do", ...by.get(ruled), from: "rule" }); else { rules.delete(key); keep(rules); } }
+    const byRule = ruled ? all.find((c) => commandNumber(c) === ruled) : null;
+    if (byRule) out.push({ what: "do", ...byRule, from: "rule" });
     const scored = all.map((c) => [fit(asked.length ? asked : tokens(words), c.say), c]).filter(([n]) => n > 0).sort((x, y) => y[0] - x[0]);
     for (const [, c] of scored) if (!out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
-    // The page's facts: a line whose name or value the words name; every line when the words ask about the page.
     const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
     const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || (!asked.length && /\bwhat\b/.test(key));
     for (const line of lines) if (whole || (asked.length && fit(asked, line) >= 0.5)) out.push({ what: "fact", text: line.slice(0, 240) });
     return out;
   }
-
-  /** The person typed `words` and chose the command that says `say`: kept, unless the words already put it first. */
-  function learn(words, say) {
-    const key = phrase(words);
-    if (!key || !known().has(say)) return false;
-    const first = answer(words).find((o) => o.what === "do");
-    if (first?.say === say) return false;
-    rules.delete(key); rules.set(key, say);
-    while (rules.size > RULES_MOST) rules.delete(rules.keys().next().value);
-    keep(rules);
-    return true;
-  }
-
-  return { answer, learn, rules };
+  return { answer };
 }
 
-/** The rules read from the device's store, and the way to keep them. Text that does not read as rules is no rules. */
-export function keptRules(store, name = "holo.q.rules") {
-  let rules = new Map();
-  try { const read = JSON.parse(store?.getItem(name) ?? "[]"); if (Array.isArray(read)) rules = new Map(read.filter((p) => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string").slice(-RULES_MOST)); } catch { /* none kept */ }
-  const keep = (now) => { try { store?.setItem(name, JSON.stringify([...now])); } catch { /* not kept */ } };
-  return { rules, keep };
+/** An answer of the rules word read: the command found (0 for none), then the table after. */
+export function readRulesAnswer(text) {
+  if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
+  const n = text.trim().split(" ").map(Number);
+  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
+  return { found: n[0], table: n.slice(1) };
+}
+
+/**
+ * The rules, held by the model: `ask(line)` is the rules word; `table` the numbers last kept; `keep(table)` is called
+ * with each table the model answers. Gives { find(words), learn(words, command), undo(words), table(), counts() }.
+ * A table the model refuses (one this device kept that is not a table) is let go, and the ask made again with none.
+ */
+export function qRules({ ask, table = [], keep = () => {} }) {
+  const counts = { asked: 0, found: 0, kept: 0, undone: 0 };
+  let chain = Promise.resolve();
+  const one = (op, key, command, by) => {
+    const next = chain.then(async () => {
+      counts.asked += 1;
+      let said;
+      try { said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}${table.length ? ` ${table.join(" ")}` : ""}`)); }
+      catch (error) { if (error?.code !== "rules.refused" || !table.length) throw error; table = []; said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}`)); }
+      if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) { table = said.table; keep(table); }
+      return said.found;
+    });
+    chain = next.catch(() => {});
+    return next;
+  };
+  return {
+    find: async (words) => { const c = await one(OP.find, phraseNumber(words), 0, 0); if (c) counts.found += 1; return c; },
+    learn: async (words, command) => { if (!phrase(words)) return 0; const c = await one(OP.keep, phraseNumber(words), commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
+    undo: async (words) => { counts.undone += 1; return one(OP.undo, phraseNumber(words), 0, 0); },
+    table: () => [...table],
+    counts: () => ({ ...counts, rules: table.length / 2 }),
+  };
+}
+
+/** The table read from the device's store, and the way to keep it. Text that does not read as a table is no table. */
+export function keptTable(store, name = "holo.q.rules.2") {
+  let table = [];
+  try { const read = JSON.parse(store?.getItem(name) ?? "[]"); if (Array.isArray(read) && read.length % 2 === 0 && read.every((x) => Number.isSafeInteger(x) && x >= 0)) table = read; } catch { /* none kept */ }
+  const keep = (now) => { try { store?.setItem(name, JSON.stringify(now)); } catch { /* not kept */ } };
+  return { table, keep };
 }

@@ -11,9 +11,9 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
-import { qMind, keptRules } from "./window-frame-q.mjs";
+import { qMatch, qRules, keptTable } from "./window-frame-q.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -94,7 +94,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -281,21 +281,27 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => { send(ON.close); send(kind, a); };
   // The search box is Q with no language model (window-frame-q.mjs): the words find the frame's own commands and the
-  // facts the page in view handed over. A fact is that page's text and is only ever set as text. When the words name
-  // no command, every command is offered under them, and the one chosen is kept as a rule for those words. Words that
+  // facts the page in view handed over. A fact is that page's text and is only ever set as text. When the words find
+  // nothing, every command is offered under them, and the one chosen is kept as a rule for those words. The rules are
+  // their model's (QRules, the rules word): this page hands it the table and keeps the table it answers. Words that
   // are not a command at all go to Q's chat, the one place a language model answers.
-  const mind = qMind({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, ...keptRules((() => { try { return localStorage; } catch { return null; } })()) });
-  const doRow = (o, typed, other) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (typed) mind.learn(typed, o.say); choose(o.kind, o.a); }); if (other) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
-  const list = () => {
-    const typed = find.value.trim(), got = mind.answer(typed), does = got.filter((o) => o.what === "do");
-    const rows = does.map((o) => doRow(o, typed, false));
+  const match = qMatch({ commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
+  const rules = qRules({ ask: askRules, ...keptTable((() => { try { return localStorage; } catch { return null; } })()) });
+  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  let listing = 0, listed = Promise.resolve();
+  const list = () => (listed = (async () => {
+    const typed = find.value.trim(), turn = (listing += 1);
+    const ruled = typed ? await rules.find(typed).catch(() => 0) : 0;
+    if (turn !== listing) return;
+    const got = match.answer(typed, ruled), does = got.filter((o) => o.what === "do");
+    const rows = does.map((o, i) => doRow(o, typed, Boolean(typed) && i > 0));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
       rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
-      if (got.length === 0) rows.push(...mind.answer("").map((o) => doRow(o, typed, true)));
+      if (got.length === 0) rows.push(...match.answer("").map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);
-  };
+  })());
   find.addEventListener("input", list);
   find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); found.querySelector(".row")?.click(); } });
   const pal = el("div", { id: "pal", role: "dialog", "aria-modal": "true", "aria-label": words("Search") }, find, found);
@@ -496,5 +502,5 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, mind, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

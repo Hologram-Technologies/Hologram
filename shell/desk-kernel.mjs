@@ -113,3 +113,5 @@ export const openSide = (options) => openWord("side", options);
 export const openCard = (options) => openWord("card", options);
 /** The window word (window-frame.mjs): the window frame. */
 export const openWindowFrame = (options) => openWord("window", options);
+/** The rules word (window-frame-q.mjs): the rules the search box keeps. */
+export const openRules = (options) => openWord("rules", options);

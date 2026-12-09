@@ -139,3 +139,19 @@ statement = "A window ask whose numbers do not decode is refused with the words 
 theorems = ["App.a_frame_ask_without_its_numbers_is_refused"]
 failure = "refused: ask window with its numbers"
 negative = "UI-13"
+
+[[id]]
+id = "UI-14"
+level = "build"
+suite = "app"
+statement = "The rules the search box keeps are decided by their model: only a person's pick of one of the frame's commands makes a rule, a rule is found only while its command is the frame's, a rule undone is not found and leaves the others as they were, the same words kept again replace their rule, and a table at its bound lets its oldest rule go; each held on the cases its theorem names"
+theorems = ["QRules.the_commands_are_the_frame_s_events_and_no_others", "QRules.a_rule_is_found_only_while_its_command_is_the_frame_s", "QRules.only_a_person_s_pick_of_one_of_the_frame_s_commands_makes_a_rule", "QRules.words_that_are_not_a_person_s_pick_make_no_rule", "QRules.a_command_that_is_not_the_frame_s_makes_no_rule", "QRules.a_rule_undone_is_not_found_and_the_others_are_as_they_were", "QRules.the_same_words_kept_again_replace_their_rule", "QRules.a_table_at_its_bound_lets_its_oldest_rule_go", "QRules.an_ask_to_keep_answers_the_command_and_the_table_after", "QRules.an_ask_whose_table_is_not_pairs_is_not_taken", "QRules.no_rule_can_close_a_tab_or_open_the_account_or_a_menu"]
+
+[[id]]
+id = "UI-15"
+level = "build"
+suite = "app"
+statement = "A rules ask whose numbers do not decode is refused with the words to ask the rules"
+theorems = ["App.a_rules_ask_without_its_numbers_is_refused"]
+failure = "refused: ask rules with its numbers"
+negative = "UI-15"

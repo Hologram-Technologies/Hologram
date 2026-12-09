@@ -173,11 +173,12 @@
     "panel",
     "side",
     "card",
-    "window"
+    "window",
+    "rules"
    ],
-   "blake3": "blake3:f70027c5554c5437ce6b191b5ea1305958ba486668d794aee7b602cd5b1f7bb6",
-   "sha256": "sha256:db053052f61ae36171215dc778c7d162a67d8af27e162c6cb3225f01a6ab543e",
-   "vectors": 18,
+   "blake3": "blake3:4b839682efcaeb84c590132730b21da972d821be5758a8a858c1907d7c9a92ca",
+   "sha256": "sha256:eb7b5f6287442d9fc877a248325aa00fa76da901be57ad5ec6a6f3fca8d15ef0",
+   "vectors": 20,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

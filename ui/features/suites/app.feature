@@ -111,3 +111,18 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_frame_ask_without_its_numbers_is_refused
     Then the answer to window with too few numbers is exactly: refused: ask window with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-14 @build
+  Scenario: The rules the search box keeps are decided by their model: only a person's pick of one of the frame's commands makes a rule, a rule is found only while its command is the frame's, a rule undone is not found and leaves the others as they were, the same words kept again replace their rule, and a table at its bound lets its oldest rule go; each held on the cases its theorem names
+    Given the model in app/src/QRules.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the rules word's answer is the command found and the table after, by definition
+    And prism-code build replays an ask to keep a rule, answered with the model's numbers
+    And the matching of words to commands is the page's hand-written code, not the model's
+
+  @UI-15 @build @rejects
+  Scenario: A rules ask whose numbers do not decode is refused with the words to ask the rules
+    Given the model in app/src/QRules.lex.tex
+    When prism-code check has Lean's kernel prove App.a_rules_ask_without_its_numbers_is_refused
+    Then the answer to rules with too few numbers is exactly: refused: ask rules with its numbers
+    And prism-code build replays an acceptance vector answered with that text
