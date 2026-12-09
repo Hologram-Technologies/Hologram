@@ -11577,7 +11577,7 @@ function qDock({ ask, kept = null, onChange = () => {
         was.to?.({ hologramFrame: 1, type: "widget", key: n.key, do: "pause" });
         counts.hushed = (counts.hushed ?? 0) + 1;
       }
-      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, from, loaded: n.state !== "gone" };
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, tall: n.tall || was.tall || 0, page: page || was.page || "", to, from, loaded: n.state !== "gone" };
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
       if (changed) return run(n.state === "playing" ? OP.plays : OP.stops, w);
@@ -13565,7 +13565,7 @@ ${state}`));
           node.fit = (tall) => {
             const at2 = shapes.get(p.key);
             if (!at2 || at2[3] !== 0) return;
-            const to = `${Math.min(640, Math.max(96, tall || 320))}px`;
+            const to = `${Math.min(800, Math.max(96, tall || 320))}px`;
             if (node.style.height !== to) {
               node.style.height = to;
               settle();

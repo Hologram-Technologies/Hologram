@@ -648,7 +648,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
           node.fit = (tall) => {
             const at = shapes.get(p.key);
             if (!at || at[3] !== 0) return;
-            const to = `${Math.min(640, Math.max(96, tall || 320))}px`;
+            const to = `${Math.min(800, Math.max(96, tall || 320))}px`;
             if (node.style.height !== to) { node.style.height = to; settle(); }
           };
         } else node = el("div", { class: "wcard tile", "data-kind": kind });

@@ -140,7 +140,7 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
         counts.hushed = (counts.hushed ?? 0) + 1;
       }
       // What a search found stays until the next search answers: a notice of the time says nothing of it.
-      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, from, loaded: n.state !== "gone" };
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, tall: n.tall || was.tall || 0, page: page || was.page || "", to, from, loaded: n.state !== "gone" };
       // A widget first heard from on the page in view is that page's own to show from the start.
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
