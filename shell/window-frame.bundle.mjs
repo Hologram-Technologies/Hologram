@@ -11472,7 +11472,8 @@ function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
   const found = f && typeof f === "object" && Array.isArray(f.items) ? { text: text(f.text, 80), items: f.items.filter((i) => i && typeof i.id === "string" && i.id.length > 0 && i.id.length <= 120).slice(0, FOUND_MOST).map((i) => ({ id: i.id, title: text(i.title, 120), by: text(i.by, 120), art: picture(i.art) })) } : null;
   const r = data.rect;
   const rect = Array.isArray(r) && r.length === 4 && r.every((v) => Number.isFinite(v) && v >= 0 && v <= 2e4) && r[2] >= 40 && r[3] >= 40 ? r.map((v) => Math.round(v)) : null;
-  return { rect, quiet: data.quiet === true, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
+  const tall = Number.isFinite(data.tall) && data.tall >= 40 && data.tall <= 2e3 ? Math.round(data.tall) : 0;
+  return { rect, tall, quiet: data.quiet === true, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 var WIDGETS_KEPT = "holo.widgets.1";
 function readWidgets(data, { origin = globalThis.location?.origin ?? "" } = {}) {
@@ -11664,13 +11665,14 @@ var OP2 = Object.freeze({ look: 0, go: 1, place: 2, remove: 3 });
 var enc3 = new TextEncoder();
 var dec3 = new TextDecoder();
 var text2 = (value, most) => typeof value === "string" ? value.slice(0, most) : "";
+var shapeOf = (at) => Array.isArray(at) && at.length === 4 && at.every((v) => Number.isInteger(v) && v >= 0 && v <= 1e4) ? [...at] : null;
 function readHome(value) {
   const now = Number.isInteger(value?.now) && value.now >= 1 && value.now <= HOME_VIEWS ? value.now : 1;
   const seen = /* @__PURE__ */ new Set();
-  const places = (Array.isArray(value?.places) ? value.places : []).filter((p) => p && typeof p.key === "string" && KAPPA3.test(p.key) && Number.isInteger(p.view) && p.view >= 1 && p.view <= HOME_VIEWS && !seen.has(p.key) && seen.add(p.key)).slice(0, HOME_WIDGETS).map((p) => ({ key: p.key, name: text2(p.name, 40) || "Widget", page: text2(p.page, 40), view: p.view }));
+  const places = (Array.isArray(value?.places) ? value.places : []).filter((p) => p && typeof p.key === "string" && KAPPA3.test(p.key) && Number.isInteger(p.view) && p.view >= 1 && p.view <= HOME_VIEWS && !seen.has(p.key) && seen.add(p.key)).slice(0, HOME_WIDGETS).map((p) => ({ key: p.key, name: text2(p.name, 40) || "Widget", page: text2(p.page, 40), view: p.view, ...shapeOf(p.at) ? { at: shapeOf(p.at) } : {} }));
   return { now, places };
 }
-var homeBytes = (state) => enc3.encode(JSON.stringify({ now: state.now, places: state.places.map((p) => ({ key: p.key, name: p.name, page: p.page, view: p.view })), schema: HOME_SCHEMA }));
+var homeBytes = (state) => enc3.encode(JSON.stringify({ now: state.now, places: state.places.map((p) => ({ ...p.at ? { at: p.at } : {}, key: p.key, name: p.name, page: p.page, view: p.view })), schema: HOME_SCHEMA }));
 function keptHome({ local = null, open: open2 = null } = {}) {
   let label = null, writing = Promise.resolve();
   const store = open2 ? Promise.resolve().then(open2) : null;
@@ -11739,7 +11741,7 @@ function qHome({ ask, kept = null, onChange = () => {
   let list = [], table2 = [], now = 1, shown2 = [], chain2 = Promise.resolve();
   const counts = { asked: 0, refused: 0, taken: 0 };
   const take = (state2) => {
-    list = state2.places.map((p) => ({ key: p.key, name: p.name, page: p.page }));
+    list = state2.places.map((p) => ({ key: p.key, name: p.name, page: p.page, ...p.at ? { at: p.at } : {} }));
     table2 = state2.places.flatMap((p, i) => [i + 1, p.view]);
     now = state2.now;
   };
@@ -11803,6 +11805,14 @@ function qHome({ ask, kept = null, onChange = () => {
     view: () => ({ now, widgets: shown2.flatMap((w) => list[w - 1] ? [{ ...list[w - 1] }] : []) }),
     /** The view a widget is on, or 0. */
     where: (key) => viewOf(at(key)),
+    /** The person moved or sized a widget on its view: kept with the desktop. The model is not asked; it decides which view, not where on it. */
+    shape(key, shape) {
+      const w = list[at(key) - 1], next = shapeOf(shape);
+      if (!w || !next || !viewOf(at(key))) return false;
+      w.at = next;
+      kept?.write(state());
+      return true;
+    },
     state,
     settled: () => chain2,
     counts
@@ -13404,6 +13414,86 @@ ${state}`));
       addEventListener("pointercancel", up);
     });
   }
+  const shapes = /* @__PURE__ */ new Map(), auto = /* @__PURE__ */ new Set();
+  const settle = () => {
+    if (!desk) return;
+    const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
+    const left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2)), top0 = Math.round(foot.bottom - room.top + 20), next = [top0, top0, top0];
+    desk.view().widgets.filter((w) => auto.has(w.key)).forEach((w, i) => {
+      const node = tileOf.get(w.key), col = i % 3;
+      if (!node) return;
+      const at = [left0 + col * 312, next[col], shapes.get(w.key)?.[2] ?? 300, 0];
+      shapes.set(w.key, at);
+      layTile(node, at);
+      next[col] += Math.round(node.getBoundingClientRect().height) + 12;
+    });
+  };
+  const layTile = (node, at) => {
+    const room = home.getBoundingClientRect(), w = Math.min(Math.max(220, at[2]), Math.max(220, Math.round(room.width) - 8));
+    node.style.left = `${Math.max(0, Math.min(at[0], Math.round(room.width) - w))}px`;
+    node.style.top = `${Math.max(0, Math.min(at[1], Math.round(room.height) - 48))}px`;
+    node.style.width = `${w}px`;
+    if (at[3] > 0) node.style.height = `${at[3]}px`;
+    else if (node.dataset.kind !== "live") node.style.height = "";
+    else if (!node.style.height) node.style.height = "320px";
+  };
+  let lifted = 10;
+  function handTile(node, p, grab, size) {
+    const hold = (handle, sizing2) => handle.addEventListener("pointerdown", (down) => {
+      if (down.button !== 0 || down.target.closest(".wb")) return;
+      down.preventDefault();
+      down.stopPropagation();
+      handle.setPointerCapture(down.pointerId);
+      const from = [...shapes.get(p.key) ?? [0, 0, 300, 0]], box = node.getBoundingClientRect();
+      if (sizing2 && from[3] === 0) from[3] = Math.round(box.height);
+      from[0] = Math.round(box.left - home.getBoundingClientRect().left);
+      from[1] = Math.round(box.top - home.getBoundingClientRect().top);
+      node.style.zIndex = String(lifted += 1);
+      document.documentElement.dataset.taking = sizing2 ? "size" : "tile";
+      let zone = null, at = from;
+      const move = (m) => {
+        const dx = Math.round(m.clientX - down.clientX), dy = Math.round(m.clientY - down.clientY);
+        at = sizing2 ? [from[0], from[1], Math.min(900, Math.max(220, from[2] + dx)), Math.min(800, Math.max(96, from[3] + dy))] : [Math.max(0, from[0] + dx), Math.max(0, from[1] + dy), from[2], from[3]];
+        shapes.set(p.key, at);
+        layTile(node, at);
+        if (sizing2) return;
+        const d = dotBtns.findIndex((b) => within(b, m.clientX, m.clientY));
+        const z = d >= 0 ? { view: d + 1, node: dotBtns[d] } : within(column, m.clientX, m.clientY) ? { held: true, node: column } : null;
+        if (z?.node !== zone?.node) {
+          zone?.node.removeAttribute("data-drop");
+          z?.node.setAttribute("data-drop", "1");
+        }
+        zone = z;
+      };
+      const up = (u) => {
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+        delete document.documentElement.dataset.taking;
+        zone?.node.removeAttribute("data-drop");
+        const it = { key: p.key, name: p.name, page: p.page || "Browser" };
+        if (u.type === "pointerup" && zone) {
+          shapes.set(p.key, from);
+          layTile(node, from);
+          if (zone.held) dock.hold(it);
+          else desk.place(it, zone.view);
+          return;
+        }
+        const room = home.getBoundingClientRect(), done = [Math.min(at[0], Math.max(0, Math.round(room.width) - at[2])), Math.min(at[1], Math.max(0, Math.round(room.height) - 48)), at[2], at[3]];
+        auto.delete(p.key);
+        shapes.set(p.key, done);
+        layTile(node, done);
+        desk.shape(p.key, done);
+        settle();
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+      handle.addEventListener("pointercancel", up);
+    });
+    hold(grab, false);
+    if (size) hold(size, true);
+    else hold(node, false);
+  }
   let offered = [];
   try {
     offered = readWidgets({ hologramFrame: 1, type: "widgets", items: JSON.parse(localStorage.getItem(WIDGETS_KEPT) ?? "[]") }, { origin: location.origin }) ?? [];
@@ -13466,19 +13556,23 @@ ${state}`));
           e.stopPropagation();
           desk.remove(p.key);
         });
+        const grab = el("div", { class: "wgrab", title: p.name }, el("span", { class: "bar" }), off);
+        const size = el("span", { class: "wsize", "aria-hidden": "true" });
         if (kind === "live") {
           const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-          node = el(
-            "div",
-            { class: "wtile", "data-kind": kind },
-            el("div", { class: "whead" }, el("b", { text: p.name }), off),
-            el("iframe", { class: "wframe", title: p.name, loading: "lazy", src: `${offer.address}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` })
-          );
-          dragWidget(node, p, "tile", node.querySelector(".whead"));
-        } else {
-          node = el("div", { class: "wcard tile", "data-kind": kind });
-          dragWidget(node, p, "tile");
-        }
+          const frame2 = el("iframe", { class: "wframe", title: p.name, src: `${offer.address}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` });
+          node = el("div", { class: "wtile", "data-kind": kind }, frame2, grab, size);
+          node.fit = (tall) => {
+            const at2 = shapes.get(p.key);
+            if (!at2 || at2[3] !== 0) return;
+            const to = `${Math.min(640, Math.max(96, tall || 320))}px`;
+            if (node.style.height !== to) {
+              node.style.height = to;
+              settle();
+            }
+          };
+        } else node = el("div", { class: "wcard tile", "data-kind": kind });
+        handTile(node, p, grab, kind === "live" ? size : null);
         tileOf.set(p.key, node);
       }
       if (kind === "card") {
@@ -13504,6 +13598,7 @@ ${state}`));
             });
             return b;
           };
+          node.dataset.drawn = "1";
           node.replaceChildren(go, el(
             "span",
             { class: "wbs" },
@@ -13517,9 +13612,17 @@ ${state}`));
       }
       node.hidden = false;
       node.classList.toggle("in", turned);
+      const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
+      const i = widgets.indexOf(p), wide = kind === "live" ? 300 : 264, left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2));
+      if (!p.at && !shapes.has(p.key)) auto.add(p.key);
+      const at = p.at ?? shapes.get(p.key) ?? [left0 + i % 3 * 312, Math.round(foot.bottom - room.top + 20) + Math.floor(i / 3) * 372, wide, 0];
+      shapes.set(p.key, at);
+      layTile(node, at);
+      node.fit?.(live.get(p.key)?.tall);
       if (node.parentNode !== tiles) tiles.append(node);
     }
     tiles.dataset.some = String(widgets.length > 0);
+    settle();
     drawPick();
   }
   let desk = null;

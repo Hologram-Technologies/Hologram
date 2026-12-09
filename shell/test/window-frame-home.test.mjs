@@ -90,3 +90,18 @@ test("a kept desktop is read only in its own shape", () => {
   assert.equal(new TextDecoder().decode(homeBytes(readHome(null))), '{"now":1,"places":[],"schema":"hologram/home/1"}');
   assert.equal(HOME_LOCAL, "holo.home.1");
 });
+
+test("where a widget sits and how large is kept with the desktop, and only as four whole numbers", async () => {
+  const mine = local(), device = store();
+  const kept = keptHome({ local: mine, open: async () => device });
+  const home = qHome({ ask, kept });
+  await home.place(widget(1), 1);
+  assert.equal(home.shape(key(1), [40, 300, 320, 0]), true);
+  assert.equal(home.shape(key(1), [40, 300, 320.5, 0]), false);
+  assert.equal(home.shape(key(9), [0, 0, 300, 200]), false, "a widget not on the desktop");
+  await kept.settled();
+  const next = qHome({ ask, kept: keptHome({ local: mine, open: async () => device }) });
+  await next.settled();
+  assert.deepEqual(next.view().widgets.map((w) => w.at), [[40, 300, 320, 0]]);
+  assert.equal(readHome({ now: 1, places: [{ key: key(1), view: 1, at: [1, 2, 3] }] }).places[0].at, undefined);
+});

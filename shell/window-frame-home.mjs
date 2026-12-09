@@ -23,16 +23,19 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const text = (value, most) => (typeof value === "string" ? value.slice(0, most) : "");
 
 /** A kept desktop as this file takes it: the view, and the places, each a widget's label, name, page and view. */
+/** Where a widget sits on its view and how large: [left, top, width, height] in whole pixels of the desktop; height 0 is "as tall as what it holds". */
+export const shapeOf = (at) => (Array.isArray(at) && at.length === 4 && at.every((v) => Number.isInteger(v) && v >= 0 && v <= 10000) ? [...at] : null);
+
 export function readHome(value) {
   const now = Number.isInteger(value?.now) && value.now >= 1 && value.now <= HOME_VIEWS ? value.now : 1;
   const seen = new Set();
   const places = (Array.isArray(value?.places) ? value.places : []).filter((p) => p && typeof p.key === "string" && KAPPA.test(p.key) && Number.isInteger(p.view) && p.view >= 1 && p.view <= HOME_VIEWS && !seen.has(p.key) && seen.add(p.key))
-    .slice(0, HOME_WIDGETS).map((p) => ({ key: p.key, name: text(p.name, 40) || "Widget", page: text(p.page, 40), view: p.view }));
+    .slice(0, HOME_WIDGETS).map((p) => ({ key: p.key, name: text(p.name, 40) || "Widget", page: text(p.page, 40), view: p.view, ...(shapeOf(p.at) ? { at: shapeOf(p.at) } : {}) }));
   return { now, places };
 }
 
 /** The canonical bytes of a desktop: keys in order, places in the order they were placed. */
-export const homeBytes = (state) => enc.encode(JSON.stringify({ now: state.now, places: state.places.map((p) => ({ key: p.key, name: p.name, page: p.page, view: p.view })), schema: HOME_SCHEMA }));
+export const homeBytes = (state) => enc.encode(JSON.stringify({ now: state.now, places: state.places.map((p) => ({ ...(p.at ? { at: p.at } : {}), key: p.key, name: p.name, page: p.page, view: p.view })), schema: HOME_SCHEMA }));
 
 /**
  * Where the desktop is kept. `local` is a localStorage or null; `open()` answers the device's store, or is null.
@@ -80,7 +83,7 @@ export function keptHome({ local = null, open = null } = {}) {
 export function qHome({ ask, kept = null, onChange = () => {} }) {
   let list = [], table = [], now = 1, shown = [], chain = Promise.resolve();
   const counts = { asked: 0, refused: 0, taken: 0 };
-  const take = (state) => { list = state.places.map((p) => ({ key: p.key, name: p.name, page: p.page })); table = state.places.flatMap((p, i) => [i + 1, p.view]); now = state.now; };
+  const take = (state) => { list = state.places.map((p) => ({ key: p.key, name: p.name, page: p.page, ...(p.at ? { at: p.at } : {}) })); table = state.places.flatMap((p, i) => [i + 1, p.view]); now = state.now; };
   const viewOf = (w) => { for (let i = 0; i + 1 < table.length; i += 2) if (table[i] === w) return table[i + 1]; return 0; };
   const state = () => ({ now, places: list.flatMap((w, i) => (viewOf(i + 1) ? [{ ...w, view: viewOf(i + 1) }] : [])) });
   const run = (op, view, w, keep = true) => {
@@ -120,6 +123,14 @@ export function qHome({ ask, kept = null, onChange = () => {} }) {
     view: () => ({ now, widgets: shown.flatMap((w) => (list[w - 1] ? [{ ...list[w - 1] }] : [])) }),
     /** The view a widget is on, or 0. */
     where: (key) => viewOf(at(key)),
+    /** The person moved or sized a widget on its view: kept with the desktop. The model is not asked; it decides which view, not where on it. */
+    shape(key, shape) {
+      const w = list[at(key) - 1], next = shapeOf(shape);
+      if (!w || !next || !viewOf(at(key))) return false;
+      w.at = next;
+      kept?.write(state());
+      return true;
+    },
     state,
     settled: () => chain,
     counts,

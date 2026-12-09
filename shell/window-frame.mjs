@@ -542,6 +542,64 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
     });
   }
+  // A widget on the desktop is moved by the grip over its top and sized by its corner; where it is, is kept with the desktop.
+  const shapes = new Map(), auto = new Set();
+  // Widgets the person has not placed stand in three columns, each under the one above it with no gap to scroll past.
+  const settle = () => {
+    if (!desk) return;
+    const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
+    const left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2)), top0 = Math.round(foot.bottom - room.top + 20), next = [top0, top0, top0];
+    desk.view().widgets.filter((w) => auto.has(w.key)).forEach((w, i) => {
+      const node = tileOf.get(w.key), col = i % 3;
+      if (!node) return;
+      const at = [left0 + col * 312, next[col], shapes.get(w.key)?.[2] ?? 300, 0];
+      shapes.set(w.key, at); layTile(node, at);
+      next[col] += Math.round(node.getBoundingClientRect().height) + 12;
+    });
+  };
+  const layTile = (node, at) => {
+    const room = home.getBoundingClientRect(), w = Math.min(Math.max(220, at[2]), Math.max(220, Math.round(room.width) - 8));
+    node.style.left = `${Math.max(0, Math.min(at[0], Math.round(room.width) - w))}px`;
+    node.style.top = `${Math.max(0, Math.min(at[1], Math.round(room.height) - 48))}px`;
+    node.style.width = `${w}px`;
+    if (at[3] > 0) node.style.height = `${at[3]}px`; else if (node.dataset.kind !== "live") node.style.height = ""; else if (!node.style.height) node.style.height = "320px";
+  };
+  let lifted = 10;
+  function handTile(node, p, grab, size) {
+    const hold = (handle, sizing) => handle.addEventListener("pointerdown", (down) => {
+      if (down.button !== 0 || down.target.closest(".wb")) return;
+      down.preventDefault(); down.stopPropagation(); handle.setPointerCapture(down.pointerId);
+      const from = [...(shapes.get(p.key) ?? [0, 0, 300, 0])], box = node.getBoundingClientRect();
+      if (sizing && from[3] === 0) from[3] = Math.round(box.height);
+      from[0] = Math.round(box.left - home.getBoundingClientRect().left); from[1] = Math.round(box.top - home.getBoundingClientRect().top);
+      node.style.zIndex = String(lifted += 1);
+      document.documentElement.dataset.taking = sizing ? "size" : "tile";
+      let zone = null, at = from;
+      const move = (m) => {
+        const dx = Math.round(m.clientX - down.clientX), dy = Math.round(m.clientY - down.clientY);
+        at = sizing ? [from[0], from[1], Math.min(900, Math.max(220, from[2] + dx)), Math.min(800, Math.max(96, from[3] + dy))] : [Math.max(0, from[0] + dx), Math.max(0, from[1] + dy), from[2], from[3]];
+        shapes.set(p.key, at); layTile(node, at);
+        if (sizing) return;
+        const d = dotBtns.findIndex((b) => within(b, m.clientX, m.clientY));
+        const z = d >= 0 ? { view: d + 1, node: dotBtns[d] } : within(column, m.clientX, m.clientY) ? { held: true, node: column } : null;
+        if (z?.node !== zone?.node) { zone?.node.removeAttribute("data-drop"); z?.node.setAttribute("data-drop", "1"); }
+        zone = z;
+      };
+      const up = (u) => {
+        handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
+        delete document.documentElement.dataset.taking; zone?.node.removeAttribute("data-drop");
+        const it = { key: p.key, name: p.name, page: p.page || "Browser" };
+        // Let go over the column it is docked there and stays where it was on the desktop; over a dot it goes to that view.
+        if (u.type === "pointerup" && zone) { shapes.set(p.key, from); layTile(node, from); if (zone.held) dock.hold(it); else desk.place(it, zone.view); return; }
+        const room = home.getBoundingClientRect(), done = [Math.min(at[0], Math.max(0, Math.round(room.width) - at[2])), Math.min(at[1], Math.max(0, Math.round(room.height) - 48)), at[2], at[3]];
+        auto.delete(p.key); shapes.set(p.key, done); layTile(node, done); desk.shape(p.key, done); settle();
+      };
+      handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+    });
+    hold(grab, false);
+    if (size) hold(size, true);
+    else hold(node, false);
+  }
   let offered = [];
   try { offered = readWidgets({ hologramFrame: 1, type: "widgets", items: JSON.parse(localStorage.getItem(WIDGETS_KEPT) ?? "[]") }, { origin: location.origin }) ?? []; } catch { /* none kept */ }
   const tileOf = new Map();
@@ -579,12 +637,22 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       if (!node) {
         const off = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
         off.addEventListener("click", (e) => { e.stopPropagation(); desk.remove(p.key); });
+        // No bar of its own: the widget names itself. A slim grip shows over its top on hover, to move it; a corner sizes it.
+        const grab = el("div", { class: "wgrab", title: p.name }, el("span", { class: "bar" }), off);
+        const size = el("span", { class: "wsize", "aria-hidden": "true" });
         if (kind === "live") {
           const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-          node = el("div", { class: "wtile", "data-kind": kind }, el("div", { class: "whead" }, el("b", { text: p.name }), off),
-            el("iframe", { class: "wframe", title: p.name, loading: "lazy", src: `${offer.address}&theme=${look}&ground=${hex(TONE.card).slice(1)}` }));
-          dragWidget(node, p, "tile", node.querySelector(".whead"));
-        } else { node = el("div", { class: "wcard tile", "data-kind": kind }); dragWidget(node, p, "tile"); }
+          const frame = el("iframe", { class: "wframe", title: p.name, src: `${offer.address}&theme=${look}&ground=${hex(TONE.card).slice(1)}` });
+          node = el("div", { class: "wtile", "data-kind": kind }, frame, grab, size);
+          // As tall as the widget says it is (its notice's `tall`), unless the person sized it; until it says, a plain height.
+          node.fit = (tall) => {
+            const at = shapes.get(p.key);
+            if (!at || at[3] !== 0) return;
+            const to = `${Math.min(640, Math.max(96, tall || 320))}px`;
+            if (node.style.height !== to) { node.style.height = to; settle(); }
+          };
+        } else node = el("div", { class: "wcard tile", "data-kind": kind });
+        handTile(node, p, grab, kind === "live" ? size : null);
         tileOf.set(p.key, node);
       }
       if (kind === "card") {
@@ -596,15 +664,24 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
           const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
           go.addEventListener("click", (e) => { e.stopPropagation(); open(); });
           const act = (word, iconName, press) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
-          node.replaceChildren(go, el("span", { class: "wbs" }, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) open(); }),
+          node.dataset.drawn = "1"; node.replaceChildren(go, el("span", { class: "wbs" }, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) open(); }),
             w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null, act("Remove from Home", "x", () => desk.remove(p.key))));
         }
       }
       node.hidden = false;
       node.classList.toggle("in", turned);
+      // Where it sits: where the person put it, or the next free place in rows of three under the round buttons.
+      const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
+      const i = widgets.indexOf(p), wide = kind === "live" ? 300 : 264, left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2));
+      if (!p.at && !shapes.has(p.key)) auto.add(p.key);
+      const at = p.at ?? shapes.get(p.key) ?? [left0 + (i % 3) * 312, Math.round(foot.bottom - room.top + 20) + Math.floor(i / 3) * 372, wide, 0];
+      shapes.set(p.key, at);
+      layTile(node, at);
+      node.fit?.(live.get(p.key)?.tall);
       if (node.parentNode !== tiles) tiles.append(node);
     }
     tiles.dataset.some = String(widgets.length > 0);
+    settle();
     drawPick();
   }
   let desk = null;

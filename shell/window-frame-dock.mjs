@@ -47,7 +47,9 @@ export function readNotice(data, { origin = globalThis.location?.origin ?? "" } 
   const r = data.rect;
   const rect = Array.isArray(r) && r.length === 4 && r.every((v) => Number.isFinite(v) && v >= 0 && v <= 20000) && r[2] >= 40 && r[3] >= 40 ? r.map((v) => Math.round(v)) : null;
   // A source that only sounds (a voice, a machine's sound) says so: it is counted so one thing sounds at a time, and has no card.
-  return { rect, quiet: data.quiet === true, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
+  // How tall the widget is when shown alone at the width it has: the desktop sizes its tile to it, so there is no empty space.
+  const tall = Number.isFinite(data.tall) && data.tall >= 40 && data.tall <= 2000 ? Math.round(data.tall) : 0;
+  return { rect, tall, quiet: data.quiet === true, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 
 /** Where the list of widgets a page offers is kept on this device. */
