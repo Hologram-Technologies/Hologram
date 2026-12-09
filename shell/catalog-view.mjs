@@ -6,7 +6,7 @@ export const PER = 30;
 /** GitHub's search gives at most this many results for one question. */
 export const MOST = 1000;
 /** The question asked when none is given. */
-export const FIRST = "topic:self-hosted stars:>2000";
+export const FIRST = "stars:>1000";
 /** The shelves a surface holds: each button whose action is "shelf <question>", as [id, question]. Each shelf is one
  *  question, by topic; whether a repository runs is decided when it is opened, not by its shelf. */
 export const shelvesOf = (elements) => (Array.isArray(elements) ? elements : []).filter((e) => e?.slot === "button" && /^shelf \S/.test(e.action ?? "")).map((e) => [e.id, e.action.slice(6).trim().slice(0, 200)]);

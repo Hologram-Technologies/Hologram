@@ -116,7 +116,14 @@ async function describePreview() {
 }
 
 async function start(project, { github = null } = {}) {
-  const zones = (params.get("zones") ?? "").split(",").map((z) => z.trim()).filter(Boolean);
+  let zones = (params.get("zones") ?? "").split(",").map((z) => z.trim()).filter(Boolean);
+  // On this machine the listener that serves the shell may be its own preview zone (dev-serve.mjs, the desktop app): every
+  // other name under localhost answers with the preview files. It is asked once; a listener that does not answer so
+  // (any plain static host) leaves the page as it was, with no zone. The files are still held to their pins before use.
+  if (!zones.length && location.protocol === "http:" && location.hostname === "localhost") {
+    const here = await fetch(`http://holospace-zone.${location.host}/__holospace-sw.js`, { cache: "no-cache", signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false);
+    if (here) zones = [location.host];
+  }
   container = await WebContainer.boot(zones.length ? { preview: { zones } } : {});
   container.on("error", ({ message }) => say(`\n${message}\n`));
   container.on("server-ready", (port, url) => { ui.server = { port, url }; status.textContent = `server on port ${port}`; describePreview(); });
@@ -145,7 +152,7 @@ async function start(project, { github = null } = {}) {
     // No package.json: a static site, when one of the usual folders holds an index.html. It is served from the
     // project's own files by a small server run as a process here (static-server.mjs), and drawn like any other.
     const dir = rootOf(filesOf());
-    if (dir === null) { status.textContent = "no package.json"; return; }
+    if (dir === null) { screen.replaceChildren(el("p", { textContent: "Nothing to run here: this repository has no index.html and no package.json." })); status.textContent = "no package.json"; return; }
     say(`❯ serve ${dir || "."}
 `);
     status.textContent = "starting";

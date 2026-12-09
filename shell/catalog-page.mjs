@@ -12,7 +12,7 @@ import { renderSurface } from "./surface-render.mjs";
 import { FIRST, shelvesOf, filtersOf, withFilters, below, recordOf, addressOf, wordsQuery, questionOf, coverOf, runOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const KEPT = "hologram.catalog/1", FRESH = 3600000, OPENED = "hologram.catalog.opened/1", MODEL = "./catalog.lex.tex";
+const KEPT = "hologram.catalog/2", FRESH = 3600000, OPENED = "hologram.catalog.opened/1", MODEL = "./catalog.lex.tex";
 const stat = ((window.lab ??= {}).catalog = { asks: [], opens: [], draws: [], shown: 0, firstShownMs: null }), t0 = performance.now();
 const params = new URLSearchParams(location.search);
 // The frame says the theme in the address for the first paint (&theme=, &ground=<card colour>) and again by message
@@ -86,17 +86,41 @@ function card(r, held) {
 // for repositories with at most the last star count shown (catalog-view.mjs below), so "More" goes on to the end.
 let turn = 0, now = { q: FIRST, asked: FIRST, page: 1, seen: new Set(), least: 0, found: 0, total: 0 };
 const on = new Map(); // filter key -> [button id, "key:value"]
+// "Runs here" (the model's button whose action is "only pages"), on from the start: only repositories GitHub publishes a
+// page for are shown, since those hold a site that can be served as it is. Asked of each answer on this device; a
+// page of answers that leaves fewer than 12 cards is followed by the next, three at most.
+let onlyPages = true, extra = 0;
+// Whether a repository runs as it is: its default branch holds an index.html at the root and no package.json, so its
+// files can be served with nothing built. Asked of raw.githubusercontent.com (two HEAD requests a repository, none
+// counted against GitHub's API limits), and remembered on this device.
+const RUNS = "hologram.catalog.runs/1", RAW = "https://raw.githubusercontent.com";
+const runs = new Map(Object.entries((() => { try { return JSON.parse(localStorage.getItem(RUNS)) ?? {}; } catch { return {}; } })()));
+const has = (address, file) => fetch(`${RAW}/${address}/HEAD/${file}`, { method: "HEAD", signal: AbortSignal.timeout(6000) }).then((r) => r.ok);
+// A shelf under "Runs here" is asked for HTML repositories unless a language is chosen: measured on the first 30 of each
+// shelf, 0 to 4 held a ready page without it. Typed words are never narrowed.
+const narrow = (q) => onlyPages && !q.includes(" in:name") && ![...on.values()].some(([, f]) => f.startsWith("language:"));
+async function kept(rows) {
+  if (!onlyPages) return rows;
+  const asked = rows.filter((r) => !runs.has(r.address));
+  await Promise.all(asked.map(async (r) => { try { runs.set(r.address, (await has(r.address, "index.html")) && !(await has(r.address, "package.json")) ? 1 : 0); } catch { /* not known: asked again next time */ } }));
+  if (asked.length) try { localStorage.setItem(RUNS, JSON.stringify(Object.fromEntries([...runs].slice(-4000)))); } catch { /* storage full or refused */ }
+  return rows.filter((r) => runs.get(r.address) === 1);
+}
+at("gh-runs")?.setAttribute("aria-pressed", "true");
 async function show(q, { append = false } = {}) {
   const mine = ++turn, t = performance.now(); more.hidden = true;
-  if (!append) { now = { q, asked: withFilters(q, [...on.values()].map(([, f]) => f)), page: 1, seen: new Set(), least: 0, found: 0, total: 0 }; grid.setAttribute("aria-busy", "true"); note.textContent = ""; }
+  if (!append) { now = { q, asked: withFilters(q, [...[...on.values()].map(([, f]) => f), ...(narrow(q) ? ["language:HTML"] : [])]), page: 1, seen: new Set(), least: 0, found: 0, total: 0 }; grid.setAttribute("aria-busy", "true"); note.textContent = ""; }
   else if (now.page >= 34 || now.page * 30 >= now.total) { now.asked = below(now.asked, now.least); now.page = 1; } else now.page++;
   let got; try { got = await ask({ q: now.asked, page: now.page }); } catch (error) { if (mine === turn) { grid.removeAttribute("aria-busy"); if (!append) { grid.replaceChildren(); stat.shown = 0; } note.textContent = String(error?.message ?? error).slice(0, 200); more.hidden = !append; stat.asks.push({ q: now.asked, failed: note.textContent }); } return; }
-  if (mine !== turn) return; grid.removeAttribute("aria-busy");
-  const held = new Set(opened().map((r) => r.address)), fresh = got.rows.filter((r) => !now.seen.has(r.address)); for (const r of fresh) now.seen.add(r.address);
+  if (mine !== turn) return;
+  const can = await kept(got.rows); if (mine !== turn) return; grid.removeAttribute("aria-busy");
+  const held = new Set(opened().map((r) => r.address)), fresh = can.filter((r) => !now.seen.has(r.address)); if (!append) extra = 0; for (const r of fresh) now.seen.add(r.address);
   if (!append) { grid.replaceChildren(); now.found = got.found; } now.total = got.total; if (got.rows.length) now.least = got.rows[got.rows.length - 1].stars;
   grid.append(...fresh.map((r) => card(r, held.has(r.address)))); stat.shown = grid.childElementCount;
-  note.textContent = !stat.shown ? "Nothing found." : got.kept === "old" ? "Kept answer: GitHub's search limit is used up for a minute." : now.found.toLocaleString("en");
-  more.hidden = fresh.length === 0 || stat.shown >= now.found;
+  const moreThere = got.rows.length > 0 && now.seen.size < now.found && (now.page * 30 < now.total || now.total >= 1000);
+  note.textContent = got.kept === "old" ? "Kept answer: GitHub's search limit is used up for a minute." : !stat.shown && !moreThere ? "Nothing found." : onlyPages ? "" : now.found.toLocaleString("en");
+  more.hidden = !moreThere;
+  if (onlyPages && moreThere && stat.shown < 12 && extra < 2 && got.kept !== "old") { extra += 1; stat.asks.push({ q: now.asked, page: now.page, rows: got.rows.length, fresh: fresh.length, found: got.found, kept: got.kept || "asked", ms: Math.round(performance.now() - t) }); return show(now.q, { append: true }); }
   stat.asks.push({ q: now.asked, page: now.page, rows: got.rows.length, fresh: fresh.length, found: got.found, kept: got.kept || "asked", ms: Math.round(performance.now() - t) });
 }
 
@@ -106,7 +130,8 @@ const shelf = (id, q) => { field.value = ""; choose(id); return show(q); };
 /** What a press on the model's controls does: its action is one line, "shelf <question>", "opened" or "more". */
 function act(line, id) {
   if (line.startsWith("shelf ")) return void shelf(id, line.slice(6).trim());
-  if (line === "more") return void show(now.q, { append: true });
+  if (line === "more") { extra = 0; return void show(now.q, { append: true }); }
+  if (line === "only pages") { onlyPages = !onlyPages; if (onlyPages) at(id)?.setAttribute("aria-pressed", "true"); else at(id)?.removeAttribute("aria-pressed"); return void (chosen === "gh-opened" ? shelf(first()[0], first()[1]) : show(now.q)); }
   if (line.startsWith("filter ")) {
     const f = filters.find(([fid]) => fid === id); if (!f) return; const had = on.get(f[1]);
     if (had) { at(had[0])?.removeAttribute("aria-pressed"); on.delete(f[1]); } if (had?.[0] !== id) { on.set(f[1], [id, f[2]]); at(id)?.setAttribute("aria-pressed", "true"); }
