@@ -14,6 +14,7 @@ import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame, openRules } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, keptTable } from "./window-frame-q.mjs";
+import { kappa } from "./hash.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -113,6 +114,10 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const platform = platformOf({ asked });
   if (platform) document.documentElement.dataset.platform = platform;
   let state = "";
+  // The state's κ: its numbers, as the model answered them, by BLAKE3. Two screens that hold the same κ show the same
+  // Hologram, whatever each draws of it: a phone and a desktop compare this, never pixels.
+  let stateKappa = "";
+  const named = () => { stateKappa = kappa(new TextEncoder().encode(state)); root.dataset.kappa = stateKappa; };
   let view = null;
   let chain = Promise.resolve();
   let before = null;
@@ -344,10 +349,10 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   grip.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); send(ON.panelWide, Math.max(1, (view.panelMode === MODE.beside ? view.talkWide : view.panelWide) + (e.key === "ArrowLeft" ? 24 : -24))); } });
   // A phone's tab bar: five of the column's own entries, each sending the event its row sends. Which is current is
   // read from the view; the bar is drawn only where the model says compact.
-  const TABBAR = [["Projects", "folder", () => send(ON.column, view?.columnMode === MODE.hidden ? 1 : 3)], ["New chat", "plus", () => newChat()], ["Browser", "globe", () => openKind(KIND.browser)], ["Machines", ICON_OF.Machines ?? "side", () => openKind(KIND.linux)], ["More", "more", () => send(ON.more)]];
+  const TABBAR = [["Projects", "folder", () => send(ON.column, view?.columnMode === MODE.hidden ? 1 : 3)], ["New chat", "plus", () => newChat()], ["Browser", "globe", () => openKind(KIND.browser)], ["Machines", ICON_OF.Machines ?? "side", () => openKind(KIND.linux)], ["More", "more", () => send(ON.account)]];
   const tabBar = el("nav", { id: "tabbar", "aria-label": words("Hologram") }, ...TABBAR.map(([t, i, press]) => { const b = el("button", { class: "tb", type: "button", "data-tab": t }, el("span", { class: "pill" }, icon(i)), el("span", { class: "tl", text: words(t) })); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; }));
   const currentTab = (v) => {
-    if (v.overlay === OVER.more) return "More";
+    if (v.overlay === OVER.account) return "More";
     if (v.columnMode !== MODE.hidden) return "Projects";
     const kind = v.panelMode !== MODE.hidden ? v.tabs[v.tab - 1] : 0;
     if (kind === KIND.browser) return "Browser";
@@ -521,9 +526,9 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
         keptAnswers.set(asking, said); if (keptAnswers.size > KEPT_MOST) keptAnswers.delete(keptAnswers.keys().next().value);
       } else kept.fromKept += 1;
       const answer = readFrameAnswer(said);
-      if (said === lastSaid && answer.view.effect === 0) { drawn.same += 1; state = answer.state; view = answer.view; return; }
+      if (said === lastSaid && answer.view.effect === 0) { drawn.same += 1; state = answer.state; view = answer.view; named(); return; }
       lastSaid = said;
-      state = answer.state; view = answer.view;
+      state = answer.state; view = answer.view; named();
       draw();
     });
     chain.catch((error) => { root.dataset.error = String(error?.message ?? error); });
@@ -552,5 +557,5 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
