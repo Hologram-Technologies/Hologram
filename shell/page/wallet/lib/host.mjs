@@ -37,7 +37,7 @@ export function makeHost({ networks, vault, signer, kappa, rules, fetch: fetchOf
   const evmCall = (net, to, data) => rpc(net, "eth_call", [{ to, data }, "latest"]);
   async function tronCall(net, token, selector, parameter, owner) { const j = await json(net.api + "/wallet/triggerconstantcontract", { owner_address: owner, contract_address: token, function_selector: selector, parameter, visible: true }); if (!j.result?.result || !Array.isArray(j.constant_result)) throw fail("network.refused"); return j; }
   // Lending: the pool itself is asked which receipt token it gives for this asset; an answer that is not the listed one stops everything.
-  async function pooled(net, asset) { const e = net.earn; if (!e || e.asset !== asset.id || !asset.token) throw fail("wallet.network"); const got = (await evmCall(net, e.pool, "0x35ea6a75" + word(asset.token))).replace(/^0x/, ""); need(got.slice(64 * 8, 64 * 9) === word(e.receipt)); return e; }
+  async function pooled(net, asset) { const e = net.earn; if (!e || e.asset !== asset.id || !asset.token) throw fail("wallet.network"); const got = (await evmCall(net, e.pool, "0x35ea6a75" + word(asset.token))).replace(/^0x/, ""); need(got.slice(64 * 8, 64 * 9) === word(e.receipt) && (!e.debt || got.slice(64 * 10, 64 * 11) === word(e.debt))); return e; }
   // Bridge (USDT0): the bridge contract itself is asked which token it moves and who its partner on the other network is; an answer that is not the listed one stops everything.
   async function bridged(net, asset) {
     const b = net.bridge; if (!b || b.asset !== asset.id || !asset.token || !/^0x[0-9a-fA-F]{40}$/.test(b.to?.peer ?? "") || BigInt(b.to.peer) === 0n) throw fail("wallet.network");
@@ -61,12 +61,13 @@ export function makeHost({ networks, vault, signer, kappa, rules, fetch: fetchOf
             evmCall(net, token, "0xdd62ed3e" + word(from) + word(b.adapter)), evmCall(net, b.adapter, "0x0d35b415" + word("20") + crossing(b.to.eid, from, units, 0))]);
           const got = offer.replace(/^0x/, ""); if (got.length < 64 * 5) throw fail("network.refused");
           const least = BigInt("0x" + got.slice(64 * 4, 64 * 5)), fee = (await evmCall(net, b.adapter, "0x3b6f743b" + word("40") + word("0") + crossing(b.to.eid, from, units, least))).replace(/^0x/, ""); if (fee.length < 64) throw fail("network.refused");
-          const priority = BigInt(tip), had = BigInt(allowed), allow = had >= BigInt(units) ? 0 : had === 0n ? 1 : 2;   // USDT wants an old permission cleared before a new one is set
+          const priority = BigInt(tip), had = BigInt(allowed), allow = b.approval === false || had >= BigInt(units) ? 0 : had === 0n ? 1 : 2;   // a bridge that moves its own token needs no permission   // USDT wants an old permission cleared before a new one is set
           return { chainId: net.chainId, token, act, adapter: b.adapter, dstEid: Number(b.to.eid), least: String(least), bridgeFee: String(BigInt("0x" + fee.slice(0, 64))), allow, nonce: Number(BigInt(nonce)), maxFeePerGas: String(BigInt(block.baseFeePerGas ?? "0x0") * 2n + priority), maxPriorityFeePerGas: String(priority) };
         }
         if (act) {   // lend or take back: the signer builds the calls and sets their gas; the page reads only what the network knows
           const e = await pooled(net, asset), [nonce, block, tip] = await Promise.all([rpc(net, "eth_getTransactionCount", [from, "pending"]), rpc(net, "eth_getBlockByNumber", ["latest", false]), rpc(net, "eth_maxPriorityFeePerGas").catch(() => "0x3b9aca00")]);
-          const priority = BigInt(tip), approve = act === "lend" && BigInt(await evmCall(net, token, "0xdd62ed3e" + word(from) + word(e.pool))) < BigInt(units);
+          const priority = BigInt(tip), approve = (act === "lend" || act === "repay") && BigInt(await evmCall(net, token, "0xdd62ed3e" + word(from) + word(e.pool))) < BigInt(units);
+          if (act === "borrow") await rpc(net, "eth_estimateGas", [{ from, to: e.pool, data: "0xa415bcad" + word(token) + word(BigInt(units).toString(16)) + word("2") + word("0") + word(from) }]).catch(() => { throw fail("wallet.borrow"); });   // the pool itself says whether it would lend this much
           return { chainId: net.chainId, token, act, pool: e.pool, approve, nonce: Number(BigInt(nonce)), maxFeePerGas: String(BigInt(block.baseFeePerGas ?? "0x0") * 2n + priority), maxPriorityFeePerGas: String(priority) };
         }
         const [nonce, block, tip] = await Promise.all([rpc(net, "eth_getTransactionCount", [from, "pending"]), rpc(net, "eth_getBlockByNumber", ["latest", false]), rpc(net, "eth_maxPriorityFeePerGas").catch(() => "0x3b9aca00")]);
@@ -149,7 +150,7 @@ export function makeHost({ networks, vault, signer, kappa, rules, fetch: fetchOf
     const native = net.assets[0], mine = net.assets.find((x) => x.id === asset.id); if (!mine || (mine.token && !k.token)) throw fail("wallet.network");
     if (mine.token) await k.token(net, mine, from);
     if (act && (net.kind !== "evm" || !(act === "bridge" ? net.bridge : net.earn))) throw fail("wallet.network");
-    const balance = await k.balance(net, from), held = act === "takeback" ? await k.balance(net, from, (await pooled(net, mine)).receipt) : mine.token ? await k.balance(net, from, mine.token) : balance;
+    const balance = await k.balance(net, from), held = act === "borrow" ? BigInt(units) : act === "takeback" ? await k.balance(net, from, (await pooled(net, mine)).receipt) : mine.token ? await k.balance(net, from, mine.token) : balance;
     const fields = await k.fields(net, { asset: mine, from, to, units, balance, act });
     const q = await signer.call("quote", { request: { kind: net.kind, networkName: net.name, from, to, units: String(units), decimals: mine.decimals, symbol: mine.symbol, feeSymbol: native.symbol, ...fields } });
     if (!rules.affords(Boolean(mine.token), held, units, balance, q.most)) throw fail("wallet.fee");   // the model's rule, on what the network holds and the most the signer says it can cost
@@ -227,14 +228,17 @@ export function makeHost({ networks, vault, signer, kappa, rules, fetch: fetchOf
     const w = await vault.held(), net = nets.find((n) => n.earn && n.reads && n.kind === "evm"); if (!w || !net) return null;
     const asset = net.assets.find((a) => a.id === net.earn.asset), me = w.addresses[net.chain]; if (!asset || !me) return null;
     await KIND.evm.same(net); await KIND.evm.token(net, asset); const e = await pooled(net, asset);
-    return { net: net.id, network: net.name, name: e.name, asset: asset.id, address: me, lent: String(await KIND.evm.balance(net, me, e.receipt)) };
+    const lent = String(await KIND.evm.balance(net, me, e.receipt)), owed = e.debt ? String(await KIND.evm.balance(net, me, e.debt)) : "0";
+    const facts = (await evmCall(net, e.pool, "0xbf92857c" + word(me))).replace(/^0x/, "").match(/.{64}/g) ?? [], at = (i) => BigInt("0x" + (facts[i] ?? "0"));
+    // Aave counts in dollars with 8 places; a test USDT is taken as one dollar here, and the model lets only half of it be borrowed
+    return { net: net.id, network: net.name, name: e.name, asset: asset.id, address: me, lent, owed, borrows: Boolean(e.debt), room: String(at(2) / 100n), debt: String(at(1)), health: String(at(5)) };
   }
   /** Where the bridge goes, checked with the bridge itself: null when no network here has one. */
   async function bridge() {
     const w = await vault.held(), net = nets.find((n) => n.bridge && n.reads && n.sends && n.kind === "evm"); if (!w || !net) return null;
     const asset = net.assets.find((a) => a.id === net.bridge.asset), me = w.addresses[net.chain]; if (!asset || !me) return null;
     await KIND.evm.same(net); await KIND.evm.token(net, asset); const b = await bridged(net, asset);
-    return { net: net.id, network: net.name, name: b.name, asset: asset.id, address: me, to: String(b.to.name) };
+    return { net: net.id, network: net.name, name: b.name, asset: asset.id, address: me, to: String(b.to.name), arrives: String(b.to.symbol ?? "USDT0") };
   }
   return { shelf, quote, send, setup, words, earn, bridge, incoming, message };
 }

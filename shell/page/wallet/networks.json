@@ -1,7 +1,7 @@
 {
  "profile": "hologram/wallet-networks/1",
  "mode": "test",
- "note": "TEST NETWORKS ONLY. Money here has no value. Main networks are not listed and the signer refuses them (lib/signer.worker.js, MAIN = false). Turning them on is the owner's own change: this file, the signer's constant, and the page's connect-src. A token is listed by its contract; the network itself is asked for the contract's symbol and decimals before a balance is believed, and the signer keeps its own list of the same contracts. The USDT0 bridge exists only on main networks, so no network here lists one (a network would carry \"bridge\": { name, asset, adapter, to: { eid, name, peer } }); the signer's own list names it under Ethereum, which it refuses while MAIN is false.",
+ "note": "TEST NETWORKS ONLY. Money here has no value. Main networks are not listed and the signer refuses them (lib/signer.worker.js, MAIN = false). Turning them on is the owner's own change: this file, the signer's constant, and the page's connect-src. A token is listed by its contract; the network itself is asked for the contract's symbol and decimals before a balance is believed, and the signer keeps its own list of the same contracts. The USDT0 bridge exists only on main networks, so no network here lists one (a network would carry \"bridge\": { name, asset, adapter, approval, to: { eid, name, peer, symbol } }); the signer's own list names it under Ethereum, which it refuses while MAIN is false.",
  "networks": [
   {
    "id": "sepolia",
@@ -33,7 +33,8 @@
     "name": "Aave",
     "asset": "usdt",
     "pool": "0x6ae43d3271ff6888e7fc43fd7321a503ff738951",
-    "receipt": "0xaf0f6e8b0dc5c913bbf4d14c22b4e78dd14310b6"
+    "receipt": "0xaf0f6e8b0dc5c913bbf4d14c22b4e78dd14310b6",
+    "debt": "0x9844386d29eed970b9f6a2b9a676083b0478210e"
    }
   },
   {

@@ -97,6 +97,9 @@ function onEvent(event, argument, text = "") {
   else if (event === 145) restore();
   else if (event === 140) { earnForm.amount = text; earnForm.said = ""; drawEarn(); }
   else if (event === 141) earnAct("lend");
+  else if (event === 152) { loanForm.amount = text; loanForm.said = ""; drawLoan(); }
+  else if (event === 153) loanAct("borrow");
+  else if (event === 154) loanAct("repay");
   else if (event === 142) earnAct("takeback");
   else if (event === 134) close();
 }
@@ -222,20 +225,21 @@ async function answer(w) {
 }
 const SAID = { "wallet.cancelled": "Cancelled. Nothing was sent.", "wallet.changed": "This changed after you checked it. Nothing was sent.", "wallet.fee": "Not enough to cover the network fee.",
   "wallet.signin": "Sign in to Hologram first.", "wallet.noprf": "This device's passkey can't lock a wallet.", "wallet.nodevice": "This browser can't lock a wallet with your fingerprint or face.",
-  "wallet.address": "That doesn't look like an address.", "wallet.words": "Those aren't valid recovery words. Check the spelling and the order.", "wallet.exists": "This device already has your wallet.", "wallet.token": "This token isn't one the wallet knows. Nothing was sent.", "wallet.message": "That message can't be signed.", "wallet.bridge": "The bridge would deliver less than it should. Nothing was sent.", "wallet.bridgefee": "The bridge is charging more than this wallet allows. Nothing was sent.", "wallet.mainnet": "This wallet only uses test networks for now.", "network.down": "The network can't be reached right now. Nothing was sent.", "network.busy": "The network is busy. Try again in a moment. Nothing was sent.",
+  "wallet.address": "That doesn't look like an address.", "wallet.words": "Those aren't valid recovery words. Check the spelling and the order.", "wallet.exists": "This device already has your wallet.", "wallet.token": "This token isn't one the wallet knows. Nothing was sent.", "wallet.message": "That message can't be signed.", "wallet.borrow": "Aave won't lend that much right now. Nothing was sent.", "wallet.bridge": "The bridge would deliver less than it should. Nothing was sent.", "wallet.bridgefee": "The bridge is charging more than this wallet allows. Nothing was sent.", "wallet.mainnet": "This wallet only uses test networks for now.", "network.down": "The network can't be reached right now. Nothing was sent.", "network.busy": "The network is busy. Try again in a moment. Nothing was sent.",
   "network.other": "The network answered as a different one. Nothing was sent.", "network.refused": "The network refused this. Nothing was sent.", "wallet.sample": "Sample: nothing was sent. Set up your wallet to send." };
 const sayWhy = (why) => SAID[why] ?? "That didn't work. Nothing was sent.";
 async function review() {
   if (!request) return;
-  const f = request.act === "bridge" ? bridgeForm : request.act ? earnForm : form, redraw = request.act === "bridge" ? drawBridge : request.act ? drawEarn : drawSend;   // the same check and approval serve a transfer and a loan
+  const loan = request.act === "borrow" || request.act === "repay";
+  const f = request.act === "bridge" ? bridgeForm : loan ? loanForm : request.act ? earnForm : form, redraw = request.act === "bridge" ? drawBridge : loan ? drawLoan : request.act ? drawEarn : drawSend;   // the same check and approval serve a transfer and a loan
   if (f.busy) return;
   f.busy = 1; redraw(); for (const w of model.send(103)) await answer(w);
   const s = model.state; f.busy = 0; if (!s.digest) { f.said = sayWhy(s.why); redraw(); return; }   // no quote, no sheet
   redraw();
   const { asset, units, way, fee } = request;
   sheet = { busy: 0, said: "", lines: [
-    [request.act === "bridge" ? "Bridge" : request.act === "lend" ? "Lend" : request.act === "takeback" ? "Take back" : "Send", amount(units, asset, asset.decimals), shelf.test ? "Test money: no value" : worth(units, asset) === 0n ? "Less than $0.01" : `About ${money(worth(units, asset))}`],
-    request.act === "bridge" ? ["To", way.name, "Your own address there, as USDT0"] : request.act ? ["With", way.name, "Held by Aave while lent"] : ["To", way.name ?? short(way.address), way.name ? short(way.address) : "Not in your address book"],
+    [request.act === "bridge" ? "Bridge" : request.act === "borrow" ? "Borrow" : request.act === "repay" ? "Repay" : request.act === "lend" ? "Lend" : request.act === "takeback" ? "Take back" : "Send", amount(units, asset, asset.decimals), shelf.test ? "Test money: no value" : worth(units, asset) === 0n ? "Less than $0.01" : `About ${money(worth(units, asset))}`],
+    request.act === "bridge" ? ["To", way.name, `Your own address there, as ${bridgeIs?.arrives ?? "USDT0"}`] : request.act === "borrow" ? ["From", way.name, "You owe it back with interest"] : request.act === "repay" ? ["To", way.name, "Pays down your loan"] : request.act ? ["With", way.name, "Held by Aave while lent"] : ["To", way.name ?? short(way.address), way.name ? short(way.address) : "Not in your address book"],
     ["Fee", request.quoted ? `At most ${amount(request.quoted.most, { decimals: request.quoted.feeDecimals, symbol: request.quoted.feeSymbol, id: "" }, 8)}` : fee === 0n ? "None" : money(fee), `On ${way.h.network}`],
     ["Arrives", request.act === "bridge" ? "In a few minutes" : "In about a minute", request.act === "bridge" ? "The other network confirms it" : ""]] };
   keep = { show: 0, name: "", said: "" }; drawKeep(); drawSheet(); go(133, s.digest.length);
@@ -252,7 +256,7 @@ async function approve() {
   sheet.busy = 0; sheet.said = s.done ? "Sent." : sayWhy(s.why); drawSheet();
   if (s.done && host && request) {
     const { asset, units, way } = request;
-    try { mine = await book.sent({ way: request.act === "takeback" ? "in" : "out", asset: asset.id, units, to: request.act ? way.name : way.address, network: way.h.network, id: s.done }); } catch { /* the transfer is sent whether or not it could be noted */ }
+    try { mine = await book.sent({ way: request.act === "takeback" || request.act === "borrow" ? "in" : "out", asset: asset.id, units, to: request.act ? way.name : way.address, network: way.h.network, id: s.done }); } catch { /* the transfer is sent whether or not it could be noted */ }
     keep = { show: way.name ? 0 : 1, name: "", said: "", network: way.h.network, address: way.address }; drawKeep();
     refresh(); if (request.act && request.act !== "bridge") readEarn();
   }
@@ -289,8 +293,25 @@ function drawEarn() {
   drawn("earnBox", model.earnbox({ lent: asset ? amount(earnIs.lent, asset) : "Not read", have: h && h.units != null ? amount(h.units, asset) : "Not read", amount: earnForm.amount, said: earnForm.said || typed.why || "",
     units: typed.units ?? 0n, held: h ? U(h) : 0n, lentUnits: earnIs ? BigInt(earnIs.lent) : 0n, busy: earnForm.busy }));
 }
-async function readEarn() { try { earnIs = await host.earn(); } catch { earnIs = null; earnForm.said = "Lending can't be read right now."; } drawEarn(); }
-async function openEarn() { if (!host) return; earnForm = { amount: "", said: earnIs ? "" : "Reading…", busy: 0 }; drawEarn(); go(137); await readEarn(); if (earnIs && earnForm.said === "Reading…") { earnForm.said = ""; drawEarn(); } }
+async function readEarn() { try { earnIs = await host.earn(); } catch { earnIs = null; earnForm.said = "Lending can't be read right now."; } drawEarn(); drawLoan(); }
+// Borrow and repay, on the Earn screen under lending. What is owed and what may be borrowed are read from the pool;
+// whether Borrow or Repay can be pressed is the model's (`borrowable`: at most half of what Aave allows; `repayable`).
+let loanForm = { amount: "", said: "", busy: 0 };
+const safetyOf = (e) => { if (!e || BigInt(e.debt) === 0n) return "No loan"; const h = Number(BigInt(e.health) / 10n ** 14n) / 10000; return `${h.toFixed(2)}. Below 1.00 Aave sells`; };
+function drawLoan() {
+  if (!earnIs?.borrows) { $("loanBox").hidden = true; return; } $("loanBox").hidden = false;
+  const asset = assetOf(earnIs.asset), h = asset?.held.find((x) => x.net === earnIs.net), typed = asset ? toUnits(loanForm.amount, asset) : {}, room = BigInt(earnIs.room) / 2n;
+  drawn("loanBox", model.loanbox({ owed: asset ? amount(earnIs.owed, asset) : "Not read", room: asset ? amount(room, asset) : "Not read", safety: safetyOf(earnIs), amount: loanForm.amount, said: loanForm.said || typed.why || "",
+    units: typed.units ?? 0n, held: h ? U(h) : 0n, owedUnits: BigInt(earnIs.owed), roomUnits: BigInt(earnIs.room), busy: loanForm.busy }));
+}
+async function loanAct(act) {
+  const asset = earnIs && assetOf(earnIs.asset), h = asset?.held.find((x) => x.net === earnIs.net), units = asset ? toUnits(loanForm.amount, asset).units : null; if (!h || units == null || loanForm.busy) return;
+  if (act === "borrow" ? !model.borrowable(units, BigInt(earnIs.room)) : !model.repayable(BigInt(earnIs.owed), units, U(h))) return;
+  request = { asset, units, way: { h, address: h.address, name: earnIs.name }, fee: 0n, act };
+  model.send(100, shelf.assets.indexOf(asset)); model.send(110, act === "borrow" ? units : U(h)); model.send(101, 0, h.address); model.send(102, units);
+  await review();
+}
+async function openEarn() { if (!host) return; loanForm = { amount: "", said: "", busy: 0 }; earnForm = { amount: "", said: earnIs ? "" : "Reading…", busy: 0 }; drawEarn(); go(137); await readEarn(); if (earnIs && earnForm.said === "Reading…") { earnForm.said = ""; drawEarn(); } }
 async function earnAct(act) {
   const asset = earnIs && assetOf(earnIs.asset), h = asset?.held.find((x) => x.net === earnIs.net), units = asset ? toUnits(earnForm.amount, asset).units : null; if (!h || units == null || earnForm.busy) return;
   const held = act === "lend" ? U(h) : BigInt(earnIs.lent);

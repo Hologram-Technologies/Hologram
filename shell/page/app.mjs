@@ -967,8 +967,8 @@ const numberOf = (it) => { let n = home.order.indexOf(it); if (n < 0) n = home.o
 function showOpened(push = true) {
   if (!home.on || !s.code?.fns?.item || model === null) return;
   const n = Number(s.code.fns.item(model)), it = n > 0 ? home.order[n - 1] : null;
-  // Event 13, to the frame: what the model says is open changed. argument 0 nothing, else the item's number.
-  if (framed && n !== home.told) { home.told = n; lab.out.push({ event: 13, argument: n, text: "" }); window.parent.postMessage({ hologram: 1, event: 13, argument: n, text: "" }, location.origin); }
+  // Event 13, to the frame: what the model says is open changed. argument 0 nothing, else the item's number; text is that item's headline ("" when nothing is open), for the frame to title its tab.
+  if (framed && n !== home.told) { home.told = n; const said = it && typeof it.headline === "string" ? it.headline.slice(0, 200) : ""; lab.out.push({ event: 13, argument: n, text: said }); window.parent.postMessage({ hologram: 1, event: 13, argument: n, text: said }, location.origin); }
   if (it && home.reading?.it !== it) openStory(it, push);
   else if (!it && home.reading) { if (push && history.state?.read) history.back(); else closeStory(); }
 }

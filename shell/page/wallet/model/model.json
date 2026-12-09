@@ -2,17 +2,18 @@
  "profile": "hologram/wallet-model/1",
  "build": "8cc842abbc",
  "certified": false,
- "code": "blake3:0f0d22e9c6de81dedeb88c6452db08df460cc4bc1ee3f75038532a3cdbafeeae",
- "codeBytes": 111877,
- "text": "blake3:8885f200b438bcee870802b3bb999fd4d4d3dae732ff12ac225e6e95c84d370e",
- "sourceId": "blake3:70fd0663f682f79f197141db3a1252ec87c632ac3f7bf718245bb3b5bd7539b2",
- "semanticId": "blake3:6ddb26155cbd8a7003ee17bd98b572be3de775e014fe2c62618b587aca8dfcb7",
+ "code": "blake3:ccb5c6c6ba637ba499539b890fb3063ff31c15fb56022015d07764c5e4578744",
+ "codeBytes": 121415,
+ "text": "blake3:3072d43c26fd9e390dc0f56112e6630849e74f7354ee46734512ba6f17dbcdc8",
+ "sourceId": "blake3:700b89dba1ca2fcbfa2971c01bd07a11f0477c27892c2fde06515ea70548ba7d",
+ "semanticId": "blake3:9a46e5a44e5fa198987306d65637d1ef3eb55f52f7c944237c5ec6ecec7f669e",
  "roots": [
   "activity",
   "affords",
   "approvable",
   "arrives",
   "assets",
+  "borrowable",
   "bridgebox",
   "card",
   "cheaper",
@@ -22,11 +23,13 @@
   "homefoot",
   "homehead",
   "keepbox",
+  "loanbox",
   "nextscreen",
   "offers",
   "pagetop",
   "permits",
   "receivebox",
+  "repayable",
   "restorable",
   "restorebox",
   "reviewable",
@@ -48,7 +51,7 @@
   "wordsbox"
  ],
  "verdict": {
-  "judged": 49,
+  "judged": 53,
   "theorems": [
    {
     "name": "Demo.Model.nothing_is_signed_without_an_approval",
@@ -244,6 +247,22 @@
    },
    {
     "name": "Demo.Model.the_approval_screen_never_opens_from_signing_a_message",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.never_more_than_half_of_what_aave_allows_is_borrowed",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.nothing_is_never_borrowed",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.more_than_is_owed_is_never_repaid",
+    "status": "proved"
+   },
+   {
+    "name": "Demo.Model.more_than_is_held_is_never_repaid",
     "status": "proved"
    }
   ]

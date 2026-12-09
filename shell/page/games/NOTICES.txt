@@ -21,25 +21,16 @@ Built here from source; the exact commit is given, and the source is at that add
     https://github.com/libretro/beetle-vb-libretro  3d8052cfee21bf3987545edc684c37f150155d4f
   PCSX ReARMed (PlayStation), GPL-2.0
     https://github.com/libretro/pcsx_rearmed  739260736b4d6ab22921ffd2391762476199c434
-  Build recipe: build-cores.sh in this page's source (emmake make platform=emscripten; PCSX with -sUSE_ZLIB=1).
+  Build recipe: build-cores.sh in this folder (emmake make platform=emscripten; PCSX with -sUSE_ZLIB=1).
 
-Taken already built from the Holo Games app (hologram-apps, apps/holo-games, at 7215814c07);
-the upstream commit each was built from is NOT RECORDED:
-  Gambatte (Game Boy, Game Boy Color), GPL-2.0            https://github.com/libretro/gambatte-libretro
-  QuickNES (NES), LGPL-2.1                                https://github.com/libretro/QuickNES_Core
-  mGBA (Game Boy Advance), MPL-2.0                        https://github.com/libretro/mgba
-  Snes9x (Super NES), Snes9x licence: non-commercial use  https://github.com/libretro/snes9x
-  Genesis Plus GX (Mega Drive, Master System, Game Gear, SG-1000), non-commercial licence
-                                                          https://github.com/libretro/Genesis-Plus-GX
-  The driver between page and engine (lib/libretro-real.mjs) is from the same app, MIT.
+The driver between page and engine (lib/libretro-real.mjs) is from the Holo Games app (hologram-apps, apps/holo-games,
+at 7215814c07), MIT.
+
+Not carried here: Gambatte, QuickNES, mGBA, Snes9x and Genesis Plus GX. They were taken already built with no upstream
+commit recorded, and the last two allow non-commercial use only. So this copy has no Game Boy, NES, Super NES,
+Game Boy Advance, Mega Drive, Master System, Game Gear or SG-1000 engine, and none of the games that need one.
 
 GAMES (each fetched from its author's own repository; free)
-  Libbet and the Magic Floor, Zlib, by Damian Yerrick
-  uCity, GPL-3.0, by Antonio Nino Diaz
-  dmg-acid2, MIT, by Matt Currie
-  Nova the Squirrel, GPL-3.0, by NovaSquirrel
-  Gothicvania, MIT, by donth77; art CC0 by ansimuz
-  240p Test Suite (NES), 160p Test Suite (Game Boy Advance), 144p Test Suite (Game Boy), GPL-2.0, by Damian Yerrick
   Stargunner, MIT, by Tixul
   VUEngine Platformer Demo, MIT, by the VUEngine team
   The "Hologram cartridge" and "Hologram program" entries are demonstration files made for this page or for Holo Games.
@@ -50,3 +41,6 @@ TITLE LISTS
 
 OTHER
   BLAKE3 code in lib/ is from prism-code 0.11.14, MIT (lib/LICENSE-prism-code.txt).
+
+LICENCE TEXTS
+  The full texts are in licences/, each as its project publishes it: GPL-2.0 and Zlib (Handy).

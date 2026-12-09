@@ -29,33 +29,34 @@ async function withWallet(secret, chains, use) {
 const TEST_NETS = { tron: new Set(["Tron Nile"]), solana: new Set(["Solana Devnet"]), btc: new Set(["Bitcoin Testnet"]), ton: new Set(["TON Testnet"]) };
 // The tokens this signer signs for: its own list, by network and contract. The symbol and decimals in a record and in
 // the sentence come from here, never from the page. A contract not listed is refused.
-const TOKENS = { "1": { "0xdac17f958d2ee523a2206206994597c13d831ec7": ["USDT", 6] }, "11155111": { "0xaa8e23fb1079ea71e0a56f48a2aa51851d8433d0": ["USDT", 6] }, "Tron Nile": { "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf": ["USDT", 6] } };
+const TOKENS = { "1": { "0xdac17f958d2ee523a2206206994597c13d831ec7": ["USDT", 6] }, "42161": { "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9": ["USD\u20ae0", 6] }, "11155111": { "0xaa8e23fb1079ea71e0a56f48a2aa51851d8433d0": ["USDT", 6] }, "Tron Nile": { "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf": ["USDT", 6] } };
 const tokenOf = (where, q) => { const t = TOKENS[where]?.[q.kind === "evm" ? String(q.token).toLowerCase() : q.token]; if (!t || q.symbol !== t[0] || q.decimals !== t[1]) throw fail("wallet.token"); };
 // Lending: the one pool this signer lends to on each network, and the most gas each step may use. Both are the signer's own.
-const POOLS = { "11155111": "0x6ae43d3271ff6888e7fc43fd7321a503ff738951" }, GAS = { approve: 70000n, lend: 350000n, takeback: 400000n, bridge: 600000n };
+const POOLS = { "11155111": "0x6ae43d3271ff6888e7fc43fd7321a503ff738951" }, GAS = { approve: 70000n, lend: 350000n, takeback: 400000n, borrow: 450000n, repay: 350000n, bridge: 600000n };
 // Bridge (USDT0): the one bridge contract this signer uses on each network, the token it moves, and where it may deliver. All the signer's own.
 // USDT0 exists only on main networks, so the only entry is Ethereum, and with MAIN = false it is refused before this list is read.
-const BRIDGES = { "1": { adapter: "0x6c96de32cea08842dcc4058c14d3aaad7fa41dee", token: "0xdac17f958d2ee523a2206206994597c13d831ec7", to: { 30110: "Arbitrum One" } } };
+const BRIDGES = { "1": { adapter: "0x6c96de32cea08842dcc4058c14d3aaad7fa41dee", token: "0xdac17f958d2ee523a2206206994597c13d831ec7", approval: true, to: { 30110: ["Arbitrum One", "USDT0"] } },
+  "42161": { adapter: "0x14e4a1b13bf7f943c8ff7c51fb60fa964a298d92", token: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9", approval: false, to: { 30101: ["Ethereum", "USDT"] } } };
 const BRIDGE_MOST = 10000000000000000n;   // the bridge's own charge is never signed above 0.01 of the network's coin
 const TRON_MOST = 100000000n;   // a token transfer on Tron is never signed with a fee limit above 100 TRX
 const permitted = (isTest) => { if (!R || !R.permits(MAIN, isTest)) throw fail("wallet.mainnet"); };
 const hexOf = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 const btcCeiling = (r) => { const size = BigInt(74 + 68 * r.utxos.length) * BigInt(r.feeRate); return (size > 1000n ? size : 1000n) + 600n; };
 const HEX = (n) => new RegExp(`^[0-9a-f]{${n}}$`), TRON = /^T[1-9A-HJ-NP-Za-km-z]{33}$/, SOL = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const text = (q, keys) => { for (const k of keys) if (typeof q[k] !== "string" || !/^[A-Za-z0-9 .-]{1,32}$/.test(q[k])) throw fail("wallet.network"); };
+const text = (q, keys) => { for (const k of keys) if (typeof q[k] !== "string" || !/^[A-Za-z0-9 .\u20ae-]{1,32}$/.test(q[k])) throw fail("wallet.network"); };
 const nat = (q, keys) => { for (const k of keys) if (!NAT.test(String(q[k]))) throw fail("wallet.amount"); };
 const CHECK = {
   evm(q) {
     if (!Number.isSafeInteger(q.chainId)) throw fail("wallet.mainnet"); permitted(TEST_CHAINS.has(q.chainId));
     if (!EVM.test(q.from) || !EVM.test(q.to) || (q.token != null && !EVM.test(q.token))) throw fail("wallet.address");
     if (q.token != null) tokenOf(String(q.chainId), q);
-    const act = q.act ?? null, pool = POOLS[String(q.chainId)], approve = act === "lend" && q.approve === true;
+    const act = q.act ?? null, pool = POOLS[String(q.chainId)], approve = (act === "lend" || act === "repay") && q.approve === true;
     const bridge = act === "bridge" ? BRIDGES[String(q.chainId)] : null, dest = bridge?.to[q.dstEid];
     if (act === "bridge") {   // only the listed bridge, the listed token, a listed place, and this wallet's own address there
-      if (q.token == null || !bridge || !dest || !same(q.adapter, bridge.adapter) || !same(q.token, bridge.token) || !same(q.to, q.from) || ![0, 1, 2].includes(q.allow)) throw fail("wallet.token");
+      if (q.token == null || !bridge || !dest || !same(q.adapter, bridge.adapter) || !same(q.token, bridge.token) || !same(q.to, q.from) || ![0, 1, 2].includes(q.allow) || (!bridge.approval && q.allow !== 0)) throw fail("wallet.token");
       nat(q, ["least", "bridgeFee"]); if (!R.arrives(BigInt(q.units), BigInt(q.least), BigInt(q.units) / 200n)) throw fail("wallet.bridge"); if (!R.within(BigInt(q.bridgeFee), BRIDGE_MOST)) throw fail("wallet.bridgefee");
       q = { ...q, gasLimit: String(GAS.bridge + BigInt(q.allow) * GAS.approve) };
-    } else if (act != null) { if (act !== "lend" && act !== "takeback") throw fail("wallet.network"); if (q.token == null || !pool || String(q.pool).toLowerCase() !== pool || !same(q.to, q.from)) throw fail("wallet.token"); q = { ...q, gasLimit: String(GAS[act] + (approve ? GAS.approve : 0n)) }; }
+    } else if (act != null) { if (!["lend", "takeback", "borrow", "repay"].includes(act)) throw fail("wallet.network"); if (q.token == null || !pool || String(q.pool).toLowerCase() !== pool || !same(q.to, q.from)) throw fail("wallet.token"); q = { ...q, gasLimit: String(GAS[act] + (approve ? GAS.approve : 0n)) }; }
     nat(q, ["units", "gasLimit", "maxFeePerGas", "maxPriorityFeePerGas"]);
     if (!Number.isSafeInteger(q.nonce) || q.nonce < 0) throw fail("wallet.amount");
     if (BigInt(q.maxPriorityFeePerGas) > BigInt(q.maxFeePerGas)) throw fail("wallet.fee");
@@ -63,7 +64,9 @@ const CHECK = {
       feeSymbol: q.feeSymbol, nonce: q.nonce, gasLimit: String(q.gasLimit), maxFeePerGas: String(q.maxFeePerGas), maxPriorityFeePerGas: String(q.maxPriorityFeePerGas), ...(act === "bridge" ? { act, adapter: bridge.adapter, dstEid: q.dstEid, least: String(q.least), bridgeFee: String(q.bridgeFee), allow: q.allow } : act != null ? { act, pool, approve } : {}) };
     const most = BigInt(record.gasLimit) * BigInt(record.maxFeePerGas) + (act === "bridge" ? BigInt(record.bridgeFee) : 0n), amount = `${decimal(record.units, record.decimals)} ${record.symbol}`, where = `on ${record.networkName}${TEST_CHAINS.has(record.chainId) ? " (test network)" : ""}`;
     const say = act === "lend" ? (fee) => `Lend ${amount} to Aave ${where}. Aave may take exactly this amount from this wallet, and holds it until you take it back. Fee: ${fee}.`
-      : act === "bridge" ? (fee) => `Move ${amount} from ${record.networkName} to ${dest}, to this wallet's own address there. At least ${decimal(record.least, record.decimals)} USDT0 arrives. The bridge may take exactly this amount from this wallet. Fees: ${fee} in all, of which ${decimal(record.bridgeFee, 18)} ${record.feeSymbol} is the bridge's.`
+      : act === "bridge" ? (fee) => `Move ${amount} from ${record.networkName} to ${dest[0]}, to this wallet's own address there. At least ${decimal(record.least, record.decimals)} ${dest[1]} arrives. The bridge may take exactly this amount from this wallet. Fees: ${fee} in all, of which ${decimal(record.bridgeFee, 18)} ${record.feeSymbol} is the bridge's.`
+      : act === "borrow" ? (fee) => `Borrow ${amount} from Aave ${where}. You owe it back with interest. If the loan grows too large against what you lent, Aave sells some of what you lent to cover it. Fee: ${fee}.`
+      : act === "repay" ? (fee) => `Repay ${amount} of your Aave loan ${where}. Aave may take exactly this amount from this wallet. Fee: ${fee}.`
       : act === "takeback" ? (fee) => `Take back ${amount} from Aave to this wallet ${where}. Fee: ${fee}.` : null;
     return { record, most, fee: `at most ${decimal(most, 18)} ${record.feeSymbol}`, test: TEST_CHAINS.has(record.chainId), say };
   },
@@ -131,6 +134,11 @@ const SIGN = {
         if (r.allow === 2) await allow(pad("0")); if (r.allow >= 1) await allow(amount);
         const crossing = pad(r.dstEid.toString(16)) + pad(r.from) + amount + pad(BigInt(r.least).toString(16)) + pad("e0") + pad("100") + pad("120") + pad("0") + pad("0") + pad("0");
         raws.push(await a.signTransaction({ ...fees, value: BigInt(r.bridgeFee), to: r.adapter, data: "0xc7c7f5b3" + pad("80") + pad(BigInt(r.bridgeFee).toString(16)) + pad("0") + pad(r.from) + crossing, nonce, gasLimit: GAS.bridge }));
+      } else if (r.act === "borrow") {   // the listed pool lends the listed token to this wallet, at the variable rate (2), and owes nothing to anyone else
+        raws.push(await a.signTransaction({ ...fees, to: r.pool, data: "0xa415bcad" + pad(r.token) + amount + pad("2") + pad("0") + pad(r.from), nonce, gasLimit: GAS.borrow }));
+      } else if (r.act === "repay") {
+        if (r.approve) raws.push(await a.signTransaction({ ...fees, to: r.token, data: "0x095ea7b3" + pad(r.pool) + amount, nonce: nonce++, gasLimit: GAS.approve }));
+        raws.push(await a.signTransaction({ ...fees, to: r.pool, data: "0x573ade81" + pad(r.token) + amount + pad("2") + pad(r.from), nonce, gasLimit: GAS.repay }));
       } else if (r.act === "lend") {
         if (r.approve) raws.push(await a.signTransaction({ ...fees, to: r.token, data: "0x095ea7b3" + pad(r.pool) + amount, nonce: nonce++, gasLimit: GAS.approve }));
         raws.push(await a.signTransaction({ ...fees, to: r.pool, data: "0x617ba037" + pad(r.token) + amount + pad(r.from) + pad("0"), nonce, gasLimit: GAS.lend }));

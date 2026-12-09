@@ -563,7 +563,7 @@ definition{
   name: bridgebox,
   parameters: [have : String, goes : String, amount : String, said : String, units : Nat, held : Nat, busy : Nat],
   result: Node,
-  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Bridge" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Move your USDT to another network. It arrives at your own address there as USDT0, the same dollar on that network." (nil Attr) (nil Node)) (cons (ctor Node.el 60 "" (nil Attr) (cons (ctor Node.el 61 "In your wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 62 have (nil Attr) (nil Node)) (cons (ctor Node.el 61 "Goes to" (nil Attr) (nil Node)) (cons (ctor Node.el 62 goes (nil Attr) (nil Node)) (nil Node)))))) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Amount" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.tok 46 2) (cons (ctor Attr.txt 70 "0") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.txt 71 amount) (cons (ctor Attr.on 1 146 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (if (0 <? busy) then (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((reviewable units held 1) =? 1) then (ctor Node.el 27 "Review" (cons (ctor Attr.on 0 147 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))))))))),
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Bridge" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Move your USDT to another network. It arrives at your own address there, as the same dollar on that network." (nil Attr) (nil Node)) (cons (ctor Node.el 60 "" (nil Attr) (cons (ctor Node.el 61 "In your wallet" (nil Attr) (nil Node)) (cons (ctor Node.el 62 have (nil Attr) (nil Node)) (cons (ctor Node.el 61 "Goes to" (nil Attr) (nil Node)) (cons (ctor Node.el 62 goes (nil Attr) (nil Node)) (nil Node)))))) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Amount" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.tok 46 2) (cons (ctor Attr.txt 70 "0") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.txt 71 amount) (cons (ctor Attr.on 1 146 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (if (0 <? busy) then (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((reviewable units held 1) =? 1) then (ctor Node.el 27 "Review" (cons (ctor Attr.on 0 147 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Review" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node))))))))),
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
 }
@@ -591,6 +591,33 @@ definition{
   parameters: [typed : String, length : Nat, address : String, signature : String, signed : Nat, said : String, busy : Nat],
   result: Node,
   body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 27 "Back" (cons (ctor Attr.on 0 132 0) (nil Attr)) (nil Node)) (cons (ctor Node.el 77 "Sign a message" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Shows that this wallet's Ethereum address is yours. Signing sends nothing. Sign only words you wrote or understand: a site can take a signed message as your agreement, on any network." (nil Attr) (nil Node)) (cons (ctor Node.el 2 address (nil Attr) (nil Node)) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Message" (nil Attr) (nil Node)) (cons (ctor Node.el 26 "" (cons (ctor Attr.num 18 4) (cons (ctor Attr.num 22 1000) (cons (ctor Attr.txt 71 typed) (cons (ctor Attr.on 1 149 0) (nil Attr))))) (nil Node)) (nil Node)))) (cons (if ((signable length busy) =? 1) then (ctor Node.el 27 "Sign" (cons (ctor Attr.on 0 150 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Sign" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node))) (cons (if (0 <? signed) then (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 2 signature (nil Attr) (nil Node)) (cons (ctor Node.el 27 "Copy" (cons (ctor Attr.on 0 151 0) (nil Attr)) (nil Node)) (nil Node)))) else (ctor Node.el 0 "" (nil Attr) (nil Node))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: borrowable,
+  parameters: [units : Nat, room : Nat],
+  result: Nat,
+  body: (if (units =? 0) then 0 else (if (room <? (units + units)) then 0 else 1)),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+definition{
+  name: repayable,
+  parameters: [owed : Nat, units : Nat, held : Nat],
+  result: Nat,
+  body: (if (units =? 0) then 0 else (if (owed <? units) then 0 else (if (held <? units) then 0 else 1))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: loanbox,
+  parameters: [owed : String, room : String, safety : String, amount : String, said : String, units : Nat, held : Nat, owedUnits : Nat, roomUnits : Nat, busy : Nat],
+  result: Node,
+  body: (ctor Node.el 0 "" (nil Attr) (cons (ctor Node.el 77 "Borrow" (nil Attr) (nil Node)) (cons (ctor Node.el 2 "Borrow USDT against what you lent. You pay it back with interest. If the loan grows too large against what you lent, Aave sells some of what you lent to cover it. This wallet lets you borrow at most half of what Aave would allow." (nil Attr) (nil Node)) (cons (ctor Node.el 60 "" (nil Attr) (cons (ctor Node.el 61 "You owe" (nil Attr) (nil Node)) (cons (ctor Node.el 62 owed (nil Attr) (nil Node)) (cons (ctor Node.el 61 "You can borrow" (nil Attr) (nil Node)) (cons (ctor Node.el 62 room (nil Attr) (nil Node)) (cons (ctor Node.el 61 "Safety" (nil Attr) (nil Node)) (cons (ctor Node.el 62 safety (nil Attr) (nil Node)) (nil Node)))))))) (cons (ctor Node.el 21 "" (nil Attr) (cons (ctor Node.el 1 "Amount" (nil Attr) (nil Node)) (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 0) (cons (ctor Attr.tok 46 2) (cons (ctor Attr.txt 70 "0") (cons (ctor Attr.tok 45 0) (cons (ctor Attr.txt 71 amount) (cons (ctor Attr.on 1 152 0) (nil Attr))))))) (nil Node)) (nil Node)))) (cons (ctor Node.el 0 "" (nil Attr) (cons (if (0 <? busy) then (ctor Node.el 27 "Borrow" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((borrowable units roomUnits) =? 1) then (ctor Node.el 27 "Borrow" (cons (ctor Attr.on 0 153 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Borrow" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (cons (if (0 <? busy) then (ctor Node.el 27 "Repay" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)) else (if ((repayable owedUnits units held) =? 1) then (ctor Node.el 27 "Repay" (cons (ctor Attr.on 0 154 0) (nil Attr)) (nil Node)) else (ctor Node.el 27 "Repay" (cons (ctor Attr.flag 2) (nil Attr)) (nil Node)))) (nil Node)))) (cons (ctor Node.el 2 said (cons (ctor Attr.tok 56 2) (cons (ctor Attr.tok 57 1) (nil Attr))) (nil Node)) (nil Node)))))))),
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
 }
@@ -936,6 +963,34 @@ theorem{
   parameters: [event : Nat, quoted : Nat],
   statement: ((((nextscreen 8 event quoted) <? 2) || (2 <? (nextscreen 8 event quoted))) = true),
   proof: linear_arithmetic{definitions: [nextscreen]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: never_more_than_half_of_what_aave_allows_is_borrowed,
+  parameters: [units : Nat, room : Nat],
+  statement: ((((units + units) <? (room + 1)) || ((borrowable units room) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [borrowable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: nothing_is_never_borrowed,
+  parameters: [room : Nat],
+  statement: (((borrowable 0 room) <? 1) = true),
+  proof: linear_arithmetic{definitions: [borrowable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: more_than_is_owed_is_never_repaid,
+  parameters: [owed : Nat, units : Nat, held : Nat],
+  statement: (((units <? (owed + 1)) || ((repayable owed units held) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [repayable]},
+  axioms: [Quot.sound, propext]
+}
+theorem{
+  name: more_than_is_held_is_never_repaid,
+  parameters: [owed : Nat, units : Nat, held : Nat],
+  statement: (((units <? (held + 1)) || ((repayable owed units held) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [repayable]},
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}

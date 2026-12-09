@@ -57,6 +57,11 @@ export async function loadModel(base = new URL("../model/", import.meta.url), ge
     /** May Restore be pressed: twelve or twenty-four words, and nothing being asked of the device. */
     restorable: (count, busy) => run.restorable(n(count), n(busy)) === 1n,
     homefoot: (gate, earns, bridges) => run.homefoot(n(gate), n(earns ? 1 : 0), n(bridges ? 1 : 0)),
+    loanbox: (l) => run.loanbox(s(l.owed), s(l.room), s(l.safety), s(l.amount), s(l.said), n(l.units), n(l.held), n(l.owedUnits), n(l.roomUnits), n(l.busy)),
+    /** May this much be borrowed: something, and no more than half of what Aave would allow. */
+    borrowable: (units, room) => run.borrowable(n(units), n(room)) === 1n,
+    /** May this much be repaid: something, no more than is owed and no more than is held. */
+    repayable: (owed, units, held) => run.repayable(n(owed), n(units), n(held)) === 1n,
     forgetbox: (show, line) => run.forgetbox(n(show ? 1 : 0), s(line)),
     signbox: (g) => run.signbox(s(g.typed), n(g.length), s(g.address), s(g.signature), n(g.signature ? 1 : 0), s(g.said), n(g.busy)),
     /** May this message be signed: not empty, not over 1000 letters, and nothing already being asked of the device. */

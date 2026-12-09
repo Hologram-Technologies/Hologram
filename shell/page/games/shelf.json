@@ -22,298 +22,6 @@
    "codeBytes": 14149
   },
   {
-   "picture": "blake3:9c3849cbd6b78bd65250c7ad42c0e361ab0f3a627be2e4dfbaa0c03a7957136c",
-   "pictureBytes": 21354,
-   "title": "Libbet and the Magic Floor",
-   "about": "Roll and jump across a floor of four patterns. Free, Zlib licence, by Damian Yerrick.",
-   "address": "blake3:1f3b08cb2d96484b83c78462db3ea511b029409b531213d1176f04e9a14ce9c6",
-   "bytes": 1624,
-   "code": "blake3:e59f13b926de41121b5ecbb809dfe2b8b124083525fde121ce9ba509c56b9a53",
-   "codeBytes": 9914,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gb",
-    "core": "blake3:bdd88349176eb46434e9b3d48ab2680a4f874312fc8c83954957ef3fea480f35",
-    "coreBytes": 582579,
-    "glue": "blake3:dab7c72b49b460cee75dc83a1c7296f31edc16261d0ef65953baf5e252eda761",
-    "glueBytes": 18478,
-    "game": "blake3:cc873811d2ee6831964fb6799dfa89a959afcc6050a5e3620fc937730c7f19a9",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Game Boy",
-    "takes": [
-     ".gb",
-     ".gbc"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:b03bb405ab00de2bb7d5261d988634d430dfb0dddcad9a18981bf9655177c54c",
-   "pictureBytes": 54472,
-   "title": "uCity",
-   "about": "Build a city. Free, GPL-3.0, by Antonio Nino Diaz.",
-   "address": "blake3:953cef23fe8fbc4316a002aa1fe22919a5fab4391e70209f1ba754f8b74d612b",
-   "bytes": 1570,
-   "code": "blake3:e59f13b926de41121b5ecbb809dfe2b8b124083525fde121ce9ba509c56b9a53",
-   "codeBytes": 9914,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gbc",
-    "core": "blake3:bdd88349176eb46434e9b3d48ab2680a4f874312fc8c83954957ef3fea480f35",
-    "coreBytes": 582579,
-    "glue": "blake3:dab7c72b49b460cee75dc83a1c7296f31edc16261d0ef65953baf5e252eda761",
-    "glueBytes": 18478,
-    "game": "blake3:042296e5aa778bea5ab7738ddf2348fa24624594b635969de2dade303003c0e4",
-    "gameBytes": 131072
-   },
-   "console": {
-    "name": "Game Boy",
-    "takes": [
-     ".gb",
-     ".gbc"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:6874934fae91876d998a8137c604aa18489d50ea7fd327b2a34e6bb8f4fb1388",
-   "pictureBytes": 9842,
-   "title": "dmg-acid2",
-   "about": "A test picture for the Game Boy's screen. Free, MIT, by Matt Currie.",
-   "address": "blake3:6ad426282c2b74ab4b362b8d2b13d81029ecfb58ebfa7a793452a7df339b05e3",
-   "bytes": 1590,
-   "code": "blake3:e59f13b926de41121b5ecbb809dfe2b8b124083525fde121ce9ba509c56b9a53",
-   "codeBytes": 9914,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gb",
-    "core": "blake3:bdd88349176eb46434e9b3d48ab2680a4f874312fc8c83954957ef3fea480f35",
-    "coreBytes": 582579,
-    "glue": "blake3:dab7c72b49b460cee75dc83a1c7296f31edc16261d0ef65953baf5e252eda761",
-    "glueBytes": 18478,
-    "game": "blake3:4e7855580304fca5983a005f0494c86439fa9aa17e2fcaf9f86894a6d6706531",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Game Boy",
-    "takes": [
-     ".gb",
-     ".gbc"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:8d84dfbbad027194f97a20c4e80a1606d87dafa7e4265f8fe04e24be129355c6",
-   "pictureBytes": 9790,
-   "title": "Hologram cartridge, Game Boy",
-   "about": "The demonstration cartridge from hologram-apps.",
-   "address": "blake3:164a7d3d85132da39d9fdfe053d51c3187f9dd9b31ab362feec469dcbfa89a02",
-   "bytes": 1588,
-   "code": "blake3:e59f13b926de41121b5ecbb809dfe2b8b124083525fde121ce9ba509c56b9a53",
-   "codeBytes": 9914,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gb",
-    "core": "blake3:bdd88349176eb46434e9b3d48ab2680a4f874312fc8c83954957ef3fea480f35",
-    "coreBytes": 582579,
-    "glue": "blake3:dab7c72b49b460cee75dc83a1c7296f31edc16261d0ef65953baf5e252eda761",
-    "glueBytes": 18478,
-    "game": "blake3:6128d34e91aeeed6f83a4e10d425ece00cf63c54053b10c3d3153482aa216bd2",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Game Boy",
-    "takes": [
-     ".gb",
-     ".gbc"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:5897100351fc7deaca99f99e3b718ae1feae794d499b3cccbe40b03e041ce9e6",
-   "pictureBytes": 2208,
-   "title": "Hologram cartridge, NES",
-   "about": "The demonstration cartridge from hologram-apps.",
-   "address": "blake3:f2ca07279d09e22dfc2dc26e757a40c2592c7d8fb2745c54423ffbd4c452f50e",
-   "bytes": 1572,
-   "code": "blake3:3038cfe9d97ae472565620509d2c427b0f44ba9f03d41bbde9693dec62642ec6",
-   "codeBytes": 9877,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.nes",
-    "core": "blake3:779f33a5c4de9630428105a8fd4b43b3903901e5708384d32884e223773662c2",
-    "coreBytes": 235485,
-    "glue": "blake3:aec5e5f143cda7fabf89cdc01298774f574f2d3a44132c5ee1182f1cfd07b981",
-    "glueBytes": 16531,
-    "game": "blake3:00ba75b00204d793d1f53a8ea8117ce9f85f8d972601b38b90610d6aa7260c42",
-    "gameBytes": 24592
-   },
-   "console": {
-    "name": "NES",
-    "takes": [
-     ".nes"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:b1608c37376455634604ca193f26133e16065cef40018ed5f099fff30fe4be64",
-   "pictureBytes": 2190,
-   "title": "Hologram cartridge, Super NES",
-   "about": "The demonstration cartridge from hologram-apps.",
-   "address": "blake3:1cc15998c9971f8465ac6b64441d55be14621c73052384a6ed32aa00260254a4",
-   "bytes": 1593,
-   "code": "blake3:0c3c357d01b2c3039cc6e13c6b3b213b3733a4e0bc69102d4afc5102f7748b77",
-   "codeBytes": 10632,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.sfc",
-    "core": "blake3:709a462105d2ef7e496a8249d00bb77db1d454cf5251dc3414e0e3f8bc3d218e",
-    "coreBytes": 2284718,
-    "glue": "blake3:89151d7ead4d306810f8d934b07b65ea4d4673145ff015d1886d8d4ad4a5ecbe",
-    "glueBytes": 67908,
-    "game": "blake3:96d06f964b7649021afc12c25bec6a000980f56d41efb41ba76cfcc0f15362c5",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Super NES",
-    "takes": [
-     ".sfc",
-     ".smc"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:7def15a87ebae5a9087afbbdad038b6da97623344ec812dea2634d1d8846dd9c",
-   "pictureBytes": 1844,
-   "title": "Hologram cartridge, Mega Drive",
-   "about": "The demonstration cartridge from hologram-apps.",
-   "address": "blake3:0be23e702e30840b7396deaef7f2f96a38b9c3ae0bc92423425943f72f5612d0",
-   "bytes": 1595,
-   "code": "blake3:d3ffff06c90ac0b4c338a7b04829ad55d7d4bd3fd5c98618bb38bc01a59cd030",
-   "codeBytes": 10632,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.md",
-    "core": "blake3:d86c7acd179e9d6f7f1985a858ed2ef6382d038772938e9f5e131a48d5920f98",
-    "coreBytes": 2909806,
-    "glue": "blake3:14cafb57ab3cd5dade2c0a2bbeec7cc42cf7637cf7a5c5a6566705a4c0e07471",
-    "glueBytes": 65300,
-    "game": "blake3:34a4996e7fc708c03acccb3efd9a39b995b81ba23fdfe440c81a4e598453803d",
-    "gameBytes": 131072
-   },
-   "console": {
-    "name": "Mega Drive",
-    "takes": [
-     ".md",
-     ".gen"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:ab45db9fb9de229a4aa8c64d34f328f89e4edb430fac8c121087ef693dc36484",
-   "pictureBytes": 1930,
-   "title": "Hologram cartridge, Game Boy Advance",
-   "about": "The demonstration cartridge from hologram-apps.",
-   "address": "blake3:5fe68bf181f68a9a3c675099060c67b6c03ddab1dd9ccc542d00a4a957a95e9e",
-   "bytes": 1599,
-   "code": "blake3:8d8fcdbda2209e7a36b5e50c38f895ca38cf06c757eb81dc6d91356e90ef7536",
-   "codeBytes": 10252,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gba",
-    "core": "blake3:da90eb74379c15cf062b5bcbcc1fcbf678cf411ec4049494e0428be4bc7bcc78",
-    "coreBytes": 916370,
-    "glue": "blake3:425dc87c374db5b9224145a7005efef68e9bc2a7c88a3d28947c79d52ab751ba",
-    "glueBytes": 68324,
-    "game": "blake3:bc4d46e8783db30f000fc89ae86bad6a022c5827d7a52fb014585372b31c801a",
-    "gameBytes": 1024
-   },
-   "console": {
-    "name": "Game Boy Advance",
-    "takes": [
-     ".gba"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:edf7a472f5100a9599e2589816fe3248ebe13d121c6c3989eb3c20f6526102d2",
-   "pictureBytes": 2106,
-   "title": "Hologram cartridge, Master System",
-   "about": "A demonstration cartridge made here: one colour.",
-   "address": "blake3:94ce53762f058becca5bf122761c4f5bb9f2a56d9f1c304b8763fff7837f196a",
-   "bytes": 1596,
-   "code": "blake3:408e91da15b7578b28bab48e2fbfc7820afc2090756b549919263747d368573f",
-   "codeBytes": 10603,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.sms",
-    "core": "blake3:d86c7acd179e9d6f7f1985a858ed2ef6382d038772938e9f5e131a48d5920f98",
-    "coreBytes": 2909806,
-    "glue": "blake3:14cafb57ab3cd5dade2c0a2bbeec7cc42cf7637cf7a5c5a6566705a4c0e07471",
-    "glueBytes": 65300,
-    "game": "blake3:ac68263a7d8cd9fa679317c7cf28c8961ec332343bba93fcdf99cc206d83f807",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Master System",
-    "takes": [
-     ".sms"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:4f2151dcb20124d9172ce524e042a6408e73c1a5c120ec96cf120a460afced1c",
-   "pictureBytes": 2056,
-   "title": "Hologram cartridge, Game Gear",
-   "about": "A demonstration cartridge made here: one colour.",
-   "address": "blake3:9ff1170fb75328758ce454e42cb1388d08edaed5f56aa27285cef0d76137adb6",
-   "bytes": 1586,
-   "code": "blake3:5c37f301707a1b591e002141f6fb8b7ca5c99aed28f46add10fc3806d37ba98b",
-   "codeBytes": 10598,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gg",
-    "core": "blake3:d86c7acd179e9d6f7f1985a858ed2ef6382d038772938e9f5e131a48d5920f98",
-    "coreBytes": 2909806,
-    "glue": "blake3:14cafb57ab3cd5dade2c0a2bbeec7cc42cf7637cf7a5c5a6566705a4c0e07471",
-    "glueBytes": 65300,
-    "game": "blake3:0d8a70de799beadf1d93c0fd4195a780736b6acf4820ad267a23cf6bd0db44d0",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Game Gear",
-    "takes": [
-     ".gg"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:712283031319131020beacf9e2db0f5f0903d0a344a1b2a8895471fae2f1ff35",
-   "pictureBytes": 1836,
-   "title": "Hologram cartridge, SG-1000",
-   "about": "A demonstration cartridge made here: one colour.",
-   "address": "blake3:1b8db2ea93160f3e1451ad698b90b76f79b9571ebc8682aa9e7ba764203774e4",
-   "bytes": 1582,
-   "code": "blake3:9f8df3af2bfaa198d939d8e90eeb28bf3244d6c31f364f5659f02301dfa42bfb",
-   "codeBytes": 10596,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.sg",
-    "core": "blake3:d86c7acd179e9d6f7f1985a858ed2ef6382d038772938e9f5e131a48d5920f98",
-    "coreBytes": 2909806,
-    "glue": "blake3:14cafb57ab3cd5dade2c0a2bbeec7cc42cf7637cf7a5c5a6566705a4c0e07471",
-    "glueBytes": 65300,
-    "game": "blake3:3db0e3690a3a8a5e163adbc81ea586395eff437b3e332aad191a8871131f6c4b",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "SG-1000",
-    "takes": [
-     ".sg"
-    ]
-   }
-  },
-  {
    "picture": "blake3:4ef004d54644473e46ce6d4c28cf37b8d8fe3c993c8fff2cd92c49a1d89cf50b",
    "pictureBytes": 2106,
    "title": "Hologram cartridge, Atari 2600",
@@ -447,138 +155,6 @@
      ".bin"
     ]
    }
-  },
-  {
-   "picture": "blake3:add8bd1ebe768b9c0a9667a354377a498321d7d5503d9671add4aeddad9062e9",
-   "pictureBytes": 14838,
-   "title": "Nova the Squirrel",
-   "about": "A platform game. Free, GPL-3.0, by NovaSquirrel.",
-   "address": "blake3:392bc41dcf8ae558a49781037b2436f81df61261c8f509a96f053b03ae73f01c",
-   "bytes": 1568,
-   "code": "blake3:3038cfe9d97ae472565620509d2c427b0f44ba9f03d41bbde9693dec62642ec6",
-   "codeBytes": 9877,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.nes",
-    "core": "blake3:779f33a5c4de9630428105a8fd4b43b3903901e5708384d32884e223773662c2",
-    "coreBytes": 235485,
-    "glue": "blake3:aec5e5f143cda7fabf89cdc01298774f574f2d3a44132c5ee1182f1cfd07b981",
-    "glueBytes": 16531,
-    "game": "blake3:bf663e54617e651cf772912f1049a995e144aef010060cfe4aa15b3af83cbeb2",
-    "gameBytes": 262160
-   },
-   "console": {
-    "name": "NES",
-    "takes": [
-     ".nes"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:06884c9c2a19bab70c9a29241d54e9c9f31bff30f971ea6da80cc3f54c59dddc",
-   "pictureBytes": 20662,
-   "title": "Gothicvania",
-   "about": "A walk through a graveyard at night. Free, MIT; art CC0 by ansimuz. By donth77.",
-   "address": "blake3:51c49ca1ed8a0c16c45cbe37e7f697193bf1539bbe042b755947644f450e3584",
-   "bytes": 1608,
-   "code": "blake3:0c3c357d01b2c3039cc6e13c6b3b213b3733a4e0bc69102d4afc5102f7748b77",
-   "codeBytes": 10632,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.sfc",
-    "core": "blake3:709a462105d2ef7e496a8249d00bb77db1d454cf5251dc3414e0e3f8bc3d218e",
-    "coreBytes": 2284718,
-    "glue": "blake3:89151d7ead4d306810f8d934b07b65ea4d4673145ff015d1886d8d4ad4a5ecbe",
-    "glueBytes": 67908,
-    "game": "blake3:a6b387b9808839e731dc161a8675144cf990259f93013dc3f357ec7ded48d7df",
-    "gameBytes": 524288
-   },
-   "console": {
-    "name": "Super NES",
-    "takes": [
-     ".sfc",
-     ".smc"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:0648ed37810f813249fbb62bb398b9a01c2b6e798a9731f3f572b1ce53d65334",
-   "pictureBytes": 30976,
-   "title": "240p Test Suite, NES",
-   "about": "Test pictures and sounds. Free, GPL-2.0, by Damian Yerrick.",
-   "address": "blake3:db7fafdf99c3fae05f11fd01e37ef594ca9e7982256dbe5572a813a4a9508e44",
-   "bytes": 1581,
-   "code": "blake3:3038cfe9d97ae472565620509d2c427b0f44ba9f03d41bbde9693dec62642ec6",
-   "codeBytes": 9877,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.nes",
-    "core": "blake3:779f33a5c4de9630428105a8fd4b43b3903901e5708384d32884e223773662c2",
-    "coreBytes": 235485,
-    "glue": "blake3:aec5e5f143cda7fabf89cdc01298774f574f2d3a44132c5ee1182f1cfd07b981",
-    "glueBytes": 16531,
-    "game": "blake3:1107620994a702c520332012fb2081b2bf009c0faffd4c2b5656e6d68a17282b",
-    "gameBytes": 65552
-   },
-   "console": {
-    "name": "NES",
-    "takes": [
-     ".nes"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:50ab2ac205744121f55a12060a138e8e0744fb731271006bac3d0435e0071d13",
-   "pictureBytes": 31412,
-   "title": "160p Test Suite, Game Boy Advance",
-   "about": "Test pictures and sounds. Free, GPL-2.0, by Damian Yerrick.",
-   "address": "blake3:7f788d1aa0aa5b7a35aee3d87e942ce6a4ec49a7542777f2bdfb746a41caa7fc",
-   "bytes": 1609,
-   "code": "blake3:8d8fcdbda2209e7a36b5e50c38f895ca38cf06c757eb81dc6d91356e90ef7536",
-   "codeBytes": 10252,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gba",
-    "core": "blake3:da90eb74379c15cf062b5bcbcc1fcbf678cf411ec4049494e0428be4bc7bcc78",
-    "coreBytes": 916370,
-    "glue": "blake3:425dc87c374db5b9224145a7005efef68e9bc2a7c88a3d28947c79d52ab751ba",
-    "glueBytes": 68324,
-    "game": "blake3:43a2e3dd8b87d8bc8cabf79c8f7c0ef9e8f7c59f0cf9c8b24869791fcd71c20a",
-    "gameBytes": 61104
-   },
-   "console": {
-    "name": "Game Boy Advance",
-    "takes": [
-     ".gba"
-    ]
-   }
-  },
-  {
-   "picture": "blake3:e767381ec1f80eb4825e36ad1c595557a80ff492e053bf1ff3545bbc58a50e72",
-   "pictureBytes": 27898,
-   "title": "144p Test Suite, Game Boy",
-   "about": "Test pictures and sounds. Free, GPL-2.0, by Damian Yerrick.",
-   "address": "blake3:abf2fdcf448eaaffa1cc6c1737a36c297ba39d715660e69ed2839ace86dd2efa",
-   "bytes": 1597,
-   "code": "blake3:e59f13b926de41121b5ecbb809dfe2b8b124083525fde121ce9ba509c56b9a53",
-   "codeBytes": 9914,
-   "engine": {
-    "form": "libretro/1",
-    "name": "game.gb",
-    "core": "blake3:bdd88349176eb46434e9b3d48ab2680a4f874312fc8c83954957ef3fea480f35",
-    "coreBytes": 582579,
-    "glue": "blake3:dab7c72b49b460cee75dc83a1c7296f31edc16261d0ef65953baf5e252eda761",
-    "glueBytes": 18478,
-    "game": "blake3:0c114b704effe65c85fd90b6bc0964e363a367d4c83e699f0513d7fc54afd8df",
-    "gameBytes": 32768
-   },
-   "console": {
-    "name": "Game Boy",
-    "takes": [
-     ".gb",
-     ".gbc"
-    ]
-   }
   }
  ],
  "consoles": [
@@ -650,272 +226,7 @@
    }
   }
  ],
- "wanted": [
-  {
-   "title": "Super Mario World",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Super Mario World (USA)"
-  },
-  {
-   "title": "Legend of Zelda, The - A Link to the Past",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Legend of Zelda, The - A Link to the Past (USA)"
-  },
-  {
-   "title": "Super Metroid",
-   "console": "Super NES",
-   "region": "Japan,USA",
-   "file": "Super Metroid (Japan, USA) (En,Ja)"
-  },
-  {
-   "title": "Donkey Kong Country",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Donkey Kong Country (USA)"
-  },
-  {
-   "title": "Super Mario Kart",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Super Mario Kart (USA)"
-  },
-  {
-   "title": "EarthBound",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "EarthBound (USA)"
-  },
-  {
-   "title": "Chrono Trigger",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Chrono Trigger (USA)"
-  },
-  {
-   "title": "Mega Man X",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Mega Man X (USA)"
-  },
-  {
-   "title": "Final Fantasy III",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Final Fantasy III (USA)"
-  },
-  {
-   "title": "Super Mario World 2 - Yoshi's Island",
-   "console": "Super NES",
-   "region": "USA",
-   "file": "Super Mario World 2 - Yoshi's Island (USA)"
-  },
-  {
-   "title": "Tetris",
-   "console": "Game Boy",
-   "region": "World",
-   "file": "Tetris (World) (Rev 1)"
-  },
-  {
-   "title": "Super Mario Land",
-   "console": "Game Boy",
-   "region": "World",
-   "file": "Super Mario Land (World)"
-  },
-  {
-   "title": "Legend of Zelda, The - Link's Awakening",
-   "console": "Game Boy",
-   "region": "USA,Europe",
-   "file": "Legend of Zelda, The - Link's Awakening (USA, Europe)"
-  },
-  {
-   "title": "Kirby's Dream Land",
-   "console": "Game Boy",
-   "region": "USA,Europe",
-   "file": "Kirby's Dream Land (USA, Europe)"
-  },
-  {
-   "title": "Donkey Kong",
-   "console": "Game Boy",
-   "region": "World",
-   "file": "Donkey Kong (World) (Rev 1) (SGB Enhanced)"
-  },
-  {
-   "title": "Metroid II - Return of Samus",
-   "console": "Game Boy",
-   "region": "World",
-   "file": "Metroid II - Return of Samus (World)"
-  },
-  {
-   "title": "Legend of Zelda, The - Oracle of Ages",
-   "console": "Game Boy",
-   "region": "USA,Australia",
-   "file": "Legend of Zelda, The - Oracle of Ages (USA, Australia)"
-  },
-  {
-   "title": "Legend of Zelda, The - Oracle of Seasons",
-   "console": "Game Boy",
-   "region": "USA,Australia",
-   "file": "Legend of Zelda, The - Oracle of Seasons (USA, Australia)"
-  },
-  {
-   "title": "Wario Land 3",
-   "console": "Game Boy",
-   "region": "World",
-   "file": "Wario Land 3 (World) (En,Ja)"
-  },
-  {
-   "title": "Dragon Warrior III",
-   "console": "Game Boy",
-   "region": "USA",
-   "file": "Dragon Warrior III (USA)"
-  },
-  {
-   "title": "Pokemon - Emerald Version",
-   "console": "Game Boy Advance",
-   "region": "USA,Europe",
-   "file": "Pokemon - Emerald Version (USA, Europe)"
-  },
-  {
-   "title": "Legend of Zelda, The - The Minish Cap",
-   "console": "Game Boy Advance",
-   "region": "USA",
-   "file": "Legend of Zelda, The - The Minish Cap (USA)"
-  },
-  {
-   "title": "Metroid - Zero Mission",
-   "console": "Game Boy Advance",
-   "region": "USA",
-   "file": "Metroid - Zero Mission (USA)"
-  },
-  {
-   "title": "Mario Kart - Super Circuit",
-   "console": "Game Boy Advance",
-   "region": "USA",
-   "file": "Mario Kart - Super Circuit (USA)"
-  },
-  {
-   "title": "Golden Sun",
-   "console": "Game Boy Advance",
-   "region": "USA,Europe",
-   "file": "Golden Sun (USA, Europe)"
-  },
-  {
-   "title": "Advance Wars",
-   "console": "Game Boy Advance",
-   "region": "USA",
-   "file": "Advance Wars (USA)"
-  },
-  {
-   "title": "Castlevania - Aria of Sorrow",
-   "console": "Game Boy Advance",
-   "region": "USA",
-   "file": "Castlevania - Aria of Sorrow (USA)"
-  },
-  {
-   "title": "Fire Emblem",
-   "console": "Game Boy Advance",
-   "region": "USA,Australia",
-   "file": "Fire Emblem (USA, Australia)"
-  },
-  {
-   "title": "Super Mario Bros.",
-   "console": "NES",
-   "region": "World",
-   "file": "Super Mario Bros. (World)"
-  },
-  {
-   "title": "Legend of Zelda, The",
-   "console": "NES",
-   "region": "USA",
-   "file": "Legend of Zelda, The (USA)"
-  },
-  {
-   "title": "Mega Man 2",
-   "console": "NES",
-   "region": "USA",
-   "file": "Mega Man 2 (USA)"
-  },
-  {
-   "title": "Castlevania",
-   "console": "NES",
-   "region": "USA",
-   "file": "Castlevania (USA) (Rev A)"
-  },
-  {
-   "title": "Contra",
-   "console": "NES",
-   "region": "USA",
-   "file": "Contra (USA)"
-  },
-  {
-   "title": "Super Mario Bros. 3",
-   "console": "NES",
-   "region": "USA",
-   "file": "Super Mario Bros. 3 (USA)"
-  },
-  {
-   "title": "Metroid",
-   "console": "NES",
-   "region": "USA",
-   "file": "Metroid (USA)"
-  },
-  {
-   "title": "DuckTales",
-   "console": "NES",
-   "region": "USA",
-   "file": "DuckTales (USA)"
-  },
-  {
-   "title": "Kirby's Adventure",
-   "console": "NES",
-   "region": "USA",
-   "file": "Kirby's Adventure (USA)"
-  },
-  {
-   "title": "Sonic The Hedgehog",
-   "console": "Mega Drive",
-   "region": "USA,Europe",
-   "file": "Sonic The Hedgehog (USA, Europe)"
-  },
-  {
-   "title": "Sonic The Hedgehog 2",
-   "console": "Mega Drive",
-   "region": "World",
-   "file": "Sonic The Hedgehog 2 (World) (Rev A)"
-  },
-  {
-   "title": "Streets of Rage 2",
-   "console": "Mega Drive",
-   "region": "USA",
-   "file": "Streets of Rage 2 (USA)"
-  },
-  {
-   "title": "Gunstar Heroes",
-   "console": "Mega Drive",
-   "region": "USA",
-   "file": "Gunstar Heroes (USA)"
-  },
-  {
-   "title": "Phantasy Star IV",
-   "console": "Mega Drive",
-   "region": "USA",
-   "file": "Phantasy Star IV (USA)"
-  },
-  {
-   "title": "Ecco the Dolphin",
-   "console": "Mega Drive",
-   "region": "USA,Europe",
-   "file": "Ecco the Dolphin (USA, Europe)"
-  },
-  {
-   "title": "Shining Force II",
-   "console": "Mega Drive",
-   "region": "USA",
-   "file": "Shining Force II (USA)"
-  }
- ],
+ "wanted": [],
  "catalogue": {
   "model": "blake3:ee702fe680dfcc60888cfa3a2d558ba3db5f419ae1b75f0a085843726f673330",
   "meaning": "blake3:bcd95b552f651d8a821826e041ed9ef11910249ebc78ccaced53a4227d1cae35",
@@ -1383,7 +694,7 @@
   },
   {
    "system": "Nintendo - Game Boy",
-   "console": "Game Boy",
+   "console": "",
    "names": 2135,
    "files": 2144,
    "index": "blake3:79127bee652a8dac8e28afb30e44001c9e7781595ab2d0353d350c0769329fcc",
@@ -1391,7 +702,7 @@
   },
   {
    "system": "Nintendo - Game Boy Advance",
-   "console": "Game Boy Advance",
+   "console": "",
    "names": 3504,
    "files": 3509,
    "index": "blake3:33dc371df44cf264882831c98b96542b9a0bdd840c097ce3db7e6ec2bcd6b83f",
@@ -1399,7 +710,7 @@
   },
   {
    "system": "Nintendo - Game Boy Color",
-   "console": "Game Boy",
+   "console": "",
    "names": 2421,
    "files": 2446,
    "index": "blake3:3ec189ffe19b79265fe760ef20a26e42ef045b84b441a05a9e8ac0f818b629ed",
@@ -1487,7 +798,7 @@
   },
   {
    "system": "Nintendo - Nintendo Entertainment System",
-   "console": "NES",
+   "console": "",
    "names": 6629,
    "files": 13296,
    "index": "blake3:0d953fd02ff9285f4c9343cb035beedbb55f9030f5edbb92bf5e2031135e833c",
@@ -1519,7 +830,7 @@
   },
   {
    "system": "Nintendo - Super Nintendo Entertainment System",
-   "console": "Super NES",
+   "console": "",
    "names": 3742,
    "files": 3746,
    "index": "blake3:a8493c64ce96a9ecced7224f5213419550967dbbd390a5226ec6ffaa8fdacb59",
@@ -1607,7 +918,7 @@
   },
   {
    "system": "Sega - Game Gear",
-   "console": "Game Gear",
+   "console": "",
    "names": 607,
    "files": 607,
    "index": "blake3:0a3f3530d61bdb47ab3e30b6fc7d6a519160e73d728f4e9a4456529556761e81",
@@ -1615,7 +926,7 @@
   },
   {
    "system": "Sega - Master System - Mark III",
-   "console": "Master System",
+   "console": "",
    "names": 1057,
    "files": 1057,
    "index": "blake3:299ea80eb7b6962a228ce0df0320430002e56308be0f8bdf9fa52d8a00ea6415",
@@ -1623,7 +934,7 @@
   },
   {
    "system": "Sega - Mega Drive - Genesis",
-   "console": "Mega Drive",
+   "console": "",
    "names": 2788,
    "files": 2800,
    "index": "blake3:e4747101b92f2bcdcb047da498a446ec2ffb4314bbbb01e789dcd8460efd3a0f",
@@ -1671,7 +982,7 @@
   },
   {
    "system": "Sega - SG-1000",
-   "console": "SG-1000",
+   "console": "",
    "names": 206,
    "files": 211,
    "index": "blake3:944a70761c1eb52f9d8a3901fc95477f598b692f613b28d2ae6a8f2c10a25a0a",
