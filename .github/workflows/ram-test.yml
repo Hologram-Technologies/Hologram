@@ -81,13 +81,13 @@ jobs:
           [ -n "$snap" ] || { echo "the shipped engine took no snapshot"; exit 1; }
           # The control: the same sleep woken by the engine that made it, with the same command.
           sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv-old" screen --store "$RUNNER_TEMP/store-old" --snapshot "$snap" \
-            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldsame" \
+            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldsame" --measure 1 --setup "cat /proc/loadavg; free -m" \
             --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
             > oldsame.txt 2> oldsame.log || echo "hv_screen_exit $?" >> oldsame.txt
           echo '--- control: the old engine waking its own sleep'; cat oldsame.txt; tail -n 20 oldsame.log
           echo '--- the new engine waking it'
           sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store-old" --snapshot "$snap" \
-            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldwake" \
+            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldwake" --measure 1 --setup "cat /proc/loadavg; free -m" \
             --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
             > oldwake.txt 2> oldwake.log || echo "hv_screen_exit $?" >> oldwake.txt
           cat oldwake.txt; tail -n 20 oldwake.log
@@ -115,7 +115,7 @@ jobs:
           [ -n "$snap" ] || { echo "no snapshot was taken"; exit 1; }
           for n in 1 2; do
             sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap" \
-              --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/bigwake$n" \
+              --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/bigwake$n" --measure 1 \
               --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo cpus_$(nproc)' \
               > "bigwake$n.txt" 2> "bigwake$n.log" || echo "hv_screen_exit $?" >> "bigwake$n.txt"
             cat "bigwake$n.txt"; tail -n 20 "bigwake$n.log"
