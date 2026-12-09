@@ -97,7 +97,12 @@ const showSubject = () => {
   inner?.documentElement.classList.toggle("beside", subject.beside);
   if (!box) return;
   const words = box.querySelector("textarea");
-  if (words) { if (words.dataset.own === undefined) words.dataset.own = words.placeholder; words.placeholder = subject.beside && subject.hint ? subject.hint : words.dataset.own; }
+  // The panel writes its own hint in the box as its mode changes: beside a page the frame's hint is kept over it.
+  if (words) {
+    const hint = () => { const want = subject.beside && subject.hint ? subject.hint : (words.dataset.own ?? words.placeholder); if (words.placeholder !== want) { if (!subject.beside) return; words.dataset.own = words.placeholder; words.placeholder = want; } };
+    if (subject.beside) hint(); else if (words.dataset.own !== undefined && words.placeholder === subject.hint) words.placeholder = words.dataset.own;
+    if (!words.dataset.watched) { words.dataset.watched = "1"; new inner.defaultView.MutationObserver(hint).observe(words, { attributes: true, attributeFilter: ["placeholder"] }); }
+  }
   let chip = box.querySelector(":scope > .subject");
   if (!chip) {
     chip = inner.createElement("button"); chip.type = "button"; chip.className = "subject";
