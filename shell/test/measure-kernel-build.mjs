@@ -105,6 +105,9 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
         return result;
       };
       await run("enter", `cd ${project}`);
+      const ROUNDS = Number(process.env.MEASURE_ROUNDS ?? 0);
+      if (ROUNDS > 0) await run("cold", "check --json");
+      else {
       await run("cold", "build --json");
       await run("cold", "verify --json");
       await run("unchanged", "build --json");
@@ -121,8 +124,21 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
         say(`one fact edited in ${edit[0]}: ${made}`);
         if (made) { await run("edited", "check --json"); await run("edited", "build --json"); await run("edited", "verify --json"); }
       } else say("no edit named for this project");
-      // The same check again and again, as an agent's rounds ask it: does memory climb, and where does it stop?
-      for (let round = 1; round <= Number(process.env.MEASURE_ROUNDS ?? 0); round += 1) { const r = await run(`round ${round}`, "check --json"); if (r.status !== 0) break; }
+      }
+      // A check after a new edit each round, as an agent's rounds ask it: does memory climb, and where does it stop?
+      for (let round = 1; round <= ROUNDS; round += 1) {
+        const made = await page.evaluate(async ([path, round]) => {
+          const ws = window.holospace.terminal.workspace;
+          const text = new TextDecoder().decode(await ws.readFile(path));
+          const next = text.replace(/heading := "hologram-ui[^"]*"/, `heading := "hologram-ui ${round}"`);
+          if (next === text) return false;
+          await ws.writeFile(path, new TextEncoder().encode(next));
+          return true;
+        }, [`${project}/app/src/App.lex.tex`, round]);
+        if (!made) { say("the round's edit found nothing to change"); break; }
+        const r = await run(`round ${round}, a new edit`, "check --json");
+        if (r.status !== 0) break;
+      }
       say(`the worker is ${await page.evaluate(() => /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) ? "a fresh one for each job, ended after it" : "kept open between jobs"}; processes now ${await page.evaluate(() => window.holospace.terminal.processes())}`);
       await page.close();
       await new Promise((done) => setTimeout(done, 3000));
