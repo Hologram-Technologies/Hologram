@@ -15,7 +15,7 @@ import { openWindowFrame, openRules } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, keptTable } from "./window-frame-q.mjs";
 
-const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
+const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
 const THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
 const KEPT = "holo.theme"; // the home page's own key (wallpaper.mjs): one look for both
@@ -37,7 +37,9 @@ export function readFrameAnswer(text) {
   at += 1 + v[at];
   // What a tab may hold: kind k is the k-th of these, said by its word.
   const kinds = v.slice(at + 1, at + 1 + v[at]);
-  return { state: n.slice(0, used).join(" "), view: { theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
+  // Then the size class: compact (a phone), narrow or regular, the model's word for this width.
+  const size = v[at + 1 + v[at]] ?? 0;
+  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
 }
 
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
@@ -91,10 +93,25 @@ const ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps"
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
 /**
+ * The phone's own system, for the look: "ios" or "android", else "". The model decides what shows; how it looks follows
+ * the device's own grammar (window-frame.html), so the frame is familiar on each. `?platform=ios|android` asks for one.
+ */
+export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = globalThis.navigator?.maxTouchPoints ?? 0, asked = "" } = {}) {
+  if (asked === "ios" || asked === "android") return asked;
+  if (/Android/i.test(ua)) return "android";
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1)) return "ios";
+  return "";
+}
+
+/**
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
 export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+  let asked = "";
+  try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
+  const platform = platformOf({ asked });
+  if (platform) document.documentElement.dataset.platform = platform;
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -165,8 +182,12 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   };
   const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), navs, addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
+  // Back: the model's (onBack closes the top layer first, then the panel, then returns a phone to its list). On a
+  // phone it is the header's chevron and the system's back gesture; elsewhere it stays as it was, not yet a history.
+  const backBtn = el("button", { class: "ib", id: "backbtn", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back"));
+  backBtn.addEventListener("click", (e) => { e.stopPropagation(); send(ON.back); });
   const strip = el("div", { id: "strip" },
-    btn(words("Show or hide the column"), "side", ON.column), el("button", { class: "ib", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back")), el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
+    btn(words("Show or hide the column"), "side", ON.column), backBtn, el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title, moreStrip, el("span", { class: "sp" }), tabs, btn(words("Show or hide the panel"), "panel", ON.panel));
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
@@ -321,7 +342,23 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   grip.addEventListener("pointerup", drop); grip.addEventListener("pointercancel", drop);
   grip.addEventListener("dblclick", () => send(ON.panelWide, 0));
   grip.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); send(ON.panelWide, Math.max(1, (view.panelMode === MODE.beside ? view.talkWide : view.panelWide) + (e.key === "ArrowLeft" ? 24 : -24))); } });
-  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
+  // A phone's tab bar: five of the column's own entries, each sending the event its row sends. Which is current is
+  // read from the view; the bar is drawn only where the model says compact.
+  const TABBAR = [["Projects", "folder", () => send(ON.column, view?.columnMode === MODE.hidden ? 1 : 3)], ["New chat", "plus", () => newChat()], ["Browser", "globe", () => openKind(KIND.browser)], ["Machines", ICON_OF.Machines ?? "side", () => openKind(KIND.linux)], ["More", "more", () => send(ON.more)]];
+  const tabBar = el("nav", { id: "tabbar", "aria-label": words("Hologram") }, ...TABBAR.map(([t, i, press]) => { const b = el("button", { class: "tb", type: "button", "data-tab": t }, el("span", { class: "pill" }, icon(i)), el("span", { class: "tl", text: words(t) })); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; }));
+  const currentTab = (v) => {
+    if (v.overlay === OVER.more) return "More";
+    if (v.columnMode !== MODE.hidden) return "Projects";
+    const kind = v.panelMode !== MODE.hidden ? v.tabs[v.tab - 1] : 0;
+    if (kind === KIND.browser) return "Browser";
+    if (kind === KIND.linux) return "Machines";
+    return v.welcome ? "New chat" : "";
+  };
+  // The system's back (Android's gesture, a browser's back) is the model's back while there is somewhere to go back to.
+  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || (v.size === SIZE.compact && v.columnMode === MODE.hidden);
+  addEventListener("popstate", () => { if (view && view.size === SIZE.compact && canBack(view)) send(ON.back); });
+  const keepBack = (v) => { try { if (v.size === SIZE.compact && canBack(v) && history.state?.hologramBack !== 1) history.pushState({ hologramBack: 1 }, ""); } catch { /* no history here */ } };
+  root.append(splash, bar, app, tabBar, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
   column.addEventListener("keydown", (e) => {
@@ -401,6 +438,10 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     splash.classList.toggle("gone", !v.splash);
     if (v.splash) splash.hidden = false; else if (!splash.hidden) setTimeout(() => { if (!view.splash) splash.hidden = true; }, 320);
     app.dataset.column = String(v.columnMode); app.dataset.panel = String(v.panelMode);
+    root.dataset.size = String(v.size); document.documentElement.dataset.size = String(v.size);
+    tabBar.hidden = v.size !== SIZE.compact;
+    if (v.size === SIZE.compact) { const now = currentTab(v); for (const b of tabBar.children) b.setAttribute("aria-current", String(b.dataset.tab === now)); keepBack(v); }
+    backBtn.disabled = v.size !== SIZE.compact || !canBack(v);
     root.style.setProperty("--col", px(v.columnWide)); root.style.setProperty("--side", px(v.panelWide)); root.style.setProperty("--talk", px(v.talkWide));
     column.hidden = v.columnMode === MODE.hidden; side.hidden = v.panelMode === MODE.hidden; talk.hidden = v.panelMode === MODE.instead;
     tabs.hidden = v.panelMode === MODE.hidden;

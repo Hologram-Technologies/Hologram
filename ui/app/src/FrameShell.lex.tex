@@ -48,6 +48,8 @@ definition{name: onTheme, parameters: [], result: Nat, body: 19, executable: tru
 
 definition{name: onAssist, parameters: [], result: Nat, body: 20, executable: true}
 
+definition{name: onBack, parameters: [], result: Nat, body: 21, executable: true}
+
 definition{name: overNone, parameters: [], result: Nat, body: 0, executable: true}
 
 definition{name: overAccount, parameters: [], result: Nat, body: 1, executable: true}
@@ -119,6 +121,18 @@ definition{name: pxText, parameters: [], result: Nat, body: 15, executable: true
 definition{name: pxRadius, parameters: [], result: Nat, body: 14, executable: true}
 
 definition{name: pxNarrow, parameters: [], result: Nat, body: 760, executable: true}
+
+definition{name: pxCompact, parameters: [], result: Nat, body: 600, executable: true}
+
+definition{name: pxTarget, parameters: [], result: Nat, body: 44, executable: true}
+
+definition{name: pxTabBar, parameters: [], result: Nat, body: 56, executable: true}
+
+definition{name: sizeCompact, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: sizeNarrow, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: sizeRegular, parameters: [], result: Nat, body: 3, executable: true}
 
 definition{name: pxInstead, parameters: [], result: Nat, body: 1100, executable: true}
 
@@ -395,6 +409,18 @@ definition{name: flipped, parameters: [k : Nat], result: Nat, body: (if (isSet k
 
 definition{name: isNarrow, parameters: [width : Nat], result: Bool, body: (width <? (pxNarrow)), executable: true}
 
+definition{name: isCompact, parameters: [width : Nat], result: Bool, body: (width <? (pxCompact)), executable: true}
+
+definition{name: sizeClass, parameters: [s : FrameState], result: Nat, body: (if (isCompact (project s width)) then (sizeCompact) else (if (isNarrow (project s width)) then (sizeNarrow) else (sizeRegular))), executable: true}
+
+definition{name: backs, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (isOn e (onBack)), executable: true}
+
+definition{name: backsPanel, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((backs s e) && (not (isSet (project s overlay)))) && (isSet (project s panel))), executable: true}
+
+definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isCompact (project s width)) && (isFree s)) && ((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab)))), executable: true}
+
+definition{name: backsToList, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((backs s e) && (not (isSet (project s overlay)))) && (not (isSet (project s panel)))) && ((isCompact (project s width)) && (not (isSet (project s column))))), executable: true}
+
 definition{name: columnNext, parameters: [c : Nat, narrow : Bool, a : Nat], result: Nat, body: (if (a =? 1) then 1 else (if (a =? 2) then (if narrow then 1 else 2) else (if (a =? 3) then 0 else (if narrow then (flipped c) else (if (c =? 1) then 2 else (if (c =? 2) then 0 else 1)))))), executable: true}
 
 definition{name: isModal, parameters: [s : FrameState], result: Bool, body: ((overSettings) <=? (project s overlay)), executable: true}
@@ -502,7 +528,7 @@ definition{
   name: step,
   parameters: [s : FrameState, e : FrameEvent],
   result: FrameState,
-  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if ((isOn e (onColumn)) && (isFree s)) then (columnNext (project s column) (isNarrow (project s width)) (project e a)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column))), panel := (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel))), overlay := (if (isOn e (onClose)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if (((isOn e (onMenu)) && (isFree s)) && (inRange (project e a) (mostMenus))) then (if ((project s overlay) =? ((overAdd) + (project e a))) then (overNone) else ((overAdd) + (project e a))) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay))))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if ((isOn e (onClose)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0)), share := (if (((isOn e (onPanelWide)) && (isFree s)) && (((panelMode s) =? (modeDocked)) || ((panelMode s) =? (modeBeside)))) then (shareOf s (project e a)) else (project s share)), theme := (if (((isOn e (onTheme)) && (isFree s)) && (inRange (project e a) (mostThemes))) then (project e a) else (project s theme)), assist := (if ((isOn e (onAssist)) && (isFree s)) then (if ((project e a) =? 1) then 1 else (if ((project e a) =? 2) then 0 else (flipped (project s assist)))) else (project s assist)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
+  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if (backsToList s e) then 1 else (if (choosesOnAPhone s e) then 0 else (if ((isOn e (onColumn)) && (isFree s)) then (columnNext (project s column) (isNarrow (project s width)) (project e a)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column))))), panel := (if (backsPanel s e) then 0 else (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel)))), overlay := (if ((isOn e (onClose)) || (backs s e)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if (((isOn e (onMenu)) && (isFree s)) && (inRange (project e a) (mostMenus))) then (if ((project s overlay) =? ((overAdd) + (project e a))) then (overNone) else ((overAdd) + (project e a))) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay))))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if (((isOn e (onClose)) || (backs s e)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0)), share := (if (((isOn e (onPanelWide)) && (isFree s)) && (((panelMode s) =? (modeDocked)) || ((panelMode s) =? (modeBeside)))) then (shareOf s (project e a)) else (project s share)), theme := (if (((isOn e (onTheme)) && (isFree s)) && (inRange (project e a) (mostThemes))) then (project e a) else (project s theme)), assist := (if ((isOn e (onAssist)) && (isFree s)) then (if ((project e a) =? 1) then 1 else (if ((project e a) =? 2) then 0 else (flipped (project s assist)))) else (project s assist)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
   executable: true
 }
 
@@ -529,7 +555,7 @@ definition{
   name: view,
   parameters: [s : FrameState, tail : (List Nat)],
   result: (List Nat),
-  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayNewChat)) (cons (project s host) (cons (project s theme) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 6 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) tail)))))))))))))))))))))))))),
+  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayNewChat)) (cons (project s host) (cons (project s theme) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 6 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) (cons (sizeClass s) tail))))))))))))))))))))))))))),
   executable: true
 }
 
@@ -762,6 +788,52 @@ theorem{
   name: an_encoded_frame_ask_decodes_to_itself,
   parameters: [],
   statement: ((decodeFrame (eventNums (record FrameEvent {kind := 12, a := 1, b := 0}) (stateNums (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (cons 2 (cons 5 (nil Nat)))}) (nil Nat)))) = (ctor Option.some [FrameAsk] (record FrameAsk {event := (record FrameEvent {kind := 12, a := 1, b := 0}), state := (record FrameState {phase := 1, column := 1, panel := 1, overlay := 2, chat := 7, width := 1280, host := 1, section := 3, tab := 2, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (cons 2 (cons 5 (nil Nat)))})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+theorem{
+  name: a_phone_a_narrow_window_and_a_desktop_each_get_their_size_class,
+  parameters: [],
+  statement: ((((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 320, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 1) && (((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 1) && (((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 599, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 1) && (((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 600, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 2) && (((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 759, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 2) && (((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 760, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 3) && ((sizeClass (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 3))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: on_a_phone_one_region_fills_the_screen_and_the_column_floats_over_it,
+  parameters: [],
+  statement: ((((columnWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 0) && (((talkWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 0) && (((panelWide (record FrameState {phase := 1, column := 1, panel := 1, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 375) && (((talkWide (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? 375) && ((columnMode (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? (modeFloating)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: back_closes_the_menu_first_then_the_panel_then_returns_to_the_list,
+  parameters: [],
+  statement: ((((project (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) panel) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) panel) =? 0) && (((project (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) column) =? 0) && ((project (step (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) column) =? 1))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: back_on_a_desktop_with_nothing_open_changes_nothing,
+  parameters: [],
+  statement: (((step (record FrameState {phase := 1, column := 0, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0}))) = (record FrameState {phase := 1, column := 0, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_view_ends_with_its_size_class,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (nil Nat)) 41) =? (sizeRegular)) && (((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (nil Nat)) 41) =? (sizeNarrow)) && ((WindowDesk::nthOr (view (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (nil Nat)) 41) =? (sizeCompact)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+theorem{
+  name: on_a_phone_what_is_chosen_fills_the_screen_and_elsewhere_the_column_stays,
+  parameters: [],
+  statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 9, a := 5, b := 0})) column) =? 0) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 8, a := 0, b := 0})) column) =? 0) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) column) =? 0) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 9, a := 5, b := 0})) column) =? 1) && ((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 9, a := 5, b := 0})) column) =? 1))))) = true),
   proof: reflexivity{},
   axioms: []
 }
