@@ -36,6 +36,21 @@ export const SELF_EDIT_BUDGET_MS = {
 /** Cursor-like goals: a tool that writes answers within a frame or two, a check within 300 ms, a kept change shown within 1 s. */
 export const TARGET_MS = { open: 1000, patch: 50, check: 300, keep: 1000 };
 const ROUNDS = Number(process.env.SELF_EDIT_ROUNDS ?? 10);
+// MEASURING BRANCH ONLY: the resident memory of this test's process and everything it started (the browser), and the
+// runner's free memory, printed at each round. Nothing the test asserts is changed.
+function treeMiB(pid = process.pid) {
+  try {
+    const rows = execFileSync("ps", ["-eo", "pid=,ppid=,rss="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+    const kids = new Map();
+    for (const [p, pp] of rows) kids.set(pp, [...(kids.get(pp) ?? []), p]);
+    const all = new Set([pid]);
+    for (const p of all) for (const k of kids.get(p) ?? []) all.add(k);
+    return Math.round(rows.filter(([p]) => all.has(p)).reduce((sum, [, , rss]) => sum + rss, 0) / 1024);
+  } catch { return null; }
+}
+const availMiB = () => { try { return Math.round(Number(/MemAvailable:\s+(\d+)/.exec(readFileSync("/proc/meminfo", "utf8"))[1]) / 1024); } catch { return null; } };
+const others = () => { try { return execFileSync("sh", ["-c", "ps -eo comm= | grep -ci -E 'webkit|minibrowser|pw_run|chrome|firefox' || true"], { encoding: "utf8" }).trim(); } catch { return "?"; } };
+const measure = (name, what) => console.log(`MEASURE self-edit ${name}: ${what} | this test's tree ${treeMiB()} MiB (node itself ${Math.round(process.memoryUsage().rss / 1048576)}) | runner available ${availMiB()} MiB | browser processes on the runner ${others()}`);
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -207,7 +222,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const { page, chat } = s;
       github.files = 0;
+      measure(name, "page open");
       const first = await s.choose();
+      measure(name, "Hologram opened as a project");
       // From the site itself, by content: the index names each file's label, and each distinct label was fetched once
       // from this origin and held to itself. No other host was asked.
       assert.equal(first.from, "site");
@@ -246,6 +263,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       });
       for (let round = 0; round < ROUNDS; round += 1) {
         const word = `Agents ${round}`;
+        measure(name, `round ${round} starts`);
+        let peak = 0, low = Infinity; const watch = setInterval(() => { peak = Math.max(peak, treeMiB() ?? 0); low = Math.min(low, availMiB() ?? Infinity); }, 500); watch.unref();
         const done = `The heading now reads ${word}.`;
         // Each tool is asked in a turn of its own, so the time to the next request is that tool's alone.
         const ran = await s.ask(`Rename the Agents heading of the settings screen to "${word}".`, (turn) => (
@@ -253,7 +272,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]])
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
+        clearInterval(watch);
         const [readMs, patchMs, checkMs] = ran.tools;
+        measure(name, `round ${round} asked: read ${readMs} ms, patch ${patchMs} ms, check ${checkMs} ms, peak tree ${peak} MiB, runner's lowest available ${low} MiB, check said ${JSON.stringify((resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 160))}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
