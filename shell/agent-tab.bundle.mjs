@@ -24172,9 +24172,10 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, CORES, ENGINE_HOLDS;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, CORES, ENGINE_HOLDS, ADMITS;
 var init_fleet = __esm({
   "fleet.mjs"() {
+    init_hash();
     FIELDS3 = Object.freeze({
       profile: ["engine", "processors", "memory", "disk"],
       outbound: ["name", "address", "port", "transport"],
@@ -24205,6 +24206,7 @@ var init_fleet = __esm({
     });
     CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
     ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
+    ADMITS = Object.freeze({});
   }
 });
 

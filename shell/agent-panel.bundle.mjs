@@ -10341,6 +10341,7 @@ var PLUGIN_TOOL_SCHEMA = Object.freeze({
 var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
 // fleet.mjs
+init_hash();
 var FIELDS3 = Object.freeze({
   profile: ["engine", "processors", "memory", "disk"],
   outbound: ["name", "address", "port", "transport"],
@@ -10367,6 +10368,7 @@ var SIZES = Object.freeze({
 });
 var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
 var ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
+var ADMITS = Object.freeze({});
 
 // cluster.mjs
 var DEFAULT_POOL = Object.freeze({ name: "default", min: 1, max: SEATS, spot: false });

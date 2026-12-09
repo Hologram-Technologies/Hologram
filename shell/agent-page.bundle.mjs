@@ -14340,6 +14340,7 @@ function generalise(steps, vars = {}) {
 }
 
 // fleet.mjs
+init_hash();
 var FIELDS3 = Object.freeze({
   profile: ["engine", "processors", "memory", "disk"],
   outbound: ["name", "address", "port", "transport"],
@@ -14442,6 +14443,7 @@ function coresLabels(what) {
     engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
   };
 }
+var ADMITS = Object.freeze({});
 function fleetKernel(kernels) {
   const asker = {
     async ask(word, labels2) {
