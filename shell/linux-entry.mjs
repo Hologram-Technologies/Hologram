@@ -108,13 +108,6 @@ export async function sizeAsked(ask) {
   const whole = Number.isSafeInteger(size?.processors) && Number.isSafeInteger(size?.memoryMiB) && size.processors > 0 && size.memoryMiB > 0;
   return whole ? { processors: size.processors, memoryMiB: size.memoryMiB } : null;
 }
-  let size = null;
-  try { size = await ask(); } catch { return null; }
-  if (!whole(size)) return null;
-  const { processors, memoryMiB } = size;
-  try { store?.setItem(key, JSON.stringify({ processors, memoryMiB })); } catch { /* asked again next time */ }
-  return { processors, memoryMiB };
-}
 
 /** One plain sentence for a refusal (the app names them: machine.grant, machine.busy, machine.call, machine.failed). */
 export function refusalWords(error) {
