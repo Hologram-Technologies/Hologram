@@ -145,7 +145,7 @@ Feature: app
   @UI-18 @build
   Scenario: Whether what was heard is for Q is decided by its model: words led by Hey Q are, and begin after it; words not led by it are not, nor is Hey Q in the middle of what is said, nor another name after hey; Hey Q alone asks Q to attend; while Q attends, words are for Q without it; silence never is; each held on the cases its theorem names, with Q's name as q, queue or cue
     Given the model in app/src/QWake.lex.tex
-    When prism-code check has Lean's kernel prove its eleven theorems
+    When prism-code check has Lean's kernel prove its eleven theorems, and the three in app/src/QWakeProofs.lex.tex for every first word, second word and count of words
     Then the wake word's answer is the verdict, not for Q, for Q or attend, then where the words begin
     And prism-code build replays words led by Hey Q, answered with the model's numbers
 

@@ -13,15 +13,17 @@ definition{name: wordHey, parameters: [], result: Nat, body: 11162, executable: 
 
 definition{name: wordHeyQ, parameters: [], result: Nat, body: 413011, executable: true}
 
-definition{name: namesOfQ, parameters: [], result: (List Nat), body: (cons 17 (cons 32932077 (cons 4889 (nil Nat)))), executable: true}
-
 definition{name: notAddressed, parameters: [], result: Nat, body: 0, executable: true}
 
 definition{name: addressed, parameters: [], result: Nat, body: 1, executable: true}
 
 definition{name: attend, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: led, parameters: [words : (List Nat)], result: Nat, body: (if ((WindowDesk::nthOr words 0) =? (wordHeyQ)) then 1 else (if (((WindowDesk::nthOr words 0) =? (wordHey)) && (QMatch::has (namesOfQ) (WindowDesk::nthOr words 1))) then 2 else 0)), executable: true}
+definition{name: isName, parameters: [word : Nat], result: Bool, body: ((word =? 17) || ((word =? 32932077) || (word =? 4889))), executable: true}
+
+definition{name: ledOf, parameters: [one : Nat, two : Nat], result: Nat, body: (if (one =? (wordHeyQ)) then 1 else (if ((one =? (wordHey)) && (isName two)) then 2 else 0)), executable: true}
+
+definition{name: led, parameters: [words : (List Nat)], result: Nat, body: (ledOf (WindowDesk::nthOr words 0) (WindowDesk::nthOr words 1)), executable: true}
 
 definition{name: verdict, parameters: [window : Nat, lead : Nat, count : Nat], result: Nat, body: (if (lead =? 0) then (if ((window =? 1) && (0 <? count)) then (addressed) else (notAddressed)) else (if (lead <? count) then (addressed) else (attend))), executable: true}
 

@@ -1,0 +1,60 @@
+\begin{lexlean}{QWakeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{QWake}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: leadsWithoutHey,
+  parameters: [one : Nat, two : Nat],
+  result: Bool,
+  body: ((((QWake::ledOf one two) =? 1) && ((one <? (QWake::wordHeyQ)) || ((QWake::wordHeyQ) <? one))) || ((((QWake::ledOf one two) =? 2) && ((one <? (QWake::wordHey)) || ((QWake::wordHey) <? one))) || (2 <? (QWake::ledOf one two))))
+}
+
+theorem{
+  name: words_that_do_not_begin_with_hey_are_never_led_by_q_s_name,
+  parameters: [one : Nat, two : Nat],
+  statement: ((leadsWithoutHey one two) = false),
+  proof: linear_arithmetic{
+    definitions: [QWake::addressed, QWake::attend, QWake::isName, QWake::ledOf, QWake::notAddressed, QWake::verdict, QWake::wordHey, QWake::wordHeyQ, leadsWithoutHey]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: passesWordsNotLed,
+  parameters: [count : Nat],
+  result: Bool,
+  body: (((QWake::verdict 0 0 count) =? (QWake::addressed)) || (((QWake::verdict 0 0 count) =? (QWake::attend)) || (2 <? (QWake::verdict 0 0 count))))
+}
+
+theorem{
+  name: with_no_window_words_not_led_are_never_for_q,
+  parameters: [count : Nat],
+  statement: ((passesWordsNotLed count) = false),
+  proof: linear_arithmetic{
+    definitions: [QWake::addressed, QWake::attend, QWake::isName, QWake::ledOf, QWake::notAddressed, QWake::verdict, QWake::wordHey, QWake::wordHeyQ, passesWordsNotLed]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: dropsWordsLed,
+  parameters: [window : Nat, two : Nat, count : Nat],
+  result: Bool,
+  body: ((QWake::isName two) && ((QWake::verdict window (QWake::ledOf (QWake::wordHey) two) count) =? (QWake::notAddressed)))
+}
+
+theorem{
+  name: words_led_by_hey_and_q_s_name_are_never_let_go,
+  parameters: [window : Nat, two : Nat, count : Nat],
+  statement: ((dropsWordsLed window two count) = false),
+  proof: linear_arithmetic{
+    definitions: [QWake::addressed, QWake::attend, QWake::isName, QWake::ledOf, QWake::notAddressed, QWake::verdict, QWake::wordHey, QWake::wordHeyQ, dropsWordsLed]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
