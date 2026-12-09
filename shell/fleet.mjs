@@ -21,10 +21,11 @@ export const FIELDS = Object.freeze({
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
+  cores: ["size", "processors", "engine"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -226,7 +227,9 @@ export function joinLabels(machine, cluster) {
 /**
  * What each size the `size` word names gives a machine. The numbers are the host's; the choice among them is the
  * kernel's. The engine holds a machine's memory in one region of at most 3072 MiB (hologram-hv layout::MAX_RAM) and
- * gives less than was asked without saying so, so no size asks for more: large is medium until the engine holds more.
+ * gives less than was asked without saying so, so no size asks for more memory: large has medium's until the engine
+ * holds more. The processors here are the most each size is given: how many of them a machine gets on a device is the
+ * kernel's `cores` word's answer (`sizeFor`), from the device's own processors and what the engine holds.
  */
 export const SIZES = Object.freeze({
   tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
@@ -311,13 +314,56 @@ export function scaleLabels(what) {
  */
 /**
  * The size a machine is given on this device: { name, processors, memoryMiB }, chosen by the fleet kernel's `size`
- * word from `device` ({ memoryGiB, processors, pressure }) and `use`. No person picks processors or memory. The
+ * word from `device` ({ memoryGiB, processors, pressure }) and `use`, with its processors from the `cores` word (the
+ * device's, its hypervisor's measured limit, and the size it gives when not short of memory). No person picks either. The
  * answer is still put to `profile` and `quota` by whoever makes the machine. Throws `fleet.size` when the word
  * cannot answer.
  */
 export async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  // Being short of memory now makes the machine smaller in memory; it is no reason to give it fewer processors, which
+  // cost the device nothing while they rest. So `cores` is asked with the size this device gives when it is not short.
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
+}
+
+/** The number each answer of the `cores` word names. */
+export const CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+
+/**
+ * The most processors the engine is measured to hold for one machine, by the hypervisor it runs on, as the `cores`
+ * word's label. A fact of the engine, not a choice. Windows' hypervisor (WHP), read on a 24-processor computer,
+ * 2026-12-09: machines of 8 and of 12 processors each booted cold, slept and woke twice with every processor back,
+ * and 12 threads did 2.58 times the work of 4 (8 threads: 1.74). Above four is not yet read on KVM or on macOS, nor
+ * on a phone, so every other host reads "four".
+ */
+export const ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
+
+/**
+ * What the engine holds on this device. The app's own word for its hypervisor (`device.hypervisor`) when it gives
+ * one; else Windows is read from the browser's name for the system, since the app's engine there runs on WHP alone.
+ * Anything not known reads "four".
+ */
+export function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
+}
+
+/**
+ * cores' labels. `what` is { size, processors, engine }: the size word's answer, the device's logical processors as
+ * the host read them, and what the engine holds. A count that was not read, or is no whole number, is "few", and an
+ * engine fact that is not one the word knows is "four": what was not read is taken on the small side.
+ */
+export function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four",
+  };
 }
 
 export function fleetKernel(kernels) {

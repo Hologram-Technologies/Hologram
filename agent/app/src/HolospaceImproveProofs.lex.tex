@@ -9,7 +9,7 @@ definition{
   name: improveBreaksInv001,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: ((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request seen) =? (HolospaceImprove::improveSeenYes))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: (((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request seen) =? (HolospaceImprove::improveSeenYes))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -32,18 +32,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv001
@@ -56,7 +62,7 @@ definition{
   name: improveBreaksInv002,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: ((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request checks) =? (HolospaceImprove::improveChecksFailed))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: (((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request checks) =? (HolospaceImprove::improveChecksFailed))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -79,18 +85,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv002
@@ -103,7 +115,7 @@ definition{
   name: improveBreaksInv003,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: ((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request checks) =? (HolospaceImprove::improveChecksNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: (((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request checks) =? (HolospaceImprove::improveChecksNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -126,18 +138,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv003
@@ -150,7 +168,7 @@ definition{
   name: improveBreaksInv004,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: (((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request target) =? (HolospaceImprove::improveTargetImprover))) && ((project request proposer) =? (HolospaceImprove::improveProposerAgent))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request target) =? (HolospaceImprove::improveTargetImprover))) && ((project request proposer) =? (HolospaceImprove::improveProposerAgent))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -173,18 +191,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv004
@@ -197,7 +221,7 @@ definition{
   name: improveBreaksInv005,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: ((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request heldout) =? (HolospaceImprove::improveHeldoutWorse))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: (((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request heldout) =? (HolospaceImprove::improveHeldoutWorse))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -220,18 +244,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv005
@@ -244,7 +274,7 @@ definition{
   name: improveBreaksInv006,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: (((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request heldout) =? (HolospaceImprove::improveHeldoutNone))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request heldout) =? (HolospaceImprove::improveHeldoutNone))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -267,18 +297,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv006
@@ -291,7 +327,7 @@ definition{
   name: improveBreaksInv007,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: (((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request heldout) =? (HolospaceImprove::improveHeldoutSame))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request heldout) =? (HolospaceImprove::improveHeldoutSame))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -314,18 +350,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv007
@@ -338,7 +380,7 @@ definition{
   name: improveBreaksInv008,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: (((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request standing) =? (HolospaceImprove::improveStandingNone))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request standing) =? (HolospaceImprove::improveStandingNone))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -361,18 +403,24 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv008
@@ -385,7 +433,7 @@ definition{
   name: improveBreaksInv009,
   parameters: [request : HolospaceImprove::ImproveRequest],
   result: Bool,
-  body: (((((((((((((((project request proposer) <? 2) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request proposer) =? (HolospaceImprove::improveProposerAgent))) && ((project request checks) =? (HolospaceImprove::improveChecksPassed))) && ((project request heldout) =? (HolospaceImprove::improveHeldoutBetter))) && ((project request seen) =? (HolospaceImprove::improveSeenNo))) && ((project request target) =? (HolospaceImprove::improveTargetHarness))) && ((project request standing) =? (HolospaceImprove::improveStandingGranted))) && (not ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep))))
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request target) =? (HolospaceImprove::improveTargetImprover))) && ((project request proposer) =? (HolospaceImprove::improveProposerOutside))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
 }
 
 theorem{
@@ -408,21 +456,186 @@ theorem{
       HolospaceImprove::improveHeldoutWorse,
       HolospaceImprove::improveJudge,
       HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
       HolospaceImprove::improveProposerPerson,
       HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
       HolospaceImprove::improveRule2,
       HolospaceImprove::improveRule3,
       HolospaceImprove::improveRule4,
       HolospaceImprove::improveRule5,
       HolospaceImprove::improveRule6,
       HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
       HolospaceImprove::improveSeenNo,
       HolospaceImprove::improveSeenYes,
       HolospaceImprove::improveStandingGranted,
       HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
       HolospaceImprove::improveTargetHarness,
       HolospaceImprove::improveTargetImprover,
       improveBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveBreaksInv010,
+  parameters: [request : HolospaceImprove::ImproveRequest],
+  result: Bool,
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request tainted) =? (HolospaceImprove::improveTaintedYes))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+}
+
+theorem{
+  name: improveInv010Holds,
+  parameters: [request : HolospaceImprove::ImproveRequest],
+  statement: ((improveBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceImprove::improveAnswerAsk,
+      HolospaceImprove::improveAnswerKeep,
+      HolospaceImprove::improveAnswerRefuse,
+      HolospaceImprove::improveChecksFailed,
+      HolospaceImprove::improveChecksNone,
+      HolospaceImprove::improveChecksPassed,
+      HolospaceImprove::improveConsentFresh,
+      HolospaceImprove::improveConsentNone,
+      HolospaceImprove::improveHeldoutBetter,
+      HolospaceImprove::improveHeldoutNone,
+      HolospaceImprove::improveHeldoutSame,
+      HolospaceImprove::improveHeldoutWorse,
+      HolospaceImprove::improveJudge,
+      HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
+      HolospaceImprove::improveProposerPerson,
+      HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
+      HolospaceImprove::improveRule2,
+      HolospaceImprove::improveRule3,
+      HolospaceImprove::improveRule4,
+      HolospaceImprove::improveRule5,
+      HolospaceImprove::improveRule6,
+      HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
+      HolospaceImprove::improveSeenNo,
+      HolospaceImprove::improveSeenYes,
+      HolospaceImprove::improveStandingGranted,
+      HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
+      HolospaceImprove::improveTargetHarness,
+      HolospaceImprove::improveTargetImprover,
+      improveBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveBreaksInv011,
+  parameters: [request : HolospaceImprove::ImproveRequest],
+  result: Bool,
+  body: ((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request proposer) =? (HolospaceImprove::improveProposerOutside))) && ((project request consent) =? (HolospaceImprove::improveConsentNone))) && ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep)))
+}
+
+theorem{
+  name: improveInv011Holds,
+  parameters: [request : HolospaceImprove::ImproveRequest],
+  statement: ((improveBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceImprove::improveAnswerAsk,
+      HolospaceImprove::improveAnswerKeep,
+      HolospaceImprove::improveAnswerRefuse,
+      HolospaceImprove::improveChecksFailed,
+      HolospaceImprove::improveChecksNone,
+      HolospaceImprove::improveChecksPassed,
+      HolospaceImprove::improveConsentFresh,
+      HolospaceImprove::improveConsentNone,
+      HolospaceImprove::improveHeldoutBetter,
+      HolospaceImprove::improveHeldoutNone,
+      HolospaceImprove::improveHeldoutSame,
+      HolospaceImprove::improveHeldoutWorse,
+      HolospaceImprove::improveJudge,
+      HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
+      HolospaceImprove::improveProposerPerson,
+      HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
+      HolospaceImprove::improveRule2,
+      HolospaceImprove::improveRule3,
+      HolospaceImprove::improveRule4,
+      HolospaceImprove::improveRule5,
+      HolospaceImprove::improveRule6,
+      HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
+      HolospaceImprove::improveSeenNo,
+      HolospaceImprove::improveSeenYes,
+      HolospaceImprove::improveStandingGranted,
+      HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
+      HolospaceImprove::improveTargetHarness,
+      HolospaceImprove::improveTargetImprover,
+      improveBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: improveBreaksInv012,
+  parameters: [request : HolospaceImprove::ImproveRequest],
+  result: Bool,
+  body: (((((((((((((((((project request proposer) <? 3) && ((project request checks) <? 3)) && ((project request heldout) <? 4)) && ((project request seen) <? 2)) && ((project request target) <? 2)) && ((project request standing) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) <? 2)) && ((project request proposer) =? (HolospaceImprove::improveProposerAgent))) && ((project request checks) =? (HolospaceImprove::improveChecksPassed))) && ((project request heldout) =? (HolospaceImprove::improveHeldoutBetter))) && ((project request seen) =? (HolospaceImprove::improveSeenNo))) && ((project request target) =? (HolospaceImprove::improveTargetHarness))) && ((project request standing) =? (HolospaceImprove::improveStandingGranted))) && ((project request tainted) =? (HolospaceImprove::improveTaintedNo))) && (not ((HolospaceImprove::improveJudge request) =? (HolospaceImprove::improveAnswerKeep))))
+}
+
+theorem{
+  name: improveInv012Holds,
+  parameters: [request : HolospaceImprove::ImproveRequest],
+  statement: ((improveBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceImprove::improveAnswerAsk,
+      HolospaceImprove::improveAnswerKeep,
+      HolospaceImprove::improveAnswerRefuse,
+      HolospaceImprove::improveChecksFailed,
+      HolospaceImprove::improveChecksNone,
+      HolospaceImprove::improveChecksPassed,
+      HolospaceImprove::improveConsentFresh,
+      HolospaceImprove::improveConsentNone,
+      HolospaceImprove::improveHeldoutBetter,
+      HolospaceImprove::improveHeldoutNone,
+      HolospaceImprove::improveHeldoutSame,
+      HolospaceImprove::improveHeldoutWorse,
+      HolospaceImprove::improveJudge,
+      HolospaceImprove::improveProposerAgent,
+      HolospaceImprove::improveProposerOutside,
+      HolospaceImprove::improveProposerPerson,
+      HolospaceImprove::improveRule1,
+      HolospaceImprove::improveRule10,
+      HolospaceImprove::improveRule2,
+      HolospaceImprove::improveRule3,
+      HolospaceImprove::improveRule4,
+      HolospaceImprove::improveRule5,
+      HolospaceImprove::improveRule6,
+      HolospaceImprove::improveRule7,
+      HolospaceImprove::improveRule8,
+      HolospaceImprove::improveRule9,
+      HolospaceImprove::improveSeenNo,
+      HolospaceImprove::improveSeenYes,
+      HolospaceImprove::improveStandingGranted,
+      HolospaceImprove::improveStandingNone,
+      HolospaceImprove::improveTaintedNo,
+      HolospaceImprove::improveTaintedYes,
+      HolospaceImprove::improveTargetHarness,
+      HolospaceImprove::improveTargetImprover,
+      improveBreaksInv012
     ]
   },
   axioms: [Quot.sound, propext]

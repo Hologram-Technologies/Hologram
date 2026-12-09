@@ -1091,7 +1091,7 @@ var init_agent_kernel = __esm({
       source: ["path", "principal", "mode"],
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
       roster: ["action", "principal", "target", "name", "reach", "consent"],
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -14349,9 +14349,10 @@ var FIELDS3 = Object.freeze({
   scale: ["change", "bound", "quota", "node", "pool", "pressure"],
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
-  attach: ["holder", "use", "place"]
+  attach: ["holder", "use", "place"],
+  cores: ["size", "processors", "engine"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
 var WORD3 = /^[a-z]+$/;
 var refuse14 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
@@ -14418,7 +14419,25 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
+}
+var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+var ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
+function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
+}
+function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO2.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
+  };
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -16067,9 +16086,10 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     const passed = checks.every((c) => c.answer === "ok" && c.result?.status === 0);
     const summary = checks.map((c) => ({ tool: c.name, answer: c.answer, status: c.result?.status ?? null }));
     const standing = settings.selfImprove === true ? "granted" : "none";
-    const improved = await ask(kernels, "improve", { proposer: "agent", checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none" });
+    const proposer = settings.principal === "outside" ? "outside" : "agent";
+    const improved = await ask(kernels, "improve", { proposer, checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none", tainted: tools.session?.tainted ? "yes" : "no" });
     if (improved !== "keep") return { answer: improved, checks: summary, heldout };
-    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: "fresh" });
+    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: consent ? "fresh" : standing === "granted" ? "standing" : "none" });
     if (answer !== "load") return { answer, checks: summary, heldout };
     const at = `${root}/${proposal.path}`;
     if (!live.fs.exists(at.slice(0, at.lastIndexOf("/")))) live.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
