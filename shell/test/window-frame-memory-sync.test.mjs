@@ -195,3 +195,22 @@ test("an older state put back in the registry is not taken by a device that has 
   assert.equal((await fresh.sync.sync()).answer, "took");
   assert.deepEqual(fresh.memory.state().rules, [1, 7, 1901]);
 });
+
+// Found by the SI session: with "no higher" refused, two devices at the same count each refused the other's for ever.
+test("two devices that each made a state before either synced, and sync at the same moment, agree within three syncs", async () => {
+  const reg = registry();
+  const a = await device(reg), b = await device(reg);
+  await a.teach({ rules: [1, 7, 1901] });
+  await b.teach({ rules: [1, 8, 1901, 1, 9, 1901] });
+  await Promise.all([a.sync.sync(), b.sync.sync()]);
+  for (const d of [a, b, a]) await d.sync.sync();
+  assert.equal(a.memory.label(), b.memory.label());
+  assert.equal((await a.sync.sync()).answer, "same");
+  assert.equal((await b.sync.sync()).answer, "same");
+  // Both change once from the state they agree on and push past each other.
+  await a.teach({ rules: [1, 7, 1901, 1, 10, 1901] });
+  await b.teach({ rules: [1, 11, 1901] });
+  await Promise.all([a.sync.sync(), b.sync.sync()]);
+  for (const d of [a, b, a]) await d.sync.sync();
+  assert.equal(a.memory.label(), b.memory.label());
+});

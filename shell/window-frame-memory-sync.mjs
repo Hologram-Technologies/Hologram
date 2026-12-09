@@ -96,10 +96,12 @@ export function qMemorySync({ memory, store, remote, keys, prism, decide, merge 
       await push(memory.state(), mine); counts.pushed += 1; return { answer: "pushed", label: mine };
     }
     if (other.label === mine) { if (base !== mine) await store.setTag(MEMORY_REPOSITORY, SYNCED_TAG, mine); counts.same += 1; return { answer: "same", label: mine }; }
-    // A registry state no newer than the one already agreed on, and not it, is an older one put back (by its keeper,
+    // A registry state with a lower count than the one already agreed on is an older one put back (by its keeper,
     // or by a device that pushed after the registry lost its tag): it is not taken, and this device's goes up again.
-    if (mine !== null && other.label !== base && other.state.count <= agreed) { await push(memory.state(), mine); counts.older += 1; counts.pushed += 1; return { answer: "pushed", label: mine, older: other.label }; }
-    if (mine === null || mine === base) {
+    if (mine !== null && other.label !== base && other.state.count < agreed) { await push(memory.state(), mine); counts.older += 1; counts.pushed += 1; return { answer: "pushed", label: mine, older: other.label }; }
+    // One with the same count that is not the agreed state is neither older nor newer: another device's, made beside
+    // this one's. It is not taken; the two are made one, below.
+    if (mine === null || (mine === base && other.state.count > agreed)) {
       const label = await memory.adopt(other.state);
       await store.setTag(MEMORY_REPOSITORY, SYNCED_TAG, label);
       counts.took += 1;
