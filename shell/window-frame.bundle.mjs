@@ -11473,6 +11473,20 @@ function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
   const rect = Array.isArray(r) && r.length === 4 && r.every((v) => Number.isFinite(v) && v >= 0 && v <= 2e4) && r[2] >= 40 && r[3] >= 40 ? r.map((v) => Math.round(v)) : null;
   return { rect, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
+var WIDGETS_KEPT = "holo.widgets.1";
+function readWidgets(data, { origin = globalThis.location?.origin ?? "" } = {}) {
+  if (!data || data.hologramFrame !== 1 || data.type !== "widgets" || !Array.isArray(data.items)) return null;
+  const seen = /* @__PURE__ */ new Set();
+  return data.items.filter((w) => w && typeof w.key === "string" && KAPPA2.test(w.key) && !seen.has(w.key) && seen.add(w.key)).slice(0, 24).map((w) => {
+    let address = "";
+    try {
+      const u = new URL(String(w.address ?? ""), `${origin}/`);
+      if (origin && u.origin === origin && u.pathname.startsWith("/page/")) address = u.pathname + u.search;
+    } catch {
+    }
+    return { key: w.key, name: text(w.name, 40) || "Widget", plays: w.plays === true, address };
+  });
+}
 function keptAnchors(store, name = DOCK_KEPT) {
   return {
     read() {
@@ -11563,6 +11577,17 @@ function qDock({ ask, kept = null, onChange = () => {
       return run(OP.look, 0);
     },
     anchor: (key) => at(key) ? run(OP.anchor, at(key)) : chain2,
+    /** Keep a widget in the column though its page has not been heard from yet: it is numbered, then anchored. */
+    hold({ key, name = "Widget", page = "" } = {}) {
+      let w = at(key);
+      if (!w) {
+        if (!KAPPA2.test(String(key))) return chain2;
+        w = place(key);
+        if (!w) return chain2;
+        list[w - 1] = { key, name: text(name, 40) || "Widget", page, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, prev: false, search: false, found: null, rect: null, to: null, loaded: false };
+      }
+      return run(OP.anchor, w);
+    },
     unanchor: (key) => at(key) ? run(OP.unanchor, at(key)) : chain2,
     /** Press a control of a held widget: the page does it and says so in its next notice. `value` is the seconds to seek to, the text to search, or the id picked. */
     press(key, what, value) {
@@ -12399,6 +12424,7 @@ var ICONS = {
   pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
   note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
+  check: [["path", { d: "m3.5 8.5 3 3 6-7" }]],
   plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]],
   search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
@@ -12455,7 +12481,7 @@ var el = (tag, attrs = {}, ...kids) => {
   return e;
 };
 var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-var ICON_OF = { "Show Q": "chat", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+var ICON_OF = { "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
@@ -12832,7 +12858,44 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     seeking = null;
     drawDock();
   };
+  const pop = el("div", { id: "wpop", hidden: "" });
+  document.body.append(pop);
+  const popOf = /* @__PURE__ */ new Map();
+  let popKey = "";
+  const closePop = () => {
+    popKey = "";
+    pop.hidden = true;
+  };
+  const loadPop = (w, offer) => {
+    if (popOf.has(w.key)) return;
+    const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    const f = el("iframe", { class: "wframe", title: w.name, hidden: "", src: `${offer.address}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` });
+    popOf.set(w.key, f);
+    pop.append(f);
+  };
+  const idle = globalThis.requestIdleCallback ?? ((run) => setTimeout(run, 400));
+  const openPop = (w, offer, from) => {
+    if (popKey === w.key) return closePop();
+    loadPop(w, offer);
+    for (const [key, f] of popOf) f.hidden = key !== w.key;
+    const r = from.getBoundingClientRect(), c = column.getBoundingClientRect();
+    pop.style.left = `${Math.round(c.right + 8)}px`;
+    pop.style.bottom = `${Math.max(12, Math.round(innerHeight - r.bottom))}px`;
+    popKey = w.key;
+    pop.hidden = false;
+  };
+  addEventListener("pointerdown", (e) => {
+    if (popKey && !pop.contains(e.target) && !held.contains(e.target)) closePop();
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && popKey) closePop();
+  });
+  addEventListener("blur", () => setTimeout(() => {
+    const on = document.activeElement;
+    if (popKey && on?.tagName === "IFRAME" && !pop.contains(on)) closePop();
+  }, 0));
   const drawDock = () => {
+    if (taking) return;
     const cards = dock.cards();
     if (seeking) {
       const w = cards.find((c) => c.key === seeking.key);
@@ -12844,11 +12907,18 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       seeking = null;
     }
     held.hidden = cards.length === 0;
+    for (const [key, f] of popOf) if (!cards.some((c) => c.key === key)) {
+      if (popKey === key) closePop();
+      f.remove();
+      popOf.delete(key);
+    }
     held.replaceChildren(...cards.map((w) => {
-      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
-      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
+      const offer = offered.find((o) => o.key === w.key), plays = offer ? offer.plays : true;
+      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon(plays ? "note" : "app"));
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : plays ? words(w.playing ? "Pause" : "Play") : "" })));
       go.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (offer?.address && !(w.loaded && plays && w.page !== "Dock")) return openPop(w, offer, card2);
         const kind = pageKind(w.page);
         if (kind) openKind(kind);
       });
@@ -12920,10 +12990,12 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         showing,
         homing,
         w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null,
-        act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle),
+        plays ? act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle) : null,
         w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
         act(w.anchored ? "Let go" : "Keep here", "pin", () => w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key), w.anchored)
       ), line].filter(Boolean));
+      if (w.anchored && offer?.address && !w.loaded) idle(() => loadPop(w, offer));
+      dragWidget(card2, { key: w.key, name: w.name, page: w.page }, "dock");
       return card2;
     }));
     syncPict(cards);
@@ -12956,51 +13028,197 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     return b;
   });
   const dots = el("div", { class: "views", role: "tablist", "aria-label": words("Home") }, ...dotBtns);
+  const ghost = el("div", { class: "wghost", hidden: "" });
+  document.body.append(ghost);
+  let taking = false, wasDragged = false;
+  const within = (node, x, y) => {
+    if (!node?.isConnected) return false;
+    const r = node.getBoundingClientRect();
+    return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  const dropAt = (x, y, from) => {
+    const d = dotBtns.findIndex((b) => within(b, x, y));
+    if (d >= 0) return { view: d + 1, node: dotBtns[d] };
+    if (from !== "dock" && within(column, x, y)) return { held: true, node: column };
+    if (from !== "tile" && within(home, x, y)) return { view: 0, node: home };
+    return null;
+  };
+  function dragWidget(node, w, from, handle = node) {
+    handle.addEventListener("click", (e) => {
+      if (wasDragged) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".wb, input, .at, .wfound")) return;
+      const x0 = e.clientX, y0 = e.clientY;
+      let zone = null;
+      const move = (m) => {
+        if (!taking) {
+          if (Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
+          taking = true;
+          try {
+            handle.setPointerCapture(e.pointerId);
+          } catch {
+          }
+          ghost.textContent = w.name;
+          ghost.hidden = false;
+          document.documentElement.dataset.taking = from;
+          node.dataset.taken = "1";
+        }
+        ghost.style.transform = `translate(${Math.round(m.clientX + 14)}px, ${Math.round(m.clientY + 12)}px)`;
+        const z = dropAt(m.clientX, m.clientY, from);
+        if (z?.node !== zone?.node) {
+          zone?.node.removeAttribute("data-drop");
+          z?.node.setAttribute("data-drop", "1");
+        }
+        zone = z;
+      };
+      const up = (u) => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
+        if (!taking) return;
+        taking = false;
+        wasDragged = true;
+        setTimeout(() => {
+          wasDragged = false;
+        }, 0);
+        ghost.hidden = true;
+        delete document.documentElement.dataset.taking;
+        delete node.dataset.taken;
+        zone?.node.removeAttribute("data-drop");
+        const it = { key: w.key, name: w.name, page: w.page || "Browser" };
+        if (u.type === "pointerup" && zone) {
+          if (zone.held) dock.hold(it);
+          else desk.place(it, zone.view || void 0);
+          openPick(false);
+        }
+        drawDock();
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
+    });
+  }
+  let offered = [];
+  try {
+    offered = readWidgets({ hologramFrame: 1, type: "widgets", items: JSON.parse(localStorage.getItem(WIDGETS_KEPT) ?? "[]") }, { origin: location.origin }) ?? [];
+  } catch {
+  }
+  const tileOf = /* @__PURE__ */ new Map();
+  const picker2 = el("div", { class: "wpick", role: "menu", "aria-label": words("Add to Home"), hidden: "" });
+  const drawPick = () => {
+    if (picker2.hidden) return;
+    picker2.replaceChildren(...offered.length ? offered.map((w) => {
+      const at = desk.where(w.key);
+      const row2 = el("button", { class: "prow", type: "button", role: "menuitemcheckbox", "aria-checked": String(at > 0) }, el("span", { text: w.name }), at > 0 ? icon("check") : icon("plus"));
+      row2.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (at > 0) desk.remove(w.key);
+        else desk.place({ key: w.key, name: w.name, page: "Browser" });
+      });
+      dragWidget(row2, { key: w.key, name: w.name, page: "Browser" }, "list");
+      return row2;
+    }) : [el("span", { class: "prow wait", text: "\u2026" })]);
+  };
+  const openPick = (on) => {
+    picker2.hidden = !on;
+    adder.setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    if (!offered.length) {
+      const page = pageOf("Browser");
+      if (page && !page.isConnected) {
+        page.hidden = true;
+        card.append(page);
+      }
+    }
+    drawPick();
+  };
   function drawDesk() {
     if (!desk) return;
-    const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w]));
+    const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w])), placed = new Map(desk.state().places.map((p) => [p.key, p]));
     dotBtns.forEach((b, i) => {
       b.setAttribute("aria-selected", String(i + 1 === now));
       b.tabIndex = i + 1 === now ? 0 : -1;
     });
-    const sign = `${now}:${widgets.map((p) => {
-      const w = live.get(p.key);
-      return [p.key, w?.title, w?.by, w?.playing, w?.art?.length, w?.next].join("|");
-    }).join(",")}`;
-    if (tiles.dataset.sign === sign) return;
+    for (const [key, node] of tileOf) if (!placed.has(key)) {
+      node.remove();
+      tileOf.delete(key);
+    }
     const turned = tiles.dataset.view !== String(now);
-    tiles.dataset.sign = sign;
     tiles.dataset.view = String(now);
-    tiles.replaceChildren(...widgets.map((p) => {
-      const w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
-      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
-      const open2 = () => {
-        const kind = pageKind(w.page);
-        if (kind) openKind(kind);
-      };
-      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
-      go.addEventListener("click", (e) => {
-        e.stopPropagation();
-        open2();
-      });
-      const act = (word, iconName, press) => {
-        const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName));
-        b.addEventListener("click", (e) => {
+    for (const node of tileOf.values()) node.hidden = true;
+    for (const p of widgets) {
+      const offer = offered.find((o) => o.key === p.key), w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
+      let node = tileOf.get(p.key);
+      const kind = offer?.address ? "live" : "card";
+      if (node && node.dataset.kind !== kind) {
+        node.remove();
+        node = null;
+      }
+      if (!node) {
+        const off = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
+        off.addEventListener("click", (e) => {
           e.stopPropagation();
-          press();
+          desk.remove(p.key);
         });
-        return b;
-      };
-      return el("div", { class: turned ? "wcard tile in" : "wcard tile", "data-playing": String(w.playing) }, go, el(
-        "span",
-        { class: "wbs" },
-        act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => {
-          if (!dock.press(w.key, w.playing ? "pause" : "play")) open2();
-        }),
-        w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
-        act("Remove from Home", "x", () => desk.remove(p.key))
-      ));
-    }));
+        if (kind === "live") {
+          const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+          node = el(
+            "div",
+            { class: "wtile", "data-kind": kind },
+            el("div", { class: "whead" }, el("b", { text: p.name }), off),
+            el("iframe", { class: "wframe", title: p.name, loading: "lazy", src: `${offer.address}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` })
+          );
+          dragWidget(node, p, "tile", node.querySelector(".whead"));
+        } else {
+          node = el("div", { class: "wcard tile", "data-kind": kind });
+          dragWidget(node, p, "tile");
+        }
+        tileOf.set(p.key, node);
+      }
+      if (kind === "card") {
+        const sign = [w.title, w.by, w.playing, w.art?.length, w.next].join("|");
+        if (node.dataset.sign !== sign) {
+          node.dataset.sign = sign;
+          node.dataset.playing = String(w.playing);
+          const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
+          const open2 = () => {
+            const k = pageKind(w.page);
+            if (k) openKind(k);
+          };
+          const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
+          go.addEventListener("click", (e) => {
+            e.stopPropagation();
+            open2();
+          });
+          const act = (word, iconName, press) => {
+            const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName));
+            b.addEventListener("click", (e) => {
+              e.stopPropagation();
+              press();
+            });
+            return b;
+          };
+          node.replaceChildren(go, el(
+            "span",
+            { class: "wbs" },
+            act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => {
+              if (!dock.press(w.key, w.playing ? "pause" : "play")) open2();
+            }),
+            w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+            act("Remove from Home", "x", () => desk.remove(p.key))
+          ));
+        }
+      }
+      node.hidden = false;
+      node.classList.toggle("in", turned);
+      if (node.parentNode !== tiles) tiles.append(node);
+    }
+    tiles.dataset.some = String(widgets.length > 0);
+    drawPick();
   }
   let desk = null;
   desk = qHome({ ask: askHome, kept: keptHome({ local: (() => {
@@ -13014,7 +13232,20 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     drawDock();
   } });
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "widget") return;
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
+    if (event.data.type === "widgets") {
+      const list2 = readWidgets(event.data, { origin: location.origin });
+      if (list2?.length) {
+        offered = list2;
+        try {
+          localStorage.setItem(WIDGETS_KEPT, JSON.stringify(list2));
+        } catch {
+        }
+        drawDesk();
+      }
+      return;
+    }
+    if (event.data.type !== "widget") return;
     const n = readNotice(event.data, { origin: location.origin });
     if (!n) return;
     let page = "";
@@ -13023,6 +13254,17 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       for (let up = 0; up < 4 && w && w !== window; up += 1) {
         if (w === f.contentWindow) {
           page = name;
+          break;
+        }
+        w = w.parent;
+      }
+      if (page) break;
+    }
+    if (!page) for (const f of [...tiles.querySelectorAll("iframe"), ...pop.querySelectorAll("iframe")]) {
+      let w = event.source;
+      for (let up = 0; up < 4 && f && w && w !== window; up += 1) {
+        if (w === f.contentWindow) {
+          page = pop.contains(f) ? "Dock" : "Home";
           break;
         }
         w = w.parent;
@@ -13136,6 +13378,17 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   orbBack.replaceChildren(el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
   orbBack.classList.add("qback");
   home.querySelector(".quicks").append(orbBack);
+  const adder = quick(words("Add to Home"), () => openPick(picker2.hidden));
+  adder.setAttribute("aria-haspopup", "menu");
+  adder.setAttribute("aria-expanded", "false");
+  const adding2 = el("span", { class: "adder" }, adder, picker2);
+  home.querySelector(".quicks").insertBefore(adding2, orbBack);
+  addEventListener("pointerdown", (e) => {
+    if (!picker2.hidden && !adding2.contains(e.target)) openPick(false);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !picker2.hidden) openPick(false);
+  });
   drawDesk();
   const placeOrb = () => {
     if (!orbAt) {
@@ -13638,7 +13891,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       if (hp && hp !== pictured?.page && !hp.hidden && hp.clientWidth > 0) sizes.set(hp, [hp.clientWidth, hp.clientHeight]);
     }
     const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";
-    dock.inView(inView);
+    dock.inView(atHome ? "Home" : inView);
     if (differs3("chat", v.chat)) for (const [n, b] of chatRows) {
       if (n === v.chat) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");

@@ -274,8 +274,41 @@
   #home .greet { margin: 0; font-size: 34px; line-height: 44px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); text-wrap: balance; }
   #home .quicks { grid-row: 3; grid-column: 1; align-self: start; display: flex; gap: var(--px-spacec); padding-top: var(--px-spaced); pointer-events: auto; }
   /* The widgets placed on the view shown, under the round buttons; and the views themselves, three dots at the foot. */
-  #home .tiles { grid-row: 3; grid-column: 1; align-self: start; margin-top: 92px; width: min(100% - 48px, 828px); display: grid; grid-template-columns: repeat(auto-fit, 264px); justify-content: center; gap: 12px; pointer-events: auto; }
-  #home .tiles:empty { display: none; }
+  #home .tiles { grid-row: 3; grid-column: 1; align-self: start; margin-top: 92px; width: min(100% - 48px, 948px); max-height: calc(100% - 92px - 72px); overflow-y: auto; scrollbar-width: thin; display: grid; grid-template-columns: repeat(auto-fit, 300px); justify-content: center; align-items: start; gap: 12px; padding: 2px; pointer-events: auto; }
+  #home .tiles:empty, #home .tiles[data-some="false"] { display: none; }
+  #home .tiles > [hidden] { display: none; }
+  /* A widget itself, in a tile: a quiet head with its name, and the widget working below it. */
+  .wtile { display: flex; flex-direction: column; height: 360px; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--boxedge); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); }
+  .wtile .whead { flex: none; display: flex; align-items: center; height: 32px; padding: 0 4px 0 12px; color: var(--t2); }
+  .wtile .whead b { flex: 1; min-width: 0; font-weight: 500; font-size: var(--px-textsmall); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wtile .whead .wb { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; padding: 0; background: none; color: var(--t2); opacity: 0; transition: opacity 0.15s ease, color 0.15s ease; }
+  .wtile:hover .whead .wb, .wtile .whead .wb:focus-visible { opacity: 1; }
+  .wtile .whead .wb:hover { color: var(--t1); }
+  .wtile .whead .wb .i { width: 12px; height: 12px; }
+  .wtile .wframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--card); }
+  .wtile.in { animation: tile-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  /* A widget taken by hand: its name follows the pointer, and where it may be let go shows itself. */
+  .wghost { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; padding: 6px 12px; border-radius: 999px; background: var(--pop); border: 1px solid var(--boxedge); color: var(--t1); font-size: var(--px-textsmall); font-weight: 500; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+  .wghost[hidden] { display: none; }
+  html[data-taking] { cursor: grabbing; user-select: none; }
+  html[data-taking] iframe { pointer-events: none; }
+  [data-taken] { opacity: 0.45; }
+  .wtile .whead, #held .wcard, .wcard.tile, .prow { touch-action: none; }
+  .wtile .whead { cursor: grab; }
+  #col[data-drop]::after, #home[data-drop]::after { content: ""; position: absolute; inset: 6px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, currentColor 55%, transparent); background: color-mix(in srgb, currentColor 5%, transparent); pointer-events: none; z-index: 20; }
+  #home .dot[data-drop]::before { width: 12px; height: 12px; opacity: 1; }
+  /* A docked widget opened beside the column. */
+  #wpop { position: fixed; width: 320px; height: min(420px, 100vh - 80px); z-index: 40; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--boxedge); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5); animation: tile-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  #wpop[hidden], #wpop iframe[hidden] { display: none; }
+  #wpop iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* The list of widgets to add, above its round button. */
+  .adder { position: relative; display: grid; }
+  .wpick { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); min-width: 200px; display: grid; gap: 1px; padding: 5px; border-radius: 12px; background: var(--pop); border: 1px solid var(--boxedge); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); z-index: 5; }
+  .wpick[hidden] { display: none; }
+  .prow { display: flex; align-items: center; justify-content: space-between; gap: var(--px-spacec); height: 30px; padding: 0 10px; border-radius: 7px; background: none; color: var(--t1); font-size: var(--px-textsmall); text-align: left; }
+  .prow:hover, .prow:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); outline: none; }
+  .prow .i { width: 13px; height: 13px; opacity: 0.7; }
+  .prow.wait { justify-content: center; opacity: 0.6; }
   .wcard.tile { padding: 8px; border-radius: 14px; flex-wrap: nowrap; }
   .wcard.tile .art { width: 44px; height: 44px; border-radius: 9px; }
   .wcard.tile.in { animation: tile-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }

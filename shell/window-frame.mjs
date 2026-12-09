@@ -12,7 +12,7 @@ import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome } from "./desk-kernel.mjs";
-import { qDock, readNotice, keptAnchors } from "./window-frame-dock.mjs";
+import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
@@ -53,7 +53,7 @@ const ICONS = {
   pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
   note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
-  plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
+  check: [["path", { d: "m3.5 8.5 3 3 6-7" }]], plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
   machine: [["rect", { x: 2.5, y: 3, width: 11, height: 7.5, rx: 1 }], ["path", { d: "M6 13h4M8 10.5V13" }]],
   more: [["circle", { cx: 4, cy: 8, r: 0.6 }], ["circle", { cx: 8, cy: 8, r: 0.6 }], ["circle", { cx: 12, cy: 8, r: 0.6 }]],
@@ -96,7 +96,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-const ICON_OF = { "Show Q": "chat", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
@@ -324,7 +324,36 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     return list;
   };
   const stopSeeking = () => { if (!seeking) return; dock.forget(seeking.key); seeking = null; drawDock(); };
+  // A docked widget opened: the widget itself, working, in a small window beside the column. Once opened it stays
+  // loaded while it is docked, so opening it again is at once.
+  const pop = el("div", { id: "wpop", hidden: "" });
+  document.body.append(pop);
+  const popOf = new Map();
+  let popKey = "";
+  const closePop = () => { popKey = ""; pop.hidden = true; };
+  // A widget anchored in the column is loaded out of sight when the page is idle, so its card can say what it has
+  // to say (its own title, line and picture, from its notices) before it is ever opened.
+  const loadPop = (w, offer) => {
+    if (popOf.has(w.key)) return;
+    const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    const f = el("iframe", { class: "wframe", title: w.name, hidden: "", src: `${offer.address}&theme=${look}&ground=${hex(TONE.card).slice(1)}` });
+    popOf.set(w.key, f); pop.append(f);
+  };
+  const idle = globalThis.requestIdleCallback ?? ((run) => setTimeout(run, 400));
+  const openPop = (w, offer, from) => {
+    if (popKey === w.key) return closePop();
+    loadPop(w, offer);
+    for (const [key, f] of popOf) f.hidden = key !== w.key;
+    const r = from.getBoundingClientRect(), c = column.getBoundingClientRect();
+    pop.style.left = `${Math.round(c.right + 8)}px`;
+    pop.style.bottom = `${Math.max(12, Math.round(innerHeight - r.bottom))}px`;
+    popKey = w.key; pop.hidden = false;
+  };
+  addEventListener("pointerdown", (e) => { if (popKey && !pop.contains(e.target) && !held.contains(e.target)) closePop(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && popKey) closePop(); });
+  addEventListener("blur", () => setTimeout(() => { const on = document.activeElement; if (popKey && on?.tagName === "IFRAME" && !pop.contains(on)) closePop(); }, 0));
   const drawDock = () => {
+    if (taking) return;
     const cards = dock.cards();
     if (seeking) {
       const w = cards.find((c) => c.key === seeking.key);
@@ -332,10 +361,13 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       seeking = null;
     }
     held.hidden = cards.length === 0;
+    for (const [key, f] of popOf) if (!cards.some((c) => c.key === key)) { if (popKey === key) closePop(); f.remove(); popOf.delete(key); }
     held.replaceChildren(...cards.map((w) => {
-      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
-      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
-      go.addEventListener("click", (e) => { e.stopPropagation(); const kind = pageKind(w.page); if (kind) openKind(kind); });
+      // A widget that plays nothing (the page's list says which) has no play button: its card opens it.
+      const offer = offered.find((o) => o.key === w.key), plays = offer ? offer.plays : true;
+      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon(plays ? "note" : "app"));
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : plays ? words(w.playing ? "Pause" : "Play") : "" })));
+      go.addEventListener("click", (e) => { e.stopPropagation(); if (offer?.address && !(w.loaded && plays && w.page !== "Dock")) return openPop(w, offer, card); const kind = pageKind(w.page); if (kind) openKind(kind); });
       const act = (word, iconName, press, on = false) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word), "aria-pressed": String(on) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
       const toggle = () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) { const kind = pageKind(w.page); if (kind) openKind(kind); } };
       // The line along the foot of the card is where the widget is in what it plays; pressed, it goes there.
@@ -362,8 +394,10 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       const onHome = desk ? desk.where(w.key) > 0 : false;
       const homing = act(onHome ? "Remove from Home" : "Add to Home", "home", () => (onHome ? desk.remove(w.key) : desk.place({ key: w.key, name: w.name, page: w.page })), onHome);
       const showing = CAN_MOVE && w.rect ? act("Picture", "image", () => { pictPref.mode = pictPref.mode === "off" ? "dock" : "off"; keepPict(); drawDock(); }, pictPref.mode !== "off") : null;
-      card.append(...[slot, go, el("span", { class: "wbs" }, w.search ? act("Search", "search", seek) : null, showing, homing, w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle), w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+      card.append(...[slot, go, el("span", { class: "wbs" }, w.search ? act("Search", "search", seek) : null, showing, homing, w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null, plays ? act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle) : null, w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
         act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line].filter(Boolean));
+      if (w.anchored && offer?.address && !w.loaded) idle(() => loadPop(w, offer));
+      dragWidget(card, { key: w.key, name: w.name, page: w.page }, "dock");
       return card;
     }));
     syncPict(cards);
@@ -380,35 +414,133 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     return b;
   });
   const dots = el("div", { class: "views", role: "tablist", "aria-label": words("Home") }, ...dotBtns);
+  // The widgets a page offers (its list, kept from the last visit): each has a κ label and an address where it shows
+  // alone. One placed on the desktop is a tile holding the widget itself, working as on its page. A tile stays loaded
+  // once shown, so going between the views does not start it again.
+  // Taking a widget by hand: its card in the column, its tile on the desktop or its row in the list is dragged, and let
+  // go over the desktop (placed on the view shown, or on the view of the dot it is let go on) or over the column (held).
+  const ghost = el("div", { class: "wghost", hidden: "" });
+  document.body.append(ghost);
+  let taking = false, wasDragged = false;
+  const within = (node, x, y) => { if (!node?.isConnected) return false; const r = node.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  const dropAt = (x, y, from) => {
+    const d = dotBtns.findIndex((b) => within(b, x, y));
+    if (d >= 0) return { view: d + 1, node: dotBtns[d] };
+    if (from !== "dock" && within(column, x, y)) return { held: true, node: column };
+    if (from !== "tile" && within(home, x, y)) return { view: 0, node: home };
+    return null;
+  };
+  function dragWidget(node, w, from, handle = node) {
+    handle.addEventListener("click", (e) => { if (wasDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".wb, input, .at, .wfound")) return;
+      const x0 = e.clientX, y0 = e.clientY;
+      let zone = null;
+      const move = (m) => {
+        if (!taking) {
+          if (Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
+          taking = true; try { handle.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+          ghost.textContent = w.name; ghost.hidden = false; document.documentElement.dataset.taking = from; node.dataset.taken = "1";
+        }
+        ghost.style.transform = `translate(${Math.round(m.clientX + 14)}px, ${Math.round(m.clientY + 12)}px)`;
+        const z = dropAt(m.clientX, m.clientY, from);
+        if (z?.node !== zone?.node) { zone?.node.removeAttribute("data-drop"); z?.node.setAttribute("data-drop", "1"); }
+        zone = z;
+      };
+      const up = (u) => {
+        removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+        if (!taking) return;
+        taking = false; wasDragged = true; setTimeout(() => { wasDragged = false; }, 0);
+        ghost.hidden = true; delete document.documentElement.dataset.taking; delete node.dataset.taken; zone?.node.removeAttribute("data-drop");
+        const it = { key: w.key, name: w.name, page: w.page || "Browser" };
+        if (u.type === "pointerup" && zone) { if (zone.held) dock.hold(it); else desk.place(it, zone.view || undefined); openPick(false); }
+        drawDock();
+      };
+      addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    });
+  }
+  let offered = [];
+  try { offered = readWidgets({ hologramFrame: 1, type: "widgets", items: JSON.parse(localStorage.getItem(WIDGETS_KEPT) ?? "[]") }, { origin: location.origin }) ?? []; } catch { /* none kept */ }
+  const tileOf = new Map();
+  const picker2 = el("div", { class: "wpick", role: "menu", "aria-label": words("Add to Home"), hidden: "" });
+  const drawPick = () => {
+    if (picker2.hidden) return;
+    picker2.replaceChildren(...(offered.length ? offered.map((w) => {
+      const at = desk.where(w.key);
+      const row = el("button", { class: "prow", type: "button", role: "menuitemcheckbox", "aria-checked": String(at > 0) }, el("span", { text: w.name }), at > 0 ? icon("check") : icon("plus"));
+      row.addEventListener("click", (e) => { e.stopPropagation(); if (at > 0) desk.remove(w.key); else desk.place({ key: w.key, name: w.name, page: "Browser" }); });
+      dragWidget(row, { key: w.key, name: w.name, page: "Browser" }, "list");
+      return row;
+    }) : [el("span", { class: "prow wait", text: "…" })]));
+  };
+  const openPick = (on) => {
+    picker2.hidden = !on; adder.setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    // No list yet: the page that offers the widgets is loaded out of sight, and says what it has.
+    if (!offered.length) { const page = pageOf("Browser"); if (page && !page.isConnected) { page.hidden = true; card.append(page); } }
+    drawPick();
+  };
   function drawDesk() {
     if (!desk) return;
-    const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w]));
+    const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w])), placed = new Map(desk.state().places.map((p) => [p.key, p]));
     dotBtns.forEach((b, i) => { b.setAttribute("aria-selected", String(i + 1 === now)); b.tabIndex = i + 1 === now ? 0 : -1; });
-    const sign = `${now}:${widgets.map((p) => { const w = live.get(p.key); return [p.key, w?.title, w?.by, w?.playing, w?.art?.length, w?.next].join("|"); }).join(",")}`;
-    if (tiles.dataset.sign === sign) return;
+    for (const [key, node] of tileOf) if (!placed.has(key)) { node.remove(); tileOf.delete(key); }
     const turned = tiles.dataset.view !== String(now);
-    tiles.dataset.sign = sign; tiles.dataset.view = String(now);
-    tiles.replaceChildren(...widgets.map((p) => {
-      const w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
-      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
-      const open = () => { const kind = pageKind(w.page); if (kind) openKind(kind); };
-      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
-      go.addEventListener("click", (e) => { e.stopPropagation(); open(); });
-      const act = (word, iconName, press) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
-      return el("div", { class: turned ? "wcard tile in" : "wcard tile", "data-playing": String(w.playing) }, go, el("span", { class: "wbs" },
-        act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) open(); }),
-        w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null, act("Remove from Home", "x", () => desk.remove(p.key))));
-    }));
+    tiles.dataset.view = String(now);
+    for (const node of tileOf.values()) node.hidden = true;
+    for (const p of widgets) {
+      const offer = offered.find((o) => o.key === p.key), w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
+      let node = tileOf.get(p.key);
+      const kind = offer?.address ? "live" : "card";
+      if (node && node.dataset.kind !== kind) { node.remove(); node = null; }
+      if (!node) {
+        const off = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
+        off.addEventListener("click", (e) => { e.stopPropagation(); desk.remove(p.key); });
+        if (kind === "live") {
+          const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+          node = el("div", { class: "wtile", "data-kind": kind }, el("div", { class: "whead" }, el("b", { text: p.name }), off),
+            el("iframe", { class: "wframe", title: p.name, loading: "lazy", src: `${offer.address}&theme=${look}&ground=${hex(TONE.card).slice(1)}` }));
+          dragWidget(node, p, "tile", node.querySelector(".whead"));
+        } else { node = el("div", { class: "wcard tile", "data-kind": kind }); dragWidget(node, p, "tile"); }
+        tileOf.set(p.key, node);
+      }
+      if (kind === "card") {
+        const sign = [w.title, w.by, w.playing, w.art?.length, w.next].join("|");
+        if (node.dataset.sign !== sign) {
+          node.dataset.sign = sign; node.dataset.playing = String(w.playing);
+          const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
+          const open = () => { const k = pageKind(w.page); if (k) openKind(k); };
+          const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
+          go.addEventListener("click", (e) => { e.stopPropagation(); open(); });
+          const act = (word, iconName, press) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
+          node.replaceChildren(go, el("span", { class: "wbs" }, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) open(); }),
+            w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null, act("Remove from Home", "x", () => desk.remove(p.key))));
+        }
+      }
+      node.hidden = false;
+      node.classList.toggle("in", turned);
+      if (node.parentNode !== tiles) tiles.append(node);
+    }
+    tiles.dataset.some = String(widgets.length > 0);
+    drawPick();
   }
   let desk = null;
   desk = qHome({ ask: askHome, kept: keptHome({ local: (() => { try { return localStorage; } catch { return null; } })(), open: openMemory }), onChange: () => { drawDesk(); drawDock(); } });
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "widget") return;
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
+    if (event.data.type === "widgets") {
+      const list = readWidgets(event.data, { origin: location.origin });
+      if (list?.length) { offered = list; try { localStorage.setItem(WIDGETS_KEPT, JSON.stringify(list)); } catch { /* this visit only */ } drawDesk(); }
+      return;
+    }
+    if (event.data.type !== "widget") return;
     const n = readNotice(event.data, { origin: location.origin });
     if (!n) return;
     // Only a page held in a tab is heard, itself or a frame inside it.
     let page = "";
     for (const [name, f] of pages) { let w = event.source; for (let up = 0; up < 4 && w && w !== window; up += 1) { if (w === f.contentWindow) { page = name; break; } w = w.parent; } if (page) break; }
+    // A widget shown alone in a tile of the desktop is heard too: its page is the desktop.
+    if (!page) for (const f of [...tiles.querySelectorAll("iframe"), ...pop.querySelectorAll("iframe")]) { let w = event.source; for (let up = 0; up < 4 && f && w && w !== window; up += 1) { if (w === f.contentWindow) { page = pop.contains(f) ? "Dock" : "Home"; break; } w = w.parent; } if (page) break; }
     if (!page) return;
     const source = event.source;
     dock.notice(n, { page, to: (message) => source.postMessage(message, location.origin) });
@@ -465,6 +597,13 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   orbBack.replaceChildren(el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
   orbBack.classList.add("qback");
   home.querySelector(".quicks").append(orbBack);
+  // The round button that adds a widget to the view shown: it lists what the page offers.
+  const adder = quick(words("Add to Home"), () => openPick(picker2.hidden));
+  adder.setAttribute("aria-haspopup", "menu"); adder.setAttribute("aria-expanded", "false");
+  const adding2 = el("span", { class: "adder" }, adder, picker2);
+  home.querySelector(".quicks").insertBefore(adding2, orbBack);
+  addEventListener("pointerdown", (e) => { if (!picker2.hidden && !adding2.contains(e.target)) openPick(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !picker2.hidden) openPick(false); });
   drawDesk();
   // Where the orb sits: its centre as a share of the room it may move in, so it keeps its place when the window changes.
   const placeOrb = () => {
@@ -796,7 +935,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     if (liveOrb) { if (!orbBox.hidden && !living) living = liven(); if (orbBox.hidden) living?.pause?.(); else living?.resume?.(); }
     { const hp = heldNow(); if (hp && hp !== pictured?.page && !hp.hidden && hp.clientWidth > 0) sizes.set(hp, [hp.clientWidth, hp.clientHeight]); }
     const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";
-    dock.inView(inView);
+    dock.inView(atHome ? "Home" : inView);
     if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;

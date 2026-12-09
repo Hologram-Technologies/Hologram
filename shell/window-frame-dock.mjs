@@ -49,6 +49,22 @@ export function readNotice(data, { origin = globalThis.location?.origin ?? "" } 
   return { rect, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 
+/** Where the list of widgets a page offers is kept on this device. */
+export const WIDGETS_KEPT = "holo.widgets.1";
+/**
+ * The widgets a page offers, as the frame takes them: { hologramFrame: 1, type: "widgets", items: [{ key, name, plays,
+ * address }] }. An address is a path of this site under /page/, where the widget shows alone; any other is dropped.
+ */
+export function readWidgets(data, { origin = globalThis.location?.origin ?? "" } = {}) {
+  if (!data || data.hologramFrame !== 1 || data.type !== "widgets" || !Array.isArray(data.items)) return null;
+  const seen = new Set();
+  return data.items.filter((w) => w && typeof w.key === "string" && KAPPA.test(w.key) && !seen.has(w.key) && seen.add(w.key)).slice(0, 24).map((w) => {
+    let address = "";
+    try { const u = new URL(String(w.address ?? ""), `${origin}/`); if (origin && u.origin === origin && u.pathname.startsWith("/page/")) address = u.pathname + u.search; } catch { /* no address: a card only */ }
+    return { key: w.key, name: text(w.name, 40) || "Widget", plays: w.plays === true, address };
+  });
+}
+
 /** Anchored widgets kept in `store` (a localStorage), as [{ key, name, page }]. */
 export function keptAnchors(store, name = DOCK_KEPT) {
   return {
@@ -124,6 +140,17 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
       return run(OP.look, 0);
     },
     anchor: (key) => (at(key) ? run(OP.anchor, at(key)) : chain),
+    /** Keep a widget in the column though its page has not been heard from yet: it is numbered, then anchored. */
+    hold({ key, name = "Widget", page = "" } = {}) {
+      let w = at(key);
+      if (!w) {
+        if (!KAPPA.test(String(key))) return chain;
+        w = place(key);
+        if (!w) return chain;
+        list[w - 1] = { key, name: text(name, 40) || "Widget", page, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, prev: false, search: false, found: null, rect: null, to: null, loaded: false };
+      }
+      return run(OP.anchor, w);
+    },
     unanchor: (key) => (at(key) ? run(OP.unanchor, at(key)) : chain),
     /** Press a control of a held widget: the page does it and says so in its next notice. `value` is the seconds to seek to, the text to search, or the id picked. */
     press(key, what, value) {

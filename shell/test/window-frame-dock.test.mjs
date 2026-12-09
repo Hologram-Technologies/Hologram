@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { openDock } from "../desk-kernel.mjs";
-import { qDock, readNotice, keptAnchors, DOCK_MOST, DOCK_KEPT } from "../window-frame-dock.mjs";
+import { qDock, readNotice, readWidgets, keptAnchors, DOCK_MOST, DOCK_KEPT } from "../window-frame-dock.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -130,4 +130,28 @@ test("a widget may say where its picture is in its page, as four numbers and not
   assert.equal(says(VIDEO, "playing", { rect: [0, 0, "wide", 200] }).rect, null);
   assert.equal(says(VIDEO, "playing", { rect: [-5, 0, 400, 200] }).rect, null);
   assert.equal(says(VIDEO, "playing").rect, null);
+});
+
+test("the widgets a page offers are taken with a κ label and an address of this site's pages, and no other", () => {
+  const got = readWidgets({ hologramFrame: 1, type: "widgets", items: [
+    { key: MUSIC, name: "Music", plays: true, address: "/page/index.html?home&framed&widget=" + MUSIC },
+    { key: VIDEO, name: "Video", plays: true, address: "https://elsewhere.test/page/x.html" },
+    { key: WALLET, name: "Wallet", address: "/agents.html" },
+    { key: MUSIC, name: "Again" }, { key: "weather", name: "Weather" },
+  ] }, { origin: "https://h.test" });
+  assert.deepEqual(got, [
+    { key: MUSIC, name: "Music", plays: true, address: "/page/index.html?home&framed&widget=" + MUSIC },
+    { key: VIDEO, name: "Video", plays: true, address: "" },
+    { key: WALLET, name: "Wallet", plays: false, address: "" },
+  ]);
+  assert.equal(readWidgets({ hologramFrame: 1, type: "widget", items: [] }), null);
+});
+
+test("a widget not yet heard from is held in the column by its label, and kept", async () => {
+  const mine = { list: [], read() { return this.list; }, write(l) { this.list = l; } };
+  const dock = qDock({ ask, kept: mine });
+  await dock.hold({ key: WALLET, name: "Wallet", page: "Browser" });
+  await dock.hold({ key: "wallet", name: "No label" });
+  assert.deepEqual(dock.cards().map((c) => [c.name, c.anchored, c.loaded]), [["Wallet", true, false]]);
+  assert.deepEqual(mine.list, [{ key: WALLET, name: "Wallet", page: "Browser" }]);
 });
