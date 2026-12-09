@@ -43,6 +43,8 @@ ui.theme = UI_THEMES.includes(params.get("theme")) ? params.get("theme") : "dark
 ui.view = UI_VIEWS.includes(params.get("view")) ? params.get("view") : "default";
 ui.sidebar = params.has("showSidebar") ? params.get("showSidebar") === "1" : params.get("hideExplorer") !== "1" && params.get("embed") !== "1";
 body.dataset.nav = params.get("hideNavigation") === "1" ? "0" : "1";
+// zenMode (the SDK passes it): once the app is drawn it has the whole page; the title line is there only until then.
+body.dataset.zen = params.get("zenMode") === "1" ? "1" : "0";
 if (params.has("terminalHeight")) body.style.setProperty("--term", `${Math.max(10, Math.min(90, Number(params.get("terminalHeight"))))}%`);
 applyUi();
 

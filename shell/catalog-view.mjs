@@ -50,7 +50,7 @@ export const coverOf = (address) => (addressOf(address) === address ? `https://o
 const ZONE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/;
 /** The preview zones a page was given (?zones=a,b), as names only: host or host:port, at most four. */
 export const zonesOf = (given) => String(given ?? "").split(",").map((z) => z.trim().toLowerCase()).filter((z) => ZONE.test(z)).slice(0, 4);
-export const runOf = (address, zones = []) => (addressOf(address) === address ? `./project.html?github=${encodeURIComponent(address)}&embed=1&view=preview&hideNavigation=1${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
+export const runOf = (address, zones = []) => (addressOf(address) === address ? `./project.html?github=${encodeURIComponent(address)}&embed=1&view=preview&hideNavigation=1&zenMode=1${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
 /** 1234 as "1.2k", 48211 as "48k". */
 export const countOf = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(Math.max(0, Math.trunc(n) || 0)));
 /**

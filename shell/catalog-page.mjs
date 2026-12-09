@@ -90,7 +90,7 @@ async function show(q, { append = false } = {}) {
   const mine = ++turn, t = performance.now(); more.hidden = true;
   if (!append) { now = { q, asked: withFilters(q, [...on.values()].map(([, f]) => f)), page: 1, seen: new Set(), least: 0, found: 0, total: 0 }; grid.setAttribute("aria-busy", "true"); note.textContent = ""; }
   else if (now.page >= 34 || now.page * 30 >= now.total) { now.asked = below(now.asked, now.least); now.page = 1; } else now.page++;
-  let got; try { got = await ask({ q: now.asked, page: now.page }); } catch (error) { if (mine === turn) { grid.removeAttribute("aria-busy"); note.textContent = String(error?.message ?? error).slice(0, 200); more.hidden = !append; stat.asks.push({ q: now.asked, failed: note.textContent }); } return; }
+  let got; try { got = await ask({ q: now.asked, page: now.page }); } catch (error) { if (mine === turn) { grid.removeAttribute("aria-busy"); if (!append) { grid.replaceChildren(); stat.shown = 0; } note.textContent = String(error?.message ?? error).slice(0, 200); more.hidden = !append; stat.asks.push({ q: now.asked, failed: note.textContent }); } return; }
   if (mine !== turn) return; grid.removeAttribute("aria-busy");
   const held = new Set(opened().map((r) => r.address)), fresh = got.rows.filter((r) => !now.seen.has(r.address)); for (const r of fresh) now.seen.add(r.address);
   if (!append) { grid.replaceChildren(); now.found = got.found; } now.total = got.total; if (got.rows.length) now.least = got.rows[got.rows.length - 1].stars;
@@ -124,9 +124,9 @@ field.addEventListener("input", () => {
   clearTimeout(pause); const v = field.value.trim(); if (!v) { choose(first()[0]); show(first()[1]); return; }
   choose(null); const a = v.includes("/") ? addressOf(v) : null;
   if (a) { const mine = ++turn; more.hidden = true; pasted = bare(a); grid.replaceChildren(card(pasted, false)); stat.shown = 1; note.textContent = "Enter runs it.";
-    pause = setTimeout(async () => { try { const got = await ask({ address: a }); if (mine === turn && got.rows[0]) { pasted = got.rows[0]; grid.replaceChildren(card(pasted, false)); } } catch { /* the card stays as typed */ } }, 260); return; }
+    pause = setTimeout(async () => { try { const got = await ask({ address: a }); if (mine === turn && got.rows[0]) { pasted = got.rows[0]; grid.replaceChildren(card(pasted, false)); } } catch (error) { if (mine === turn && String(error?.message).includes("404")) { pasted = null; grid.replaceChildren(); stat.shown = 0; note.textContent = "GitHub has no such repository."; } /* any other failure: the card stays as typed */ } }, 260); return; }
   pause = setTimeout(() => show(wordsQuery(v)), 260);
 });
-field.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const v = field.value.trim(), a = v.includes("/") ? addressOf(v) : null; if (a) open(pasted?.address === a ? pasted : bare(a), grid.firstElementChild); else if (v) { clearTimeout(pause); show(wordsQuery(v)); } });
+field.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const v = field.value.trim(), a = v.includes("/") ? addressOf(v) : null; if (a) { if (grid.firstElementChild) open(pasted?.address === a ? pasted : bare(a), grid.firstElementChild); } else if (v) { clearTimeout(pause); show(wordsQuery(v)); } });
 
 choose(first()[0]); await show(first()[1]); stat.firstShownMs = Math.round(performance.now() - t0); document.documentElement.dataset.ready = "1";
