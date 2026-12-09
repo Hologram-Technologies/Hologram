@@ -6,6 +6,7 @@
 import { setMarkup, readDoc, scriptURL } from "./dom.mjs";
 import { kappa } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
 import { table, useModel, fill, where } from "./table.mjs";
+import { widget } from "./dock.mjs";
 /** True when nobody can see this page: the tab is hidden, or the frame that shows it says its tab is not in view (event 16). */
 const away = () => document.hidden || window.hologramAway === true;
 
@@ -258,6 +259,7 @@ function paint() {
     }
   }
   b.querySelector(".p-prev").disabled = state.at <= 0; b.querySelector(".p-next").disabled = state.at >= state.queue.length - 1;
+  docked.tell();
 }
 /** Marks the playing row in whatever list is on show. */
 function mark() { const t = state.queue[state.at]; for (const row of state.panel?.querySelectorAll(".m-row") ?? []) { row.classList.toggle("on", !!t && row.track === t); row.classList.toggle("bad", !!row.track?.error); } }
@@ -430,6 +432,23 @@ function find(query) {
     free.then(mine(([tracks, items, more]) => opens.fill([...songRows([...tracks, ...more]), ...items.map((it) => row({ art: it.image, title: it.headline, sub: it.summary.split(" · ").slice(0, 3).join(" · "), tag: "Album" }, () => openList(it.headline, () => albumTracks(it.music).then((ts) => ts.map((t) => ({ ...t, art: it.image, album: it.headline, from0: "Internet Archive", licence: it.licence }))), again), null, { kind: "album", key: `ia:${it.music.album}`, data: { title: it.headline, artist: it.summary.split(" · ")[0], art: it.image, licence: it.licence, archive: it.music.album, list: it.music.list } }))])));
   });
 }
+// ---- the player as a card of the frame that shows this page (dock.mjs): what plays, and the frame's controls.
+// A search from the card asks the catalogue for songs; a pick plays the found list from that song.
+let foundSongs = [];
+const docked = widget("music", "Music", () => {
+  const t = state.queue[state.at]; if (!t) return null;
+  const n = now();
+  return { playing: !n.paused, title: t.title || "Untitled", by: t.artist || "", art: t.art ?? state.art, at: n.time, length: n.duration || t.seconds || 0, next: state.at < state.queue.length - 1, prev: state.at > 0, search: true };
+}, async (what, m) => {
+  const n = now();
+  if (what === "play") { if (n.paused) toggle(); }
+  else if (what === "pause") { if (!n.paused) toggle(); }
+  else if (what === "next") { if (state.at < state.queue.length - 1) await start(state.at + 1); }
+  else if (what === "prev") { if (state.at > 0) await start(state.at - 1); }
+  else if (what === "seek") seekTo(m.at);
+  else if (what === "search") { if (m.text.length < 2) return []; foundSongs = (await asked("Catalogue", m.text)).filter((r) => r.base.title).map((r) => ({ ...song(r.x), ...r.base, art: big(r.base.art, 300), from0: undefined })).slice(0, 6); return foundSongs.map((t, i) => ({ id: String(i), title: t.title, by: t.artist, art: t.art })); }
+  else if (what === "pick") { const i = Number(m.id); if (Number.isInteger(i) && foundSongs[i]) await player.play(foundSongs.slice(), i); }
+});
 const short = (label) => `${label.slice(0, 15)}…${label.slice(-6)}`;
 const lead = (artist) => String(artist ?? "").split(/,| & | feat\.? | featuring | x /i)[0].trim();
 function factsOf(t) {

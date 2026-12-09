@@ -13,6 +13,7 @@ import { setMarkup, readDoc, scriptURL } from "../dom.mjs";
 import { kappa } from "../vendor/prism-code-0.11.14/src/blake3.mjs";
 import { table, where, hostOf } from "../table.mjs";
 import { commons } from "../sources.mjs";
+import { widget } from "../dock.mjs";
 
 const PIECE = 1048576, AHEAD = 40, LIVE_AHEAD = 24, BEHIND = 30, KEY = "hologram.video.pieces", KEPT_KEY = "hologram.video.kept", KEPT_LIMIT = 96 * 1048576;
 const clock = (s) => { s = Math.max(0, Math.floor(Number(s) || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s % 60).padStart(2, "0")}`; };
@@ -96,9 +97,11 @@ export async function mount(frame, anchorOf) {
   setInterval(() => { const c = cur, on = !!c && !box.hidden && !wide && c.kind !== 2 && !box.classList.contains("away") && video.readyState >= 2 && document.fullscreenElement !== box; glow.hidden = !on; if (on && !video.paused && !document.hidden) { try { light.drawImage(video, 0, 0, 32, 18); } catch {} } }, 250);
   // Out of sight, it stops; back in sight, it goes on.
   let unseen = false;
-  const sight = (seen) => { if (!cur || cur.kind === 2) return; if (!seen && !video.paused) { unseen = true; video.pause(); } else if (seen && unseen) { unseen = false; video.play().catch(() => {}); } };
+  // Inside a frame that says this page's tab is not in view (event 16) the film goes on: the frame holds a card for it.
+  let unseenAt = 0;
+  const sight = (seen) => { if (!cur || cur.kind === 2) return; if (!seen && window.hologramAway === true) return; if (!seen && !video.paused) { unseen = true; unseenAt = performance.now(); video.pause(); } else if (seen && unseen) { unseen = false; video.play().catch(() => {}); } };
   new IntersectionObserver((list) => sight(list[list.length - 1].intersectionRatio >= 0.25), { threshold: [0, 0.25] }).observe(box);
-  document.addEventListener("visibilitychange", () => sight(!document.hidden));
+  document.addEventListener("visibilitychange", () => { if (window.hologramAway === true && unseen && performance.now() - unseenAt < 1500) { unseen = false; video.play().catch(() => {}); return; } sight(!document.hidden); });
 
   // Sound is on from the start. A browser lets a page start sound only after the person's first press or key; before
   // that the film starts silent, and the sound comes on at that first press. Sound a person turned off stays off.
@@ -637,7 +640,7 @@ export async function mount(frame, anchorOf) {
       const m = it?.media ?? {}, rungs = (m.rungs ?? []).filter((r) => window.MediaSource?.isTypeSupported(r.type));
       if (!m.frame && !m.list && !m.direct && !rungs.length) return false;
       wantLoud = !!way.loud; last = [it, way]; noteWatched(it); back.hidden = true; box.hidden = false; note.hidden = true; $(".f-k").setAttribute("aria-expanded", "false"); place(); wake();
-      $(".f-name").textContent = it.headline ?? ""; video.muted = hush || ducked; $(".f-next").hidden = !way.next; $(".f-next").onclick = way.next ?? null;
+      $(".f-name").textContent = it.headline ?? ""; video.muted = hush || ducked; $(".f-next").hidden = !way.next; $(".f-next").onclick = way.next ?? null; nextWay = way.next ?? null; their.playing = false; their.at = 0; their.length = 0;
       const ready = (list) => { if (!cur) return; cur.rungs = list; cur.auto = true; cur.kick = way.kick ?? ""; paint(); };
       if (m.frame) { loadFrame(it); ready(null); }
       else if (m.list) {
@@ -661,6 +664,28 @@ export async function mount(frame, anchorOf) {
     address: (text) => { const it = fromAddress(text); return it ? own_(it) : false; },
     showing: () => (cur ? cur.it : null), onClose: null, onEnd: null, onFail: null,
   };
+  // ---- the film as a card of the frame that shows this page (dock.mjs). A film in another site's own player says
+  // only whether it plays and where it is, as that player reports it.
+  let nextWay = null;
+  const their = { playing: false, at: 0, length: 0 };
+  addEventListener("message", (e) => { const c = cur; if (!c?.frame || e.source !== c.frame.contentWindow) return; let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; } const i = m?.info; if (!i || typeof i !== "object") return;
+    if (typeof i.playerState === "number") their.playing = i.playerState === 1 || i.playerState === 3; if (typeof i.currentTime === "number") their.at = i.currentTime; if (typeof i.duration === "number" && i.duration) their.length = i.duration; });
+  const docked = widget("video", "Video", () => {
+    const c = cur; if (!c || box.hidden) return null;
+    if (c.kind !== 2 && video.muted && !video.paused) return null;   // a film playing without sound (started by the page, or silent under music) asks for no card
+    const about = { title: c.it.headline ?? "Film", by: c.kick || c.it.source || "", art: c.it.image, next: !!nextWay, prev: false, search: false };
+    if (c.kind === 2) return c.say ? { ...about, playing: their.playing, at: their.at, length: their.length } : null;
+    const base = c.base || 0, d = c.total || (Number.isFinite(video.duration) ? video.duration - base : 0) || c.it.media?.seconds || 0;
+    return { ...about, video, playing: !video.paused, at: Math.max(0, video.currentTime - base), length: c.live ? 0 : d };
+  }, (what, m) => {
+    const c = cur; if (!c) return;
+    if (c.kind === 2) { if (what === "play") c.say?.({ event: "command", func: "playVideo", args: [] }); else if (what === "pause") c.say?.({ event: "command", func: "pauseVideo", args: [] }); else if (what === "seek") c.say?.({ event: "command", func: "seekTo", args: [m.at, true] }); else if (what === "next") nextWay?.(); return; }
+    if (what === "play") { unseen = false; return video.play().catch(() => {}); }
+    if (what === "pause") { unseen = false; video.pause(); }
+    else if (what === "seek") video.currentTime = (c.base || 0) + m.at;
+    else if (what === "next") nextWay?.();
+  });
+  for (const name of ["play", "pause", "seeked", "emptied", "loadeddata", "volumechange"]) video.addEventListener(name, () => docked.tell());
   stat.state = () => cur && { title: cur.it.headline, kick: cur.kick, kind: cur.kind, labelled: table.labelled(cur.kind) === 1, live: cur.live, rung: `${cur.rung.w}x${cur.rung.h}`, rungs: cur.rungs?.map((r) => r.h), type: cur.type, size: cur.size, pieces: cur.count, host: cur.host, tracks: cur.tracks.map((t) => [t.id, t.next, t.pl?.segs.length, t.pl?.target]), base: +(cur.base || 0).toFixed(2), ...cur.s, labelMs: +cur.s.labelMs.toFixed(1), fetchMs: Math.round(cur.s.fetchMs), time: +video.currentTime.toFixed(2), duration: video.duration, total: cur.total, paused: video.paused, muted: video.muted, shown: [video.videoWidth, video.videoHeight], buffered: [...Array(video.buffered.length)].map((_, i) => [+video.buffered.start(i).toFixed(1), +video.buffered.end(i).toFixed(1)]), dropped: video.getVideoPlaybackQuality?.().droppedVideoFrames, frames: video.getVideoPlaybackQuality?.().totalVideoFrames, gpu: gpu && { target: gpu.target, fps: Math.round(gpu.fps), winFps: gpu.winFps, sr: gpu.sr, adapter: gpu.adapter?.vendor ?? "" }, chosen: stat.chosen, note: note.textContent };
   stat.open = (it, way) => handle.open(it, way); stat.close = () => handle.close(); stat.seek = (t) => { video.currentTime = t; }; stat.address = handle.address; stat.kindOf = (text) => { const it = fromAddress(text); return it && (it.resolve ? "asked" : it.media.frame ? 2 : it.media.list ? 1 : it.media.rungs ? 0 : 3); };
   return handle;
