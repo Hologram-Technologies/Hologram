@@ -54,8 +54,9 @@ export function widget(id, name, read, act) {
   const post = (m) => { stat.sent++; stat.last = { ...m, art: m.art ? `${m.art.slice(0, 30)}… (${m.art.length})` : undefined }; parent.postMessage({ hologramFrame: 1, type: "widget", key, name, ...m }, location.origin); };
   const now = () => {
     const s = read(); if (!s) return null;
-    let art = typeof s.art === "string" ? made.get(s.art) : null;
-    if (typeof s.art === "string" && art === undefined) small(s.art).then(tell);
+    const own = typeof s.art === "string" && ["png", "jpeg", "webp", "avif"].some((kind) => s.art.startsWith(`data:image/${kind};base64,`)) && s.art.length <= LIMIT;   // a mark the widget drew itself
+    let art = own ? s.art : typeof s.art === "string" ? made.get(s.art) : null;
+    if (!own && typeof s.art === "string" && art === undefined) small(s.art).then(tell);
     if (art instanceof Promise || art === undefined) art = null;
     if (!art && s.video) { const what = cut(s.title, 120); if (grabbedFor !== what || !grabbed) { grabbed = still(s.video); grabbedFor = what; } art = grabbed; }
     const m = { state: s.playing ? "playing" : "paused", title: cut(s.title, 120), by: cut(s.by, 120), at: Math.max(0, Math.round(Number(s.at) || 0)), length: Math.max(0, Math.round(Number(s.length) || 0)), next: !!s.next, prev: !!s.prev, search: !!s.search };

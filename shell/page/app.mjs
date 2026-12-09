@@ -842,6 +842,7 @@ function tellFacts() {
   const text = lines.join("\n"); if (text === factsTold) return; factsTold = text;
   lab.out.push({ event: 22, argument: 0, text }); window.parent.postMessage({ hologram: 1, event: 22, argument: 0, text }, location.origin);
 }
+if (homeMode) import("./describe.mjs").then((m) => m.mount()).catch((e) => { lab.describeError = String(e.message); });
 if (homeMode) import("./greeting.mjs").then((m) => {
   const g = m.mount($("page"), greetFacts, (text) => { if (framed) { lab.out.push({ event: 21, argument: 0, text }); window.parent.postMessage({ hologram: 1, event: 21, argument: 0, text }, location.origin); } });
   home.greet = { name: g.name, say: g.say, facts: () => { g.facts(); tellFacts(); } };
