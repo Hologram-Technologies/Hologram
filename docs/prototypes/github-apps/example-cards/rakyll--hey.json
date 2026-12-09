@@ -1,0 +1,30 @@
+{
+ "address": "rakyll/hey",
+ "commit": "5626f79b8698df6daf9b25799c9805c6acc96740",
+ "files": 17,
+ "bytes": 51815,
+ "kind": "Dockerfile",
+ "runsIn": "the Linux machine",
+ "hosts": [
+  "registry-1.docker.io",
+  "auth.docker.io",
+  "production.cloudflare.docker.com"
+ ],
+ "sound": true,
+ "steps": [
+  "Hold the checked files by address.",
+  "Wake a Linux machine: 2048 MiB of memory, 1536 MiB of disk.",
+  "Run \"pull the base image layers\", may reach registry-1.docker.io, auth.docker.io, production.cloudflare.docker.com.",
+  "Run \"assemble the image from the Dockerfile\", with no network.",
+  "Keep the result (\"built\") by address, so the steps above are not repeated.",
+  "Run \"run the image command\", with no network.",
+  "Show the port the app opens."
+ ],
+ "today": "Not yet. The machine has no toolchain for this kind and is allowed no host; both wait on the owner's choice of images and hosts.",
+ "ms": {
+  "read": 1773,
+  "model": 199
+ },
+ "manifest": "blake3:2d9511b0a858cd8b853582edc27031b2cc32d5cb6eec7c4f0a71a8233b87bcce",
+ "model": "blake3:4cd764948fa5efd9e7a384c8217294f945ca8de14d5af6ba04d10e1f1dd202f8"
+}

@@ -1,0 +1,118 @@
+{
+ "browser": "141.0.7390.37",
+ "readyMs": 88,
+ "shelf": [
+  "Run gabrielecirulli/2048",
+  "Run dylanaraps/pfetch"
+ ],
+ "search": {
+  "typedToShownMs": 1135,
+  "last": {
+   "query": "2048",
+   "rows": 6,
+   "githubMs": 611,
+   "shownMs": 633
+  },
+  "note": "",
+  "rows": [
+   "12048The source code for 2048  · by gabrielecirulli · 13,520 stars · JavaScript",
+   "2swift-20482048 for Swift · by austinzheng · 3,117 stars · Swift",
+   "32048.cpp🎮 Fully featured terminal version of the game \"2048\" written in C++ · by plibither8 · 2,244 stars · C++"
+  ],
+  "pictures": "shown",
+  "mark": "url(\"data:image/svg+xml,"
+ },
+ "first": {
+  "address": "gabrielecirulli/2048",
+  "start": "first",
+  "engineMs": 516,
+  "shownMs": 591,
+  "ran": true,
+  "kind": "static web app",
+  "fetched": 603765,
+  "times": {
+   "github": 403,
+   "decide": 1,
+   "kept": 102,
+   "github.resolve": 26,
+   "github.tree": 232,
+   "github.fetch": 119,
+   "github.git": 10,
+   "github.kappa": 15
+  },
+  "pressToShownMs": 666,
+  "outsideRequests": 35,
+  "hostsAsked": [
+   "api.github.com",
+   "raw.githubusercontent.com"
+  ],
+  "seen": {
+   "title": "2048",
+   "tiles": 2,
+   "origin": "http://127.0.0.1:8395"
+  },
+  "bar": "static web app · 34 files · reaches no host · 478b6ec"
+ },
+ "reach": {
+  "windowsRead": 2,
+  "replaceTop": "refused",
+  "sandbox": true,
+  "pageStill": "http://127.0.0.1:8394/widget.html"
+ },
+ "closed": true,
+ "repeats": [
+  {
+   "start": "repeat",
+   "engineMs": 3,
+   "shownMs": 37,
+   "pressToShownMs": 79,
+   "outsideRequests": 0
+  },
+  {
+   "start": "repeat",
+   "engineMs": 3,
+   "shownMs": 37,
+   "pressToShownMs": 81,
+   "outsideRequests": 0
+  },
+  {
+   "start": "repeat",
+   "engineMs": 3,
+   "shownMs": 37,
+   "pressToShownMs": 85,
+   "outsideRequests": 0
+  }
+ ],
+ "cannot": {
+  "last": {
+   "address": "dylanaraps/pfetch",
+   "start": "first",
+   "engineMs": 545,
+   "shownMs": 558,
+   "ran": false,
+   "kind": "shell program",
+   "fetched": 64335,
+   "times": {
+    "github": 537,
+    "decide": 1,
+    "kept": 1,
+    "github.resolve": 267,
+    "github.tree": 241,
+    "github.fetch": 26,
+    "github.git": 1,
+    "github.kappa": 2
+   }
+  },
+  "said": [
+   "This needs the Linux machine, which runs in the Hologram desktop app.",
+   "Hold the checked files by address.",
+   "Wake a Linux machine: 2048 MiB of memory, 1536 MiB of disk.",
+   "Run \"pfetch\", with no network.",
+   "Keep the result by address, so the steps above are not repeated."
+  ],
+  "frames": 0
+ },
+ "errors": [
+  "Unsafe attempt to initiate navigation for frame with URL 'http://127.0.0.1:8394/widget.html' from frame with URL 'http://127.0.0.1:8395/run/0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23/index.html'. The frame attempting navigation of the top-level window is sandboxed, but the flag of 'allow-top-navigation' or 'allow-top-navigation-by-user-activation' is not set.\n"
+ ]
+}

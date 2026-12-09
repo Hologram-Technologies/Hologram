@@ -1,0 +1,122 @@
+{
+ "address": "fixture",
+ "commit": "0000000000000000000000000000000000000000",
+ "manifest": "blake3:b1ed8faa98cb8efe0d5400b77a463374ce1ca7e55721f453a17319242b276398",
+ "model": "blake3:832b19f5abe241ef718f82b338ed56ba5c328a64641fecc080194cd284a6bc86",
+ "kind": 3,
+ "lane": 2,
+ "hosts": [
+  "registry.npmjs.org"
+ ],
+ "plan": [
+  {
+   "step": "hold",
+   "fields": [
+    "blake3:b1ed8faa98cb8efe0d5400b77a463374ce1ca7e55721f453a17319242b276398"
+   ]
+  },
+  {
+   "step": "run",
+   "fields": [
+    1,
+    "npm install"
+   ]
+  },
+  {
+   "step": "run",
+   "fields": [
+    0,
+    "true"
+   ]
+  },
+  {
+   "step": "keep",
+   "fields": [
+    "built"
+   ]
+  },
+  {
+   "step": "run",
+   "fields": [
+    0,
+    "npm start"
+   ]
+  },
+  {
+   "step": "port",
+   "fields": [
+    0
+   ]
+  }
+ ],
+ "port": 3000,
+ "status": 200,
+ "body": "Hello from a Hologram Node app",
+ "steps": [
+  {
+   "step": "hold",
+   "ms": 0
+  },
+  {
+   "step": "npm install",
+   "ms": 1246
+  },
+  {
+   "step": "run (nothing to do)",
+   "ms": 0
+  },
+  {
+   "step": "keep",
+   "ms": 0
+  },
+  {
+   "step": "npm start",
+   "ms": 245
+  },
+  {
+   "step": "port",
+   "ms": 0
+  }
+ ],
+ "outside": {
+  "requests": 136,
+  "hosts": [
+   "registry.npmjs.org"
+  ],
+  "bytes": 728140,
+  "refused": []
+ },
+ "timesMs": {
+  "read": 5,
+  "model": 314,
+  "boot": 188,
+  "mount": 43,
+  "plan": 1492,
+  "firstAnswer": 10,
+  "total": 2056
+ },
+ "repeats": [
+  {
+   "totalMs": 195,
+   "bootAndRestoreMs": 15,
+   "status": 200,
+   "same": true,
+   "outside": 0
+  },
+  {
+   "totalMs": 198,
+   "bootAndRestoreMs": 14,
+   "status": 200,
+   "same": true,
+   "outside": 0
+  },
+  {
+   "totalMs": 207,
+   "bootAndRestoreMs": 16,
+   "status": 200,
+   "same": true,
+   "outside": 0
+  }
+ ],
+ "startKey": "blake3:3917968a11e0a8bb628b88bc5fba98acadb1cc752418c1afdaaedc9052198295"
+}
