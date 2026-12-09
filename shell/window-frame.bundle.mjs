@@ -10840,7 +10840,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
         if (browsingNow()) send(ON.assist, 1);
         askQ(typed2);
       }, [el("span", { class: "said", text: typed2 })]));
-      if (!does.length) rows.push(...mind.answer("").map((o) => doRow(o, typed2, true)));
+      if (got.length === 0) rows.push(...mind.answer("").map((o) => doRow(o, typed2, true)));
     }
     found.replaceChildren(...rows);
   };

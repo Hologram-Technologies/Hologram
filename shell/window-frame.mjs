@@ -292,7 +292,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
       rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
-      if (!does.length) rows.push(...mind.answer("").map((o) => doRow(o, typed, true)));
+      if (got.length === 0) rows.push(...mind.answer("").map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);
   };
