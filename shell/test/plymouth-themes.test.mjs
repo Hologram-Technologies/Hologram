@@ -92,5 +92,6 @@ test("the pulsing H is whole in every frame and its loop has no seam", async () 
   const own = OWN.find((t) => t.id === "hologram_pulse");
   await readFile(here(`plymouth/hologram_pulse/${own.still}`));
   const theme = await readFile(here("plymouth/hologram_pulse/hologram_pulse.plymouth"), "utf8");
-  assert.match(theme, new RegExp(`X-Web-ThrobberFrames=${PULSE_FRAMES}\b`));
+  assert.ok(theme.includes(`X-Web-ThrobberFrames=${PULSE_FRAMES}
+`));
 });
