@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { STILL_WORDS, deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
+import { STILL_WORDS, deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -306,5 +306,141 @@ test("a machine's last screen is kept when it sleeps and shown, with words and n
     globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
     delete globalThis.OffscreenCanvas;
     if (saved.storage) Object.defineProperty(globalThis, "localStorage", saved.storage); else delete globalThis.localStorage;
+  }
+});
+
+const shelf = (start = {}) => { const m = new Map(Object.entries(start)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), map: m }; };
+
+test("the image for a device: the person's choice, else a machine already held, else Ubuntu only on a roomy device with room on disk", () => {
+  const big = { name: "medium" }, room = UBUNTU_ROOM_GIB;
+  // The person's choice wins over everything.
+  assert.equal(imageFor({ chosen: "alpine", held: ["ubuntu"], size: { name: "large" }, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ chosen: "ubuntu", held: [MACHINE], size: { name: "tiny" }, storageFreeGiB: 1, arch: "x86_64" }), "ubuntu");
+  assert.equal(imageFor({ chosen: "debian", held: [], size: big, storageFreeGiB: room, arch: "x86_64" }), "ubuntu"); // not an image: no choice
+  // A machine already here is the one used, Alpine's first.
+  assert.equal(imageFor({ held: [MACHINE], size: { name: "large" }, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ held: ["ubuntu"], size: { name: "tiny" }, storageFreeGiB: 1, arch: "x86_64" }), "ubuntu");
+  assert.equal(imageFor({ held: ["ubuntu", MACHINE], size: big, storageFreeGiB: room, arch: "x86_64" }), "alpine");
+  // Otherwise the size word and the disk decide.
+  for (const name of ["medium", "large"]) assert.equal(imageFor({ held: [], size: { name }, storageFreeGiB: room, arch: "x86_64" }), "ubuntu");
+  for (const name of ["tiny", "small", "huge", undefined]) assert.equal(imageFor({ held: [], size: { name }, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room - 0.1, arch: "x86_64" }), "alpine");
+  // What was not read counts small.
+  for (const storageFreeGiB of [undefined, null, "64", NaN, Infinity]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ size: undefined, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor(), "alpine");
+  // The Ubuntu image is published for x86-64 only: any other processor, or one not named, gets Alpine.
+  for (const arch of ["x86_64", "x64", "amd64"]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room, arch }), "ubuntu");
+  for (const arch of ["aarch64", "arm64", "", undefined, 64]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room, arch }), "alpine");
+});
+
+test("the image is decided once from what the app says and kept; a choice or an earlier decision is never asked again", async () => {
+  const size = async () => ({ name: "medium", processors: 4, memoryMiB: 3072 });
+  const app = (device, list = []) => ({ asked: 0, async list() { this.asked++; return list; }, async device() { return device; } });
+  // A roomy device with room on disk and no machine: Ubuntu, kept.
+  let store = shelf(), bridge = app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" });
+  assert.equal(await imageHere(bridge, size, store), "ubuntu");
+  assert.equal(store.map.get("holo.linux-image-auto"), "ubuntu");
+  // Kept: a later start does not ask, even if the device now says otherwise.
+  const later = app({ memoryGiB: 4, processors: 2, storageFreeGiB: 1, arch: "x86_64" });
+  assert.equal(await imageHere(later, async () => ({ name: "small" }), store), "ubuntu");
+  assert.equal(later.asked, 0);
+  // The person's choice is over the kept decision.
+  store.setItem("holo.linux-image", "alpine");
+  assert.equal(await imageHere(bridge, size, store), "alpine");
+  // A machine already held decides, given as ids or as { id }.
+  store = shelf();
+  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }, [{ id: MACHINE }]), size, store), "alpine");
+  assert.equal(store.map.get("holo.linux-image-auto"), "alpine");
+  assert.equal(await imageHere(app({ storageFreeGiB: 1, arch: "x86_64" }, ["ubuntu"]), size, shelf()), "ubuntu");
+  // Too little room: Alpine, kept, since the fact was read.
+  store = shelf();
+  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 8, arch: "x86_64" }), size, store), "alpine");
+  assert.equal(store.map.get("holo.linux-image-auto"), "alpine");
+  // The app does not say what the device has (today's app), or cannot list: Alpine, and nothing is kept, so a later
+  // app that does say decides properly.
+  store = shelf();
+  assert.equal(await imageHere({ async list() { return []; } }, size, store), "alpine");
+  assert.equal(await imageHere({ async list() { return []; }, async device() { return { memoryGiB: 32, processors: 16 }; } }, size, store), "alpine");
+  assert.equal(await imageHere({ async list() { throw new Error("no"); }, async device() { return { storageFreeGiB: 200, arch: "x86_64" }; } }, size, store), "alpine");
+  assert.equal(await imageHere(undefined, undefined, store), "alpine");
+  assert.equal(store.map.size, 0);
+  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }), size, store), "ubuntu");
+});
+
+test("the machines held are read from the app's own list: an object of records keyed by id", async () => {
+  const app = { backend: "whp", available: true, engine: "none", why: "", machines: { ubuntu: { snapshot: "blake3:ab" }, other: {} } };
+  // The app keys its records by the id each image starts as: these two, or the rule would not know a held machine.
+  assert.deepEqual([IMAGES.alpine.id, IMAGES.ubuntu.id], ["desktop", "ubuntu"]);
+  assert.deepEqual(machinesHeld(app), ["ubuntu", "other"]);
+  assert.deepEqual(machinesHeld({ ...app, machines: {} }), []);
+  assert.deepEqual(machinesHeld({ machines: [{ id: "desktop" }, "ubuntu", 7] }), ["desktop", "ubuntu"]);
+  assert.deepEqual(machinesHeld(["desktop", { id: "ubuntu" }, null]), ["desktop", "ubuntu"]);
+  for (const unread of [undefined, null, "desktop", 3, {}, { machines: null }, { machines: "desktop" }]) assert.equal(machinesHeld(unread), undefined);
+  const size = async () => ({ name: "large", processors: 4, memoryMiB: 3072 });
+  const device = async () => ({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" });
+  // The app's shape: a machine it has had decides; none had, the device decides and Ubuntu can be chosen.
+  assert.equal(await imageHere({ list: async () => ({ ...app, machines: { [MACHINE]: {} } }), device }, size, shelf()), "alpine");
+  assert.equal(await imageHere({ list: async () => ({ ...app, machines: { ubuntu: {} } }), device: async () => ({}) }, size, shelf()), "ubuntu");
+  const store = shelf();
+  assert.equal(await imageHere({ list: async () => ({ ...app, machines: {} }), device }, size, store), "ubuntu");
+  assert.equal(store.map.get("holo.linux-image-auto"), "ubuntu");
+  // A list with no machines named is unread: Alpine, nothing kept.
+  const none = shelf();
+  assert.equal(await imageHere({ list: async () => ({ backend: "whp" }), device }, size, none), "alpine");
+  assert.equal(none.map.size, 0);
+});
+
+test("with no choice the entry decides at its first start, and a choice made before it is kept as the person's", async () => {
+  const calls = [];
+  const start = async (_bridge, opts) => { calls.push(opts.id); return { display: {}, stop() {}, run() {} }; };
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
+  const attach = () => ({ stop() {} });
+  const bridge = { async list() { return []; }, async device() { return { memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }; }, async screen() {} };
+  const had = ["document", "localStorage", "addEventListener", "removeEventListener"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const store = shelf();
+  Object.defineProperty(globalThis, "document", { configurable: true, writable: true, value: { createElement: node } });
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: store });
+  Object.defineProperty(globalThis, "addEventListener", { configurable: true, writable: true, value() {} });
+  Object.defineProperty(globalThis, "removeEventListener", { configurable: true, writable: true, value() {} });
+  try {
+    const size = async () => ({ name: "large", processors: 4, memoryMiB: 3072 });
+    const entry = startLinuxEntry({ layer, bridge, manifest: async () => ({ base: "x" }), start, attach, size, image: null });
+    assert.equal(entry.state.image, "alpine");
+    await entry.enter();
+    assert.equal(entry.state.image, "ubuntu");
+    assert.deepEqual(calls, ["ubuntu"]);
+    assert.equal(store.map.get("holo.linux-image"), undefined);
+    // Choosing the image in use makes it the person's own.
+    await entry.choose("ubuntu");
+    assert.equal(store.map.get("holo.linux-image"), "ubuntu");
+    // Chosen before any start: Alpine stays, whatever the device is.
+    const other = shelf();
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: other });
+    const again = startLinuxEntry({ layer, bridge, manifest: async () => ({ base: "x" }), start, attach, size, image: null });
+    await again.choose("alpine");
+    await again.enter();
+    assert.equal(again.state.image, "alpine");
+    assert.equal(calls.at(-1), MACHINE);
+    assert.equal(other.map.get("holo.linux-image"), "alpine");
+    // Leaving while the image is being decided: nothing starts, the splash is ended once, and the entry is idle.
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: shelf() });
+    let release, ended = 0;
+    const slow = { ...bridge, list: () => new Promise((done) => { release = () => done({ machines: {} }); }) };
+    const before = calls.length;
+    const third = startLinuxEntry({ layer, bridge: slow, manifest: async () => ({ base: "x" }), start, attach, size, image: null, splash: () => () => { ended++; } });
+    const entering = third.enter();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(third.state.phase, "waking");
+    third.leave();
+    release();
+    await entering;
+    assert.equal(third.state.phase, "idle");
+    assert.equal(calls.length, before);
+    assert.equal(ended, 1);
+    assert.equal(layer.hidden, true);
+  } finally {
+    for (const [k, d] of had) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
   }
 });

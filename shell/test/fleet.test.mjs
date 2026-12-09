@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
-import { CORES, ENGINE_HOLDS, engineHolds, GO, SEATS, SIZES, coresLabels, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
+import { kappa } from "../hash.mjs";
+import { ADMITS, CORES, ENGINE_HOLDS, containerAsk, containerCard, containerLabels, containerPod, engineHolds, GO, SEATS, SIZES, coresLabels, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
 
 const fleet = fleetKernel(kernels);
 const D = `sha256:${"ab".repeat(32)}`;
@@ -271,4 +272,143 @@ test("a word that is not the fleet kernel's is refused, and every go answer is a
     for (const answer of go) assert.ok(spec.outcomes.includes(answer), `${word} ${answer}`);
     assert.deepEqual(spec.fields.map((f) => f.name), (await import("../fleet.mjs")).FIELDS[word], word);
   }
+});
+
+test("container: an app's container starts only on a computer, admitted, verified, checked, not root, within reach and room", async () => {
+  // Defects: a container started in a tab or on a phone; from bytes that do not match the address in the app's
+  // record; one no person admitted; one workload or pull refused or was never asked about; root inside being the
+  // machine's root; a name the person's list does not hold.
+  // The reference, written again by hand and sharing nothing with the kernel: the first line that fits answers.
+  const reference = ({ device, specification, admission, checks, user, reach, room }) => {
+    if (device !== "computer") return "device";
+    if (specification === "absent") return "absent";
+    if (specification === "unverified") return "unverified";
+    if (admission === "none") return "admission";
+    if (checks === "refused") return "refused";
+    if (checks === "unasked") return "unasked";
+    if (user === "root") return "root";
+    if (reach === "unlisted") return "reach";
+    if (room === "full") return "full";
+    return "start";
+  };
+  let asked = 0, started = 0;
+  for (const device of ["computer", "tab", "phone"]) for (const specification of ["held", "absent", "unverified"]) for (const admission of ["admitted", "none"])
+    for (const checks of ["went", "refused", "unasked"]) for (const user of ["mapped", "root"]) for (const reach of ["none", "listed", "unlisted"]) for (const room of ["fits", "full"]) {
+      const labels = { device, specification, admission, checks, user, reach, room };
+      const answer = await fleet.ask("container", labels);
+      assert.equal(answer, reference(labels), JSON.stringify(labels));
+      if (answer === "start") started += 1;
+      asked += 1;
+    }
+  assert.equal(asked, 648);
+  assert.equal(started, 2, "only the two admitted, verified, checked, mapped requests with room on a computer start");
+  assert.equal(await fleet.ask("container", { device: "server", specification: "held", admission: "admitted", checks: "went", user: "mapped", reach: "none", room: "fits" }), "invalid");
+  const good = { device: "computer", held: true, verified: true, admission: { word: "none", answer: "go" }, workload: "admit", pull: "mirror", rootMapped: true, reach: [], room: true };
+  await assert.rejects(fleet.demand("container", containerLabels(good)), { code: "fleet.container", answer: "admission" });
+  await assert.rejects(fleet.demand("container", containerLabels({ ...good, device: "tab" })), { code: "fleet.container", answer: "device" });
+});
+
+test("container: what was not read is taken on the safe side", () => {
+  const good = { device: "computer", held: true, verified: true, admission: { word: "none", answer: "go" }, workload: "admit", pull: "registry", rootMapped: true, reach: [true, true], room: true };
+  assert.deepEqual(containerLabels(good), { device: "computer", specification: "held", admission: "none", checks: "went", user: "mapped", reach: "listed", room: "fits" });
+  assert.equal(containerLabels({ ...good, reach: [] }).reach, "none");
+  assert.equal(containerLabels({ ...good, reach: [true, false] }).reach, "unlisted");
+  for (const unread of [undefined, null, "all", [1], ["yes"]]) assert.equal(containerLabels({ ...good, reach: unread }).reach, "?", String(unread));
+  for (const unread of [undefined, null, "yes", 1]) {
+    assert.equal(containerLabels({ ...good, held: unread }).specification, "absent", String(unread));
+    assert.equal(containerLabels({ ...good, verified: unread }).specification, "unverified", String(unread));
+    assert.equal(containerLabels({ ...good, rootMapped: unread }).user, "root", String(unread));
+    assert.equal(containerLabels({ ...good, room: unread }).room, "full", String(unread));
+  }
+  // Admission is the answer of a word in this module's own table and nothing else: the caller cannot say what counts
+  // as go. The table is empty until the admitting word is registered, so today nothing at all is admitted.
+  assert.deepEqual(ADMITS, {});
+  assert.ok(Object.isFrozen(ADMITS));
+  for (const unread of [undefined, null, true, "go", { answer: "go" }, { answer: "refuse", go: ["refuse"] }, { answer: "go", go: ["go"] }, { word: "container", answer: "start" }, { word: "workload", answer: "admit" },
+    { word: "toString", answer: "go" }, { word: "__proto__", answer: "go" }, { word: 1, answer: 1 }]) assert.equal(containerLabels({ ...good, admission: unread }).admission, "none", JSON.stringify(unread));
+  // Both words asked, and both went: anything missing is unasked, anything else refused.
+  for (const pull of GO.pull) assert.equal(containerLabels({ ...good, pull }).checks, "went", pull);
+  for (const unread of [undefined, null, true, 1, "", "?", "Admit"]) {
+    assert.equal(containerLabels({ ...good, workload: unread }).checks, "unasked", String(unread));
+    assert.equal(containerLabels({ ...good, pull: unread }).checks, "unasked", String(unread));
+  }
+  for (const refusal of ["privileged", "host", "capabilities", "invalid"]) assert.equal(containerLabels({ ...good, workload: refusal }).checks, "refused", refusal);
+  for (const refusal of ["unlisted", "floating", "noroute", "invalid"]) assert.equal(containerLabels({ ...good, pull: refusal }).checks, "refused", refusal);
+  for (const unread of [undefined, "desktop", "Computer", 3]) assert.equal(containerLabels({ ...good, device: unread }).device, "?", String(unread));
+  assert.deepEqual(containerLabels(undefined), { device: "?", specification: "absent", admission: "none", checks: "unasked", user: "root", reach: "?", room: "full" });
+});
+
+test("container: the Pod description is a function of the specification, and asks nothing the workload word refuses", async () => {
+  const spec = { schema: "hologram/container/1", name: "notes-api", image: `ghcr.io/example/notes@${D}`, command: ["/bin/server"], args: ["--port", "8080"], env: { ZED: "1", ALPHA: "2" }, ports: [9090, 8080], memoryMiB: 128, outbound: ["api.example.com"] };
+  const pod = containerPod(spec);
+  assert.deepEqual(pod, {
+    apiVersion: "v1", kind: "Pod", metadata: { name: "notes-api" },
+    spec: { hostUsers: false, automountServiceAccountToken: false, enableServiceLinks: false, restartPolicy: "Never", containers: [{
+      name: "notes-api", image: `ghcr.io/example/notes@${D}`, command: ["/bin/server"], args: ["--port", "8080"],
+      env: [{ name: "ALPHA", value: "2" }, { name: "ZED", value: "1" }], ports: [{ containerPort: 8080 }, { containerPort: 9090 }],
+      resources: { limits: { memory: "128Mi" } },
+      securityContext: { privileged: false, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } },
+    }] },
+  });
+  // The same specification with its keys in another order gives the same bytes.
+  const shuffled = { outbound: spec.outbound, memoryMiB: 128, ports: [8080, 9090], env: { ALPHA: "2", ZED: "1" }, args: spec.args, command: spec.command, image: spec.image, name: spec.name, schema: spec.schema };
+  assert.equal(JSON.stringify(containerPod(shuffled)), JSON.stringify(pod));
+  // Whatever it writes, the workload word admits with no grant: the description never asks for more than the default.
+  for (const s of [spec, { schema: spec.schema, name: "a", image: spec.image, memoryMiB: 1 }]) {
+    const p = containerPod(s);
+    const labels = workloadLabels(p.spec, p.spec.containers[0], "none");
+    assert.deepEqual(labels, { privileged: "no", host: "none", capabilities: "default", grant: "none" });
+    assert.equal(await fleet.demand("workload", labels), "admit");
+  }
+  // A specification that says more than the schema knows, or says it wrongly, is not started.
+  const bad = [null, [], "x", {}, { ...spec, schema: "hologram/container/2" }, { ...spec, privileged: true }, { ...spec, hostNetwork: true }, { ...spec, volumes: [] },
+    { ...spec, name: "Notes" }, { ...spec, name: "-a" }, { ...spec, name: "a".repeat(64) }, { ...spec, image: "ghcr.io/example/notes:latest" }, { ...spec, image: "nginx" }, { ...spec, image: 7 },
+    { ...spec, command: "/bin/sh" }, { ...spec, args: [1] }, { ...spec, env: [] }, { ...spec, env: { "A B": "1" } }, { ...spec, env: { A: 1 } },
+    { ...spec, ports: [0] }, { ...spec, ports: [70000] }, { ...spec, ports: [80, 80] }, { ...spec, ports: "80" }, { ...spec, memoryMiB: 0 }, { ...spec, memoryMiB: 1.5 }, { ...spec, memoryMiB: undefined }, { ...spec, outbound: "api" },
+    { ...spec, outbound: ["API.example.com"] }, { ...spec, outbound: ["api.example.com "] }, { ...spec, outbound: ["a pi"] }, { ...spec, outbound: ["аpi.example.com"] }, { ...spec, outbound: ["api.example.com/x"] }, { ...spec, outbound: ["https://api.example.com"] },
+    { ...spec, outbound: ["a\nb"] }, { ...spec, outbound: ["a.example.com", "a.example.com"] }, { ...spec, outbound: ["a." + "b".repeat(252)] }, { ...spec, outbound: [""] }, { ...spec, outbound: [".a"] },
+    { ...spec, outbound: Array.from({ length: 65 }, (_, i) => `h${i}.example.com`) }, { ...spec, args: Array(65).fill("x") }, { ...spec, command: Array(65).fill("x") }, { ...spec, ports: Array.from({ length: 65 }, (_, i) => i + 1) },
+    { ...spec, env: Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`V${i}`, ""])) }];
+  assert.ok(containerPod({ ...spec, outbound: Array.from({ length: 64 }, (_, i) => `h${i}.example.com`) }));
+  for (const b of bad) assert.equal(containerPod(b), null, JSON.stringify(b));
+  // The card a person is shown: every environment name, never a value.
+  assert.deepEqual(containerCard(spec), { name: "notes-api", image: spec.image, command: ["/bin/server"], args: ["--port", "8080"], env: ["ALPHA", "ZED"], envSecret: false, ports: [8080, 9090], memoryMiB: 128, outbound: ["api.example.com"] });
+  assert.equal(containerCard({ ...spec, privileged: true }), null);
+});
+
+test("container: the one way to the word computes its own facts, so none can be supplied", async () => {
+  // Defects: an answer obtained for another description passed in; a reach narrower than the specification's; a
+  // caller saying what counts as admitted; a specification read before its bytes verify.
+  const enc = (o) => new TextEncoder().encode(typeof o === "string" ? o : JSON.stringify(o));
+  const spec = { schema: "hologram/container/1", name: "notes-api", image: `ghcr.io/example/notes@${D}`, memoryMiB: 128, outbound: ["api.example.com"] };
+  const base = (o, more = {}) => ({ device: "computer", bytes: enc(o), address: kappa(enc(o)), admission: { word: "none", answer: "go" }, registries: ["ghcr.io"], mirrorHas: () => true, route: () => "direct", listed: ["api.example.com"], rootMapped: true, room: true, ...more });
+  const line = async (what) => { try { return (await containerAsk(fleet, what)).line; } catch (e) { assert.equal(e.code, "fleet.container"); return e.line; } };
+  // Every fact good but admission, which nothing can give today: the line shows what the function computed.
+  assert.equal(await line(base(spec)), "container computer held none went mapped listed fits");
+  await assert.rejects(containerAsk(fleet, base(spec)), { code: "fleet.container", answer: "admission" });
+  // There is no argument for the two words' answers, the reach or what counts as go: supplying them changes nothing.
+  assert.equal(await line(base(spec, { workload: "admit", pull: "mirror", reach: [], checks: "went", admission: { answer: "go", go: ["go"] }, registries: [] })), "container computer held none refused mapped listed fits");
+  // An outbound name with nothing on the person's list is unlisted, whatever is passed as reach.
+  assert.equal(await line(base(spec, { listed: [], reach: [] })), "container computer held none went mapped unlisted fits");
+  assert.equal(await line(base(spec, { listed: undefined })), "container computer held none went mapped unlisted fits");
+  assert.equal(await line(base({ ...spec, outbound: [] })), "container computer held none went mapped none fits");
+  assert.equal(await line(base({ ...spec, outbound: ["api.example.com", "b.example.com"] })), "container computer held none went mapped unlisted fits");
+  // The pull word is asked on this specification's image: an unlisted registry, or no route, refuses.
+  assert.equal(await line(base(spec, { registries: ["docker.io"] })), "container computer held none refused mapped listed fits");
+  assert.equal(await line(base(spec, { route: () => "none", mirrorHas: () => false })), "container computer held none refused mapped listed fits");
+  // Bytes: none held; held but not the address's; the address's but not a specification this reads.
+  assert.equal(await line(base(spec, { bytes: undefined })), "container computer absent none unasked mapped none fits");
+  assert.equal(await line(base(spec, { bytes: JSON.stringify(spec) })), "container computer absent none unasked mapped none fits");
+  assert.equal(await line(base(spec, { address: kappa(enc("x")) })), "container computer unverified none unasked mapped none fits");
+  assert.equal(await line(base(spec, { address: undefined })), "container computer unverified none unasked mapped none fits");
+  for (const bad of ["not json", { ...spec, privileged: true }, { ...spec, image: "ghcr.io/example/notes:latest" }, new Uint8Array([0xff, 0xfe])]) {
+    const bytes = bad instanceof Uint8Array ? bad : enc(bad);
+    assert.equal(await line(base(spec, { bytes, address: kappa(bytes) })), "container computer unverified none unasked mapped none fits", String(bad));
+  }
+  // The device and the machine's facts, on the safe side.
+  assert.equal(await line(base(spec, { device: "phone" })), "container phone held none went mapped listed fits");
+  assert.equal(await line(base(spec, { rootMapped: undefined, room: undefined })), "container computer held none went root listed full");
+  await assert.rejects(containerAsk(fleet, undefined), { code: "fleet.container", answer: "invalid" });
+  // A kernel that cannot be asked is a refusal.
+  await assert.rejects(containerAsk(fleetKernel({}), base(spec)), { code: "fleet.container", answer: "invalid" });
 });

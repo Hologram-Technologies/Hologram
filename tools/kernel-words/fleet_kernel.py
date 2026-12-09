@@ -8,7 +8,7 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["profile", "outbound", "quota", "pull", "workload", "share", "join", "scale", "sleep", "size", "attach", "cores"]
+WORDS = ["profile", "outbound", "quota", "pull", "workload", "share", "join", "scale", "sleep", "size", "attach", "cores", "container"]
 PREFIX = "PrismHolospaceFleetKernel"
 INVALID = "0x696e76616c6964"
 TITLE = "Holospace fleet kernel"
