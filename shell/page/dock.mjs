@@ -80,6 +80,7 @@ export function widget(id, name, read, act) {
   };
   function tell() {
     clearTimeout(timer); timer = 0; show();
+    const solo = document.body.dataset.solo; if (solo && solo !== id) return;   // a page that shows one widget speaks for that one only
     const m = now();
     if (!m) { if (live) { live = false; fixed = ""; post({ state: "gone" }); } return; }
     live = true;
@@ -92,7 +93,9 @@ export function widget(id, name, read, act) {
   }
   addEventListener("message", async (e) => {
     if (e.source !== parent || e.origin !== location.origin) return;
-    const d = e.data; if (!d || d.hologramFrame !== 1 || d.type !== "widget" || d.key !== key || typeof d.do !== "string") return;
+    const d = e.data; if (!d || d.hologramFrame !== 1) return;
+    if (d.type === "widgets" && !d.items) { fixed = ""; sentAt = -1; tell(); return; }   // asked what is here: said again in full
+    if (d.type !== "widget" || d.key !== key || typeof d.do !== "string") return;
     stat.asked.push(d.do); if (stat.asked.length > 20) stat.asked.shift();
     if (d.do === "search") {
       const text = cut(d.text, 80); let items = [];
