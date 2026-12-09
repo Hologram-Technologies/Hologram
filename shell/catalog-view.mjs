@@ -1,18 +1,27 @@
-// The GitHub catalogue's pure part: the shelves, the question put to GitHub's repository search, and the rows read
+// The GitHub catalogue's pure part: the shelves read from its model (catalog.lex.tex), the question put to GitHub's repository search, and the rows read
 // from its answer. No DOM and no network here; catalog-page.mjs asks and draws. The catalogue is GitHub's own search,
 // asked from the person's device: Hologram keeps no index of its own and runs no server for it.
 export const API = "https://api.github.com/search/repositories";
 export const PER = 30;
 /** GitHub's search gives at most this many results for one question. */
 export const MOST = 1000;
-/** Each shelf is one question, by topic. Whether a repository runs is decided when it is opened, not by its shelf. */
-export const SHELVES = Object.freeze([
-  ["Popular", "topic:self-hosted stars:>2000"], ["Games", "topic:game language:JavaScript stars:>100"], ["Browser games", "topic:browser-game stars:>30"],
-  ["Web apps", "topic:web-app stars:>100"], ["Tools", "topic:tools language:JavaScript stars:>100"], ["Editors", "topic:editor language:JavaScript stars:>200"],
-  ["Dashboards", "topic:dashboard language:JavaScript stars:>200"], ["Notes", "topic:notes stars:>100"], ["Music", "topic:music language:JavaScript stars:>100"],
-  ["Learning", "topic:education language:JavaScript stars:>100"], ["Websites", "topic:website language:HTML stars:>100"],
-].map(Object.freeze));
-const SORTS = new Set(["stars", "updated"]);
+/** The question asked when none is given. */
+export const FIRST = "topic:self-hosted stars:>2000";
+/** The shelves a surface holds: each button whose action is "shelf <question>", as [id, question]. Each shelf is one
+ *  question, by topic; whether a repository runs is decided when it is opened, not by its shelf. */
+export const shelvesOf = (elements) => (Array.isArray(elements) ? elements : []).filter((e) => e?.slot === "button" && /^shelf \S/.test(e.action ?? "")).map((e) => [e.id, e.action.slice(6).trim().slice(0, 200)]);
+/** The filters a surface holds: each button whose action is "filter <key>:<value>", as [id, key, "key:value"]. */
+export const filtersOf = (elements) => (Array.isArray(elements) ? elements : []).map((e) => [e?.id, /^filter ([a-z]{2,12}):(\S{1,40})$/.exec(e?.slot === "button" ? e.action ?? "" : "")]).filter(([, m]) => m).map(([id, m]) => [id, m[1], `${m[1]}:${m[2]}`]);
+const without = (q, key) => String(q).replace(new RegExp(`(^|\\s)${key}:\\S+`, "g"), " ").replace(/\s+/g, " ").trim();
+/** A question with filters put on it: a filter takes the place of the question's own word of the same key. */
+export const withFilters = (q, filters = []) => filters.reduce((all, f) => { const key = /^([a-z]{2,12}):\S{1,40}$/.exec(String(f))?.[1]; return key ? `${without(all, key)} ${f}` : all; }, String(q ?? "").trim());
+/** The same question for repositories with at most `most` stars, keeping its own lower bound. Answers come ranked by
+ *  stars and GitHub gives the first 1000 of them; asked again from the last star count shown, the next 1000 follow. */
+export function below(q, most) {
+  const n = Math.max(Math.trunc(Number(most)) || 0, 0), m = /(?:^|\s)stars:(?:>(=?)(\d+)|(\d+)\.\.\d+)/.exec(String(q));
+  const from = !m ? 0 : m[3] !== undefined ? Number(m[3]) : Number(m[2]) + (m[1] ? 0 : 1);
+  return `${without(q, "stars")} stars:${Math.min(from, n)}..${n}`.trim();
+}
 const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
 const AVATAR = /^https:\/\/avatars\.githubusercontent\.com\//;
 const cut = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
@@ -26,10 +35,12 @@ export function addressOf(typed) {
 /** The words a person typed, as a search over names, descriptions and topics. */
 export const wordsQuery = (typed) => `${String(typed).trim().slice(0, 120)} in:name,description,topics`;
 /** The address of one page of answers. The page is held to 1..34, since 34 pages of 30 pass GitHub's 1000. */
-export function questionOf({ q, sort = "stars", page = 1 } = {}) {
-  const query = String(q ?? "").trim().slice(0, 200) || SHELVES[0][1], n = Math.min(Math.max(Math.trunc(Number(page)) || 1, 1), 34), by = SORTS.has(sort) ? sort : "stars";
-  return `${API}?q=${encodeURIComponent(query)}&sort=${by}&order=desc&per_page=${PER}&page=${n}`;
+export function questionOf({ q, page = 1 } = {}) {
+  const query = String(q ?? "").trim().slice(0, 200) || FIRST, n = Math.min(Math.max(Math.trunc(Number(page)) || 1, 1), 34);
+  return `${API}?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=${PER}&page=${n}`;
 }
+/** The address of one repository's own record, for a card made from a pasted address. */
+export const recordOf = (address) => (addressOf(address) === address ? `https://api.github.com/repos/${address}` : null);
 /** A repository's cover: the picture GitHub makes for every repository. One fixed address, no API question. */
 export const coverOf = (address) => (addressOf(address) === address ? `https://opengraph.githubassets.com/1/${address}` : "");
 /** Where a repository is opened and run: the shell's own project page, which imports it, holds every file to its git id, and
