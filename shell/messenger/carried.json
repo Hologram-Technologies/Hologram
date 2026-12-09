@@ -43,6 +43,7 @@
     "the room menu offers the access record",
     "and opens it",
     "the rules holo is checked against the page's pin before it is opened",
+    "a rules archive that is refused or cannot be read stops the page; it does not run on its built-in copies",
     "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"
   ],
   "hostsStillNamedInThePage": [

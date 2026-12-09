@@ -49,6 +49,7 @@ const PATCHES = [
   ['["files", "Links"], u &&', '["files", "Links"], ["access", "Access record"], u &&', "the room menu offers the access record"],
   ['a === "info" ? (S.panel = true, drawPanel()) :', 'a === "access" ? accessRecord(r) : a === "info" ? (S.panel = true, drawPanel()) :', "and opens it"],
   ['await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);', () => `await (async () => { const b = new Uint8Array(await (await fetch(new URL("../app.holo", HOME), { cache: "no-store" })).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); if (h !== ${JSON.stringify(named.sha256)}) throw new Error("the rules holo is not the one this page pins"); return (await import("../worker-runtime/index.mjs")).loadArchive(b); })();`, "the rules holo is checked against the page's pin before it is opened"],
+  ["} catch (e) { RULES.note = String(e && e.message || e); }", "} catch (e) { RULES.note = String(e && e.message || e); rulesRefused(RULES.note); }", "a rules archive that is refused or cannot be read stops the page; it does not run on its built-in copies"],
   ["rendezvous: L.tp.ntfyRendezvous(),", `rendezvous: hologramRendezvous(${JSON.stringify(RELAY)}), iceServers: [{ urls: ${JSON.stringify(STUN)} }],`, "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"],
 ];
 // Hologram's relay takes one topic per stream; the engine's ntfy adapter asks for a comma-joined list.
@@ -105,6 +106,20 @@ function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.
     + "<h4>In the path</h4><p>Nothing. Messages go device to device, sealed, each signed by its sender's device. A relay is used only to set up a connection.</p>"
     + "<h4>Every decision, in order</h4><ol>" + li(rows.map((x) => esc(x[0]) + " " + esc(x[1]) + " <small>device " + esc(x[2]) + "</small>")) + "</ol>"
     + "<p><small>" + rows.length + " decisions, each a signed event the room's rules admitted. Refused ones are not kept.</small></p></div>"); }
+// The owner's decision: when the rules archive is refused or cannot be read, the page stops and says why. It does not go on
+// with its built-in copies, since whoever can replace the archive could otherwise choose that unverified state.
+// Everything on the page is made inert and covered. What is not stopped: the engine, if it had already started, still
+// receives in the background until the page is closed or reloaded; nothing can be sent or opened from this page.
+function rulesRefused(why) { if (RULES.stopped) return; RULES.stopped = 1;
+  const still = () => { for (const el of document.body.children) if (el.id !== "stopped" && !el.inert) el.inert = true; };
+  still(); new MutationObserver(still).observe(document.body, { childList: true });   // what the page adds later is made inert too
+  const box = document.createElement("div"), h = document.createElement("h2"), p = document.createElement("p"), q = document.createElement("p"), b = document.createElement("button");
+  box.id = "stopped"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "stopped-h");
+  h.id = "stopped-h"; h.textContent = "Messenger has stopped";
+  p.textContent = "Its rules could not be verified, so it will not run on unverified ones. Nothing can be sent or opened from this page.";
+  q.textContent = "Reason: " + String(why).slice(0, 200);
+  b.textContent = "Try again"; b.setAttribute("data-reload", ""); b.className = "btn";
+  box.append(h, p, q, b); document.body.append(box); b.focus(); }
 function hologramPerson() { try { const r = JSON.parse(localStorage.getItem("holo.account") || "null"); return r && r.prism ? r : null; } catch (e) { return null; } }   // shell/account.mjs RECORD
 
 function hologramRendezvous(base) { const root = base.endsWith("/") ? base : base + "/";
@@ -130,6 +145,7 @@ const LOOK = `:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r
 :root.prism.immersive{--panel:rgba(10,10,12,.5);--raise:rgba(30,30,34,.94);--line:rgba(255,255,255,.12)}
 :root.prism.immersive #list,:root.prism.immersive #panel,:root.prism.immersive #you{backdrop-filter:blur(22px) saturate(1.2)}
 :root.prism #demo{display:none}
+#stopped{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}#stopped h2{margin:0;font-size:18px}#stopped p{margin:0;max-width:440px;color:var(--ink2)}#stopped button{margin-top:10px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);cursor:pointer}
 .access h4{margin:14px 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}.access ul,.access ol{margin:0;padding-left:20px}.access li{padding:3px 0}.access small{color:var(--ink2);margin-left:6px}.access p{margin:0}
 /* framed=rows: the frame draws the conversations, so this page shows only the open one. */
 :root.framed.rows #nav,:root.framed.rows #list{display:none}
