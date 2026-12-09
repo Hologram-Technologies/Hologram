@@ -175,7 +175,7 @@ jobs:
           base=$(sed -n 's/^base //p' import-old.txt)
           sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv-old" screen --store "$RUNNER_TEMP/store-old" --base "$base" \
             --screen "$SCREEN" --mem 3072 --cpus 4 --png "$RUNNER_TEMP/ubuntu/old" --measure 1 --sleep \
-            --setup 'echo kept-before-the-sleep > /run/kept.txt; echo kept-before-the-sleep > /home/holo/kept.txt; mkdir -p /run/big && mount -t tmpfs -o size=600m tmpfs /run/big && head -c 512M /dev/urandom > /run/big/f; echo before_$(sha256sum < /run/big/f); echo before_$(grep MemTotal /proc/meminfo)' \
+            --app 'exec 2>&1; echo kept-before-the-sleep > /run/kept.txt; echo kept-before-the-sleep > /home/holo/kept.txt; mkdir -p /run/big && mount -t tmpfs -o size=600m tmpfs /run/big && head -c 512M /dev/urandom > /run/big/f; echo before_$(sha256sum < /run/big/f); echo before_$(grep MemTotal /proc/meminfo)' \
             > old.txt 2> old.log || echo "hv_screen_exit $?" >> old.txt
           cat old.txt; tail -n 20 old.log
           snap=$(sed -n 's/^snapshot //p' old.txt)
@@ -185,7 +185,7 @@ jobs:
             --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
             > oldwake.txt 2> oldwake.log || echo "hv_screen_exit $?" >> oldwake.txt
           cat oldwake.txt; tail -n 20 oldwake.log
-          b=$(sed -n 's/^setup| before_\([0-9a-f]\{64\}\).*/\1/p' old.txt | head -n 1)
+          b=$(sed -n 's/^app| before_\([0-9a-f]\{64\}\).*/\1/p' old.txt | head -n 1)
           a=$(sed -n 's/^app| after_\([0-9a-f]\{64\}\).*/\1/p' oldwake.txt | head -n 1)
           echo "old sleep: 512 MiB in memory before $b, after $a"
           [ -n "$b" ] && [ "$a" = "$b" ] || { echo "memory did not cross the old sleep whole"; exit 1; }
@@ -201,7 +201,7 @@ jobs:
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 1200 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
             --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --png "$RUNNER_TEMP/ubuntu/big" --measure 1 --sleep \
-            --setup 'mkdir -p /run/big && mount -t tmpfs -o size=6g tmpfs /run/big && head -c 5G /dev/urandom > /run/big/f; echo before_$(sha256sum < /run/big/f); echo before_$(grep MemTotal /proc/meminfo); free -m | sed -n 2p' \
+            --app 'exec 2>&1; mkdir -p /run/big && mount -t tmpfs -o size=6g tmpfs /run/big && head -c 5G /dev/urandom > /run/big/f; echo before_$(sha256sum < /run/big/f); echo before_$(grep MemTotal /proc/meminfo); free -m | sed -n 2p' \
             > big.txt 2> big.log || echo "hv_screen_exit $?" >> big.txt
           cat big.txt; tail -n 20 big.log
           snap=$(sed -n 's/^snapshot //p' big.txt)
@@ -213,8 +213,8 @@ jobs:
               > "bigwake$n.txt" 2> "bigwake$n.log" || echo "hv_screen_exit $?" >> "bigwake$n.txt"
             cat "bigwake$n.txt"; tail -n 20 "bigwake$n.log"
           done
-          b=$(sed -n 's/^setup| before_\([0-9a-f]\{64\}\).*/\1/p' big.txt | head -n 1)
-          bm=$(sed -n 's/^setup| before_MemTotal: *\([0-9]*\) kB.*/\1/p' big.txt | head -n 1)
+          b=$(sed -n 's/^app| before_\([0-9a-f]\{64\}\).*/\1/p' big.txt | head -n 1)
+          bm=$(sed -n 's/^app| before_MemTotal: *\([0-9]*\) kB.*/\1/p' big.txt | head -n 1)
           for n in 1 2; do
             a=$(sed -n 's/^app| after_\([0-9a-f]\{64\}\).*/\1/p' "bigwake$n.txt" | head -n 1)
             am=$(sed -n 's/^app| after_MemTotal: *\([0-9]*\) kB.*/\1/p' "bigwake$n.txt" | head -n 1)
