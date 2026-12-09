@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layers with places: test page</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b0d; color: #e6e6e6; font: 13px/1.5 system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+  #stage { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 13px; }
+  #screen { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); image-rendering: auto; }
+  aside { border-left: 1px solid rgba(255, 255, 255, 0.12); padding: 13px 16px; overflow: auto; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8d8d8d; margin: 16px 0 6px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 13px; margin: 0; }
+  dt { color: #a6a6a6; } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  label { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  button { font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; padding: 4px 10px; margin: 3px 3px 3px 0; cursor: pointer; }
+  input[type="range"] { width: 100%; }
+  #said { color: #a6a6a6; min-height: 3em; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="screen"></canvas></div>
+<aside>
+  <h1>Layers with places</h1>
+  <div id="said">Starting.</div>
+  <h2>What moves</h2>
+  <label><input type="checkbox" id="typing" checked> Typing in the back window</label>
+  <label><input type="checkbox" id="drag" checked> A window dragged round a loop</label>
+  <label><input type="checkbox" id="menu" checked> A menu that opens and closes</label>
+  <label><input type="checkbox" id="clock" checked> A counter behind the back window, changing every frame</label>
+  <label><input type="checkbox" id="front"> Bring the counter to the front</label>
+  <label><input type="checkbox" id="flat"> Also measure the same picture as one flat screen</label>
+  <h2>Now</h2>
+  <dl id="now"></dl>
+  <h2>Each frame, in milliseconds</h2>
+  <dl id="cost"></dl>
+</aside>
+<script type="module" src="./kappa-layers.page.mjs"></script>
+</body>
+</html>

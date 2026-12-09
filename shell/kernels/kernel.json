@@ -190,9 +190,9 @@
     "keys",
     "scene"
    ],
-   "blake3": "blake3:735b9e56a150cbc19c097db7aaa30ddf43b7d5a2fa5de121c1060369abf45d5b",
-   "sha256": "sha256:9cbfcd507b7e23d6031a52b948c82155617f3f7a11b8cefcf5a7077bddd1d6a3",
-   "vectors": 41,
+   "blake3": "blake3:354a71a0ac16f729af19eb22c359bd3c9d1710e96dce53d761f3e932ea125f0f",
+   "sha256": "sha256:4f202edaedd35fd63b03a1cea4f57c4f0737f3f74fae9454ce8f6d64f3a14467",
+   "vectors": 42,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

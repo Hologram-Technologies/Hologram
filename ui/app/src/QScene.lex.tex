@@ -36,13 +36,84 @@ definition{name: sceneNums, parameters: [list : (List Nat)], result: (List Nat),
 
 definition{name: sceneOk, parameters: [list : (List Nat)], result: Bool, body: (((((((((((((WindowDesk::numsLength list) =? 8) && (1 <=? (WindowDesk::nthOr list 0))) && ((WindowDesk::nthOr list 0) <=? (sideMost))) && (1 <=? (WindowDesk::nthOr list 1))) && ((WindowDesk::nthOr list 1) <=? (sideMost))) && ((WindowDesk::nthOr list 2) <=? 1)) && ((WindowDesk::nthOr list 3) <=? 1)) && (1 <=? (WindowDesk::nthOr list 4))) && ((WindowDesk::nthOr list 4) <=? 480)) && ((WindowDesk::nthOr list 5) <=? 100000)) && ((((WindowDesk::nthOr list 6) =? 100) || ((WindowDesk::nthOr list 6) =? 75)) || ((WindowDesk::nthOr list 6) =? 50))) && ((WindowDesk::nthOr list 7) <=? 4096)), executable: true}
 
+definition{name: bias, parameters: [], result: Nat, body: 16384, executable: true}
+
+definition{name: layersMost, parameters: [], result: Nat, body: 64, executable: true}
+
+definition{name: maxOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <? b) then b else a), executable: true}
+
+definition{name: minOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <? b) then a else b), executable: true}
+
+definition{name: leftOf, parameters: [x : Nat], result: Nat, body: (maxOf x (bias)), executable: true}
+
+definition{name: rightOf, parameters: [x : Nat, w : Nat, side : Nat], result: Nat, body: (minOf (x + w) ((bias) + side)), executable: true}
+
+definition{name: spanOf, parameters: [l : Nat, r : Nat], result: Nat, body: (if (l <? r) then (prim subtract r l : Nat) else 0), executable: true}
+
+definition{name: fieldOf, parameters: [list : (List Nat), i : Nat, k : Nat], result: Nat, body: (WindowDesk::nthOr list ((2 + (prim multiply 5 i : Nat)) + k)), executable: true}
+
+definition{name: lOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (leftOf (fieldOf list i 0)), executable: true}
+
+definition{name: rOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 0) (fieldOf list i 2) (WindowDesk::nthOr list 0)), executable: true}
+
+definition{name: tOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (leftOf (fieldOf list i 1)), executable: true}
+
+definition{name: bOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 1) (fieldOf list i 3) (WindowDesk::nthOr list 1)), executable: true}
+
+definition{name: seenAt, parameters: [list : (List Nat), i : Nat], result: Bool, body: (((lOf list i) <? (rOf list i)) && ((tOf list i) <? (bOf list i))), executable: true}
+
+definition{name: insideOf, parameters: [list : (List Nat), a : Nat, b : Nat], result: Bool, body: (((((lOf list a) <=? (lOf list b)) && ((rOf list b) <=? (rOf list a))) && ((tOf list a) <=? (tOf list b))) && ((bOf list b) <=? (bOf list a))), executable: true}
+
+definition{
+  name: coveredFrom,
+  parameters: [list : (List Nat), i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ j => ((((fieldOf list j 4) =? 1) && (insideOf list j i)) || (coveredFrom list i j))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: hiddenOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (if (seenAt list i) then (if (coveredFrom list i i) then 1 else 0) else 1), executable: true}
+
+definition{name: layerOut, parameters: [list : (List Nat), i : Nat, rest : (List Nat)], result: (List Nat), body: (if (seenAt list i) then (cons (prim subtract (lOf list i) (bias) : Nat) (cons (prim subtract (tOf list i) (bias) : Nat) (cons (spanOf (lOf list i) (rOf list i)) (cons (spanOf (tOf list i) (bOf list i)) (cons (hiddenOf list i) rest))))) else (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 rest)))))), executable: true}
+
+definition{
+  name: layersFrom,
+  parameters: [list : (List Nat), n : Nat, fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ f => (layerOut list (prim subtract n (1 + f) : Nat) (layersFrom list n f))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: layersCount, parameters: [list : (List Nat)], result: Nat, body: (prim quotient (prim subtract (WindowDesk::numsLength list) 2 : Nat) 5 0 : Nat), executable: true}
+
+definition{name: layersNums, parameters: [list : (List Nat)], result: (List Nat), body: (layersFrom list (layersCount list) (layersCount list)), executable: true}
+
+definition{
+  name: allAtMost,
+  parameters: [list : (List Nat), most : Nat],
+  result: Bool,
+  body: (match list
+    | List.nil => true
+    | List.cons head rest => ((head <=? most) && (allAtMost rest most))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{name: layersOk, parameters: [list : (List Nat)], result: Bool, body: (((((((7 <=? (WindowDesk::numsLength list)) && ((2 + (prim multiply 5 (layersCount list) : Nat)) =? (WindowDesk::numsLength list))) && ((layersCount list) <=? (layersMost))) && (1 <=? (WindowDesk::nthOr list 0))) && ((WindowDesk::nthOr list 0) <=? (sideMost))) && (1 <=? (WindowDesk::nthOr list 1))) && (((WindowDesk::nthOr list 1) <=? (sideMost)) && (allAtMost list 49152))), executable: true}
+
 definition{name: sceneRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b207363656e65207769746820697473206e756d62657273}
 
 definition{
   name: sceneAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (sceneOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (sceneNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (sceneRefusal)) else (sceneRefusal)),
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (sceneOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (sceneNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (if (layersOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (layersNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (sceneRefusal))) else (sceneRefusal)),
   axioms: [Quot.sound, propext]
 }
 
@@ -122,6 +193,66 @@ theorem{
   name: an_ask_that_is_not_a_scene_s_numbers_is_not_taken,
   parameters: [],
   statement: (((sceneOk (cons 1920 (cons 1080 (cons 1 (cons 1 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat)))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (nil Nat)))))))))) && ((not (sceneOk (cons 0 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 8193 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 2 (cons 0 (cons 60 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 0 (cons 100 (cons 100 (cons 64 (nil Nat))))))))))) && ((not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 90 (cons 64 (nil Nat))))))))))) && (not (sceneOk (cons 1920 (cons 1080 (cons 0 (cons 0 (cons 60 (cons 100 (cons 100 (cons 4097 (nil Nat)))))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_clipped_layer_never_starts_before_the_screen,
+  parameters: [x : Nat],
+  statement: ((bias) <= (leftOf x)),
+  proof: linear_arithmetic{
+    definitions: [bias, leftOf, maxOf]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_clipped_layer_never_ends_after_the_screen,
+  parameters: [x : Nat, w : Nat, side : Nat],
+  statement: ((rightOf x w side) <= ((bias) + side)),
+  proof: linear_arithmetic{
+    definitions: [bias, minOf, rightOf]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_layer_is_clipped_to_the_screen_and_one_wholly_behind_a_solid_layer_is_hidden,
+  parameters: [],
+  statement: ((layersNums (cons 1920 (cons 1080 (cons 16484 (cons 16434 (cons 200 (cons 300 (cons 1 (cons 16334 (cons 17284 (cons 400 (cons 400 (cons 1 (cons 16384 (cons 17334 (cons 100 (cons 100 (cons 1 (cons 16384 (cons 16384 (cons 1920 (cons 1080 (cons 1 (nil Nat)))))))))))))))))))))))) = (cons 100 (cons 50 (cons 200 (cons 300 (cons 0 (cons 0 (cons 900 (cons 350 (cons 180 (cons 0 (cons 0 (cons 950 (cons 100 (cons 100 (cons 1 (cons 0 (cons 0 (cons 1920 (cons 1080 (cons 0 (nil Nat)))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_layer_that_is_not_solid_hides_nothing,
+  parameters: [],
+  statement: ((layersNums (cons 1920 (cons 1080 (cons 16384 (cons 16384 (cons 1920 (cons 1080 (cons 0 (cons 16394 (cons 16394 (cons 50 (cons 50 (cons 1 (nil Nat)))))))))))))) = (cons 0 (cons 0 (cons 1920 (cons 1080 (cons 0 (cons 10 (cons 10 (cons 50 (cons 50 (cons 0 (nil Nat)))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_layer_off_the_screen_is_empty_and_hidden,
+  parameters: [],
+  statement: ((layersNums (cons 1920 (cons 1080 (cons 21384 (cons 16384 (cons 100 (cons 100 (cons 1 (cons 16384 (cons 16384 (cons 1920 (cons 1080 (cons 1 (nil Nat)))))))))))))) = (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 1920 (cons 1080 (cons 0 (nil Nat)))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_layer_covered_only_by_two_others_together_is_still_shown,
+  parameters: [],
+  statement: ((layersNums (cons 1920 (cons 1080 (cons 16384 (cons 16384 (cons 960 (cons 1080 (cons 1 (cons 17344 (cons 16384 (cons 960 (cons 1080 (cons 1 (cons 16384 (cons 16384 (cons 1920 (cons 1080 (cons 1 (nil Nat))))))))))))))))))) = (cons 0 (cons 0 (cons 960 (cons 1080 (cons 0 (cons 960 (cons 0 (cons 960 (cons 1080 (cons 0 (cons 0 (cons 0 (cons 1920 (cons 1080 (cons 0 (nil Nat))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_whole_layers_is_not_taken,
+  parameters: [],
+  statement: (((layersOk (cons 1920 (cons 1080 (cons 16484 (cons 16434 (cons 200 (cons 300 (cons 1 (cons 16334 (cons 17284 (cons 400 (cons 400 (cons 1 (cons 16384 (cons 17334 (cons 100 (cons 100 (cons 1 (cons 16384 (cons 16384 (cons 1920 (cons 1080 (cons 1 (nil Nat)))))))))))))))))))))))) && ((not (layersOk (cons 1920 (cons 1080 (cons 16484 (cons 16434 (cons 200 (cons 300 (cons 1 (cons 16334 (cons 17284 (cons 400 (cons 400 (cons 1 (cons 16384 (cons 17334 (cons 100 (cons 100 (cons 1 (cons 16384 (cons 16384 (cons 1920 (cons 1080 (nil Nat)))))))))))))))))))))))) && ((not (layersOk (cons 1920 (cons 1080 (nil Nat))))) && (not (layersOk (cons 0 (cons 1080 (cons 16384 (cons 16384 (cons 10 (cons 10 (cons 1 (nil Nat))))))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }

@@ -315,3 +315,10 @@ statement = "A scene ask that is not its numbers is refused with the words to as
 theorems = ["App.a_scene_ask_that_is_not_its_numbers_is_refused"]
 failure = "refused: ask scene with its numbers"
 negative = "UI-35"
+
+[[id]]
+id = "UI-36"
+level = "build"
+suite = "app"
+statement = "A scene of layers is decided by a model: each layer is clipped to the screen, a layer off the screen is empty, and a layer wholly behind one solid layer in front is marked hidden; a layer covered only by several others together is still shown"
+theorems = ["QScene.a_clipped_layer_never_starts_before_the_screen", "QScene.a_clipped_layer_never_ends_after_the_screen", "QScene.a_layer_is_clipped_to_the_screen_and_one_wholly_behind_a_solid_layer_is_hidden", "QScene.a_layer_that_is_not_solid_hides_nothing", "QScene.a_layer_off_the_screen_is_empty_and_hidden", "QScene.a_layer_covered_only_by_two_others_together_is_still_shown", "QScene.an_ask_that_is_not_whole_layers_is_not_taken"]

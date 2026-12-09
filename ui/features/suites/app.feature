@@ -267,3 +267,10 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_scene_ask_that_is_not_its_numbers_is_refused
     Then the answer to a scene ask that is not its numbers is exactly: refused: ask scene with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-36 @build
+  Scenario: A scene of layers is decided by a model: each layer is clipped to the screen, a layer off the screen is empty, and a layer wholly behind one solid layer in front is marked hidden; a layer covered only by several others together is still shown
+    Given the model in app/src/QScene.lex.tex
+    When prism-code check has Lean's kernel prove its 7 theorems of layers
+    Then the scene word's answer to a list of layers is the model's numbers
+    And prism-code build replays an ask answered with the model's numbers
