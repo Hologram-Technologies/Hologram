@@ -8,7 +8,7 @@
 use tauri::Url;
 
 /// Hologram's window frame, the page the app opens (desktop-tauri/release.mjs names the same one).
-const HOME: &str = "/window-frame.html";
+const HOME: &str = "window-frame.html";
 
 /// The page a link names on `home`'s origin, or None when it is not a hologram: link to a page of that origin.
 pub fn page_of(link: &str, home: &Url) -> Option<Url> {
@@ -19,7 +19,7 @@ pub fn page_of(link: &str, home: &Url) -> Option<Url> {
     let host = u.host_str().unwrap_or("");
     let rest = format!("{}{}", if host == "open" || host.is_empty() { String::new() } else { format!("/{host}") }, u.path());
     let rest = format!("/{}", rest.trim_start_matches('/'));
-    let path = if rest == "/" { HOME.to_string() } else { rest };
+    let path = if rest == "/" { format!("/{}", crate::first_page(HOME)) } else { rest };
     let query = u.query().map(|q| format!("?{q}")).unwrap_or_default();
     let fragment = u.fragment().map(|f| format!("#{f}")).unwrap_or_default();
     let to = home.join(&format!("{path}{query}{fragment}")).ok()?;

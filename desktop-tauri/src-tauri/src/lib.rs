@@ -118,6 +118,16 @@ fn device_of(kind: Option<&PermissionKind>) -> Device {
 }
 
 /// Hologram's window judge: the labels in, the certified crate's answer out.
+/// Hologram's window frame, the page the app opens on a computer.
+pub(crate) const FRAME: &str = "window-frame.html";
+/// The chat page, which a phone still opens: the frame's phone look is not in yet.
+pub(crate) const CHAT: &str = "agents.html";
+
+/// The page the app opens: the release's own first page on a computer, the chat page on a phone.
+pub(crate) fn first_page(entry: &str) -> &str {
+    if cfg!(mobile) { CHAT } else { entry }
+}
+
 fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKind>) -> Answer {
     window_judge(WindowRequest { scheme: scheme_of(url), origin: origin_of(url, home), kind, device: device_of(device) })
 }
@@ -287,11 +297,12 @@ pub fn run() {
             });
             let (home, url) = match release {
                 Some(release) if !dev && !site => {
-                    let home = release_url(&release.entry);
-                    (home, WebviewUrl::CustomProtocol(format!("{SCHEME}://localhost/{}", release.entry).parse().expect("the release's entry")))
+                    let entry = first_page(&release.entry);
+                    let home = release_url(entry);
+                    (home, WebviewUrl::CustomProtocol(format!("{SCHEME}://localhost/{entry}").parse().expect("the release's entry")))
                 }
                 _ => {
-                    let home: Url = format!("{}/window-frame.html", if dev { DEV } else { SITE }).parse().expect("Hologram's address");
+                    let home: Url = format!("{}/{}", if dev { DEV } else { SITE }, first_page(FRAME)).parse().expect("Hologram's address");
                     (home.clone(), WebviewUrl::External(home))
                 }
             };
