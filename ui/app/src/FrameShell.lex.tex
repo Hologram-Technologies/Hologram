@@ -411,13 +411,23 @@ definition{name: isNarrow, parameters: [width : Nat], result: Bool, body: (width
 
 definition{name: isCompact, parameters: [width : Nat], result: Bool, body: (width <? (pxCompact)), executable: true}
 
-definition{name: sizeClass, parameters: [s : FrameState], result: Nat, body: (if (isCompact (project s width)) then (sizeCompact) else (if (isNarrow (project s width)) then (sizeNarrow) else (sizeRegular))), executable: true}
+definition{name: sizeClassOf, parameters: [width : Nat], result: Nat, body: (if (isCompact width) then (sizeCompact) else (if (isNarrow width) then (sizeNarrow) else (sizeRegular))), executable: true}
+
+definition{name: sizeClass, parameters: [s : FrameState], result: Nat, body: (sizeClassOf (project s width)), executable: true}
+
+definition{name: breaksRegular, parameters: [width : Nat], result: Bool, body: (((pxNarrow) <=? width) && (not ((sizeClassOf width) =? (sizeRegular)))), executable: true}
+
+definition{name: breaksNarrow, parameters: [width : Nat], result: Bool, body: ((((pxCompact) <=? width) && (width <? (pxNarrow))) && (not ((sizeClassOf width) =? (sizeNarrow)))), executable: true}
+
+definition{name: breaksCompact, parameters: [width : Nat], result: Bool, body: ((width <? (pxCompact)) && (not ((sizeClassOf width) =? (sizeCompact)))), executable: true}
 
 definition{name: backs, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (isOn e (onBack)), executable: true}
 
 definition{name: backsPanel, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((backs s e) && (not (isSet (project s overlay)))) && (isSet (project s panel))), executable: true}
 
 definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isCompact (project s width)) && (isFree s)) && ((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab)))), executable: true}
+
+definition{name: breaksDesktop, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((pxNarrow) <=? (project s width)) && ((backsToList s e) || (choosesOnAPhone s e))), executable: true}
 
 definition{name: backsToList, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((backs s e) && (not (isSet (project s overlay)))) && (not (isSet (project s panel)))) && ((isCompact (project s width)) && (not (isSet (project s column))))), executable: true}
 
@@ -836,6 +846,93 @@ theorem{
   statement: ((((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 9, a := 5, b := 0})) column) =? 0) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 8, a := 0, b := 0})) column) =? 0) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 14, a := 2, b := 0})) column) =? 0) && (((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 9, a := 5, b := 0})) column) =? 1) && ((project (step (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 700, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 9, a := 5, b := 0})) column) =? 1))))) = true),
   proof: reflexivity{},
   axioms: []
+}
+theorem{
+  name: every_width_from_760_is_regular,
+  parameters: [width : Nat],
+  statement: ((breaksRegular width) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksRegular,
+      isCompact,
+      isNarrow,
+      pxCompact,
+      pxNarrow,
+      sizeClassOf,
+      sizeCompact,
+      sizeNarrow,
+      sizeRegular
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_width_from_600_to_759_is_narrow,
+  parameters: [width : Nat],
+  statement: ((breaksNarrow width) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksNarrow,
+      isCompact,
+      isNarrow,
+      pxCompact,
+      pxNarrow,
+      sizeClassOf,
+      sizeCompact,
+      sizeNarrow,
+      sizeRegular
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_width_below_600_is_compact,
+  parameters: [width : Nat],
+  statement: ((breaksCompact width) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksCompact,
+      isCompact,
+      isNarrow,
+      pxCompact,
+      pxNarrow,
+      sizeClassOf,
+      sizeCompact,
+      sizeNarrow,
+      sizeRegular
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: from_760_no_phone_rule_ever_fires,
+  parameters: [s : FrameState, e : FrameEvent],
+  statement: ((breaksDesktop s e) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      backs,
+      backsToList,
+      breaksDesktop,
+      choosesOnAPhone,
+      isCompact,
+      isFree,
+      isModal,
+      isOn,
+      isSet,
+      onAddTab,
+      onBack,
+      onChat,
+      onNewChat,
+      onTab,
+      overSettings,
+      pxCompact,
+      pxNarrow
+    ]
+  },
+  axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}
 \end{lexlean}
