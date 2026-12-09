@@ -1,0 +1,135 @@
+\begin{lexlean}{QFit}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: cardHalf, parameters: [], result: Nat, body: 69, executable: true}
+
+definition{name: aboveCard, parameters: [], result: Nat, body: 140, executable: true}
+
+definition{name: dialLarge, parameters: [], result: Nat, body: 144, executable: true}
+
+definition{name: dialSmall, parameters: [], result: Nat, body: 89, executable: true}
+
+definition{name: greetTall, parameters: [], result: Nat, body: 55, executable: true}
+
+definition{name: gapStep, parameters: [], result: Nat, body: 21, executable: true}
+
+definition{name: belowWithButtons, parameters: [], result: Nat, body: 192, executable: true}
+
+definition{name: belowBare, parameters: [], result: Nat, body: 90, executable: true}
+
+definition{name: narrowUnder, parameters: [], result: Nat, body: 600, executable: true}
+
+definition{name: sideMost, parameters: [], result: Nat, body: 20000, executable: true}
+
+definition{name: stackOf, parameters: [dial : Nat, greet : Nat], result: Nat, body: (((if (dial =? 0) then 0 else (dial + (gapStep))) + (if (greet =? 0) then 0 else (greetTall))) + (gapStep)), executable: true}
+
+definition{name: goldenOf, parameters: [h : Nat], result: Nat, body: (prim quotient (prim multiply h 382 : Nat) 1000 0 : Nat), executable: true}
+
+definition{name: middleOf, parameters: [h : Nat, dial : Nat, greet : Nat], result: Nat, body: (if (((stackOf dial greet) + (aboveCard)) <=? (goldenOf h)) then (goldenOf h) else ((stackOf dial greet) + (aboveCard))), executable: true}
+
+definition{name: belowOf, parameters: [buttons : Nat], result: Nat, body: (if (buttons =? 0) then (belowBare) else (belowWithButtons)), executable: true}
+
+definition{name: fitsAt, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: Bool, body: (((middleOf h dial greet) + (belowOf buttons)) <=? h), executable: true}
+
+definition{name: rowOf, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: (List Nat), body: (cons (middleOf h dial greet) (cons dial (cons greet (cons buttons (nil Nat))))), executable: true}
+
+definition{name: largestFor, parameters: [w : Nat], result: Nat, body: (if (w <? (narrowUnder)) then (dialSmall) else (dialLarge)), executable: true}
+
+definition{name: fitFor, parameters: [h : Nat, w : Nat], result: (List Nat), body: (if (fitsAt h (largestFor w) 1 1) then (rowOf h (largestFor w) 1 1) else (if (fitsAt h (dialSmall) 1 1) then (rowOf h (dialSmall) 1 1) else (if (fitsAt h 0 1 1) then (rowOf h 0 1 1) else (if (fitsAt h 0 1 0) then (rowOf h 0 1 0) else (rowOf h 0 0 0))))), executable: true}
+
+definition{name: fitNums, parameters: [list : (List Nat)], result: (List Nat), body: (fitFor (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1)), executable: true}
+
+definition{name: clearAt, parameters: [h : Nat, row : (List Nat)], result: Bool, body: ((((stackOf (WindowDesk::nthOr row 1) (WindowDesk::nthOr row 2)) + (aboveCard)) <=? (WindowDesk::nthOr row 0)) && (((WindowDesk::nthOr row 0) + (belowOf (WindowDesk::nthOr row 3))) <=? h)), executable: true}
+
+definition{name: fitOk, parameters: [list : (List Nat)], result: Bool, body: ((((WindowDesk::numsLength list) =? 2) && ((WindowDesk::nthOr list 0) <=? (sideMost))) && ((WindowDesk::nthOr list 1) <=? (sideMost))), executable: true}
+
+definition{name: fitRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20666974207769746820697473206e756d62657273}
+
+definition{
+  name: fitAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (fitOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (fitNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (fitRefusal)) else (fitRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: in_a_tall_window_the_card_s_middle_is_at_the_golden_section,
+  parameters: [],
+  statement: ((fitFor 1172 1227) = (cons 447 (cons 144 (cons 1 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_a_window_of_middle_height_the_card_sits_just_under_what_is_above_it,
+  parameters: [],
+  statement: ((fitFor 800 1227) = (cons 381 (cons 144 (cons 1 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_a_short_window_the_dial_is_the_small_one,
+  parameters: [],
+  statement: ((fitFor 520 1227) = (cons 326 (cons 89 (cons 1 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_a_shorter_window_the_dial_is_not_shown,
+  parameters: [],
+  statement: ((fitFor 450 1227) = (cons 216 (cons 0 (cons 1 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_a_window_shorter_still_the_round_buttons_are_not_shown,
+  parameters: [],
+  statement: ((fitFor 340 1227) = (cons 216 (cons 0 (cons 1 (cons 0 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_the_shortest_window_only_the_card_is_shown,
+  parameters: [],
+  statement: ((fitFor 260 1227) = (cons 161 (cons 0 (cons 0 (cons 0 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_a_narrow_window_the_dial_is_the_small_one_at_most,
+  parameters: [],
+  statement: ((fitFor 1172 400) = (cons 447 (cons 89 (cons 1 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: at_every_size_tried_nothing_drawn_over_or_under_the_card_overlaps_it_or_leaves_the_window,
+  parameters: [],
+  statement: (((clearAt 293 (fitFor 293 1227)) && ((clearAt 300 (fitFor 300 400)) && ((clearAt 340 (fitFor 340 1227)) && ((clearAt 382 (fitFor 382 1227)) && ((clearAt 450 (fitFor 450 1227)) && ((clearAt 492 (fitFor 492 500)) && ((clearAt 520 (fitFor 520 1227)) && ((clearAt 547 (fitFor 547 1227)) && ((clearAt 640 (fitFor 640 1227)) && ((clearAt 700 (fitFor 700 360)) && ((clearAt 800 (fitFor 800 1227)) && ((clearAt 1080 (fitFor 1080 1920)) && ((clearAt 1172 (fitFor 1172 1227)) && ((clearAt 1440 (fitFor 1440 2560)) && (clearAt 2160 (fitFor 2160 3840)))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_a_window_s_size_is_not_taken,
+  parameters: [],
+  statement: (((fitOk (cons 800 (cons 1200 (nil Nat)))) && ((not (fitOk (cons 800 (nil Nat)))) && ((not (fitOk (cons 800 (cons 1200 (cons 3 (nil Nat)))))) && ((not (fitOk (cons 20001 (cons 1200 (nil Nat))))) && (not (fitOk (cons 800 (cons 20001 (nil Nat))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
