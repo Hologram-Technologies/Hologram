@@ -93,13 +93,9 @@ export async function loadTheme(url, options = {}) {
     align: [number(settings.HorizontalAlignment, 0.5), number(settings.VerticalAlignment, 0.5)],
     background: [color(settings.BackgroundStartColor), color(settings.BackgroundEndColor ?? settings.BackgroundStartColor)],
     scale: number(settings["X-Web-ImageScale"], 0),
-    progress: [], throbber: [], loop: [], fps: 30, blend: false,
+    progress: [], throbber: [], loop: [], fps: 30,
   };
   if (module === "two-step") {
-    // A theme may give its throbber's rate for the web and ask that each frame fade into the next (dots that stay
-    // where they are and only change in light); plymouthd ignores both keys.
-    theme.fps = Math.min(60, Math.max(1, number(settings["X-Web-FramesPerSecond"], 30)));
-    theme.blend = settings["X-Web-Blend"] === "true";
     const declared = (key) => (settings[key] === undefined ? null : Math.max(0, Math.trunc(number(settings[key], 0))));
     [theme.progress, theme.throbber] = await Promise.all([
       loadFrames(dir, "progress-", { ...options, count: declared("X-Web-ProgressFrames") }),
@@ -157,13 +153,6 @@ export function play(theme, canvas, { progress = () => 0, ratio = () => globalTh
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = "high";
     if (image) g.drawImage(image, Math.round(x * r), Math.round(y * r), Math.round(cw * r), Math.round(ch * r));
-    if (theme.blend && !theme.progress.length && !theme.loop.length && theme.throbber.length > 1) {
-      const part = (now - started) / (1000 / theme.fps) - tick;
-      g.globalAlpha = Math.min(1, Math.max(0, part));
-      const next = theme.throbber[(tick + 1) % theme.throbber.length];
-      if (next) g.drawImage(next, Math.round(x * r), Math.round(y * r), Math.round(cw * r), Math.round(ch * r));
-      g.globalAlpha = 1;
-    }
     // A two-step theme's throbber turns under its progress sprite when it has both.
     if (theme.progress.length && theme.throbber.length) {
       const t = theme.throbber[tick % theme.throbber.length];

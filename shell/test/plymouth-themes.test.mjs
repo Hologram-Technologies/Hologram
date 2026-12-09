@@ -82,22 +82,3 @@ test("Hologram's own H is a choice like any other, kept with no files to fetch",
   await readFile(here(`plymouth/hologram/${OWN[0].still}`));
   await readFile(here("plymouth/hologram/hologram.plymouth"));
 });
-
-test("the pulsing H is the app's start mark, number for number", async () => {
-  const { dots, pulse, PULSE_FRAMES, PULSE_SECONDS } = await import("../plymouth/build.mjs");
-  const { OWN } = await import("../boot-themes.mjs");
-  const marks = dots(await readFile(here("favicon.svg"), "utf8"));
-  // opacity .62 to 1 and back, ease-in-out, each dot ahead by half a turn times its distance from the centre.
-  assert.equal(PULSE_SECONDS, 4.8); // the sketch drew 2.4 s; slowed by the owner's word
-  for (let f = 0; f < PULSE_FRAMES; f += 1) for (const d of marks) { const p = pulse(d, f / PULSE_FRAMES); assert.ok(p.scale === 1 && p.glow === 0 && p.alpha >= 0.62 - 1e-9 && p.alpha <= 1 + 1e-9); assert.deepEqual(p.rgb, [244, 243, 238]); }
-  const centre = { x: 0, y: 0, r: 7 }, rim = { x: 104, y: 0, r: 2 };
-  assert.ok(Math.abs(pulse(centre, 0).alpha - 0.62) < 1e-6 && Math.abs(pulse(centre, 0.5).alpha - 1) < 1e-6 && Math.abs(pulse(centre, 0.25).alpha - 0.81) < 1e-6);
-  assert.ok(Math.abs(pulse(rim, 0).alpha - 1) < 1e-6 && Math.abs(pulse(rim, 0.5).alpha - 0.62) < 1e-6);
-  for (const d of marks) assert.ok(Math.abs(pulse(d, 0).alpha - pulse(d, 1).alpha) < 1e-9);
-  const own = OWN.find((t) => t.id === "hologram_pulse");
-  await readFile(here(`plymouth/hologram_pulse/${own.still}`));
-  const theme = await readFile(here("plymouth/hologram_pulse/hologram_pulse.plymouth"), "utf8");
-  assert.ok(theme.includes(`X-Web-ThrobberFrames=${PULSE_FRAMES}
-`) && theme.includes(`X-Web-FramesPerSecond=${PULSE_FRAMES / PULSE_SECONDS}
-`));
-});

@@ -194,7 +194,7 @@ function boot() {
   // The splash: a Plymouth theme (./plymouth/<name>/<name>.plymouth; ?theme=<name> picks another), its progress the
   // share of checks done. Without one, the vector mark draws its own entrance instead.
   const asked = new URLSearchParams(location.search).get("theme");
-  const themeName = /^[a-z0-9_-]{1,64}$/.test(asked ?? "") ? asked : "circle_hud";
+  const themeName = /^[a-z0-9_-]{1,64}$/.test(asked ?? "") ? asked : "hologram";
   let done = 0;
   const total = CHECKS.length;
   const started = performance.now();

@@ -21,12 +21,11 @@ export function keptFiles(name = "holo-boot-themes", { caches = globalThis.cache
 }
 
 /**
- * Hologram's own animations, which ship with the site (./plymouth/<site>/): the dotted H assembling, and the
- * whole H pulsing. Each is offered first in
+ * Hologram's own animations, which ship with the site (./plymouth/<site>/): the dotted H. It is offered first in
  * every group. Chosen, it is kept as a manifest with `site` and no files: nothing is fetched from anywhere else.
  */
 const own = (id, name, still) => Object.freeze({ id, name, plays: "page", site: id, still, licence: "Hologram's own", repo: "", files: Object.freeze({}) });
-export const OWN = Object.freeze([own("hologram", "Hologram", "progress-0045.png"), own("hologram_pulse", "Hologram pulse", "throbber-0000.png")]);
+export const OWN = Object.freeze([own("hologram", "Hologram", "progress-0045.png")]);
 const siteUrl = (site, file = `${site}.plymouth`) => new URL(`./plymouth/${site}/${file}`, import.meta.url);
 const isSite = (m) => typeof m.site === "string" && /^[a-z0-9_-]{1,64}$/.test(m.site);
 
