@@ -145,11 +145,12 @@
     "sleep",
     "size",
     "attach",
-    "cores"
+    "cores",
+    "container"
    ],
-   "blake3": "blake3:c644041c5ede2e3a5f8320ac5a626262e4c18f4409f2cd19ef0d53b19fb45618",
-   "sha256": "sha256:6264918c1bdbbff5f21926854b8489be5b457c92bec5840a40f17475cc3f99f9",
-   "vectors": 167,
+   "blake3": "blake3:53b26c0e4c86becd2b08896efba967c89c1413624b688e870f621dfef4f8982c",
+   "sha256": "sha256:fcf92d5c85cce776716037061bce0256983c2a273952c53fe76630a70f4851fa",
+   "vectors": 185,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
