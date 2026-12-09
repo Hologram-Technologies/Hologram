@@ -43,16 +43,28 @@ export function assemble(dot, p) {
 
 export const PULSE_SIZE = 1056;
 export const PULSE_FRAMES = 24;
+export const PULSE_SECONDS = 2.4;
+// CSS's ease-in-out, cubic-bezier(0.42, 0, 0.58, 1): the curve's height where its width is v.
+const easeInOut = (v) => {
+  const x = clamp(v), at = (u, a, b) => 3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u;
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 40; k += 1) { const mid = (lo + hi) / 2; if (at(mid, 0.42, 0.58) < x) lo = mid; else hi = mid; }
+  return at((lo + hi) / 2, 0, 1);
+};
 /**
- * One dot of the pulsing H at t (0..1, one turn of the loop): every dot is whole at every t; a wave leaves the
- * centre and reaches the rim, lifting each dot it passes (a little larger, brighter, its glow up) and letting it
- * settle. t = 0 and t = 1 are the same picture, so the loop has no seam.
+ * One dot of the pulsing H at t (0..1, one turn of its loop of PULSE_SECONDS). It is the app's start mark, number
+ * for number, as the app's frame sketch drew it:
+ *   .mark g { fill: #f4f3ee }
+ *   .mark circle { animation: pulse 2.4s ease-in-out infinite; animation-delay: calc(var(--d) * -1.2s) }
+ *   @keyframes pulse { 0%, 100% { opacity: .62 } 50% { opacity: 1 } }
+ * where --d is the dot's distance from the centre over 104. Every dot is whole and flat, with no glow; each goes
+ * from 0.62 to 1 and back, the outer ones ahead of the inner by up to half a turn, so light moves through the mark.
  */
 export function pulse(dot, t) {
-  const q = Math.hypot(dot.x, dot.y) / 104;
-  const phase = (((t - q * 0.5) % 1) + 1) % 1;
-  const lift = Math.sin(Math.PI * Math.min(1, phase / 0.55)) ** 2;
-  return dot.big ? { scale: 1 + 0.1 * lift, alpha: 1, glow: 0.35 + 0.65 * lift } : { scale: 1 + 0.25 * lift, alpha: 0.4 + 0.35 * lift, glow: 0 };
+  const d = Math.hypot(dot.x, dot.y) / 104;
+  const u = (((t + d * 0.5) % 1) + 1) % 1;
+  const lift = u < 0.5 ? easeInOut(u / 0.5) : 1 - easeInOut((u - 0.5) / 0.5);
+  return { scale: 1, alpha: 0.62 + 0.38 * lift, glow: 0, rgb: [244, 243, 238] };
 }
 
 /** RGBA pixels of the mark at progress p, SIZE square, on transparent ground. `pose` says how each dot stands at p. */
@@ -60,7 +72,7 @@ export function render(marks, p, size = SIZE, pose = assemble) {
   const unit = size / 208;
   const px = new Float32Array(size * size * 4); // premultiplied
   for (const dot of marks) {
-    const { scale, alpha, glow } = pose(dot, p);
+    const { scale, alpha, glow, rgb: ink = [255, 255, 255] } = pose(dot, p);
     if (alpha <= 0 || scale <= 0) continue;
     const cx = (dot.x + 104) * unit, cy = (dot.y + 104) * unit, r = dot.r * scale * unit;
     const sigma = 3.2 * unit, reach = r + (glow > 0 ? sigma * 3.5 : 1);
@@ -74,7 +86,7 @@ export function render(marks, p, size = SIZE, pose = assemble) {
         if (body <= 0 && halo <= 0.002) continue;
         const i = (y * size + x) * 4;
         // The body over the halo, each over what is already there ("over" in premultiplied light).
-        for (const [a, rgb] of [[halo, GLOW], [body, [255, 255, 255]]]) {
+        for (const [a, rgb] of [[halo, GLOW], [body, ink]]) {
           if (a <= 0) continue;
           const keep = 1 - a;
           px[i] = rgb[0] / 255 * a + px[i] * keep;

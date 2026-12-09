@@ -160,7 +160,8 @@ export function play(theme, canvas, { progress = () => 0, ratio = () => globalTh
     if (theme.blend && !theme.progress.length && !theme.loop.length && theme.throbber.length > 1) {
       const part = (now - started) / (1000 / theme.fps) - tick;
       g.globalAlpha = Math.min(1, Math.max(0, part));
-      g.drawImage(theme.throbber[(tick + 1) % theme.throbber.length], Math.round(x * r), Math.round(y * r), Math.round(cw * r), Math.round(ch * r));
+      const next = theme.throbber[(tick + 1) % theme.throbber.length];
+      if (next) g.drawImage(next, Math.round(x * r), Math.round(y * r), Math.round(cw * r), Math.round(ch * r));
       g.globalAlpha = 1;
     }
     // A two-step theme's throbber turns under its progress sprite when it has both.

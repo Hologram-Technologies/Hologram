@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Hologram pulse
-Description=The Hologram mark, whole from the first frame, a wave of light passing through its dots.
+Description=The Hologram mark, whole from the first frame, light moving through its dots: the app's start mark.
 ModuleName=two-step
 
 [two-step]
@@ -22,8 +22,8 @@ X-Web-ImageScale=2
 # for exactly these files instead of probing for names.
 X-Web-ProgressFrames=0
 X-Web-ThrobberFrames=24
-# One turn of the loop takes two seconds in the page, each frame fading into the next.
-X-Web-FramesPerSecond=12
+# One turn of the loop takes 2.4 seconds in the page, as the app's start mark does, each frame fading into the next.
+X-Web-FramesPerSecond=10
 X-Web-Blend=true
 
 [boot-up]
