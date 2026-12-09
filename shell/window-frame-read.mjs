@@ -10,6 +10,6 @@ export const isFrameShell = (text) => /\n  name: frameSays,\n  parameters: \[\],
 /** { says, codes }: the frame's words (say n is says[n - 1]) and its numbers by group and by size. */
 export const readFrameShell = (text) => readModelWords(text, {
   list: "frameSays", tag: "frame-model.form",
-  groups: ["on", "over", "mode", "do", "host", "px", "kind", "theme", "tone"],
+  groups: ["on", "over", "mode", "do", "host", "px", "kind", "theme", "tone", "size"],
   sizes: { eventNumbers: "frameEventNumbers", stateNumbers: "frameStateNumbers", viewNumbers: "frameViewNumbers", mostSections: "mostSections", mostTabs: "mostTabs", mostKinds: "mostKinds", mostThemes: "mostThemes" },
 });

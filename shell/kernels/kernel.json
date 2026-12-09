@@ -185,8 +185,8 @@
     "home",
     "rooms"
    ],
-   "blake3": "blake3:66272a6db3f60cfe517f53db541243b13ed6e7eb69cf793997d783606cd09401",
-   "sha256": "sha256:777d35f0bac050eb80272d6963395023adc2e70b4bcf4376e3c4841ca68ebc79",
+   "blake3": "blake3:5c446fe8d64a713e88f46d12e8db3a1116aa10d75e2e621341e8a7a39a428757",
+   "sha256": "sha256:a429c572e196e75ee1114b652e39f059d3c3df3b33ad696c12c089c8d86f3135",
    "vectors": 32,
    "source": "https://gethologram.ai/ui/app.holo"
   }
