@@ -79,6 +79,13 @@ jobs:
           cat old.txt; tail -n 20 old.log
           snap=$(sed -n 's/^snapshot //p' old.txt)
           [ -n "$snap" ] || { echo "the shipped engine took no snapshot"; exit 1; }
+          # The control: the same sleep woken by the engine that made it, with the same command.
+          sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv-old" screen --store "$RUNNER_TEMP/store-old" --snapshot "$snap" \
+            --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldsame" \
+            --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
+            > oldsame.txt 2> oldsame.log || echo "hv_screen_exit $?" >> oldsame.txt
+          echo '--- control: the old engine waking its own sleep'; cat oldsame.txt; tail -n 20 oldsame.log
+          echo '--- the new engine waking it'
           sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store-old" --snapshot "$snap" \
             --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/oldwake" \
             --app 'echo after_$(sha256sum < /run/big/f); echo after_$(grep MemTotal /proc/meminfo); echo mem_$(cat /run/kept.txt); echo disk_$(cat /home/holo/kept.txt); echo cpus_$(nproc)' \
@@ -95,6 +102,7 @@ jobs:
       # Test only. Memory above 4 GiB across a sleep: 5 GiB of random bytes held in the guest's memory, hashed
       # before the sleep and after the wake. This is the part two regions add: their dirty pages joined into one sleep.
       - name: 5 GiB in memory across a sleep at the size asked
+        if: always()
         run: |
           cd "$RUNNER_TEMP/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
@@ -130,4 +138,5 @@ jobs:
           path: |
             ${{ runner.temp }}/ubuntu/*.txt
             ${{ runner.temp }}/ubuntu/*.log
+            ${{ runner.temp }}/ubuntu/old*-desktop.png
           if-no-files-found: ignore
