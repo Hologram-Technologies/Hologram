@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { openRules, openMatch, openWake } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
-import { qMatch, qRules, qHear, qWake, LISTEN, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
+import { qMatch, qRules, qHear, qWake, LISTEN, keptTable, phraseNumber, ruleKey, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -87,9 +87,9 @@ test("a kept table that is not a table is refused by the model and let go; one t
   const rules = qRules({ ask, table: [5] });
   assert.equal(await rules.find("anything"), 0);
   assert.deepEqual(rules.table(), []);
-  const held = new Map([["holo.q.rules.2", "{not a table"]]);
+  const held = new Map([["holo.q.rules.3", "{not a table"]]);
   assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, []);
-  held.set("holo.q.rules.2", "[7,1902]");
+  held.set("holo.q.rules.3", "[7,1902]");
   assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, [7, 1902]);
 });
 
@@ -179,4 +179,22 @@ test("Q's own switch is found by its words, typed or as Hey Q, and is never done
   assert.equal(await ears.hear("listen"), null);
   assert.equal(await ears.hear("Listen for Hey Q"), null);
   assert.equal((await ears.hear("dark")).say, "Dark");
+});
+
+test("a rule is kept under the set of its weighty words: order and small words change nothing, another word does", async () => {
+  assert.equal(ruleKey("Night mode!"), "mode night");
+  for (const same of ["mode night", "the night mode, please", "night night mode"]) assert.equal(ruleKey(same), ruleKey("night mode"));
+  for (const other of ["night", "night mode again", "nightmode", "mode"]) assert.notEqual(ruleKey(other), ruleKey("night mode"), other);
+  assert.equal(ruleKey("show me the"), "show me the", "small words only are kept in order");
+  assert.notEqual(ruleKey("the show me"), ruleKey("show me the"));
+  const rules = qRules({ ask });
+  await rules.learn("night mode", DARK);
+  assert.equal(await rules.find("mode night please"), commandNumber(DARK));
+  assert.equal(await rules.find("night"), 0, "a part of the set is not the set");
+  assert.equal(await rules.find("night mode again"), 0);
+  // Said, a rule whose words name another command by themselves could mean two things: nothing is done.
+  const ears = qHear({ match, rules });
+  await rules.learn("light", DARK);
+  assert.equal(await ears.hear("light"), null);
+  assert.equal((await ears.hear("mode night"))?.say, "Dark");
 });

@@ -10386,9 +10386,13 @@ var BY_PERSON = 1;
 var tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
 var weighty = (text) => tokens(text).filter((w) => !SMALL2.has(w));
 var phrase = (text) => tokens(text).join(" ");
+var ruleKey = (text) => {
+  const set = [...new Set(weighty(text))].sort();
+  return set.length ? set.join(" ") : phrase(text);
+};
 var phraseNumber = (text) => {
   let h = 2166136261;
-  for (const b of new TextEncoder().encode(phrase(text))) {
+  for (const b of new TextEncoder().encode(ruleKey(text))) {
     h ^= b;
     h = Math.imul(h, 16777619) >>> 0;
   }
@@ -10452,6 +10456,10 @@ function qHear({ match, rules, facts = () => "" }) {
     const ruled = await rules.find(words2).catch(() => 0);
     const first = (await match.answer(words2, ruled)).find((o) => o.what === "do");
     let plain = Boolean(first) && first.kind !== LISTEN.kind;
+    if (plain && first.from === "rule") {
+      const own = (await match.answer(words2)).find((o) => o.what === "do");
+      if (own && own.say !== first.say) plain = false;
+    }
     if (first && first.from !== "rule") {
       const each = weighty(words2);
       if (!each.length) plain = false;
@@ -10571,7 +10579,7 @@ function qRules({ ask, table = [], keep = () => {
     counts: () => ({ ...counts, rules: table.length / 2 })
   };
 }
-function keptTable(store, name = "holo.q.rules.2") {
+function keptTable(store, name = "holo.q.rules.3") {
   let table = [];
   try {
     const read = JSON.parse(store?.getItem(name) ?? "[]");

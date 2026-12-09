@@ -42,6 +42,25 @@ test("on a script of 15 uses, the 8 the person had to pick the first time are an
   assert.deepEqual(second, { match: 4, rule: 8, person: 0, chat: 3, wrong: 0 });
 });
 
+// A second 16, written before the word-set key was run on them: how a person might say a taught phrase again.
+const SAID_AGAIN = { "night mode": ["mode night please", "switch to night mode"], bright: ["make it bright", "brighter"], web: ["the web please", "open web page"], prefs: ["my prefs", "preferences"], "fresh start": ["start fresh", "a fresh start please"], penguin: ["the penguin", "penguins"], "my documents": ["documents", "show my document"], "tidy up": ["tidy it up", "tidying"] };
+
+test("a taught phrase said again in another order or with small words is answered by its rule; another word is not", async (t) => {
+  const rules = qRules({ ask });
+  await pass(rules);
+  let right = 0, wrong = 0, asked = 0;
+  const missed = [];
+  for (const [taught, again] of Object.entries(SAID_AGAIN)) for (const words of again) {
+    asked += 1;
+    const meant = commandNumber(COMMANDS[TAUGHT.find(([w]) => w === taught)[1]]);
+    const got = await rules.find(words);
+    if (got === meant) right += 1; else if (got) wrong += 1; else missed.push(words);
+  }
+  t.diagnostic(`said again: ${right} of ${asked} answered by the rule, ${wrong} wrongly; not answered: ${missed.join(", ")}`);
+  assert.equal(wrong, 0);
+  assert.deepEqual([right, asked], [10, 16]);
+});
+
 test("nothing carries to a phrase that was not taught: of 16 rewordings, a rule answers 0", async (t) => {
   const rules = qRules({ ask });
   await pass(rules);

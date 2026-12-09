@@ -23,10 +23,16 @@ const OP = { find: 0, keep: 1, undo: 2 }, BY_PERSON = 1;
 /** The words as they are compared: lower case, letters and digits only, plurals folded. */
 export const tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
 const weighty = (text) => tokens(text).filter((w) => !SMALL.has(w));
-/** What a rule is kept under: every word, in order, so "open the browser" and "browser" are different rules. */
+/** The words of a phrase, every one, in order. */
 export const phrase = (text) => tokens(text).join(" ");
-/** The number a phrase is known to the model by (FNV-1a, 32 bits, never 0). Two phrases can share one; then the later rule stands. */
-export const phraseNumber = (text) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(phrase(text))) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h || 1; };
+/**
+ * What a rule is kept under: the set of the words that are not small ones, whatever their order and however often
+ * said, so "night mode", "mode night please" and "the night mode" are one rule, and "night" alone is another. The
+ * set must be the same, never only a part of it. A phrase of small words only is kept under all its words, in order.
+ */
+export const ruleKey = (text) => { const set = [...new Set(weighty(text))].sort(); return set.length ? set.join(" ") : phrase(text); };
+/** The number a phrase's rule key is known to the model by (FNV-1a, 32 bits, never 0). Two phrases can share one; then the later rule stands. */
+export const phraseNumber = (text) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(ruleKey(text))) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h || 1; };
 /** A command as the model numbers it: its event's kind and argument. */
 export const commandNumber = ({ kind, a }) => kind * 100 + a;
 
@@ -103,7 +109,9 @@ export function qHear({ match, rules, facts = () => "" }) {
     if (!phrase(words)) return pass();
     const ruled = await rules.find(words).catch(() => 0);
     const first = (await match.answer(words, ruled)).find((o) => o.what === "do");
-    let plain = Boolean(first) && first.kind !== LISTEN.kind; // whether Q listens for its name is never switched by what was said
+    let plain = Boolean(first) && first.kind !== LISTEN.kind;
+    // A rule and the words' own command that disagree could mean two things: said, neither is done, and the person picks.
+    if (plain && first.from === "rule") { const own = (await match.answer(words)).find((o) => o.what === "do"); if (own && own.say !== first.say) plain = false; } // whether Q listens for its name is never switched by what was said
     if (first && first.from !== "rule") {
       const each = weighty(words);
       if (!each.length) plain = false;
@@ -214,7 +222,7 @@ export function qRules({ ask, table = [], keep = () => {} }) {
 }
 
 /** The table read from the device's store, and the way to keep it. Text that does not read as a table is no table. */
-export function keptTable(store, name = "holo.q.rules.2") {
+export function keptTable(store, name = "holo.q.rules.3") {
   let table = [];
   try { const read = JSON.parse(store?.getItem(name) ?? "[]"); if (Array.isArray(read) && read.length % 2 === 0 && read.every((x) => Number.isSafeInteger(x) && x >= 0)) table = read; } catch { /* none kept */ }
   const keep = (now) => { try { store?.setItem(name, JSON.stringify(now)); } catch { /* not kept */ } };
