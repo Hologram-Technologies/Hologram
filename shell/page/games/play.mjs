@@ -1,6 +1,7 @@
 // The page's side: a shelf of games, one press to play. It holds no rule of any game. It asks a worker for frames,
 // checks every piece against its address, draws, and sends back what the person holds down.
 import { receiver } from "./lib/stream.mjs";
+import { scriptURL } from "../dom.mjs";
 import { drawer as flat, KINDS as FLAT } from "./lib/draw.mjs";
 import { drawer as solid, KINDS as SOLID } from "./lib/solid.mjs";
 import { drawer as raster, KINDS as RASTER } from "./lib/raster.mjs";
@@ -25,7 +26,7 @@ const hint = $("hint");
 
 function workerFor(game) {
   if (game.worker) return game.ready;
-  game.worker = new Worker(new URL("./game-worker.mjs", import.meta.url), { type: "module" });
+  game.worker = new Worker(scriptURL(new URL("./game-worker.mjs", import.meta.url)), { type: "module" });
   game.ready = new Promise((yes, no) => {
     const first = ({ data }) => { if (data.ready) { game.worker.removeEventListener("message", first); game.info = data.ready; yes(data.ready); } else if (data.failed) no(new Error(data.failed)); };
     game.worker.addEventListener("message", first);
@@ -175,7 +176,7 @@ function edit() {
   if (stage.classList.toggle("editing") === false) return;
   if (studio?.game === p.game) return;
   studio?.worker.terminate();
-  const s = studio = { game: p.game, worker: new Worker(new URL("./studio-worker.mjs", import.meta.url), { type: "module" }), seq: 0, made: null, timer: 0, log: [] };
+  const s = studio = { game: p.game, worker: new Worker(scriptURL(new URL("./studio-worker.mjs", import.meta.url)), { type: "module" }), seq: 0, made: null, timer: 0, log: [] };
   note.className = ""; note.textContent = "Loading LexLean..."; text.value = ""; text.disabled = true; keepButton.disabled = true;
   s.worker.onmessage = ({ data }) => {
     if (studio !== s) return;
