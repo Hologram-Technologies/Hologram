@@ -13,6 +13,8 @@
 import { recordAddress } from "./kappa.mjs";
 import { entries } from "./now/feed.mjs";
 import { sources } from "./now/sources.mjs";
+/** True when nobody can see this page: the tab is hidden, or the frame that shows it says its tab is not in view (event 16). */
+const away = () => document.hidden || window.hologramAway === true;
 const KEPT = "hologram.now.kept", LIKES = "hologram.now.interest", ROWS = 6, PACE = 3500, DAY = 864e5;
 const STREAMS = ["jetstream2.us-east.bsky.network", "jetstream1.us-east.bsky.network", "jetstream2.us-west.bsky.network", "jetstream1.us-west.bsky.network"];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -139,7 +141,7 @@ export async function mount(frame, anchorOf) {
 
   // new headlines arrive at a pace a person can read: one every few seconds, none while the page is out of sight
   setInterval(() => {
-    if (document.hidden || !queue.length) return;
+    if (away() || !queue.length) return;
     queue.sort((a, b) => a.record.at - b.record.at); const cat = chosen();
     const i = Math.max(0, queue.findIndex((it) => !cat || it.record.category === cat)), [it] = queue.splice(i, 1);
     held.set(it.address, it); fresh.add(it.address); setTimeout(() => { fresh.delete(it.address); rows.get(it.address)?.classList.remove("n-new"); }, 6000);
@@ -180,7 +182,7 @@ export async function mount(frame, anchorOf) {
 
   // ---- "espn": lists that answer a page ----
   const lists = brands.filter((b) => b.how === "espn");
-  const askLists = () => { if (document.hidden) return; for (const b of lists) fetch(b.address, { credentials: "omit", referrerPolicy: "no-referrer" }).then((a) => (a.ok ? a.json() : null)).then((j) => {
+  const askLists = () => { if (away()) return; for (const b of lists) fetch(b.address, { credentials: "omit", referrerPolicy: "no-referrer" }).then((a) => (a.ok ? a.json() : null)).then((j) => {
     let any = false;
     for (const a of j?.articles ?? []) { const record = { profile: "hologram/now-item/1", brand: b.name, category: b.category, title: String(a.headline ?? "").slice(0, 300), url: https(a.links?.web?.href), picture: https(a.images?.[0]?.url), at: Math.min(Date.parse(a.published), Date.now()) }; if (take(record, null, true)) { stat.espn++; any = true; } }
     if (any) { trim(); drawSoon(); }
@@ -196,20 +198,20 @@ export async function mount(frame, anchorOf) {
   let above = null; try { if (window.parent !== window) above = window.parent.hologramBrowser ?? null; } catch { above = null; }
   const reader = window.hologramBrowser?.read ?? (typeof above?.read === "function" ? (address) => above.read(address) : undefined), feeds = brands.filter((b) => b.how === "feed"); stat.reader = typeof reader === "function"; stat.read = 0; stat.notNow = 0;
   const textOf = (bytes) => (typeof bytes === "string" ? bytes : new TextDecoder().decode(bytes instanceof ArrayBuffer || ArrayBuffer.isView(bytes) ? bytes : Uint8Array.from(bytes ?? [])));
-  const readFeeds = () => { if (document.hidden) return; for (const b of feeds) Promise.resolve().then(() => reader(b.address)).then((a) => {
+  const readFeeds = () => { if (away()) return; for (const b of feeds) Promise.resolve().then(() => reader(b.address)).then((a) => {
     if (!a || a.status < 200 || a.status > 299) { stat.notNow++; return; }
     let any = false; for (const record of entries(textOf(a.bytes), b)) if (take(record, null, true)) { stat.read++; any = true; }
     if (any) { trim(); drawSoon(); }
   }).catch(() => { stat.notNow++; }); };
   if (stat.reader) { readFeeds(); setInterval(readFeeds, 300000); }
   let outsideMade = 0;
-  const askOutside = () => { if (document.hidden) return; fetch(new URL("./now/outside.json", import.meta.url), { credentials: "omit", cache: "no-store" }).then((a) => (a.ok ? a.json() : null)).then((j) => {
+  const askOutside = () => { if (away()) return; fetch(new URL("./now/outside.json", import.meta.url), { credentials: "omit", cache: "no-store" }).then((a) => (a.ok ? a.json() : null)).then((j) => {
     if (!j || j.profile !== "hologram/now-outside/1" || !Array.isArray(j.records) || j.made === outsideMade) return; outsideMade = j.made; stat.outsideAgeMin = Math.round((Date.now() - j.made) / 60000);
     let any = false;
     for (const k of j.records.slice(0, 300)) { if (!k || byName.get(k.record?.brand)?.how !== "feed" || recordAddress(k.record) !== k.address) { stat.refused++; continue; } if (take(k.record, k.address, true)) { stat.outside++; any = true; } }
     if (any) { trim(); drawSoon(); }
   }).catch(() => {}); };
   if (!stat.reader) { askOutside(); setInterval(askOutside, 60000); }
-  addEventListener("visibilitychange", () => { if (!document.hidden) { askLists(); if (!stat.reader) askOutside(); drawSoon(); } });
+  addEventListener("visibilitychange", () => { if (!away()) { askLists(); if (!stat.reader) askOutside(); drawSoon(); } });
   lab.now.items = () => [...held.values()].map((it) => it.record); lab.now.queue = () => queue.length;
 }

@@ -6,6 +6,8 @@
 import { setMarkup, readDoc, scriptURL } from "./dom.mjs";
 import { kappa } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
 import { table, useModel, fill, where } from "./table.mjs";
+/** True when nobody can see this page: the tab is hidden, or the frame that shows it says its tab is not in view (event 16). */
+const away = () => document.hidden || window.hologramAway === true;
 
 const APP = "hologram-prototype";
 const answers = new Map();
@@ -500,7 +502,7 @@ export const player = {
     const draw = (tracks) => { stat.songs = tracks.map((t) => `${t.rank}. ${t.artist} - ${t.title}`); list.replaceChildren(...tracks.map((t, i) => { const r = document.createElement("button"); r.type = "button"; r.className = "p-top"; r.setAttribute("aria-label", `Play ${t.title} by ${t.artist}, number ${t.rank} in the chart`); const n = document.createElement("span"); n.className = "p-rank"; n.textContent = String(t.rank); const a = document.createElement("span"); a.className = "p-cover"; if (t.art) a.style.backgroundImage = `url("${String(t.art).replaceAll('"', "")}")`; const w = document.createElement("span"); w.className = "p-song"; const x = document.createElement("b"); x.textContent = t.title; const y = document.createElement("i"); y.textContent = t.artist; w.append(x, y); r.append(n, a, w); r.onclick = (e) => { e.stopPropagation(); for (const q of tracks) q.pressed = undefined; player.play(tracks.map((q) => ({ ...q })), i); }; return r; })); };
     try { const kept = JSON.parse(localStorage.getItem(TOP_KEY)); if (kept?.length) { draw(kept); stat.fromDevice = true; } } catch {}
     const readTop = () => { const t0 = performance.now(); chart("topsongs", 3).then((got) => { const tracks = got.slice(0, 3).map(charted).filter((t) => t.title && t.artist); if (!tracks.length) return; stat.ms = Math.round(performance.now() - t0); stat.reads++; stat.failed = null; draw(tracks); try { localStorage.setItem(TOP_KEY, JSON.stringify(tracks)); } catch {} for (const t of tracks) videoFor(t).catch(() => {}); }).catch((e) => { stat.failed = String(e.message).slice(0, 60); }); };
-    table.ready.then(readTop); setInterval(() => { if (!document.hidden) readTop(); }, 30 * 60000);
+    table.ready.then(readTop); setInterval(() => { if (!away()) readTop(); }, 30 * 60000);
     paint();
   },
   /** The player as a card in the page's side column: under whatever `anchorOf` gives, as wide as it. The search panel

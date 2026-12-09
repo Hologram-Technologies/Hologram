@@ -20,6 +20,8 @@ import { sender, receiver } from "./stream.mjs";
 import { search as musicSearch, albumTracks, videoFor, player } from "./music.mjs";
 import { table, where } from "./table.mjs";
 import { storySearch, pageSearch, trends, feed, wikimedia, hackerNews, devto, youtube, weather, body, article, extract, located, bluesky, gdelt, matchesCid, live, opened, commons } from "./sources.mjs";
+/** True when nobody can see this page: the tab is hidden, or the frame that shows it says its tab is not in view (event 16). */
+const away = () => document.hidden || window.hologramAway === true;
 
 const BUILD = { wasm: "lexlean-8cc842abbc.wasm", commit: "8cc842abbc", prism: "0.11.14", lean: "4.32.2" };
 const FILES = ["src/Model.lex.tex", "src/Content.lex.tex"];
@@ -935,6 +937,10 @@ if (framed) {
     if (e.source !== window.parent || e.origin !== location.origin || !d) return;
     if (d.hologramFrame === 1 && d.type === "theme") { followTheme(d.theme, d.tones); return; }
     if (d.hologram !== 1) return;
+    // Event 16: whether the frame has this page's tab in view (argument 1) or not (0). A frame keeps the page while
+    // another tab is shown, hidden in a way the browser does not report, so the page is told; it then stops asking for
+    // news and lists as it does in a hidden tab, and catches up when it is in view again.
+    if (d.event === 16) { const was = window.hologramAway === true; window.hologramAway = d.argument === 0; lab.away = window.hologramAway; if (was !== window.hologramAway) dispatchEvent(new Event("visibilitychange")); return; }
     if (d.event === 4) onEvent(4, 0, "");            // back. Search text is not taken from the frame: its field searches the web only (owner, 2026-12-08).
   });
   $("page").addEventListener("auxclick", (e) => { const a = e.target.closest?.("a.link"); if (a && e.button === 1) { e.preventDefault(); linkOut(2, a.href); } });
@@ -954,7 +960,7 @@ lab.polite = politeState;
 lab.read = { outlets: () => [...reads], opens: () => { const all = [...home.seen.values()].filter((x) => x.value && !x.under && x.group === "stream"); return { stories: all.length, whole: all.filter(opens).length }; }, frame: () => ({ ...frameStat, ms: [...frameStat.ms] }), ahead: () => ({ waiting: ahead.queue.length, running: ahead.running, done: ahead.done, kept: ahead.kept, refusing: [...noRead].filter(([, n]) => n >= 2).map(([k]) => k) }), full: (url) => { const it = home.seen.get(url); return it ? fullHere(it) : null; }, state: () => home.reading && { way: home.reading.way ?? null, frame: home.reading.frame ?? null, frameMs: home.reading.frameMs ?? null, text: home.reading.text ?? null, url: home.reading.it.url, address: home.reading.it.kappa, openMs: home.reading.openMs, textMs: home.reading.textMs, blocks: home.reading.blocks, played: home.reading.played, embed: !!home.reading.head.find((w) => w.f1 === 3n), video: home.reading.video ?? null, lines: home.reading.lines.length, more: home.reading.more.length }, open: (url) => { const it = home.seen.get(url); if (it?.value) onEvent(11, numberOf(it), ""); }, close: () => onEvent(4, 0, "") };
 lab.home = { gathered: () => ({ ...home.gathered, list: home.all.filter((it) => it.others?.length).map((it) => [it.source, it.headline.slice(0, 70), it.others.map((x) => [x.source, x.headline.slice(0, 70)]), { drawn: !!it.value, picture: it.pic === null ? "none" : it.pic ? "held" : "loading", section: it.section, place: stream.items.indexOf(it.value) }]) }), live: () => ({ hackerNewsPushes: home.hnPushes ?? 0, hackerNewsOpen: home.hn?.readyState === 1, blueskyPushes: home.pushes, reads: home.reads, rail: home.all.filter((it) => it.group === "trending" && it.pic).sort((x, y) => (y.live ? 1 : 0) - (x.live ? 1 : 0)).slice(0, 5).map((it) => [it.source, it.headline.slice(0, 40), it.pic.f4.split(".")[0].slice(0, 30)]) }), pictures: () => { const kinds = [0, 0, 0], sizes = []; for (const it of home.all) { if (it.picKind != null) kinds[it.picKind]++; if (it.pic) sizes.push(Number(it.pic.f2)); } sizes.sort((x, y) => x - y); return { ...home.pics, keptMs: Math.round(home.pics.keptMs), wallMs: Math.round((home.pics.to ?? 0) - (home.pics.from ?? 0)), items: home.all.length, own: kinds[0], named: kinds[1], tile: kinds[2], rule: table.pictured ? "model" : "built in", medianWide: sizes[sizes.length >> 1] ?? 0, under600: sizes.filter((w) => w < 600).length, examples: home.all.filter((it) => it.picKind === 1).slice(0, 8).map((it) => [it.headline.slice(0, 50), it.pic.f4.split(".")[0]]) }; }, kappa: () => { const two = [...home.routes.entries()].filter(([, v]) => v.size > 1), split = [...home.values.entries()].filter(([, v]) => v.size > 1); return { values: home.routes.size, reachedByTwoRoutes: two.length, example: two[0] && { kappa: two[0][0].slice(0, 23), routes: [...two[0][1]] }, addressesWithTwoValues: split.length, bindings: home.bindings.length, binding: home.bindings[0] }; }, tabs: () => Object.fromEntries(Object.entries(tabReadings).map(([k, r]) => [k, { site: r.data.site, items: r.data.items.length, evidence: r.evidence, recomputedHere: String(r.here).slice(0, 23), url: r.url }])), forgetTabs: () => localStorage.removeItem(TABS_KEY), open: () => ({ slow: home.slow, cidGood: home.cidGood ?? 0, cidBad: home.cidBad ?? 0, watching: home.watching ?? 0, pushes: home.pushes, socket: home.ws?.readyState }), refresh, counts: () => { const c = {}; for (const it of home.seen.values()) { const k = `${CATEGORIES[it.section - 1]}/${it.source}/${it.value ? (it.pic ? 'pictured' : 'tile') : 'no value'}`; c[k] = (c[k] ?? 0) + 1; } return c; }, state: () => ({ on: home.on, reads: home.reads, last: home.last, stream: stream.items.length, offset: stream.offset, filtered: home.filtered }) };
 if (homeMode) {
-  const begin = async () => { if (!s.code?.fns || width === 0) { setTimeout(begin, 30); return; } await refresh(); setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS); };
+  const begin = async () => { if (!s.code?.fns || width === 0) { setTimeout(begin, 30); return; } await refresh(); setInterval(() => { if (!away()) refresh(); }, REFRESH_MS); };
   begin();
   let minute = -1;
   setInterval(() => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); if (home.on && m !== minute) { minute = m; onEvent(1, m, ""); } }, 5000);
@@ -999,7 +1005,7 @@ function onEvent(event, argument, text) {
   if (info) lab.events.push({ event, ms: performance.now() - t0, nodes: info.nodes, kept: info.kept, updated: info.updated, made: info.made, removed: info.removed });
   render();
 }
-setInterval(() => { if (!homeMode && $("clock").checked && !document.hidden) onEvent(1, 0, ""); }, TICK_MS);
+setInterval(() => { if (!homeMode && $("clock").checked && !away()) onEvent(1, 0, ""); }, TICK_MS);
 
 // ---- width: an input the page observes and hands to view ----
 new ResizeObserver((entries) => {
