@@ -771,6 +771,7 @@ function createVfs({ now = () => Date.now() } = {}) {
   };
   let root = node("dir", 493);
   const watchers = /* @__PURE__ */ new Set();
+  const announce = PLATFORM_MICROTASK;
   function walk2(path, syscall, follow = true, depth = { links: 0 }) {
     const full = normalize(path);
     if (full === "/") return { parent: null, name: "", node: root, path: "/" };
@@ -815,7 +816,7 @@ function createVfs({ now = () => Date.now() } = {}) {
         const rest = path.slice(base === "/" ? 1 : base.length + 1);
         if (watcher.recursive || !rest.includes("/")) relative = rest;
       }
-      if (relative !== null) queueMicrotask(() => {
+      if (relative !== null) announce(() => {
         if (!watcher.closed) watcher.listener(event, relative);
       });
     }
@@ -1264,11 +1265,12 @@ async function vfsProvider(vfs, root = "/") {
   const subscribe = (listener) => vfs.fs.watch(normalize(root), { recursive: true }, (_event, name) => listener(name));
   return Object.freeze({ ...provider, files, subscribe });
 }
-var ERRNO, MESSAGE, SYMLOOP_MAX, S_IFDIR, S_IFREG, S_IFLNK, enc2, bytesOf, split, isBlob, blobs;
+var ERRNO, MESSAGE, PLATFORM_MICROTASK, SYMLOOP_MAX, S_IFDIR, S_IFREG, S_IFLNK, enc2, bytesOf, split, isBlob, blobs;
 var init_vfs = __esm({
   "vfs.mjs"() {
     ERRNO = { ENOENT: -2, EEXIST: -17, ENOTDIR: -20, EISDIR: -21, EINVAL: -22, ENOTEMPTY: -39, ELOOP: -40, EPERM: -1, EXDEV: -18 };
     MESSAGE = { ENOENT: "no such file or directory", EEXIST: "file already exists", ENOTDIR: "not a directory", EISDIR: "illegal operation on a directory", EINVAL: "invalid argument", ENOTEMPTY: "directory not empty", ELOOP: "too many symbolic links encountered", EPERM: "operation not permitted", EXDEV: "cross-device link not permitted" };
+    PLATFORM_MICROTASK = globalThis.queueMicrotask.bind(globalThis);
     SYMLOOP_MAX = 40;
     S_IFDIR = 16384;
     S_IFREG = 32768;

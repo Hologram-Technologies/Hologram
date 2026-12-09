@@ -906,9 +906,10 @@ var init_prism_github = __esm({
 });
 
 // vfs.mjs
-var enc9;
+var PLATFORM_MICROTASK, enc9;
 var init_vfs = __esm({
   "vfs.mjs"() {
+    PLATFORM_MICROTASK = globalThis.queueMicrotask.bind(globalThis);
     enc9 = new TextEncoder();
   }
 });
