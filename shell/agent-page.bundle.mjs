@@ -1091,7 +1091,7 @@ var init_agent_kernel = __esm({
       source: ["path", "principal", "mode"],
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
       roster: ["action", "principal", "target", "name", "reach", "consent"],
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -16067,9 +16067,10 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     const passed = checks.every((c) => c.answer === "ok" && c.result?.status === 0);
     const summary = checks.map((c) => ({ tool: c.name, answer: c.answer, status: c.result?.status ?? null }));
     const standing = settings.selfImprove === true ? "granted" : "none";
-    const improved = await ask(kernels, "improve", { proposer: "agent", checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none" });
+    const proposer = settings.principal === "outside" ? "outside" : "agent";
+    const improved = await ask(kernels, "improve", { proposer, checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none", tainted: tools.session?.tainted ? "yes" : "no" });
     if (improved !== "keep") return { answer: improved, checks: summary, heldout };
-    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: "fresh" });
+    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: consent ? "fresh" : standing === "granted" ? "standing" : "none" });
     if (answer !== "load") return { answer, checks: summary, heldout };
     const at = `${root}/${proposal.path}`;
     if (!live.fs.exists(at.slice(0, at.lastIndexOf("/")))) live.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
