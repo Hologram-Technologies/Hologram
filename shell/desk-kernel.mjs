@@ -121,3 +121,5 @@ export const openMatch = (options) => openWord("match", options);
 export const openWake = (options) => openWord("wake", options);
 /** The means word (window-frame-q.mjs): that one word means another, kept on a person's yes. */
 export const openMeans = (options) => openWord("means", options);
+/** What the left column holds of the person's widgets: `dock <op> <widget> <count> <in view> <table…>`. */
+export const openDock = (options) => openWord("dock", options);

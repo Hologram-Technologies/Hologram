@@ -169,3 +169,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_means_ask_that_is_not_its_numbers_is_refused
     Then the answer to means with an op that is none of find, keep and undo is exactly: refused: ask means with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-22 @build
+  Scenario: What the left column holds of the person's widgets is decided by its model: a widget that plays is held though nobody anchored it, only one plays at a time, the one in view is never also held, one that stops stays only if anchored, three are anchored at most, and letting one go leaves the others as they were
+    Given the model in app/src/QDock.lex.tex
+    When prism-code check has Lean's kernel prove its twelve theorems
+    Then the dock word's answer is how many widgets the column holds, which, then the table after
+    And prism-code build replays an ask that one plays, answered with the model's numbers
+
+  @UI-23 @build @rejects
+  Scenario: A dock ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QDock.lex.tex
+    When prism-code check has Lean's kernel prove App.a_dock_ask_that_is_not_its_numbers_is_refused
+    Then the answer to dock for a widget past the count is exactly: refused: ask dock with its numbers
+    And prism-code build replays an acceptance vector answered with that text

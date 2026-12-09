@@ -30,7 +30,7 @@ function warm(src) {
  * The panel and the wall behind the frame. `el` and `icon` are the frame's own makers, `words` its model's words,
  * `modes` the three looks as [name, word, icon], `onMode(name)` asks the model for a look.
  */
-export function themePanel({ el, icon, words, modes, onMode, fetch = globalThis.fetch }) {
+export function themePanel({ el, icon, words, modes, onMode, held = null, fetch = globalThis.fetch }) {
   const wall = el("div", { id: "wall", "aria-hidden": "true" });
   let current = photoOf(saved()) ?? DEFAULT, look = "dark", shown = [], asked = 0, typing = null, peeked = null;
 
@@ -40,7 +40,12 @@ export function themePanel({ el, icon, words, modes, onMode, fetch = globalThis.
     const full = fullOf(photo), quick = localOf(photo) ?? sized(photo, 480, 300);
     if (decoded.get(full)?.ready) { wall.style.backgroundImage = css(full); return; }
     wall.style.backgroundImage = css(quick);
-    if (navigator.onLine !== false) warm(full).then(() => { if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(full)}, ${css(quick)}`; }, () => {});
+    // The sharp copy this device already holds, by its label, before the network is asked for it again.
+    const mine = held ? Promise.resolve(held.get(full)).catch(() => null) : Promise.resolve(null);
+    mine.then((kept) => {
+      if (kept) { if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(kept)}, ${css(quick)}`; return; }
+      if (navigator.onLine !== false) warm(full).then(() => { if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(full)}, ${css(quick)}`; if (held && current === photo) Promise.resolve(held.keep(full)).catch(() => {}); }, () => {});
+    });
   };
 
   const seg = el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...modes.map(([name, word, iconName]) => {

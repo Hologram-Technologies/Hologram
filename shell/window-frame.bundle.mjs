@@ -8,6 +8,50 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// trusted-types.mjs
+var trusted_types_exports = {};
+__export(trusted_types_exports, {
+  POLICY: () => POLICY,
+  checkScriptURL: () => checkScriptURL,
+  scriptURL: () => scriptURL
+});
+function checkScriptURL(input) {
+  const here2 = globalThis.location?.href;
+  let url;
+  try {
+    url = new URL(String(input), here2);
+  } catch {
+    throw new TypeError(`${String(input).slice(0, 200)} is not an address`);
+  }
+  const origin = globalThis.location?.origin;
+  if (origin === void 0 || origin === "null" || url.origin !== origin || !["http:", "https:", "blob:"].includes(url.protocol)) {
+    throw new TypeError(`${url.href.slice(0, 200)} is not a script of this origin, so it is not started`);
+  }
+  return url.href;
+}
+function policy() {
+  if (Object.hasOwn(globalThis, HELD)) return globalThis[HELD];
+  let made = null;
+  try {
+    made = globalThis.trustedTypes?.createPolicy?.(POLICY, { createScriptURL: checkScriptURL }) ?? null;
+  } catch {
+    made = null;
+  }
+  Object.defineProperty(globalThis, HELD, { value: made });
+  return made;
+}
+function scriptURL(input) {
+  const made = policy();
+  return made ? made.createScriptURL(String(input instanceof URL ? input.href : input)) : checkScriptURL(input);
+}
+var POLICY, HELD;
+var init_trusted_types = __esm({
+  "trusted-types.mjs"() {
+    POLICY = "holospace";
+    HELD = Symbol.for("holospace.trusted-types");
+  }
+});
+
 // vendor/prism-code/src/errors.mjs
 var errors_exports = {};
 __export(errors_exports, {
@@ -768,9 +812,9 @@ var init_hash = __esm({
     FIRST = typeof globalThis.InternalError === "function" ? "js" : "wasm";
     pinned = false;
     bytesOf = (base64) => {
-      const text = atob(base64);
-      const out = new Uint8Array(text.length);
-      for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+      const text2 = atob(base64);
+      const out = new Uint8Array(text2.length);
+      for (let i = 0; i < text2.length; i++) out[i] = text2.charCodeAt(i);
       return out;
     };
     isBytes = (value) => value instanceof Uint8Array;
@@ -1059,7 +1103,7 @@ function parseArchiveOnce(source, options = {}) {
   const footer = blake3HexOf(bytes.subarray(bodyEnd));
   const fingerprint = blake3Hex(body);
   const labelMismatches = [];
-  const text = (slice, check, what) => {
+  const text2 = (slice, check, what) => {
     try {
       return decoder.decode(slice);
     } catch {
@@ -1081,7 +1125,7 @@ function parseArchiveOnce(source, options = {}) {
           if (b.length !== MANIFEST_LENGTH) fail("archive.manifest", `application manifest is ${b.length} bytes, expected ${MANIFEST_LENGTH}`);
           const nul = b.indexOf(0);
           if (nul !== MANIFEST_PREFIX_LENGTH - 5) fail("archive.manifest", "application manifest URI has the wrong length");
-          const uri = text(b.subarray(0, nul), "archive.manifest", "the application manifest URI");
+          const uri = text2(b.subarray(0, nul), "archive.manifest", "the application manifest URI");
           if (uri !== APP_MANIFEST_URI) fail("archive.manifest", `application manifest URI is ${uri}`);
           const labelCount = new DataView(b.buffer, b.byteOffset + nul + 1, 4).getUint32(0, true);
           if (labelCount !== 3) fail("archive.manifest", `application manifest declares ${labelCount} labels, expected 3`);
@@ -1099,16 +1143,16 @@ function parseArchiveOnce(source, options = {}) {
         }
         case KIND.METADATA: {
           if (metadata) fail("archive.metadata", "more than one metadata section");
-          metadata = { text: text(b, "archive.metadata", `metadata section ${section.index}`), section: section.index };
+          metadata = { text: text2(b, "archive.metadata", `metadata section ${section.index}`), section: section.index };
           break;
         }
         case KIND.EXTENSION: {
           if (b.length < 2) fail("archive.extension", "extension shorter than its name length");
           const nameLength = b[0] | b[1] << 8;
           if (2 + nameLength > b.length) fail("archive.extension", "extension name overruns the section");
-          const name = text(b.subarray(2, 2 + nameLength), "archive.extension", `the name of extension section ${section.index}`);
+          const name = text2(b.subarray(2, 2 + nameLength), "archive.extension", `the name of extension section ${section.index}`);
           const payload = b.subarray(2 + nameLength);
-          extensions.push({ name, payload, text: text(payload, "archive.extension", `extension ${name}`), section: section.index });
+          extensions.push({ name, payload, text: text2(payload, "archive.extension", `extension ${name}`), section: section.index });
           break;
         }
         case KIND.CONTENT_BLOB: {
@@ -1173,7 +1217,7 @@ function parseArchiveV5(bytes, snapshotSha256) {
   }
   const roles = [...ROLES_V5, ...optional, ROLE_ATTESTATIONS];
   const sections = objects.map((object, index) => ({ index, kind: roles[index], offset: object.offset, length: object.length, body: object.bytes }));
-  const text = (slice, what) => {
+  const text2 = (slice, what) => {
     try {
       return decoder.decode(slice);
     } catch {
@@ -1181,7 +1225,7 @@ function parseArchiveV5(bytes, snapshotSha256) {
       return fail("archive.manifest", `${what} is not UTF-8`);
     }
   };
-  const manifestText = text(objects[0].bytes, "the manifest");
+  const manifestText = text2(objects[0].bytes, "the manifest");
   let holoManifest;
   try {
     holoManifest = JSON.parse(manifestText);
@@ -1194,13 +1238,13 @@ function parseArchiveV5(bytes, snapshotSha256) {
   const labels = [holoManifest.requires, layer("wasm")?.kappa, layer("view")?.kappa];
   const blobs = [3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ label: kappa4(index), content: objects[index].bytes, section: index }));
   const extensions = [
-    { name: MODEL_EXTENSION, payload: objects[2].bytes, text: text(objects[2].bytes, "the provenance object"), section: 2 }
+    { name: MODEL_EXTENSION, payload: objects[2].bytes, text: text2(objects[2].bytes, "the provenance object"), section: 2 }
   ];
   if (objects.length > base) {
     const payload = objects[base].bytes;
-    extensions.push({ name: "https://uor.foundation/extension/attestation-bundle/v1", payload, text: text(payload, "the attestation object"), section: base });
+    extensions.push({ name: "https://uor.foundation/extension/attestation-bundle/v1", payload, text: text2(payload, "the attestation object"), section: base });
   }
-  const metadataText = text(objects[1].bytes, "the source manifest");
+  const metadataText = text2(objects[1].bytes, "the source manifest");
   const listed = Array.isArray(holoManifest.objects) ? holoManifest.objects : [];
   const expected = [1, 3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ role: roles[index], kappa: kappa4(index), length: objects[index].length }));
   const labelMismatches = expected.filter((row, i) => listed[i]?.role !== row.role || listed[i]?.kappa !== row.kappa || listed[i]?.length !== row.length).map((row) => ({ section: roles.indexOf(row.role), label: listed.find((l) => l.role === row.role)?.kappa ?? null, actual: row.kappa }));
@@ -1441,9 +1485,9 @@ function parsedOf(source) {
   if (source && typeof source === "object" && Array.isArray(source.sections) && source.bytes instanceof Uint8Array) return source;
   return parseArchive(asBytes(source));
 }
-function base64Bytes(text, what) {
-  if (typeof text !== "string" || !BASE642.test(text)) fail("attestation.envelope", `${what} is not base64`);
-  let normal = text.replaceAll("-", "+").replaceAll("_", "/").replace(/=+$/, "");
+function base64Bytes(text2, what) {
+  if (typeof text2 !== "string" || !BASE642.test(text2)) fail("attestation.envelope", `${what} is not base64`);
+  let normal = text2.replaceAll("-", "+").replaceAll("_", "/").replace(/=+$/, "");
   if (normal.length % 4 === 1) fail("attestation.envelope", `${what} has an impossible base64 length`);
   normal += "=".repeat((4 - normal.length % 4) % 4);
   const binary = atob(normal);
@@ -2076,8 +2120,8 @@ async function verifyClosure(files) {
   }
   return { stem, glueName, wasmName, provenance, verification: { verified: mismatches.length === 0, mismatches, unverifiable } };
 }
-function numericRequest(text, operations) {
-  const parts = text.split("	");
+function numericRequest(text2, operations) {
+  const parts = text2.split("	");
   if (parts.length !== 4) return { error: "malformed-request" };
   const [version, name, left, right] = parts;
   if (version !== NUMERIC_VERSION) return { error: "unsupported-version" };
@@ -2109,13 +2153,13 @@ function closureDispatch(glue, { profile, model, limits }) {
       fail("closure.model", "numeric closure dispatch needs the model document (application.view.operations); pass { model }");
     }
     return (request) => {
-      let text;
+      let text2;
       try {
-        text = decoder4.decode(request);
+        text2 = decoder4.decode(request);
       } catch {
         return encoder4.encode(`${NUMERIC_VERSION}	error	malformed-request`);
       }
-      const parsed = numericRequest(text, operations);
+      const parsed = numericRequest(text2, operations);
       if (parsed.error) return encoder4.encode(`${NUMERIC_VERSION}	error	${parsed.error}`);
       const answer = glue.calculate(parsed.operation.discriminant, parsed.left, parsed.right);
       if (answer && answer.kind === "ok") return encoder4.encode(`${NUMERIC_VERSION}	ok	${answer.value}`);
@@ -3145,7 +3189,7 @@ var init_verify = __esm({
         result.ok = true;
         return result;
       }
-      const ascii = (text2) => Uint8Array.from(text2, (c) => c.charCodeAt(0));
+      const ascii = (text3) => Uint8Array.from(text3, (c) => c.charCodeAt(0));
       const fromHex3 = (hex4) => Uint8Array.from(hex4.match(/../g), (pair) => parseInt(pair, 16));
       const extensionPrefix = (name) => Uint8Array.from([name.length & 255, name.length >> 8, ...ascii(name)]);
       const DIRECTORY_PREFIX = extensionPrefix(EXTENSION2.APPLICATION_DIRECTORY);
@@ -3163,7 +3207,7 @@ var init_verify = __esm({
         return a.length < b.length;
       }
       const kappa4 = (value) => value.length === LABEL_LENGTH3 && startsWith(value, ascii(LABEL_PREFIX2)) && [...value.subarray(LABEL_PREFIX2.length)].every((b) => HEX_DIGIT.test(String.fromCharCode(b)));
-      const text = (value) => String.fromCharCode(...value);
+      const text2 = (value) => String.fromCharCode(...value);
       function wireProblem(bytes, rows) {
         const count = rows.length;
         if (count !== SECTION_ORDER2.length && count !== SECTION_ORDER2.length + 1) {
@@ -3191,14 +3235,14 @@ var init_verify = __esm({
         for (const [i, blob] of blobs.entries()) {
           if (!kappa4(blob.subarray(0, LABEL_LENGTH3))) return `content blob ${i} does not start with a blake3 label`;
           if (i > 0 && !less(blobs[i - 1].subarray(0, LABEL_LENGTH3), blob.subarray(0, LABEL_LENGTH3))) {
-            return `content blob ${i} (${text(blob.subarray(0, LABEL_LENGTH3))}) is not after ${text(blobs[i - 1].subarray(0, LABEL_LENGTH3))}: blobs are in ascending label order`;
+            return `content blob ${i} (${text2(blob.subarray(0, LABEL_LENGTH3))}) is not after ${text2(blobs[i - 1].subarray(0, LABEL_LENGTH3))}: blobs are in ascending label order`;
           }
         }
         for (const { role, label } of references) {
           const blob = blobs.find((b) => equal2(b.subarray(0, LABEL_LENGTH3), label));
-          if (!blob) return `the application manifest's ${role} reference ${text(label)} names no content blob`;
+          if (!blob) return `the application manifest's ${role} reference ${text2(label)} names no content blob`;
           if (role === APP_MANIFEST2.LABELS[0] && !equal2(blob.subarray(LABEL_LENGTH3), EMPTY_CAPABILITIES)) {
-            return `the capability set blob ${text(label)} is not the empty capability set the wire model admits`;
+            return `the capability set blob ${text2(label)} is not the empty capability set the wire model admits`;
           }
         }
         if (count > SECTION_ORDER2.length) {
@@ -3366,14 +3410,14 @@ var init_verify = __esm({
         if (archive.problem || !archive.sealed) return null;
         const base = ROLES2.length + (version === 6 ? optionalRolesOf2(archive.objects[0].bytes).length : 0);
         if (archive.objects.length !== base + 1) return null;
-        let text;
+        let text2;
         try {
-          text = utf83.decode(archive.objects[base].bytes);
+          text2 = utf83.decode(archive.objects[base].bytes);
         } catch {
           return null;
         }
-        if (text === "" || !text.endsWith("\n")) return null;
-        for (const line of text.slice(0, -1).split("\n")) {
+        if (text2 === "" || !text2.endsWith("\n")) return null;
+        for (const line of text2.slice(0, -1).split("\n")) {
           const decoded2 = decode(new TextEncoder().encode(line));
           const signatures = decoded2.value?.dsseEnvelope?.signatures;
           if (decoded2.error || !Array.isArray(signatures) || signatures.length === 0 || signatures.some((signature) => signature?.sig !== "")) return null;
@@ -3403,7 +3447,7 @@ var init_verify = __esm({
         const { spec, schemaErrors, checkWorld } = context;
         const version = versionOf(bytes) ?? 5;
         const format = FORMATS[version];
-        const KAPPA2 = format.kappa;
+        const KAPPA3 = format.kappa;
         const admitted = new Set(Object.values(spec.FORMAT_REVISIONS).filter((r) => r.holoVersions.includes(version)).flatMap((r) => r.coreWasmContracts));
         const entryOf = (contract2) => contract2 === spec.CORE_WASM_SESSION.CONTRACT || contract2 === spec.CORE_WASM_CHECKPOINT.CONTRACT ? spec.CORE_WASM_SESSION.ENTRY : spec.CORE_WASM.ENTRY;
         const layersOf = (guest2, view, contract2 = spec.CORE_WASM.CONTRACT) => [
@@ -3463,10 +3507,10 @@ var init_verify = __esm({
             if (manifest.schema !== format.manifest) problems.push(`the manifest names schema ${JSON.stringify(manifest.schema)}`);
             if (typeof manifest.name !== "string" || manifest.name.length === 0) problems.push("the manifest names no application");
             if (manifest.basis !== void 0 && !FORMATS[5].kappa.test(manifest.basis)) problems.push("the manifest basis is not a \u03BA-label");
-            if (!KAPPA2.test(manifest.requires)) problems.push("the manifest requires no \u03BA-label");
+            if (!KAPPA3.test(manifest.requires)) problems.push("the manifest requires no \u03BA-label");
             const named2 = (i) => Array.isArray(manifest.layers) ? manifest.layers[i]?.kappa : void 0;
             const declared = Array.isArray(manifest.layers) ? manifest.layers[0]?.contract : void 0;
-            if (canonical(manifest.layers) !== canonical(layersOf(named2(0), named2(1), declared)) || ![named2(0), named2(1)].every((k) => KAPPA2.test(k))) problems.push("the manifest layers are not the wasm and view layers of a holo");
+            if (canonical(manifest.layers) !== canonical(layersOf(named2(0), named2(1), declared)) || ![named2(0), named2(1)].every((k) => KAPPA3.test(k))) problems.push("the manifest layers are not the wasm and view layers of a holo");
             if (canonical(manifest) !== utf83.decode(at(0).payload)) problems.push("the manifest is not canonical JSON");
           }
           if (problems.length === 0) facts.documents.manifest = manifest;
@@ -3686,15 +3730,15 @@ var init_verify = __esm({
         return node.body.subarray(1);
       }
       function time(node) {
-        const text = String.fromCharCode(...node.body);
+        const text2 = String.fromCharCode(...node.body);
         if (node.tag === 23) {
-          const match = /^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/.exec(text);
+          const match = /^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/.exec(text2);
           if (!match) throw new DerError("malformed UTCTime");
           const year = Number(match[1]) >= 50 ? 1900 + Number(match[1]) : 2e3 + Number(match[1]);
           return Date.UTC(year, Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6]));
         }
         if (node.tag === 24) {
-          const match = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(?:\.(\d{1,9}))?Z$/.exec(text);
+          const match = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(?:\.(\d{1,9}))?Z$/.exec(text2);
           if (!match) throw new DerError("malformed GeneralizedTime");
           const millis = match[7] ? Math.floor(Number(`0.${match[7]}`) * 1e3) : 0;
           return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6])) + millis;
@@ -3807,9 +3851,9 @@ var init_verify = __esm({
         table2._ = 63;
         return table2;
       })();
-      function fromBase64(text) {
-        if (typeof text !== "string") throw new Error("base64 text expected");
-        const clean = text.replace(/\s+/g, "").replace(/={0,2}$/, "");
+      function fromBase64(text2) {
+        if (typeof text2 !== "string") throw new Error("base64 text expected");
+        const clean = text2.replace(/\s+/g, "").replace(/={0,2}$/, "");
         const out = new Uint8Array(Math.floor(clean.length * 6 / 8));
         let bits = 0;
         let value = 0;
@@ -3828,9 +3872,9 @@ var init_verify = __esm({
       }
       const toHex3 = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
       const fromHex3 = (hex4) => Uint8Array.from(hex4.match(/../g) ?? [], (h) => parseInt(h, 16));
-      function utf83(text) {
+      function utf83(text2) {
         const bytes = [];
-        for (const ch of text) {
+        for (const ch of text2) {
           const code = ch.codePointAt(0);
           if (code < 128) bytes.push(code);
           else if (code < 2048) bytes.push(192 | code >> 6, 128 | code & 63);
@@ -4056,10 +4100,10 @@ var init_verify = __esm({
         }
         return sn === 0n && der.equalBytes(hash, root);
       }
-      function readCheckpoint(text) {
-        const split = text.indexOf("\n\n");
+      function readCheckpoint(text2) {
+        const split = text2.indexOf("\n\n");
         if (split < 0) return null;
-        const lines = text.slice(0, split + 1).split("\n");
+        const lines = text2.slice(0, split + 1).split("\n");
         lines.pop();
         if (lines.length < 3 || lines[0] === "" || !/^(0|[1-9][0-9]*)$/.test(lines[1])) return null;
         let root;
@@ -4070,7 +4114,7 @@ var init_verify = __esm({
         }
         if (root.length !== 32) return null;
         const signatures = [];
-        for (const line of text.slice(split + 2).split("\n")) {
+        for (const line of text2.slice(split + 2).split("\n")) {
           if (line === "") continue;
           const match = /^— (\S+) (\S+)$/.exec(line);
           if (!match) return null;
@@ -4081,7 +4125,7 @@ var init_verify = __esm({
             return null;
           }
         }
-        return { origin: lines[0], size: lines[1], root, signed: utf83(text.slice(0, split + 1)), signatures };
+        return { origin: lines[0], size: lines[1], root, signed: utf83(text2.slice(0, split + 1)), signatures };
       }
       function pae(payloadType, payload) {
         return concat2(utf83(`DSSEv1 ${utf83(payloadType).length} ${payloadType} ${payload.length} `), payload);
@@ -4305,9 +4349,9 @@ var init_verify = __esm({
         if (!signed) out.push(["tlog.checkpoint", "no signature on the checkpoint from the log's pinned key verifies"]);
         return out;
       }
-      function safeBase64(text) {
+      function safeBase64(text2) {
         try {
-          return fromBase64(text);
+          return fromBase64(text2);
         } catch {
           return new Uint8Array(0);
         }
@@ -4520,9 +4564,9 @@ var init_verify = __esm({
           name() {
             const length = self2.leb();
             need(length);
-            const text = utf83.decode(bytes.subarray(at, at + length));
+            const text2 = utf83.decode(bytes.subarray(at, at + length));
             at += length;
-            return text;
+            return text2;
           }
         };
         return self2;
@@ -4783,21 +4827,21 @@ var init_verify = __esm({
             const position = here2();
             const end = source.indexOf("`", i + 1);
             if (end < 0) throw parseError(position, "a raw string is not closed");
-            const text = source.slice(i + 1, end);
-            push("string", text, position, end + 1 - i);
-            const breaks = text.split("\n").length - 1;
+            const text2 = source.slice(i + 1, end);
+            push("string", text2, position, end + 1 - i);
+            const breaks = text2.split("\n").length - 1;
             if (breaks > 0) {
               line += breaks;
-              lineStart = i - (text.length - text.lastIndexOf("\n") - 1) - 1;
+              lineStart = i - (text2.length - text2.lastIndexOf("\n") - 1) - 1;
             }
           } else if (/[0-9]/.test(c) || c === "-" && /[0-9]/.test(source[i + 1] ?? "")) {
             NUMBER.lastIndex = i;
-            const text = NUMBER.exec(source)[0];
-            push("number", Number(text), here2(), text.length);
+            const text2 = NUMBER.exec(source)[0];
+            push("number", Number(text2), here2(), text2.length);
           } else if (/[A-Za-z_]/.test(c)) {
             IDENTIFIER.lastIndex = i;
-            const text = IDENTIFIER.exec(source)[0];
-            push("identifier", text, here2(), text.length);
+            const text2 = IDENTIFIER.exec(source)[0];
+            push("identifier", text2, here2(), text2.length);
           } else {
             const mark = PUNCTUATION.find((p) => source.startsWith(p, i));
             if (!mark) {
@@ -5319,7 +5363,7 @@ var init_verify = __esm({
         wants("sprintf", 1, "string", format);
         wants("sprintf", 2, "array", args);
         let used = 0;
-        const text = format.replace(/%(.?)/gs, (_, verb) => {
+        const text2 = format.replace(/%(.?)/gs, (_, verb) => {
           if (verb === "%") return "%";
           if (!"svd".includes(verb) || verb === "") throw new BuiltinError(`sprintf has no verb %${verb} in this evaluator; it has %s, %v, %d and %%`);
           if (used >= args.length) throw new BuiltinError(`the sprintf format wants more than the ${args.length} values it was given`);
@@ -5329,7 +5373,7 @@ var init_verify = __esm({
           return display(value);
         });
         if (used !== args.length) throw new BuiltinError(`the sprintf format uses ${used} of the ${args.length} values it was given`);
-        return text;
+        return text2;
       }
       function concat2(separator, items) {
         wants("concat", 1, "string", separator);
@@ -6316,9 +6360,9 @@ var init_verify = __esm({
         return pin;
       }
       function sentence(detail) {
-        let text = detail.charAt(0).toUpperCase() + detail.slice(1);
-        if (!text.endsWith(".")) text += ".";
-        return text.length <= 1024 ? text : `${text.slice(0, 1020)}...`;
+        let text2 = detail.charAt(0).toUpperCase() + detail.slice(1);
+        if (!text2.endsWith(".")) text2 += ".";
+        return text2.length <= 1024 ? text2 : `${text2.slice(0, 1020)}...`;
       }
       const STATEMENTS = Object.freeze([
         { check: "provenance.statement", withholds: "P1", message: "The holo carries no provenance statement." },
@@ -7540,7 +7584,7 @@ var init_volumes = __esm({
     FOLDER_KEY = /^(?:binds?|device|dir|directory|folder|hostpath|mounts?|mountpoint|path|source|src)$/;
     ROOTED = /^(?:[/\\~]|\.{1,2}(?:[/\\]|$)|[a-z]:[/\\]|file:)/i;
     isObject4 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-    isHostPath = (text) => ROOTED.test(text) || /[/\\]/.test(text) && !/^[^/\\]*=/.test(text) && !/^[a-z][a-z0-9+.-]*:\/\//.test(text);
+    isHostPath = (text2) => ROOTED.test(text2) || /[/\\]/.test(text2) && !/^[^/\\]*=/.test(text2) && !/^[a-z][a-z0-9+.-]*:\/\//.test(text2);
     hostFolder = (verb, volume, what) => refused(verb, volume, FOLDER_CHECK, `${what} a host folder, and a volume is a declared store: a host folder would escape what was verified`);
   }
 });
@@ -8134,7 +8178,7 @@ __export(constants_exports, {
   MAGIC: () => MAGIC4,
   OCI: () => OCI,
   PHYSICAL_VERSION: () => PHYSICAL_VERSION,
-  POLICY: () => POLICY,
+  POLICY: () => POLICY2,
   PROVENANCE: () => PROVENANCE,
   SECTION_COUNT: () => SECTION_COUNT,
   SECTION_KIND: () => SECTION_KIND,
@@ -8142,7 +8186,7 @@ __export(constants_exports, {
   TABLE_ENTRY_LENGTH: () => TABLE_ENTRY_LENGTH2,
   WORLDS: () => WORLDS
 });
-var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY;
+var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY2;
 var init_constants = __esm({
   "vendor/prism-code/src/vendor/spec/constants.mjs"() {
     init_assurance_levels();
@@ -8436,7 +8480,7 @@ var init_constants = __esm({
        */
       UNSIGNED: freeze2({ SIGNATURE: "" })
     });
-    POLICY = freeze2({
+    POLICY2 = freeze2({
       INPUT: "prism/policy-input/1",
       INPUT_SCHEMA: "schemas/policy/policy-input-v1.schema.json",
       LANGUAGE: "rego",
@@ -8547,15 +8591,15 @@ function runtime() {
   if (typeof node === "string") return { name: "node", version: node, platform: `${globalThis.process.platform}/${globalThis.process.arch}` };
   return { name: "browser", version: globalThis.navigator?.userAgent ?? null, platform: null };
 }
-function pinned2(text) {
-  if (text === null || text === void 0) return null;
+function pinned2(text2) {
+  if (text2 === null || text2 === void 0) return null;
   let lock;
   try {
-    lock = JSON.parse(text);
+    lock = JSON.parse(text2);
   } catch {
     lock = null;
   }
-  const builder = sdkImageFromLock(text);
+  const builder = sdkImageFromLock(text2);
   return {
     schema: typeof lock?.schema === "string" ? lock.schema : null,
     sdkVersion: typeof lock?.sdk_version === "string" ? lock.sdk_version : null,
@@ -8720,7 +8764,7 @@ function policyCall(call) {
     }
   };
 }
-var isNode, checkModule, attestModule, closureModule, policy, attestations, replay, verify2;
+var isNode, checkModule, attestModule, closureModule, policy2, attestations, replay, verify2;
 var init_verify_namespace = __esm({
   "vendor/prism-code/src/verify-namespace.mjs"() {
     init_attestations();
@@ -8732,7 +8776,7 @@ var init_verify_namespace = __esm({
     checkModule = (member) => nodeOnly(member, () => import("./check.mjs"));
     attestModule = (member) => nodeOnly(member, () => import("./attest.mjs"));
     closureModule = (member) => nodeOnly(member, () => import("./verify-closure.mjs"));
-    policy = Object.freeze({
+    policy2 = Object.freeze({
       /** The shipped policies by name, the names `check` also takes. */
       names: Object.freeze(Object.keys(POLICIES)),
       /** The levels in order, lowest first. */
@@ -8813,7 +8857,7 @@ var init_verify_namespace = __esm({
        * @param {object} [options]
        */
       pullClosure: async (closure, options = void 0) => (await closureModule("pullClosure")).verifyPullClosure(closure, withoutEvidence(options) ?? {}),
-      policy,
+      policy: policy2,
       attestations,
       replay
     });
@@ -9274,11 +9318,11 @@ async function load2(source, options = {}) {
   fail("load.source", "load() takes bytes, a Blob, a path or a URL");
 }
 function memoryCapabilityStore(initial = null) {
-  let text = initial === null || initial === void 0 ? null : typeof initial === "string" ? initial : initial instanceof Uint8Array ? new TextDecoder().decode(initial) : JSON.stringify(initial);
+  let text2 = initial === null || initial === void 0 ? null : typeof initial === "string" ? initial : initial instanceof Uint8Array ? new TextDecoder().decode(initial) : JSON.stringify(initial);
   return Object.freeze({
-    read: () => text,
+    read: () => text2,
     write: (next) => {
-      text = next;
+      text2 = next;
     }
   });
 }
@@ -9652,50 +9696,6 @@ var init_kernel = __esm({
     kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
     pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
     onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
-  }
-});
-
-// trusted-types.mjs
-var trusted_types_exports = {};
-__export(trusted_types_exports, {
-  POLICY: () => POLICY2,
-  checkScriptURL: () => checkScriptURL,
-  scriptURL: () => scriptURL
-});
-function checkScriptURL(input) {
-  const here2 = globalThis.location?.href;
-  let url;
-  try {
-    url = new URL(String(input), here2);
-  } catch {
-    throw new TypeError(`${String(input).slice(0, 200)} is not an address`);
-  }
-  const origin = globalThis.location?.origin;
-  if (origin === void 0 || origin === "null" || url.origin !== origin || !["http:", "https:", "blob:"].includes(url.protocol)) {
-    throw new TypeError(`${url.href.slice(0, 200)} is not a script of this origin, so it is not started`);
-  }
-  return url.href;
-}
-function policy2() {
-  if (Object.hasOwn(globalThis, HELD)) return globalThis[HELD];
-  let made = null;
-  try {
-    made = globalThis.trustedTypes?.createPolicy?.(POLICY2, { createScriptURL: checkScriptURL }) ?? null;
-  } catch {
-    made = null;
-  }
-  Object.defineProperty(globalThis, HELD, { value: made });
-  return made;
-}
-function scriptURL(input) {
-  const made = policy2();
-  return made ? made.createScriptURL(String(input instanceof URL ? input.href : input)) : checkScriptURL(input);
-}
-var POLICY2, HELD;
-var init_trusted_types = __esm({
-  "trusted-types.mjs"() {
-    POLICY2 = "holospace";
-    HELD = Symbol.for("holospace.trusted-types");
   }
 });
 
@@ -10169,6 +10169,550 @@ var init_store = __esm({
   }
 });
 
+// q/orb.mjs
+init_trusted_types();
+var WGSL = `
+struct U {
+  res: vec2f, time: f32, level: f32,
+  bass: f32, mid: f32, treble: f32, onset: f32,
+  energy: f32, warm: f32, dim: f32, gold: f32,
+};
+@group(0) @binding(0) var<uniform> u: U;
+
+const STOPS = array<vec3f, 8>(
+  vec3f(1.0, 0.231, 0.42), vec3f(1.0, 0.62, 0.173), vec3f(1.0, 0.886, 0.29), vec3f(0.275, 0.878, 0.541),
+  vec3f(0.169, 0.831, 1.0), vec3f(0.357, 0.549, 1.0), vec3f(0.78, 0.482, 1.0), vec3f(1.0, 0.231, 0.42));
+
+@vertex fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {
+  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(p[vi], 0.0, 1.0);
+}
+fn hash(p3i: vec3f) -> f32 { var p3 = fract(p3i * 0.1031); p3 = p3 + dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+fn vnoise(x: vec3f) -> f32 {
+  let i = floor(x); let f = fract(x); let w = f * f * (3.0 - 2.0 * f);
+  let n000 = hash(i + vec3f(0.0,0.0,0.0)); let n100 = hash(i + vec3f(1.0,0.0,0.0));
+  let n010 = hash(i + vec3f(0.0,1.0,0.0)); let n110 = hash(i + vec3f(1.0,1.0,0.0));
+  let n001 = hash(i + vec3f(0.0,0.0,1.0)); let n101 = hash(i + vec3f(1.0,0.0,1.0));
+  let n011 = hash(i + vec3f(0.0,1.0,1.0)); let n111 = hash(i + vec3f(1.0,1.0,1.0));
+  let x00 = mix(n000,n100,w.x); let x10 = mix(n010,n110,w.x); let x01 = mix(n001,n101,w.x); let x11 = mix(n011,n111,w.x);
+  return mix(mix(x00,x10,w.y), mix(x01,x11,w.y), w.z) * 2.0 - 1.0;
+}
+fn fbm(p0: vec3f) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (var i = 0; i < 4; i = i + 1) { s = s + a * vnoise(p); p = p * 1.9; a = a * 0.5; } return s; }
+fn srgb2lin(c: vec3f) -> vec3f { return select(c/12.92, pow((c+0.055)/1.055, vec3f(2.4)), c > vec3f(0.04045)); }
+fn lin2srgb(c: vec3f) -> vec3f { let x = max(c, vec3f(0.0)); return select(x*12.92, 1.055*pow(x, vec3f(1.0/2.4))-0.055, x > vec3f(0.0031308)); }
+fn lin2oklab(c: vec3f) -> vec3f {
+  let l = 0.4122214708*c.r + 0.5363325363*c.g + 0.0514459929*c.b;
+  let m = 0.2119034982*c.r + 0.6806995451*c.g + 0.1073969566*c.b;
+  let s = 0.0883024619*c.r + 0.2817188376*c.g + 0.6299787005*c.b;
+  let l_ = pow(max(l,0.0),1.0/3.0); let m_ = pow(max(m,0.0),1.0/3.0); let s_ = pow(max(s,0.0),1.0/3.0);
+  return vec3f(0.2104542553*l_+0.7936177850*m_-0.0040720468*s_, 1.9779984951*l_-2.4285922050*m_+0.4505937099*s_, 0.0259040371*l_+0.7827717662*m_-0.8086757660*s_);
+}
+fn oklab2srgb(c: vec3f) -> vec3f {
+  let l_ = c.x+0.3963377774*c.y+0.2158037573*c.z; let m_ = c.x-0.1055613458*c.y-0.0638541728*c.z; let s_ = c.x-0.0894841775*c.y-1.2914855480*c.z;
+  let l = l_*l_*l_; let m = m_*m_*m_; let s = s_*s_*s_;
+  let lin = vec3f(4.0767416621*l-3.3077115913*m+0.2309699292*s, -1.2684380046*l+2.6097574011*m-0.3413193965*s, -0.0041960863*l-0.7034186147*m+1.7076147010*s);
+  return lin2srgb(lin);
+}
+fn spec(t0: f32) -> vec3f { let t = fract(t0) * 7.0; let k = clamp(i32(floor(t)), 0, 6); let a = lin2oklab(srgb2lin(STOPS[k])); let b = lin2oklab(srgb2lin(STOPS[k+1])); return oklab2srgb(mix(a, b, fract(t))); }
+fn sdf(p: vec3f) -> f32 {
+  let R = 0.82 + u.level * 0.05 + u.onset * 0.03 + sin(u.time * 0.6) * 0.012;
+  let warp = vec3f(u.time*0.05, u.time*0.06, u.time*0.07);
+  let disp = fbm(p * 1.7 + warp) * (0.07 + u.level * 0.20 + u.mid * 0.14 + u.bass * 0.10);
+  return length(p) - R - disp;
+}
+fn nrm(p: vec3f) -> vec3f { let e = vec2f(0.0012, 0.0); return normalize(vec3f(sdf(p+e.xyy)-sdf(p-e.xyy), sdf(p+e.yxy)-sdf(p-e.yxy), sdf(p+e.yyx)-sdf(p-e.yyx))); }
+fn gline(x: f32) -> f32 { return smoothstep(0.42, 0.5, abs(fract(x) - 0.5)); }
+fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))); }
+fn aces(x: vec3f) -> vec3f { let a=2.51; let b=0.03; let c=2.43; let d=0.59; let e=0.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e), vec3f(0.0), vec3f(1.0)); }
+
+@fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
+  let uv = (fc.xy - 0.5 * u.res) / u.res.y;
+  let ro = vec3f(0.0, 0.0, 3.6);
+  let rd = normalize(vec3f(uv.x, -uv.y, -1.5));
+  let spin = u.time / 7.0 * (1.0 + u.level * 1.6 + u.treble * 1.4) * (0.4 + 0.6 * u.energy);
+  var t = 0.0; var glow = 0.0; var neb = 0.0; var hit = false; var hp = vec3f(0.0);
+  var omega = 1.2; var prevD = 1e9; var stepLen = 0.0;
+  for (var i = 0; i < 72; i = i + 1) {
+    let p = ro + rd * t; let d = sdf(p);
+    if (omega > 1.0 && (d + prevD) < stepLen) { t = t - stepLen; omega = 1.0; prevD = 1e9; continue; }
+    prevD = d;
+    glow = glow + 0.012 / (1.0 + d * d * 42.0);
+    if (d < 0.0) { neb = neb + (0.5 + 0.5 * fbm(p * 2.72 + vec3f(u.time * 0.09))) * 0.05; }
+    if (d < 0.0015) { hit = true; hp = p; break; }
+    stepLen = max(d * omega, 0.004); t = t + stepLen;
+    if (t > 6.0) { break; }
+  }
+  var col = vec3f(0.0); var alpha = 0.0;
+  if (hit) {
+    let n = nrm(hp);
+    let lon = atan2(n.x, n.z) / 6.2831853 + 0.5;
+    let lat = acos(clamp(n.y, -1.0, 1.0)) / 3.14159265;
+    let hue = lon + spin + 0.18 * n.y;
+    let base = spec(hue);
+    let fres = pow(1.0 - max(dot(n, -rd), 0.0), 2.5);
+    let ld = normalize(vec3f(-0.4, 0.7, 0.5));
+    let diff = 0.5 + 0.5 * max(dot(n, ld), 0.0);
+    let irid = spec(hue + fres * 0.30 + u.treble * 0.08);
+    let bodyHue = mix(base, irid, fres * 0.45);
+    let A = lon * 18.0; let B = lat * 11.0; let pf = sin(lat * 3.14159265);
+    let g = max(gline(B), max(gline(A + B * 0.5), gline(A - B * 0.5))) * pf;
+    let face = bodyHue * (0.28 + 0.30 * diff);
+    let dofs = 0.020 * (0.5 + fres);
+    let edgeRGB = vec3f(spec(hue - dofs).r, spec(hue).g, spec(hue + dofs).b);
+    let edge = (edgeRGB * 1.7 + vec3f(0.22, 0.22, 0.32)) * (0.7 + 0.6 * fres);
+    col = mix(face, edge, g) + bodyHue * fres * 0.55;
+    col = col * (0.9 + u.level * 0.45 + u.onset * 0.5);
+    alpha = max(g, 0.34 + 0.45 * fres);
+  }
+  let ncol = spec(spin + 0.55 + neb);
+  col = col + ncol * neb * (0.7 + u.level * 0.9 + u.bass * 0.8);
+  let gcol = spec(spin + 0.25);
+  col = col + gcol * glow * (0.6 + u.level * 1.0 + u.treble * 0.7);
+  alpha = max(alpha, clamp((glow + neb * 0.6) * 1.2, 0.0, 1.0));
+  if (u.gold > 0.0) { col = mix(col, vec3f(1.0, 0.78, 0.20) * (0.4 + 0.9 * length(col)), u.gold); }
+  col.r = col.r * (1.0 + u.warm * 0.10);
+  col.b = col.b * (1.0 - u.warm * 0.30);
+  col = col * (1.0 - u.dim * 0.4);
+  col = aces(col * 1.18);
+  col = col + (ign(fc.xy + u.time * 60.0) - 0.5) * (1.5 / 255.0);
+  col = clamp(col, vec3f(0.0), vec3f(1.0));
+  return vec4f(col * alpha, alpha);
+}`;
+var WORKER_BODY = [
+  "const WGSL = __WGSL__;",
+  "let dev=null, ctx=null, pipeline=null, bind=null, ubuf=null, uf=null, raf=0, running=false, dead=false, canvas=null;",
+  "let dpr=1, ssMax=1, scale=1, minScale=0.5, cssW=64, cssH=64;",
+  // backing = css × dpr × scale; scale climbs to ssMax (SSAA) with headroom, drops under load — the native orb's ladder
+  "let mode=0, extLevel=-1, cur=0.0, gcur=0.0, dbg=false, fc=0, lastT=0, emaDt=0;",
+  // mode: 0 idle · 1 listening · 2 thinking · 3 speaking. cur = eased base level; gcur = eased gold (mind-flare) wash; extLevel = live speech amplitude (0..1) or -1.
+  "const NOW=function(){return (typeof performance!=='undefined')?performance.now():Date.now();};",
+  "const RAF=(typeof requestAnimationFrame==='function')?requestAnimationFrame:function(f){return setTimeout(function(){f(NOW());},16);};",
+  "const CAF=(typeof cancelAnimationFrame==='function')?cancelAnimationFrame:clearTimeout;",
+  "function resize(){var s=dpr*scale;var w=Math.max(1,Math.round(cssW*s)),h=Math.max(1,Math.round(cssH*s)); if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}}",
+  // Q-state-reactive level, calibrated to the NATIVE orb's idle: at rest level eases to 0 (energy 1), so the
+  // idle animation is exactly the OS home-tab orb — breath sin(t·0.6)·0.012, spin t/7, fbm skin 0.07. States
+  // modulate on top: listening = alert; thinking = livelier + the OS gold mind-flare wash; speaking = pulse to
+  // live amplitude (extLevel) or a synthetic speech cadence. cur/gcur ease so transitions read as intent.",
+  "function frame(){ if(!running||dead) return; var t=NOW()/1000; var base, osc, gold=0;",
+  "  if(mode===2){ base=0.35; osc=0.10*Math.sin(t*3.4); gold=0.30+0.20*Math.sin(t*3.4); }",
+  "  else if(mode===1){ base=0.22; osc=0.05*Math.sin(t*2.0); }",
+  "  else if(mode===3){ base=0.32; osc=(extLevel>=0?0.0:0.30*Math.abs(Math.sin(t*6.5))); }",
+  "  else { base=0.0; osc=0.0; }",
+  "  var live=(extLevel>=0&&(mode===1||mode===3))?extLevel*0.6:0.0;",
+  // REAL audio amplitude swells the orb (listening to you · speaking as Q)
+  "  cur+=(base-cur)*0.06; gcur+=(gold-gcur)*0.08; var lvl=Math.max(0.0, cur+osc+live);",
+  "  var now=NOW(); if(lastT){ emaDt=emaDt?emaDt*0.9+(now-lastT)*0.1:(now-lastT); } lastT=now;",
+  "  if(((++fc)%24)===0&&emaDt>0){ var fps=1000/emaDt;",
+  // frame-time adaptive resolution (the native ladder): drop fast under load, climb slow into SSAA headroom → sharp AND never laggy
+  "    if(fps<50&&scale>minScale){ scale=Math.max(minScale,scale-0.25); resize(); }",
+  "    else if(fps>58&&scale<ssMax){ scale=Math.min(ssMax,scale+0.25); resize(); } }",
+  "  if(dbg&&(fc%15)===0){ try{ self.postMessage({t:'lvl', v:lvl, mode:mode}); }catch(e){} }",
+  "  uf[0]=canvas.width; uf[1]=canvas.height; uf[2]=t; uf[3]=lvl;",
+  "  uf[4]=0; uf[5]=0; uf[6]=0; uf[7]=0; uf[8]=1; uf[9]=0; uf[10]=0; uf[11]=gcur;",
+  // bass/mid/treble/onset idle at 0 and energy at 1 — the native orb's values when no live meter feeds it
+  "  dev.queue.writeBuffer(ubuf,0,uf); var view; try{ view=ctx.getCurrentTexture().createView(); }catch(e){ raf=RAF(frame); return; } var enc=dev.createCommandEncoder(); var pass=enc.beginRenderPass({colorAttachments:[{view:view,clearValue:{r:0,g:0,b:0,a:0},loadOp:'clear',storeOp:'store'}]}); pass.setPipeline(pipeline); pass.setBindGroup(0,bind); pass.draw(3); pass.end(); dev.queue.submit([enc.finish()]); raf=RAF(frame); }",
+  "self.onmessage=async function(e){ var m=e.data||{}; try{",
+  "  if(m.t==='probe'){ try{ if(!navigator.gpu) throw new Error('no gpu'); var a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'}); if(!a) throw new Error('no adapter'); var d=await a.requestDevice(); if(d.destroy) d.destroy(); self.postMessage({t:'probe-ok'}); }catch(err){ self.postMessage({t:'fail',err:'probe: '+String(err&&err.message||err)}); } return; }",
+  "  if(m.t==='init'){ try{",
+  "    canvas=m.canvas; dpr=m.dpr||1; ssMax=m.ss||1; scale=Math.min(ssMax,Math.max(1,(m.minPR||1)/dpr)); minScale=scale; cssW=m.cssW||64; cssH=m.cssH||64; dbg=!!m.debug;",
+  "    var a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'}); if(!a) throw new Error('no adapter'); dev=await a.requestDevice(); if(dev.lost) dev.lost.then(function(){dead=true;});",
+  "    ctx=canvas.getContext('webgpu'); if(!ctx) throw new Error('no webgpu ctx'); var fmt=navigator.gpu.getPreferredCanvasFormat(); ctx.configure({device:dev,format:fmt,alphaMode:'premultiplied'});",
+  "    uf=new Float32Array(12); ubuf=dev.createBuffer({size:48,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});",
+  "    dev.pushErrorScope('validation'); var mod=dev.createShaderModule({code:WGSL});",
+  "    pipeline=dev.createRenderPipeline({layout:'auto',vertex:{module:mod,entryPoint:'vs'},fragment:{module:mod,entryPoint:'fs',targets:[{format:fmt,blend:{color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}]},primitive:{topology:'triangle-list'}});",
+  "    var perr=await dev.popErrorScope(); if(perr) throw new Error('wgsl: '+perr.message);",
+  "    bind=dev.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:ubuf}}]});",
+  "    resize(); running=true; raf=RAF(frame); self.postMessage({t:'ready'});",
+  "  }catch(err){ self.postMessage({t:'fail',err:String(err&&err.message||err)}); } return; }",
+  "  if(!canvas) return;",
+  "  if(m.t==='size'){ cssW=m.cssW||cssW; cssH=m.cssH||cssH; dpr=m.dpr||dpr; resize(); }",
+  "  else if(m.t==='sig'){ mode=m.mode||0; extLevel=(typeof m.level==='number'?m.level:-1); }",
+  "  else if(m.t==='pause'){ if(running){ running=false; if(raf){ CAF(raf); raf=0; } } }",
+  // off-screen/backgrounded → halt the loop, KEEP the device (cheap resume)
+  "  else if(m.t==='resume'){ if(!running && !dead && canvas){ running=true; raf=RAF(frame); } }",
+  "  else if(m.t==='stop'){ running=false; if(raf){ CAF(raf); raf=0; } try{ if(dev&&dev.destroy) dev.destroy(); }catch(e){} }",
+  "}catch(err){ try{ self.postMessage({t:'fail',err:String(err&&err.message||err)}); }catch(e2){} } };"
+].join("\n");
+var WORKER_SRC = WORKER_BODY.replace("__WGSL__", JSON.stringify(WGSL));
+function mountGpuOrb(canvas, opts) {
+  opts = opts || {};
+  const ok = typeof navigator !== "undefined" && navigator.gpu && typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined" && canvas && canvas.transferControlToOffscreen;
+  if (!ok) return null;
+  let worker = null, url = null, stopped = false, transferred = false, fellBack = null, timer = 0, ro = null, pendingSig = null, onQState = null;
+  const handle = {
+    fallback: false,
+    mode: "webgpu-worker",
+    pause() {
+      try {
+        if (worker && !stopped) worker.postMessage({ t: "pause" });
+      } catch (e) {
+      }
+      if (fellBack && fellBack.pause) {
+        try {
+          fellBack.pause();
+        } catch (e) {
+        }
+      }
+    },
+    resume() {
+      try {
+        if (worker && !stopped) worker.postMessage({ t: "resume" });
+      } catch (e) {
+      }
+      if (fellBack && fellBack.resume) {
+        try {
+          fellBack.resume();
+        } catch (e) {
+        }
+      }
+    },
+    stop() {
+      stopped = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      try {
+        if (ro) ro.disconnect();
+      } catch (e) {
+      }
+      try {
+        if (typeof window !== "undefined" && onQState) window.removeEventListener("holo-q-state", onQState);
+      } catch (e) {
+      }
+      try {
+        if (worker) {
+          worker.postMessage({ t: "stop" });
+          worker.terminate();
+        }
+      } catch (e) {
+      }
+      try {
+        if (url) URL.revokeObjectURL(url);
+      } catch (e) {
+      }
+      if (fellBack && fellBack.stop) {
+        try {
+          fellBack.stop();
+        } catch (e) {
+        }
+      }
+    }
+  };
+  function toWebgl() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = 0;
+    }
+    try {
+      if (worker) worker.terminate();
+    } catch (e) {
+    }
+    if (stopped || transferred || fellBack) return;
+    fellBack = mountWebglOrb(canvas);
+    handle.mode = fellBack && !fellBack.fallback ? "webgl" : "none";
+  }
+  try {
+    url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }));
+    worker = new Worker(scriptURL(url));
+  } catch (e) {
+    return mountWebglOrb(canvas);
+  }
+  const dpr = () => Math.min(typeof window !== "undefined" && window.devicePixelRatio || 1, 3);
+  const cw = () => canvas.clientWidth || 64, ch = () => canvas.clientHeight || 64;
+  worker.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.t === "probe-ok") {
+      if (stopped) return;
+      let off;
+      try {
+        off = canvas.transferControlToOffscreen();
+        transferred = true;
+      } catch (err) {
+        toWebgl();
+        return;
+      }
+      try {
+        worker.postMessage({ t: "init", canvas: off, dpr: dpr(), ss: Math.max(2, Math.ceil(2 / dpr())), minPR: 2, cssW: cw(), cssH: ch(), debug: !!opts.debug }, [off]);
+      } catch (err) {
+        toWebgl();
+      }
+    } else if (m.t === "ready") {
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      if (pendingSig) {
+        forwardSig(pendingSig.mode, pendingSig.level);
+        pendingSig = null;
+      }
+    } else if (m.t === "lvl") {
+      handle.level = m.v;
+      handle.stateMode = m.mode;
+      if (typeof handle.onLevel === "function") {
+        try {
+          handle.onLevel(m.v, m.mode);
+        } catch (e2) {
+        }
+      }
+    } else if (m.t === "fail") {
+      toWebgl();
+    }
+  };
+  worker.onerror = () => toWebgl();
+  timer = setTimeout(toWebgl, 4500);
+  try {
+    worker.postMessage({ t: "probe" });
+  } catch (e) {
+    toWebgl();
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(() => {
+      if (transferred && worker && !stopped) {
+        try {
+          worker.postMessage({ t: "size", cssW: cw(), cssH: ch(), dpr: dpr() });
+        } catch (e) {
+        }
+      }
+    });
+    try {
+      ro.observe(canvas);
+    } catch (e) {
+    }
+  }
+  const MODE_MAP = { idle: 0, listening: 1, thinking: 2, speaking: 3 };
+  function forwardSig(modeNum, level) {
+    if (worker && transferred && !stopped) {
+      try {
+        worker.postMessage({ t: "sig", mode: modeNum, level });
+      } catch (e) {
+      }
+    } else pendingSig = { mode: modeNum, level };
+  }
+  handle.signal = function(s) {
+    s = s || {};
+    forwardSig(MODE_MAP[s.mode] || 0, typeof s.level === "number" ? s.level : -1);
+  };
+  onQState = (e) => handle.signal(e && e.detail || {});
+  if (typeof window !== "undefined") {
+    try {
+      window.addEventListener("holo-q-state", onQState);
+    } catch (e) {
+    }
+  }
+  return handle;
+}
+function budgetByVisibility(canvas, h) {
+  try {
+    if (!h || typeof h.pause !== "function" || typeof h.resume !== "function") return h;
+    if (typeof document === "undefined") return h;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      const t = setTimeout(function() {
+        try {
+          h.pause();
+        } catch (e) {
+        }
+      }, 450);
+      const os2 = h.stop && h.stop.bind(h);
+      h.stop = function() {
+        try {
+          clearTimeout(t);
+        } catch (e) {
+        }
+        if (os2) os2();
+      };
+      return h;
+    }
+    let gone = false;
+    const onVis = function() {
+      if (gone) return;
+      try {
+        document.hidden ? h.pause() : h.resume();
+      } catch (e) {
+      }
+    };
+    try {
+      document.addEventListener("visibilitychange", onVis);
+    } catch (e) {
+    }
+    const os = h.stop && h.stop.bind(h);
+    h.stop = function() {
+      gone = true;
+      try {
+        document.removeEventListener("visibilitychange", onVis);
+      } catch (e) {
+      }
+      if (os) os();
+    };
+    if (document.hidden) onVis();
+    return h;
+  } catch (e) {
+    return h;
+  }
+}
+function mountOrb(canvas, opts) {
+  const h = mountGpuOrb(canvas, opts) || mountWebglOrb(canvas);
+  return budgetByVisibility(canvas, h);
+}
+function hueAt(t) {
+  const k = 0.5 + 0.5 * Math.sin(t * 2 * Math.PI);
+  return [0.42 + 0.14 * k, 0.44 + 0.06 * k, 0.66 + 0.24 * k];
+}
+function norm(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+function icosphere(sub) {
+  const t = (1 + Math.sqrt(5)) / 2;
+  let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const cache = /* @__PURE__ */ new Map();
+  const mid = (a, b) => {
+    const key = a < b ? a + "_" + b : b + "_" + a;
+    if (cache.has(key)) return cache.get(key);
+    const m = norm([(V[a][0] + V[b][0]) / 2, (V[a][1] + V[b][1]) / 2, (V[a][2] + V[b][2]) / 2]);
+    V.push(m);
+    const i = V.length - 1;
+    cache.set(key, i);
+    return i;
+  };
+  for (let s = 0; s < sub; s++) {
+    const nf = [];
+    for (const [a, b, c] of F) {
+      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+    }
+    F = nf;
+  }
+  const seen = /* @__PURE__ */ new Set(), E = [];
+  for (const [a, b, c] of F) for (const [x, y] of [[a, b], [b, c], [c, a]]) {
+    const k = x < y ? x + "_" + y : y + "_" + x;
+    if (!seen.has(k)) {
+      seen.add(k);
+      E.push(x, y);
+    }
+  }
+  return { V, E };
+}
+function mat4Perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+}
+function mountWebglOrb(canvas) {
+  let gl;
+  try {
+    gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: false });
+  } catch (e) {
+  }
+  if (!gl) return { fallback: true, mode: "none", stop() {
+  } };
+  const { V, E } = icosphere(3);
+  const pos = new Float32Array(E.length * 3), col = new Float32Array(E.length * 3);
+  for (let i = 0; i < E.length; i++) {
+    const p = V[E[i]];
+    pos[i * 3] = p[0];
+    pos[i * 3 + 1] = p[1];
+    pos[i * 3 + 2] = p[2];
+    const h = hueAt(Math.atan2(p[2], p[0]) / (2 * Math.PI) + 0.5);
+    col[i * 3] = h[0];
+    col[i * 3 + 1] = h[1];
+    col[i * 3 + 2] = h[2];
+  }
+  const vs = `#version 300 es
+    in vec3 aPos; in vec3 aCol; uniform mat4 uProj; uniform float uT; out vec3 vCol; out float vD;
+    void main(){
+      float a=uT*0.9, ca=cos(a), sa=sin(a);
+      vec3 p=vec3(ca*aPos.x+sa*aPos.z, aPos.y, -sa*aPos.x+ca*aPos.z);
+      float ax=uT*0.556, cx=cos(ax), sx=sin(ax);
+      p=vec3(p.x, cx*p.y - sx*p.z, sx*p.y + cx*p.z);
+      float br=1.0 + 0.05*sin(uT*1.3+p.y*3.0) + 0.035*sin(uT*0.7+p.x*4.0);
+      p*=br; vD=p.z; p.z-=3.15;
+      gl_Position=uProj*vec4(p,1.0); vCol=aCol;
+    }`;
+  const fs = `#version 300 es
+    precision highp float; in vec3 vCol; in float vD; out vec4 o;
+    void main(){ float d=0.40+0.30*smoothstep(-1.0,1.0,vD); o=vec4(vCol*d, 0.45); }`;
+  const sh = (t, s) => {
+    const o = gl.createShader(t);
+    gl.shaderSource(o, s);
+    gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) {
+      console.error("[orb] shader:", gl.getShaderInfoLog(o));
+    }
+    return o;
+  };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.error("[orb] link:", gl.getProgramInfoLog(prog));
+    return { fallback: true, mode: "none", stop() {
+    } };
+  }
+  gl.useProgram(prog);
+  const mkBuf = (data, loc) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+  };
+  mkBuf(pos, gl.getAttribLocation(prog, "aPos"));
+  mkBuf(col, gl.getAttribLocation(prog, "aCol"));
+  const uProj = gl.getUniformLocation(prog, "uProj"), uT = gl.getUniformLocation(prog, "uT");
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.lineWidth(1);
+  let raf = 0, t0 = performance.now(), stopped = false, paused = false;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.max(2, canvas.clientWidth), h = Math.max(2, canvas.clientHeight);
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniformMatrix4fv(uProj, false, mat4Perspective(45 * Math.PI / 180, canvas.width / canvas.height, 0.1, 10));
+  }
+  function frame2() {
+    if (stopped || paused) return;
+    resize();
+    const t = (performance.now() - t0) / 1e3;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(uT, t);
+    gl.drawArrays(gl.LINES, 0, E.length);
+    raf = requestAnimationFrame(frame2);
+  }
+  frame2();
+  return {
+    stop() {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    },
+    pause() {
+      if (paused || stopped) return;
+      paused = true;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    },
+    // halt while unseen; the last frame stays painted
+    resume() {
+      if (!paused || stopped) return;
+      paused = false;
+      if (!raf) frame2();
+    },
+    fallback: false,
+    mode: "webgl"
+  };
+}
+
 // ui-surfaces.mjs
 var SURFACES = Object.freeze({
   AgentsChangesSurface: Object.freeze([
@@ -10558,7 +11102,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
@@ -10656,7 +11200,7 @@ function warm(src) {
   }
   return decoded.get(src);
 }
-function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch: fetch2 = globalThis.fetch }) {
+function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, held = null, fetch: fetch2 = globalThis.fetch }) {
   const wall = el2("div", { id: "wall", "aria-hidden": "true" });
   let current = photoOf(saved()) ?? DEFAULT, look = "dark", shown2 = [], asked = 0, typing = null, peeked = null;
   const paint = (photo) => {
@@ -10667,9 +11211,18 @@ function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch:
       return;
     }
     wall.style.backgroundImage = css(quick);
-    if (navigator.onLine !== false) warm(full).then(() => {
-      if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(full)}, ${css(quick)}`;
-    }, () => {
+    const mine = held ? Promise.resolve(held.get(full)).catch(() => null) : Promise.resolve(null);
+    mine.then((kept) => {
+      if (kept) {
+        if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(kept)}, ${css(quick)}`;
+        return;
+      }
+      if (navigator.onLine !== false) warm(full).then(() => {
+        if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(full)}, ${css(quick)}`;
+        if (held && current === photo) Promise.resolve(held.keep(full)).catch(() => {
+        });
+      }, () => {
+      });
     });
   };
   const seg = el2("div", { class: "seg", role: "radiogroup", "aria-label": words2("Theme") }, ...modes.map(([name, word, iconName]) => {
@@ -10734,14 +11287,14 @@ function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch:
     }));
     mark();
   };
-  const run = async (text) => {
+  const run = async (text2) => {
     const mine = ++asked;
-    if (!text.trim()) {
+    if (!text2.trim()) {
       grid(FEATURED);
       return;
     }
     try {
-      const found = await search(text, 1, { fetch: fetch2 });
+      const found = await search(text2, 1, { fetch: fetch2 });
       if (mine !== asked) return;
       if (found.photos.length) grid(found.photos);
       else photos.replaceChildren(el2("p", { class: "none", text: words2("Nothing found") }));
@@ -10889,6 +11442,136 @@ var openRules = (options) => openWord("rules", options);
 var openMatch = (options) => openWord("match", options);
 var openWake = (options) => openWord("wake", options);
 var openMeans = (options) => openWord("means", options);
+var openDock = (options) => openWord("dock", options);
+
+// window-frame-dock.mjs
+var DOCK_MOST = 8;
+var KAPPA2 = /^[a-z0-9]{2,12}:[0-9a-f]{64}$/;
+var DOCK_KEPT = "holo.dock.1";
+var OP = Object.freeze({ look: 0, anchor: 1, unanchor: 2, plays: 3, stops: 4, gone: 5 });
+var STATES = ["playing", "paused", "gone"];
+var text = (value, most) => typeof value === "string" ? value.slice(0, most) : "";
+var seconds = (value) => Number.isFinite(value) && value >= 0 ? Math.min(value, 36e4) : 0;
+function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
+  if (!data || data.hologramFrame !== 1 || data.type !== "widget" || typeof data.key !== "string" || !KAPPA2.test(data.key) || !STATES.includes(data.state)) return null;
+  let art = "";
+  if (typeof data.art === "string" && data.art.length <= 4e5) {
+    if (/^data:image\/(png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/.test(data.art)) art = data.art;
+    else {
+      try {
+        const u = new URL(data.art, `${origin}/`);
+        if (origin && u.origin === origin) art = u.href;
+      } catch {
+      }
+    }
+  }
+  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art, at: seconds(data.at), length: seconds(data.length), next: data.next === true };
+}
+function keptAnchors(store, name = DOCK_KEPT) {
+  return {
+    read() {
+      try {
+        const list = JSON.parse(store?.getItem(name) ?? "[]");
+        return Array.isArray(list) ? list.filter((w) => w && typeof w.key === "string" && KAPPA2.test(w.key)).slice(0, DOCK_MOST).map((w) => ({ key: w.key, name: text(w.name, 40) || "Widget", page: text(w.page, 40) })) : [];
+      } catch {
+        return [];
+      }
+    },
+    write(list) {
+      try {
+        store?.setItem(name, JSON.stringify(list));
+      } catch {
+      }
+    }
+  };
+}
+function qDock({ ask, kept = null, onChange = () => {
+} }) {
+  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, to: null, loaded: false }));
+  let table2 = list.flatMap((_, i) => [i + 1, 1]), shown2 = [], view = 0, viewing = "", chain2 = Promise.resolve();
+  const counts = { asked: 0, refused: 0 };
+  const flagOf = (w) => {
+    for (let i = 0; i + 1 < table2.length; i += 2) if (table2[i] === w) return table2[i + 1];
+    return 0;
+  };
+  const save = () => kept?.write(list.flatMap((w, i) => flagOf(i + 1) % 2 === 1 ? [{ key: w.key, name: w.name, page: w.page }] : []));
+  const run = (op, w) => {
+    chain2 = chain2.then(async () => {
+      counts.asked += 1;
+      const answer = String(await ask([op, w, list.length, view, ...table2].join(" ")));
+      const n = answer.split(" ").map(Number);
+      if (answer.startsWith("refused") || n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length < 1 + n[0]) {
+        counts.refused += 1;
+        return false;
+      }
+      shown2 = n.slice(1, 1 + n[0]);
+      const was = list.map((_, i) => flagOf(i + 1));
+      table2 = n.slice(1 + n[0]);
+      list.forEach((x, i) => {
+        if (x.state === "playing" && was[i] >= 2 && flagOf(i + 1) < 2) {
+          x.to?.({ hologramFrame: 1, type: "widget", key: x.key, do: "pause" });
+          x.state = "paused";
+        }
+      });
+      if (op === OP.anchor || op === OP.unanchor) save();
+      onChange();
+      return true;
+    }).catch(() => false);
+    return chain2;
+  };
+  const at = (key) => list.findIndex((w) => w.key === key) + 1;
+  const place = (key) => {
+    if (list.length < DOCK_MOST) {
+      list.push({ key });
+      return list.length;
+    }
+    const free = list.findIndex((_, i) => flagOf(i + 1) === 0);
+    if (free < 0) return 0;
+    list[free] = { key };
+    return free + 1;
+  };
+  run(OP.look, 0);
+  return {
+    /** A page's notice, already read (readNotice); `page` names the tab page it came from and `to` posts back to it. */
+    notice(n, { page = "", to = null } = {}) {
+      let w = at(n.key);
+      if (!w) {
+        if (n.state === "gone") return chain2;
+        w = place(n.key);
+        if (!w) return chain2;
+      }
+      const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
+      list[w - 1] = { ...n, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
+      if (n.state === "gone") return run(OP.gone, w);
+      if (changed) return run(n.state === "playing" ? OP.plays : OP.stops, w);
+      onChange();
+      return chain2;
+    },
+    /** Which page is in view ("" for none): its widget is the page's own to show, so the column lets it go. */
+    inView(page) {
+      viewing = page;
+      const on = page ? list.findIndex((w, i) => w.page === page && w.loaded && flagOf(i + 1) >= 2) + 1 || list.findIndex((w) => w.page === page && w.loaded) + 1 : 0;
+      if (on === view) return chain2;
+      view = on;
+      return run(OP.look, 0);
+    },
+    anchor: (key) => at(key) ? run(OP.anchor, at(key)) : chain2,
+    unanchor: (key) => at(key) ? run(OP.unanchor, at(key)) : chain2,
+    /** Press a control of a held widget: the page does it and says so in its next notice. */
+    press(key, what) {
+      const w = list[at(key) - 1];
+      if (!w?.to || !["play", "pause", "next"].includes(what)) return false;
+      w.to({ hologramFrame: 1, type: "widget", key, do: what });
+      return true;
+    },
+    /** What the column holds now, in the model's order. */
+    cards: () => shown2.flatMap((w) => list[w - 1] ? [{ ...list[w - 1], to: void 0, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : []),
+    settled: () => chain2,
+    table: () => [...table2],
+    counts
+  };
+}
 
 // window-frame-sample.mjs
 var SAMPLE = Object.freeze({
@@ -10923,14 +11606,14 @@ var SAMPLE = Object.freeze({
 
 // window-frame-q.mjs
 var SMALL2 = /* @__PURE__ */ new Set(["a", "an", "the", "to", "me", "my", "please", "q", "hey", "can", "you", "i", "want", "is", "on", "in", "of", "this", "that", "it", "what", "whats", "show", "open", "go", "tell", "about", "and", "or", "for", "with", "now"]);
-var OP = { find: 0, keep: 1, undo: 2 };
+var OP2 = { find: 0, keep: 1, undo: 2 };
 var BY_PERSON = 1;
-var tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
-var weighty = (text) => tokens(text).filter((w) => !SMALL2.has(w));
-var phrase = (text) => tokens(text).join(" ");
+var tokens = (text2) => String(text2 ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+var weighty = (text2) => tokens(text2).filter((w) => !SMALL2.has(w));
+var phrase = (text2) => tokens(text2).join(" ");
 var SET_MOST = 4;
-var ruleSet = (text) => {
-  const set = [...new Set(weighty(text))].map(wordNumber);
+var ruleSet = (text2) => {
+  const set = [...new Set(weighty(text2))].map(wordNumber);
   if (!set.length || set.length > SET_MOST || set.includes(0)) return null;
   return set.sort((x, y) => x - y);
 };
@@ -10942,13 +11625,13 @@ var fit = (asked, line) => {
   for (const w of asked) hit += have.includes(w) ? 1 : have.some((h) => h.startsWith(w) && w.length > 1) ? 0.6 : 0;
   return hit / asked.length;
 };
-function readMatchAnswer(text) {
-  if (/^refused/.test(text)) return [];
-  const n = text.trim().split(" ").map(Number);
+function readMatchAnswer(text2) {
+  if (/^refused/.test(text2)) return [];
+  const n = text2.trim().split(" ").map(Number);
   if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length !== n[0] + 1) throw Object.assign(new Error("the match word answered what is not a list"), { code: "match.answer" });
   return n.slice(1);
 }
-function qMatch({ ask, commands, facts = () => "", canon = (text) => text }) {
+function qMatch({ ask, commands, facts = () => "", canon = (text2) => text2 }) {
   async function answer(words2, ruled = 0) {
     const all = commands(), key = phrase(words2);
     if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
@@ -11016,18 +11699,18 @@ function qHear({ match, rules, facts = () => "" }) {
 }
 var LISTEN = { say: "Listen for Hey Q", kind: 21, a: 1 };
 var HEARD_MOST = 80;
-function readWakeAnswer(text) {
-  if (/^refused/.test(text)) return { verdict: 0, skip: 0 };
-  const n = text.trim().split(" ").map(Number);
+function readWakeAnswer(text2) {
+  if (/^refused/.test(text2)) return { verdict: 0, skip: 0 };
+  const n = text2.trim().split(" ").map(Number);
   if (n.length !== 2 || n.some((x) => !Number.isSafeInteger(x) || x < 0) || n[0] > 2) throw Object.assign(new Error("the wake word answered what is not a verdict"), { code: "wake.answer" });
   return { verdict: n[0], skip: n[1] };
 }
 function qWake({ ask }) {
   const counts = { heard: 0, yes: 0, attend: 0, no: 0 };
   const enc5 = new TextEncoder(), dec5 = new TextDecoder();
-  async function heard(text, attending = false) {
+  async function heard(text2, attending = false) {
     counts.heard += 1;
-    const clean = String(text ?? "").replace(/[\u0000-\u001f]+/g, " ").trim();
+    const clean = String(text2 ?? "").replace(/[\u0000-\u001f]+/g, " ").trim();
     const bytes = enc5.encode(clean);
     let head = clean.slice(0, HEARD_MOST);
     while (enc5.encode(head).length > HEARD_MOST) head = head.slice(0, -1);
@@ -11065,9 +11748,9 @@ var numberWord = (n) => {
   }
   return s;
 };
-function readMeansAnswer(text) {
-  if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "means.refused" });
-  const n = text.trim().split(" ").map(Number);
+function readMeansAnswer(text2) {
+  if (/^refused/.test(text2)) throw Object.assign(new Error(text2), { code: "means.refused" });
+  const n = text2.trim().split(" ").map(Number);
   if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the means word answered what is not a table"), { code: "means.answer" });
   return { found: n[0], table: n.slice(1) };
 }
@@ -11113,7 +11796,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
   const again = (read) => {
     table2 = [];
     took();
-    for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1], true).catch(() => {
+    for (let i = 0; i < read.length; i += 2) one(OP2.keep, read[i], read[i + 1], true).catch(() => {
     });
   };
   const pairs = (v) => Array.isArray(v) && v.length % 2 === 0 && v.every((x) => Number.isSafeInteger(x) && x >= 0);
@@ -11141,8 +11824,8 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
   };
   const single = (list) => [...new Set(list)];
   return {
-    canon: (text) => {
-      const was = tokens(text);
+    canon: (text2) => {
+      const was = tokens(text2);
       let any = false;
       const now = was.map((w) => {
         const y = map.get(wordNumber(w));
@@ -11150,7 +11833,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
         any = true;
         return numberWord(y);
       });
-      return any ? now.join(" ") : text;
+      return any ? now.join(" ") : text2;
     },
     offer: (typed2, command) => {
       const a = single(weighty(typed2)), c = single(weighty(command?.say ?? ""));
@@ -11161,7 +11844,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
     learn: async (x, y) => {
       const nx = wordNumber(x), ny = wordNumber(y);
       if (!nx || !ny) return 0;
-      const got = await changed(() => one(OP.keep, nx, ny));
+      const got = await changed(() => one(OP2.keep, nx, ny));
       if (got) counts.kept += 1;
       return got ? numberWord(got) : 0;
     },
@@ -11169,7 +11852,7 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
       counts.undone += 1;
       const nx = wordNumber(x);
       if (!nx) return 0;
-      return changed(() => one(OP.undo, nx, 0));
+      return changed(() => one(OP2.undo, nx, 0));
     },
     settled: () => came.then(() => chain2),
     table: () => [...table2],
@@ -11177,9 +11860,9 @@ function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () 
     counts: () => ({ ...counts, meanings: table2.length / 2 })
   };
 }
-function readRulesAnswer(text) {
-  if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
-  const n = text.trim().split(" ").map(Number);
+function readRulesAnswer(text2) {
+  if (/^refused/.test(text2)) throw Object.assign(new Error(text2), { code: "rules.refused" });
+  const n = text2.trim().split(" ").map(Number);
   if (!n.length || n.some((x) => !Number.isSafeInteger(x) || x < 0) || recordsOf(n.slice(1)) === null) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
   return { found: n[0], table: n.slice(1) };
 }
@@ -11194,7 +11877,7 @@ function recordsOf(table2) {
   return keys;
 }
 function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () => {
-}, canon = (text) => text }) {
+}, canon = (text2) => text2 }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
   if (recordsOf(table2) === null) table2 = [];
   let held = /* @__PURE__ */ new Set(), foundFor = /* @__PURE__ */ new Map();
@@ -11213,7 +11896,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
   const one = (op, set, command, by) => {
     const next = chain2.then(async () => {
       counts.asked += 1;
-      if (fresh && op !== OP.find) {
+      if (fresh && op !== OP2.find) {
         const now = await Promise.resolve().then(fresh).catch(() => null);
         if (Array.isArray(now) && now.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(now) !== null && (now.length !== table2.length || now.some((x, i) => x !== table2[i]))) {
           table2 = now;
@@ -11267,7 +11950,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
         counts.again += 1;
         return foundFor.get(key);
       }
-      const from2 = table2, c = await one(OP.find, set, 0, 0);
+      const from2 = table2, c = await one(OP2.find, set, 0, 0);
       if (table2 === from2) foundFor.set(key, c);
       if (c) counts.found += 1;
       return c;
@@ -11275,7 +11958,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
     learn: async (words2, command) => {
       const set = ruleSet(canon(words2));
       if (!set) return 0;
-      const c = await changed(() => one(OP.keep, set, commandNumber(command), BY_PERSON));
+      const c = await changed(() => one(OP2.keep, set, commandNumber(command), BY_PERSON));
       if (c) counts.kept += 1;
       return c;
     },
@@ -11283,7 +11966,7 @@ function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () 
       const set = ruleSet(canon(words2));
       if (!set) return 0;
       counts.undone += 1;
-      return changed(() => one(OP.undo, set, 0, 0));
+      return changed(() => one(OP2.undo, set, 0, 0));
     },
     table: () => [...table2],
     counts: () => ({ ...counts, rules: held.size })
@@ -11504,14 +12187,14 @@ var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
 var THEME_NAME = Object.fromEntries(Object.entries(THEME2).map(([name, n]) => [n, name]));
 var KEPT2 = "holo.theme";
 var say = (n) => n ? FRAME_SAYS[n - 1] : "";
-var sayNumber = (text) => FRAME_SAYS.indexOf(text) + 1;
-var words = (text) => {
-  if (!sayNumber(text)) throw new Error(`the frame's model has no word "${text}"`);
-  return text;
+var sayNumber = (text2) => FRAME_SAYS.indexOf(text2) + 1;
+var words = (text2) => {
+  if (!sayNumber(text2)) throw new Error(`the frame's model has no word "${text2}"`);
+  return text2;
 };
-function readFrameAnswer(text) {
-  if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "frame.refused" });
-  const n = text.trim().split(" ").map(Number);
+function readFrameAnswer(text2) {
+  if (/^refused/.test(text2)) throw Object.assign(new Error(text2), { code: "frame.refused" });
+  const n = text2.trim().split(" ").map(Number);
   const used = FRAME_CODES.stateNumbers + n[FRAME_CODES.stateNumbers - 1];
   const v = n.slice(used);
   const [splash, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal, welcome, chat, section, tab, effect, titleSay, host2, theme, count] = v;
@@ -11525,6 +12208,11 @@ function readFrameAnswer(text) {
 }
 var SVG = "http://www.w3.org/2000/svg";
 var ICONS = {
+  play: [["path", { d: "M5.2 3.4v9.2L12.6 8z", fill: "currentColor", stroke: "none" }]],
+  pause: [["path", { d: "M5.4 3.6v8.8M10.6 3.6v8.8" }]],
+  next: [["path", { d: "M4 3.8v8.4L10.2 8z", fill: "currentColor", stroke: "none" }], ["path", { d: "M12 3.8v8.4" }]],
+  pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
+  note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
   plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]],
   search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
@@ -11585,7 +12273,7 @@ var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/de
 var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain2 = Promise.resolve();
@@ -11676,16 +12364,16 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   let facts = "";
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
-    const text = typeof event.data.text === "string" ? event.data.text : "";
+    const text2 = typeof event.data.text === "string" ? event.data.text : "";
     if (event.data.event === 22) {
-      facts = text.slice(0, 1200);
+      facts = text2.slice(0, 1200);
       const from = [...pages.values()].find((f) => f.contentWindow === event.source);
       if (from) tellName(from);
       return;
     }
     if (event.data.event === 21) {
       send(ON.assist, 1);
-      if (text) askQ(text.slice(0, 200));
+      if (text2) askQ(text2.slice(0, 200));
     }
   });
   let told = "";
@@ -11813,16 +12501,120 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   acct.id = "acctbtn";
   acct.setAttribute("aria-haspopup", "menu");
   acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
-  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
+  const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
+  const pageKind = (page) => view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0;
+  const drawDock = () => {
+    const cards = dock.cards();
+    held.hidden = cards.length === 0;
+    held.replaceChildren(...cards.map((w) => {
+      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
+      go.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const kind = pageKind(w.page);
+        if (kind) openKind(kind);
+      });
+      const act = (word, iconName, press, on = false) => {
+        const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word), "aria-pressed": String(on) }, icon(iconName));
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          press();
+        });
+        return b;
+      };
+      const toggle = () => {
+        if (!dock.press(w.key, w.playing ? "pause" : "play")) {
+          const kind = pageKind(w.page);
+          if (kind) openKind(kind);
+        }
+      };
+      const line = w.length > 0 ? el("i", { class: "at", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
+      return el(
+        "div",
+        { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) },
+        go,
+        el(
+          "span",
+          { class: "wbs" },
+          act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle),
+          w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+          act(w.anchored ? "Let go" : "Keep here", "pin", () => w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key), w.anchored)
+        ),
+        line
+      );
+    }));
+  };
+  const dock = qDock({ ask: askDock, kept: keptAnchors((() => {
+    try {
+      return localStorage;
+    } catch {
+      return null;
+    }
+  })()), onChange: () => drawDock() });
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "widget") return;
+    const n = readNotice(event.data, { origin: location.origin });
+    if (!n) return;
+    let page = "";
+    for (const [name, f] of pages) {
+      let w = event.source;
+      for (let up = 0; up < 4 && w && w !== window; up += 1) {
+        if (w === f.contentWindow) {
+          page = name;
+          break;
+        }
+        w = w.parent;
+      }
+      if (page) break;
+    }
+    if (!page) return;
+    const source = event.source;
+    dock.notice(n, { page, to: (message) => source.postMessage(message, location.origin) });
+  });
+  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
   const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });
-  const tick = () => {
-    const now = /* @__PURE__ */ new Date(), h = now.getHours();
-    clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-    day.textContent = now.toLocaleDateString([], { month: "short", day: "numeric" });
+  const shape = (name, attrs) => {
+    const n = document.createElementNS(SVG, name);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+  const DAY = 1440, DIAL_KEPT = "holo.home.dial";
+  const arc = shape("circle", { class: "arc", cx: "84", cy: "84", r: "82", pathLength: String(DAY), transform: "rotate(-90 84 84)" });
+  const ring = shape("svg", { class: "ring", viewBox: "0 0 168 168", "aria-hidden": "true" });
+  ring.append(shape("circle", { class: "track", cx: "84", cy: "84", r: "82" }), arc);
+  const dial = el("button", { class: "dial", type: "button" }, ring, clock, day);
+  let share = false;
+  try {
+    share = localStorage.getItem(DIAL_KEPT) === "share";
+  } catch {
+  }
+  const face = () => {
+    const now = /* @__PURE__ */ new Date(), h = now.getHours(), gone = h * 60 + now.getMinutes();
+    const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), date = now.toLocaleDateString([], { month: "short", day: "numeric" });
+    const part = `${Math.floor(gone * 100 / DAY)}%`, of = words("of the day");
+    clock.textContent = share ? part : time;
+    day.textContent = share ? of : date;
+    arc.setAttribute("stroke-dasharray", `${gone} ${DAY}`);
+    dial.title = share ? `${time}, ${date}` : `${part} ${of}`;
+    dial.setAttribute("aria-label", share ? `${part} ${of}` : `${time}, ${date}`);
+    dial.setAttribute("aria-pressed", String(share));
     greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}, ${SAMPLE.person.name}.`;
+    return now;
+  };
+  const tick = () => {
+    const now = face();
     setTimeout(tick, 6e4 - (now.getSeconds() * 1e3 + now.getMilliseconds()) + 20);
   };
   tick();
+  dial.addEventListener("click", (e) => {
+    e.stopPropagation();
+    share = !share;
+    try {
+      localStorage.setItem(DIAL_KEPT, share ? "share" : "time");
+    } catch {
+    }
+    face();
+  });
   const quick = (label, press) => {
     const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label]));
     b.addEventListener("click", (e) => {
@@ -11834,10 +12626,26 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   const home = el(
     "div",
     { id: "home", hidden: "" },
-    el("div", { class: "top" }, el("div", { class: "dial" }, clock, day), greet),
+    el("div", { class: "top" }, dial, greet),
     el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND4.browser)), quick(words("Machines"), () => openKind(KIND4.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings)))
   );
-  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
+  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-512.webp", alt: "", draggable: "false" }), el("canvas", {}));
+  let living = null;
+  const liven = () => {
+    try {
+      const o = liveOrb(orb.querySelector("canvas"));
+      const still = orb.querySelector("img");
+      o.onLevel = () => {
+        still.style.opacity = "0";
+      };
+      if (o.mode === "webgl") setTimeout(() => {
+        still.style.opacity = "0";
+      }, 400);
+      return o;
+    } catch {
+      return {};
+    }
+  };
   orb.addEventListener("click", (e) => {
     e.stopPropagation();
     if (browsingNow()) send(ON.assist, 1);
@@ -11847,12 +12655,22 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     }
   });
   const talk = el("div", { id: "conv" }, q, home);
+  const snap = () => {
+    const r = talk.getBoundingClientRect();
+    if (!r.width) return;
+    const dx = Math.ceil(r.left) - r.left, w = Math.floor(r.width - dx);
+    home.style.left = `${dx}px`;
+    home.style.width = `${w - w % 2}px`;
+    home.style.height = `${Math.floor(r.height)}px`;
+    home.style.gridTemplateRows = `${Math.max(0, Math.round(r.height * 0.5 - innerHeight * 0.06 - 96))}px 150px 1fr`;
+  };
+  if (typeof ResizeObserver === "function") new ResizeObserver(snap).observe(talk);
   const card = el("div", { id: "card" });
   const side = el("div", { id: "side" }, card);
   const main = el("div", { id: "main" }, talk, side, orb);
   const app = el("div", { id: "app" }, strip, column, main);
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
-  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME2[name]) });
+  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME2[name]), held: wallHeld2 });
   const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
   const menuBtns = MENUS.map((t, i) => {
     const b = el("button", { class: "mb", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" }, t);
@@ -11914,7 +12732,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     send(ON.close);
     send(kind, a);
   };
-  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text) => means.canon(text) });
+  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text2) => means.canon(text2) });
   const keptIn = (name) => keptTable((() => {
     try {
       return localStorage;
@@ -12079,17 +12897,17 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   });
   const pages = /* @__PURE__ */ new Map();
   const here2 = /* @__PURE__ */ new Set();
-  const askQ = (text) => {
-    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin);
+  const askQ = (text2) => {
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: text2 }, location.origin);
     q?.focus();
   };
-  const notice = (iconName, heading, text, actions = []) => {
+  const notice = (iconName, heading, text2, actions = []) => {
     const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
     fix.addEventListener("click", (e) => {
       e.stopPropagation();
-      askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text}.`);
+      askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text2}.`);
     });
-    return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text}.` }), el("div", { class: "acts" }, ...actions, fix));
+    return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text2}.` }), el("div", { class: "acts" }, ...actions, fix));
   };
   const noticeFor = (name, v) => {
     if (name === "Linux" && v.host === HOST.browser) {
@@ -12107,14 +12925,14 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (!src || !here2.has(name)) return null;
     if (!pages.has(name)) {
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-      const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` : src });
-      held.addEventListener("load", () => {
+      const held2 = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` : src });
+      held2.addEventListener("load", () => {
         tellTheme();
         if (view) draw(view);
-        tellInView(held);
-        tellName(held);
+        tellInView(held2);
+        tellName(held2);
       });
-      pages.set(name, held);
+      pages.set(name, held2);
     }
     return pages.get(name);
   };
@@ -12234,7 +13052,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
-      const held = kind ? pageOf(kindSay(kind)) : null;
+      const held2 = kind ? pageOf(kindSay(kind)) : null;
       const open3 = new Set(v.tabs.map((k) => kindSay(k)));
       for (const [name, page] of pages) if (!open3.has(name)) {
         page.remove();
@@ -12242,18 +13060,26 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       }
       for (const page of pages.values()) {
         if (page.parentNode !== card) card.append(page);
-        page.hidden = page !== held;
+        page.hidden = page !== held2;
       }
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
-      if (!held) card.prepend(...kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
+      if (!held2) card.prepend(...kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
     }
     title.textContent = v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
     talk.classList.toggle("welcome", v.welcome);
     const atHome = v.welcome && v.panelMode === MODE.hidden;
     home.hidden = !atHome;
     home.inert = v.modal;
+    talk.classList.toggle("athome", atHome);
     orb.hidden = !(atHome || browsingNow());
     orb.inert = v.modal;
+    if (liveOrb) {
+      if (!orb.hidden && !living) living = liven();
+      if (orb.hidden) living?.pause?.();
+      else living?.resume?.();
+    }
+    const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";
+    dock.inView(inView);
     if (differs3("chat", v.chat)) for (const [n, b] of chatRows) {
       if (n === v.chat) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
@@ -12383,9 +13209,43 @@ var shown = () => {
 var afterStart = new Promise((done) => {
   shown = done;
 });
+var WALL_HELD = "holo.wallpaper.held";
+var wallStore = () => afterStart.then(openMemoryStore);
+var wallHeld = {
+  async get(url) {
+    let at = null;
+    try {
+      at = JSON.parse(localStorage.getItem(WALL_HELD) ?? "null");
+    } catch {
+      return null;
+    }
+    if (!at || at.url !== url || typeof at.label !== "string") return null;
+    const bytes = await (await wallStore()).getBlob(at.label);
+    if (!bytes) return null;
+    return new Promise((done) => {
+      const r = new FileReader();
+      r.onload = () => done(String(r.result));
+      r.onerror = () => done(null);
+      r.readAsDataURL(new Blob([bytes], { type: at.type || "image/webp" }));
+    });
+  },
+  async keep(url) {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const { label } = await (await wallStore()).putBlob(bytes);
+    try {
+      localStorage.setItem(WALL_HELD, JSON.stringify({ url, label, type: response.headers.get("content-type") ?? "image/webp" }));
+    } catch {
+    }
+    return label;
+  }
+};
 var frame = frameShell({
   root: document.getElementById("frame"),
   host,
+  liveOrb: mountOrb,
+  wallHeld,
   openMemory: () => afterStart.then(openMemoryStore),
   width: () => innerWidth,
   chat: "./agents.html?framed",
