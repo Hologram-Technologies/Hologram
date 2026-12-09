@@ -333,6 +333,13 @@
   html[data-size="1"] #palveil { padding-top: calc(var(--safe-t) + 8px); }
   html[data-size="1"] #pal { width: calc(100vw - 16px); max-height: 70dvh; }
   html[data-size="1"] #themepop { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(var(--nav) + var(--safe-b) + 8px); }
+  /* The home layer on a phone: the dial smaller, so the clock, the greeting and the box keep their order below the header. */
+  html[data-size="1"] #home .top { gap: var(--px-spaced); padding-bottom: var(--px-spacec); }
+  html[data-size="1"] #home .dial { width: 112px; }
+  html[data-size="1"] #home .clock { font-size: 34px; }
+  html[data-size="1"] #home .greet { font-size: 28px; }
+  @media (max-height: 760px) { html[data-size="1"] #home .dial { width: auto; aspect-ratio: auto; } html[data-size="1"] #home .dial::before { display: none; } }
+  @media (max-height: 620px) { html[data-size="1"] #home .dial { display: none; } html[data-size="1"] #home .greet { font-size: 24px; } }
   /* The tab bar. */
   html[data-size="1"] #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav) + var(--safe-b)); padding: 0 env(safe-area-inset-right, 0px) var(--safe-b) env(safe-area-inset-left, 0px); background: color-mix(in srgb, var(--g) 82%, transparent); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border-top: 1px solid var(--line); }
   html[data-size="1"] #tabbar[hidden] { display: none !important; }

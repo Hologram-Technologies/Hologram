@@ -542,7 +542,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     root.dataset.size = String(v.size); document.documentElement.dataset.size = String(v.size);
     tabBar.hidden = v.size !== SIZE.compact;
     if (v.size === SIZE.compact) { const now = currentTab(v); for (const b of tabBar.children) b.setAttribute("aria-current", String(b.dataset.tab === now)); keepBack(v); }
-    backBtn.disabled = v.size !== SIZE.compact || !canBack(v);
+    // A tab's own first screen (the welcome, nothing open over it) has no back chevron, as on either phone; the system
+    // back gesture still returns to the list, as the model says.
+    backBtn.disabled = v.size !== SIZE.compact || !canBack(v) || (v.welcome && !v.overlay && v.panelMode === MODE.hidden);
     root.style.setProperty("--col", px(v.columnWide)); root.style.setProperty("--side", px(v.panelWide)); root.style.setProperty("--talk", px(v.talkWide));
     column.hidden = v.columnMode === MODE.hidden; side.hidden = v.panelMode === MODE.hidden; talk.hidden = v.panelMode === MODE.instead;
     tabs.hidden = v.panelMode === MODE.hidden;
@@ -579,7 +581,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
       if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
-    title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
+    // On a phone the list is a screen of its own, named by its tab; the account menu, which sits in the column, rises
+    // from the bottom of the screen instead, since the column is hidden there.
+    const listShown = v.size === SIZE.compact && v.columnMode !== MODE.hidden && !v.overlay;
+    title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
+    const menuHome = v.size === SIZE.compact ? root : column;
+    if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
     const atHome = v.welcome && v.panelMode === MODE.hidden;

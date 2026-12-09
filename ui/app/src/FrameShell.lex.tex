@@ -48,7 +48,7 @@ definition{name: onTheme, parameters: [], result: Nat, body: 19, executable: tru
 
 definition{name: onAssist, parameters: [], result: Nat, body: 20, executable: true}
 
-definition{name: onBack, parameters: [], result: Nat, body: 21, executable: true}
+definition{name: onBack, parameters: [], result: Nat, body: 22, executable: true}
 
 definition{name: overNone, parameters: [], result: Nat, body: 0, executable: true}
 
@@ -830,7 +830,7 @@ theorem{
 theorem{
   name: back_closes_the_menu_first_then_the_panel_then_returns_to_the_list,
   parameters: [],
-  statement: ((((project (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) panel) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) panel) =? 0) && (((project (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) column) =? 0) && ((project (step (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) (record FrameEvent {kind := 21, a := 0, b := 0})) column) =? 1))))) = true),
+  statement: ((((project (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 22, a := 0, b := 0})) overlay) =? (overNone)) && (((project (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 22, a := 0, b := 0})) panel) =? 1) && (((project (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 22, a := 0, b := 0})) (record FrameEvent {kind := 22, a := 0, b := 0})) panel) =? 0) && (((project (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 22, a := 0, b := 0})) (record FrameEvent {kind := 22, a := 0, b := 0})) column) =? 0) && ((project (step (step (step (record FrameState {phase := 1, column := 0, panel := 1, overlay := 2, chat := 0, width := 375, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 22, a := 0, b := 0})) (record FrameEvent {kind := 22, a := 0, b := 0})) (record FrameEvent {kind := 22, a := 0, b := 0})) column) =? 1))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -838,7 +838,7 @@ theorem{
 theorem{
   name: back_on_a_desktop_with_nothing_open_changes_nothing,
   parameters: [],
-  statement: ((step (record FrameState {phase := 1, column := 0, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 21, a := 0, b := 0})) = (record FrameState {phase := 1, column := 0, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})),
+  statement: ((step (record FrameState {phase := 1, column := 0, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}) (record FrameEvent {kind := 22, a := 0, b := 0})) = (record FrameState {phase := 1, column := 0, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})),
   proof: reflexivity{},
   axioms: []
 }
