@@ -24071,6 +24071,10 @@ function rewriteText(input, text2, diagnostics = []) {
   const hits = [...part.matchAll(regexOf(find, bound, "g"))];
   if (!hits.length) return fail4("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
   if (free.length && hits.length > 1) return fail4("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
+  if (find.replace(HOLE, "") === "" && holesIn(find).length === 1) {
+    const taken = (replace.replace(HOLE, " ").match(new RegExp("[" + N + "]+", "g")) ?? []).find((name) => regexOf(`{{?x}}`, { x: name }, "").test(part));
+    if (taken) return fail4("rewrite.ambiguous", `the text already holds a ${taken}`);
+  }
   const fill = (groups) => replace.replace(HOLE, (_, name) => bound[name] ?? groups?.[name] ?? "");
   const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
   return { content: text2.slice(0, from) + mended + text2.slice(to), bound: { ...bound, ...hits[0].groups ?? {} }, times: hits.length };
@@ -24158,7 +24162,7 @@ function generalise(steps, vars = {}) {
     return { tool: s.name, input: text2 };
   });
 }
-var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, UNPLACED, lineOf3, span, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
+var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, UNPLACED, lineOf3, span, MODULE_MOST, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
 var init_skill = __esm({
   "skill.mjs"() {
     refuse26 = (code, message) => {
@@ -24180,6 +24184,7 @@ var init_skill = __esm({
       const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0);
       return [off(d.from), off(d.to) + lines[d.to].length];
     };
+    MODULE_MOST = 4 * 1024 * 1024;
     wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
     variablesOf = (skill) => [...new Set(skill.steps.flatMap((s) => [...s.input.matchAll(VAR)].map((m) => m[1])))].sort();
     STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
