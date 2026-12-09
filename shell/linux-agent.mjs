@@ -8,17 +8,17 @@ const el = (tag, props = {}, ...children) => { const node = Object.assign(docume
 const PORT = 7358;
 
 /**
- * `card` is the element the cards are drawn in, `button` the menu's entry. `open()` gives the link (linuxBridge's
+ * `card` is the element the cards are drawn in, `button` the menu's entry, `port` the bridge's (7358 unless told). `open()` gives the link (linuxBridge's
  * answer) or null. Gives { connect, close, state }.
  */
-export function startLinuxAgent({ card, button, open }) {
+export function startLinuxAgent({ card, button, open, port = PORT }) {
   let link = null, answer = null, waiting = Promise.resolve(), said = "";
   const settle = (value) => { const give = answer; answer = null; paint(); give?.(value); };
   const btn = (id, text, value) => el("button", { id, type: "button", textContent: text, onclick: () => settle(value) });
   const show = (...nodes) => { card.replaceChildren(...nodes); card.hidden = nodes.length === 0; };
   const SAYS = {
     connecting: () => "Connecting to the bridge on this computer…",
-    unreachable: () => `Nothing answers on this computer's port ${PORT}. Start holospace-mcp-bridge, then connect again.`,
+    unreachable: () => `Nothing answers on this computer's port ${port}. Start holospace-mcp-bridge, then connect again.`,
     paired: (s) => (s.allowed === "network" ? "An agent is paired: it may see your Linux machine, and run a command in it each time you say yes." : "An agent is paired: it may see your Linux machine."),
     refused: (s) => `Not paired${s.reason ? `: ${s.reason}` : ""}.`,
   };
@@ -53,7 +53,7 @@ export function startLinuxAgent({ card, button, open }) {
       link ??= await open();
       if (!link) { said = "Linux runs in the Hologram app: there is no machine on this page to connect an agent to."; return paint(); }
       link.onState((s) => { if (s.at !== "pairing" && s.at !== "paired" && answer) settle(null); else paint(); });
-      await link.connect(PORT, { approve, confirm });
+      await link.connect(port, { approve, confirm });
     } catch (error) { if (link?.state().at !== "unreachable") said = String(error?.message ?? error); }
     paint();
   }
