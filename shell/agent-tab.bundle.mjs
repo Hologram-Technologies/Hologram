@@ -2332,6 +2332,9 @@ var init_agent_kernel = __esm({
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
       arrive: ["party", "proof", "revoked", "scope", "consent"],
+      field: ["text", "frame"],
+      frame: ["window", "asked", "kept"],
+      beside: ["q", "width"],
       voice: ["principal", "action", "engine", "privacy", "consent"],
       turn: ["state", "event"],
       relay: ["step", "mark", "waiting", "text"],
@@ -13079,6 +13082,9 @@ var init_kernel = __esm({
       door: "door",
       account: "account",
       arrive: "arrive",
+      field: "field",
+      frame: "frame",
+      beside: "beside",
       extend: "extend",
       improve: "improve",
       roster: "roster",
@@ -18780,7 +18786,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:623120844565639186fc54310f9d816a6690f805bd09c252b79645f4c3be8872") ? "blake3:623120844565639186fc54310f9d816a6690f805bd09c252b79645f4c3be8872" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:284ab18c28368388a12dc900984b65fff82f3fa23318cdc43bcc49d6e8461bcb") ? "blake3:284ab18c28368388a12dc900984b65fff82f3fa23318cdc43bcc49d6e8461bcb" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -30525,6 +30531,33 @@ var init_ui_surfaces = __esm({
         Object.freeze({ "id": "changes-undo", "parent": "changes-bar", "slot": "button", "text": "Undo all", "variant": "outline", "action": "changes undo" }),
         Object.freeze({ "id": "changes-keep", "parent": "changes-bar", "slot": "button", "text": "Keep all", "variant": "default", "action": "changes keep" }),
         Object.freeze({ "id": "changes-list", "parent": "changes", "slot": "region", "text": "", "variant": "", "action": "" })
+      ]),
+      AgentsFrameKeysSurface: Object.freeze([
+        Object.freeze({ "id": "keys", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-new", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-new-do", "parent": "keys-new", "slot": "button", "text": "New tab", "variant": "ghost", "action": "panel new" }),
+        Object.freeze({ "id": "keys-new-keys", "parent": "keys-new", "slot": "badge", "text": "Ctrl+T", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-close", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-close-do", "parent": "keys-close", "slot": "button", "text": "Close tab", "variant": "ghost", "action": "panel shut" }),
+        Object.freeze({ "id": "keys-close-keys", "parent": "keys-close", "slot": "badge", "text": "Ctrl+W", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-address", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-address-do", "parent": "keys-address", "slot": "button", "text": "Address", "variant": "ghost", "action": "panel address" }),
+        Object.freeze({ "id": "keys-address-keys", "parent": "keys-address", "slot": "badge", "text": "Ctrl+L", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-next", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-next-do", "parent": "keys-next", "slot": "button", "text": "Next tab", "variant": "ghost", "action": "panel next" }),
+        Object.freeze({ "id": "keys-next-keys", "parent": "keys-next", "slot": "badge", "text": "Ctrl+Tab", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-previous", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-previous-do", "parent": "keys-previous", "slot": "button", "text": "Previous tab", "variant": "ghost", "action": "panel previous" }),
+        Object.freeze({ "id": "keys-previous-keys", "parent": "keys-previous", "slot": "badge", "text": "Ctrl+Shift+Tab", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-reload", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-reload-do", "parent": "keys-reload", "slot": "button", "text": "Reload", "variant": "ghost", "action": "panel reload" }),
+        Object.freeze({ "id": "keys-reload-keys", "parent": "keys-reload", "slot": "badge", "text": "Ctrl+R", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-back", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-back-do", "parent": "keys-back", "slot": "button", "text": "Back", "variant": "ghost", "action": "panel back" }),
+        Object.freeze({ "id": "keys-back-keys", "parent": "keys-back", "slot": "badge", "text": "Alt+ArrowLeft", "variant": "ghost", "action": "" }),
+        Object.freeze({ "id": "keys-forward", "parent": "keys", "slot": "list-item", "text": "", "variant": "", "action": "" }),
+        Object.freeze({ "id": "keys-forward-do", "parent": "keys-forward", "slot": "button", "text": "Forward", "variant": "ghost", "action": "panel forward" }),
+        Object.freeze({ "id": "keys-forward-keys", "parent": "keys-forward", "slot": "badge", "text": "Alt+ArrowRight", "variant": "ghost", "action": "" })
       ]),
       AgentsPanelMenuSurface: Object.freeze([
         Object.freeze({ "id": "menu", "parent": "", "slot": "list", "text": "", "variant": "", "action": "" }),
