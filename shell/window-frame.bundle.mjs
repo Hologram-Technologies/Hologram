@@ -11303,6 +11303,7 @@ function qMemory({ open: open2, delay = 150 }) {
   });
   ready2.catch(() => {
   });
+  const put = async (now) => (await store.putObject(memoryBytes(now), { artifactType: MEMORY_TYPE, config: { schema: MEMORY_SCHEMA, prev: now.prev } })).manifest;
   const write = async () => {
     const part = wanted;
     wanted = null;
@@ -11315,7 +11316,7 @@ function qMemory({ open: open2, delay = 150 }) {
     }
     for (let turn = 0; turn < 3; turn += 1) {
       const now = { prev: label, ...next };
-      const { manifest } = await store.putObject(memoryBytes(now), { artifactType: MEMORY_TYPE, config: { schema: MEMORY_SCHEMA, prev: label } });
+      const manifest = await put(now);
       try {
         await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
         label = manifest;
@@ -11351,6 +11352,28 @@ function qMemory({ open: open2, delay = 150 }) {
         flush();
       }
       await writing;
+    },
+    /** The address a state has, here and on any device: the same state is the same object. */
+    labelOf: async (given) => {
+      await ready2;
+      return put({ prev: given.prev, rules: given.rules, means: given.means });
+    },
+    /** Make `given` the state that stands, as it is, so it keeps the address it has elsewhere. */
+    adopt(given) {
+      const next = writing.then(async () => {
+        await ready2;
+        const now = { prev: given.prev, rules: [...given.rules], means: [...given.means] };
+        const manifest = await put(now);
+        await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
+        label = manifest;
+        state = now;
+        counts.saved += 1;
+        return manifest;
+      });
+      writing = next.catch(() => {
+        counts.failed += 1;
+      });
+      return next;
     },
     /** The address of the state that stands, or null before the first. */
     label: () => label,
