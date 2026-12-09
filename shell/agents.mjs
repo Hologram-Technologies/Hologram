@@ -93,6 +93,12 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
+  // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
+  if (event.data.type === "ask" && typeof event.data.text === "string") {
+    const box = $("chat").contentDocument?.querySelector(".composer textarea");
+    if (box) { box.value = event.data.text.slice(0, 600); box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); }
+    return;
+  }
   if (event.data.type !== "open") return;
   const id = String(event.data.id ?? "");
   if (id === "" || remembered().some((p) => p.id === id)) choose(id).catch(() => {});

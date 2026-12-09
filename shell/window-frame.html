@@ -201,6 +201,14 @@
   #side .empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--px-spaceb); text-align: center; color: var(--t2); padding: 0 var(--px-spacee); }
   #side .empty .i { width: 28px; height: 28px; color: var(--t3); }
   #side .empty b { color: var(--t); font-weight: 600; }
+  #side .empty span { max-width: 34ch; line-height: 1.5; text-wrap: balance; }
+  #side .empty .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--px-spaceb); margin-top: var(--px-spacec); }
+  .act { display: inline-flex; align-items: center; gap: var(--px-spaceb); height: var(--px-row); padding: 0 var(--px-spaced); border: 1px solid var(--line); border-radius: calc(var(--px-radius) - 4px); background: transparent; color: var(--t); font: inherit; font-size: var(--px-textsmall); cursor: pointer; }
+  .act:hover { background: var(--hi); }
+  .act.main { background: var(--t); color: #111; border-color: transparent; font-weight: 600; }
+  .act.main:hover { background: var(--t2); }
+  html[data-theme="light"] .act.main { color: #fff; }
+  .act .i { width: 14px; height: 14px; color: currentColor; }
   #veil, .veil { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; }
   #palveil { place-items: start center; padding-top: 14vh; }
   #pal { width: min(var(--px-reading), calc(100vw - 32px)); max-height: 60vh; display: flex; flex-direction: column; background: var(--g); border: 1px solid var(--line); border-radius: var(--px-radius); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6); overflow: hidden; }

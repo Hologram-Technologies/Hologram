@@ -9807,7 +9807,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1579032, "card": 1842204, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "eventNumbers": 3, "stateNumbers": 13, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
@@ -10726,6 +10726,29 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   });
   const pages = /* @__PURE__ */ new Map();
   const here2 = /* @__PURE__ */ new Set();
+  const askQ = (text) => {
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin);
+    q?.focus();
+  };
+  const notice = (iconName, heading, text, actions = []) => {
+    const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
+    fix.addEventListener("click", (e) => {
+      e.stopPropagation();
+      askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text}.`);
+    });
+    return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text}.` }), el("div", { class: "acts" }, ...actions, fix));
+  };
+  const noticeFor = (name, v) => {
+    if (name === "Linux" && v.host === HOST.browser) {
+      const get = el("button", { class: "act main", type: "button" }, el("span", { text: words("Get Hologram") }));
+      get.addEventListener("click", (e) => {
+        e.stopPropagation();
+        open(GET_APP, "_blank", "noopener");
+      });
+      return notice(ICON_OF[name], name, words("Linux runs in the Hologram app, on this device"), [get]);
+    }
+    return notice(ICON_OF[name], name, words(tabPages?.[name] ? "This page could not be shown" : "This view is not built yet"));
+  };
   const pageOf = (name) => {
     const src = pages_[name];
     if (!src || !here2.has(name)) return null;
@@ -10829,7 +10852,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
       const held = kind ? pageOf(kindSay(kind)) : null;
-      card.replaceChildren(...held ? [held] : kind ? [el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
+      card.replaceChildren(...held ? [held] : kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
     }
     title.textContent = v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
     talk.classList.toggle("welcome", v.welcome);
@@ -10937,6 +10960,13 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
 
 // window-frame-page.mjs
 var host = globalThis.hologramBrowser ? FRAME_CODES.host.app : FRAME_CODES.host.browser;
-var frame = frameShell({ root: document.getElementById("frame"), host, width: () => innerWidth, chat: "./agents.html?framed", tabPages: { Linux: "./machines.html", Browser: "./page/index.html?home&framed" } });
+var frame = frameShell({
+  root: document.getElementById("frame"),
+  host,
+  width: () => innerWidth,
+  chat: "./agents.html?framed",
+  // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
+  tabPages: { ...host === FRAME_CODES.host.app ? { Linux: "./machines.html" } : {}, Browser: "./page/index.html?home&framed" }
+});
 frame.settled().then(() => frame.started());
 globalThis.hologramFrame = frame;

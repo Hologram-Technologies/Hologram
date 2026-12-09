@@ -268,6 +268,23 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // is not framed: its tab says what will be there.
   const pages = new Map();
   const here = new Set();
+  // Every message of the frame is one notice: centred, a title, one plain sentence saying what is so and why, the
+  // step that resolves it where there is one, and always "Ask Q", which puts the matter to Q in the chat's box
+  // for the person to send. The sentences are the model's words.
+  const askQ = (text) => { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin); q?.focus(); };
+  const notice = (iconName, heading, text, actions = []) => {
+    const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
+    fix.addEventListener("click", (e) => { e.stopPropagation(); askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text}.`); });
+    return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text}.` }), el("div", { class: "acts" }, ...actions, fix));
+  };
+  const noticeFor = (name, v) => {
+    if (name === "Linux" && v.host === HOST.browser) {
+      const get = el("button", { class: "act main", type: "button" }, el("span", { text: words("Get Hologram") }));
+      get.addEventListener("click", (e) => { e.stopPropagation(); open(GET_APP, "_blank", "noopener"); });
+      return notice(ICON_OF[name], name, words("Linux runs in the Hologram app, on this device"), [get]);
+    }
+    return notice(ICON_OF[name], name, words(tabPages?.[name] ? "This page could not be shown" : "This view is not built yet"));
+  };
   const pageOf = (name) => {
     const src = pages_[name];
     if (!src || !here.has(name)) return null;
@@ -325,7 +342,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
       const held = kind ? pageOf(kindSay(kind)) : null;
-      card.replaceChildren(...(held ? [held] : kind ? [el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
+      card.replaceChildren(...(held ? [held] : kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);
