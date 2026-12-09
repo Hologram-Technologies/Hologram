@@ -411,6 +411,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (popOf.has(w.key)) return;
     const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
     const f = el("iframe", { class: "wframe", title: w.name, hidden: "", src: `${offer.address}&theme=${look}&ground=${hex(TONE.card).slice(1)}` });
+    f.addEventListener("load", () => f.contentWindow?.postMessage({ hologramFrame: 1, type: "widgets" }, location.origin));
     popOf.set(w.key, f); pop.append(f);
   };
   const idle = globalThis.requestIdleCallback ?? ((run) => setTimeout(run, 400));
@@ -644,6 +645,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
           const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
           const frame = el("iframe", { class: "wframe", title: p.name, src: `${offer.address}&theme=${look}&ground=${hex(TONE.card).slice(1)}` });
           node = el("div", { class: "wtile", "data-kind": kind }, frame, grab, size);
+          // Loaded, it is asked to say what it has again, so a notice sent before anything listened is not lost.
+          frame.addEventListener("load", () => frame.contentWindow?.postMessage({ hologramFrame: 1, type: "widgets" }, location.origin));
           // As tall as the widget says it is (its notice's `tall`), unless the person sized it; until it says, a plain height.
           node.fit = (tall) => {
             const at = shapes.get(p.key);
@@ -689,6 +692,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
     if (event.data.type === "widgets") {
+      // A widget shown alone lists only itself: the list is a whole page's to give.
+      if ([...tiles.querySelectorAll("iframe"), ...pop.querySelectorAll("iframe")].some((f) => f.contentWindow === event.source)) return;
       const list = readWidgets(event.data, { origin: location.origin });
       if (list?.length) { offered = list; try { localStorage.setItem(WIDGETS_KEPT, JSON.stringify(list)); } catch { /* this visit only */ } drawDesk(); }
       return;

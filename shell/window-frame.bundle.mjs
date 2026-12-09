@@ -13171,6 +13171,7 @@ ${state}`));
     if (popOf.has(w.key)) return;
     const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
     const f = el("iframe", { class: "wframe", title: w.name, hidden: "", src: `${offer.address}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` });
+    f.addEventListener("load", () => f.contentWindow?.postMessage({ hologramFrame: 1, type: "widgets" }, location.origin));
     popOf.set(w.key, f);
     pop.append(f);
   };
@@ -13562,6 +13563,7 @@ ${state}`));
           const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
           const frame2 = el("iframe", { class: "wframe", title: p.name, src: `${offer.address}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` });
           node = el("div", { class: "wtile", "data-kind": kind }, frame2, grab, size);
+          frame2.addEventListener("load", () => frame2.contentWindow?.postMessage({ hologramFrame: 1, type: "widgets" }, location.origin));
           node.fit = (tall) => {
             const at2 = shapes.get(p.key);
             if (!at2 || at2[3] !== 0) return;
@@ -13639,6 +13641,7 @@ ${state}`));
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
     if (event.data.type === "widgets") {
+      if ([...tiles.querySelectorAll("iframe"), ...pop.querySelectorAll("iframe")].some((f) => f.contentWindow === event.source)) return;
       const list2 = readWidgets(event.data, { origin: location.origin });
       if (list2?.length) {
         offered = list2;
