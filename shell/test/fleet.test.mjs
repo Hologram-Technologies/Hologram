@@ -202,6 +202,9 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.equal(await size(NaN, -1, "node"), "tiny");
   assert.deepEqual(sizeLabels({ memoryGiB: 8, processors: 4, use: "both" }), { memory: "mid", processors: "some", use: "both", pressure: "none" });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 8192 });
+  // A web view tells at most 8 (navigator.deviceMemory stops there): that device is given what it was given before the
+  // larger sizes, so they reach a person only where the app reports the device's real memory.
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 8, processors: 8 }, "desktop"), { name: "small", processors: 2, memoryMiB: 2048 });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "whp" }, "desktop"), { name: "large", processors: 12, memoryMiB: 8192 }, "what Windows' hypervisor is measured to hold");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 16, hypervisor: "WHP" }, "desktop"), { name: "large", processors: 8, memoryMiB: 8192 }, "the device keeps half");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 27.6, processors: 24, hypervisor: "whp", pressure: true }, "desktop"), { name: "small", processors: 12, memoryMiB: 2048 }, "short of memory: less memory, the same processors");

@@ -176,23 +176,28 @@ jobs:
           sudo chown "$USER" small*.png 2>/dev/null || true
       # The sizes above the old 3072 MiB ceiling (shell/fleet.mjs, SIZES.medium and SIZES.large): 4096 and 8192 MiB.
       # Each boots cold to the desktop, says what memory the guest sees, sleeps, and wakes once; the woken guest must
-      # see the same memory, and a file written before the sleep must read back the same.
+      # see the same memory, and a file held in memory before the sleep must read back the same. At 8192 the file is
+      # 5 GiB, more than the 3 GiB below the device window can hold, so some of it must lie above 4 GiB. At 4096 the
+      # file is 256 MiB and may lie wholly in the low part: that boot shows the size starts, sleeps and wakes, not that
+      # its high memory holds data.
       - name: The medium and large sizes, 4096 and 8192 MiB
         run: |
           cd "$RUNNER_TEMP/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
           free -m | sed -n 2p
           for mem in 4096 8192; do
-            sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base"               --screen "$SCREEN" --mem "$mem" --cpus "$CPUS" --png "$RUNNER_TEMP/ubuntu/mem$mem" --measure 2 --sleep               --app 'grep MemTotal /proc/meminfo; head -c 256M /dev/urandom > /dev/shm/held; sha256sum /dev/shm/held | cut -c1-64'               > "mem$mem.txt" 2> "mem$mem.log" || echo "hv_screen_exit $?" >> "mem$mem.txt"
+            held=256M; [ "$mem" = 8192 ] && held=5G
+            sudo env HV_SECCOMP=kill timeout 1800 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base"               --screen "$SCREEN" --mem "$mem" --cpus "$CPUS" --png "$RUNNER_TEMP/ubuntu/mem$mem" --measure 2 --sleep               --app "grep MemTotal /proc/meminfo; mount -o remount,size=6G /dev/shm; head -c $held /dev/urandom > /dev/shm/held; stat -c 'held_bytes %s' /dev/shm/held; sha256sum /dev/shm/held | cut -c1-64; free -m | sed -n 2p"               > "mem$mem.txt" 2> "mem$mem.log" || echo "hv_screen_exit $?" >> "mem$mem.txt"
             grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|idle_guest_resident_bytes|key_to_frame_ms_median|typing_guest_fps|app\||snapshot|sleep_bytes_written|hv_)" "mem$mem.txt"
             snap=$(sed -n 's/^snapshot //p' "mem$mem.txt")
             [ -n "$snap" ] || { echo "::error::no sleep at $mem MiB"; tail -n 30 "mem$mem.log"; exit 1; }
-            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap"               --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/mem$mem-wake"               --app 'grep MemTotal /proc/meminfo; sha256sum /dev/shm/held | cut -c1-64'               > "mem$mem-wake.txt" 2> "mem$mem-wake.log" || echo "hv_screen_exit $?" >> "mem$mem-wake.txt"
+            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap"               --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/mem$mem-wake"               --app 'grep MemTotal /proc/meminfo; sha256sum /dev/shm/held | cut -c1-64'               > "mem$mem-wake.txt" 2> "mem$mem-wake.log" || echo "hv_screen_exit $?" >> "mem$mem-wake.txt"
             grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|app\||hv_)" "mem$mem-wake.txt"
             seen=$(sed -n 's/^app| MemTotal: *\([0-9]*\) kB.*/\1/p' "mem$mem.txt" | head -n 1)
             woke=$(sed -n 's/^app| MemTotal: *\([0-9]*\) kB.*/\1/p' "mem$mem-wake.txt" | head -n 1)
             h1=$(grep -E '^app\| [0-9a-f]{64}$' "mem$mem.txt" | head -n 1); h2=$(grep -E '^app\| [0-9a-f]{64}$' "mem$mem-wake.txt" | head -n 1)
-            echo "asked $mem MiB; the guest sees ${seen:-none} kB, woken ${woke:-none} kB; held file equal: $([ -n "$h1" ] && [ "$h1" = "$h2" ] && echo yes || echo no)"
+            df -h "$RUNNER_TEMP" | tail -n 1
+            echo "asked $mem MiB, held $held; the guest sees ${seen:-none} kB, woken ${woke:-none} kB; held file equal: $([ -n "$h1" ] && [ "$h1" = "$h2" ] && echo yes || echo no)"
             [ "${seen:-0}" -ge $((mem * 1024 * 93 / 100)) ] && [ "${seen:-0}" -le $((mem * 1024)) ] && [ "$seen" = "$woke" ] && [ -n "$h1" ] && [ "$h1" = "$h2" ] ||
               { echo "::error::the $mem MiB size did not boot, sleep and wake whole"; exit 1; }
           done
