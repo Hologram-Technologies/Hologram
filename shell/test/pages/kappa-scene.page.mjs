@@ -1,7 +1,7 @@
 // The test page of the scene of names: a moving desktop is drawn here as a stand-in for a machine's screen, cut into
 // tiles, named, written as records, read back by a receiver that keeps tiles by name, and drawn. Every decision
 // (the grid, the drawer, the sharpness, how many tiles are kept) is the scene word's answer.
-import { TILE_BYTES, changedTiles, differ, drawerFor, keepScene, openScene as openKept, sceneReceiver, sceneSender, tileStore } from "../../kappa-scene.mjs";
+import { TILE_BYTES, changedTiles, deviceOf, differ, drawerFor, keepScene, openScene as openKept, sceneReceiver, sceneSender, tileStore } from "../../kappa-scene.mjs";
 import { memoryBacking } from "../../backing.mjs";
 import { openScene } from "../../desk-kernel.mjs";
 import { engine, ready } from "../../hash.mjs";
@@ -13,11 +13,8 @@ const rows = (node, pairs) => { node.replaceChildren(...pairs.flatMap(([k, v]) =
 
 await ready;
 const ask = openScene();
-const gpu = await (async () => { try { return (await navigator.gpu?.requestAdapter()) ? 1 : 0; } catch { return 0; } })();
-const gl = document.createElement("canvas").getContext("webgl2") ? 1 : 0;
-// The display's refresh, as this page is given frames: the middle of sixty of them.
-// A page that is not in view is given no frames: then 60 is taken, after two seconds.
-const refresh = await new Promise((done) => { setTimeout(() => done(60), 2000); const t = []; const f = (x) => { t.push(x); if (t.length < 61) requestAnimationFrame(f); else { const d = t.slice(1).map((v, i) => v - t[i]).sort((a, b) => a - b); done(Math.max(1, Math.min(480, Math.round(1000 / d[30])))); } }; requestAnimationFrame(f); });
+// What this device has: its GPU (the stronger one of two), WebGL2, and the display's refresh.
+const { gpu, gl, refresh } = await deviceOf();
 
 const source = document.createElement("canvas");
 const pen = source.getContext("2d", { willReadFrequently: true, alpha: false });

@@ -369,6 +369,29 @@ export async function openScene(backing, label, { onCoarse = null } = {}) {
   return { ...m, scene: names.copy(), tiles };
 }
 
+/** The device's GPU as WebGPU gives it, the stronger one where a device has two (a laptop's own beside its built-in one). */
+const strongAdapter = async () => {
+  try { return (await navigator.gpu?.requestAdapter?.({ powerPreference: "high-performance" })) ?? (await navigator.gpu?.requestAdapter?.()) ?? null; } catch { return null; }
+};
+
+/**
+ * What this device has, as the scene word is told it: { gpu, gl, refresh, memory, cores }. `gpu` and `gl` are 1 or 0
+ * (WebGPU with an adapter, WebGL2); `refresh` is the display's, the middle of sixty frames (60 where the page is given
+ * none within two seconds, as a page out of view is); `memory` is the device's in megabytes as the browser says it
+ * (0 where it does not), `cores` its processors. Facts only: what to do with them is the model's.
+ */
+export async function deviceOf({ frames = globalThis.requestAnimationFrame?.bind(globalThis), canvas = () => document.createElement("canvas") } = {}) {
+  const gpu = (await strongAdapter()) ? 1 : 0;
+  let gl = 0;
+  try { gl = canvas().getContext("webgl2", { powerPreference: "high-performance" }) ? 1 : 0; } catch { gl = 0; }
+  const refresh = !frames ? 60 : await new Promise((done) => {
+    const t = [], timer = setTimeout(() => done(60), 2000);
+    const f = (x) => { t.push(x); if (t.length < 61) return frames(f); clearTimeout(timer); const d = t.slice(1).map((v, i) => v - t[i]).sort((a, b) => a - b); done(Math.max(1, Math.min(480, Math.round(1000 / d[30])))); };
+    frames(f);
+  });
+  return { gpu, gl, refresh, memory: Math.round((globalThis.navigator?.deviceMemory ?? 0) * 1024), cores: globalThis.navigator?.hardwareConcurrency ?? 1 };
+}
+
 // ---- Drawers. Each gives { kind, draw(index, tile), present(), resize(width, height), stop() }. ----
 
 const VERTEX = `
@@ -388,7 +411,7 @@ const FRAGMENT = `
  * once, into its slot; from then on it is put on the screen by a copy inside the GPU, with no upload at all.
  */
 export async function gpuDrawer(canvas, width, height, { cols, rows } = gridOf(width, height), keep = 4096) {
-  const adapter = await navigator.gpu?.requestAdapter?.().catch(() => null);
+  const adapter = await strongAdapter();
   if (!adapter) return null;
   const device = await adapter.requestDevice().catch(() => null);
   if (!device) return null;
@@ -444,7 +467,7 @@ export async function gpuDrawer(canvas, width, height, { cols, rows } = gridOf(w
 
 /** WebGL2: the screen is one texture; a tile is written into it at its place. */
 export function glDrawer(canvas, width, height, { cols, rows } = gridOf(width, height)) {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, desynchronized: true });
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, desynchronized: true, powerPreference: "high-performance" });
   if (!gl) return null;
   const shader = (type, source) => { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); return s; };
   const program = gl.createProgram();

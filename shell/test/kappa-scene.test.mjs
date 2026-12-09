@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { FORMAT, TILE, TILE_BYTES, changedTiles, coarseOf, differ, gridOf, keepScene, keyedNames, openScene as openKept, sceneNames, sceneReceiver, sceneSender, tileStore } from "../kappa-scene.mjs";
+import { FORMAT, TILE, TILE_BYTES, changedTiles, coarseOf, deviceOf, differ, gridOf, keepScene, keyedNames, openScene as openKept, sceneNames, sceneReceiver, sceneSender, tileStore } from "../kappa-scene.mjs";
 import { lookReader, tilesOf } from "../kappa-machine.mjs";
 import { layersReceiver, layersSender } from "../kappa-layers.mjs";
 import { memoryBacking } from "../backing.mjs";
@@ -207,4 +207,12 @@ test("the engine's own tiles give the same names as the same screen read as rect
   assert.throws(() => tilesOf(w, tiles.subarray(0, 100)), (e) => e.code === "machine.tiles");
   tv.setUint32(0, 3, true);
   assert.throws(() => tilesOf(w, tiles), (e) => e.code === "machine.tiles");
+});
+
+test("the device's facts are read for the model: no GPU here, and a display's refresh from its frames", async () => {
+  let now = 0;
+  const at120 = await deviceOf({ frames: (f) => setImmediate(() => f((now += 1000 / 120))), canvas: () => ({ getContext: () => ({}) }) });
+  assert.deepEqual([at120.gpu, at120.gl, at120.refresh], [0, 1, 120]);
+  const none = await deviceOf({ frames: null, canvas: () => { throw new Error("no canvas"); } });
+  assert.deepEqual([none.gpu, none.gl, none.refresh], [0, 0, 60]);
 });
