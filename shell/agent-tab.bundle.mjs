@@ -13102,6 +13102,7 @@ var init_kernel = __esm({
       sleep: "sleep",
       size: "size",
       attach: "attach",
+      cores: "cores",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18782,7 +18783,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:1598418e452eff9e0a996d163c5af06784fdc67826eaca89773dda007cdcf39b") ? "blake3:1598418e452eff9e0a996d163c5af06784fdc67826eaca89773dda007cdcf39b" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:188768c1ef11a32fec038a87b1a2a4bf9b3e007511717b27c1a48d1044fd89a1") ? "blake3:188768c1ef11a32fec038a87b1a2a4bf9b3e007511717b27c1a48d1044fd89a1" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -24134,7 +24135,23 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
+}
+function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
+}
+function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO2.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
+  };
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -24154,7 +24171,7 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, CORES, ENGINE_HOLDS;
 var init_fleet = __esm({
   "fleet.mjs"() {
     FIELDS3 = Object.freeze({
@@ -24168,9 +24185,10 @@ var init_fleet = __esm({
       scale: ["change", "bound", "quota", "node", "pool", "pressure"],
       sleep: ["holder", "pool", "storage"],
       size: ["memory", "processors", "use", "pressure"],
-      attach: ["holder", "use", "place"]
+      attach: ["holder", "use", "place"],
+      cores: ["size", "processors", "engine"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -24183,6 +24201,8 @@ var init_fleet = __esm({
       medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
+    CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+    ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
   }
 });
 

@@ -108,3 +108,10 @@ level = "build"
 suite = "holospace"
 statement = "A volume is given to a machine only when both are the same person's, the machine is a node of the volume's cluster, and no machine holds the volume now."
 theorems = ["HolospaceAttachProofs.attachInv001Holds", "HolospaceAttachProofs.attachInv002Holds", "HolospaceAttachProofs.attachInv003Holds", "HolospaceAttachProofs.attachInv004Holds", "HolospaceAttachProofs.attachInv005Holds", "HolospaceAttachProofs.attachInv006Holds"]
+
+[[id]]
+id = "HK-1042"
+level = "build"
+suite = "holospace"
+statement = "A machine's processors are chosen from its size and the device: four only from a device with eight or more, eight only from sixteen or more, twelve only from twenty-four or more, never more than the engine is measured to hold, and what was not read is taken on the small side."
+theorems = ["HolospaceCoresProofs.coresInv001Holds", "HolospaceCoresProofs.coresInv002Holds", "HolospaceCoresProofs.coresInv003Holds", "HolospaceCoresProofs.coresInv004Holds", "HolospaceCoresProofs.coresInv005Holds", "HolospaceCoresProofs.coresInv006Holds", "HolospaceCoresProofs.coresInv007Holds", "HolospaceCoresProofs.coresInv008Holds", "HolospaceCoresProofs.coresInv009Holds", "HolospaceCoresProofs.coresInv010Holds", "HolospaceCoresProofs.coresInv011Holds", "HolospaceCoresProofs.coresInv012Holds", "HolospaceCoresProofs.coresInv013Holds", "HolospaceCoresProofs.coresInv014Holds", "HolospaceCoresProofs.coresInv015Holds", "HolospaceCoresProofs.coresInv016Holds", "HolospaceCoresProofs.coresInv017Holds", "HolospaceCoresProofs.coresInv018Holds", "HolospaceCoresProofs.coresInv019Holds", "HolospaceCoresProofs.coresInv020Holds"]

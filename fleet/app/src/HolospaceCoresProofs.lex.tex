@@ -1,0 +1,909 @@
+\begin{lexlean}{HolospaceCoresProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCores}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: coresBreaksInv001,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsFew))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerFour)))
+}
+
+theorem{
+  name: coresInv001Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv002,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsSome))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerFour)))
+}
+
+theorem{
+  name: coresInv002Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv003,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsFew))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerEight)))
+}
+
+theorem{
+  name: coresInv003Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv004,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsSome))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerEight)))
+}
+
+theorem{
+  name: coresInv004Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv005,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsMany))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerEight)))
+}
+
+theorem{
+  name: coresInv005Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv006,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsFew))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv006Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv007,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsSome))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv007Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv008,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsMany))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv008Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv009,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request processors) =? (HolospaceCores::coresProcessorsMore))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv009Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv010,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request engine) =? (HolospaceCores::coresEngineFour))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerEight)))
+}
+
+theorem{
+  name: coresInv010Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv011,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request engine) =? (HolospaceCores::coresEngineFour))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv011Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv012,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request engine) =? (HolospaceCores::coresEngineEight))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv012Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv013,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeSmall))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerFour)))
+}
+
+theorem{
+  name: coresInv013Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv014,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeSmall))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerEight)))
+}
+
+theorem{
+  name: coresInv014Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv015,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeSmall))) && ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve)))
+}
+
+theorem{
+  name: coresInv015Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv016,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeTiny))) && (not ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerOne))))
+}
+
+theorem{
+  name: coresInv016Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv016
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv017,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeSmall))) && (not ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwo))))
+}
+
+theorem{
+  name: coresInv017Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv017 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv017
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv018,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeLarge))) && ((project request processors) =? (HolospaceCores::coresProcessorsMost))) && ((project request engine) =? (HolospaceCores::coresEngineTwelve))) && (not ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerTwelve))))
+}
+
+theorem{
+  name: coresInv018Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv018 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv018
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv019,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeLarge))) && ((project request processors) =? (HolospaceCores::coresProcessorsMore))) && ((project request engine) =? (HolospaceCores::coresEngineEight))) && (not ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerEight))))
+}
+
+theorem{
+  name: coresInv019Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv019 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv019
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresBreaksInv020,
+  parameters: [request : HolospaceCores::CoresRequest],
+  result: Bool,
+  body: ((((((((project request size) <? 4) && ((project request processors) <? 5)) && ((project request engine) <? 3)) && ((project request size) =? (HolospaceCores::coresSizeMedium))) && ((project request processors) =? (HolospaceCores::coresProcessorsMany))) && ((project request engine) =? (HolospaceCores::coresEngineFour))) && (not ((HolospaceCores::coresJudge request) =? (HolospaceCores::coresAnswerFour))))
+}
+
+theorem{
+  name: coresInv020Holds,
+  parameters: [request : HolospaceCores::CoresRequest],
+  statement: ((coresBreaksInv020 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      coresBreaksInv020
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
