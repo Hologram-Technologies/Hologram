@@ -25,14 +25,20 @@ export const tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L
 const weighty = (text) => tokens(text).filter((w) => !SMALL.has(w));
 /** The words of a phrase, every one, in order. */
 export const phrase = (text) => tokens(text).join(" ");
+/** The most words a rule's set may hold; the model's bound (QKept.setMost). */
+export const SET_MOST = 4;
 /**
  * What a rule is kept under: the set of the words that are not small ones, whatever their order and however often
- * said, so "night mode", "mode night please" and "the night mode" are one rule, and "night" alone is another. The
- * set must be the same, never only a part of it. A phrase of small words only is kept under all its words, in order.
+ * said, as the model's own numbers of those words, ascending. So "night mode", "mode night please" and "the night
+ * mode" are one rule, and "night" alone is another; the model compares the sets themselves, so two different sets
+ * never share a rule. No set, and so no rule, for words that are all small ones, for more than four weighty words,
+ * and for a word the model has no number for (over ten letters, or not a to z and the digits): the person picks.
  */
-export const ruleKey = (text) => { const set = [...new Set(weighty(text))].sort(); return set.length ? set.join(" ") : phrase(text); };
-/** The number a phrase's rule key is known to the model by (FNV-1a, 32 bits, never 0). Two phrases can share one; then the later rule stands. */
-export const phraseNumber = (text) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(ruleKey(text))) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h || 1; };
+export const ruleSet = (text) => {
+  const set = [...new Set(weighty(text))].map(wordNumber);
+  if (!set.length || set.length > SET_MOST || set.includes(0)) return null;
+  return set.sort((x, y) => x - y);
+};
 /** A command as the model numbers it: its event's kind and argument. */
 export const commandNumber = ({ kind, a }) => kind * 100 + a;
 
@@ -248,8 +254,19 @@ export function qMeans({ ask, table = [], keep = () => {} }) {
 export function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
   const n = text.trim().split(" ").map(Number);
-  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
+  if (!n.length || n.some((x) => !Number.isSafeInteger(x) || x < 0) || recordsOf(n.slice(1)) === null) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
   return { found: n[0], table: n.slice(1) };
+}
+// A table is records, each a count, that many word numbers, and a command. The key of each, or null when it is not one.
+function recordsOf(table) {
+  const keys = [];
+  for (let i = 0; i < table.length;) {
+    const n = table[i];
+    if (!(n >= 1 && n <= SET_MOST) || i + n + 2 > table.length) return null;
+    keys.push(table.slice(i + 1, i + 1 + n).join(" "));
+    i += n + 2;
+  }
+  return keys;
 }
 
 /**
@@ -265,17 +282,18 @@ export function readRulesAnswer(text) {
  */
 export function qRules({ ask, table = [], keep = () => {}, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
-  if (table.length % 2) table = []; // not pairs: not a table, and the model would refuse it
+  if (recordsOf(table) === null) table = []; // not records: not a table, and the model would refuse it
   let held = new Set(), foundFor = new Map();
-  const took = () => { held = new Set(table.filter((_, i) => i % 2 === 0)); foundFor = new Map(); };
+  const took = () => { held = new Set(recordsOf(table) ?? []); foundFor = new Map(); };
   took();
   let chain = Promise.resolve();
-  const one = (op, key, command, by) => {
+  const one = (op, set, command, by) => {
     const next = chain.then(async () => {
       counts.asked += 1;
+      const head = `${op} ${command} ${by} ${set.length} ${set.join(" ")}`;
       let said;
-      try { said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}${table.length ? ` ${table.join(" ")}` : ""}`)); }
-      catch (error) { if (error?.code !== "rules.refused" || !table.length) throw error; table = []; took(); said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}`)); }
+      try { said = readRulesAnswer(await ask(`${head}${table.length ? ` ${table.join(" ")}` : ""}`)); }
+      catch (error) { if (error?.code !== "rules.refused" || !table.length) throw error; table = []; took(); said = readRulesAnswer(await ask(head)); }
       if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) { table = said.table; took(); keep(table); }
       return said.found;
     });
@@ -284,26 +302,24 @@ export function qRules({ ask, table = [], keep = () => {}, canon = (text) => tex
   };
   return {
     find: async (words) => {
-      const key = phraseNumber(canon(words));
+      const set = ruleSet(canon(words)), key = set?.join(" ");
       await chain;
-      if (!held.has(key)) { counts.absent += 1; return 0; }
+      if (!set || !held.has(key)) { counts.absent += 1; return 0; }
       if (foundFor.has(key)) { counts.again += 1; return foundFor.get(key); }
-      const from = table, c = await one(OP.find, key, 0, 0);
+      const from = table, c = await one(OP.find, set, 0, 0);
       if (table === from) foundFor.set(key, c);
       if (c) counts.found += 1;
       return c;
     },
-    learn: async (words, command) => { if (!phrase(words)) return 0; const c = await one(OP.keep, phraseNumber(canon(words)), commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
-    undo: async (words) => { counts.undone += 1; return one(OP.undo, phraseNumber(canon(words)), 0, 0); },
+    learn: async (words, command) => { const set = ruleSet(canon(words)); if (!set) return 0; const c = await one(OP.keep, set, commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
+    undo: async (words) => { const set = ruleSet(canon(words)); if (!set) return 0; counts.undone += 1; return one(OP.undo, set, 0, 0); },
     table: () => [...table],
-    counts: () => ({ ...counts, rules: table.length / 2 }),
+    counts: () => ({ ...counts, rules: held.size }),
   };
 }
-
-/** The table read from the device's store, and the way to keep it. Text that does not read as a table is no table. */
-export function keptTable(store, name = "holo.q.rules.3") {
+export function keptTable(store, name = "holo.q.rules.4") {
   let table = [];
-  try { const read = JSON.parse(store?.getItem(name) ?? "[]"); if (Array.isArray(read) && read.length % 2 === 0 && read.every((x) => Number.isSafeInteger(x) && x >= 0)) table = read; } catch { /* none kept */ }
+  try { const read = JSON.parse(store?.getItem(name) ?? "[]"); if (Array.isArray(read) && read.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(read) !== null) table = read; } catch { /* none kept */ }
   const keep = (now) => { try { store?.setItem(name, JSON.stringify(now)); } catch { /* not kept */ } };
   return { table, keep };
 }

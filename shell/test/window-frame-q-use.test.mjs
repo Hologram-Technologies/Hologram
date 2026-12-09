@@ -114,7 +114,7 @@ test("a rule never fires where it should not", async () => {
   assert.ok((await match.answer("night mode")).some((o) => o.what === "fact"), "the line is found as a fact");
   assert.deepEqual(fresh.table(), [], "and reading it kept nothing");
   // A rule whose command has left the frame, planted in the kept table.
-  assert.equal(await qRules({ ask, table: [...rules.table().slice(0, 1), 9999] }).find(TAUGHT[0][0]), 0);
+  assert.equal(await qRules({ ask, table: [...rules.table().slice(0, rules.table()[0] + 1), 9999] }).find(TAUGHT[0][0]), 0);
   // After undo.
   await rules.undo("night mode");
   assert.equal(await rules.find("night mode"), 0);
@@ -132,15 +132,15 @@ test("a wrong pick is undone and the right one stands", async () => {
   assert.equal(await rules.find("night mode"), commandNumber(COMMANDS.Dark));
 });
 
-test("the rules are there after the page is loaded again, and the 201st pairing lets the oldest go", async () => {
+test("the rules are there after the page is loaded again, and the 49th pairing lets the oldest go", async () => {
   const held = new Map();
   const store = { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => held.set(k, v) };
   const before = qRules({ ask, ...keptTable(store) });
   await pass(before);
   const after = qRules({ ask, ...keptTable(store) });
   assert.deepEqual(await pass(after), { match: 4, rule: 8, person: 0, chat: 3, wrong: 0 });
-  for (let i = 0; i < 193; i += 1) await after.learn(`filler ${i}`, COMMANDS.Dark);
-  assert.equal(after.table().length, 400, "8 and 193 make 201, and 200 are kept");
+  for (let i = 0; i < 41; i += 1) await after.learn(`filler ${i}`, COMMANDS.Dark);
+  assert.equal(after.counts().rules, 48, "8 and 41 make 49, and 48 are kept");
   assert.equal(await after.find(TAUGHT[0][0]), 0, "the oldest went");
   assert.equal(await after.find(TAUGHT[1][0]), commandNumber(COMMANDS.Light), "the next oldest is still there");
 });

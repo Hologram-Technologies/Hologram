@@ -10387,17 +10387,11 @@ var BY_PERSON = 1;
 var tokens = (text) => String(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
 var weighty = (text) => tokens(text).filter((w) => !SMALL2.has(w));
 var phrase = (text) => tokens(text).join(" ");
-var ruleKey = (text) => {
-  const set = [...new Set(weighty(text))].sort();
-  return set.length ? set.join(" ") : phrase(text);
-};
-var phraseNumber = (text) => {
-  let h = 2166136261;
-  for (const b of new TextEncoder().encode(ruleKey(text))) {
-    h ^= b;
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h || 1;
+var SET_MOST = 4;
+var ruleSet = (text) => {
+  const set = [...new Set(weighty(text))].map(wordNumber);
+  if (!set.length || set.length > SET_MOST || set.includes(0)) return null;
+  return set.sort((x, y) => x - y);
 };
 var commandNumber = ({ kind, a }) => kind * 100 + a;
 var fit = (asked, line) => {
@@ -10617,31 +10611,42 @@ function qMeans({ ask, table = [], keep = () => {
 function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
   const n = text.trim().split(" ").map(Number);
-  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
+  if (!n.length || n.some((x) => !Number.isSafeInteger(x) || x < 0) || recordsOf(n.slice(1)) === null) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
   return { found: n[0], table: n.slice(1) };
+}
+function recordsOf(table) {
+  const keys = [];
+  for (let i = 0; i < table.length; ) {
+    const n = table[i];
+    if (!(n >= 1 && n <= SET_MOST) || i + n + 2 > table.length) return null;
+    keys.push(table.slice(i + 1, i + 1 + n).join(" "));
+    i += n + 2;
+  }
+  return keys;
 }
 function qRules({ ask, table = [], keep = () => {
 }, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
-  if (table.length % 2) table = [];
+  if (recordsOf(table) === null) table = [];
   let held = /* @__PURE__ */ new Set(), foundFor = /* @__PURE__ */ new Map();
   const took = () => {
-    held = new Set(table.filter((_, i) => i % 2 === 0));
+    held = new Set(recordsOf(table) ?? []);
     foundFor = /* @__PURE__ */ new Map();
   };
   took();
   let chain2 = Promise.resolve();
-  const one = (op, key, command, by) => {
+  const one = (op, set, command, by) => {
     const next = chain2.then(async () => {
       counts.asked += 1;
+      const head = `${op} ${command} ${by} ${set.length} ${set.join(" ")}`;
       let said;
       try {
-        said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}${table.length ? ` ${table.join(" ")}` : ""}`));
+        said = readRulesAnswer(await ask(`${head}${table.length ? ` ${table.join(" ")}` : ""}`));
       } catch (error) {
         if (error?.code !== "rules.refused" || !table.length) throw error;
         table = [];
         took();
-        said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}`));
+        said = readRulesAnswer(await ask(head));
       }
       if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) {
         table = said.table;
@@ -10656,9 +10661,9 @@ function qRules({ ask, table = [], keep = () => {
   };
   return {
     find: async (words2) => {
-      const key = phraseNumber(canon(words2));
+      const set = ruleSet(canon(words2)), key = set?.join(" ");
       await chain2;
-      if (!held.has(key)) {
+      if (!set || !held.has(key)) {
         counts.absent += 1;
         return 0;
       }
@@ -10666,30 +10671,33 @@ function qRules({ ask, table = [], keep = () => {
         counts.again += 1;
         return foundFor.get(key);
       }
-      const from = table, c = await one(OP.find, key, 0, 0);
+      const from = table, c = await one(OP.find, set, 0, 0);
       if (table === from) foundFor.set(key, c);
       if (c) counts.found += 1;
       return c;
     },
     learn: async (words2, command) => {
-      if (!phrase(words2)) return 0;
-      const c = await one(OP.keep, phraseNumber(canon(words2)), commandNumber(command), BY_PERSON);
+      const set = ruleSet(canon(words2));
+      if (!set) return 0;
+      const c = await one(OP.keep, set, commandNumber(command), BY_PERSON);
       if (c) counts.kept += 1;
       return c;
     },
     undo: async (words2) => {
+      const set = ruleSet(canon(words2));
+      if (!set) return 0;
       counts.undone += 1;
-      return one(OP.undo, phraseNumber(canon(words2)), 0, 0);
+      return one(OP.undo, set, 0, 0);
     },
     table: () => [...table],
-    counts: () => ({ ...counts, rules: table.length / 2 })
+    counts: () => ({ ...counts, rules: held.size })
   };
 }
-function keptTable(store, name = "holo.q.rules.3") {
+function keptTable(store, name = "holo.q.rules.4") {
   let table = [];
   try {
     const read = JSON.parse(store?.getItem(name) ?? "[]");
-    if (Array.isArray(read) && read.length % 2 === 0 && read.every((x) => Number.isSafeInteger(x) && x >= 0)) table = read;
+    if (Array.isArray(read) && read.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(read) !== null) table = read;
   } catch {
   }
   const keep = (now) => {

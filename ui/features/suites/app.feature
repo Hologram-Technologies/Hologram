@@ -113,12 +113,12 @@ Feature: app
     And prism-code build replays an acceptance vector answered with that text
 
   @UI-14 @build
-  Scenario: The rules the search box keeps are decided by their model: only a person's pick of one of the frame's commands makes a rule, a rule is found only while its command is the frame's, a rule undone is not found and leaves the others as they were, the same words kept again replace their rule, and a table at its bound lets its oldest rule go; each held on the cases its theorem names
-    Given the model in app/src/QRules.lex.tex
-    When prism-code check has Lean's kernel prove its eleven theorems
+  Scenario: The rules the search box keeps are decided by their model: a rule is kept under its word set itself, the numbers of its words in order, so two word sets never share a rule and a rule answers only the very set it was kept under; only a person's pick of one of the frame's commands keeps one, of four words of ten letters at most; undone, it is gone and the others are as they were; forty-eight at most; no rule can close a tab or open the account or a menu; each held on the cases its theorem names
+    Given the models in app/src/QKept.lex.tex and app/src/QRules.lex.tex
+    When prism-code check has Lean's kernel prove the twelve theorems of the first and the eleven of the second
     Then the rules word's answer is the command found and the table after, by definition
     And prism-code build replays an ask to keep a rule, answered with the model's numbers
-    And the matching of words to commands is the page's hand-written code, not the model's
+    And which words are small ones, and the number of each word, are read by the page's hand-written code
 
   @UI-15 @build @rejects
   Scenario: A rules ask whose numbers do not decode is refused with the words to ask the rules

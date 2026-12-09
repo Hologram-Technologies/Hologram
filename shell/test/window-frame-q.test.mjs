@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { openRules, openMatch, openWake, openMeans } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
-import { qMatch, qRules, qHear, qWake, qMeans, wordNumber, numberWord, LISTEN, keptTable, phraseNumber, ruleKey, commandNumber } from "../window-frame-q.mjs";
+import { qMatch, qRules, qHear, qWake, qMeans, wordNumber, numberWord, LISTEN, keptTable, ruleSet, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -56,30 +56,32 @@ test("the model keeps a person's pick as a rule, finds it for the same words, an
   const rules = qRules({ ask, keep: (t) => { kept = t; } });
   assert.equal(await rules.find("night mode"), 0);
   assert.equal(await rules.learn("night mode", DARK), commandNumber(DARK));
-  assert.deepEqual(kept, [phraseNumber("night mode"), commandNumber(DARK)]);
+  assert.deepEqual(kept, [2, ...ruleSet("night mode"), commandNumber(DARK)]);
   const ruled = await rules.find("Night mode!");
   const byRule = await first("Night mode!", ruled);
   assert.deepEqual([byRule.say, byRule.from], ["Dark", "rule"]);
   await rules.learn("settings stuff", COMMANDS[1]);
   await rules.undo("night mode");
   assert.equal(await rules.find("night mode"), 0);
-  assert.deepEqual(rules.table(), [phraseNumber("settings stuff"), commandNumber(COMMANDS[1])], "the other rule is as it was");
+  assert.deepEqual(rules.table(), [2, ...ruleSet("settings stuff"), commandNumber(COMMANDS[1])], "the other rule is as it was");
 });
 
 test("the model makes no rule for a command that is not the frame's, and finds none through a table that names one", async () => {
   const rules = qRules({ ask });
   assert.equal(await rules.learn("do the thing", { kind: 99, a: 99 }), 0);
   assert.deepEqual(rules.table(), []);
-  const planted = qRules({ ask, table: [phraseNumber("terminal"), 9999] });
+  const planted = qRules({ ask, table: [1, ...ruleSet("terminal"), 9999] });
   assert.equal(await planted.find("terminal"), 0);
 });
 
-test("the model keeps two hundred rules and lets the oldest go", async () => {
+test("the model keeps forty-eight rules and lets the oldest go", async () => {
   const rules = qRules({ ask });
-  for (let i = 0; i < 203; i += 1) await rules.learn(`phrase number ${i}`, DARK);
-  assert.equal(rules.table().length, 400);
+  for (let i = 0; i < 51; i += 1) await rules.learn(`phrase number ${i}`, DARK);
+  assert.equal(rules.counts().rules, 48);
+  assert.ok(rules.table().join(" ").length < 3900, "the whole table goes in one ask");
   assert.equal(await rules.find("phrase number 0"), 0);
-  assert.equal(await rules.find("phrase number 202"), commandNumber(DARK));
+  assert.equal(await rules.find("phrase number 50"), commandNumber(DARK));
+  assert.equal(await rules.find("phrase number 3"), commandNumber(DARK));
 });
 
 test("a kept table that is not a table is refused by the model and let go; one that does not read is none", async () => {
@@ -87,10 +89,12 @@ test("a kept table that is not a table is refused by the model and let go; one t
   const rules = qRules({ ask, table: [5] });
   assert.equal(await rules.find("anything"), 0);
   assert.deepEqual(rules.table(), []);
-  const held = new Map([["holo.q.rules.3", "{not a table"]]);
+  const held = new Map([["holo.q.rules.4", "{not a table"]]);
   assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, []);
-  held.set("holo.q.rules.3", "[7,1902]");
-  assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, [7, 1902]);
+  held.set("holo.q.rules.4", "[7,1902]");
+  assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, [], "a count with no words after it is no table");
+  held.set("holo.q.rules.4", "[1,7,1902]");
+  assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, [1, 7, 1902]);
 });
 
 test("words with no rule are answered without the model, a found rule is asked once per table, and a change asks again", async () => {
@@ -110,7 +114,7 @@ test("words with no rule are answered without the model, a found rule is asked o
   assert.equal(await rules.find("night mode"), commandNumber(COMMANDS[6]), "the kept answer went with the table");
   assert.equal(asks, 1);
   // A planted rule naming a command that is not the frame's is still judged by the model, not by the copy.
-  const planted = qRules({ ask: counted, table: [phraseNumber("terminal"), 9999] });
+  const planted = qRules({ ask: counted, table: [1, ...ruleSet("terminal"), 9999] });
   assert.equal(await planted.find("terminal"), 0);
 });
 
@@ -182,11 +186,10 @@ test("Q's own switch is found by its words, typed or as Hey Q, and is never done
 });
 
 test("a rule is kept under the set of its weighty words: order and small words change nothing, another word does", async () => {
-  assert.equal(ruleKey("Night mode!"), "mode night");
-  for (const same of ["mode night", "the night mode, please", "night night mode"]) assert.equal(ruleKey(same), ruleKey("night mode"));
-  for (const other of ["night", "night mode again", "nightmode", "mode"]) assert.notEqual(ruleKey(other), ruleKey("night mode"), other);
-  assert.equal(ruleKey("show me the"), "show me the", "small words only are kept in order");
-  assert.notEqual(ruleKey("the show me"), ruleKey("show me the"));
+  assert.deepEqual(ruleSet("Night mode!"), [wordNumber("mode"), wordNumber("night")].sort((x, y) => x - y));
+  for (const same of ["mode night", "the night mode, please", "night night mode"]) assert.deepEqual(ruleSet(same), ruleSet("night mode"));
+  for (const other of ["night", "night mode again", "nightmode", "mode"]) assert.notDeepEqual(ruleSet(other), ruleSet("night mode"), other);
+  for (const none of ["show me the", "", "one two three four five", "internationalization mode", "ночь mode"]) assert.equal(ruleSet(none), null, none);
   const rules = qRules({ ask });
   await rules.learn("night mode", DARK);
   assert.equal(await rules.find("mode night please"), commandNumber(DARK));
@@ -254,4 +257,23 @@ test("a command is plainly the words only by a rule or when every weighty word n
   for (const [words, say] of [["dark", "Dark"], ["da", "Dark"], ["open the browser", "Browser"], ["new chat", "New chat"], ["settings please", "Settings"], ["hide the column", "Show or hide the column"]]) assert.equal(await plain(words), say, words);
   for (const words of ["what is dark matter", "dark chocolate recipe", "lights off", "turn off dark", "do not open the browser", "start a new chat", "browser history of the web", "", "the"]) assert.equal(await plain(words), null, words);
   assert.deepEqual(ears.counts(), { heard: 0, did: 0, told: 0, passed: 0 }, "asking whether is not hearing");
+});
+
+test("two different word sets never share a rule, and words the model has no number for keep none", async () => {
+  // These two had one number when a rule was kept under 32 bits made of its words; found by the SI session.
+  const rules = qRules({ ask });
+  assert.equal(await rules.learn("raven raven zqyj9", DARK), commandNumber(DARK));
+  assert.equal(await rules.find("flint ember zqz91"), 0);
+  assert.equal(await rules.find("zqyj9 raven"), commandNumber(DARK));
+  for (const near of ["raven", "zqyj9", "raven zqyj9 flint", "raven zqyj8"]) assert.equal(await rules.find(near), 0, near);
+  for (const none of ["internationalization mode", "one two three four five", "the"]) { assert.equal(await rules.learn(none, DARK), 0, none); assert.equal(await rules.find(none), 0); }
+  assert.equal(rules.counts().rules, 1);
+  // A table whose set is out of order, or holds a word past the bound, is refused by the model and let go.
+  const [a, b] = ruleSet("night mode");
+  for (const bad of [[2, b, a, commandNumber(DARK)], [1, 37 ** 10, commandNumber(DARK)]]) {
+    const planted = qRules({ ask, table: bad });
+    assert.equal(await planted.find("night mode"), 0);
+    await planted.learn("web", DARK);
+    assert.deepEqual(planted.table(), [1, wordNumber("web"), commandNumber(DARK)]);
+  }
 });
