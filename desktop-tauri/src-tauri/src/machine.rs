@@ -1059,6 +1059,6 @@ MemAvailable:   20971520 kB
         for name in COMMANDS {
             assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
         }
-        assert_eq!(COMMANDS.len(), 22);
+        assert_eq!(COMMANDS.len(), 23);
     }
 }
