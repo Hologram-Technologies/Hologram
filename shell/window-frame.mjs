@@ -339,10 +339,19 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     if (turn !== listing) return;
     const all = typed && got.length === 0 ? await match.answer("") : [];
     const does = got.filter((o) => o.what === "do");
-    const rows = does.map((o, i) => doRow(o, typed, Boolean(typed) && i > 0));
+    // Enter takes the first row. A command is first only when the words plainly are that command (a rule of the
+    // person's, or every word that is not a small one names it), the same test as for words said aloud. A command
+    // that some word of a sentence happens to name is still offered, under the row that puts the words to Q.
+    const sure = typed && does.length ? await ears.plainly(typed).catch(() => null) : null;
+    if (turn !== listing) return;
+    const first = !typed || (sure && does[0].say === sure.say);
+    const askRow = () => row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]);
+    const rows = [];
+    if (typed && !first) rows.push(askRow());
+    rows.push(...does.map((o, i) => { const r = doRow(o, typed, Boolean(typed) && (i > 0 || !first)); if (typed && !first) r.classList.add("other"); return r; }));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
-      rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
+      if (first) rows.push(askRow());
       rows.push(...all.map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);

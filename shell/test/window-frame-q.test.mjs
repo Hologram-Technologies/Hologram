@@ -247,3 +247,11 @@ test("that one word means another is kept by the model on a yes, and only for a 
   await good.settled();
   assert.deepEqual(good.pairs(), [["web", "browser"]], "what may be kept is kept; the rest is let go");
 });
+
+test("a command is plainly the words only by a rule or when every weighty word names it, said or entered", async () => {
+  const ears = qHear({ match, rules: qRules({ ask }) });
+  const plain = async (words) => (await ears.plainly(words))?.say ?? null;
+  for (const [words, say] of [["dark", "Dark"], ["da", "Dark"], ["open the browser", "Browser"], ["new chat", "New chat"], ["settings please", "Settings"], ["hide the column", "Show or hide the column"]]) assert.equal(await plain(words), say, words);
+  for (const words of ["what is dark matter", "dark chocolate recipe", "lights off", "turn off dark", "do not open the browser", "start a new chat", "browser history of the web", "", "the"]) assert.equal(await plain(words), null, words);
+  assert.deepEqual(ears.counts(), { heard: 0, did: 0, told: 0, passed: 0 }, "asking whether is not hearing");
+});

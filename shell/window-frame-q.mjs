@@ -103,27 +103,34 @@ export function qHear({ match, rules, facts = () => "" }) {
     const mine = whole ? lines : asked.length ? lines.filter((l) => named(asked, l)) : [];
     return mine.slice(0, SAID_MOST).map((l) => l.slice(0, 140).replace(/[.\s]+$/, ""));
   }
-  async function hear(words) {
-    counts.heard += 1;
-    const pass = () => { counts.passed += 1; return null; };
-    if (!phrase(words)) return pass();
+  // The command the words plainly are, or null: the one test for doing a thing with no further look from the person,
+  // whether the words were said or Enter was pressed on them in the search box.
+  async function plainly(words) {
+    if (!phrase(words)) return null;
     const ruled = await rules.find(words).catch(() => 0);
     const first = (await match.answer(words, ruled)).find((o) => o.what === "do");
-    let plain = Boolean(first) && first.kind !== LISTEN.kind;
-    // A rule and the words' own command that disagree could mean two things: said, neither is done, and the person picks.
-    if (plain && first.from === "rule") { const own = (await match.answer(words)).find((o) => o.what === "do"); if (own && own.say !== first.say) plain = false; } // whether Q listens for its name is never switched by what was said
-    if (first && first.from !== "rule") {
-      const each = weighty(words);
-      if (!each.length) plain = false;
-      for (const w of each) if (plain && (await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) plain = false;
+    if (!first) return null;
+    if (first.kind === LISTEN.kind) return null; // whether Q listens for its name is never switched this way
+    if (first.from === "rule") {
+      // A rule and the words' own command that disagree could mean two things: neither is done, and the person picks.
+      const own = (await match.answer(words)).find((o) => o.what === "do");
+      return own && own.say !== first.say ? null : first;
     }
-    if (plain) { counts.did += 1; return first; }
-    const lines = told(words);
-    if (!lines.length) return pass();
+    const each = weighty(words);
+    if (!each.length) return null;
+    for (const w of each) if ((await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) return null;
+    return first;
+  }
+  async function hear(words) {
+    counts.heard += 1;
+    const first = await plainly(words);
+    if (first) { counts.did += 1; return first; }
+    const lines = phrase(words) ? told(words) : [];
+    if (!lines.length) { counts.passed += 1; return null; }
     counts.told += 1;
     return { what: "facts", say: lines.join(". ") };
   }
-  return { hear, counts: () => ({ ...counts }) };
+  return { hear, plainly, counts: () => ({ ...counts }) };
 }
 
 /** Q's own switch among the commands: whether Q listens for its name. Its words and number are QMatch's (2101). */

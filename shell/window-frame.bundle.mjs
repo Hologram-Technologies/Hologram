@@ -10447,35 +10447,37 @@ function qHear({ match, rules, facts = () => "" }) {
     const mine = whole ? lines : asked.length ? lines.filter((l) => named(asked, l)) : [];
     return mine.slice(0, SAID_MOST).map((l) => l.slice(0, 140).replace(/[.\s]+$/, ""));
   }
-  async function hear(words2) {
-    counts.heard += 1;
-    const pass = () => {
-      counts.passed += 1;
-      return null;
-    };
-    if (!phrase(words2)) return pass();
+  async function plainly(words2) {
+    if (!phrase(words2)) return null;
     const ruled = await rules.find(words2).catch(() => 0);
     const first = (await match.answer(words2, ruled)).find((o) => o.what === "do");
-    let plain = Boolean(first) && first.kind !== LISTEN.kind;
-    if (plain && first.from === "rule") {
+    if (!first) return null;
+    if (first.kind === LISTEN.kind) return null;
+    if (first.from === "rule") {
       const own = (await match.answer(words2)).find((o) => o.what === "do");
-      if (own && own.say !== first.say) plain = false;
+      return own && own.say !== first.say ? null : first;
     }
-    if (first && first.from !== "rule") {
-      const each = weighty(words2);
-      if (!each.length) plain = false;
-      for (const w of each) if (plain && (await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) plain = false;
-    }
-    if (plain) {
+    const each = weighty(words2);
+    if (!each.length) return null;
+    for (const w of each) if ((await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) return null;
+    return first;
+  }
+  async function hear(words2) {
+    counts.heard += 1;
+    const first = await plainly(words2);
+    if (first) {
       counts.did += 1;
       return first;
     }
-    const lines = told(words2);
-    if (!lines.length) return pass();
+    const lines = phrase(words2) ? told(words2) : [];
+    if (!lines.length) {
+      counts.passed += 1;
+      return null;
+    }
     counts.told += 1;
     return { what: "facts", say: lines.join(". ") };
   }
-  return { hear, counts: () => ({ ...counts }) };
+  return { hear, plainly, counts: () => ({ ...counts }) };
 }
 var LISTEN = { say: "Listen for Hey Q", kind: 21, a: 1 };
 var HEARD_MOST = 80;
@@ -11155,14 +11157,24 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (turn !== listing) return;
     const all = typed2 && got.length === 0 ? await match.answer("") : [];
     const does = got.filter((o) => o.what === "do");
-    const rows = does.map((o, i) => doRow(o, typed2, Boolean(typed2) && i > 0));
+    const sure = typed2 && does.length ? await ears.plainly(typed2).catch(() => null) : null;
+    if (turn !== listing) return;
+    const first = !typed2 || sure && does[0].say === sure.say;
+    const askRow = () => row(words("Ask Q"), "chat", () => {
+      send(ON.close);
+      if (browsingNow()) send(ON.assist, 1);
+      askQ(typed2);
+    }, [el("span", { class: "said", text: typed2 })]);
+    const rows = [];
+    if (typed2 && !first) rows.push(askRow());
+    rows.push(...does.map((o, i) => {
+      const r = doRow(o, typed2, Boolean(typed2) && (i > 0 || !first));
+      if (typed2 && !first) r.classList.add("other");
+      return r;
+    }));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed2) {
-      rows.push(row(words("Ask Q"), "chat", () => {
-        send(ON.close);
-        if (browsingNow()) send(ON.assist, 1);
-        askQ(typed2);
-      }, [el("span", { class: "said", text: typed2 })]));
+      if (first) rows.push(askRow());
       rows.push(...all.map((o) => doRow(o, typed2, true)));
     }
     found.replaceChildren(...rows);
