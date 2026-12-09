@@ -1,9 +1,5 @@
-# Test only, not for main. How many 4 KiB disk blocks a session changes (memory apart), read from blocks_hashed at a sleep.
+# Test only, not for main. How many 4 KiB disk blocks each kind of use changes (memory apart), read from blocks_hashed at a sleep.
 name: the disk blocks a session changes, on the published Ubuntu image
-on:
-  push:
-    branches:
-    - ubuntu/test-disk-delta
 permissions:
   contents: read
 env:
@@ -63,27 +59,7 @@ jobs:
 
         '
     - name: Disk blocks a session changes
-      run: 'cd "$RUNNER_TEMP/ubuntu"
-
-        base=$(sed -n ''s/^base //p'' import.txt)
-
-        sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base"             --screen "$SCREEN" --mem 3072 --cpus 4 --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/d1" --measure 1 --sleep             > d1.txt 2> d1.log || echo "hv_screen_exit $?" >> d1.txt
-
-        grep -E "blocks_hashed|pages_hashed|pages_named|sleep_bytes_written|snapshot|hv_screen_exit" d1.txt d1.log
-
-        snap=$(sed -n ''s/^snapshot //p'' d1.txt)
-
-        [ -n "$snap" ] || { echo "no snapshot was taken"; exit 1; }
-
-        sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 1200 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap"             --disk disk.img --screen "$SCREEN" --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/d2" --measure 1 --sleep             --setup ''exec 2>&1; export DEBIAN_FRONTEND=noninteractive; apt-get update -q 2>&1 | tail -1; apt-get install -y -q hello tree 2>&1 | tail -1; S="runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0"; runuser -u holo -- sh -c "mkdir -p ~/Documents && head -c 20M /dev/urandom > ~/Documents/photo.bin && for i in 1 2 3 4 5 6 7 8 9 10; do head -c 40K /dev/urandom | base64 > ~/Documents/note-\$i.txt; done"; ($S konsole >/dev/null 2>&1 &) ; ($S dolphin >/dev/null 2>&1 &); ($S kate ~holo/Documents/note-1.txt >/dev/null 2>&1 &); sleep 25; sync; echo WORKLOAD-DONE; du -sh ~holo/Documents''             > d2.txt 2> d2.log || echo "hv_screen_exit $?" >> d2.txt
-
-        grep -E "WORKLOAD-DONE|Documents|blocks_hashed|pages_hashed|pages_named|sleep_bytes_written|snapshot|hv_screen_exit" d2.txt d2.log
-
-        n1=$(sed -n ''s/^blocks_hashed //p'' d1.txt d1.log | head -n 1); n2=$(sed -n ''s/^blocks_hashed //p'' d2.txt d2.log | head -n 1)
-
-        echo "first sleep after a cold boot: ${n1:-not printed} blocks of 4 KiB; second session: ${n2:-not printed} blocks of 4 KiB"
-
-        '
+      run: "cd \"$RUNNER_TEMP/ubuntu\"\nbase=$(sed -n 's/^base //p' import.txt)\nsudo env HV_SECCOMP=kill timeout 900 \"$RUNNER_TEMP/bin/hv\" screen --store \"$RUNNER_TEMP/store\" --base \"$base\"             --screen \"$SCREEN\" --mem 3072 --cpus 4 --allow \"$ALLOW\" --png \"$RUNNER_TEMP/ubuntu/d1\" --measure 1 --sleep             > d1.txt 2> d1.log || echo \"hv_screen_exit $?\" >> d1.txt\ngrep -E \"blocks_hashed|pages_hashed|pages_named|sleep_bytes_written|snapshot|hv_screen_exit\" d1.txt d1.log\nsnap=$(sed -n 's/^snapshot //p' d1.txt)\n[ -n \"$snap\" ] || { echo \"no snapshot was taken\"; exit 1; }\nU=\"runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0\"\nidle='true'\nfiles='runuser -u holo -- sh -c \"mkdir -p ~/Documents && head -c 20M /dev/urandom > ~/Documents/photo.bin && for i in 1 2 3 4 5 6 7 8 9 10; do head -c 40K /dev/urandom | base64 > ~/Documents/note-\\$i.txt; done\"'\napps=\"($U konsole >/dev/null 2>&1 &); ($U dolphin >/dev/null 2>&1 &); ($U kate /etc/hostname >/dev/null 2>&1 &)\"\napt='export DEBIAN_FRONTEND=noninteractive; apt-get update -q 2>&1 | tail -1; apt-get install -y -q hello tree 2>&1 | tail -1; du -sh /var/lib/apt/lists /var/cache/apt'\n# Each kind of use alone, every one woken from the same first sleep, so the counts do not overlap.\nfor v in idle files apps apt; do\n  eval \"work=\\$$v\"\n  sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 900 \"$RUNNER_TEMP/bin/hv\" screen --store \"$RUNNER_TEMP/store\" --snapshot \"$snap\" \\\n    --disk disk.img --screen \"$SCREEN\" --allow \"$ALLOW\" --png \"$RUNNER_TEMP/ubuntu/d-$v\" --measure 1 --sleep \\\n    --setup \"exec 2>&1; $work; sleep 25; sync; echo WORKLOAD-DONE\" > \"d-$v.txt\" 2> \"d-$v.log\" || echo \"hv_screen_exit $?\" >> \"d-$v.txt\"\n  echo \"== $v: $(sed -n 's/^blocks_hashed //p' \"d-$v.txt\" \"d-$v.log\" | head -n 1) blocks of 4 KiB\"\n  grep -E \"WORKLOAD-DONE|apt|blocks_hashed|pages_hashed|sleep_bytes_written|hv_screen_exit|setup_exit\" \"d-$v.txt\" \"d-$v.log\" | cut -c1-160\ndone\necho \"first sleep after a cold boot: $(sed -n 's/^blocks_hashed //p' d1.txt d1.log | head -n 1) blocks of 4 KiB\"\n"
     - name: Keep what was printed
       if: always()
       uses: actions/upload-artifact@v4
@@ -95,3 +71,7 @@ jobs:
 
           '
         if-no-files-found: ignore
+'on':
+  push:
+    branches:
+    - ubuntu/test-disk-delta
