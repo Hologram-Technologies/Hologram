@@ -39,7 +39,9 @@ export function reasonOf(error) {
   return "Something went wrong. Try again, or continue as a guest.";
 }
 
-export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html") } = {}) {
+// Once in, signed in or as a guest, the person is taken into Hologram itself: its window frame (window-frame.html).
+// The welcome page stays the way in; `enter` is what takes them on.
+export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html"), enter = () => location.assign("./window-frame.html") } = {}) {
   const screen = $("login");
   let busy = false;
   let state = { account: account.saved(), signedIn: account.unlockedHere() };
@@ -104,6 +106,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     menu();
     if (onward) { hide(); openApp(onward); return; }
     hide();
+    enter();
   };
   const run = async (ceremony) => {
     if (busy) return;
@@ -159,13 +162,13 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     menu();
     if (onward) { hide(); openApp(onward); return; }
     hide();
+    enter();
   });
 
   // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
   // make an account (with joining another device's account or restoring one a tap away). Either way in lands on the
   // desktop itself, as a computer does: a first visit and a guest see it clear, and someone who has been here before
   // gets back the windows they left. Q is a click or a key away.
-  const HOME = "assistant";
   // The sign-in screen, as a computer shows it: someone this device knows sees their own name and signs in with one
   // press (their fingerprint, face or PIN); anyone else sees HOLOGRAM and makes an account, or goes on as a guest.
   const cta = () => {
@@ -183,13 +186,13 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     }
   };
   $("cta-login").addEventListener("click", () => {
-    if (state.signedIn) { openApp(HOME); return; }
+    if (state.signedIn) { enter(); return; }
     if (account.saved()) { show("unlock"); $("login-unlock").click(); return; }
     show("new");
   });
   // Pricing's Community tier starts the same way as Log in.
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
-  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); });
+  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); enter(); });
   // Lock ends a guest's session too: the welcome screen comes back after the clock.
   $("lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(GUEST); } catch { /* fine */ } menu(); });
 

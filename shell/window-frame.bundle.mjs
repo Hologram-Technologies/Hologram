@@ -12010,7 +12010,7 @@ function qSet({ ask, store = null, native = null, onChange = () => {
 
 // window-frame-sample.mjs
 var SAMPLE = Object.freeze({
-  person: { name: "Ilya", identity: "Prism ID on this device" },
+  person: { identity: "Prism ID on this device" },
   status: "asks before it writes",
   address: "ui/app/src",
   emptyHint: "Files, the Linux screen, a terminal, the browser or an app open here.",
@@ -12024,12 +12024,8 @@ var SAMPLE = Object.freeze({
     Linux: { address: "Alpine", hint: "The Linux screen of a machine. Today: the Linux tab of the app." },
     "Side chat": { address: "Q", hint: "A second conversation beside this one." }
   },
-  groups: [
-    { title: "Machines", rows: [
-      { title: "Alpine, awake", mark: "open", count: 2, dot: "unread", children: [{ title: "Desktop", dot: "" }, { title: "npm run dev, port 5173", dot: "" }] },
-      { title: "Ubuntu, asleep", dot: "" }
-    ] }
-  ],
+  // No machine is read yet, so none is listed: a row here would be a machine that does not exist.
+  groups: [],
   settings: {
     General: [{ label: "Reduce motion", hint: "The start shows the still mark, with no fade." }],
     "Q and models": [{ label: "Ask before Q writes to your project", hint: "Off: Q may write inside your project without asking, except after it has read a web page or another's text.", on: true }],
@@ -12803,6 +12799,21 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
+var personNow = (storage = (() => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+})()) => {
+  try {
+    const name = JSON.parse(storage?.getItem("holo.account") ?? "null")?.name;
+    return typeof name === "string" ? name.trim().slice(0, 40) : "";
+  } catch {
+    return "";
+  }
+};
+var ACTED_ON = /* @__PURE__ */ new Set(["Reduce motion"]);
 var THEME_NAME = Object.fromEntries(Object.entries(THEME2).map(([name, n]) => [n, name]));
 var KEPT2 = "holo.theme";
 var say = (n) => n ? FRAME_SAYS[n - 1] : "";
@@ -12903,7 +12914,7 @@ function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = global
   if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1) return "ios";
   return "";
 }
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try {
     asked = new URL(location.href).searchParams.get("platform") ?? "";
@@ -13010,7 +13021,7 @@ ${state}`));
     }
   };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && view.tabs[view.tab - 1] === KIND4.browser && view.panelMode !== MODE.hidden;
-  const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: String(SAMPLE.person.name ?? "").slice(0, 40) }, location.origin);
+  const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: person }, location.origin);
   let facts = "";
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
@@ -13202,10 +13213,10 @@ ${state}`));
   }, ICON_OF[t]))];
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
-  const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);
+  const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn";
   acct.setAttribute("aria-haspopup", "menu");
-  acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
+  acct.prepend(el("span", { class: "av", text: [...person][0] ?? "\xB7" }));
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
   const pageKind = (page) => view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0;
   const CAN_MOVE = typeof Element === "function" && typeof Element.prototype.moveBefore === "function";
@@ -13926,7 +13937,7 @@ ${state}`));
     dial.title = share ? `${time}, ${date}` : `${part} ${of}`;
     dial.setAttribute("aria-label", share ? `${part} ${of}` : `${time}, ${date}`);
     dial.setAttribute("aria-pressed", String(share));
-    greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}, ${SAMPLE.person.name}.`;
+    greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}${person ? `, ${person}` : ""}.`;
     return now;
   };
   const tick = () => {
@@ -14737,7 +14748,7 @@ ${state}`));
         });
         return b;
       })))] : [],
-      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
+      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
         if (name) sw.addEventListener("click", (e) => sets.flip(name, { byPerson: e.isTrusted === true }));

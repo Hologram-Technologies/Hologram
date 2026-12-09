@@ -25,6 +25,13 @@ import { phoneFeel } from "./window-frame-phone.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
+/** The person's name: the one their account on this device was made with (account.mjs keeps it), or none for a guest. */
+export const personNow = (storage = (() => { try { return globalThis.localStorage; } catch { return null; } })()) => {
+  try { const name = JSON.parse(storage?.getItem("holo.account") ?? "null")?.name; return typeof name === "string" ? name.trim().slice(0, 40) : ""; } catch { return ""; }
+};
+// The switches something acts on today. The others are their owners' to read (settings-switches-contract): until an
+// owner does, a guard shown here would promise what nothing keeps, so it is not shown.
+const ACTED_ON = new Set(["Reduce motion"]);
 const THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
 const KEPT = "holo.theme"; // the home page's own key (wallpaper.mjs): one look for both
 const say = (n) => (n ? FRAME_SAYS[n - 1] : "");
@@ -124,7 +131,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -195,7 +202,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // The home page greets the person by name (its event 19): the name goes to it as text after it loads, and nowhere
   // else. Its greeting pressed (21) opens Q beside the page with the line shown as the matter; its public facts (22)
   // are kept, bounded, for the line Q may write. Both are that page's text: kept and passed on as text only.
-  const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: String(SAMPLE.person.name ?? "").slice(0, 40) }, location.origin);
+  const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: person }, location.origin);
   let facts = "";
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
@@ -310,8 +317,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const moreItems = [item("Settings", () => { send(ON.close); send(ON.settings); }, "gear"), ...["Immersive", "Dark", "Light"].map((t) => item(t, () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); }, ICON_OF[t]))];
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
-  const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);
-  acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
+  const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
+  acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: [...person][0] ?? "·" }));
   // The widgets the column holds (window-frame-dock.mjs): which, the model's dock word answers. A card is the widget's
   // name and what it plays, its controls, and a pin that keeps it here. Pressing the card goes to the widget's own page.
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
@@ -745,7 +752,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     dial.title = share ? `${time}, ${date}` : `${part} ${of}`;
     dial.setAttribute("aria-label", share ? `${part} ${of}` : `${time}, ${date}`);
     dial.setAttribute("aria-pressed", String(share));
-    greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}, ${SAMPLE.person.name}.`;
+    greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}${person ? `, ${person}` : ""}.`;
     return now;
   };
   const tick = () => { const now = face(); setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20); };
@@ -1240,7 +1247,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       // The look is the model's (the theme event), so it is set here as anywhere else.
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
-      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
+      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
         // Only a press the browser says a person made is put as the person's; the model takes no other.

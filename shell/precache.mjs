@@ -25,6 +25,9 @@ const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.m
 // The agent-first home (agents.html), which the root opens: its page as one module, the chat panel it frames (the
 // editor extension's own panel files) and the secret worker it starts by address.
 const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
+// Hologram's window frame (window-frame.html), where the welcome page takes a person once they are in: its page and
+// the one module it is (its kernels are in the kernels tree; Q's page inside it is the home above).
+const FRAME_PAGE = ["window-frame.html", "window-frame-start.mjs", "window-frame.bundle.mjs"];
 // linux-entry.mjs asks the fleet kernel for a machine's size (api.mjs, fleet.mjs), loaded when first asked.
 const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // What runs a program (the WASI host's worker and jco) and the terminal (terminal.mjs and xterm): loaded only when
@@ -70,7 +73,7 @@ async function walk(dir) {
 /** The paths kept, sorted. It reads no generated file, so it answers before the bundles are built. */
 export async function listed() {
   const frame = existsSync(join(root, FRAME)) ? (await walk(join(root, FRAME))).filter((file) => !file.startsWith(`${FRAME}/backdrops/`)) : [];
-  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...(await closure([...HOST_ENTRIES, ...ROOT_ENTRIES])), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
+  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...FRAME_PAGE, ...(await closure([...HOST_ENTRIES, ...ROOT_ENTRIES])), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
 }
 
 /** The paths kept when first used (LATER), sorted: those the site has (the bundles are made by bundle.mjs). */

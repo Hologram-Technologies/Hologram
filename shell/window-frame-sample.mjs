@@ -3,7 +3,7 @@
 // (SideProjects.lex.tex), the machines and the account will be joined. Q's chat and the Work rows are real (agents.html?framed). The frame itself, its regions,
 // widths, menus, overlay and focus, is the model's (FrameShell.lex.tex), not this file's.
 export const SAMPLE = Object.freeze({
-  person: { name: "Ilya", identity: "Prism ID on this device" },
+  person: { identity: "Prism ID on this device" },
   status: "asks before it writes",
   address: "ui/app/src",
   emptyHint: "Files, the Linux screen, a terminal, the browser or an app open here.",
@@ -17,12 +17,8 @@ export const SAMPLE = Object.freeze({
     Linux: { address: "Alpine", hint: "The Linux screen of a machine. Today: the Linux tab of the app." },
     "Side chat": { address: "Q", hint: "A second conversation beside this one." },
   },
-  groups: [
-    { title: "Machines", rows: [
-      { title: "Alpine, awake", mark: "open", count: 2, dot: "unread", children: [{ title: "Desktop", dot: "" }, { title: "npm run dev, port 5173", dot: "" }] },
-      { title: "Ubuntu, asleep", dot: "" },
-    ] },
-  ],
+  // No machine is read yet, so none is listed: a row here would be a machine that does not exist.
+  groups: [],
   settings: {
     General: [{ label: "Reduce motion", hint: "The start shows the still mark, with no fade." }],
     "Q and models": [{ label: "Ask before Q writes to your project", hint: "Off: Q may write inside your project without asking, except after it has read a web page or another's text.", on: true }],
