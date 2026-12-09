@@ -4,6 +4,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' blob: https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <title>Hologram</title>
 <style>
@@ -375,6 +380,21 @@
   html[data-size="1"] #home .greet { font-size: 28px; }
   /* The ring (the share of the day passed) always shows, the owner's word: the dial is scaled, never hidden. */
   @media (max-height: 700px) { html[data-size="1"] #home .dial { scale: 0.55; margin: -38px 0; } html[data-size="1"] #home .greet { font-size: 24px; } }
+  /* Touch: no tap delay, no double-tap zoom, no hover left behind by a finger, no selection or callout on the frame's
+     own controls; a press shows at once, as on either phone. */
+  html[data-size="1"] { touch-action: manipulation; }
+  html[data-size="1"] :is(#strip, #tabbar, #col, .menu, #home .quicks) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  @media (hover: none) { html[data-size="1"] :is(.row, .ib, .tb, .quick, .pbtn):hover { background: transparent; } }
+  html[data-size="1"] :is(.row, .ib, .quick):active { background: color-mix(in srgb, var(--t) 12%, transparent); transition: none; }
+  html[data-size="1"] :is(#col, #col nav, .menu, #thread) { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  /* The list on a phone: the rows the tab bar already carries are not listed twice. */
+  html[data-size="1"] #col [data-entry="New chat"], html[data-size="1"] #col [data-entry="Browser"], html[data-size="1"] #col [data-entry="Projects"], html[data-size="1"] #col [data-entry="Machines"], html[data-size="1"] #col [data-entry="More"] { display: none; }
+  /* iOS: the list opens with its large title, which gives way to the small centred one as the list scrolls. */
+  html[data-platform="ios"][data-size="1"] #app[data-list] #col nav::before { content: attr(data-large); display: block; font: 700 34px/41px -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: 0.01em; color: var(--t1); padding: 4px 8px 10px; }
+  html[data-platform="ios"][data-size="1"] #app[data-list] #title { opacity: 0; transition: opacity 0.18s; }
+  html[data-platform="ios"][data-size="1"] [data-scrolled] #app[data-list] #title, html[data-platform="ios"][data-size="1"] #app[data-list][data-scrolled] #title { opacity: 1; }
+  /* Android: the list's title sits in the top app bar, as Material lists do; the rows are 56dp. */
+  html[data-platform="android"][data-size="1"] #col .row { height: 56px; padding-left: 16px; }
   /* The tab bar. */
   html[data-size="1"] #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav) + var(--safe-b)); padding: 0 env(safe-area-inset-right, 0px) var(--safe-b) env(safe-area-inset-left, 0px); background: color-mix(in srgb, var(--g) 82%, transparent); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border-top: 1px solid var(--line); }
   html[data-size="1"] #tabbar[hidden] { display: none !important; }

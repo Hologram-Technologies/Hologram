@@ -17,6 +17,7 @@ import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
 import { qMemory } from "./window-frame-memory.mjs";
 import { kappa } from "./hash.mjs";
+import { phoneFeel } from "./window-frame-phone.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -362,6 +363,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const side = el("div", { id: "side" }, card);
   const main = el("div", { id: "main" }, talk, side, orb);
   const app = el("div", { id: "app" }, strip, column, main);
+  // On a phone the tab bar carries New chat, Projects, Browser, Machines and More; the list marks its own rows of them
+  // so the phone's sheet hides them there. The list's large title (iOS) is its tab's word.
+  entries.forEach((b, i) => { b.dataset.entry = ENTRIES[i]; });
+  column.querySelector("nav").dataset.large = words("Projects");
+  column.addEventListener("scroll", (e) => { root.toggleAttribute("data-scrolled", (e.target.scrollTop ?? 0) > 36); }, true);
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
@@ -524,6 +530,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // The system's back (Android's gesture, a browser's back) is the model's back while there is somewhere to go back to.
   const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || (v.size === SIZE.compact && v.columnMode === MODE.hidden);
   addEventListener("popstate", () => { if (view && view.size === SIZE.compact && canBack(view)) send(ON.back); });
+  const feel = phoneFeel({ root, list: column, main, back: () => send(ON.back), close: () => send(ON.close), canBack: () => Boolean(view) && canBack(view) });
   const keepBack = (v) => { try { if (v.size === SIZE.compact && canBack(v) && history.state?.hologramBack !== 1) history.pushState({ hologramBack: 1 }, ""); } catch { /* no history here */ } };
   root.append(splash, bar, app, tabBar, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
@@ -651,6 +658,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // from the bottom of the screen instead, since the column is hidden there.
     const listShown = v.size === SIZE.compact && v.columnMode !== MODE.hidden && !v.overlay;
     title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
+    app.toggleAttribute("data-list", listShown);
+    const sheetOpen = [menu, rowMenu, addMenu, barMenu].find((m) => !m.hidden) ?? null;
+    const fullOpen = v.overlay === OVER.settings ? set : v.overlay === OVER.palette ? pal : null;
+    feel.drawn({ compact: v.size === SIZE.compact, screen: listShown ? "list" : v.welcome ? "home" : `${v.chat}:${currentTab(v)}`, sheet: sheetOpen, full: fullOpen });
     const menuHome = v.size === SIZE.compact ? root : column;
     if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
