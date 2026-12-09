@@ -47,5 +47,5 @@ jobs:
           for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
             node --test --test-timeout=420000 "--test-name-pattern=Terminal runs init" test/toolchain.browser.test.mjs > "$RUNNER_TEMP/t.txt" 2>&1 || true
             grep -E "^(not ok|ok) " "$RUNNER_TEMP/t.txt" | sed "s/^/MEASURE terminal $i: /" | cut -c1-80
-            if grep -q "^not ok" "$RUNNER_TEMP/t.txt"; then sed -n '/^not ok/,/^  .../p' "$RUNNER_TEMP/t.txt" | cut -c1-1500 | head -60 | sed "s/^/MEASURE failed $i: /"; fi
+            if grep -q "^not ok" "$RUNNER_TEMP/t.txt"; then grep -A 45 '^not ok' "$RUNNER_TEMP/t.txt" | cut -c1-1500 | head -60 | sed "s/^/MEASURE failed $i: /"; fi
           done
