@@ -165,7 +165,10 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
 
   const talk = el("div", { id: "conv" }, q);
-  const side = el("div", { id: "side" });
+  // What is open beside the chat sits in a card of its own: a ground of its own, a line and round corners, a small
+  // space all around it, so a page held there reads as a screen set into the window.
+  const card = el("div", { id: "card" });
+  const side = el("div", { id: "side" }, card);
   const main = el("div", { id: "main" }, talk, side);
   const app = el("div", { id: "app" }, strip, column, main);
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
@@ -280,7 +283,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
       const held = kind ? pageOf(kindSay(kind)) : null;
-      side.replaceChildren(...(held ? [held] : kind ? [el("div", { class: "tool" }, el("span", { class: "addr", text: SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) })), el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
+      card.replaceChildren(...(held ? [held] : kind ? [el("div", { class: "tool" }, el("span", { class: "addr", text: SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) })), el("div", { class: "empty" }, icon(ICON_OF[kindSay(kind)]), el("b", { text: kindSay(kind) }), el("span", { text: SAMPLE.tabs[kindSay(kind)]?.hint ?? "" }))] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);

@@ -10,7 +10,7 @@
   /* Hologram's window frame (window-frame.mjs), a projection of ui/app/src/FrameShell.lex.tex. The widths of the column, the
      conversation and the panel (--col, --talk, --side) and the px numbers (--px-*) are set from the model; this sheet
      gives only the look: one ground, lines not fills, one type size, colour for state alone. */
-  :root { --g: #1c1c1c; --line: #2b2b2b; --hi: #252525; --hi2: #303030; --t: #e6e6e6; --t2: #a6a6a6; --t3: #707070; --blue: #5b9dff; --amber: #e8a33a; --green: #3fbf7a; color-scheme: dark; }
+  :root { --g0: #181818; --card: #121212; --g: #1f1f1f; --line: #2b2b2b; --hi: #252525; --hi2: #303030; --t: #e6e6e6; --t2: #a6a6a6; --t3: #707070; --blue: #5b9dff; --amber: #e8a33a; --green: #3fbf7a; color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body, #frame { height: 100%; margin: 0; }
   #frame { display: flex; flex-direction: column; --bar: var(--px-bar); }
@@ -27,7 +27,7 @@
   .dragging iframe { pointer-events: none; }
   #barmenu { position: fixed; top: calc(var(--bar) - 2px); right: auto; bottom: auto; width: 250px; z-index: 30; }
   #barmenu hr { border: 0; border-top: 1px solid var(--line); margin: var(--px-spacea) var(--px-spaceb); }
-  body { background: var(--g); color: var(--t); font: var(--px-text, 13px)/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { background: var(--g0); color: var(--t); font: var(--px-text, 13px)/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
   button:disabled { cursor: default; opacity: 0.4; }
   button:focus-visible, textarea:focus-visible { outline: 1px solid var(--blue); outline-offset: 1px; }
@@ -45,7 +45,10 @@
   #strip { border-bottom: 0; }
   #app[data-column="1"] #strip::before, #app[data-panel="1"] #strip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
   #app[data-column="1"] #strip::before { left: calc(var(--col) - 1px); }
-  #app[data-panel="1"] #strip::after { left: calc(var(--col) + var(--talk)); }
+  #app[data-panel="1"] #strip::after { display: none; }
+  #app[data-column="1"] #strip { background: linear-gradient(90deg, var(--g0) var(--col), var(--g) var(--col), var(--g) calc(var(--col) + var(--talk)), var(--g0) calc(var(--col) + var(--talk))); }
+  #app:not([data-column="1"]) #strip { background: linear-gradient(90deg, var(--g) var(--talk), var(--g0) var(--talk)); }
+  #app[data-panel="3"] #strip { background: var(--g0); }
   #app[data-column="1"] #title { margin-left: calc(var(--col) - 100px + var(--px-spaced)); }
   .ib { display: grid; place-items: center; width: 30px; height: 28px; border-radius: 6px; color: var(--t2); flex: none; }
   .ib:hover:not(:disabled) { background: var(--hi); color: var(--t); }
@@ -63,7 +66,7 @@
   .tab { display: flex; align-items: center; gap: var(--px-spaceb); height: 28px; padding: 0 var(--px-spacec); border-radius: 6px; color: var(--t2); flex: none; }
   .tab:hover { background: var(--hi); }
   .tab[aria-selected="true"] { background: var(--hi2); color: var(--t); box-shadow: inset 0 0 0 1px var(--line); }
-  #col { grid-column: 1; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); position: relative; background: var(--g); }
+  #col { grid-column: 1; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); position: relative; background: var(--g0); }
   #app[data-column="2"] #col { position: fixed; left: 0; top: calc(var(--bar) + var(--px-strip)); bottom: 0; width: var(--px-column); z-index: 15; box-shadow: 12px 0 32px rgba(0, 0, 0, 0.5); }
   #col nav { flex: 1; overflow: auto; padding: var(--px-spacec) var(--px-spaceb); scrollbar-width: thin; display: flex; flex-direction: column; gap: 2px; }
   #col nav .kids { display: flex; flex-direction: column; gap: 2px; }
@@ -104,7 +107,7 @@
   #main { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; }
   #app[data-panel="1"] #main { grid-template-columns: var(--talk) var(--side); }
   #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-  .held { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; background: var(--g); }
+  .held { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; background: var(--card); }
   #q { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--g); }
   #thread { flex: 1; overflow: auto; padding: var(--px-spacee) var(--px-spacee) var(--px-spaceb); scrollbar-width: thin; }
   #thread > div, #dock > div { max-width: var(--px-reading); margin: 0 auto; }
@@ -127,8 +130,10 @@
   .round.go { background: var(--t); color: #111; }
   #box > textarea { order: 1; } #box .round:first-child { order: 0; } #box .round.go { order: 2; }
   #under { display: flex; justify-content: flex-end; gap: var(--px-spacec); margin-top: var(--px-spaceb); padding-right: var(--px-spaceb); color: var(--t3); }
-  #side { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--line); }
-  #app[data-panel="3"] #side { border-left: 0; }
+  #conv { background: var(--g); }
+  #side { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 var(--px-spacec) var(--px-spacec) var(--px-spacec); background: var(--g0); }
+  #card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: var(--px-radius); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.28); }
+  #app[data-panel="3"] #side { padding-top: var(--px-spacec); }
   #side .tool { display: flex; align-items: center; height: 30px; padding: 0 var(--px-spaceb); border-bottom: 1px solid var(--line); }
   #side .addr { flex: 1; height: 22px; border-radius: 6px; padding: 0 var(--px-spaceb); display: flex; align-items: center; color: var(--t3); background: var(--hi); }
   #side .empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--px-spaceb); text-align: center; color: var(--t2); padding: 0 var(--px-spacee); }
