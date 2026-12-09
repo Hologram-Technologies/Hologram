@@ -111,8 +111,8 @@ html.framed:not(.beside) .composer .icon.mic { grid-column: 7; grid-row: 3; }
 html.framed:not(.beside) .composer .send { grid-column: 8; grid-row: 3; width: 34px; height: 34px; }
 html.framed:not(.beside) .composer .icon.plus, html.framed:not(.beside) .composer .icon.mic { width: 34px; height: 34px; }
 /* An empty chat puts the card's middle where the frame says (--card-middle, the answer of its model, QFit.lex.tex), and
-   until it has said, one step (21) under 38.2% down the window, the golden section. The card is 138 tall. */
-html.framed:not(.beside) .app.fresh { justify-content: flex-start; padding-top: calc(var(--card-middle, calc(38.2vh + 21px)) - 69px); padding-bottom: 0; }
+   until it has said, 55 under 38.2% down the window, the golden section. The card is 138 tall. */
+html.framed:not(.beside) .app.fresh { justify-content: flex-start; padding-top: calc(var(--card-middle, calc(38.2vh + 55px)) - 69px); padding-bottom: 0; }
 
 /* The frame's themes, by name on the root (agents.mjs sets it): light gives the panel's colours their light values;
    immersive lets the frame's picture show through. */

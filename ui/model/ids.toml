@@ -272,8 +272,8 @@ negative = "UI-29"
 id = "UI-30"
 level = "build"
 suite = "app"
-statement = "What Home shows at a window's size is decided by its model: the card's middle one step under the golden section in a tall window and lower in a short one, the dial small then gone, the round buttons then the greeting gone as the window shortens, and at every size tried nothing drawn over or under the card overlaps it or leaves the window"
-theorems = ["QFit.in_a_tall_window_the_card_s_middle_is_one_step_under_the_golden_section", "QFit.in_a_window_of_middle_height_the_card_sits_just_under_what_is_above_it", "QFit.in_a_short_window_the_dial_is_the_small_one", "QFit.in_a_shorter_window_the_dial_is_not_shown", "QFit.in_a_window_shorter_still_the_round_buttons_are_not_shown", "QFit.in_the_shortest_window_only_the_card_is_shown", "QFit.in_a_narrow_window_the_dial_is_the_small_one_at_most", "QFit.at_every_size_tried_nothing_drawn_over_or_under_the_card_overlaps_it_or_leaves_the_window", "QFit.an_ask_that_is_not_a_window_s_size_is_not_taken"]
+statement = "What Home shows at a window's size is decided by its model: the card's middle 55 under the golden section in a tall window and lower in a short one, the dial small then gone, the round buttons then the greeting gone as the window shortens, and at every size tried nothing drawn over or under the card overlaps it or leaves the window"
+theorems = ["QFit.in_a_tall_window_the_card_s_middle_is_under_the_golden_section", "QFit.in_a_window_of_middle_height_the_card_sits_just_under_what_is_above_it", "QFit.in_a_short_window_the_dial_is_the_small_one", "QFit.in_a_shorter_window_the_dial_is_not_shown", "QFit.in_a_window_shorter_still_the_round_buttons_are_not_shown", "QFit.in_the_shortest_window_only_the_card_is_shown", "QFit.in_a_narrow_window_the_dial_is_the_small_one_at_most", "QFit.at_every_size_tried_nothing_drawn_over_or_under_the_card_overlaps_it_or_leaves_the_window", "QFit.an_ask_that_is_not_a_window_s_size_is_not_taken"]
 
 [[id]]
 id = "UI-31"

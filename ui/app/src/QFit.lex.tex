@@ -28,7 +28,7 @@ definition{name: sideMost, parameters: [], result: Nat, body: 20000, executable:
 
 definition{name: stackOf, parameters: [dial : Nat, greet : Nat], result: Nat, body: (((if (dial =? 0) then 0 else (dial + (gapStep))) + (if (greet =? 0) then 0 else (greetTall))) + (gapStep)), executable: true}
 
-definition{name: goldenOf, parameters: [h : Nat], result: Nat, body: ((prim quotient (prim multiply h 382 : Nat) 1000 0 : Nat) + 21), executable: true}
+definition{name: goldenOf, parameters: [h : Nat], result: Nat, body: ((prim quotient (prim multiply h 382 : Nat) 1000 0 : Nat) + 55), executable: true}
 
 definition{name: middleOf, parameters: [h : Nat, dial : Nat, greet : Nat], result: Nat, body: (if (((stackOf dial greet) + (aboveCard)) <=? (goldenOf h)) then (goldenOf h) else ((stackOf dial greet) + (aboveCard))), executable: true}
 
@@ -60,9 +60,9 @@ definition{
 
 
 theorem{
-  name: in_a_tall_window_the_card_s_middle_is_one_step_under_the_golden_section,
+  name: in_a_tall_window_the_card_s_middle_is_under_the_golden_section,
   parameters: [],
-  statement: ((fitFor 1172 1227) = (cons 468 (cons 144 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 1172 1227) = (cons 502 (cons 144 (cons 1 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -86,7 +86,7 @@ theorem{
 theorem{
   name: in_a_shorter_window_the_dial_is_not_shown,
   parameters: [],
-  statement: ((fitFor 450 1227) = (cons 216 (cons 0 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 450 1227) = (cons 226 (cons 0 (cons 1 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -110,7 +110,7 @@ theorem{
 theorem{
   name: in_a_narrow_window_the_dial_is_the_small_one_at_most,
   parameters: [],
-  statement: ((fitFor 1172 400) = (cons 468 (cons 89 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 1172 400) = (cons 502 (cons 89 (cons 1 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
