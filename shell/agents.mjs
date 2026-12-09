@@ -25,7 +25,7 @@ import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
-import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
+import { editorCheck, editorSnapshot, latestOnly } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { isSurface } from "./surface.mjs";
@@ -395,7 +395,7 @@ async function followSelf(consent = "none") {
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(mine.workspace, dir)).error) return dir; } return null; };
     // The model as LexLean checked it: its word and its elements in one run (agent-lexlean.mjs editorSnapshot). What
     // is drawn is the surface's checked term (projection.mjs), never a reading of the module's text.
-    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf })({ path }).catch(() => null);
+    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf, modelOf: async (dir) => (await projectIn(mine.workspace, dir)).model ?? null })({ path }).catch(() => null);
     const module = path.split("/").pop().replace(/\.lex\.tex$/, "");
     let projected = null;
     try { projected = snapshot ? surfacesOf(snapshot).find((s) => s.module === module) ?? null : null; } catch { projected = null; }
@@ -822,12 +822,13 @@ const panel = aside({
   surface: (path) => surfaceOf(path),
   // The model as LexLean checks it with the branch's module laid over the project (agent-lexlean.mjs editorSnapshot):
   // what the Preview draws (projection.mjs), null when LexLean refuses the edit, so the last good drawing stays.
-  snapshot: async ({ path, text }) => {
+  // Only the latest edit is asked, of its own module, and never in front of a verb that waits (latestOnly).
+  snapshot: latestOnly(async ({ path, text }) => {
     const space = state.open?.space;
     if (!space?.workspace || !state.toolchain) return undefined;
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(space.workspace, dir)).error) return dir; } return null; };
-    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf })({ path, text });
-  },
+    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf, modelOf: async (dir) => (await projectIn(space.workspace, dir)).model ?? null })({ path, text });
+  }, { busy: () => state.toolchain?.busy?.() ?? false, settled: async () => { await state.toolchain?.settled?.(); } }),
   // The Session tab: this chat's project, where it runs, its model, Q's changes and what runs now.
   session: () => (!state.open ? null : { project: state.open.name, where: state.open.id === SELF_ID ? "Hologram itself" : null, runOn: "This tab", model: state.model ?? "Auto", changes: state.changes ?? [], working: state.working.has(state.open.id), task: state.task ?? null, since: state.since ?? null }),
   ideLink: () => $("ide").href,
