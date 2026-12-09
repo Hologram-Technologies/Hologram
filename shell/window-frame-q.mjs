@@ -59,14 +59,14 @@ export function readMatchAnswer(text) {
  * { what: "fact", text }; `ruled` is the number of the command the model's rule names for these words, or 0. The
  * commands and their order are the model's; a command the model names that the frame does not show now is left out.
  */
-export function qMatch({ ask, commands, facts = () => "" }) {
+export function qMatch({ ask, commands, facts = () => "", canon = (text) => text }) {
   async function answer(words, ruled = 0) {
     const all = commands(), key = phrase(words);
     if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
     const out = [];
     const byRule = ruled ? all.find((c) => commandNumber(c) === ruled) : null;
     if (byRule) out.push({ what: "do", ...byRule, from: "rule" });
-    for (const n of readMatchAnswer(await ask(String(words).replace(/[\u0000-\u001f]+/g, " ").trim()))) { const c = all.find((x) => commandNumber(x) === n); if (c && !out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" }); }
+    for (const n of readMatchAnswer(await ask(String(canon(words)).replace(/[\u0000-\u001f]+/g, " ").trim()))) { const c = all.find((x) => commandNumber(x) === n); if (c && !out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" }); }
     const asked = weighty(words), lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
     const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || (!asked.length && /\bwhat\b/.test(key));
     for (const line of lines) if (whole || (asked.length && fit(asked, line) >= 0.5)) out.push({ what: "fact", text: line.slice(0, 240) });
@@ -165,6 +165,78 @@ export function qWake({ ask }) {
   return { heard, counts: () => ({ ...counts }) };
 }
 
+/** A word as the models number it: a to z as 1 to 26, the digits as 27 to 36, in base 37; 0 for a word they do not read or of more than ten letters. */
+export const WORD_MOST = 37 ** 10;
+export const wordNumber = (word) => {
+  let n = 0;
+  for (const ch of String(word)) {
+    const c = ch.charCodeAt(0), d = c >= 97 && c <= 122 ? c - 96 : c >= 48 && c <= 57 ? c - 21 : 0;
+    if (!d || ch.length !== 1) return 0;
+    n = n * 37 + d;
+    if (n >= WORD_MOST) return 0;
+  }
+  return n;
+};
+export const numberWord = (n) => { let s = ""; for (let x = n; x > 0; x = Math.floor(x / 37)) { const d = x % 37; s = String.fromCharCode(d <= 26 ? 96 + d : 21 + d) + s; } return s; };
+
+/** An answer of the means word read: the meaning found (0 for none), then the table after. */
+export function readMeansAnswer(text) {
+  if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "means.refused" });
+  const n = text.trim().split(" ").map(Number);
+  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the means word answered what is not a table"), { code: "means.answer" });
+  return { found: n[0], table: n.slice(1) };
+}
+
+/**
+ * That one word means another, held by the model (QMeans.lex.tex): `ask(line)` is the means word, `table` the pairs
+ * last kept, `keep(table)` is called when the model's answer changes it. Whether a pair may be kept is the model's:
+ * the word must not be a small one nor name a command, and it means only a word of the frame's own commands. Nothing
+ * here makes a pair without `learn`, which the frame calls only at the person's own yes.
+ *
+ * `canon(text)` gives the words with each kept word replaced by what it means, read from the table the model last
+ * answered; text none of whose words is kept is given back as it was. `offer(typed, command)` gives { x, y } when
+ * what was typed and the command's own words differ by exactly one word that is not a small one, else null.
+ */
+export function qMeans({ ask, table = [], keep = () => {} }) {
+  const counts = { asked: 0, kept: 0, undone: 0 };
+  if (table.length % 2) table = [];
+  let map = new Map();
+  const took = () => { map = new Map(); for (let i = 0; i < table.length; i += 2) map.set(table[i], table[i + 1]); };
+  took();
+  let chain = Promise.resolve();
+  const one = (op, x, y) => {
+    const next = chain.then(async () => {
+      counts.asked += 1;
+      let said;
+      try { said = readMeansAnswer(await ask(`${op} ${x} ${y}${table.length ? ` ${table.join(" ")}` : ""}`)); }
+      catch (error) { if (error?.code !== "means.refused" || !table.length) throw error; table = []; took(); said = readMeansAnswer(await ask(`${op} ${x} ${y}`)); }
+      if (said.table.length !== table.length || said.table.some((v, i) => v !== table[i])) { table = said.table; took(); keep(table); }
+      return said.found;
+    });
+    chain = next.catch(() => {});
+    return next;
+  };
+  // A table read from the device is not followed as it stands: each of its pairs is put to the model again, from an
+  // empty table, and only what the model keeps is read. Until that is done no word is replaced.
+  if (table.length) { const read = table; table = []; took(); for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {}); }
+  const single = (list) => [...new Set(list)];
+  return {
+    canon: (text) => { const was = tokens(text); let any = false; const now = was.map((w) => { const y = map.get(wordNumber(w)); if (!y) return w; any = true; return numberWord(y); }); return any ? now.join(" ") : text; },
+    offer: (typed, command) => {
+      const a = single(weighty(typed)), c = single(weighty(command?.say ?? ""));
+      if (!a.length || a.length !== c.length) return null;
+      const x = a.filter((w) => !c.includes(w)), y = c.filter((w) => !a.includes(w));
+      return x.length === 1 && y.length === 1 && wordNumber(x[0]) && wordNumber(y[0]) && !map.has(wordNumber(x[0])) ? { x: x[0], y: y[0] } : null;
+    },
+    learn: async (x, y) => { const nx = wordNumber(x), ny = wordNumber(y); if (!nx || !ny) return 0; const got = await one(OP.keep, nx, ny); if (got) counts.kept += 1; return got ? numberWord(got) : 0; },
+    undo: async (x) => { counts.undone += 1; const nx = wordNumber(x); return nx ? one(OP.undo, nx, 0) : 0; },
+    settled: () => chain,
+    table: () => [...table],
+    pairs: () => [...map].map(([x, y]) => [numberWord(x), numberWord(y)]),
+    counts: () => ({ ...counts, meanings: table.length / 2 }),
+  };
+}
+
 /** An answer of the rules word read: the command found (0 for none), then the table after. */
 export function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
@@ -184,7 +256,7 @@ export function readRulesAnswer(text) {
  * answered from, since the model answers the same table and number the same way; the kept answers go when the table
  * changes. Every rule that is found was found by the model, and keeping and undoing always ask it.
  */
-export function qRules({ ask, table = [], keep = () => {} }) {
+export function qRules({ ask, table = [], keep = () => {}, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
   if (table.length % 2) table = []; // not pairs: not a table, and the model would refuse it
   let held = new Set(), foundFor = new Map();
@@ -205,7 +277,7 @@ export function qRules({ ask, table = [], keep = () => {} }) {
   };
   return {
     find: async (words) => {
-      const key = phraseNumber(words);
+      const key = phraseNumber(canon(words));
       await chain;
       if (!held.has(key)) { counts.absent += 1; return 0; }
       if (foundFor.has(key)) { counts.again += 1; return foundFor.get(key); }
@@ -214,8 +286,8 @@ export function qRules({ ask, table = [], keep = () => {} }) {
       if (c) counts.found += 1;
       return c;
     },
-    learn: async (words, command) => { if (!phrase(words)) return 0; const c = await one(OP.keep, phraseNumber(words), commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
-    undo: async (words) => { counts.undone += 1; return one(OP.undo, phraseNumber(words), 0, 0); },
+    learn: async (words, command) => { if (!phrase(words)) return 0; const c = await one(OP.keep, phraseNumber(canon(words)), commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
+    undo: async (words) => { counts.undone += 1; return one(OP.undo, phraseNumber(canon(words)), 0, 0); },
     table: () => [...table],
     counts: () => ({ ...counts, rules: table.length / 2 }),
   };

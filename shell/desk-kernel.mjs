@@ -119,3 +119,5 @@ export const openRules = (options) => openWord("rules", options);
 export const openMatch = (options) => openWord("match", options);
 /** The wake word (window-frame-q.mjs): whether what was heard is for Q, and where its words begin. */
 export const openWake = (options) => openWord("wake", options);
+/** The means word (window-frame-q.mjs): that one word means another, kept on a person's yes. */
+export const openMeans = (options) => openWord("means", options);

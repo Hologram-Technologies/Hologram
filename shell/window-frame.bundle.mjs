@@ -10347,6 +10347,7 @@ var openWindowFrame = (options) => openWord("window", options);
 var openRules = (options) => openWord("rules", options);
 var openMatch = (options) => openWord("match", options);
 var openWake = (options) => openWord("wake", options);
+var openMeans = (options) => openWord("means", options);
 
 // window-frame-sample.mjs
 var SAMPLE = Object.freeze({
@@ -10412,14 +10413,14 @@ function readMatchAnswer(text) {
   if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length !== n[0] + 1) throw Object.assign(new Error("the match word answered what is not a list"), { code: "match.answer" });
   return n.slice(1);
 }
-function qMatch({ ask, commands, facts = () => "" }) {
+function qMatch({ ask, commands, facts = () => "", canon = (text) => text }) {
   async function answer(words2, ruled = 0) {
     const all = commands(), key = phrase(words2);
     if (!key) return all.map((c) => ({ what: "do", ...c, from: "all" }));
     const out = [];
     const byRule = ruled ? all.find((c) => commandNumber(c) === ruled) : null;
     if (byRule) out.push({ what: "do", ...byRule, from: "rule" });
-    for (const n of readMatchAnswer(await ask(String(words2).replace(/[\u0000-\u001f]+/g, " ").trim()))) {
+    for (const n of readMatchAnswer(await ask(String(canon(words2)).replace(/[\u0000-\u001f]+/g, " ").trim()))) {
       const c = all.find((x) => commandNumber(x) === n);
       if (c && !out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
     }
@@ -10508,6 +10509,109 @@ function qWake({ ask }) {
   }
   return { heard, counts: () => ({ ...counts }) };
 }
+var WORD_MOST = 37 ** 10;
+var wordNumber = (word) => {
+  let n = 0;
+  for (const ch of String(word)) {
+    const c = ch.charCodeAt(0), d = c >= 97 && c <= 122 ? c - 96 : c >= 48 && c <= 57 ? c - 21 : 0;
+    if (!d || ch.length !== 1) return 0;
+    n = n * 37 + d;
+    if (n >= WORD_MOST) return 0;
+  }
+  return n;
+};
+var numberWord = (n) => {
+  let s = "";
+  for (let x = n; x > 0; x = Math.floor(x / 37)) {
+    const d = x % 37;
+    s = String.fromCharCode(d <= 26 ? 96 + d : 21 + d) + s;
+  }
+  return s;
+};
+function readMeansAnswer(text) {
+  if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "means.refused" });
+  const n = text.trim().split(" ").map(Number);
+  if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the means word answered what is not a table"), { code: "means.answer" });
+  return { found: n[0], table: n.slice(1) };
+}
+function qMeans({ ask, table = [], keep = () => {
+} }) {
+  const counts = { asked: 0, kept: 0, undone: 0 };
+  if (table.length % 2) table = [];
+  let map = /* @__PURE__ */ new Map();
+  const took = () => {
+    map = /* @__PURE__ */ new Map();
+    for (let i = 0; i < table.length; i += 2) map.set(table[i], table[i + 1]);
+  };
+  took();
+  let chain2 = Promise.resolve();
+  const one = (op, x, y) => {
+    const next = chain2.then(async () => {
+      counts.asked += 1;
+      let said;
+      try {
+        said = readMeansAnswer(await ask(`${op} ${x} ${y}${table.length ? ` ${table.join(" ")}` : ""}`));
+      } catch (error) {
+        if (error?.code !== "means.refused" || !table.length) throw error;
+        table = [];
+        took();
+        said = readMeansAnswer(await ask(`${op} ${x} ${y}`));
+      }
+      if (said.table.length !== table.length || said.table.some((v, i) => v !== table[i])) {
+        table = said.table;
+        took();
+        keep(table);
+      }
+      return said.found;
+    });
+    chain2 = next.catch(() => {
+    });
+    return next;
+  };
+  if (table.length) {
+    const read = table;
+    table = [];
+    took();
+    for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {
+    });
+  }
+  const single = (list) => [...new Set(list)];
+  return {
+    canon: (text) => {
+      const was = tokens(text);
+      let any = false;
+      const now = was.map((w) => {
+        const y = map.get(wordNumber(w));
+        if (!y) return w;
+        any = true;
+        return numberWord(y);
+      });
+      return any ? now.join(" ") : text;
+    },
+    offer: (typed2, command) => {
+      const a = single(weighty(typed2)), c = single(weighty(command?.say ?? ""));
+      if (!a.length || a.length !== c.length) return null;
+      const x = a.filter((w) => !c.includes(w)), y = c.filter((w) => !a.includes(w));
+      return x.length === 1 && y.length === 1 && wordNumber(x[0]) && wordNumber(y[0]) && !map.has(wordNumber(x[0])) ? { x: x[0], y: y[0] } : null;
+    },
+    learn: async (x, y) => {
+      const nx = wordNumber(x), ny = wordNumber(y);
+      if (!nx || !ny) return 0;
+      const got = await one(OP.keep, nx, ny);
+      if (got) counts.kept += 1;
+      return got ? numberWord(got) : 0;
+    },
+    undo: async (x) => {
+      counts.undone += 1;
+      const nx = wordNumber(x);
+      return nx ? one(OP.undo, nx, 0) : 0;
+    },
+    settled: () => chain2,
+    table: () => [...table],
+    pairs: () => [...map].map(([x, y]) => [numberWord(x), numberWord(y)]),
+    counts: () => ({ ...counts, meanings: table.length / 2 })
+  };
+}
 function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
   const n = text.trim().split(" ").map(Number);
@@ -10515,7 +10619,7 @@ function readRulesAnswer(text) {
   return { found: n[0], table: n.slice(1) };
 }
 function qRules({ ask, table = [], keep = () => {
-} }) {
+}, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
   if (table.length % 2) table = [];
   let held = /* @__PURE__ */ new Set(), foundFor = /* @__PURE__ */ new Map();
@@ -10550,7 +10654,7 @@ function qRules({ ask, table = [], keep = () => {
   };
   return {
     find: async (words2) => {
-      const key = phraseNumber(words2);
+      const key = phraseNumber(canon(words2));
       await chain2;
       if (!held.has(key)) {
         counts.absent += 1;
@@ -10567,13 +10671,13 @@ function qRules({ ask, table = [], keep = () => {
     },
     learn: async (words2, command) => {
       if (!phrase(words2)) return 0;
-      const c = await one(OP.keep, phraseNumber(words2), commandNumber(command), BY_PERSON);
+      const c = await one(OP.keep, phraseNumber(canon(words2)), commandNumber(command), BY_PERSON);
       if (c) counts.kept += 1;
       return c;
     },
     undo: async (words2) => {
       counts.undone += 1;
-      return one(OP.undo, phraseNumber(words2), 0, 0);
+      return one(OP.undo, phraseNumber(canon(words2)), 0, 0);
     },
     table: () => [...table],
     counts: () => ({ ...counts, rules: table.length / 2 })
@@ -10681,7 +10785,7 @@ var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/de
 var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 var ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain2 = Promise.resolve();
@@ -10973,14 +11077,16 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     send(ON.close);
     send(kind, a);
   };
-  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts });
-  const rules = qRules({ ask: askRules, ...keptTable((() => {
+  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text) => means.canon(text) });
+  const keptIn = (name) => keptTable((() => {
     try {
       return localStorage;
     } catch {
       return null;
     }
-  })()) });
+  })(), name);
+  const means = qMeans({ ask: askMeans, ...keptIn("holo.q.means.1") });
+  const rules = qRules({ ask: askRules, ...keptIn(), canon: means.canon });
   const doRow = (o, typed2, teaches) => {
     const r = row(o.say, ICON_OF[o.say] ?? "chev", () => {
       if (teaches) rules.learn(typed2, o).catch(() => {
@@ -11043,7 +11149,20 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         if (browsingNow()) send(ON.assist, 1);
         askQ(typed2);
       }, [el("span", { class: "said", text: typed2 })]));
-      rows.push(...all.map((o) => doRow(o, typed2, true)));
+      for (const o of all) {
+        rows.push(doRow(o, typed2, true));
+        const m = o.kind === LISTEN.kind ? null : means.offer(typed2, o);
+        if (m) {
+          const r = row(`\u201C${m.x}\u201D means \u201C${m.y}\u201D`, "chev", () => {
+            means.learn(m.x, m.y).catch(() => {
+            });
+            choose(o.kind, o.a);
+          });
+          r.classList.add("other", "means");
+          r.dataset.means = `${m.x} ${m.y}`;
+          rows.push(r);
+        }
+      }
     }
     found.replaceChildren(...rows);
   })();
@@ -11392,7 +11511,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs

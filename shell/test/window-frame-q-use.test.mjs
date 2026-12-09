@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { openRules, openMatch } from "../desk-kernel.mjs";
+import { openRules, openMatch, openMeans } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
-import { qMatch, qRules, keptTable, commandNumber } from "../window-frame-q.mjs";
+import { qMatch, qRules, qMeans, qHear, keptTable, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -59,6 +59,40 @@ test("a taught phrase said again in another order or with small words is answere
   t.diagnostic(`said again: ${right} of ${asked} answered by the rule, ${wrong} wrongly; not answered: ${missed.join(", ")}`);
   assert.equal(wrong, 0);
   assert.deepEqual([right, asked], [10, 16]);
+});
+
+test("with meanings: where a pick differs from the command by one word the person says what it means, and both sets are measured again", async (t) => {
+  const means = qMeans({ ask: openMeans({ bytes }) });
+  const rules = qRules({ ask, canon: means.canon });
+  const m = qMatch({ ask: askMatch, commands: () => Object.values(COMMANDS), facts: () => FACTS, canon: means.canon });
+  const first = async (words) => (await m.answer(words, await rules.find(words))).find((o) => o.what === "do");
+  const by = { match: 0, rule: 0, meaning: 0, person: 0, chat: 0, wrong: 0 };
+  for (const [words, meant] of SCRIPT) {
+    const got = await first(words);
+    if (got && got.say === meant) { by[got.from === "rule" ? "rule" : "match"] += 1; continue; }
+    if (meant === null) { by[got ? "wrong" : "chat"] += 1; continue; }
+    const offer = means.offer(words, COMMANDS[meant]);
+    if (offer && await means.learn(offer.x, offer.y)) by.meaning += 1; else { await rules.learn(words, COMMANDS[meant]); by.person += 1; }
+  }
+  t.diagnostic(`first pass with meanings ${JSON.stringify(by)}; kept ${JSON.stringify(means.pairs())}`);
+  const measure = async (set) => {
+    let right = 0, wrong = 0, asked = 0; const missed = [], wrongly = [];
+    for (const [taught, again] of Object.entries(set)) for (const words of again) {
+      asked += 1;
+      const meant = TAUGHT.find(([w]) => w === taught)[1], got = await first(words);
+      if (got?.say === meant) right += 1; else if (got) { wrong += 1; wrongly.push(`${words} -> ${got.say} (${got.from})`); } else missed.push(words);
+    }
+    return { right, wrong, asked, missed, wrongly };
+  };
+  const again = await measure(SAID_AGAIN), other = await measure(REWORDED);
+  t.diagnostic(`said again: ${again.right} of ${again.asked}, ${again.wrong} wrong; not answered: ${again.missed.join(", ")}`);
+  t.diagnostic(`other words: ${other.right} of ${other.asked}, ${other.wrong} wrong ${other.wrongly.join("; ")}`);
+  for (const [words] of TO_CHAT) assert.equal(await first(words), undefined, "words for the chat still find no command");
+  // One of the other-words set is answered wrongly, and not by a meaning or a rule: the match reads "lights off" as
+  // Light by its own word. In the search box it is a row the person sees before pressing; said aloud it is not done.
+  assert.deepEqual([again.wrong, by.wrong, other.wrongly], [0, 0, ["lights off -> Light (words)"]]);
+  assert.equal(await qHear({ match: m, rules }).hear("lights off"), null);
+  assert.deepEqual({ meaning: by.meaning, person: by.person, again: again.right, other: other.right }, { meaning: 5, person: 3, again: 12, other: 0 });
 });
 
 test("nothing carries to a phrase that was not taught: of 16 rewordings, a rule answers 0", async (t) => {

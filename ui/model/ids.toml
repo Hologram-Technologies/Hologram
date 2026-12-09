@@ -187,3 +187,19 @@ statement = "A wake ask of more than eighty letters heard is refused with the wo
 theorems = ["App.a_wake_ask_past_the_most_heard_is_refused"]
 failure = "refused: ask wake with fewer words"
 negative = "UI-19"
+
+[[id]]
+id = "UI-20"
+level = "build"
+suite = "app"
+statement = "That one word means another is kept by its model only on a person's yes: the word must not be a small one nor name a command, and it means only a word of the frame's own commands, so a meaning never leads to another; undone, it is gone and the others are as they were; kept again, it takes its new meaning; a full table lets its oldest go; each held on the cases its theorem names, for words of ten letters at most"
+theorems = ["QMeans.a_person_s_yes_keeps_that_one_word_means_another", "QMeans.a_word_that_names_a_command_never_means_another", "QMeans.a_small_word_never_means_another", "QMeans.a_word_means_only_a_word_of_the_frame_s_commands", "QMeans.a_meaning_never_leads_to_another_meaning", "QMeans.a_meaning_undone_is_gone_and_the_others_are_as_they_were", "QMeans.the_same_word_kept_again_takes_its_new_meaning", "QMeans.a_table_at_its_bound_lets_its_oldest_meaning_go", "QMeans.a_meaning_is_found_only_while_it_may_be_kept", "QMeans.an_ask_to_keep_answers_the_meaning_and_the_table_after", "QMeans.an_ask_whose_table_is_not_pairs_is_not_taken"]
+
+[[id]]
+id = "UI-21"
+level = "build"
+suite = "app"
+statement = "A means ask that is not its numbers is refused with the words to ask with its numbers"
+theorems = ["App.a_means_ask_that_is_not_its_numbers_is_refused"]
+failure = "refused: ask means with its numbers"
+negative = "UI-21"

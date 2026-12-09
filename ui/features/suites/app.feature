@@ -155,3 +155,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_wake_ask_past_the_most_heard_is_refused
     Then the answer to wake with eighty-one letters is exactly: refused: ask wake with fewer words
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-20 @build
+  Scenario: That one word means another is kept by its model only on a person's yes: the word must not be a small one nor name a command, and it means only a word of the frame's own commands, so a meaning never leads to another; undone, it is gone and the others are as they were; kept again, it takes its new meaning; a full table lets its oldest go; each held on the cases its theorem names, for words of ten letters at most
+    Given the model in app/src/QMeans.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the means word's answer is the meaning found, or none, then the table after
+    And prism-code build replays an ask to keep, answered with the model's numbers
+
+  @UI-21 @build @rejects
+  Scenario: A means ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QMeans.lex.tex
+    When prism-code check has Lean's kernel prove App.a_means_ask_that_is_not_its_numbers_is_refused
+    Then the answer to means with an op that is none of find, keep and undo is exactly: refused: ask means with its numbers
+    And prism-code build replays an acceptance vector answered with that text

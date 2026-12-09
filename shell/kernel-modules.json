@@ -1169,7 +1169,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:4f6a421f838f90626997ce44dd1ec060840311732e7b3e076460bba6688e008d",
+   "blake3": "blake3:182ffa330891dae883017a0ed1affadf61bee7ea27e4e3954d436407df755298",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1219,8 +1219,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:8a7eda81be66f4aac40208d942d8605a029c0d56014b05d46675cafb7c127785",
-     "linked": "blake3:5013e604481136978de58f5db04b7f512616ef558656ea7318238af87080c7d5"
+     "kappa": "blake3:2327aff5656706f52b56e0a4d3c025c5a61da356ebae1d612b0cd26faafedc6f",
+     "linked": "blake3:9496e45fc639fe2b2cd7ba5b2fcfa1a2741c1533d11c251e3c3f9c88a258e70c"
     },
     {
      "name": "BrowserViews",
@@ -1276,6 +1276,11 @@
      "name": "QMatch",
      "kappa": "blake3:64871c7f76caedf4d75fe74af208b0703e0944233dbdf1c20f9fe06a922e4688",
      "linked": "blake3:bed36d45c51dccd3b2390612a2231a7f3a20be52eb44bb3e35b8a825f64a2d8a"
+    },
+    {
+     "name": "QMeans",
+     "kappa": "blake3:0d917cb515a5c2948672cab994de34137f4def2c3cad04dbe9cba1a236bb5cd2",
+     "linked": "blake3:ec0314307e5775b71478941439003768c1e74c9151d791b9cd17b7c821a89c97"
     },
     {
      "name": "QRules",

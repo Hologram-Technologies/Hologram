@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { openRules, openMatch, openWake } from "../desk-kernel.mjs";
+import { openRules, openMatch, openWake, openMeans } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
-import { qMatch, qRules, qHear, qWake, LISTEN, keptTable, phraseNumber, ruleKey, commandNumber } from "../window-frame-q.mjs";
+import { qMatch, qRules, qHear, qWake, qMeans, wordNumber, numberWord, LISTEN, keptTable, phraseNumber, ruleKey, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -197,4 +197,53 @@ test("a rule is kept under the set of its weighty words: order and small words c
   await rules.learn("light", DARK);
   assert.equal(await ears.hear("light"), null);
   assert.equal((await ears.hear("mode night"))?.say, "Dark");
+});
+
+test("that one word means another is kept by the model on a yes, and only for a word that names no command", async () => {
+  const askMeans = openMeans({ bytes });
+  for (const w of ["light", "brighter", "a1", "preference"]) assert.equal(numberWord(wordNumber(w)), w);
+  assert.equal(wordNumber("preferences"), 0, "more than ten letters is no word to the model");
+  assert.equal(wordNumber("été"), 0);
+  let saved = null;
+  const means = qMeans({ ask: askMeans, keep: (t) => { saved = t; } });
+  assert.deepEqual(means.offer("brighter", { say: "Light" }), { x: "brighter", y: "light" });
+  assert.deepEqual(means.offer("conceal the column", { say: "Show or hide the column" }), { x: "conceal", y: "hide" });
+  assert.equal(means.offer("night mode", { say: "Dark" }), null, "two words for one is not one word's difference");
+  assert.equal(means.offer("fresh start", { say: "New chat" }), null, "two words differ");
+  assert.equal(means.offer("dark", { say: "Dark" }), null);
+  assert.equal(means.canon("Make it Brighter!"), "Make it Brighter!", "nothing kept, nothing changed");
+  assert.equal(await means.learn("brighter", "light"), "light");
+  assert.deepEqual(saved, [wordNumber("brighter"), wordNumber("light")]);
+  assert.equal(means.canon("Make it Brighter!"), "make it light");
+  assert.equal(means.offer("brighter", { say: "Dark" }), null, "a word that already means another is not offered again");
+  // The model's guards, through the built holo.
+  assert.equal(await means.learn("dark", "light"), 0, "a word that names a command keeps its own meaning");
+  assert.equal(await means.learn("listen", "light"), 0);
+  assert.equal(await means.learn("the", "light"), 0, "a small word");
+  assert.equal(await means.learn("sunny", "zebra"), 0, "only a word of the frame's commands is meant");
+  assert.equal(await means.learn("sunny", "listen"), 0, "never Q's own switch");
+  assert.equal(await means.learn("sunny", "brighter"), 0, "a meaning never leads to another");
+  assert.deepEqual(means.pairs(), [["brighter", "light"]]);
+  // It reaches the match and the rules, and what is said.
+  const m = qMatch({ ask: askMatch, commands: () => COMMANDS, facts: () => "", canon: means.canon });
+  assert.equal((await m.answer("brighter please")).find((o) => o.what === "do").say, "Light");
+  assert.equal((await m.answer("sunny")).find((o) => o.what === "do"), undefined);
+  const rules = qRules({ ask, canon: means.canon });
+  assert.equal((await qHear({ match: m, rules }).hear("Brighter."))?.say, "Light");
+  // Undone, it is gone alone.
+  await means.learn("web", "browser");
+  await means.undo("brighter");
+  assert.deepEqual(means.pairs(), [["web", "browser"]]);
+  assert.equal((await m.answer("brighter")).find((o) => o.what === "do"), undefined);
+  assert.equal((await m.answer("the web")).find((o) => o.what === "do").say, "Browser");
+  // A kept table that names what may not be kept is not followed.
+  const planted = qMeans({ ask: askMeans, table: [wordNumber("dark"), wordNumber("light")] });
+  assert.equal(planted.canon("dark"), "dark", "nothing is read before the model has kept it");
+  await planted.settled();
+  assert.deepEqual(planted.pairs(), [], "and the model keeps no such pair");
+  const pm = qMatch({ ask: askMatch, commands: () => COMMANDS, facts: () => "", canon: planted.canon });
+  assert.equal((await pm.answer("dark")).find((o) => o.what === "do").say, "Dark");
+  const good = qMeans({ ask: askMeans, table: [wordNumber("web"), wordNumber("browser"), wordNumber("dark"), wordNumber("light")] });
+  await good.settled();
+  assert.deepEqual(good.pairs(), [["web", "browser"]], "what may be kept is kept; the rest is let go");
 });

@@ -179,11 +179,12 @@
     "window",
     "rules",
     "match",
-    "wake"
+    "wake",
+    "means"
    ],
-   "blake3": "blake3:4f6a421f838f90626997ce44dd1ec060840311732e7b3e076460bba6688e008d",
-   "sha256": "sha256:d3c5b4ed3edb0868086fcbfd6883d51bac70313c5956e17855a07c2e13618d7b",
-   "vectors": 24,
+   "blake3": "blake3:182ffa330891dae883017a0ed1affadf61bee7ea27e4e3954d436407df755298",
+   "sha256": "sha256:11ab10a0b22e8de311f05c9dbc687dc2478136775a2c3c2740867effdd4f5cf3",
+   "vectors": 26,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
