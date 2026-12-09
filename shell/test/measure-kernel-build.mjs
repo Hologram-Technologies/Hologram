@@ -130,14 +130,14 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
       }
       // A check after a new edit each round, as an agent's rounds ask it: does memory climb, and where does it stop?
       for (let round = 1; round <= ROUNDS; round += 1) {
-        const made = await page.evaluate(async ([path, round]) => {
+        const made = await page.evaluate(async ([path, round, surface]) => {
           const ws = window.holospace.terminal.workspace;
           const text = new TextDecoder().decode(await ws.readFile(path));
-          const next = text.replace(/heading := "hologram-ui[^"]*"/, `heading := "hologram-ui ${round}"`);
+          const next = surface ? text.replace(/slot := "heading", text := "Agents[^"]*"/, `slot := "heading", text := "Agents ${round}"`) : text.replace(/heading := "hologram-ui[^"]*"/, `heading := "hologram-ui ${round}"`);
           if (next === text) return false;
           await ws.writeFile(path, new TextEncoder().encode(next));
           return true;
-        }, [`${project}/app/src/App.lex.tex`, round]);
+        }, [process.env.MEASURE_SURFACE === "1" ? `${project}/app/src/AiSettingsSurface.lex.tex` : `${project}/app/src/App.lex.tex`, round, process.env.MEASURE_SURFACE === "1"]);
         if (!made) { say("the round's edit found nothing to change"); break; }
         const r = await run(`round ${round}, a new edit`, WHOLE ? `check ${project} --json` : "check --json");
         if (r.status !== 0) break;
