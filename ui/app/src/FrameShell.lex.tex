@@ -433,7 +433,7 @@ definition{name: isModal, parameters: [s : FrameState], result: Bool, body: ((ov
 
 definition{name: isFree, parameters: [s : FrameState], result: Bool, body: (not (isModal s)), executable: true}
 
-definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isCompact (project s width)) && (isFree s)) && ((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab)))), executable: true}
+definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) && (isCompact (project s width))) && (isFree s)), executable: true}
 
 definition{name: breaksDesktop, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((pxNarrow) <=? (project s width)) && ((((backs s e) || (backsPanel s e)) || (backsToList s e)) || (choosesOnAPhone s e))), executable: true}
 
