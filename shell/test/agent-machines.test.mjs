@@ -75,12 +75,12 @@ test("with a network grant: a cluster is formed, a Deployment applied, its Pods 
 
 test("with a read or a write grant every changing call is refused by name, and nothing is made", async () => {
   const changing = Object.entries(MACHINE_TOOLS).filter(([, row]) => row.effect !== "read").map(([name]) => name);
-  assert.deepEqual(changing.sort(), ["cluster.add", "cluster.apply", "cluster.create", "cluster.remove"]);
+  assert.deepEqual(changing.sort(), ["cluster.add", "cluster.apply", "cluster.create", "cluster.remove", "machine.run"]);
   for (const allowed of ["read", "write"]) {
     const d = driver();
     const t = await tools(d);
     for (const name of changing) {
-      const out = await one(t, name, { nodes: 3, seat: 1, manifest: web() }, allowed);
+      const out = await one(t, name, name === "machine.run" ? { command: "id" } : { nodes: 3, seat: 1, manifest: web() }, allowed);
       assert.equal(out.answer, "effectBeyondGrant", `${name} with ${allowed}: ${JSON.stringify(out)}`);
       assert.equal(out.result, undefined);
     }
@@ -153,4 +153,56 @@ test("a node's size is the kernel's choice from the device: the least when the d
   const pressed = { ...driver(), device: async () => ({ memoryGiB: 64, processors: 16, pressure: true }) };
   await machineTools({ fleet, machines: pressed }).run("cluster.create", { nodes: 1 });
   assert.equal([...pressed.state.machines.values()][0].size.name, "tiny");
+});
+
+// A command in a machine, and its screen (machine.run, machine.look): the same tool word decides them.
+test("a command in the machine: a network grant runs it; a read or a write grant is refused by the tool word; the record has its κ", async () => {
+  const d = driver({ fail: (command) => ({ status: 0, out: command === "big" ? "x".repeat(64 * 1024 + 10) : "hello\n", err: "" }) });
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  for (const allowed of ["read", "write"]) {
+    const no = await one(await tools(d), "machine.run", { command: "id" }, allowed);
+    assert.equal(no.answer, "effectBeyondGrant", allowed);
+  }
+  assert.equal(d.state.ran.length, 0);
+  const t = await tools(d);
+  const ran = await one(t, "machine.run", { command: "echo hello" });
+  assert.equal(ran.answer, "ok", JSON.stringify(ran));
+  assert.deepEqual([d.state.ran[0].id, d.state.ran[0].command], ["ubuntu", "echo hello"]);
+  assert.deepEqual([ran.result.id, ran.result.status, ran.result.out, ran.result.untrusted], ["ubuntu", 0, "hello\n", true]);
+  assert.match(ran.result.kappa, /^blake3:[0-9a-f]{64}$/);
+  // The machine's output is not to be trusted and the call reached a network: the next one waits for the person's yes.
+  assert.equal((await one(t, "machine.run", { command: "echo hello" }, "network", [])).answer, "ask");
+  // The same command with the same output has the same name; another command, another. Long output is cut from the front, named whole.
+  const again = await one(t, "machine.run", { command: "echo hello" });
+  const other = await one(t, "machine.run", { command: "echo  hello" });
+  assert.equal(again.result.kappa, ran.result.kappa);
+  assert.notEqual(other.result.kappa, ran.result.kappa);
+  const big = await one(t, "machine.run", { command: "big" });
+  assert.equal(big.result.out.length, 64 * 1024);
+  assert.deepEqual(big.result.cut, { out: 10, err: 0 });
+});
+
+test("which machine: the one named, else the only one awake; none or two is said, and nothing runs", async () => {
+  const d = driver();
+  const t = await tools(d);
+  assert.equal((await one(t, "machine.run", { command: "id" })).result.error, "machine.which");
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  d.state.machines.set("alpine", { id: "alpine", state: "asleep", kind: "desktop" });
+  assert.equal((await one(t, "machine.run", { command: "id" })).result.id, "ubuntu");
+  d.state.machines.get("alpine").state = "awake";
+  const t2 = await tools(d);
+  assert.equal((await one(t2, "machine.run", { command: "id" })).result.error, "machine.which");
+  assert.equal((await one(await tools(d), "machine.run", { id: "alpine", command: "id" })).result.id, "alpine");
+  assert.equal((await one(await tools(d), "machine.run", { id: "alpine", command: "  " })).result.error, "machine.command");
+});
+
+test("the screen: a read grant sees it, with its κ; where the page shows none it is said", async () => {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  assert.equal((await one(await tools(d), "machine.look", {}, "read")).result.error, "machine.unseen");
+  d.look = async (id) => ({ png: "iVBORw0KGgo=", width: 1920, height: 1080, of: id });
+  const seen = await one(await tools(d), "machine.look", {}, "read");
+  assert.equal(seen.answer, "ok");
+  assert.deepEqual([seen.result.id, seen.result.width, seen.result.height, seen.result.png, seen.result.untrusted], ["ubuntu", 1920, 1080, "iVBORw0KGgo=", true]);
+  assert.match(seen.result.kappa, /^blake3:[0-9a-f]{64}$/);
 });
