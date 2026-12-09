@@ -1,0 +1,72 @@
+{
+ "address": "dylanaraps/pfetch",
+ "commit": "a906ff89680c78cec9785f3ff49ca8b272a0f96b",
+ "tree": "287f23f756b91e672f1be6d24f954bad540c7a6b",
+ "manifest": "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8",
+ "model": "blake3:480278e4128e86bcc2b6942a650a8e2795568ea98859c5bdfa3907d9a3b453be",
+ "facts": {
+  "shell": 1,
+  "shellEntry": "pfetch",
+  "compose": 0,
+  "docker": 0,
+  "package": 0,
+  "build": 0,
+  "serve": 0,
+  "cargo": 0,
+  "go": 0,
+  "python": 0,
+  "make": 1,
+  "index": 0
+ },
+ "app": {
+  "owner": "dylanaraps",
+  "repo": "pfetch",
+  "commit": "a906ff89680c78cec9785f3ff49ca8b272a0f96b",
+  "tree": "287f23f756b91e672f1be6d24f954bad540c7a6b",
+  "manifest": "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8",
+  "entry": "pfetch",
+  "kind": 10,
+  "lane": 3,
+  "memory": 2048,
+  "disk": 1536
+ },
+ "hosts": [],
+ "sound": true,
+ "plan": [
+  {
+   "step": "hold",
+   "fields": [
+    "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8"
+   ]
+  },
+  {
+   "step": "machine",
+   "fields": [
+    10,
+    2048,
+    1536
+   ]
+  },
+  {
+   "step": "run",
+   "fields": [
+    0,
+    "pfetch"
+   ]
+  },
+  {
+   "step": "keep",
+   "fields": [
+    "slept"
+   ]
+  }
+ ],
+ "startKey": "blake3:68e3a748bacc395a65c651aaa6ce2299b7a8c883fcb3463273839273c66868a9",
+ "base": {
+  "snapshot": "blake3:d8d371fe3265185d81158fcbe212ae764efafc2927c364b5e46edf72aa5004ef",
+  "store": "/root/hvstore-api",
+  "disk": "/root/hdebian/disk.img",
+  "hv": "/root/hv-target/release/hv",
+  "scratch": "/root/holo-apps-scratch/ov"
+ }
+}

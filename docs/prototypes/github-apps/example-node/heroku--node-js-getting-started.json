@@ -1,0 +1,121 @@
+[
+ {
+  "address": "heroku/node-js-getting-started",
+  "commit": "d33649d5edae61fc766fe6d47e530c475c05a7a0",
+  "manifest": "blake3:c9c72d6ef300ee0cc4ed890766ee601ab22679ecb0e79543e97eeecae119cd51",
+  "model": "blake3:797910eb62e32c927e91fde5b8a010c579f9879d40e0abb0c2290d8bec01c179",
+  "rules": "blake3:a77aef06051b8f89b5d35658aad727185735cad78484ba454ec9ba3fd704aa69",
+  "startKey": "blake3:7dd2473e46cca6498aee61dd798a26c10e9b4865c97af9541bd039e045abdfca",
+  "kind": 3,
+  "lane": 2,
+  "hosts": [
+   "registry.npmjs.org"
+  ],
+  "plan": [
+   {
+    "step": "hold",
+    "fields": [
+     "blake3:c9c72d6ef300ee0cc4ed890766ee601ab22679ecb0e79543e97eeecae119cd51"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     1,
+     "npm install"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     0,
+     "true"
+    ]
+   },
+   {
+    "step": "keep",
+    "fields": [
+     "built"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     0,
+     "npm start"
+    ]
+   },
+   {
+    "step": "port",
+    "fields": [
+     0
+    ]
+   }
+  ],
+  "port": 5006,
+  "status": 500,
+  "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>TypeError: Class constructor Stream cannot be invoked without &#39;new&#39;<br> &nbsp; &nbsp;at ",
+  "steps": [
+   {
+    "step": "hold",
+    "ms": 0
+   },
+   {
+    "step": "npm install",
+    "ms": 2210
+   },
+   {
+    "step": "run (nothing to do)",
+    "ms": 0
+   },
+   {
+    "step": "keep",
+    "ms": 0
+   },
+   {
+    "step": "npm start",
+    "ms": 347
+   },
+   {
+    "step": "port",
+    "ms": 0
+   }
+  ],
+  "resolutionLent": false,
+  "outside": {
+   "requests": 347,
+   "bytes": 10960415
+  },
+  "timesMs": {
+   "decide": 1,
+   "boot": 4,
+   "mount": 42,
+   "plan": 2558,
+   "firstAnswer": 7,
+   "total": 2613
+  },
+  "repeats": [
+   {
+    "totalMs": 396,
+    "bootAndRestoreMs": 154,
+    "status": 500,
+    "same": true,
+    "outside": 0
+   },
+   {
+    "totalMs": 439,
+    "bootAndRestoreMs": 164,
+    "status": 500,
+    "same": true,
+    "outside": 0
+   },
+   {
+    "totalMs": 463,
+    "bootAndRestoreMs": 182,
+    "status": 500,
+    "same": true,
+    "outside": 0
+   }
+  ]
+ }
+]
