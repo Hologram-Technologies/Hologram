@@ -10522,7 +10522,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   const seen = /* @__PURE__ */ new WeakMap();
   const tellInView = (again) => {
     for (const f of pages.values()) {
-      const now = Boolean(view?.panel) && f === heldNow() && !f.hidden ? 1 : 0;
+      const now = view?.panelWide && f === heldNow() && !f.hidden ? 1 : 0;
       if (seen.get(f) === now && again !== f) continue;
       seen.set(f, now);
       f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin);
@@ -10530,7 +10530,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   };
   let told = "";
   const tellSubject = (again) => {
-    const s = view?.panel ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
+    const s = view?.panelWide ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
     if (key === told && !again) return;
     told = key;
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "" }, location.origin);

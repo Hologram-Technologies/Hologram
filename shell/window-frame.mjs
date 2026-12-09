@@ -134,10 +134,10 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // A held page is told when it is in view and when it is not (the home page's event 16), so a page out of view
   // asks the network for nothing. Only on a change, and again when the page loads.
   const seen = new WeakMap();
-  const tellInView = (again) => { for (const f of pages.values()) { const now = Boolean(view?.panel) && f === heldNow() && !f.hidden ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
+  const tellInView = (again) => { for (const f of pages.values()) { const now = view?.panelWide && f === heldNow() && !f.hidden ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
   let told = "";
   const tellSubject = (again) => {
-    const s = view?.panel ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
+    const s = view?.panelWide ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
     if (key === told && !again) return; told = key;
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "" }, location.origin);
   };
