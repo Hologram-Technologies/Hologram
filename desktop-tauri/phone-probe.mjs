@@ -484,7 +484,8 @@ async function runIos() {
   // 8. As on Android: the front door, then in as a guest. Navigation is the page's own (location), and the page target
   // stays the same across it in WebKit's inspector.
   const door = new URL("index.html", EXPECT).href;
-  const went = await ask(page, `(location.href = ${JSON.stringify(door)}, "asked")`).then((r) => (r.measured ? measured(door) : r));
+  // Deferred a moment, so the answer to this call comes back before the page leaves (else WebKit loses the promise).
+  const went = await ask(page, `(setTimeout(() => { location.href = ${JSON.stringify(door)}; }, 100), "asked")`).then((r) => (r.measured ? measured(door) : r));
   await sleep(2000);
   let there = notMeasured("the front door never answered");
   let reader = page;
@@ -558,7 +559,12 @@ function summary() {
 
 try { await (IOS ? runIos() : run()); } catch (e) { failure = e.message; }
 // The proved word is a gate: a page that did other than the table says, on any device, fails the run.
-for (const [where, w] of [["before coming in", answers.door?.word], ["in as a guest", answers.machinePlace?.word]]) if (!failure && w?.measured && !w.value.agrees) failure = `the page did "${w.value.did}" ${where} where the proved door word answers "${w.value.proved}" for request ${w.value.request}`;
+// A word that could not be checked is no pass: the run says why and fails.
+for (const [where, w] of [["before coming in", answers.door?.word], ["in as a guest", answers.machinePlace?.word]]) {
+  if (failure || PLANTED) break;
+  if (!w?.measured) failure = `the door word was not checked ${where}: ${w?.reason ?? "not reached"}`;
+  else if (!w.value.agrees) failure = `the page did "${w.value.did}" ${where} where the proved door word answers "${w.value.proved}" for request ${w.value.request}`;
+}
 // The record, named by κ: what was measured, of which app, by which probe, under which word.
 const inputs = { platform: IOS ? "ios" : "android", app: answers.apk?.kappa ?? answers.appKappa?.value ?? null, probe: kappa(readFileSync(fileURLToPath(import.meta.url))), word: answers.machinePlace?.word?.value?.model ?? null, device: answers.device?.measured ? answers.device.value : null };
 answers.inputs = inputs;
