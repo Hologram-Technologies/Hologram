@@ -149,7 +149,8 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
     const text = typeof event.data.text === "string" ? event.data.text : "";
-    if (event.data.event === 22) { facts = text.slice(0, 1200); return; }
+    // The facts arrive once the page is drawing: the name is sent again then, in case its load came before it listened.
+    if (event.data.event === 22) { facts = text.slice(0, 1200); const from = [...pages.values()].find((f) => f.contentWindow === event.source); if (from) tellName(from); return; }
     if (event.data.event === 21) { send(ON.assist, 1); if (text) askQ(text.slice(0, 200)); }
   });
   let told = "";

@@ -10552,6 +10552,8 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     const text = typeof event.data.text === "string" ? event.data.text : "";
     if (event.data.event === 22) {
       facts = text.slice(0, 1200);
+      const from = [...pages.values()].find((f) => f.contentWindow === event.source);
+      if (from) tellName(from);
       return;
     }
     if (event.data.event === 21) {
