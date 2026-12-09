@@ -787,7 +787,7 @@ function closePick() {
   picking.setAttribute("aria-expanded", "false");
   picking = null;
 }
-function openPick(button, { placeholder = null, groups }) {
+function openPick(button, { placeholder = null, groups, settled = null }) {
   if (picking === button) return closePick();
   closePick();
   picking = button;
@@ -818,6 +818,9 @@ function openPick(button, { placeholder = null, groups }) {
   };
   search.oninput = draw;
   draw();
+  // What a group lists can be asked for and not yet answered (the agents are the card word's view): the list is drawn
+  // again when `settled` says it has, if this picker is still the one open.
+  settled?.().then(() => { if (picking === button) draw(); });
   const pick = $("pick");
   pick.hidden = false;
   $("pick-back").hidden = false; // over the chat's frame, so a press there closes the panel and is not lost in the frame
@@ -828,6 +831,7 @@ function openPick(button, { placeholder = null, groups }) {
 }
 $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
   placeholder: "Search projects…",
+  settled: () => agentsList.settled(),
   groups: () => [
     { title: "Recents", options: [{ name: "Start from scratch", icon: PLUS, chosen: !state.open, pick: () => choose("") },
       // Hologram's own model, read from its repository once; listed with the projects after that.

@@ -10034,6 +10034,7 @@ var init_kernel = __esm({
       tree: "tree",
       install: "install",
       substitute: "substitute",
+      format: "format",
       egress: "egress",
       secret: "secret",
       model: "model",
@@ -11837,7 +11838,7 @@ var fetched = async (path) => {
 };
 var RECYCLE_AFTER = 32;
 var KEPT = 512;
-async function inWorkers(word) {
+async function startWorkers() {
   const { scriptURL: scriptURL2 } = await Promise.resolve().then(() => (init_trusted_types(), trusted_types_exports));
   let next2 = 0;
   const start = () => {
@@ -11879,7 +11880,7 @@ async function inWorkers(word) {
   };
   let standby = warm();
   const answers = /* @__PURE__ */ new Map();
-  const askWorker = async (line) => {
+  const askWorker = async (word, line) => {
     if (current.made >= RECYCLE_AFTER) {
       const old = current;
       current = standby ?? start();
@@ -11895,17 +11896,24 @@ async function inWorkers(word) {
     one.worker.postMessage({ id, word, line });
     return answer;
   };
-  return (line) => {
-    const known = answers.get(line);
+  return (word, line) => {
+    const key = `${word} ${line}`;
+    const known = answers.get(key);
     if (known) return known;
-    const asking = askWorker(line);
-    answers.set(line, asking);
+    const asking = askWorker(word, line);
+    answers.set(key, asking);
     asking.catch(() => {
-      if (answers.get(line) === asking) answers.delete(line);
+      if (answers.get(key) === asking) answers.delete(key);
     });
     if (answers.size > KEPT) answers.delete(answers.keys().next().value);
     return asking;
   };
+}
+var workers = null;
+async function inWorkers(word) {
+  workers ??= startWorkers();
+  const ask2 = await workers;
+  return ask2 ? (line) => ask2(word, line) : null;
 }
 function opened2(word, bytes) {
   const kernel = (async () => {

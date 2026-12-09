@@ -24,8 +24,13 @@ const RECYCLE_AFTER = 32;
 // Answers kept by request: the kernel is the pinned holo, so an answer is fixed by the request's bytes.
 const KEPT = 512;
 
-/** `word` answered by the ui kernel in workers of its own (desk-worker.mjs), or null where none can start. */
-async function inWorkers(word) {
+/**
+ * The ui kernel in workers of its own (desk-worker.mjs), as `(word, line)` to its answer, or null where none can start.
+ * A page has one pair of them (one answering, one warm beside it) whatever number of words it asks: every word is the
+ * same kernel's, and a pair for each word held that many more instances' address space at once, which WebKit ran out of
+ * beside a LexLean check on the same page.
+ */
+async function startWorkers() {
   const { scriptURL } = await import("./trusted-types.mjs");
   let next = 0;
   const start = () => {
@@ -53,7 +58,7 @@ async function inWorkers(word) {
   const warm = () => { const one = start(); one?.ready.catch(() => { if (standby === one) standby = null; }); return one; };
   let standby = warm();
   const answers = new Map();
-  const askWorker = async (line) => {
+  const askWorker = async (word, line) => {
     if (current.made >= RECYCLE_AFTER) {
       const old = current;
       current = standby ?? start();
@@ -69,15 +74,23 @@ async function inWorkers(word) {
     one.worker.postMessage({ id, word, line });
     return answer;
   };
-  return (line) => {
-    const known = answers.get(line);
+  return (word, line) => {
+    const key = `${word} ${line}`;
+    const known = answers.get(key);
     if (known) return known;
-    const asking = askWorker(line);
-    answers.set(line, asking);
-    asking.catch(() => { if (answers.get(line) === asking) answers.delete(line); });
+    const asking = askWorker(word, line);
+    answers.set(key, asking);
+    asking.catch(() => { if (answers.get(key) === asking) answers.delete(key); });
     if (answers.size > KEPT) answers.delete(answers.keys().next().value);
     return asking;
   };
+}
+let workers = null; // this page's pair, started at the first word opened
+/** `word` answered by this page's workers, or null where none can start. */
+async function inWorkers(word) {
+  workers ??= startWorkers();
+  const ask = await workers;
+  return ask ? (line) => ask(word, line) : null;
 }
 
 /** The ui kernel opened here, by `bytes(path)` of shell/, asked `word`. */

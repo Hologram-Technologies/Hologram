@@ -316,6 +316,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The agents are reached from the start picker, and one is made from there too.
       await page.click("#start-pick");
       await page.waitForSelector("#pick:not([hidden])");
+      // The agents are the card word's view, asked for when the page loaded: the picker lists them once it has answered.
+      await page.locator("#pick .opt .name", { hasText: "Scout" }).waitFor({ timeout: 120_000 });
       assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Recents", "Start from scratch", "Hologram itself", "Agents", "Scout", "New agent"]);
       assert.ok(await fits("#pick"));
       await page.locator("#pick .opt", { hasText: DESK["agents.new"] }).click();
