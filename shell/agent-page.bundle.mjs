@@ -14423,7 +14423,7 @@ async function sizeFor(fleet, device, use) {
   return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
 var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
-var ENGINE_HOLDS = "four";
+var ENGINE_HOLDS = "twelve";
 function coresLabels(what) {
   const n = what?.processors;
   const known = Number.isSafeInteger(n) && n > 0;

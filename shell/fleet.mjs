@@ -329,9 +329,11 @@ export const CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 
 
 /**
  * The most processors the engine is measured to hold for one machine, as the `cores` word's label. A fact of the
- * engine, not a choice: it is "four" until a machine with eight, then twelve, has been run and read on a real device.
+ * engine, not a choice. Read on a 24-processor Windows computer (WHP), 2026-12-09: machines of 8 and of 12 processors
+ * each booted cold, slept and woke twice with every processor back, and 12 threads did 2.58 times the work of 4
+ * (8 threads: 1.74). Not yet read on KVM or macOS at more than 4, nor on a phone.
  */
-export const ENGINE_HOLDS = "four";
+export const ENGINE_HOLDS = "twelve";
 
 /**
  * cores' labels. `what` is { size, processors, engine }: the size word's answer, the device's logical processors as

@@ -24193,7 +24193,7 @@ var init_fleet = __esm({
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
     CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
-    ENGINE_HOLDS = "four";
+    ENGINE_HOLDS = "twelve";
   }
 });
 
