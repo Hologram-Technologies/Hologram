@@ -3236,9 +3236,9 @@ var init_verify = __esm({
         const nested = readArchive(bytes, SOURCES_BUDGET);
         if (nested.problem) return `the sources object does not read: ${nested.problem}`;
         if (!nested.sealed) return "the sources object's BLAKE3 seal does not match";
-        const decoded = decode(nested.objects[0].bytes);
-        if (decoded.error) return `the sources index ${decoded.error}`;
-        const index = decoded.value;
+        const decoded2 = decode(nested.objects[0].bytes);
+        if (decoded2.error) return `the sources index ${decoded2.error}`;
+        const index = decoded2.value;
         if (canonical(index) !== utf83.decode(nested.objects[0].bytes)) return "the sources index is not canonical JSON";
         if (index.schema !== SOURCES_SCHEMA2 || !Array.isArray(index.files) || Object.keys(index).length !== 2) return `the sources index is not ${SOURCES_SCHEMA2}`;
         if (index.files.length === 0) return "the sources index lists no file";
@@ -3352,9 +3352,9 @@ var init_verify = __esm({
         }
         if (text === "" || !text.endsWith("\n")) return null;
         for (const line of text.slice(0, -1).split("\n")) {
-          const decoded = decode(new TextEncoder().encode(line));
-          const signatures = decoded.value?.dsseEnvelope?.signatures;
-          if (decoded.error || !Array.isArray(signatures) || signatures.length === 0 || signatures.some((signature) => signature?.sig !== "")) return null;
+          const decoded2 = decode(new TextEncoder().encode(line));
+          const signatures = decoded2.value?.dsseEnvelope?.signatures;
+          if (decoded2.error || !Array.isArray(signatures) || signatures.length === 0 || signatures.some((signature) => signature?.sig !== "")) return null;
         }
         const kept = archive.objects.slice(0, base).map((object) => object.bytes);
         const total = kept.reduce((n, object) => n + object.length, 0);
@@ -3434,9 +3434,9 @@ var init_verify = __esm({
         const labelOf2 = (index) => at(index)?.label ?? (at(index) ? kappa4(at(index).payload, version) : void 0);
         {
           const problems = [];
-          const decoded = at(0) ? decode(at(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
-          const manifest = decoded.value;
-          if (decoded.error) problems.push(`the holo manifest ${decoded.error}`);
+          const decoded2 = at(0) ? decode(at(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
+          const manifest = decoded2.value;
+          if (decoded2.error) problems.push(`the holo manifest ${decoded2.error}`);
           else {
             if (manifest.schema !== format.manifest) problems.push(`the manifest names schema ${JSON.stringify(manifest.schema)}`);
             if (typeof manifest.name !== "string" || manifest.name.length === 0) problems.push("the manifest names no application");
@@ -3457,13 +3457,13 @@ var init_verify = __esm({
         }
         const documentCheck = (id, what, object, schemaPath, key, check) => {
           if (!object) return add("documents", id, false, `${what} is missing`);
-          const decoded = decode(object.payload ?? object.content);
-          if (decoded.error) return add("documents", id, false, `${what} ${decoded.error}`);
-          const path = typeof schemaPath === "function" ? schemaPath(decoded.value) : schemaPath;
-          if (!path) return add("documents", id, false, `${what} names schema ${JSON.stringify(decoded.value?.schema)}, which no known format revision packs into a holo`);
-          const errors2 = schemaErrors(path, decoded.value) || (check ? check(decoded.value) : "");
+          const decoded2 = decode(object.payload ?? object.content);
+          if (decoded2.error) return add("documents", id, false, `${what} ${decoded2.error}`);
+          const path = typeof schemaPath === "function" ? schemaPath(decoded2.value) : schemaPath;
+          if (!path) return add("documents", id, false, `${what} names schema ${JSON.stringify(decoded2.value?.schema)}, which no known format revision packs into a holo`);
+          const errors2 = schemaErrors(path, decoded2.value) || (check ? check(decoded2.value) : "");
           if (errors2) return add("documents", id, false, `${what} does not match ${path}: ${errors2}`);
-          facts.documents[key] = decoded.value;
+          facts.documents[key] = decoded2.value;
           return add("documents", id, true, `${what} matches ${path}`);
         };
         const revisions = Object.values(spec.FORMAT_REVISIONS);
@@ -5849,16 +5849,16 @@ var init_verify = __esm({
         const documentCheck = (id, what, section, schemaPath, key, summary) => {
           if (!section) return add("documents", id, false, `${what} is missing`);
           if (section.problem) return add("documents", id, false, `${what}: ${section.problem}`);
-          const decoded = decodeJson(section.payload);
-          if (decoded.error) return add("documents", id, false, `${what} is not JSON: ${decoded.error}`);
-          const path = typeof schemaPath === "function" ? schemaPath(decoded.value) : schemaPath;
+          const decoded2 = decodeJson(section.payload);
+          if (decoded2.error) return add("documents", id, false, `${what} is not JSON: ${decoded2.error}`);
+          const path = typeof schemaPath === "function" ? schemaPath(decoded2.value) : schemaPath;
           if (!path) {
-            return add("documents", id, false, `${what} names schema ${JSON.stringify(decoded.value?.schema)}, which no known format revision packs into a holo`);
+            return add("documents", id, false, `${what} names schema ${JSON.stringify(decoded2.value?.schema)}, which no known format revision packs into a holo`);
           }
-          const errors2 = schemaErrors(path, decoded.value);
+          const errors2 = schemaErrors(path, decoded2.value);
           if (errors2) return add("documents", id, false, `${what} does not match ${path}: ${errors2}`);
-          facts.documents[key] = decoded.value;
-          return add("documents", id, true, `${what} matches ${path}${summary ? `, ${summary(decoded.value)}` : ""}`);
+          facts.documents[key] = decoded2.value;
+          return add("documents", id, true, `${what} matches ${path}${summary ? `, ${summary(decoded2.value)}` : ""}`);
         };
         const revisions = Object.values(spec.FORMAT_REVISIONS);
         const provenanceSchemas = new Set(revisions.map((r) => r.provenanceSchema));
@@ -9807,8 +9807,233 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1579032, "card": 1842204, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "eventNumbers": 3, "stateNumbers": 13, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
+
+// device.mjs
+var PHOTO_MAX = 7680;
+function photoWidth({ width, height, dpr }) {
+  return Math.min(PHOTO_MAX, Math.round(Math.max(width, height * 16 / 10) * Math.max(1, dpr)));
+}
+
+// wallpaper.mjs
+var PROXY = "https://prism-unsplash.trinity-03d.workers.dev/";
+var KEY = "holo.wallpaper";
+var FEATURED = [
+  { "id": "E0AHdsENmDg", "image": "https://images.unsplash.com/photo-1464802686167-b939a6910659?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHwxfHxzcGFjZXxlbnwxfDB8fHwxNzk0MDU1OTU2fDA&ixlib=rb-4.1.0", "color": "#0c2659", "alt": "The Milky Way in blue and violet", "name": "Jeremy Thomas", "user": "jeremythomasphoto", "page": "https://unsplash.com/photos/blue-and-purple-galaxy-digital-wallpaper-E0AHdsENmDg" },
+  { "id": "qtRF_RxCAo0", "image": "https://images.unsplash.com/photo-1610296669228-602fa827fc1f?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHw0fHxzcGFjZXxlbnwxfDB8fHwxNzk0MDU1OTU2fDA&ixlib=rb-4.1.0", "color": "#262626", "alt": "A nebula in blue, gold and rust", "name": "Aldebaran S", "user": "aldebarans", "page": "https://unsplash.com/photos/blue-and-black-galaxy-digital-wallpaper-qtRF_RxCAo0" },
+  { "id": "RF4p4rTM-2s", "image": "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHw1fHxtaWxreSUyMHdheXxlbnwxfDB8fHwxNzk0MDU2MjUxfDA&ixlib=rb-4.1.0", "color": "#262626", "alt": "The Andromeda galaxy among stars", "name": "Bryan Goff", "user": "bryangoffphoto", "page": "https://unsplash.com/photos/galaxy-with-starry-night-RF4p4rTM-2s" },
+  { "id": "Q1p7bh3SHj8", "image": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHw1fHxzcGFjZXxlbnwxfDB8fHwxNzk0MDU1OTU2fDA&ixlib=rb-4.1.0", "color": "#0c2626", "alt": "City lights across Earth at night, from orbit", "name": "NASA", "user": "nasa", "page": "https://unsplash.com/photos/photo-of-outer-space-Q1p7bh3SHj8" },
+  { "id": "t7EL2iG3jMc", "image": "https://images.unsplash.com/photo-1534996858221-380b92700493?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHw5fHxzcGFjZXxlbnwxfDB8fHwxNzk0MDU1OTU2fDA&ixlib=rb-4.1.0", "color": "#59598c", "alt": "Earth's blue horizon against space", "name": "ActionVance", "user": "actionvance", "page": "https://unsplash.com/photos/outer-space-photography-of-earth-t7EL2iG3jMc" },
+  { "id": "9wH624ALFQA", "image": "https://images.unsplash.com/photo-1515705576963-95cad62945b6?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHwxfHxtaWxreSUyMHdheXxlbnwxfDB8fHwxNzk0MDU2MjUxfDA&ixlib=rb-4.1.0", "color": "#0c2640", "alt": "The Milky Way rising over mountains", "name": "Dns Dgn", "user": "dnsdgn", "page": "https://unsplash.com/photos/milky-way-on-mountains-9wH624ALFQA" },
+  { "id": "oMcTmNHclZI", "image": "https://images.unsplash.com/photo-1628818144466-856f7d477125?ixid=M3w4OTc5NTl8MHwxfGFsbHx8fHx8fHx8fDE3OTQwNTIyMTV8&ixlib=rb-4.1.0", "color": "#0c2626", "alt": "Green and violet aurora over a starry sky", "name": "Condor Wei", "user": "cwcanchn", "page": "https://unsplash.com/photos/aurora-borealis-in-starry-night-sky-oMcTmNHclZI" },
+  { "id": "cZgVpseeazg", "image": "https://images.unsplash.com/photo-1545431766-45ff67845191?ixid=M3w4OTc5NTl8MHwxfGFsbHx8fHx8fHx8fDE3OTQwNTIyMTB8&ixlib=rb-4.1.0", "color": "#26260c", "alt": "A soft blur of rainbow light", "name": "Sean Sinclair", "user": "seanwsinclair", "page": "https://unsplash.com/photos/abstract-rainbow-color-blur-cZgVpseeazg" },
+  { "id": "0wFwSZn6I-I", "image": "https://images.unsplash.com/photo-1709625862266-014ef072fd93?ixid=M3w4OTc5NTl8MHwxfGFsbHx8fHx8fHx8fDE3OTQwNTIyMTJ8&ixlib=rb-4.1.0", "color": "#262626", "alt": "Dark curved forms in soft light", "name": "Pawel Czerwinski", "user": "pawel_czerwinski", "page": "https://unsplash.com/photos/a-black-and-white-photo-of-a-curved-object-0wFwSZn6I-I" }
+];
+var DEFAULT = Object.freeze({ id: "Q1p7bh3SHj8", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?ixid=M3w4OTc5NTl8MHwxfHNlYXJjaHw1fHxzcGFjZXxlbnwxfDB8fHwxNzk0MDU1OTU2fDA&ixlib=rb-4.1.0", color: "#0c2626", alt: "City lights across Earth at night, from orbit", name: "NASA", user: "nasa", page: "https://unsplash.com/photos/photo-of-outer-space-Q1p7bh3SHj8" });
+var localOf = (photo, thumb = false) => FEATURED.some((f) => f.id === photo?.id) ? `./frame/published/backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg` : null;
+function sized(photo, width, height = null, format = "webp") {
+  const w = Math.max(64, Math.min(PHOTO_MAX, Math.round(width)));
+  const url = new URL("image", PROXY);
+  url.searchParams.set("src", photo.image);
+  url.searchParams.set("w", String(w));
+  if (height) url.searchParams.set("h", String(Math.max(64, Math.min(PHOTO_MAX, Math.round(height)))));
+  url.searchParams.set("q", height ? "70" : "92");
+  url.searchParams.set("fm", format);
+  return url.href;
+}
+function photoOf(value) {
+  if (!value || typeof value !== "object") return null;
+  const { id, image, color, alt, name, user, page } = value;
+  if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id)) return null;
+  let src;
+  try {
+    src = new URL(image);
+  } catch {
+    return null;
+  }
+  if (src.protocol !== "https:" || src.host !== "images.unsplash.com") return null;
+  return { id, image: src.href, color: /^#[0-9a-f]{6}$/i.test(color ?? "") ? color : "#262626", alt: String(alt ?? "").slice(0, 200), name: String(name ?? "").slice(0, 100), user: String(user ?? "").slice(0, 100), page: typeof page === "string" && page.startsWith("https://unsplash.com/") ? page : "https://unsplash.com/" };
+}
+async function search(query, page = 1, { fetch: fetch2 = globalThis.fetch } = {}) {
+  const url = new URL("search", PROXY);
+  url.searchParams.set("q", query.trim().slice(0, 80));
+  url.searchParams.set("page", String(page));
+  const answer = await fetch2(url);
+  if (answer.status === 429) throw new Error("Photo search is resting for a few minutes. The featured photos still work.");
+  if (!answer.ok) throw new Error(`Photo search answered ${answer.status}.`);
+  const body = await answer.json();
+  return { photos: (body.photos ?? []).map(photoOf).filter(Boolean), more: Boolean(body.more) };
+}
+var THEMES = Object.freeze(["immersive", "dark", "light"]);
+var THEME = "holo.theme";
+var themeOf = (value) => THEMES.includes(value) ? value : "immersive";
+var savedTheme = () => {
+  try {
+    return themeOf(localStorage.getItem(THEME));
+  } catch {
+    return "immersive";
+  }
+};
+var saved = () => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+// window-frame-theme.mjs
+var KEY2 = "holo.wallpaper";
+var UTM = "utm_source=hologram&utm_medium=referral";
+var css = (url) => `url(${JSON.stringify(url)})`;
+var fullOf = (photo) => sized(photo, photoWidth({ width: screen.width, height: screen.height, dpr: devicePixelRatio }), null);
+var decoded = /* @__PURE__ */ new Map();
+function warm(src) {
+  if (!decoded.has(src)) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    const done = img.decode().then(() => {
+      done.ready = true;
+      return src;
+    }, (error) => {
+      decoded.delete(src);
+      throw error;
+    });
+    decoded.set(src, done);
+  }
+  return decoded.get(src);
+}
+function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch: fetch2 = globalThis.fetch }) {
+  const wall = el2("div", { id: "wall", "aria-hidden": "true" });
+  let current = photoOf(saved()) ?? DEFAULT, look = "dark", shown = [], asked = 0, typing = null, peeked = null;
+  const paint = (photo) => {
+    wall.style.backgroundColor = photo.color;
+    const full = fullOf(photo), quick = localOf(photo) ?? sized(photo, 480, 300);
+    if (decoded.get(full)?.ready) {
+      wall.style.backgroundImage = css(full);
+      return;
+    }
+    wall.style.backgroundImage = css(quick);
+    if (navigator.onLine !== false) warm(full).then(() => {
+      if ((peeked ?? current) === photo) wall.style.backgroundImage = `${css(full)}, ${css(quick)}`;
+    }, () => {
+    });
+  };
+  const seg = el2("div", { class: "seg", role: "radiogroup", "aria-label": words2("Theme") }, ...modes.map(([name, word, iconName]) => {
+    const b = el2("button", { class: "mode", type: "button", role: "radio", "aria-checked": "false", "data-mode": name }, icon2(iconName), el2("span", { text: words2(word) }));
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      onMode(name);
+    });
+    return b;
+  }));
+  const input = el2("input", { id: "find", type: "search", placeholder: words2("Search Unsplash"), "aria-label": words2("Search Unsplash"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
+  const photos = el2("div", { class: "photos", role: "listbox", "aria-label": words2("Immersive") });
+  const who = el2("a", { target: "_blank", rel: "noopener" });
+  const site = el2("a", { target: "_blank", rel: "noopener", href: `https://unsplash.com/?${UTM}`, text: words2("on Unsplash") });
+  const credit = el2("p", { class: "credit" }, el2("span", { text: `${words2("Photo by")} ` }), who, el2("span", { text: " " }), site);
+  const part = el2("div", { class: "photos-part" }, el2("label", { class: "find" }, icon2("search"), input), photos, credit);
+  const node = el2("div", { class: "menu", id: "themepop", role: "dialog", "aria-label": words2("Theme"), hidden: "" }, el2("div", { class: "theme-head", text: words2("Theme") }), seg, part);
+  const mark = () => {
+    for (const [i, b] of [...photos.querySelectorAll(".photo")].entries()) b.setAttribute("aria-pressed", String(look === "immersive" && shown[i]?.id === current.id));
+    who.textContent = current.name;
+    who.href = `https://unsplash.com/@${encodeURIComponent(current.user)}?${UTM}`;
+    credit.hidden = !current.name;
+  };
+  const choose = (photo) => {
+    current = photo;
+    peeked = null;
+    try {
+      localStorage.setItem(KEY2, JSON.stringify(photo));
+    } catch {
+    }
+    if (!localOf(photo)) fetch2(new URL(`use?id=${encodeURIComponent(photo.id)}`, PROXY), { method: "POST" }).catch(() => {
+    });
+    paint(photo);
+    mark();
+    if (look !== "immersive") onMode("immersive");
+  };
+  const grid = (list) => {
+    shown = list.slice(0, 9);
+    photos.replaceChildren(...shown.map((photo) => {
+      const b = el2("button", { class: "photo", type: "button", title: photo.alt || photo.name, "aria-label": photo.alt || photo.name });
+      b.style.backgroundColor = photo.color;
+      b.style.backgroundImage = css(localOf(photo, true) ?? sized(photo, 480, 300));
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        choose(photo);
+      });
+      const peek = () => {
+        if (look !== "immersive") return;
+        peeked = photo;
+        paint(photo);
+      };
+      const back = () => {
+        if (peeked !== photo) return;
+        peeked = null;
+        paint(current);
+      };
+      b.addEventListener("pointerenter", peek);
+      b.addEventListener("focus", peek);
+      b.addEventListener("pointerleave", back);
+      b.addEventListener("blur", back);
+      return b;
+    }));
+    mark();
+  };
+  const run = async (text) => {
+    const mine = ++asked;
+    if (!text.trim()) {
+      grid(FEATURED);
+      return;
+    }
+    try {
+      const found = await search(text, 1, { fetch: fetch2 });
+      if (mine !== asked) return;
+      if (found.photos.length) grid(found.photos);
+      else photos.replaceChildren(el2("p", { class: "none", text: words2("Nothing found") }));
+    } catch {
+      if (mine === asked) photos.replaceChildren(el2("p", { class: "none", text: words2("Search is unavailable right now") }));
+    }
+  };
+  input.addEventListener("input", () => {
+    clearTimeout(typing);
+    typing = setTimeout(() => run(input.value), 350);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      clearTimeout(typing);
+      run(input.value);
+    }
+    if (e.key === "Escape" && input.value) {
+      input.value = "";
+      run("");
+      e.stopPropagation();
+    }
+  });
+  node.addEventListener("click", (e) => e.stopPropagation());
+  return {
+    node,
+    wall,
+    /** The look the view shows, by name, and whether the panel is open. */
+    show(name, open2) {
+      look = name;
+      for (const b of seg.children) b.setAttribute("aria-checked", String(b.dataset.mode === name));
+      part.hidden = name !== "immersive";
+      wall.hidden = name !== "immersive";
+      if (name === "immersive" && !wall.style.backgroundImage) paint(current);
+      if (open2 && node.hidden && !photos.children.length) grid(FEATURED);
+      if (!open2 && peeked) {
+        peeked = null;
+        paint(current);
+      }
+      node.hidden = !open2;
+      mark();
+    }
+  };
+}
 
 // kernel.mjs
 init_src();
@@ -10060,20 +10285,20 @@ async function inWorkers(word) {
   let current = start();
   if (!current) return null;
   await current.ready;
-  const warm = () => {
+  const warm2 = () => {
     const one = start();
     one?.ready.catch(() => {
       if (standby === one) standby = null;
     });
     return one;
   };
-  let standby = warm();
+  let standby = warm2();
   const answers = /* @__PURE__ */ new Map();
   const askWorker = async (line) => {
     if (current.made >= RECYCLE_AFTER) {
       const old = current;
       current = standby ?? start();
-      standby = warm();
+      standby = warm2();
       old.retired = true;
       if (old.waiting.size === 0) old.worker.terminate();
     }
@@ -10149,10 +10374,10 @@ var SAMPLE = Object.freeze({
 });
 
 // window-frame.mjs
-var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE } = FRAME_CODES;
+var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
-var THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
-var KEPT2 = "hologram.frame.theme";
+var THEME_NAME = Object.fromEntries(Object.entries(THEME2).map(([name, n]) => [n, name]));
+var KEPT2 = "holo.theme";
 var say = (n) => n ? FRAME_SAYS[n - 1] : "";
 var sayNumber = (text) => FRAME_SAYS.indexOf(text) + 1;
 var words = (text) => {
@@ -10386,6 +10611,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   const main = el("div", { id: "main" }, talk, side);
   const app = el("div", { id: "app" }, strip, column, main);
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
+  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME2[name]) });
   const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
   const menuBtns = MENUS.map((t, i) => {
     const b = el("button", { class: "mb", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" }, t);
@@ -10425,7 +10651,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
       send(ON.close);
       open(GET_APP, "_blank", "noopener");
     }]] : []],
-    [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]]
+    [["Immersive", () => send(ON.theme, THEME2.immersive), v.theme === THEME2.immersive], ["Dark", () => send(ON.theme, THEME2.dark), v.theme === THEME2.dark], ["Light", () => send(ON.theme, THEME2.light), v.theme === THEME2.light]]
   ][n - 1];
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
   const closeSet = btn(words("Close settings"), "x", ON.close);
@@ -10488,7 +10714,8 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
       send(ON.panelWide, Math.max(1, view.panelWide + (e.key === "ArrowLeft" ? 24 : -24)));
     }
   });
-  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu);
+  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
+  root.before(picker.wall);
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const rows = [...column.querySelectorAll("nav > .row, nav .open, nav > .head")].filter((b) => b.offsetParent !== null);
@@ -10523,21 +10750,24 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     const v = view;
     const menuAt = v.overlay > OVER.add && v.overlay < OVER.settings ? v.overlay - OVER.add : 0;
     menuBtns.forEach((b, i) => b.setAttribute("aria-expanded", String(i + 1 === menuAt)));
-    barMenu.hidden = !menuAt;
+    const picking = menuAt === MENUS.length + 1;
+    barMenu.hidden = !menuAt || picking;
     bar.inert = v.modal;
     const themeName = THEME_NAME[v.theme] ?? "dark";
     if (document.documentElement.dataset.theme !== themeName) {
       document.documentElement.dataset.theme = themeName;
       tellTheme();
       try {
-        localStorage.setItem(KEPT2, String(v.theme));
+        localStorage.setItem(KEPT2, themeName);
       } catch {
       }
     }
+    picker.show(themeName, picking);
+    root.classList.toggle("overlaid", Boolean(v.overlay) && !v.modal);
     grip.hidden = v.panelMode !== MODE.docked;
     grip.inert = v.modal;
     grip.style.right = px(v.panelWide - 4);
-    if (menuAt) {
+    if (menuAt && !picking) {
       barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => {
         if (!it) return el("hr", {});
         const r = row(words(it[0]), ICON_OF[it[0]], it[1]);
@@ -10667,8 +10897,12 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     });
     return chain2;
   }
-  document.addEventListener("click", (e) => {
-    if (view && view.overlay && !view.modal && !menu.contains(e.target) && !rowMenu.contains(e.target) && !addMenu.contains(e.target) && !barMenu.contains(e.target)) send(ON.close);
+  const inMenu = (t) => [menu, rowMenu, addMenu, barMenu, picker.node].some((m) => m.contains(t));
+  document.addEventListener("pointerdown", (e) => {
+    if (view && view.overlay && !view.modal && !inMenu(e.target) && !e.target.closest?.("[aria-haspopup], .mo")) send(ON.close);
+  }, true);
+  addEventListener("blur", () => {
+    if (view && view.overlay && !view.modal) send(ON.close);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && view?.overlay) {
@@ -10691,17 +10925,13 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     }
   });
   let sizing = 0;
-  const sized = () => {
+  const sized2 = () => {
     cancelAnimationFrame(sizing);
     sizing = requestAnimationFrame(() => send(ON.sized, Math.round(width()), host2));
   };
-  addEventListener("resize", sized);
+  addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
-  try {
-    const kept = Number(localStorage.getItem(KEPT2));
-    if (kept) send(ON.theme, kept);
-  } catch {
-  }
+  send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
   return { send, settled: () => chain2, state: () => state, view: () => view, timings, started: () => send(ON.started) };
 }
 

@@ -175,8 +175,8 @@
     "card",
     "window"
    ],
-   "blake3": "blake3:5949c1c19f8c122258a093a6d344adb132eb7af480707c8dff39f9b84eb0bc42",
-   "sha256": "sha256:a604d81837e3b3c73fcf75b7d90dedae47855398e2c5d710ef92a0682aff92e1",
+   "blake3": "blake3:8180cfb36050a2d1ede344823c89f3b41875570753de144a1e3a919b2d9a0cf6",
+   "sha256": "sha256:feecb6f2a292dbb95fd7c734fac5ee51373a6fce553abfad01682ac9e9b61b35",
    "vectors": 18,
    "source": "https://gethologram.ai/ui/app.holo"
   }

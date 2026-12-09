@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' blob:; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' blob: https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -19,7 +19,34 @@
      over a picture drawn here. */
   html[data-theme="light"] { --box: #ffffff; --boxedge: #d9d5cb; --pop: #ffffff; --g0: #f1efe9; --card: #fbfaf7; --g: #ffffff; --line: #e2dfd6; --hi: #e9e6de; --hi2: #dedad0; --t: #1b1b19; --t2: #55534d; --t3: #8d8a82; --blue: #2f6fde; color-scheme: light; }
   html[data-theme="immersive"] { --box: rgba(28, 28, 32, 0.72); --boxedge: rgba(255, 255, 255, 0.14); --pop: rgba(30, 30, 34, 0.94); --g0: rgba(10, 10, 12, 0.5); --card: rgba(6, 6, 8, 0.5); --g: rgba(16, 16, 18, 0.34); --line: rgba(255, 255, 255, 0.12); --hi: rgba(255, 255, 255, 0.07); --hi2: rgba(255, 255, 255, 0.12); }
-  html[data-theme="immersive"] body { background: radial-gradient(70% 90% at 74% 18%, rgba(196, 202, 214, 0.8) 0%, rgba(92, 98, 112, 0.42) 34%, transparent 62%), radial-gradient(60% 80% at 52% 78%, rgba(84, 104, 150, 0.6) 0%, transparent 62%), linear-gradient(155deg, #040405 0%, #0c0d10 45%, #1a1b20 100%); }
+  html[data-theme="immersive"] body { background: #000; }
+  /* The wall: the chosen photo behind the whole frame, at this screen's own pixels (window-frame-theme.mjs). */
+  #wall { position: fixed; inset: 0; z-index: 0; background: #0b0b0d center / cover no-repeat; }
+  #wall[hidden] { display: none; }
+  .overlaid iframe { pointer-events: none; }
+  #frame { position: relative; z-index: 1; }
+  /* The theme panel: three looks as one control, a search, nine photos, the credit. Glass, as every pop-up over a photo. */
+  #themepop { position: fixed; top: calc(var(--bar) + var(--px-spaceb)); right: var(--px-spacec); left: auto; bottom: auto; width: min(340px, calc(100vw - 2 * var(--px-spacec))); max-height: calc(100vh - var(--bar) - 2 * var(--px-spacec)); z-index: 30; display: grid; gap: var(--px-spacec); padding: var(--px-spaced); border-radius: var(--px-radius); background: color-mix(in srgb, var(--pop) 86%, transparent); backdrop-filter: blur(24px) saturate(1.3); }
+  #themepop[hidden] { display: none; }
+  .theme-head { font-size: var(--px-text); font-weight: 600; color: var(--t); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: calc(var(--px-radius) - 2px); }
+  .seg .mode { display: inline-flex; align-items: center; justify-content: center; gap: var(--px-spaceb); min-height: var(--px-row); padding: 0 var(--px-spaceb); border: 0; border-radius: calc(var(--px-radius) - 5px); background: transparent; color: var(--t2); font: inherit; font-size: var(--px-textsmall); cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .seg .mode:hover { color: var(--t); }
+  .seg .mode[aria-checked="true"] { background: var(--hi2); color: var(--t); font-weight: 600; }
+  .photos-part { display: grid; gap: var(--px-spacec); }
+  .photos-part[hidden] { display: none; }
+  .find { display: flex; align-items: center; gap: var(--px-spaceb); height: 38px; padding: 0 var(--px-spacec); border: 1px solid var(--line); border-radius: calc(var(--px-radius) - 4px); color: var(--t3); cursor: text; }
+  .find:focus-within { border-color: var(--t3); }
+  .find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--t); font: inherit; font-size: var(--px-textsmall); }
+  .find input::-webkit-search-cancel-button { display: none; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .photo { aspect-ratio: 1.5; border-radius: 8px; border: 2px solid transparent; background-size: cover; background-position: center; cursor: pointer; padding: 0; transition: transform 0.15s, border-color 0.15s; }
+  .photo:hover, .photo:focus-visible { transform: scale(1.03); }
+  .photo[aria-pressed="true"] { border-color: color-mix(in srgb, var(--t) 70%, transparent); }
+  .photos .none { grid-column: 1 / -1; margin: var(--px-spaceb) 0; color: var(--t3); font-size: var(--px-textsmall); }
+  .credit { margin: 0; color: var(--t3); font-size: var(--px-textsmall); }
+  .credit[hidden] { display: none; }
+  .credit a { color: var(--t); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; }
   html[data-theme="immersive"] #col, html[data-theme="immersive"] #card { backdrop-filter: blur(22px) saturate(1.2); }
   html[data-theme="light"] #card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); }
   html[data-theme="light"] .menu, html[data-theme="light"] #pal, html[data-theme="light"] #set { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); }

@@ -9,13 +9,15 @@
 // sample data (window-frame-sample.mjs), and the look (colours, type, spacing other than the model's px numbers) is the
 // style sheet's.
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
+import { themePanel } from "./window-frame-theme.mjs";
+import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
 const THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
-const KEPT = "hologram.frame.theme";
+const KEPT = "holo.theme"; // the home page's own key (wallpaper.mjs): one look for both
 const say = (n) => (n ? FRAME_SAYS[n - 1] : "");
 const sayNumber = (text) => FRAME_SAYS.indexOf(text) + 1;
 const words = (text) => { if (!sayNumber(text)) throw new Error(`the frame's model has no word "${text}"`); return text; };
@@ -192,6 +194,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
+  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME[name]) });
   const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
   const menuBtns = MENUS.map((t, i) => {
     const b = el("button", { class: "mb", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" }, t);
@@ -248,7 +251,8 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   grip.addEventListener("pointerup", drop); grip.addEventListener("pointercancel", drop);
   grip.addEventListener("dblclick", () => send(ON.panelWide, 0));
   grip.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); send(ON.panelWide, Math.max(1, view.panelWide + (e.key === "ArrowLeft" ? 24 : -24))); } });
-  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu);
+  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
+  root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -282,12 +286,15 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     const v = view;
     const menuAt = v.overlay > OVER.add && v.overlay < OVER.settings ? v.overlay - OVER.add : 0;
     menuBtns.forEach((b, i) => b.setAttribute("aria-expanded", String(i + 1 === menuAt)));
-    barMenu.hidden = !menuAt; bar.inert = v.modal;
+    const picking = menuAt === MENUS.length + 1;
+    barMenu.hidden = !menuAt || picking; bar.inert = v.modal;
     // The theme is the view's; the page under the chat is told, and the choice is kept for the next start.
     const themeName = THEME_NAME[v.theme] ?? "dark";
-    if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); try { localStorage.setItem(KEPT, String(v.theme)); } catch { /* not kept */ } }
+    if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); try { localStorage.setItem(KEPT, themeName); } catch { /* not kept */ } }
+    picker.show(themeName, picking);
+    root.classList.toggle("overlaid", Boolean(v.overlay) && !v.modal);
     grip.hidden = v.panelMode !== MODE.docked; grip.inert = v.modal; grip.style.right = px(v.panelWide - 4);
-    if (menuAt) {
+    if (menuAt && !picking) {
       barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1]); r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem"); if (it.length > 2) r.setAttribute("aria-checked", String(it[2])); return r; }));
       barMenu.style.left = px(Math.max(6, Math.min(menuBtns[menuAt - 1].getBoundingClientRect().left, root.clientWidth - 256)));
     }
@@ -364,7 +371,13 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     return chain;
   }
 
-  document.addEventListener("click", (e) => { if (view && view.overlay && !view.modal && !menu.contains(e.target) && !rowMenu.contains(e.target) && !addMenu.contains(e.target) && !barMenu.contains(e.target)) send(ON.close); });
+  // Pressing anywhere outside an open menu closes it, as on a desktop: on the press, before whatever was pressed acts.
+  // The buttons that open a menu are left to toggle it themselves. While a menu is open the framed pages take no
+  // presses (the style sheet's .overlaid), so a press over the chat or a tab's page lands here too; leaving the
+  // window closes it as well.
+  const inMenu = (t) => [menu, rowMenu, addMenu, barMenu, picker.node].some((m) => m.contains(t));
+  document.addEventListener("pointerdown", (e) => { if (view && view.overlay && !view.modal && !inMenu(e.target) && !e.target.closest?.("[aria-haspopup], .mo")) send(ON.close); }, true);
+  addEventListener("blur", () => { if (view && view.overlay && !view.modal) send(ON.close); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && view?.overlay) { e.preventDefault(); send(ON.close); }
     else if ((e.ctrlKey || e.metaKey) && (e.key === "," || e.code === "Comma")) { e.preventDefault(); send(ON.settings); }
@@ -378,6 +391,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   addEventListener("resize", sized);
 
   send(ON.sized, Math.round(width()), host);
-  try { const kept = Number(localStorage.getItem(KEPT)); if (kept) send(ON.theme, kept); } catch { /* none kept */ }
+  // The look kept on this device, by name; none kept is Immersive, as on the home page.
+  send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
   return { send, settled: () => chain, state: () => state, view: () => view, timings, started: () => send(ON.started) };
 }
