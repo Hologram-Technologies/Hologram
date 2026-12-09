@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [alone, among-all]
+        mode: [alone]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -41,6 +41,7 @@ jobs:
         if: matrix.mode == 'alone'
         env:
           BROWSERS: webkit
+          SELF_EDIT_ROUNDS: 2
         run: |
           node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs
           node --test test/self-edit.browser.test.mjs 2>&1 | tee "$RUNNER_TEMP/measure.txt" || true

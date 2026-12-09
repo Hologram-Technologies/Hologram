@@ -131,6 +131,10 @@ async function opened(name, t) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", noting(errors));
+  page.on("pageerror", (e) => console.log("MEASURE page error:", String(e).slice(0, 300)));
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log("MEASURE console " + m.type() + ":", m.text().slice(0, 300)); });
+  page.on("worker", (w) => console.log("MEASURE worker started:", w.url().slice(-60)));
+  page.on("crash", () => console.log("MEASURE the page crashed"));
   await context.route(`${SOURCE}*`, async (route) => {
     const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
     try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
@@ -267,11 +271,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         let peak = 0, low = Infinity; const watch = setInterval(() => { peak = Math.max(peak, treeMiB() ?? 0); low = Math.min(low, availMiB() ?? Infinity); }, 500); watch.unref();
         const done = `The heading now reads ${word}.`;
         // Each tool is asked in a turn of its own, so the time to the next request is that tool's alone.
+        const beat = setInterval(() => measure(name, `round ${round} still waiting, peak tree ${peak} MiB, lowest available ${low} MiB`), 20000); beat.unref();
         const ran = await s.ask(`Rename the Agents heading of the settings screen to "${word}".`, (turn) => (
           turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]], "I will read the screen.")
           : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]])
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
-          : reply([], done)), done);
+          : reply([], done)), done).finally(() => clearInterval(beat));
         clearInterval(watch);
         const [readMs, patchMs, checkMs] = ran.tools;
         measure(name, `round ${round} asked: read ${readMs} ms, patch ${patchMs} ms, check ${checkMs} ms, peak tree ${peak} MiB, runner's lowest available ${low} MiB, check said ${JSON.stringify((resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 160))}`);
