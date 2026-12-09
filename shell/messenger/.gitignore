@@ -1,6 +1,2 @@
 # The assembled page: an output of assemble.mjs, never committed.
 view/
-# The client page and the rules archive, as carried from their repository: not committed yet.
-# Both carry a credit line naming a third-party graphics set; committing them waits on the owner.
-carried/
-app.holo

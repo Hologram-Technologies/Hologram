@@ -15,10 +15,12 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 | `engine/.../vendor/noble/` | @noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 | as the engine carries them | MIT |
 | `app.holo` (rules) | holo-messenger's published archive | blake3 7d6a0e96..., sha256 651f3d1b... | MIT OR Apache-2.0 |
 | `worker-runtime/` | prism-code 0.11.5, as vendored by holo-messenger | commit 7ccd3b2 | MIT |
-| `carried/client.html` | Hologram-Technologies/holo-messenger `client/index.html` | commit 7ccd3b2 | MIT OR Apache-2.0 |
+| `carried/client.html` | Hologram-Technologies/holo-messenger `client/index.html`, with nine comment lines edited | commit 7ccd3b2 | MIT OR Apache-2.0 |
+| `carried/emoji/v17.0.3/` | the emoji graphics as holo-messenger packs them (62 files) | commit 7ccd3b2 | CC-BY 4.0 (graphics) |
 
-- `carried/client.html` and `app.holo` are NOT in the repository yet. Until they are, the first command needs one run of the second to put them there.
-- The emoji graphics are not carried. The page has not been looked at without them.
+- Everything the page is built from is in this folder: the first command needs no network and no second checkout.
+- `carried/client.html` differs from its source in nine lines, all comments, no code: mentions that do not belong in this repository were taken out. The replacements are kept outside the repository; a refresh needs them (`CARRIED_EDITS`). The check counts the differing lines against the recorded nine.
+- Emoji graphics: Twemoji 17.0.3 (jdecked/twemoji), copyright 2022 to present Jason Sofonia and Justine De Caires, and 2014 to 2021 Twitter, licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The graphics are unchanged, packed into shards by holo-messenger. The licence text is `licences/emoji-graphics-LICENSE-CC-BY-4.0`; the page shows the same credit under Help and about. This credit is the notice the licence asks for, nothing more.
 - A build from the carried parts and a build from the checkout gave the same three page files (same SHA-256), once.
 - The page runs under a second, older runtime: prism-code 0.11.5, where the app in this repository pins 0.11.14. They are two pins, not one. The reason is only that the carried client was written and tested against 0.11.5 and reads the room kernel's archive format with it; the page has not been tried under 0.11.14. Whether 0.11.5 has a defect fixed since is not known here.
 - `carried-files.json` records the source commit and the SHA-256 of every carried engine and runtime file. `node shell/messenger/check-carried.mjs` fails if a carried file differs from its record, is missing or is extra; given checkouts (`--engine`, `--runtime`) it also compares each file byte for byte with its source at the recorded commit.

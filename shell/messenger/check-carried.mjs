@@ -17,17 +17,18 @@ const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTyp
 const listed = async (part) => Object.fromEntries(await Promise.all((await walk(join(here, part))).sort().map(async (f) => [relative(here, f).split("\\").join("/"), sha(await readFile(f))])));
 const kept = JSON.parse(await readFile(join(here, "carried.json"), "utf8"));
 const PARTS = { engine: { commit: kept.engine.commit, under: "host" }, "worker-runtime": { commit: kept.source.commit, under: "try/vendor/prism-code/src" } };
-const now = { engine: await listed("engine"), "worker-runtime": await listed("worker-runtime") };
+const now = { engine: await listed("engine"), "worker-runtime": await listed("worker-runtime"), carried: await listed("carried") };
 
 if (process.argv.includes("--write")) {
-  await writeFile(join(here, "carried-files.json"), JSON.stringify({ engine: { repository: kept.engine.repository, commit: PARTS.engine.commit, files: now.engine }, "worker-runtime": { repository: kept.source.repository, commit: PARTS["worker-runtime"].commit, files: now["worker-runtime"] } }, null, 2) + "\n");
+  await writeFile(join(here, "carried-files.json"), JSON.stringify({ engine: { repository: kept.engine.repository, commit: PARTS.engine.commit, files: now.engine }, "worker-runtime": { repository: kept.source.repository, commit: PARTS["worker-runtime"].commit, files: now["worker-runtime"] },
+    carried: { repository: kept.source.repository, commit: kept.source.commit, clientLinesEdited: Number(arg("--edited") ?? 0), files: now.carried } }, null, 2) + "\n");
   console.log("written", Object.keys(now.engine).length, Object.keys(now["worker-runtime"]).length);
   process.exit(0);
 }
 
 const want = JSON.parse(await readFile(join(here, "carried-files.json"), "utf8"));
 const faults = [];
-for (const part of Object.keys(PARTS)) {
+for (const part of [...Object.keys(PARTS), "carried"]) {
   const a = want[part].files, b = now[part];
   for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[f] !== b[f]) faults.push(`${f}: ${!a[f] ? "not recorded" : !b[f] ? "missing" : "differs from its record"}`);
 }
@@ -43,6 +44,8 @@ for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]
   let text; try { text = await readFile(f, "utf8"); } catch { continue; }
   if (/(parseArchive|resolveArchive)/.test(text)) faults.push(`${relative(here, f).split("\\").join("/")}: names parseArchive or resolveArchive; an altered archive could be used`);
 }
+// The rules archive is the one carried.json pins (SHA-256 of the file; not a BLAKE3 label).
+if (sha(await readFile(join(here, "app.holo"))) !== kept.rules.sha256) faults.push("app.holo: not the rules archive carried.json pins");
 const checkouts = { engine: arg("--engine"), "worker-runtime": arg("--runtime") };
 const compared = {};
 for (const part of Object.keys(PARTS)) {
@@ -58,5 +61,15 @@ for (const part of Object.keys(PARTS)) {
   }
   compared[part] = { equal, withoutASourceFile: none };
 }
-console.log(JSON.stringify({ byTheEnginesManifest: Object.keys(manifest.files).length, recorded: { engine: Object.keys(want.engine.files).length, "worker-runtime": Object.keys(want["worker-runtime"].files).length }, compared, faults }, null, 2));
+// The carried client page against its source: the same number of lines, and exactly the recorded number of lines differ.
+// The emoji graphics against theirs: byte-equal.
+if (checkouts["worker-runtime"]) { const root = checkouts["worker-runtime"];
+  const a = (await readFile(join(root, "client", "index.html"), "utf8")).split("\n"), b = (await readFile(join(here, "carried", "client.html"), "utf8")).split("\n");
+  const differ = a.length === b.length ? a.filter((l, i) => l !== b[i]).length : -1;
+  if (differ !== want.carried.clientLinesEdited) faults.push(`carried/client.html: ${differ < 0 ? "another number of lines than" : differ + " lines differ from"} its source; the record says ${want.carried.clientLinesEdited}`);
+  let equal = 0; for (const f of await walk(join(here, "carried", "emoji"))) { const rel = relative(join(here, "carried", "emoji"), f); let source = null;
+    try { source = await readFile(join(root, "client", "emoji", rel)); } catch { /* reported next */ }
+    if (source && Buffer.compare(source, await readFile(f)) === 0) equal += 1; else faults.push(`carried/emoji/${rel.split("\\").join("/")}: differs from its source or has none`); }
+  compared.carried = { clientLinesDiffering: differ, emojiFilesEqual: equal }; }
+console.log(JSON.stringify({ byTheEnginesManifest: Object.keys(manifest.files).length, recorded: { engine: Object.keys(want.engine.files).length, "worker-runtime": Object.keys(want["worker-runtime"].files).length, carried: Object.keys(want.carried.files).length }, compared, faults }, null, 2));
 process.exit(faults.length ? 1 : 0);

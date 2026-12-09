@@ -191,14 +191,21 @@ if (REFRESH) {
   if (blake3Hex(holo) !== named.blake3 || sha256(holo) !== named.sha256) throw new Error("the rules holo is not the one its publisher names");
   await writeFile(join(here, "app.holo"), holo);
 
-  // 4. the emoji
-  for (const v of (await readdir(join(src, "client", "emoji"))).filter((n) => /^v/.test(n))) await cp(join(src, "client", "emoji", v), join(here, "view", "emoji", v), { recursive: true });
-  await mkdir(join(here, "carried"), { recursive: true });
-  await cp(join(src, "client", "index.html"), join(here, "carried", "client.html"));
+  // 4. the emoji graphics, as the client packs them (unchanged graphics, CC-BY 4.0; see licences/ and the README)
+  await mkdir(join(here, "carried", "emoji"), { recursive: true });
+  for (const v of (await readdir(join(src, "client", "emoji"))).filter((n) => /^v/.test(n))) await cp(join(src, "client", "emoji", v), join(here, "carried", "emoji", v), { recursive: true });
+  // The client page is carried with a few comment edits, never a code edit: the exact replacements are in a file kept
+  // outside the repository and named by CARRIED_EDITS. Each must match once. check-carried.mjs counts the lines that differ.
+  let client = await readFile(join(src, "client", "index.html"), "utf8");
+  const edits = process.env.CARRIED_EDITS ? JSON.parse(await readFile(process.env.CARRIED_EDITS, "utf8")) : [];
+  for (const [find, put] of edits) { if (client.split(find).length !== 2) throw new Error("a carried edit does not match once"); client = client.replace(find, () => put); }
+  await writeFile(join(here, "carried", "client.html"), client);
 } else {
   const kept = JSON.parse(await readFile(join(here, "carried.json"), "utf8"));
   pin = { version: kept.engine.version, commit: kept.engine.commit }; named = kept.rules;
 }
+
+await cp(join(here, "carried", "emoji"), join(here, "view", "emoji"), { recursive: true });
 
 // 5. the page, split
 let html = await readFile(join(here, "carried", "client.html"), "utf8");
