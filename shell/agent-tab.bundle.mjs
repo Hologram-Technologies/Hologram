@@ -92,8 +92,8 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
   return async function handle(message) {
     const { id, method, params } = message ?? {};
     const ok2 = (result) => ({ jsonrpc: "2.0", id, result });
-    const fail4 = (code, msg) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message: msg } });
-    if (message?.jsonrpc !== "2.0" || typeof method !== "string") return id === void 0 ? null : fail4(-32600, "not a JSON-RPC 2.0 request");
+    const fail5 = (code, msg) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message: msg } });
+    if (message?.jsonrpc !== "2.0" || typeof method !== "string") return id === void 0 ? null : fail5(-32600, "not a JSON-RPC 2.0 request");
     if (method === "initialize") {
       const asked = params?.protocolVersion;
       const protocolVersion = SUPPORTED.includes(asked) ? asked : SUPPORTED[0];
@@ -105,13 +105,13 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
       try {
         return ok2({ tools: await listed() });
       } catch (e) {
-        return fail4(-32e3, String(e?.message ?? e));
+        return fail5(-32e3, String(e?.message ?? e));
       }
     }
     if (method === "tools/call") {
-      if (typeof params?.name !== "string") return fail4(-32602, "tools/call names a tool");
+      if (typeof params?.name !== "string") return fail5(-32602, "tools/call names a tool");
       const args = params.arguments ?? {};
-      if (args === null || typeof args !== "object" || Array.isArray(args)) return fail4(-32602, "a tool's arguments are an object");
+      if (args === null || typeof args !== "object" || Array.isArray(args)) return fail5(-32602, "a tool's arguments are an object");
       let out;
       try {
         out = await call(await own(params.name), args);
@@ -129,22 +129,22 @@ Q: ${out.q}` : ""}`;
       try {
         s = await skill();
       } catch (e) {
-        return fail4(-32e3, String(e?.message ?? e));
+        return fail5(-32e3, String(e?.message ?? e));
       }
       const files = Object.entries(s?.files ?? {});
       if (method === "prompts/list") return ok2({ prompts: files.map(([path, text2]) => ({ name: promptName(path), description: describe(path, text2) })) });
       const found = files.find(([path]) => promptName(path) === params?.name);
-      if (!found) return fail4(-32602, `${params?.name} is not a prompt of this holospace`);
+      if (!found) return fail5(-32602, `${params?.name} is not a prompt of this holospace`);
       return ok2({ description: describe(found[0], found[1]), messages: [{ role: "user", content: { type: "text", text: found[1] } }], ...s.label ? { _meta: { "holospace/label": s.label } } : {} });
     }
     if (method === "resources/list") return ok2({ resources: resources.map(({ uri, name: n, description, mimeType }) => ({ uri, name: n, description, mimeType })) });
     if (method === "resources/read") {
       const found = resources.find((r) => r.uri === params?.uri);
-      if (!found) return fail4(-32002, `${params?.uri} is not a resource of this holospace`);
+      if (!found) return fail5(-32002, `${params?.uri} is not a resource of this holospace`);
       return ok2({ contents: [{ uri: found.uri, mimeType: found.mimeType, text: wireText(found.text) }] });
     }
     if (method === "resources/templates/list") return ok2({ resourceTemplates: [] });
-    return fail4(-32601, `${method} is not a method of this holospace`);
+    return fail5(-32601, `${method} is not a method of this holospace`);
   };
 }
 var SUPPORTED, promptName, describe, WELCOME;
@@ -314,11 +314,11 @@ var init_mcp_core = __esm({
 function appTools({ launch, store, storeApp, filesOf: filesOf2, container, decided, settle = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const runs = /* @__PURE__ */ new Map();
   let n = 0;
-  const fail4 = (error, message, more = {}) => ({ answer: "ok", result: { error, message, ...more } });
+  const fail5 = (error, message, more = {}) => ({ answer: "ok", result: { error, message, ...more } });
   const ok2 = (result) => ({ answer: "ok", result });
   const runOf = (app) => runs.get(String(app ?? ""));
   const windowsOf = (id, { run, label: label3 }) => run.windows().map((w2) => ({ app: id, window: w2.win, title: w2.title ?? "", label: w2.app ?? label3 }));
-  const refused2 = (e) => e?.code === "snapshot.stale" ? fail4("snapshot.stale", e.message, { current: e.current }) : e?.refusal || e?.code === "ERR_HOLOSPACE_REFUSED" ? fail4("app.refused", e.message, { refusal: e.refusal ?? null }) : fail4(e?.code ?? "app.failed", String(e?.message ?? e));
+  const refused2 = (e) => e?.code === "snapshot.stale" ? fail5("snapshot.stale", e.message, { current: e.current }) : e?.refusal || e?.code === "ERR_HOLOSPACE_REFUSED" ? fail5("app.refused", e.message, { refusal: e.refusal ?? null }) : fail5(e?.code ?? "app.failed", String(e?.message ?? e));
   async function call(name, args = {}) {
     const said2 = await decided(EFFECT[name] ?? "write");
     if (said2 !== "ok") return { answer: said2 };
@@ -326,10 +326,10 @@ function appTools({ launch, store, storeApp, filesOf: filesOf2, container, decid
       let label3 = args.label ?? null;
       if (!label3 && typeof args.dir === "string") {
         const files = await filesOf2(args.dir);
-        if (!files?.size) return fail4("app.missing", `there is no app in ${args.dir}: a folder with a package.json`);
+        if (!files?.size) return fail5("app.missing", `there is no app in ${args.dir}: a folder with a package.json`);
         label3 = await storeApp(store, files);
       }
-      if (!/^blake3:[0-9a-f]{64}$/.test(String(label3 ?? ""))) return fail4("app.label", "name the app by its \u03BA label (blake3:...) or give dir, a folder of your holospace");
+      if (!/^blake3:[0-9a-f]{64}$/.test(String(label3 ?? ""))) return fail5("app.label", "name the app by its \u03BA label (blake3:...) or give dir, a folder of your holospace");
       let run, pulled = false;
       try {
         const opened3 = await launch({ store, label: label3, container, windows: null, preview: null });
@@ -348,7 +348,7 @@ function appTools({ launch, store, storeApp, filesOf: filesOf2, container, decid
       return ok2({ windows: pick.flatMap(([id, r2]) => windowsOf(id, r2)) });
     }
     const r = runOf(args.app);
-    if (!r) return fail4("app.unknown", `no running app ${args.app}: app_launch gives one`);
+    if (!r) return fail5("app.unknown", `no running app ${args.app}: app_launch gives one`);
     try {
       if (name === "app_snapshot") {
         const s = await r.run.snapshot(Number(args.window));
@@ -375,7 +375,7 @@ function appTools({ launch, store, storeApp, filesOf: filesOf2, container, decid
     } catch (e) {
       return refused2(e);
     }
-    return fail4("app.tool", `${name} is not an app tool`);
+    return fail5("app.tool", `${name} is not an app tool`);
   }
   return { list: APP_TOOLS, has: (name) => NAMES.has(name), call };
 }
@@ -710,8 +710,8 @@ function changesBetween(before, after) {
   return changes.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
 async function walk(provider, { path = "", limit = 500 } = {}) {
-  const whole = typeof provider.tree === "function" ? await provider.tree(path) : null;
-  if (whole) return whole.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
+  const whole2 = typeof provider.tree === "function" ? await provider.tree(path) : null;
+  if (whole2) return whole2.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
   let seen = 0;
   const visit = async (folder) => {
     if (seen >= limit) return [];
@@ -3072,9 +3072,9 @@ function isUorc(bytes2) {
 }
 function chain(preimage) {
   let c = sha256([TAG, Uint8Array.of(0)]);
-  const whole = preimage.length - preimage.length % 64;
-  for (let at = 0; at < whole; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-  const tail = preimage.subarray(whole);
+  const whole2 = preimage.length - preimage.length % 64;
+  for (let at = 0; at < whole2; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+  const tail = preimage.subarray(whole2);
   return sha256([TAG, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]);
 }
 function uleb(n) {
@@ -3124,9 +3124,9 @@ function layout(bytes2, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes2.subarray(bytes2.length - SEAL_LENGTH);
   let label3 = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole] = blake3Extended2(preimage, seal);
+    const [own, whole2] = blake3Extended2(preimage, seal);
     sealed = equal(own, seal);
-    label3 = `blake3:${toHex(whole)}`;
+    label3 = `blake3:${toHex(whole2)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
   }
@@ -5182,7 +5182,7 @@ var init_verify = __esm({
           errors2.push({ path, message: "no value is allowed here" });
           return;
         }
-        const fail4 = (message) => errors2.push({ path, message });
+        const fail5 = (message) => errors2.push({ path, message });
         if (schema.$ref !== void 0) {
           const match = /^#\/\$defs\/([^/]+)$/.exec(schema.$ref);
           if (!match || !root.$defs || !(match[1] in root.$defs)) throw new Error(`unresolvable $ref ${schema.$ref}`);
@@ -5191,29 +5191,29 @@ var init_verify = __esm({
         if (schema.type !== void 0) {
           const types = Array.isArray(schema.type) ? schema.type : [schema.type];
           if (!types.some((t) => matchesType(value, t))) {
-            fail4(`expected ${types.join(" or ")}, found ${typeOf(value)}`);
+            fail5(`expected ${types.join(" or ")}, found ${typeOf(value)}`);
             return;
           }
         }
-        if ("const" in schema && canonical5(value) !== canonical5(schema.const)) fail4(`expected ${canonical5(schema.const)}`);
+        if ("const" in schema && canonical5(value) !== canonical5(schema.const)) fail5(`expected ${canonical5(schema.const)}`);
         if (schema.enum !== void 0 && !schema.enum.some((e) => canonical5(e) === canonical5(value))) {
-          fail4(`expected one of ${canonical5(schema.enum)}`);
+          fail5(`expected one of ${canonical5(schema.enum)}`);
         }
         if (typeof value === "string") {
           const length = [...value].length;
-          if (schema.minLength !== void 0 && length < schema.minLength) fail4(`shorter than ${schema.minLength}`);
-          if (schema.maxLength !== void 0 && length > schema.maxLength) fail4(`longer than ${schema.maxLength}`);
-          if (schema.pattern !== void 0 && !regex(schema.pattern).test(value)) fail4(`does not match ${schema.pattern}`);
+          if (schema.minLength !== void 0 && length < schema.minLength) fail5(`shorter than ${schema.minLength}`);
+          if (schema.maxLength !== void 0 && length > schema.maxLength) fail5(`longer than ${schema.maxLength}`);
+          if (schema.pattern !== void 0 && !regex(schema.pattern).test(value)) fail5(`does not match ${schema.pattern}`);
         }
         if (typeof value === "number") {
-          if (schema.minimum !== void 0 && value < schema.minimum) fail4(`below ${schema.minimum}`);
-          if (schema.maximum !== void 0 && value > schema.maximum) fail4(`above ${schema.maximum}`);
-          if (schema.multipleOf !== void 0 && value % schema.multipleOf !== 0) fail4(`not a multiple of ${schema.multipleOf}`);
+          if (schema.minimum !== void 0 && value < schema.minimum) fail5(`below ${schema.minimum}`);
+          if (schema.maximum !== void 0 && value > schema.maximum) fail5(`above ${schema.maximum}`);
+          if (schema.multipleOf !== void 0 && value % schema.multipleOf !== 0) fail5(`not a multiple of ${schema.multipleOf}`);
         }
         if (Array.isArray(value)) {
-          if (schema.minItems !== void 0 && value.length < schema.minItems) fail4(`fewer than ${schema.minItems} items`);
-          if (schema.maxItems !== void 0 && value.length > schema.maxItems) fail4(`more than ${schema.maxItems} items`);
-          if (schema.uniqueItems === true && new Set(value.map(canonical5)).size !== value.length) fail4("items are not unique");
+          if (schema.minItems !== void 0 && value.length < schema.minItems) fail5(`fewer than ${schema.minItems} items`);
+          if (schema.maxItems !== void 0 && value.length > schema.maxItems) fail5(`more than ${schema.maxItems} items`);
+          if (schema.uniqueItems === true && new Set(value.map(canonical5)).size !== value.length) fail5("items are not unique");
           const prefix = schema.prefixItems ?? [];
           value.forEach((item, i) => {
             if (i < prefix.length) check(root, prefix[i], item, `${path}[${i}]`, errors2);
@@ -5222,8 +5222,8 @@ var init_verify = __esm({
         }
         if (value !== null && typeof value === "object" && !Array.isArray(value)) {
           const keys = Object.keys(value);
-          if (schema.minProperties !== void 0 && keys.length < schema.minProperties) fail4(`fewer than ${schema.minProperties} members`);
-          for (const name of schema.required ?? []) if (!(name in value)) fail4(`missing member ${name}`);
+          if (schema.minProperties !== void 0 && keys.length < schema.minProperties) fail5(`fewer than ${schema.minProperties} members`);
+          for (const name of schema.required ?? []) if (!(name in value)) fail5(`missing member ${name}`);
           if (schema.propertyNames !== void 0) for (const key of keys) check(root, schema.propertyNames, key, `${path}{${key}}`, errors2);
           const properties = schema.properties ?? {};
           for (const key of keys) {
@@ -5231,12 +5231,12 @@ var init_verify = __esm({
             else if (schema.additionalProperties !== void 0) check(root, schema.additionalProperties, value[key], `${path}.${key}`, errors2);
           }
         }
-        if (schema.not !== void 0 && validateBranch(root, schema.not, value)) fail4("matches a schema it must not match");
+        if (schema.not !== void 0 && validateBranch(root, schema.not, value)) fail5("matches a schema it must not match");
         if (schema.allOf !== void 0) for (const sub of schema.allOf) check(root, sub, value, path, errors2);
-        if (schema.anyOf !== void 0 && !schema.anyOf.some((sub) => validateBranch(root, sub, value))) fail4("matches no anyOf branch");
+        if (schema.anyOf !== void 0 && !schema.anyOf.some((sub) => validateBranch(root, sub, value))) fail5("matches no anyOf branch");
         if (schema.oneOf !== void 0) {
           const count = schema.oneOf.filter((sub) => validateBranch(root, sub, value)).length;
-          if (count !== 1) fail4(`matches ${count} oneOf branches, expected exactly 1`);
+          if (count !== 1) fail5(`matches ${count} oneOf branches, expected exactly 1`);
         }
       }
       function validateBranch(root, schema, value) {
@@ -5373,11 +5373,11 @@ var init_verify = __esm({
       function sha256Hex2(bytes2) {
         const h = H0.slice();
         const w2 = new Uint32Array(64);
-        const whole = bytes2.length - bytes2.length % 64;
-        for (let at = 0; at < whole; at += 64) compress2(h, w2, bytes2, at);
-        const rest = bytes2.length - whole;
+        const whole2 = bytes2.length - bytes2.length % 64;
+        for (let at = 0; at < whole2; at += 64) compress2(h, w2, bytes2, at);
+        const rest = bytes2.length - whole2;
         const tail = new Uint8Array(rest < 56 ? 64 : 128);
-        tail.set(bytes2.subarray(whole));
+        tail.set(bytes2.subarray(whole2));
         tail[rest] = 128;
         const bits = bytes2.length * 8;
         const view = new DataView(tail.buffer);
@@ -5400,45 +5400,45 @@ var init_verify = __esm({
         const checks = [];
         const result = { checks, ok: false, sections: [], bodyEnd: Math.max(0, bytes2.length - FOOTER_LENGTH3) };
         const pass = (id, detail) => checks.push({ id, status: "pass", detail });
-        const fail4 = (id, detail) => {
+        const fail5 = (id, detail) => {
           checks.push({ id, status: "fail", detail });
           return result;
         };
-        if (bytes2.length < 4) return fail4("archive.magic", `the input is ${bytes2.length} bytes, too short for the ${MAGIC5} magic`);
+        if (bytes2.length < 4) return fail5("archive.magic", `the input is ${bytes2.length} bytes, too short for the ${MAGIC5} magic`);
         const magic = String.fromCharCode(bytes2[0], bytes2[1], bytes2[2], bytes2[3]);
-        if (magic !== MAGIC5) return fail4("archive.magic", `expected magic ${MAGIC5}, found ${JSON.stringify(magic)}`);
+        if (magic !== MAGIC5) return fail5("archive.magic", `expected magic ${MAGIC5}, found ${JSON.stringify(magic)}`);
         pass("archive.magic", `magic ${MAGIC5}`);
         if (bytes2.length < HEADER_LENGTH3 + FOOTER_LENGTH3) {
-          return fail4("archive.version", `the archive is ${bytes2.length} bytes, shorter than its header and footer`);
+          return fail5("archive.version", `the archive is ${bytes2.length} bytes, shorter than its header and footer`);
         }
         const view = new DataView(bytes2.buffer, bytes2.byteOffset, bytes2.byteLength);
         const version = view.getUint16(4, true);
-        if (version !== PHYSICAL_VERSION2) return fail4("archive.version", `expected physical version ${PHYSICAL_VERSION2}, found ${version}`);
+        if (version !== PHYSICAL_VERSION2) return fail5("archive.version", `expected physical version ${PHYSICAL_VERSION2}, found ${version}`);
         pass("archive.version", `physical version ${version}`);
         const flags = view.getUint16(6, true);
-        if (flags !== FLAGS2) return fail4("archive.flags", `expected flags ${FLAGS2}, found ${flags}`);
+        if (flags !== FLAGS2) return fail5("archive.flags", `expected flags ${FLAGS2}, found ${flags}`);
         pass("archive.flags", `flags ${flags}`);
         const count = view.getUint16(8, true);
         const tableEnd = HEADER_LENGTH3 + count * TABLE_ENTRY_LENGTH3;
         const bodyEnd = bytes2.length - FOOTER_LENGTH3;
-        if (tableEnd > bodyEnd) return fail4("archive.table", `a table of ${count} sections needs ${tableEnd} bytes; the body has ${bodyEnd}`);
+        if (tableEnd > bodyEnd) return fail5("archive.table", `a table of ${count} sections needs ${tableEnd} bytes; the body has ${bodyEnd}`);
         let cursor = tableEnd;
         for (let i = 0; i < count; i++) {
           const at = HEADER_LENGTH3 + i * TABLE_ENTRY_LENGTH3;
           const kind = u644(view, at);
           const offset = u644(view, at + 8);
           const length = u644(view, at + 16);
-          if (kind === null || offset === null || length === null) return fail4("archive.table", `section ${i} has a field above 2^53`);
-          if (offset !== cursor) return fail4("archive.table", `section ${i} starts at ${offset}, expected ${cursor}`);
-          if (offset + length > bodyEnd) return fail4("archive.table", `section ${i} ends at ${offset + length}, past the body end ${bodyEnd}: the archive is truncated`);
+          if (kind === null || offset === null || length === null) return fail5("archive.table", `section ${i} has a field above 2^53`);
+          if (offset !== cursor) return fail5("archive.table", `section ${i} starts at ${offset}, expected ${cursor}`);
+          if (offset + length > bodyEnd) return fail5("archive.table", `section ${i} ends at ${offset + length}, past the body end ${bodyEnd}: the archive is truncated`);
           result.sections.push({ index: i, kind, offset, length });
           cursor = offset + length;
         }
         if (cursor !== bodyEnd) {
-          return fail4("archive.table", `the sections end at ${cursor} but the footer starts at ${bodyEnd}: the archive is truncated or padded`);
+          return fail5("archive.table", `the sections end at ${cursor} but the footer starts at ${bodyEnd}: the archive is truncated or padded`);
         }
         const refused2 = wireProblem(bytes2, result.sections);
-        if (refused2) return fail4("archive.table", `the section table is not one the Holo/1 wire model admits: ${refused2}`);
+        if (refused2) return fail5("archive.table", `the section table is not one the Holo/1 wire model admits: ${refused2}`);
         pass("archive.table", `${count} sections, contiguous, ending at the footer, admitted by the Wire codec`);
         result.ok = true;
         return result;
@@ -5597,9 +5597,9 @@ var init_verify = __esm({
       const sha = (parts) => fromHex3(sha256Hex2(concat5(parts)));
       function chainHex(preimage) {
         let c = sha([TAG2, Uint8Array.of(0)]);
-        const whole = preimage.length - preimage.length % 64;
-        for (let at = 0; at < whole; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-        const tail = preimage.subarray(whole);
+        const whole2 = preimage.length - preimage.length % 64;
+        for (let at = 0; at < whole2; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+        const tail = preimage.subarray(whole2);
         return sha256Hex2(concat5([TAG2, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]));
       }
       function readUleb2(bytes2, at) {
@@ -15437,7 +15437,7 @@ function emitter(base) {
     const ltN = (x, y) => apps(E2.const("LT.lt", [L.zero]), NatC(), c02("instLTNat"), x, y), leN = (x, y) => apps(E2.const("LE.le", [L.zero]), NatC(), c02("instLENat"), x, y);
     const eqN = (x, y) => apps(E2.const("Eq", [u1]), NatC(), x, y);
     const splits = [];
-    const split2 = (or, P, N, alsoP = () => [], alsoN = () => []) => splits.push({ kind: "or", or, P, N, alsoP, alsoN });
+    const split2 = (or, P, N2, alsoP = () => [], alsoN = () => []) => splits.push({ kind: "or", or, P, N: N2, alsoP, alsoN });
     const intrinsic = [], intrinsicSplits = [];
     const factI = (a, b, proof2) => {
       const f = { pair: [a, b], proof: proof2 };
@@ -15804,15 +15804,15 @@ function emitter(base) {
           return { map: plan(eqN(b[0], b[1])), f: (p) => apps(E2.const("Eq.rec", [L.zero, u1]), NatC(), b[0], motive, apps(c02("Nat.beq_refl"), b[0]), b[1], p) };
         }
         if (e.k === "const" && e.name === "Bool.or" && b.length === 2) {
-          const A = eqB(b[0], true), N = eqB(b[0], false), B = eqB(b[1], true), or = apps(c02("Or"), A, B), viaOr = (q) => apps(E2.const("Eq.mpr", [L.zero]), P, or, apps(c02("Bool.or_eq_true"), b[0], b[1]), q);
+          const A = eqB(b[0], true), N2 = eqB(b[0], false), B = eqB(b[1], true), or = apps(c02("Or"), A, B), viaOr = (q) => apps(E2.const("Eq.mpr", [L.zero]), P, or, apps(c02("Bool.or_eq_true"), b[0], b[1]), q);
           return { closed: apps(
             c02("Or.elim"),
             A,
-            N,
+            N2,
             P,
             lemma("bool_cases", b[0]),
             E2.lam("h", A, viaOr(apps(c02("Or.inl"), A, B, E2.bvar(0)))),
-            E2.lam("h", N, viaOr(apps(c02("Or.inr"), A, B, E2.app(lift1(sub(E2.pi("h", N, B))), E2.bvar(0)))))
+            E2.lam("h", N2, viaOr(apps(c02("Or.inr"), A, B, E2.app(lift1(sub(E2.pi("h", N2, B))), E2.bvar(0)))))
           ) };
         }
         if (e.k === "const" && e.name === "Bool.not" && b.length === 1) {
@@ -16002,10 +16002,10 @@ function emitter(base) {
           const pos3 = side(s2.P, hp2, s2.alsoP), neg2 = side(s2.N, hn2, s2.alsoN);
           return apps(c02("Or.elim"), s2.P, s2.N, T.le(denote(pair[0]), denote(pair[1])), s2.or, E2.lam("h", s2.P, abstract(pos3, hp2)), E2.lam("h", s2.N, abstract(neg2, hn2)));
         }
-        const [s, ...rest] = unsplit, zero = T.lit(0n), P = T.le(zero, s.e), N = T.le(s.e, zero), hp = E2.fvar("h", P), hn = E2.fvar("h", N);
+        const [s, ...rest] = unsplit, zero = T.lit(0n), P = T.le(zero, s.e), N2 = T.le(s.e, zero), hp = E2.fvar("h", P), hn = E2.fvar("h", N2);
         const pos2 = core(pair, [...known, { pair: [R.k(0n), s.E], proof: hp }, { pair: [R.k(0n), s.r], proof: lemma("rem_nonneg", s.e, s.kTerm, hp) }], rest);
         const neg = core(pair, [...known, { pair: [s.E, R.k(0n)], proof: hn }, { pair: [s.r, R.k(0n)], proof: lemma("rem_nonpos", s.e, s.kTerm, hn) }], rest);
-        return apps(c02("Or.elim"), P, N, T.le(denote(pair[0]), denote(pair[1])), lemma("sign_cases", s.e), E2.lam("h", P, abstract(pos2, hp)), E2.lam("h", N, abstract(neg, hn)));
+        return apps(c02("Or.elim"), P, N2, T.le(denote(pair[0]), denote(pair[1])), lemma("sign_cases", s.e), E2.lam("h", P, abstract(pos2, hp)), E2.lam("h", N2, abstract(neg, hn)));
       }
       return apps(c02(RX + "soundT"), quoteCert(cert), list2(pairT, known.map((f) => quotePair(f.pair))), quotePair(pair), rho, yes2(), ...known.map((f) => f.proof));
     }
@@ -17121,12 +17121,12 @@ function lower(snap, em, { hash = null } = {}) {
   const structOf = (here, sem) => sem.kind === "named" ? ref(here, sem.member) : fail3(`a field of a ${sem.kind}`);
   const natLit = (v) => apps(E2.const("OfNat.ofNat", [z]), c0("Nat"), E2.nat(v), E2.app(c0("instOfNatNat"), E2.nat(v)));
   const eqAt = (ty, a, b) => apps(E2.const("Eq", [one]), ty, a, b);
-  const N = c0("Nat"), BA = c0("ByteArray");
+  const N2 = c0("Nat"), BA = c0("ByteArray");
   const prims = {
-    subtract: { nat: () => [N, c0("instSubNat")] },
-    multiply: { nat: () => [N, c0("instMulNat")] },
-    quotient: { nat: () => [N, c0("LexLeanRuntime.instQuotientNat")] },
-    remainder: { nat: () => [N, c0("LexLeanRuntime.instQuotientNat")] },
+    subtract: { nat: () => [N2, c0("instSubNat")] },
+    multiply: { nat: () => [N2, c0("instMulNat")] },
+    quotient: { nat: () => [N2, c0("LexLeanRuntime.instQuotientNat")] },
+    remainder: { nat: () => [N2, c0("LexLeanRuntime.instQuotientNat")] },
     equal: Object.fromEntries(["string", "uint8", "uint32", "uint64"].map((k) => [k, () => [c0(prim[k]), apps(E2.const("instBEqOfDecidableEq", [z]), c0(prim[k]), c0("instDecidableEq" + prim[k]))]])),
     length: { bytes: () => [BA, c0("LexLeanRuntime.instLengthableByteArray")] },
     index: { bytes: () => [BA, c0("UInt8"), c0("LexLeanRuntime.instIndexableByteArrayUInt8")] }
@@ -17605,8 +17605,8 @@ async function proveSnapshot(snapshot, k, { known = /* @__PURE__ */ new Map(), k
         t.ms = ms;
         if (t.axioms) known.set(t.key, { axioms: t.axioms, ms });
       }
-      const whole = todo.length === asked && theorems.every((t) => t.status || todo.includes(t.name));
-      if (key && whole && typeof proofs.put === "function") {
+      const whole2 = todo.length === asked && theorems.every((t) => t.status || todo.includes(t.name));
+      if (key && whole2 && typeof proofs.put === "function") {
         try {
           await proofs.put(key, proofsBundle({ key, semanticId: snapshot.semantic_id, kernel: k.labels.kernel, library: k.labels.library, lowering: LOWERING_LABEL, theorems: todo, lines: file.proofs }));
         } catch {
@@ -18642,14 +18642,14 @@ function kappaStore(store) {
             parts.length = 0;
             refuse13("kappa.mismatch", `the bytes written are ${label3}, not the ${expected} expected`);
           }
-          const whole = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+          const whole2 = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
           let at = 0;
           for (const part of parts) {
-            whole.set(part, at);
+            whole2.set(part, at);
             at += part.length;
           }
           parts.length = 0;
-          const put2 = await store.putBlob(whole);
+          const put2 = await store.putBlob(whole2);
           if (put2.label !== expected) refuse13("kappa.mismatch", `the store named the bytes ${put2.label}, not ${expected}`);
           return put2.label;
         },
@@ -18821,9 +18821,9 @@ function viewDocument({ entry, files }, { local = {}, prism: prism2 = false, err
     const file = name === null ? void 0 : get(name);
     return typeof file?.image === "string" ? file.image : null;
   };
-  const withImages = (css) => css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi, (whole, a, b, c) => {
+  const withImages = (css) => css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi, (whole2, a, b, c) => {
     const image = imageOf(a ?? b ?? c);
-    return image === null ? whole : `url("${image}")`;
+    return image === null ? whole2 : `url("${image}")`;
   });
   let html = get(entry);
   if (typeof html !== "string") throw Object.assign(new Error(`the View has no ${entry}`), { code: "view.entry" });
@@ -18832,19 +18832,19 @@ function viewDocument({ entry, files }, { local = {}, prism: prism2 = false, err
     const sheet = get(localName(attribute(tag, "href")) ?? "");
     return typeof sheet === "string" ? `<style>${escapeIn("style", withImages(sheet))}</style>` : "";
   });
-  html = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi, (whole, attributes, css) => css.includes("data:image/") ? whole : `<style${attributes}>${withImages(css)}</style>`);
+  html = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi, (whole2, attributes, css) => css.includes("data:image/") ? whole2 : `<style${attributes}>${withImages(css)}</style>`);
   html = html.replace(/<img\b[^>]*>/gi, (tag) => {
     const image = imageOf(attribute(tag, "src"));
     return image === null ? tag : tag.replace(/\bsrc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, `src="${image}"`);
   });
   const linked = /* @__PURE__ */ new Map();
-  const link2 = (code, from, path = []) => code.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"'\n]+)\2/g, (whole, lead, quote2, specifier) => {
+  const link2 = (code, from, path = []) => code.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"'\n]+)\2/g, (whole2, lead, quote2, specifier) => {
     const name = localName(specifier.startsWith("./") || specifier.startsWith("../") ? new URL(specifier, `https://view/${from}`).pathname.slice(1) : specifier);
-    if (name === null || !/\.m?js$/i.test(name) || path.includes(name) || typeof get(name) !== "string") return whole;
+    if (name === null || !/\.m?js$/i.test(name) || path.includes(name) || typeof get(name) !== "string") return whole2;
     if (!linked.has(name)) linked.set(name, `data:text/javascript;base64,${base642(new TextEncoder().encode(link2(get(name), name, [...path, name])))}`);
     return `${lead}${quote2}${linked.get(name)}${quote2}`;
   });
-  html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (whole, attributes, inline) => {
+  html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (whole2, attributes, inline) => {
     const src = attribute(attributes, "src");
     const type = attribute(attributes, "type");
     const module2 = /^module$/i.test(type ?? "");
@@ -20795,7 +20795,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
   }
   async function builtin(name, args, { stdin, out, err, env: env2 }) {
     const say = (text2) => out(enc21.encode(text2));
-    const fail4 = (text2, status = 1) => {
+    const fail5 = (text2, status = 1) => {
       err(`${name}: ${text2}
 `);
       return status;
@@ -20832,21 +20832,21 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
           return 0;
         }
         case "env":
-          if (args.length > 0) return fail4("takes no arguments; NAME=value before a command sets it for that command", 2);
+          if (args.length > 0) return fail5("takes no arguments; NAME=value before a command sets it for that command", 2);
           say(Object.entries(env2).sort(([a], [b]) => a < b ? -1 : 1).map(([key, value]) => `${key}=${value}
 `).join(""));
           return 0;
         case "exit": {
           const code = args.length === 0 ? state2.status : Number(args[0]);
-          if (!Number.isInteger(code) || code < 0 || code > 255) return fail4(`${args[0]} is not a status from 0 to 255`, 2);
+          if (!Number.isInteger(code) || code < 0 || code > 255) return fail5(`${args[0]} is not a status from 0 to 255`, 2);
           state2.ended = true;
           return code;
         }
         case "cd": {
-          if (args.length > 1) return fail4("takes one folder", 2);
+          if (args.length > 1) return fail5("takes one folder", 2);
           const target = at(args[0] ?? "/");
           const there = await statOf(target);
-          if (!there?.dir) return fail4(`${args[0]}: not a folder`);
+          if (!there?.dir) return fail5(`${args[0]}: not a folder`);
           state2.cwd = shown(target);
           state2.env.PWD = state2.cwd;
           return 0;
@@ -20859,7 +20859,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
             const target = at(path);
             const there = await statOf(target);
             if (!there) {
-              status = fail4(`${path}: no such file or folder`);
+              status = fail5(`${path}: no such file or folder`);
               continue;
             }
             if (list2.length > 1 && there.dir) say(`${path}:
@@ -20885,7 +20885,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
             const target = at(path);
             const there = await statOf(target);
             if (!there || there.dir) {
-              status = fail4(`${path}: ${there ? "is a folder" : "no such file"}`);
+              status = fail5(`${path}: ${there ? "is a folder" : "no such file"}`);
               continue;
             }
             out(await workspace.readFile(target));
@@ -20894,34 +20894,34 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
         }
         case "cp":
         case "mv": {
-          if (args.length !== 2) return fail4(`takes a file and where it goes`, 2);
+          if (args.length !== 2) return fail5(`takes a file and where it goes`, 2);
           const from = at(args[0]);
           const there = await statOf(from);
-          if (!there) return fail4(`${args[0]}: no such file`);
-          if (there.dir && name === "cp") return fail4(`${args[0]}: is a folder; only files are copied`);
+          if (!there) return fail5(`${args[0]}: no such file`);
+          if (there.dir && name === "cp") return fail5(`${args[0]}: is a folder; only files are copied`);
           const to = await into(from, args[1]);
-          if (to === from) return fail4(`${args[0]} and ${args[1]} are the same file`);
+          if (to === from) return fail5(`${args[0]} and ${args[1]} are the same file`);
           if (name === "cp") await workspace.writeFile(to, await workspace.readFile(from));
           else await workspace.rename(from, to, { overwrite: true });
           return 0;
         }
         case "rm": {
           const [set, paths] = flags(["r", "f"]);
-          if (paths.length === 0) return fail4("names nothing to remove", 2);
+          if (paths.length === 0) return fail5("names nothing to remove", 2);
           let status = 0;
           for (const path of paths) {
             const target = at(path);
             if (target === "") {
-              status = fail4("the workspace itself is not removed");
+              status = fail5("the workspace itself is not removed");
               continue;
             }
             const there = await statOf(target);
             if (!there) {
-              if (!set.has("f")) status = fail4(`${path}: no such file or folder`);
+              if (!set.has("f")) status = fail5(`${path}: no such file or folder`);
               continue;
             }
             if (there.dir && !set.has("r")) {
-              status = fail4(`${path}: is a folder (rm -r removes one)`);
+              status = fail5(`${path}: is a folder (rm -r removes one)`);
               continue;
             }
             await workspace.delete(target);
@@ -20930,18 +20930,18 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
         }
         case "mkdir": {
           const [set, paths] = flags(["p"]);
-          if (paths.length === 0) return fail4("names no folder", 2);
+          if (paths.length === 0) return fail5("names no folder", 2);
           let status = 0;
           for (const path of paths) {
             const target = at(path);
             const there = await statOf(target);
             if (there) {
-              if (!(set.has("p") && there.dir)) status = fail4(`${path}: already exists`);
+              if (!(set.has("p") && there.dir)) status = fail5(`${path}: already exists`);
               continue;
             }
             const parent = target.includes("/") ? target.slice(0, target.lastIndexOf("/")) : "";
             if (!set.has("p") && !(await statOf(parent))?.dir) {
-              status = fail4(`${path}: its folder does not exist (mkdir -p makes it)`);
+              status = fail5(`${path}: its folder does not exist (mkdir -p makes it)`);
               continue;
             }
             await workspace.createDirectory(target);
@@ -20954,24 +20954,24 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
         case "run":
         case "share":
         case "audit":
-          return await judged2(name, args, { say, fail: fail4, err });
+          return await judged2(name, args, { say, fail: fail5, err });
         case "record":
         case "replay":
-          return await recorded(name, args, { say, fail: fail4, err });
+          return await recorded(name, args, { say, fail: fail5, err });
         default:
           if (Object.hasOwn(NOT_SUPPORTED, name)) {
             err(`${name}: not supported here: ${NOT_SUPPORTED[name]}. Run it on your machine: npx prism-code@${prism2.version ?? "latest"} ${[name, ...args].join(" ")} (shell.notsupported)
 `);
             return STATUS.notsupported;
           }
-          return fail4("is not a builtin", 2);
+          return fail5("is not a builtin", 2);
       }
     } catch (error) {
-      if (error?.code === "shell.usage") return fail4(error.message, 2);
+      if (error?.code === "shell.usage") return fail5(error.message, 2);
       throw error;
     }
   }
-  async function recorded(name, argv, { say, fail: fail4, err }) {
+  async function recorded(name, argv, { say, fail: fail5, err }) {
     const options = {}, positional = [];
     const VALUES = name === "record" ? ["output"] : ["image"];
     for (let i = 0; i < argv.length; i += 1) {
@@ -20996,7 +20996,7 @@ Usage: ${name === "record" ? "record <app.holo> [--output <file>]" : "replay <re
         }
       } else positional.push(arg);
     }
-    if (typeof prism2.app !== "function") return fail4("this shell has no holospace to judge a holo with", 2);
+    if (typeof prism2.app !== "function") return fail5("this shell has no holospace to judge a holo with", 2);
     const lib = await Promise.resolve().then(() => (init_src(), src_exports));
     const show2 = await Promise.resolve().then(() => (init_replay(), replay_exports));
     const appOf = async (path) => {
@@ -21012,7 +21012,7 @@ Usage: ${name === "record" ? "record <app.holo> [--output <file>]" : "replay <re
         return 64;
       }
       const { app: app2, error: error2 } = await appOf(positional[0]);
-      if (!app2) return fail4(error2, 2);
+      if (!app2) return fail5(error2, 2);
       const text2 = lib.historyJson(await lib.acceptanceHistory(app2));
       if (options.output) await workspace.writeFile(at(options.output), new TextEncoder().encode(text2));
       else say(text2);
@@ -21069,7 +21069,7 @@ Usage: ${name === "record" ? "record <app.holo> [--output <file>]" : "replay <re
     }
     return result.divergenceCount === 0 ? 0 : 1;
   }
-  async function judged2(name, argv, { say, fail: fail4, err }) {
+  async function judged2(name, argv, { say, fail: fail5, err }) {
     const options = {};
     const positional = [];
     const VALUES = { run: ["input"], share: [] }[name] ?? [];
@@ -21098,26 +21098,26 @@ Usage: ${forms[name]}
     const input = options.input ?? (name === "run" ? positional[1] : void 0);
     let target = positional.length > 0 ? at(positional[0]) : resolvePath(state2.cwd, ".");
     const there = await workspace.stat(target).catch(() => null);
-    if (!there) return fail4(`/${target}: no such file or folder`, 2);
+    if (!there) return fail5(`/${target}: no such file or folder`, 2);
     if (there.dir) {
       const built = async (folder) => (await workspace.readDirectory(folder === "" ? ".prism/build" : `${folder}/.prism/build`).catch(() => [])).filter((entry) => !entry.dir && entry.name.endsWith(".holo")).map((entry) => `${folder === "" ? "" : `${folder}/`}.prism/build/${entry.name}`);
       let holos = await built(target);
       if (holos.length === 0) {
         for (const entry of await workspace.readDirectory(target).catch(() => [])) if (entry.dir && !entry.name.startsWith(".")) holos.push(...await built(target === "" ? entry.name : `${target}/${entry.name}`));
       }
-      if (holos.length !== 1) return fail4(holos.length === 0 ? `/${target} holds no build: build writes one, under the model's folder in .prism/build` : `/${target} holds ${holos.length} builds: name one`, 2);
+      if (holos.length !== 1) return fail5(holos.length === 0 ? `/${target} holds no build: build writes one, under the model's folder in .prism/build` : `/${target} holds ${holos.length} builds: name one`, 2);
       [target] = holos;
     }
     let bytes2;
     try {
       bytes2 = await workspace.readFile(target);
     } catch (error) {
-      return fail4(`/${target}: ${error?.message ?? error}`, 2);
+      return fail5(`/${target}: ${error?.message ?? error}`, 2);
     }
     const label3 = labelOf3(bytes2);
     const file = target.slice(target.lastIndexOf("/") + 1);
     if (name === "run" && input === void 0) {
-      if (typeof prism2.replace !== "function") return fail4("this holospace runs no builds of its own: a project's holospace, or a holospace's page, runs one", 2);
+      if (typeof prism2.replace !== "function") return fail5("this holospace runs no builds of its own: a project's holospace, or a holospace's page, runs one", 2);
       const result = await prism2.replace(bytes2);
       if (!result?.replaced) {
         say(`/${target}: not run: ${result?.reason ?? "refused"}${result?.why ? ` (${result.why})` : ""}. What runs is unchanged.
@@ -21129,9 +21129,9 @@ Usage: ${forms[name]}
 `);
       return 0;
     }
-    if (typeof prism2.open !== "function") return fail4("this shell has no holospace to judge a holo with", 2);
+    if (typeof prism2.open !== "function") return fail5("this shell has no holospace to judge a holo with", 2);
     if (name === "run") {
-      if (typeof prism2.answer !== "function") return fail4("this holospace answers no single request", 2);
+      if (typeof prism2.answer !== "function") return fail5("this holospace answers no single request", 2);
       const answered = await prism2.answer(bytes2, input);
       if (answered.verdict !== "verified") {
         err(`run: /${target}: ${label3} is not run: the launch verdict is ${answered.verdict}
@@ -23966,10 +23966,15 @@ function checkSkill(skill) {
   for (const s of skill.steps) {
     if (!/^[a-z][a-z0-9_.-]{0,47}$/.test(s?.tool ?? "") || s.tool === "skill.run") refuse26("skill.steps", `${JSON.stringify(s?.tool)} is not a step a skill may take`);
     if (typeof s.input !== "string") refuse26("skill.steps", "a step's input is its JSON text");
+    let input;
     try {
-      JSON.parse(s.input.replace(VAR, "x"));
+      input = JSON.parse(s.input.replace(VAR, "x"));
     } catch {
       refuse26("skill.steps", `${s.tool}'s input is not JSON`);
+    }
+    if (s.tool === "rewrite") {
+      const bad = checkRewrite(input);
+      if (bad) refuse26(bad.error, `a rewrite step: ${bad.message}`);
     }
   }
   if (!Array.isArray(skill.examples) || !skill.examples.some((e) => e.applies) || !skill.examples.some((e) => !e.applies)) refuse26("skill.examples", "a skill has goals it applies to and goals it does not");
@@ -23977,6 +23982,72 @@ function checkSkill(skill) {
   const failing = skill.examples.filter((e) => applies(skill, e.goal) !== e.applies);
   if (failing.length) refuse26("skill.examples", `the skill's words do not answer its own examples: ${failing.map((e) => JSON.stringify(e.goal)).join(", ")}`);
   return skill;
+}
+function checkRewrite(input) {
+  const { find, replace, holes = {}, at = {}, scope = "module" } = input ?? {};
+  if (typeof find !== "string" || !find || typeof replace !== "string") return fail4("rewrite.form", "a rewrite names a path, the text to find and its replacement");
+  if (!["module", "declaration"].includes(scope)) return fail4("skill.holes", "scope is module or declaration");
+  for (const [name, kind] of Object.entries(holes)) {
+    if (!/^[a-z][a-z0-9]{0,23}$/.test(name) || !["token", "declaration", "diagnostic"].includes(kind)) return fail4("skill.holes", `${name}: a hole is a token, a declaration or a diagnostic hole`);
+    if (kind === "declaration" && typeof at[name] !== "string") return fail4("skill.holes", `${name}: a declaration hole says where it binds`);
+    if (kind === "token" && name in at) return fail4("skill.holes", `${name}: a token hole binds in find`);
+    if (kind === "token" && !holesIn(find).includes(name)) return fail4("skill.holes", `${name}: a token hole must be in find`);
+    if (name in at && (holesIn(at[name]).length !== 1 || holesIn(at[name])[0] !== name)) return fail4("skill.holes", `${name}: its pattern holds that one hole`);
+  }
+  for (const name of /* @__PURE__ */ new Set([...holesIn(find), ...holesIn(replace)])) if (!(name in holes)) return fail4("skill.holes", `${name} is not declared`);
+  for (const name of Object.keys(holes)) if (![...holesIn(find), ...holesIn(replace)].includes(name)) return fail4("skill.holes", `${name} is declared and never used`);
+  for (const name of Object.keys(at)) if (!(name in holes)) return fail4("skill.holes", `${name} has a pattern and is not declared`);
+  return null;
+}
+function regexOf(pattern, bound, flags) {
+  const seen = /* @__PURE__ */ new Set();
+  let out = "", last = 0;
+  for (const m of pattern.matchAll(HOLE)) {
+    out += esc(pattern.slice(last, m.index));
+    last = m.index + m[0].length;
+    const name = m[1];
+    out += name in bound ? whole(esc(bound[name])) : seen.has(name) ? whole(`\\k<${name}>`) : whole(`(?<${name}>[${N}]+)`);
+    seen.add(name);
+  }
+  return new RegExp(out + esc(pattern.slice(last)), flags);
+}
+function declarationAt(text2, line) {
+  const lines = text2.split("\n");
+  let s = Math.min(Math.max(line - 1, 0), lines.length - 1);
+  while (s >= 0 && !/^(definition|theorem|inductive|structure)\{/.test(lines[s])) s--;
+  if (s < 0) return null;
+  let e = s;
+  while (e < lines.length && lines[e] !== "}") e++;
+  const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0);
+  return [off(s), Math.min(off(e + 1), text2.length)];
+}
+function rewriteText(input, text2, diagnostics = []) {
+  const bad = checkRewrite(input);
+  if (bad) return bad;
+  const { find, replace, holes = {}, at = {}, scope = "module" } = input, bound = {};
+  if (!diagnostics.length && (scope === "declaration" || Object.values(holes).some((kind) => kind !== "token"))) return fail4("rewrite.diagnostic", "this rewrite binds from a failed check's diagnostics, and there is none here");
+  const needsRegion = scope === "declaration" || Object.values(holes).includes("declaration");
+  const region = needsRegion ? declarationAt(text2, diagnostics[0]?.line ?? diagnostics[0]?.primary?.line_start ?? 0) : null;
+  if (needsRegion && !region) return fail4("rewrite.nomatch", "the diagnostic names no declaration");
+  for (const [name, kind] of Object.entries(holes)) {
+    if (kind === "token") continue;
+    let got;
+    if (kind === "diagnostic") {
+      const said2 = diagnostics.map((d) => String(d?.message ?? ""));
+      got = at[name] ? said2.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said2.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1]));
+    } else got = [...text2.slice(region[0], region[1]).matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name]);
+    const distinct = [...new Set(got)];
+    if (!distinct.length) return fail4("rewrite.nomatch", `${name} binds nothing`);
+    if (distinct.length > 1) return fail4("rewrite.ambiguous", `${name} could be ${distinct.join(" or ")}`);
+    bound[name] = distinct[0];
+  }
+  const free = [...new Set(holesIn(find))].filter((n) => !(n in bound)), [from, to] = region && scope === "declaration" ? region : [0, text2.length], part = text2.slice(from, to);
+  const hits = [...part.matchAll(regexOf(find, bound, "g"))];
+  if (!hits.length) return fail4("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
+  if (free.length && hits.length > 1) return fail4("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
+  const fill = (groups) => replace.replace(HOLE, (_, name) => bound[name] ?? groups?.[name] ?? "");
+  const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
+  return { content: text2.slice(0, from) + mended + text2.slice(to), bound: { ...bound, ...hits[0].groups ?? {} }, times: hits.length };
 }
 function applies(skill, goal) {
   const have = wordsOf(goal);
@@ -24061,7 +24132,7 @@ function generalise(steps, vars = {}) {
     return { tool: s.name, input: text2 };
   });
 }
-var refuse26, MODULE2, WORD2, VAR, unliteral2, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
+var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
 var init_skill = __esm({
   "skill.mjs"() {
     refuse26 = (code, message) => {
@@ -24071,6 +24142,12 @@ var init_skill = __esm({
     WORD2 = /^[a-z][a-z0-9-]{1,23}$/;
     VAR = /\{\{([a-z][a-z0-9]{0,23})\}\}/g;
     unliteral2 = (s) => s.replace(/\\(["\\n])/g, (_, c) => c === "n" ? "\n" : c);
+    N = "A-Za-z0-9_'.";
+    HOLE = /\{\{\?([a-z][a-z0-9]{0,23})\}\}/g;
+    esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    fail4 = (code, message) => ({ error: code, message });
+    holesIn = (s) => [...String(s ?? "").matchAll(HOLE)].map((m) => m[1]);
+    whole = (inner) => `(?<![${N}])${inner}(?![${N}])`;
     wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
     variablesOf = (skill) => [...new Set(skill.steps.flatMap((s) => [...s.input.matchAll(VAR)].map((m) => m[1])))].sort();
     STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
@@ -26728,15 +26805,16 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   const useHarms = (kept) => {
     harms = kept;
   };
-  const asWrite = (step) => {
+  const asWrite = (step, diagnostics = []) => {
     const path = rel(step.input?.path), find = step.input?.find, replace = step.input?.replace;
     if (typeof find !== "string" || !find || typeof replace !== "string") return { error: "rewrite.form", message: "a rewrite names a path, the text to find and its replacement" };
     const at = `${root}/${path}`;
     if (!path.endsWith(".lex.tex") || !branch.vfs.fs.exists(at)) return { error: "rewrite.path", message: `${path} is no LexLean module of the branch` };
     const held = branch.vfs.fs.readFile(at);
     const text2 = typeof held === "string" ? held : dec28.decode(held);
-    if (!text2.includes(find)) return { error: "rewrite.nomatch", message: `${path} does not hold the text this rewrite replaces` };
-    return { name: "write_file", input: { path, content: text2.split(find).join(replace) } };
+    const made = rewriteText(step.input, text2, diagnostics);
+    if (made.error) return { error: made.error, message: `${path}: ${made.message}` };
+    return { name: "write_file", input: { path, content: made.content } };
   };
   const theoremsOf2 = (project) => {
     const stated = /* @__PURE__ */ new Map();
@@ -26787,7 +26865,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       }
       let ok2 = true;
       for (const step of steps) {
-        const write = asWrite(step);
+        const write = asWrite(step, diagnostics.filter((d) => [project, "app", d?.primary?.path].filter(Boolean).join("/") === path || d?.primary?.path === void 0));
         if (write.error || write.input.path !== path) {
           tried.push({ skill: k.name, answer: "drop", error: write.error ?? "rewrite.path" });
           ok2 = false;
@@ -28562,18 +28640,18 @@ async function presenceChallenge(body2) {
 }
 function derToRaw(der) {
   let i = 0;
-  const fail4 = () => refuse33("presence", "malformed assertion signature");
-  if (der[i++] !== 48) fail4();
+  const fail5 = () => refuse33("presence", "malformed assertion signature");
+  if (der[i++] !== 48) fail5();
   const total = der[i++];
-  if (total & 128 || total + 2 !== der.length) fail4();
+  if (total & 128 || total + 2 !== der.length) fail5();
   const integer = () => {
-    if (der[i++] !== 2) fail4();
+    if (der[i++] !== 2) fail5();
     const length = der[i++];
-    if (length < 1 || length > 33 || i + length > der.length) fail4();
+    if (length < 1 || length > 33 || i + length > der.length) fail5();
     let value = der.subarray(i, i + length);
     i += length;
     if (value.length === 33) {
-      if (value[0] !== 0) fail4();
+      if (value[0] !== 0) fail5();
       value = value.subarray(1);
     }
     const out = new Uint8Array(32);
@@ -28581,7 +28659,7 @@ function derToRaw(der) {
     return out;
   };
   const r = integer(), s = integer();
-  if (i !== der.length) fail4();
+  if (i !== der.length) fail5();
   return concat4(r, s);
 }
 async function presenceEvidence(record, body2, presence) {
@@ -29053,32 +29131,32 @@ var init_prism_id = __esm({
           this.code = code;
         }
       }
-      const fail4 = (code, message) => {
+      const fail5 = (code, message) => {
         throw new CustodyError(code, message);
       };
       const utf83 = new TextEncoder();
       const DIGEST = /^sha256:[0-9a-f]{64}$/;
       function copyBytes(value, maxBytes = CUSTODY_LIMITS.maxObjectBytes) {
-        if (!(value instanceof Uint8Array)) fail4("InvalidBytes", "Expected Uint8Array");
+        if (!(value instanceof Uint8Array)) fail5("InvalidBytes", "Expected Uint8Array");
         if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || value.byteLength > maxBytes) {
-          fail4("SizeLimit", "Byte sequence exceeds its size limit");
+          fail5("SizeLimit", "Byte sequence exceeds its size limit");
         }
         return new Uint8Array(value);
       }
       function validString(value, maxLength = CUSTODY_LIMITS.maxStringLength) {
-        if (value.length > maxLength) fail4("SizeLimit", "String too long");
+        if (value.length > maxLength) fail5("SizeLimit", "String too long");
         for (let i = 0; i < value.length; i++) {
           const c = value.charCodeAt(i);
           if (c >= 64976 && c <= 65007 || c === 65534 || c === 65535) {
-            fail4("InvalidCanonicalValue", "Unicode noncharacter");
+            fail5("InvalidCanonicalValue", "Unicode noncharacter");
           }
           if (c >= 55296 && c <= 56319) {
             const next = value.charCodeAt(++i);
-            if (!(next >= 56320 && next <= 57343)) fail4("InvalidCanonicalValue", "Lone surrogate");
+            if (!(next >= 56320 && next <= 57343)) fail5("InvalidCanonicalValue", "Lone surrogate");
             const point = 65536 + (c - 55296 << 10) + next - 56320;
-            if ((point & 65535) >= 65534) fail4("InvalidCanonicalValue", "Unicode noncharacter");
+            if ((point & 65535) >= 65534) fail5("InvalidCanonicalValue", "Unicode noncharacter");
           } else if (c >= 56320 && c <= 57343) {
-            fail4("InvalidCanonicalValue", "Lone surrogate");
+            fail5("InvalidCanonicalValue", "Lone surrogate");
           }
         }
       }
@@ -29089,54 +29167,54 @@ var init_prism_id = __esm({
         maxStringLength = CUSTODY_LIMITS.maxStringLength
       } = {}) {
         for (const limit of [maxBytes, maxDepth, maxEntries, maxStringLength]) {
-          if (!Number.isSafeInteger(limit) || limit < 0) fail4("SizeLimit", "Invalid JSON resource bound");
+          if (!Number.isSafeInteger(limit) || limit < 0) fail5("SizeLimit", "Invalid JSON resource bound");
         }
         const seen = /* @__PURE__ */ new Set();
         let entries = 0;
         let outputLength = 0;
         const append = (value2) => {
           outputLength += value2.length;
-          if (outputLength > maxBytes) fail4("SizeLimit", "Canonical record too large");
+          if (outputLength > maxBytes) fail5("SizeLimit", "Canonical record too large");
           return value2;
         };
         function encode2(v, depth) {
-          if (depth > maxDepth) fail4("SizeLimit", "Canonical record too deep");
-          if (++entries > maxEntries) fail4("SizeLimit", "Too many canonical values");
+          if (depth > maxDepth) fail5("SizeLimit", "Canonical record too deep");
+          if (++entries > maxEntries) fail5("SizeLimit", "Too many canonical values");
           if (v === null) return append("null");
           if (typeof v === "boolean") return append(v ? "true" : "false");
           if (typeof v === "number") {
-            if (!Number.isFinite(v)) fail4("InvalidCanonicalValue", "Expected finite IEEE 754 number");
+            if (!Number.isFinite(v)) fail5("InvalidCanonicalValue", "Expected finite IEEE 754 number");
             return append(JSON.stringify(v));
           }
           if (typeof v === "string") {
             validString(v, maxStringLength);
             return append(JSON.stringify(v));
           }
-          if (typeof v !== "object" || seen.has(v)) fail4("InvalidCanonicalValue", "Non-JSON value or cycle");
+          if (typeof v !== "object" || seen.has(v)) fail5("InvalidCanonicalValue", "Non-JSON value or cycle");
           const array = Array.isArray(v);
           const proto = Object.getPrototypeOf(v);
           if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) {
-            fail4("InvalidCanonicalValue", "Expected a plain JSON value");
+            fail5("InvalidCanonicalValue", "Expected a plain JSON value");
           }
           const keys = Reflect.ownKeys(v);
-          if (keys.length > maxEntries + (array ? 1 : 0)) fail4("SizeLimit", "Too many keys");
-          if (keys.some((k) => typeof k !== "string")) fail4("InvalidCanonicalValue", "Symbol key");
+          if (keys.length > maxEntries + (array ? 1 : 0)) fail5("SizeLimit", "Too many keys");
+          if (keys.some((k) => typeof k !== "string")) fail5("InvalidCanonicalValue", "Symbol key");
           const descriptors = Object.getOwnPropertyDescriptors(v);
           for (const key of keys) {
             const d = descriptors[key];
             if (!Object.hasOwn(d, "value") || !d.enumerable && !(array && key === "length")) {
-              fail4("InvalidCanonicalValue", "Accessors and hidden fields are not canonical");
+              fail5("InvalidCanonicalValue", "Accessors and hidden fields are not canonical");
             }
           }
           seen.add(v);
           let result2;
           if (array) {
             if (v.length > maxEntries || keys.length !== v.length + 1) {
-              fail4("InvalidCanonicalValue", "Sparse or extended array");
+              fail5("InvalidCanonicalValue", "Sparse or extended array");
             }
             const items = [];
             for (let i = 0; i < v.length; i++) {
-              if (!Object.hasOwn(descriptors, String(i))) fail4("InvalidCanonicalValue", "Sparse array");
+              if (!Object.hasOwn(descriptors, String(i))) fail5("InvalidCanonicalValue", "Sparse array");
               items.push(encode2(descriptors[String(i)].value, depth + 1));
             }
             result2 = append("[") + items.join(",") + append("]");
@@ -29155,7 +29233,7 @@ var init_prism_id = __esm({
           return result2;
         }
         const result = utf83.encode(encode2(value, 0));
-        if (result.length > maxBytes) fail4("SizeLimit", "Canonical UTF-8 record too large");
+        if (result.length > maxBytes) fail5("SizeLimit", "Canonical UTF-8 record too large");
         return result;
       }
       function parseCanonicalJson(input, {
@@ -29165,22 +29243,22 @@ var init_prism_id = __esm({
         maxStringLength = CUSTODY_LIMITS.maxStringLength
       } = {}) {
         for (const value2 of [maxBytes, maxDepth, maxEntries, maxStringLength]) {
-          if (!Number.isSafeInteger(value2) || value2 < 0) fail4("SizeLimit", "Invalid JSON resource bound");
+          if (!Number.isSafeInteger(value2) || value2 < 0) fail5("SizeLimit", "Invalid JSON resource bound");
         }
         let text2;
         if (input instanceof Uint8Array) {
-          if (input.byteLength > maxBytes) fail4("SizeLimit", "JSON input too large");
+          if (input.byteLength > maxBytes) fail5("SizeLimit", "JSON input too large");
           try {
             text2 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(input);
           } catch {
-            fail4("InvalidCanonicalValue", "Malformed JSON UTF-8");
+            fail5("InvalidCanonicalValue", "Malformed JSON UTF-8");
           }
         } else if (typeof input === "string") {
-          if (input.length > maxBytes || utf83.encode(input).length > maxBytes) fail4("SizeLimit", "JSON input too large");
+          if (input.length > maxBytes || utf83.encode(input).length > maxBytes) fail5("SizeLimit", "JSON input too large");
           text2 = input;
-        } else fail4("InvalidCanonicalValue", "Expected JSON text or UTF-8 bytes");
+        } else fail5("InvalidCanonicalValue", "Expected JSON text or UTF-8 bytes");
         let at = 0, entries = 0;
-        const invalid4 = () => fail4("InvalidCanonicalValue", `Invalid JSON at offset ${at}`);
+        const invalid4 = () => fail5("InvalidCanonicalValue", `Invalid JSON at offset ${at}`);
         const ws = () => {
           while (at < text2.length && /[\x20\t\r\n]/.test(text2[at])) at++;
         };
@@ -29211,7 +29289,7 @@ var init_prism_id = __esm({
         }
         const number = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
         function value(depth) {
-          if (depth > maxDepth || ++entries > maxEntries) fail4("SizeLimit", "JSON structure exceeds resource bound");
+          if (depth > maxDepth || ++entries > maxEntries) fail5("SizeLimit", "JSON structure exceeds resource bound");
           ws();
           const token = text2[at];
           if (token === '"') return string2();
@@ -29230,7 +29308,7 @@ var init_prism_id = __esm({
               else {
                 if (text2[at] !== '"') invalid4();
                 const key = string2();
-                if (names.has(key)) fail4("InvalidCanonicalValue", "Duplicate JSON property");
+                if (names.has(key)) fail5("InvalidCanonicalValue", "Duplicate JSON property");
                 names.add(key);
                 ws();
                 if (text2[at++] !== ":") invalid4();
@@ -29255,7 +29333,7 @@ var init_prism_id = __esm({
           if (!match) invalid4();
           at = number.lastIndex;
           const parsed = Number(match[0]);
-          if (!Number.isFinite(parsed)) fail4("InvalidCanonicalValue", "Expected finite IEEE 754 number");
+          if (!Number.isFinite(parsed)) fail5("InvalidCanonicalValue", "Expected finite IEEE 754 number");
           return parsed;
         }
         const result = value(0);
@@ -29270,10 +29348,10 @@ var init_prism_id = __esm({
       }
       async function sha256Bytes(bytes2, domain) {
         if (typeof domain !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(domain)) {
-          fail4("InvalidSchema", "Invalid digest domain");
+          fail5("InvalidSchema", "Invalid digest domain");
         }
         const payload = copyBytes(bytes2, CUSTODY_LIMITS.maxObjectBytes + 36);
-        if (!globalThis.crypto?.subtle) fail4("CryptoUnavailable", "WebCrypto requires a supported secure context");
+        if (!globalThis.crypto?.subtle) fail5("CryptoUnavailable", "WebCrypto requires a supported secure context");
         const prefix = utf83.encode(`stitch/${domain}/v1\0`);
         const framed = new Uint8Array(prefix.length + 8 + payload.length);
         framed.set(prefix);
@@ -29283,7 +29361,7 @@ var init_prism_id = __esm({
         return "sha256:" + Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
       }
       function assertDigest(value) {
-        if (typeof value !== "string" || !DIGEST.test(value)) fail4("InvalidDigest", "Expected full lowercase SHA-256 digest");
+        if (typeof value !== "string" || !DIGEST.test(value)) fail5("InvalidDigest", "Expected full lowercase SHA-256 digest");
         return value;
       }
       async function commitObject(bytes2) {
@@ -29296,7 +29374,7 @@ var init_prism_id = __esm({
       }
       async function fragmentDigest(encodingDigest, index, bytes2) {
         assertDigest(encodingDigest);
-        if (!Number.isInteger(index) || index < 0 || index > 2) fail4("InvalidSchema", "Invalid fragment index");
+        if (!Number.isInteger(index) || index < 0 || index > 2) fail5("InvalidSchema", "Invalid fragment index");
         const snapshot = copyBytes(bytes2, Math.ceil(CUSTODY_LIMITS.maxObjectBytes / 2));
         const payload = new Uint8Array(36 + snapshot.length);
         for (let i = 0; i < 32; i++) payload[i] = parseInt(encodingDigest.slice(7 + i * 2, 9 + i * 2), 16);
@@ -29305,11 +29383,11 @@ var init_prism_id = __esm({
         return sha256Bytes(payload, "fragment");
       }
       function exactKeys(value, expected, name = "record") {
-        if (value === null || typeof value !== "object" || Array.isArray(value)) fail4("InvalidSchema", `${name} must be a record`);
+        if (value === null || typeof value !== "object" || Array.isArray(value)) fail5("InvalidSchema", `${name} must be a record`);
         const actual = Object.keys(value).sort();
         const wanted = [...expected].sort();
         if (actual.length !== wanted.length || actual.some((k, i) => k !== wanted[i])) {
-          fail4("InvalidSchema", `${name} has missing or unknown fields`);
+          fail5("InvalidSchema", `${name} has missing or unknown fields`);
         }
       }
       function deepFreeze2(value) {
@@ -29321,7 +29399,7 @@ var init_prism_id = __esm({
       }
       function snapshotRecord(record, maxBytes = CUSTODY_LIMITS.maxCanonicalBytes) {
         const bytes2 = canonicalBytes2(record);
-        if (bytes2.length > maxBytes) fail4("SizeLimit", "Record exceeds its size limit");
+        if (bytes2.length > maxBytes) fail5("SizeLimit", "Record exceeds its size limit");
         return JSON.parse(new TextDecoder().decode(bytes2));
       }
       function manifestBody(manifest) {
@@ -29334,39 +29412,39 @@ var init_prism_id = __esm({
         exactKeys(m.encoding, ["format", "encodingDigest", "byteLength", "dependencies"], "encoding");
         exactKeys(m.fragments, ["scheme", "threshold", "count", "byteLength", "digests"], "fragments");
         if (m.version !== 1 || m.object.digestAlgorithm !== "sha256" || m.encoding.format !== "raw" || m.fragments.scheme !== "xor-2-of-3" || m.fragments.threshold !== 2 || m.fragments.count !== 3) {
-          fail4("InvalidSchema", "Unsupported custody version or encoding");
+          fail5("InvalidSchema", "Unsupported custody version or encoding");
         }
         const length = m.object.byteLength;
         if (!Number.isSafeInteger(length) || length < 0 || length > CUSTODY_LIMITS.maxObjectBytes) {
-          fail4("SizeLimit", "Invalid object length");
+          fail5("SizeLimit", "Invalid object length");
         }
         if (m.encoding.byteLength !== length || m.fragments.byteLength !== Math.ceil(length / 2)) {
-          fail4("InvalidSchema", "Inconsistent encoding or fragment lengths");
+          fail5("InvalidSchema", "Inconsistent encoding or fragment lengths");
         }
         if (!Array.isArray(m.encoding.dependencies) || m.encoding.dependencies.length !== 0) {
-          fail4("InvalidSchema", "Raw encoding must be self-contained");
+          fail5("InvalidSchema", "Raw encoding must be self-contained");
         }
         if (!Array.isArray(m.fragments.digests) || m.fragments.digests.length !== 3) {
-          fail4("InvalidSchema", "Expected exactly three fragment digests");
+          fail5("InvalidSchema", "Expected exactly three fragment digests");
         }
         [m.object.contentDigest, m.encoding.encodingDigest, m.manifestDigest, ...m.fragments.digests].forEach(assertDigest);
         const actual = await sha256Bytes(canonicalBytes2(manifestBody(m)), "manifest");
-        if (actual !== m.manifestDigest) fail4("ManifestDigestMismatch", "Manifest commitment does not match");
+        if (actual !== m.manifestDigest) fail5("ManifestDigestMismatch", "Manifest commitment does not match");
         return deepFreeze2(m);
       }
       async function verifyFragment(manifest, fragment) {
-        if (!fragment || typeof fragment !== "object" || Array.isArray(fragment) || ![Object.prototype, null].includes(Object.getPrototypeOf(fragment))) fail4("InvalidSchema", "Invalid fragment");
+        if (!fragment || typeof fragment !== "object" || Array.isArray(fragment) || ![Object.prototype, null].includes(Object.getPrototypeOf(fragment))) fail5("InvalidSchema", "Invalid fragment");
         const descriptors = Object.getOwnPropertyDescriptors(fragment);
         if (Reflect.ownKeys(fragment).length !== 2 || !descriptors.index?.enumerable || !descriptors.bytes?.enumerable || !Object.hasOwn(descriptors.index, "value") || !Object.hasOwn(descriptors.bytes, "value")) {
-          fail4("InvalidSchema", "Fragment requires only index and bytes");
+          fail5("InvalidSchema", "Fragment requires only index and bytes");
         }
         const index = descriptors.index.value;
-        if (!Number.isInteger(index) || index < 0 || index > 2) fail4("InvalidSchema", "Invalid fragment index");
+        if (!Number.isInteger(index) || index < 0 || index > 2) fail5("InvalidSchema", "Invalid fragment index");
         const bytes2 = copyBytes(descriptors.bytes.value, Math.ceil(CUSTODY_LIMITS.maxObjectBytes / 2));
         const m = await verifyManifest(manifest);
-        if (bytes2.length !== m.fragments.byteLength) fail4("InvalidSchema", "Incorrect fragment length");
+        if (bytes2.length !== m.fragments.byteLength) fail5("InvalidSchema", "Incorrect fragment length");
         if (await fragmentDigest(m.encoding.encodingDigest, index, bytes2) !== m.fragments.digests[index]) {
-          fail4("FragmentDigestMismatch", "Fragment is not committed by this manifest");
+          fail5("FragmentDigestMismatch", "Fragment is not committed by this manifest");
         }
         return { index, bytes: bytes2 };
       }
@@ -31761,7 +31839,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   let model2 = null;
   const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "network", consent: /* @__PURE__ */ new Set() };
   const decided = async (effect) => (await askAll2(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none" }]]))[0];
-  const fail4 = (error, message) => ({ answer: "ok", result: { error, message } });
+  const fail5 = (error, message) => ({ answer: "ok", result: { error, message } });
   async function openSpace(name) {
     const live2 = createVfs2();
     live2.fs.mkdir("/workspace", { recursive: true });
@@ -31797,13 +31875,13 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
       if (said3 !== "ok") return { answer: said3 };
       return { answer: "ok", result: { open: space.name, spaces: (await store.tagsOf(SPACES)).sort() } };
     }
-    if (action !== "open" && action !== "new") return fail4("space.action", "action is list, open or new");
+    if (action !== "open" && action !== "new") return fail5("space.action", "action is list, open or new");
     const said2 = await decided("write");
     if (said2 !== "ok") return { answer: said2 };
-    if (!NAME6.test(name ?? "")) return fail4("space.name", "a holospace is named in lower-case letters, digits and dashes");
+    if (!NAME6.test(name ?? "")) return fail5("space.name", "a holospace is named in lower-case letters, digits and dashes");
     const exists = Boolean(await store.getTag(SPACES, name));
-    if (action === "new" && exists) return fail4("space.exists", `${name} already exists`);
-    if (action === "open" && !exists) return fail4("space.missing", `there is no holospace ${name}`);
+    if (action === "new" && exists) return fail5("space.exists", `${name} already exists`);
+    if (action === "open" && !exists) return fail5("space.missing", `there is no holospace ${name}`);
     space = await openSpace(name);
     if (action === "new") await keepSpace();
     return { answer: "ok", result: { open: name } };
@@ -31814,19 +31892,19 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     const said2 = await decided("write");
     if (said2 !== "ok") return { answer: said2 };
     if (action === "model") {
-      if (!PROVIDERS2[provider] || typeof modelName !== "string" || !modelName || typeof key !== "string" || !key) return fail4("account.model", `a model names a provider (${Object.keys(PROVIDERS2).join(", ")}), a model and your key for it`);
+      if (!PROVIDERS2[provider] || typeof modelName !== "string" || !modelName || typeof key !== "string" || !key) return fail5("account.model", `a model names a provider (${Object.keys(PROVIDERS2).join(", ")}), a model and your key for it`);
       model2 = { provider, model: modelName, key };
       space = await openSpace(space.name);
       return { answer: "ok", result: { provider, model: modelName } };
     }
-    if (action !== "create") return fail4("account.action", "action is status, create or model");
-    if (account) return fail4("account.exists", "this browser already holds your account");
+    if (action !== "create") return fail5("account.action", "action is status, create or model");
+    if (account) return fail5("account.exists", "this browser already holds your account");
     const Prism = await Promise.resolve().then(() => (init_prism_id(), prism_id_exports));
     const { createAgentAccount: createAgentAccount2 } = await Promise.resolve().then(() => (init_agent_account(), agent_account_exports));
     try {
       account = await createAgentAccount2(kernels, Prism);
     } catch (e) {
-      return fail4(e.code ?? "account.refused", e.message);
+      return fail5(e.code ?? "account.refused", e.message);
     }
     if (keep2) await keep2.set("account", account);
     return { answer: "ok", result: shown2() };
@@ -31892,7 +31970,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
       const said2 = await decided("write");
       if (said2 !== "ok") return { answer: said2 };
       const out2 = await keepSpace();
-      return out2.answer === "apply" ? { answer: "ok", result: { promoted: out2.changes.map((c) => ({ path: c.path, change: c.change })), label: out2.label } } : fail4("agent.apply", `the apply word answered ${out2.answer}`);
+      return out2.answer === "apply" ? { answer: "ok", result: { promoted: out2.changes.map((c) => ({ path: c.path, change: c.change })), label: out2.label } } : fail5("agent.apply", `the apply word answered ${out2.answer}`);
     }
     const [out] = await space.tools.call([{ id: `c${n++}`, name, input: args }], caller);
     return out;
