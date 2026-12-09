@@ -464,7 +464,7 @@ async function begin() {
   // The agent the IDE is given (agent-host.mjs), with the inbox of the person's other devices when a Prism ID is here.
   const ideAgent = async (workspace) => {
     const vault = { send };
-    const { pageAgent, sessionOn, agentInbox, prismExec, editorCheck, withDriveTools } = await agentPage();
+    const { pageAgent, sessionOn, agentInbox, prismExec, editorCheck, withDriveTools, machineDriver } = await agentPage();
     // The agent's own project holospace, where prism-code's and LexLean's verbs run on its branch's files: the
     // person's workspace is never the one a verb writes in. One per holospace, named from its ID, made at the
     // first verb. (A bundle built before prismExec was exported gives none, and the verbs say no shell is attached.)
@@ -501,7 +501,11 @@ async function begin() {
     // (view.mjs driveView), each action decided first. With no View shown the tools say so.
     const viewNow = () => { const frame = document.getElementById("view"); return frame && !frame.hidden && frame.contentWindow ? driveView(frame) : null; };
     const wrap = (tools, settings) => (withDriveTools ? withDriveTools(withNet(tools), { view: viewNow, mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }) : withNet(tools));
-    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor, check, wrap });
+    // The Linux machine, for the agent (machine-driver.mjs): only in the app, whose bridge this is; the screen is the
+    // canvas this page draws it on. With it the agent, and an outside one paired over the bridge, has machine.list,
+    // machine.look and machine.run, each decided by the tool word. (A bundle built before it was exported gives none.)
+    const machines = machineDriver && globalThis.hologramMachine ? machineDriver(globalThis.hologramMachine, { screen: () => document.querySelector("canvas.linux-screen") }) : null;
+    const { ai, live: mirror } = await pageAgent({ kernels: h.kernels, store: h.store, workspace, vault, settings: agentSettings, execFor, check, wrap, machines });
     state.ideTools = ai.tools;
     sharing.branch = ai.branch;
     const sync = await state.devices?.start?.().catch(() => null);

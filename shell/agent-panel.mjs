@@ -321,26 +321,44 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
       el("p", {},
         el("button", { id: "agent-bridge-read", type: "button", text: "Allow, read only", on: { click: () => answerBridge({ allowed: "read" }) } }),
         el("button", { id: "agent-bridge-write", type: "button", text: "Allow to edit its branch", on: { click: () => answerBridge({ allowed: "write" }) } }),
+        // Only where a Linux machine runs (the app): a command in it changes the machine at once, with no branch to
+        // review first, and the tool word asks a network grant for it. The words say all of what the grant allows.
+        ...(globalThis.hologramMachine ? [el("button", { id: "agent-bridge-machine", type: "button", text: "Allow the network and my Linux machine", title: "It may also fetch from the network, and run commands in your Linux machine. A command changes the machine at once; you are asked before each one after the first.", on: { click: () => answerBridge({ allowed: "network" }) } })] : []),
         el("button", { id: "agent-bridge-refuse", type: "button", text: "Refuse", on: { click: () => answerBridge(null) } })),
     );
     bridgePair.hidden = false;
   });
+  // One call the paired agent may make only on the person's yes, shown in the same place, in the shell's own page:
+  // nothing a machine draws can press it. Asked one at a time; a second waits for the first.
+  let bridgeCalls = Promise.resolve();
+  const askCall = (fp, call) => { const next = bridgeCalls.then(() => new Promise((resolve) => {
+    bridgeAnswer = resolve;
+    const what = call.tool === "machine.run" ? String(call.args?.command ?? "") : JSON.stringify(call.args ?? {});
+    bridgePair.replaceChildren(
+      el("p", { text: call.tool === "machine.run" ? "The paired agent asks to run this in your Linux machine:" : `The paired agent asks to use ${call.tool}:` }),
+      el("code", { id: "agent-bridge-call", text: what.length > 2000 ? `${what.slice(0, 2000)}…` : what }),
+      el("p", {},
+        el("button", { id: "agent-bridge-call-yes", type: "button", text: "Run it", on: { click: () => answerBridge(true) } }),
+        el("button", { id: "agent-bridge-call-no", type: "button", text: "Refuse", on: { click: () => answerBridge(false) } })),
+    );
+    bridgePair.hidden = false;
+  })); bridgeCalls = next.catch(() => {}); return next; };
   const BRIDGE_SAYS = {
     off: () => "Not connected.",
     connecting: (s) => `Connecting to this machine's port ${s.port}…`,
     unreachable: (s) => `Nothing answers on this machine's port ${s.port}. Start holospace-mcp-bridge, then connect.`,
     pairing: () => "Waiting for your answer.",
-    paired: (s) => `Paired with ${s.bridge.slice(0, 16)}…: it may ${s.allowed === "write" ? "read, and edit its own branch for you to review" : "read only"}.`,
+    paired: (s) => `Paired with ${s.bridge.slice(0, 16)}…: it may ${s.allowed === "network" ? "read, edit its own branch for you to review, fetch from the network, and run commands in your Linux machine" : s.allowed === "write" ? "read, and edit its own branch for you to review" : "read only"}.`,
     refused: (s) => `Not paired${s.reason ? `: ${s.reason}` : ""}.`,
   };
   const paintBridge = (s) => {
     bridgeStatus.textContent = (BRIDGE_SAYS[s.at] ?? BRIDGE_SAYS.off)(s);
     bridgeOff.hidden = !(s.at === "paired" || s.at === "pairing" || s.at === "connecting");
-    if (s.at !== "pairing" && bridgeAnswer) answerBridge(null); // the connection went away while the person was asked
+    if (s.at !== "pairing" && s.at !== "paired" && bridgeAnswer) answerBridge(null); // the connection went away while the person was asked
   };
   const bridgeForm = el("form", { id: "agent-bridge-form", on: { submit: async (event) => {
     event.preventDefault();
-    try { await bridge.connect(bridgePort.value, { approve: askBridge }); }
+    try { await bridge.connect(bridgePort.value, { approve: askBridge, confirm: askCall }); }
     catch (error) { if (bridge.state().at === "off" || bridge.state().at === "connecting") bridgeStatus.textContent = `Not connected: ${error?.message ?? error}.`; }
   } } }, field("agent-bridge-port", "Port on this machine", bridgePort), el("button", { id: "agent-bridge-connect", type: "submit", text: "Connect" }));
   if (bridge) { bridge.onState(paintBridge); paintBridge(bridge.state()); }
