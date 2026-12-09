@@ -57,6 +57,17 @@ test("a pause is taken only from the parent, at this origin, under the voice's o
   assert.equal(paused, 0);
   deliver(PAUSE);
   assert.equal(paused, 1);
+  // Nested one page deeper, the frame is the top page: its pause is taken too, at this origin only.
+  const nested = framed();
+  nested.win.top = { postMessage() {} };
+  let deep = 0;
+  voiceDock({ win: nested.win, onPause: () => { deep += 1; } });
+  nested.deliver(PAUSE, { source: nested.win.top, origin: "https://example.com" });
+  nested.deliver(PAUSE, { source: { postMessage() {} } });
+  assert.equal(deep, 0);
+  nested.deliver(PAUSE, { source: nested.win.top });
+  nested.deliver(PAUSE);
+  assert.equal(deep, 2);
 });
 
 function rig(win) {

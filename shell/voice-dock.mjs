@@ -1,7 +1,7 @@
 // One thing sounds at a time (the frame's widget dock, contract 0.1): the spoken voice tells the page that frames it
 // when it begins to sound and when it ends, as every other source of sound does, and falls silent when that page says
 // another source has begun. The notice goes to the parent at this page's own origin and nowhere else; a pause is
-// taken only from that parent, at that origin, under this voice's own key. A page with no parent says nothing.
+// taken only from that parent or the top page, at that origin, under this voice's own key. A page with no parent says nothing.
 // The voice has nothing to show, so its notice is `quiet`: it is counted and has no card.
 
 /** The fixed text this source is named by, and its label: the same key at every visit. test/voice-dock.test.mjs holds them equal. */
@@ -16,10 +16,14 @@ export function voiceDock({ win = globalThis.window, onPause = () => {} } = {}) 
   const parent = win?.parent;
   if (!win || !parent || parent === win || typeof parent.postMessage !== "function") return { sounding() {}, close() {} };
   const origin = win.location.origin;
+  // Framed directly by the frame, the parent is the frame. Nested one page deeper, the frame is the top page and it
+  // is the one that says pause, so the top page is heard as well, at the same origin.
+  let top = null;
+  try { top = win.top && win.top !== win ? win.top : null; } catch { top = null; }
   let told = false;
   const heard = (event) => {
     const d = event?.data;
-    if (event.source !== parent || event.origin !== origin) return;
+    if ((event.source !== parent && event.source !== top) || event.origin !== origin) return;
     if (d?.hologramFrame === 1 && d.type === "widget" && d.key === VOICE_KEY && d.do === "pause") onPause();
   };
   win.addEventListener("message", heard);
