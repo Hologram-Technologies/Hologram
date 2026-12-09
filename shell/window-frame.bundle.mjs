@@ -12869,26 +12869,36 @@ ${state}`));
     if (at >= 0) send(ON.tab, at + 1);
     else send(ON.addTab, kind);
   };
+  let scope = "";
   const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => {
     if (t === "New chat") newChat();
     else if (t === "Home") goHome();
-    else if (t === "Search") send(ON.palette);
-    else if (t === "More") send(ON.more);
-    else if (t === "Browser") openKind(KIND4.browser);
+    else if (t === "Search") {
+      scope = "";
+      send(ON.palette);
+    } else if (t === "Apps" || t === "Projects") {
+      scope = t;
+      if (view?.overlay === OVER.palette) list();
+      else send(ON.palette);
+    } else if (t === "More") {
+      moreAt = navMore;
+      send(ON.more);
+    } else if (t === "Browser") openKind(KIND4.browser);
     else if (t === "Machines") openKind(KIND4.linux);
   }));
+  const navMore = entries[ENTRIES.indexOf(words("More"))];
   const chatRows = /* @__PURE__ */ new Map();
-  const treeRow = (item, depth) => {
-    const kids = item.children?.length ? el("div", { class: "kids", role: "group" }, ...item.children.map((c) => treeRow(c, depth + 1))) : null;
-    const open2 = el("button", { class: "open", type: "button" }, el("span", { class: "tt", text: item.title }));
+  const treeRow = (item2, depth) => {
+    const kids = item2.children?.length ? el("div", { class: "kids", role: "group" }, ...item2.children.map((c) => treeRow(c, depth + 1))) : null;
+    const open2 = el("button", { class: "open", type: "button" }, el("span", { class: "tt", text: item2.title }));
     open2.addEventListener("click", (e) => {
       e.stopPropagation();
-      item.press();
+      item2.press();
     });
     const line = el("div", { class: "row tree", role: "treeitem" }, open2);
     line.style.setProperty("--depth", String(depth));
     if (kids) {
-      const fold = el("button", { class: "fold", type: "button", "aria-label": item.title, "aria-expanded": "true" }, icon("down", "i tw"));
+      const fold = el("button", { class: "fold", type: "button", "aria-label": item2.title, "aria-expanded": "true" }, icon("down", "i tw"));
       fold.addEventListener("click", (e) => {
         e.stopPropagation();
         const shown2 = fold.getAttribute("aria-expanded") !== "true";
@@ -12897,15 +12907,15 @@ ${state}`));
       });
       open2.append(fold);
     }
-    line.append(el("span", { class: `n${item.mark ? ` m-${item.mark}` : ""}` }, item.mark ? icon(item.mark === "merged" ? "merged" : "branch", "i sm") : null, item.count ? String(item.count) : ""), el("span", { class: `dot ${item.dot ?? ""}` }));
-    const more = el("button", { class: "mo", type: "button", "aria-label": `${words("More")}: ${item.title}` }, icon("more"));
+    line.append(el("span", { class: `n${item2.mark ? ` m-${item2.mark}` : ""}` }, item2.mark ? icon(item2.mark === "merged" ? "merged" : "branch", "i sm") : null, item2.count ? String(item2.count) : ""), el("span", { class: `dot ${item2.dot ?? ""}` }));
+    const more = el("button", { class: "mo", type: "button", "aria-label": `${words("More")}: ${item2.title}` }, icon("more"));
     more.addEventListener("click", (e) => {
       e.stopPropagation();
       moreAt = more;
       send(ON.more);
     });
     line.append(more);
-    if (item.chat) chatRows.set(item.chat, line);
+    if (item2.chat) chatRows.set(item2.chat, line);
     return kids ? el("div", {}, line, kids) : line;
   };
   let moreAt = null;
@@ -12980,11 +12990,20 @@ ${state}`));
     if (list2 && source && source !== window) talks.notice(list2, { to: (message) => source.postMessage(message, location.origin) });
   });
   tree.unshift(roomHead, roomRows);
-  const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...["Rename", "Pin", "Archive"].map((t) => {
-    const r = row(words(t), null, () => send(ON.close));
+  const item = (t, press, iconName = null) => {
+    const r = row(words(t), iconName, press);
     r.setAttribute("role", "menuitem");
     return r;
-  }));
+  };
+  const rowItems = ["Rename", "Pin", "Archive"].map((t) => item(t, () => send(ON.close)));
+  const moreItems = [item("Settings", () => {
+    send(ON.close);
+    send(ON.settings);
+  }, "gear"), ...["Immersive", "Dark", "Light"].map((t) => item(t, () => {
+    send(ON.close);
+    send(ON.theme, THEME2[t.toLowerCase()]);
+  }, ICON_OF[t]))];
+  const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn";
@@ -13937,6 +13956,23 @@ ${state}`));
     [["Immersive", () => send(ON.theme, THEME2.immersive), v.theme === THEME2.immersive], ["Dark", () => send(ON.theme, THEME2.dark), v.theme === THEME2.dark], ["Light", () => send(ON.theme, THEME2.light), v.theme === THEME2.light]]
   ][n - 1];
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
+  const CALM_KEY = "holo.motion.1";
+  let calm = false;
+  try {
+    calm = localStorage.getItem(CALM_KEY) === "1";
+  } catch {
+  }
+  const setCalm = (on) => {
+    calm = on === true;
+    if (calm) document.documentElement.dataset.motion = "less";
+    else delete document.documentElement.dataset.motion;
+    try {
+      if (calm) localStorage.setItem(CALM_KEY, "1");
+      else localStorage.removeItem(CALM_KEY);
+    } catch {
+    }
+  };
+  setCalm(calm);
   const closeSet = btn(words("Close settings"), "x", ON.close);
   const pane = el("section", {});
   const set = el("div", { id: "set", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-t" }, el("header", {}, el("span", { id: "set-t", text: words("Settings") }), el("span", { class: "sp" }), closeSet), el("aside", {}, ...sections), pane);
@@ -14033,6 +14069,28 @@ ${state}`));
   let listing = 0, listed = Promise.resolve();
   const list = () => listed = (async () => {
     const typed2 = find.value.trim(), turn2 = listing += 1;
+    find.placeholder = scope || words("Search");
+    if (scope && !typed2) {
+      const short = (key) => el("span", { class: "said", text: `${String(key).slice(0, 15)}\u2026` });
+      const rows2 = scope === words("Apps") ? [
+        ...Object.values(KIND4).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+        ...offered.map((w) => row(w.name, "app", () => {
+          send(ON.close);
+          goHome();
+          if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" });
+        }, [short(w.key)]))
+      ] : [row(words("New chat"), "plus", () => {
+        send(ON.close);
+        newChat();
+      }), ...chats.map((p, i) => row(p.name, "folder", () => {
+        send(ON.close);
+        wanted = i + 1;
+        send(ON.chat, i + 1);
+        tell(p.id);
+      }))];
+      found.replaceChildren(...rows2);
+      return;
+    }
     const ruled = typed2 ? await rules.find(typed2).catch(() => 0) : 0;
     if (turn2 !== listing) return;
     const got = await match.answer(typed2, ruled).catch(() => []);
@@ -14361,9 +14419,9 @@ ${state}`));
     acct.setAttribute("aria-expanded", String(open2));
     if (open2) {
       const rows = [el("div", { class: "who", text: SAMPLE.person.identity })];
-      v.items.forEach((item, i) => {
-        if (i && item.group !== v.items[i - 1].group) rows.push(el("hr"));
-        const t = say(item.say);
+      v.items.forEach((item2, i) => {
+        if (i && item2.group !== v.items[i - 1].group) rows.push(el("hr"));
+        const t = say(item2.say);
         rows.push(row(t, ICON_OF[t], () => {
           if (t === "Settings") send(ON.settings);
           else send(ON.close);
@@ -14373,6 +14431,7 @@ ${state}`));
       menu.replaceChildren(...rows);
     }
     const moreOpen = v.overlay === OVER.more;
+    if (moreOpen && differs3("moreitems", moreAt === navMore)) rowMenu.replaceChildren(...moreAt === navMore ? moreItems : rowItems);
     if (moreOpen) {
       const at = (moreAt?.isConnected ? moreAt : moreStrip).getBoundingClientRect();
       rowMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 196)));
@@ -14387,12 +14446,35 @@ ${state}`));
       list();
     }
     palVeil.hidden = !searching;
+    if (!searching) scope = "";
     app.inert = v.modal;
     if (differs3("section", v.section)) sections.forEach((s, i) => {
       if (i + 1 === v.section) s.setAttribute("aria-current", "true");
       else s.removeAttribute("aria-current");
     });
-    if (differs3("pane", v.section)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }), ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), el("span", { class: `sw${o.on ? " on" : ""}`, role: "img", "aria-label": o.on ? "on" : "off" }))));
+    if (differs3("pane", `${v.section} ${v.theme} ${calm}`)) pane.replaceChildren(
+      el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
+      ...v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => {
+        const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME2[t.toLowerCase()]), text: words(t) });
+        b.addEventListener("click", () => {
+          send(ON.close);
+          send(ON.theme, THEME2[t.toLowerCase()]);
+          send(ON.settings);
+          send(ON.section, 1);
+        });
+        return b;
+      })))] : [],
+      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
+        const mine = o.label === "Reduce motion", on = mine ? calm : Boolean(o.on);
+        const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
+        if (mine) sw.addEventListener("click", () => {
+          setCalm(!calm);
+          draw();
+        });
+        else sw.disabled = true;
+        return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
+      })
+    );
     if (v.effect === DO.focusBack) (before?.isConnected ? before : acct).focus();
     if (v.effect === DO.focusPrompt) q?.focus();
     if (v.overlay === OVER.settings && !set.contains(document.activeElement)) closeSet.focus();

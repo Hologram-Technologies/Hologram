@@ -338,12 +338,11 @@
   .wcard.tile.in:nth-child(2) { animation-delay: 0.03s; } .wcard.tile.in:nth-child(3) { animation-delay: 0.06s; } .wcard.tile.in:nth-child(n + 4) { animation-delay: 0.09s; }
   @keyframes tile-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
   html[data-theme="immersive"] .wcard.tile { backdrop-filter: blur(18px) saturate(1.2); }
-  #home .views { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 999px; background: transparent; border: 1px solid transparent; pointer-events: auto; transition: background 0.2s ease, border-color 0.2s ease; }
-  #home .views:hover, #home .views:focus-within { background: color-mix(in srgb, currentColor 6%, transparent); border-color: color-mix(in srgb, currentColor 8%, transparent); }
-  #home .dot { width: 16px; height: 16px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; }
-  #home .dot::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.22; transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-  #home .dot:hover::before, #home .dot:focus-visible::before { opacity: 0.5; }
-  #home .dot[aria-selected="true"]::before { opacity: 0.8; transform: scale(1.2); }
+  #home .views { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 0; padding: 0; background: none; border: 0; pointer-events: auto; }
+  #home .dot { width: 14px; height: 16px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; }
+  #home .dot::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.18; transition: opacity 0.25s ease; }
+  #home .dot:hover::before, #home .dot:focus-visible::before { opacity: 0.4; }
+  #home .dot[aria-selected="true"]::before { opacity: 0.6; }
   #home .dot:focus-visible { outline: none; }
   @media (prefers-reduced-motion: reduce) { .wcard.tile.in { animation: none; } }
   .quick { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
@@ -441,7 +440,18 @@
   .opt { display: flex; align-items: center; gap: var(--px-spaced); padding: 11px 0; border-bottom: 1px solid var(--line); }
   .opt > div { flex: 1; }
   .opt small { display: block; font-size: inherit; color: var(--t2); }
-  .sw { width: 32px; height: 18px; border-radius: 9px; background: #3a3a3a; position: relative; flex: none; }
+  .sw { width: 32px; height: 18px; border-radius: 9px; background: #3a3a3a; position: relative; flex: none; padding: 0; border: 0; cursor: pointer; transition: background 0.15s ease; }
+  .sw::after { transition: transform 0.15s ease; }
+  .sw:disabled { opacity: 0.4; cursor: default; }
+  .sw:focus-visible, .seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .seg { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--hi); }
+  .seg button { padding: 4px 10px; border-radius: 6px; background: none; color: var(--t2); font: inherit; }
+  .seg button[aria-checked="true"] { background: var(--hi2); color: inherit; }
+  /* A sheet over the picture is read against its own ground, not the picture. */
+  html[data-theme="immersive"] :is(#set, #pal) { background: rgba(20, 20, 24, 0.66); backdrop-filter: blur(40px) saturate(1.5) brightness(0.8); -webkit-backdrop-filter: blur(40px) saturate(1.5) brightness(0.8); border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+  html[data-theme="immersive"] :is(#veil, .veil) { background: rgba(0, 0, 0, 0.35); }
+  html[data-theme="immersive"] #set aside { background: rgba(255, 255, 255, 0.03); }
+  html[data-motion="less"] *, html[data-motion="less"] *::before, html[data-motion="less"] *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
   .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #ddd; }
   .sw.on { background: var(--blue); } .sw.on::after { transform: translateX(14px); }
 

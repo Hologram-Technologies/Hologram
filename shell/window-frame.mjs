@@ -221,7 +221,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
   // A view opened from the column: its tab is picked when one is open, and added when none is.
   const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
+  // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
+  let scope = "";
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "More") { moreAt = navMore; send(ON.more); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
+  const navMore = entries[ENTRIES.indexOf(words("More"))];
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -299,7 +302,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (list && source && source !== window) talks.notice(list, { to: (message) => source.postMessage(message, location.origin) });
   });
   tree.unshift(roomHead, roomRows);
-  const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...["Rename", "Pin", "Archive"].map((t) => { const r = row(words(t), null, () => send(ON.close)); r.setAttribute("role", "menuitem"); return r; }));
+  // One menu, two askers: a row's "more" offers what is done to that row; the column's own More offers the rest of Hologram.
+  const item = (t, press, iconName = null) => { const r = row(words(t), iconName, press); r.setAttribute("role", "menuitem"); return r; };
+  const rowItems = ["Rename", "Pin", "Archive"].map((t) => item(t, () => send(ON.close)));
+  const moreItems = [item("Settings", () => { send(ON.close); send(ON.settings); }, "gear"), ...["Immersive", "Dark", "Light"].map((t) => item(t, () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); }, ICON_OF[t]))];
+  const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
@@ -863,6 +870,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
+  // Less motion: kept on this device, and it stops every transition and animation of the frame.
+  const CALM_KEY = "holo.motion.1";
+  let calm = false;
+  try { calm = localStorage.getItem(CALM_KEY) === "1"; } catch { /* no store: off */ }
+  const setCalm = (on) => { calm = on === true; if (calm) document.documentElement.dataset.motion = "less"; else delete document.documentElement.dataset.motion; try { if (calm) localStorage.setItem(CALM_KEY, "1"); else localStorage.removeItem(CALM_KEY); } catch { /* not kept */ } };
+  setCalm(calm);
   const closeSet = btn(words("Close settings"), "x", ON.close);
   const pane = el("section", {});
   const set = el("div", { id: "set", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-t" }, el("header", {}, el("span", { id: "set-t", text: words("Settings") }), el("span", { class: "sp" }), closeSet), el("aside", {}, ...sections), pane);
@@ -935,6 +948,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let listing = 0, listed = Promise.resolve();
   const list = () => (listed = (async () => {
     const typed = find.value.trim(), turn = (listing += 1);
+    find.placeholder = scope || words("Search");
+    if (scope && !typed) {
+      const short = (key) => el("span", { class: "said", text: `${String(key).slice(0, 15)}…` });
+      const rows = scope === words("Apps")
+        ? [...Object.values(KIND).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+          ...offered.map((w) => row(w.name, "app", () => { send(ON.close); goHome(); if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" }); }, [short(w.key)]))]
+        : [row(words("New chat"), "plus", () => { send(ON.close); newChat(); }), ...chats.map((p, i) => row(p.name, "folder", () => { send(ON.close); wanted = i + 1; send(ON.chat, i + 1); tell(p.id); }))];
+      found.replaceChildren(...rows);
+      return;
+    }
     const ruled = typed ? await rules.find(typed).catch(() => 0) : 0;
     if (turn !== listing) return;
     const got = await match.answer(typed, ruled).catch(() => []);
@@ -1149,6 +1172,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     }
     // The "more" menu: shown beside the button that asked, wherever that was.
     const moreOpen = v.overlay === OVER.more;
+    if (moreOpen && differs("moreitems", moreAt === navMore)) rowMenu.replaceChildren(...(moreAt === navMore ? moreItems : rowItems));
     if (moreOpen) { const at = (moreAt?.isConnected ? moreAt : moreStrip).getBoundingClientRect(); rowMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 196))); rowMenu.style.top = px(Math.min(at.bottom + 4, root.clientHeight - 120)); }
     rowMenu.hidden = !moreOpen;
     if (differs("more", moreOpen)) for (const b of column.querySelectorAll(".mo")) b.setAttribute("aria-expanded", String(moreOpen && b === moreAt));
@@ -1156,9 +1180,20 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const searching = v.overlay === OVER.palette;
     if (searching && palVeil.hidden) { find.value = ""; list(); }
     palVeil.hidden = !searching;
+    if (!searching) scope = "";
     app.inert = v.modal;
     if (differs("section", v.section)) sections.forEach((s, i) => { if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
-    if (differs("pane", v.section)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }), ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), el("span", { class: `sw${o.on ? " on" : ""}`, role: "img", "aria-label": o.on ? "on" : "off" }))));
+    if (differs("pane", `${v.section} ${v.theme} ${calm}`)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
+      // The look is the model's (the theme event), so it is set here as anywhere else.
+      ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
+        b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
+      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
+        // "Reduce motion" is the frame's own and is kept on this device; a row whose owner is not joined yet is shown as it stands and cannot be pressed.
+        const mine = o.label === "Reduce motion", on = mine ? calm : Boolean(o.on);
+        const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
+        if (mine) sw.addEventListener("click", () => { setCalm(!calm); draw(); }); else sw.disabled = true;
+        return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
+      }));
     // Focus moves only when the model asks.
     if (v.effect === DO.focusBack) (before?.isConnected ? before : acct).focus();
     if (v.effect === DO.focusPrompt) q?.focus();
