@@ -923,19 +923,10 @@ const linkOut = (how, address) => { lab.out.push({ event: 10, argument: how, tex
 const howOf = (e) => ((e.ctrlKey || e.metaKey) ? (e.shiftKey ? 1 : 2) : e.button === 1 ? 2 : 0);
 lab.out = [];
 // The frame's theme, when it tells one ({hologramFrame:1, type:"theme", theme, tones}): the page then shows dark or light as
-// the frame does, not as the system setting says. Its light rules are the style sheets' own, under a media condition;
-// that condition is set to always or never. In dark the page takes the frame's card colour as its ground (tones.card, a
-// six-digit hex colour; anything else is ignored). "immersive" is shown as dark. A page not framed is not told, and keeps
-// following the system setting.
-function followTheme(theme, tones) {
-  const light = theme === "light"; lab.theme = light ? "light" : "dark";
-  for (const sheet of document.styleSheets) {
-    let rules; try { rules = sheet.cssRules; } catch { continue; }
-    for (const rule of rules) if (rule instanceof CSSMediaRule && (rule.hologramLight ?? /prefers-color-scheme:\s*light/.test(rule.conditionText))) { rule.hologramLight = true; rule.media.mediaText = light ? "all" : "not all"; }
-  }
-  const ground = !light && typeof tones?.card === "string" && /^#[0-9a-f]{6}$/i.test(tones.card) ? tones.card : null;
-  if (ground) document.documentElement.style.setProperty("--frame-ground", ground); else document.documentElement.style.removeProperty("--frame-ground");
-}
+// the frame does, not as the system setting says, and in dark takes the frame's card colour (tones.card) as its ground.
+// "immersive" is shown as dark. The work is theme.js's, the page's first script, which also reads the same from the
+// address before anything is drawn.
+function followTheme(theme, tones) { lab.theme = window.hologramTheme?.(theme, tones?.card) ?? null; }
 if (framed) {
   // The frame's own messages only: from the parent window and from this page's own origin (the prototype's stand-in
   // for the app's channel). Event 4 is back.
