@@ -10,7 +10,7 @@ import { openScene } from "../desk-kernel.mjs";
 const bytes = (path) => readFile(new URL(`../${path}`, import.meta.url)).then((b) => new Uint8Array(b));
 const frameOf = (width, height, paint) => { const p = new Uint8Array(width * height * 4); for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) p.set(paint(x, y), (y * width + x) * 4); return p; };
 const W = 200, H = 130, grid = gridOf(W, H);
-const blank = () => frameOf(W, H, () => [10, 20, 30, 255]);
+const blank = () => frameOf(W, H, () => [10, 20, 30, 7]); // the fourth byte is whatever was left there
 const withBox = (x0, y0) => frameOf(W, H, (x, y) => (x >= x0 && x < x0 + 20 && y >= y0 && y < y0 + 20 ? [200, 100, 50, 255] : [10, 20, 30, 255]));
 
 test("the scene word's grid is this module's, and its numbers are the model's", async () => {
@@ -30,6 +30,9 @@ test("only tiles that changed are found, an edge tile is padded, and equal pictu
   assert.equal(first.length, 12);
   assert.ok(first.every((t) => t.pixels.length === TILE_BYTES));
   assert.deepEqual([...first[3].pixels.subarray((W - 3 * TILE) * 4, (W - 3 * TILE) * 4 + 4)], [0, 0, 0, 0], "past the screen's edge a tile is zeros");
+  assert.deepEqual([...first[0].pixels.subarray(0, 4)], [10, 20, 30, 255], "a pixel of the screen is named and drawn opaque");
+  const other = changedTiles(frameOf(W, H, () => [10, 20, 30, 99]), null, W, H, grid);
+  assert.deepEqual([...other[0].pixels], [...first[0].pixels], "what was left in the fourth byte does not split a name");
   const moved = changedTiles(withBox(70, 70), blank(), W, H, grid);
   assert.deepEqual(moved.map((t) => t.index), [5], "a box inside one tile changes that tile");
   const a = sceneSender(grid.cols, grid.rows), b = sceneSender(grid.cols, grid.rows);
@@ -52,7 +55,7 @@ test("a frame is names: what the receiver holds is not sent again, and the roots
   assert.deepEqual([t1.drawn.length, t1.sent, t1.held], [1, 1, 0]);
   const f2 = sender.frame(changedTiles(blank(), withBox(70, 70), W, H, grid));
   const r2 = sender.record(f2, holds);
-  assert.equal(r2.length, 48 + 37, "going back to a picture seen before sends a name and no pixels");
+  assert.equal(r2.length, 52 + 37, "going back to a picture seen before sends a name and no pixels");
   const t2 = receiver.take(r2);
   assert.deepEqual([t2.sent, t2.held], [0, 1]);
   assert.equal(t2.root, f0.root, "the same picture has the same root");
@@ -62,10 +65,11 @@ test("a frame is names: what the receiver holds is not sent again, and the roots
 test("a record that breaks a rule is refused by its code and changes nothing", () => {
   const make = () => { const sender = sceneSender(grid.cols, grid.rows), store = tileStore(64), receiver = sceneReceiver(grid.cols, grid.rows, store); return { sender, store, receiver }; };
   const refused = (fn, code) => assert.throws(fn, (e) => e.code === code, code);
-  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); r[48 + 37 + 5] ^= 1; refused(() => receiver.take(r), "scene.mismatch"); assert.equal(receiver.names.label(), sceneNames(grid.cols, grid.rows).label()); }
-  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); r[12] ^= 1; refused(() => receiver.take(r), "scene.root"); }
-  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); new DataView(r.buffer).setUint32(48, 99, true); refused(() => receiver.take(r), "scene.place"); }
-  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); new DataView(r.buffer).setUint32(48 + 37 + TILE_BYTES, 0, true); refused(() => receiver.take(r), "scene.order"); }
+  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); r[52 + 37 + 5] ^= 1; refused(() => receiver.take(r), "scene.mismatch"); assert.equal(receiver.names.label(), sceneNames(grid.cols, grid.rows).label()); }
+  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); r[16] ^= 1; refused(() => receiver.take(r), "scene.root"); }
+  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); r[12] = 2; refused(() => receiver.take(r), "scene.format"); }
+  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); new DataView(r.buffer).setUint32(52, 99, true); refused(() => receiver.take(r), "scene.place"); }
+  { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); new DataView(r.buffer).setUint32(52 + 37 + TILE_BYTES, 0, true); refused(() => receiver.take(r), "scene.order"); }
   { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid)), () => true); assert.throws(() => receiver.take(r), (e) => e.code === "scene.missing" && e.names.length > 0); }
   { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); r[0] = 0; refused(() => receiver.take(r), "scene.record"); }
   { const { sender, receiver } = make(); const r = sender.record(sender.frame(changedTiles(blank(), null, W, H, grid))); refused(() => receiver.take(r.subarray(0, r.length - 1)), "scene.record"); }

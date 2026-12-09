@@ -1,7 +1,11 @@
 // A screen as a tree of names (hologram/scene/1): a frame is which κ is where, and one κ names the whole screen.
 //
-// A screen is cut into tiles 64 on a side. A tile's name is the BLAKE3 of its pixels (64 rows of 64 pixels, four
-// bytes each; an edge tile is padded with zeros). A row's name is the BLAKE3 of its tiles' names, and the screen's
+// A screen is cut into tiles 64 on a side. A tile's name is the plain BLAKE3 of its pixels: exactly 16384 bytes, 64
+// rows of 64 pixels, four bytes each in the source's own byte order, the fourth byte of every pixel of the screen set
+// to 255 before it is named or drawn (a screen is opaque, whatever was left there). An edge tile is padded with
+// zeros, fourth bytes too, so padding is told from picture. The place is never in the name. This is the rule agreed
+// with the engine (hologram-hv), so the app and a page give one tile one name; names of different byte orders are
+// not compared. A row's name is the BLAKE3 of its tiles' names, and the screen's
 // name, its root, is the BLAKE3 of its rows' names. So two screens with the same root are the same picture, and two
 // that differ are compared from the root down: an unchanged row costs one comparison, whatever is in it.
 //
@@ -14,8 +18,9 @@
 //   0-3    "HSC1"
 //   4-5    columns        6-7  rows                 (little-endian, as every number here)
 //   8-11   the frame's number
-//   12-43  the root after this frame
-//   44-47  the count of entries
+//   12-15  the pixels' byte order, the engine's own number for it (2 is B8G8R8X8, what Linux uses)
+//   16-47  the root after this frame
+//   48-51  the count of entries
 //   then each entry: 4 bytes of place, 32 of name, 1 byte (1: the pixels follow, 16384 bytes; 0: the receiver holds them)
 // Entries are in rising order of place. A receiver hashes every tile it is sent, and after the frame its own root
 // must be the record's: a record that breaks a rule is refused by a code, and nothing of it is shown.
@@ -31,12 +36,15 @@ export const SCENE = "hologram/scene/1";
 export const TILE = 64;
 export const TILE_BYTES = TILE * TILE * 4;
 const MAGIC = [0x48, 0x53, 0x43, 0x31];
-const HEAD = 48;
+const HEAD = 52;
 const ENTRY = 37;
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const fromHex = (hex) => { const out = new Uint8Array(hex.length / 2); for (let i = 0; i < out.length; i += 1) out[i] = parseInt(hex.substr(i * 2, 2), 16); return out; };
 const same = (a, ai, b, bi, n) => { for (let i = 0; i < n; i += 1) if (a[ai + i] !== b[bi + i]) return false; return true; };
+
+/** The engine's number for B8G8R8X8, the byte order Linux uses; 1 here is R8G8B8X8, what a canvas gives. */
+export const FORMAT = Object.freeze({ rgbx: 1, bgrx: 2 });
 
 /** The grid of a screen `width` by `height`: what the scene word answers as columns and rows, computed here for a test. */
 export const gridOf = (width, height) => ({ cols: Math.ceil(width / TILE), rows: Math.ceil(height / TILE) });
@@ -56,11 +64,14 @@ export function changedTiles(pixels, before, width, height, { cols, rows } = gri
       let changed = !was;
       for (let y = 0; !changed && y < high; y += 1) {
         const at = (y0 + y) * width + x0;
-        for (let x = 0; x < wide; x += 1) if (now[at + x] !== was[at + x]) { changed = true; break; }
+        for (let x = 0; x < wide; x += 1) if ((now[at + x] ^ was[at + x]) & 0x00ffffff) { changed = true; break; } // the fourth byte is not picture
       }
       if (!changed) continue;
       const tile = new Uint8Array(TILE_BYTES);
-      for (let y = 0; y < high; y += 1) tile.set(pixels.subarray(((y0 + y) * width + x0) * 4, ((y0 + y) * width + x0 + wide) * 4), y * TILE * 4);
+      for (let y = 0; y < high; y += 1) {
+        tile.set(pixels.subarray(((y0 + y) * width + x0) * 4, ((y0 + y) * width + x0 + wide) * 4), y * TILE * 4);
+        for (let x = 0; x < wide; x += 1) tile[(y * TILE + x) * 4 + 3] = 255;
+      }
       out.push({ index: ty * cols + tx, pixels: tile });
     }
   }
@@ -158,7 +169,7 @@ export function tileStore(keep, { shown = () => false, onDrop = () => {} } = {})
  * { root, seq, entries: [{ index, hash, name, pixels }], named } with only the tiles whose name is new at their
  * place. `record(frame, holds)` is the record's bytes: a tile's pixels go only where `holds(name)` is false.
  */
-export function sceneSender(cols, rows) {
+export function sceneSender(cols, rows, format = FORMAT.rgbx) {
   const names = sceneNames(cols, rows);
   let seq = 0;
   return {
@@ -184,8 +195,9 @@ export function sceneSender(cols, rows) {
       out.set(MAGIC, 0);
       view.setUint16(4, cols, true); view.setUint16(6, rows, true);
       view.setUint32(8, frame.seq, true);
-      out.set(fromHex(frame.root.slice(7)), 12);
-      view.setUint32(44, frame.entries.length, true);
+      view.setUint32(12, format, true);
+      out.set(fromHex(frame.root.slice(7)), 16);
+      view.setUint32(48, frame.entries.length, true);
       let at = HEAD;
       frame.entries.forEach((e, i) => {
         view.setUint32(at, e.index, true); out.set(e.hash, at + 4); out[at + 36] = carried[i] ? 1 : 0; at += ENTRY;
@@ -200,11 +212,11 @@ export function sceneSender(cols, rows) {
  * The receiving end, over a tile store. `take(record)` checks the record against every rule and gives
  * { root, seq, drawn: [{ index, name, tile }], sent, held } (tiles to draw, how many came with pixels and how many
  * were already held), or throws: scene.record (not a record of this grid), scene.order (places not rising, so one
- * could repeat), scene.place (outside the screen), scene.mismatch (pixels that are not their name), scene.missing
+ * could repeat), scene.format (another byte order), scene.place (outside the screen), scene.mismatch (pixels that are not their name), scene.missing
  * (a name the store does not hold: `error.names` lists them, and nothing is changed), scene.root (the root after
  * the frame is not the record's: the scene is put back as it was).
  */
-export function sceneReceiver(cols, rows, store) {
+export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx) {
   let names = sceneNames(cols, rows);
   let next = 0;
   return {
@@ -215,7 +227,8 @@ export function sceneReceiver(cols, rows, store) {
       if (view.getUint16(4, true) !== cols || view.getUint16(6, true) !== rows) refuse("scene.record", "a record of another grid");
       const seq = view.getUint32(8, true);
       if (seq !== next) refuse("scene.record", `frame ${seq} is not the next, ${next}`);
-      const count = view.getUint32(44, true);
+      if (view.getUint32(12, true) !== format) refuse("scene.format", "a record of another byte order: its names are not these names");
+      const count = view.getUint32(48, true);
       if (count > cols * rows) refuse("scene.record", "more entries than the screen has tiles");
       const entries = [], missing = [];
       let at = HEAD, last = -1;
@@ -243,7 +256,7 @@ export function sceneReceiver(cols, rows, store) {
       const after = sceneNames(cols, rows, names.copy());
       for (const e of entries) after.set(e.index, e.hash);
       const root = after.seal();
-      if (!same(after.root, 0, record, 12, 32)) refuse("scene.root", "the screen after this frame is not the one the record names");
+      if (!same(after.root, 0, record, 16, 32)) refuse("scene.root", "the screen after this frame is not the one the record names");
       const drawn = [];
       let sent = 0, held = 0;
       for (const e of entries) {
