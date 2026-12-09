@@ -1,0 +1,119 @@
+// window-frame-dock.mjs: the widgets the left column holds, so one goes on playing while the person works anywhere.
+//
+// A widget is a Hologram app's small view, named by its κ label. Its page tells the frame what it is doing in plain
+// messages; the frame never reaches into the page. What the column holds is not decided here: the dock word of the
+// ui model answers it (ui/app/src/QDock.lex.tex). A widget that plays is held though nobody anchored it, only one
+// plays at a time, the one whose page is in view is never also held, and one that stops stays only if anchored.
+// This file is the glue: it numbers the widgets, puts each change to the model, and keeps which are anchored.
+//
+// A page's message, to its parent frame, same origin only:
+//   { hologramFrame: 1, type: "widget", key, name, state: "playing" | "paused" | "gone", title, by, art, at, length, next }
+// and the frame's, back to that page, when a control in the column is pressed:
+//   { hologramFrame: 1, type: "widget", key, do: "play" | "pause" | "next" }
+
+/** The most widgets a session numbers (the model's widgetsMost). */
+export const DOCK_MOST = 8;
+/** A κ label: its scheme, then 64 hex. */
+export const KAPPA = /^[a-z0-9]{2,12}:[0-9a-f]{64}$/;
+/** Where the anchored widgets are kept on this device. */
+export const DOCK_KEPT = "holo.dock.1";
+const OP = Object.freeze({ look: 0, anchor: 1, unanchor: 2, plays: 3, stops: 4, gone: 5 });
+const STATES = ["playing", "paused", "gone"];
+const text = (value, most) => (typeof value === "string" ? value.slice(0, most) : "");
+const seconds = (value) => (Number.isFinite(value) && value >= 0 ? Math.min(value, 360000) : 0);
+
+/** A page's notice as the frame takes it, or null. Every text is cut to a length; art is a picture's own bytes or a path of this site. */
+export function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
+  if (!data || data.hologramFrame !== 1 || data.type !== "widget" || typeof data.key !== "string" || !KAPPA.test(data.key) || !STATES.includes(data.state)) return null;
+  let art = "";
+  if (typeof data.art === "string" && data.art.length <= 400000) {
+    if (/^data:image\/(png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/.test(data.art)) art = data.art;
+    else { try { const u = new URL(data.art, `${origin}/`); if (origin && u.origin === origin) art = u.href; } catch { /* no picture */ } }
+  }
+  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art, at: seconds(data.at), length: seconds(data.length), next: data.next === true };
+}
+
+/** Anchored widgets kept in `store` (a localStorage), as [{ key, name, page }]. */
+export function keptAnchors(store, name = DOCK_KEPT) {
+  return {
+    read() {
+      try {
+        const list = JSON.parse(store?.getItem(name) ?? "[]");
+        return Array.isArray(list) ? list.filter((w) => w && typeof w.key === "string" && KAPPA.test(w.key)).slice(0, DOCK_MOST).map((w) => ({ key: w.key, name: text(w.name, 40) || "Widget", page: text(w.page, 40) })) : [];
+      } catch { return []; }
+    },
+    write(list) { try { store?.setItem(name, JSON.stringify(list)); } catch { /* this visit only */ } },
+  };
+}
+
+/**
+ * The dock. `ask` is the model's dock word; `kept` reads and writes the anchored widgets; `onChange` is called when
+ * what the column holds, or what a held widget says, has changed.
+ */
+export function qDock({ ask, kept = null, onChange = () => {} }) {
+  // list[i] is widget i + 1; table is the model's: pairs of widget and flag (1 anchored, 2 playing, 3 both).
+  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, to: null, loaded: false }));
+  let table = list.flatMap((_, i) => [i + 1, 1]), shown = [], view = 0, viewing = "", chain = Promise.resolve();
+  const counts = { asked: 0, refused: 0 };
+  const flagOf = (w) => { for (let i = 0; i + 1 < table.length; i += 2) if (table[i] === w) return table[i + 1]; return 0; };
+  const save = () => kept?.write(list.flatMap((w, i) => (flagOf(i + 1) % 2 === 1 ? [{ key: w.key, name: w.name, page: w.page }] : [])));
+  const run = (op, w) => {
+    chain = chain.then(async () => {
+      counts.asked += 1;
+      const answer = String(await ask([op, w, list.length, view, ...table].join(" ")));
+      const n = answer.split(" ").map(Number);
+      if (answer.startsWith("refused") || n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length < 1 + n[0]) { counts.refused += 1; return false; }
+      shown = n.slice(1, 1 + n[0]);
+      const was = list.map((_, i) => flagOf(i + 1));
+      table = n.slice(1 + n[0]);
+      // Only one plays: a widget the model had as playing and has now hushed is told to pause, and is taken as paused until it says otherwise.
+      list.forEach((x, i) => { if (x.state === "playing" && was[i] >= 2 && flagOf(i + 1) < 2) { x.to?.({ hologramFrame: 1, type: "widget", key: x.key, do: "pause" }); x.state = "paused"; } });
+      if (op === OP.anchor || op === OP.unanchor) save();
+      onChange();
+      return true;
+    }).catch(() => false);
+    return chain;
+  };
+  const at = (key) => list.findIndex((w) => w.key === key) + 1;
+  // A new widget takes the next number, or the number of one the column no longer holds.
+  const place = (key) => {
+    if (list.length < DOCK_MOST) { list.push({ key }); return list.length; }
+    const free = list.findIndex((_, i) => flagOf(i + 1) === 0);
+    if (free < 0) return 0;
+    list[free] = { key };
+    return free + 1;
+  };
+  run(OP.look, 0);
+  return {
+    /** A page's notice, already read (readNotice); `page` names the tab page it came from and `to` posts back to it. */
+    notice(n, { page = "", to = null } = {}) {
+      let w = at(n.key);
+      if (!w) { if (n.state === "gone") return chain; w = place(n.key); if (!w) return chain; }
+      const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
+      list[w - 1] = { ...n, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      // A widget first heard from on the page in view is that page's own to show from the start.
+      if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
+      if (n.state === "gone") return run(OP.gone, w);
+      if (changed) return run(n.state === "playing" ? OP.plays : OP.stops, w);
+      onChange();
+      return chain;
+    },
+    /** Which page is in view ("" for none): its widget is the page's own to show, so the column lets it go. */
+    inView(page) {
+      viewing = page;
+      const on = page ? list.findIndex((w, i) => w.page === page && w.loaded && flagOf(i + 1) >= 2) + 1 || list.findIndex((w) => w.page === page && w.loaded) + 1 : 0;
+      if (on === view) return chain;
+      view = on;
+      return run(OP.look, 0);
+    },
+    anchor: (key) => (at(key) ? run(OP.anchor, at(key)) : chain),
+    unanchor: (key) => (at(key) ? run(OP.unanchor, at(key)) : chain),
+    /** Press a control of a held widget: the page does it and says so in its next notice. */
+    press(key, what) { const w = list[at(key) - 1]; if (!w?.to || !["play", "pause", "next"].includes(what)) return false; w.to({ hologramFrame: 1, type: "widget", key, do: what }); return true; },
+    /** What the column holds now, in the model's order. */
+    cards: () => shown.flatMap((w) => (list[w - 1] ? [{ ...list[w - 1], to: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])),
+    settled: () => chain,
+    table: () => [...table],
+    counts,
+  };
+}

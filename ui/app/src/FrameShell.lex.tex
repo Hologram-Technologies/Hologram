@@ -322,7 +322,21 @@ definition{name: sayGoodEvening, parameters: [], result: Nat, body: 72, executab
 
 definition{name: sayTalkToQ, parameters: [], result: Nat, body: 73, executable: true}
 
-definition{name: sayLast, parameters: [], result: Nat, body: 73, executable: true}
+definition{name: sayOfTheDay, parameters: [], result: Nat, body: 74, executable: true}
+
+definition{name: sayWidgets, parameters: [], result: Nat, body: 75, executable: true}
+
+definition{name: sayPlay, parameters: [], result: Nat, body: 76, executable: true}
+
+definition{name: sayPause, parameters: [], result: Nat, body: 77, executable: true}
+
+definition{name: sayNext, parameters: [], result: Nat, body: 78, executable: true}
+
+definition{name: sayKeepHere, parameters: [], result: Nat, body: 79, executable: true}
+
+definition{name: sayLetGo, parameters: [], result: Nat, body: 80, executable: true}
+
+definition{name: sayLast, parameters: [], result: Nat, body: 80, executable: true}
 
 definition{name: frameEventNumbers, parameters: [], result: Nat, body: 3, executable: true}
 
@@ -356,7 +370,7 @@ definition{
   name: frameSays,
   parameters: [],
   result: (List String),
-  body: (cons "New chat" (cons "Search" (cons "Projects" (cons "Machines" (cons "Apps" (cons "More" (cons "Settings" (cons "Usage" (cons "Language" (cons "Help" (cons "Devices" (cons "Get Hologram" (cons "Keys and models" (cons "Sign out" (cons "General" (cons "Q and models" (cons "Guard" (cons "Prism ID" (cons "Files" (cons "Linux" (cons "Terminal" (cons "Browser" (cons "Show or hide the column" (cons "Show or hide the panel" (cons "Back" (cons "Forward" (cons "More for this chat" (cons "Close settings" (cons "Search settings" (cons "Message Q" (cons "Ask Q to change the model, or describe what you want" (cons "Send" (cons "Open something beside the chat" (cons "Nothing open beside the chat" (cons "Rename" (cons "Pin" (cons "Archive" (cons "Changes" (cons "Side chat" (cons "Add a tab" (cons "Close tab" (cons "File" (cons "Edit" (cons "View" (cons "Hologram" (cons "Reload" (cons "Open in a new tab" (cons "Full column" (cons "Icons only" (cons "Hide the column" (cons "Theme" (cons "Immersive" (cons "Dark" (cons "Light" (cons "Full screen" (cons "Search Unsplash" (cons "Photo by" (cons "on Unsplash" (cons "Nothing found" (cons "Search is unavailable right now" (cons "Ask Q" (cons "This view is not built yet" (cons "Linux runs in the Hologram app, on this device" (cons "This page could not be shown" (cons "Assess this in Hologram and fix it or tell me what to do" (cons "Ask Q about this page" (cons "Ask Q anything" (cons "Summarise this page and tell me what matters" (cons "Home" (cons "Good morning" (cons "Good afternoon" (cons "Good evening" (cons "Talk to Q" (nil String))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  body: (cons "New chat" (cons "Search" (cons "Projects" (cons "Machines" (cons "Apps" (cons "More" (cons "Settings" (cons "Usage" (cons "Language" (cons "Help" (cons "Devices" (cons "Get Hologram" (cons "Keys and models" (cons "Sign out" (cons "General" (cons "Q and models" (cons "Guard" (cons "Prism ID" (cons "Files" (cons "Linux" (cons "Terminal" (cons "Browser" (cons "Show or hide the column" (cons "Show or hide the panel" (cons "Back" (cons "Forward" (cons "More for this chat" (cons "Close settings" (cons "Search settings" (cons "Message Q" (cons "Ask Q to change the model, or describe what you want" (cons "Send" (cons "Open something beside the chat" (cons "Nothing open beside the chat" (cons "Rename" (cons "Pin" (cons "Archive" (cons "Changes" (cons "Side chat" (cons "Add a tab" (cons "Close tab" (cons "File" (cons "Edit" (cons "View" (cons "Hologram" (cons "Reload" (cons "Open in a new tab" (cons "Full column" (cons "Icons only" (cons "Hide the column" (cons "Theme" (cons "Immersive" (cons "Dark" (cons "Light" (cons "Full screen" (cons "Search Unsplash" (cons "Photo by" (cons "on Unsplash" (cons "Nothing found" (cons "Search is unavailable right now" (cons "Ask Q" (cons "This view is not built yet" (cons "Linux runs in the Hologram app, on this device" (cons "This page could not be shown" (cons "Assess this in Hologram and fix it or tell me what to do" (cons "Ask Q about this page" (cons "Ask Q anything" (cons "Summarise this page and tell me what matters" (cons "Home" (cons "Good morning" (cons "Good afternoon" (cons "Good evening" (cons "Talk to Q" (cons "of the day" (cons "Widgets" (cons "Play" (cons "Pause" (cons "Next" (cons "Keep here" (cons "Let go" (nil String)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 }
 
 definition{
@@ -575,7 +589,7 @@ definition{
   name: view,
   parameters: [s : FrameState, tail : (List Nat)],
   result: (List Nat),
-  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayNewChat)) (cons (project s host) (cons (project s theme) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 6 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) (cons (sizeClass s) tail))))))))))))))))))))))))))),
+  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayHome)) (cons (project s host) (cons (project s theme) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 6 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) (cons (sizeClass s) tail))))))))))))))))))))))))))),
   executable: true
 }
 

@@ -181,6 +181,24 @@
   .row.tree:hover .mo, .row.tree:focus-within .mo, .row.tree[aria-current="true"] .mo { display: grid; }
   .head { display: flex; align-items: center; gap: var(--px-spaceb); height: var(--px-row); padding: 0 var(--px-spacec); margin-top: var(--px-spacec); color: var(--t3); font-size: var(--px-textsmall); flex: none; width: fit-content; border-radius: 6px; }
   .head:hover { color: var(--t2); }
+  /* The widgets the column holds: one card each, above the account. */
+  #held { display: grid; gap: var(--px-spacea); padding: var(--px-spaceb); border-top: 1px solid var(--line); }
+  #held[hidden] { display: none; }
+  .wcard { position: relative; display: flex; align-items: center; gap: var(--px-spacea); min-width: 0; padding: 6px; border-radius: 10px; background: var(--box); border: 1px solid var(--boxedge); overflow: hidden; }
+  .wcard .go { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--px-spaceb); padding: 0; background: none; color: inherit; text-align: left; }
+  .wcard .art { flex: none; width: 36px; height: 36px; border-radius: 7px; object-fit: cover; display: grid; place-items: center; background: color-mix(in srgb, var(--t1) 8%, transparent); color: var(--t2); }
+  .wcard .tt { min-width: 0; display: grid; }
+  .wcard .tt b, .wcard .tt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wcard .tt b { font-weight: 500; font-size: var(--px-textsmall); color: var(--t1); }
+  .wcard .tt span { font-size: 11px; color: var(--t2); }
+  .wcard .wbs { flex: none; display: flex; align-items: center; }
+  .wcard .wb { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; padding: 0; background: none; color: var(--t2); transition: color 0.15s ease, background 0.15s ease; }
+  .wcard .wb:hover, .wcard .wb:focus-visible { color: var(--t1); background: color-mix(in srgb, var(--t1) 10%, transparent); }
+  .wcard .wb[aria-pressed="true"] { color: var(--t1); }
+  .wcard .wb .i { width: 14px; height: 14px; }
+  .wcard .at { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; transform-origin: left; transform: scaleX(var(--at, 0)); background: var(--t1); opacity: 0.7; }
+  #app[data-column="4"] .wcard .tt, #app[data-column="4"] .wcard .wbs { display: none; }
+  #app[data-column="4"] .wcard { padding: 3px; justify-content: center; }
   #acct { border-top: 1px solid var(--line); padding: var(--px-spaceb); }
   #acct .row { height: 40px; }
   .av { width: 22px; height: 22px; border-radius: 50%; background: var(--amber); color: #111; display: grid; place-items: center; font-weight: 600; font-size: 11px; flex: none; }
@@ -205,27 +223,41 @@
   #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
   /* The desktop: over the chat page while no chat is open. Q's box is that page's, at its middle; the time and the
      greeting sit above it and the round buttons below, and only the buttons take a press. */
-  #home { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-rows: calc(50% - 6vh - 96px) 150px 1fr; justify-items: center; color: var(--t1); }
+  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-rows: calc(50% - 6vh - 96px) 150px 1fr; justify-items: center; color: var(--t1); }
   #home[hidden] { display: none; }
-  #home .top { align-self: end; display: grid; justify-items: center; gap: var(--px-spacee); padding-bottom: var(--px-spaced); }
-  #home .dial { position: relative; width: 168px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 4px; }
-  /* The ring: an arc around the time, open at the lower right. */
-  #home .dial::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid transparent; border-top-color: color-mix(in srgb, var(--t1) 62%, transparent); border-left-color: color-mix(in srgb, var(--t1) 62%, transparent); transform: rotate(-18deg); }
-  #home .clock { font-size: 44px; font-weight: 300; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+  #home .top { align-self: end; width: 100%; display: grid; justify-items: center; gap: var(--px-spacee); padding-bottom: var(--px-spaced); }
+  /* The dial: the ring is the day so far, drawn as one stroke from the top; the time, or the share, inside it. */
+  #home .dial { position: relative; width: 168px; height: 168px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-content: center; justify-items: center; gap: 4px; pointer-events: auto; cursor: pointer; }
+  #home .ring { position: absolute; inset: 0; width: 168px; height: 168px; fill: none; overflow: visible; }
+  #home .dial .ring circle.track { stroke: currentColor; stroke-opacity: 0.18; stroke-width: 1; }
+  #home .dial .ring circle.arc { stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: stroke-dasharray 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.15s ease; }
+  #home .dial:hover .ring circle.arc, #home .dial:focus-visible .ring circle.arc { stroke-width: 3; }
+  #home .dial:focus-visible { outline: none; }
+  #home .clock { font-size: 46px; font-weight: 300; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; line-height: 1; }
   #home .day { font-size: var(--px-textsmall); color: var(--t2); letter-spacing: 0.04em; }
-  #home .greet { margin: 0; font-size: 34px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); text-wrap: balance; }
+  #home .greet { margin: 0; font-size: 34px; line-height: 44px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); text-wrap: balance; }
   #home .quicks { grid-row: 3; align-self: start; display: flex; gap: var(--px-spacec); padding-top: var(--px-spaced); pointer-events: auto; }
   .quick { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
   .quick:hover, .quick:focus-visible { color: var(--t1); border-color: color-mix(in srgb, var(--t1) 34%, transparent); transform: translateY(-1px); }
   .quick .i { width: 18px; height: 18px; }
   html[data-theme="immersive"] .quick { backdrop-filter: blur(18px) saturate(1.2); }
-  html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet { text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45); }
-  @media (max-height: 640px) { #home .dial { display: none; } #home .greet { font-size: 26px; } }
+  /* On the desktop the photo is the ground itself: nothing is laid over it, so it shows at its own sharpness. */
+  html[data-theme="immersive"] #conv.athome, html[data-theme="immersive"] #conv.athome #q { background: transparent; }
+  html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet, html[data-theme="immersive"] #home .day { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+  html[data-theme="immersive"] #home .day { color: color-mix(in srgb, var(--t1) 78%, transparent); }
+  @media (max-height: 640px) { #home .dial { scale: 0.62; margin: -32px 0; } #home .greet { font-size: 26px; line-height: 34px; } }
   @media (max-height: 460px) { #home .top, #home .quicks { display: none; } }
   #main { position: relative; }
-  #orb { position: absolute; right: var(--px-spaced); bottom: var(--px-spaced); width: 44px; height: 44px; border-radius: 50%; padding: 0; background: none; z-index: 3; transition: transform 0.2s ease, filter 0.2s ease; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45)); }
+  #orb { position: absolute; right: var(--px-spaced); bottom: var(--px-spaced); width: 60px; height: 60px; border-radius: 50%; padding: 0; background: none; z-index: 3; transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45)); }
   #orb[hidden] { display: none; }
-  #orb img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  #orb img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: block; transition: opacity 0.5s ease; }
+  /* The living orb draws its sphere across 70% of its canvas and its glow beyond: the canvas is larger than the button by that ratio. */
+  #orb canvas { position: absolute; left: -21.4%; top: -21.4%; width: 142.8%; height: 142.8%; pointer-events: none; }
+  /* The orb is never still: where the device cannot draw the living one, its picture turns slowly and breathes. */
+  #orb img { animation: orb-turn 48s linear infinite, orb-breathe 5.2s ease-in-out infinite; }
+  @keyframes orb-turn { to { rotate: 1turn; } }
+  @keyframes orb-breathe { 0%, 100% { scale: 1; filter: brightness(1) saturate(1); } 50% { scale: 1.045; filter: brightness(1.14) saturate(1.15); } }
+  @media (prefers-reduced-motion: reduce) { #orb img { animation: none; } }
   #orb:hover, #orb:focus-visible { transform: scale(1.06); filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55)) brightness(1.1); }
   .held { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; background: var(--card); }
   #q { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--g); }

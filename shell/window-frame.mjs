@@ -11,7 +11,8 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock } from "./desk-kernel.mjs";
+import { qDock, readNotice, keptAnchors } from "./window-frame-dock.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
 import { qMemory } from "./window-frame-memory.mjs";
@@ -47,6 +48,11 @@ export function readFrameAnswer(text) {
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
 const SVG = "http://www.w3.org/2000/svg";
 const ICONS = {
+  play: [["path", { d: "M5.2 3.4v9.2L12.6 8z", fill: "currentColor", stroke: "none" }]],
+  pause: [["path", { d: "M5.4 3.6v8.8M10.6 3.6v8.8" }]],
+  next: [["path", { d: "M4 3.8v8.4L10.2 8z", fill: "currentColor", stroke: "none" }], ["path", { d: "M12 3.8v8.4" }]],
+  pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
+  note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
   plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
@@ -110,7 +116,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -267,29 +273,89 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(SAMPLE.person.name, null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
-  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, el("div", { id: "acct" }, acct));
+  // The widgets the column holds (window-frame-dock.mjs): which, the model's dock word answers. A card is the widget's
+  // name and what it plays, its controls, and a pin that keeps it here. Pressing the card goes to the widget's own page.
+  const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
+  const pageKind = (page) => (view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0);
+  const drawDock = () => {
+    const cards = dock.cards();
+    held.hidden = cards.length === 0;
+    held.replaceChildren(...cards.map((w) => {
+      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
+      go.addEventListener("click", (e) => { e.stopPropagation(); const kind = pageKind(w.page); if (kind) openKind(kind); });
+      const act = (word, iconName, press, on = false) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word), "aria-pressed": String(on) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
+      const toggle = () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) { const kind = pageKind(w.page); if (kind) openKind(kind); } };
+      const line = w.length > 0 ? el("i", { class: "at", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
+      return el("div", { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) }, go,
+        el("span", { class: "wbs" }, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle), w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+          act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line);
+    }));
+  };
+  const dock = qDock({ ask: askDock, kept: keptAnchors((() => { try { return localStorage; } catch { return null; } })()), onChange: () => drawDock() });
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "widget") return;
+    const n = readNotice(event.data, { origin: location.origin });
+    if (!n) return;
+    // Only a page held in a tab is heard, itself or a frame inside it.
+    let page = "";
+    for (const [name, f] of pages) { let w = event.source; for (let up = 0; up < 4 && w && w !== window; up += 1) { if (w === f.contentWindow) { page = name; break; } w = w.parent; } if (page) break; }
+    if (!page) return;
+    const source = event.source;
+    dock.notice(n, { page, to: (message) => source.postMessage(message, location.origin) });
+  });
+  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
 
   // The desktop, drawn over the chat page while no chat is open: the time, the day, a greeting, and round buttons for
   // the views a person goes to most. Q's own box sits between them, in its page; nothing here covers it or takes a
   // press meant for it. The words are the model's; the time and day are the device's, in its own language.
   const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });
-  const tick = () => {
-    const now = new Date(), h = now.getHours();
-    clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-    day.textContent = now.toLocaleDateString([], { month: "short", day: "numeric" });
+  // The ring is the day: it starts at the top at midnight and is whole at the next. Pressed, the dial says the share
+  // of the day gone in place of the time; pressed again, the time. Which it says is kept on this device.
+  const shape = (name, attrs) => { const n = document.createElementNS(SVG, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const DAY = 1440, DIAL_KEPT = "holo.home.dial";
+  const arc = shape("circle", { class: "arc", cx: "84", cy: "84", r: "82", pathLength: String(DAY), transform: "rotate(-90 84 84)" });
+  const ring = shape("svg", { class: "ring", viewBox: "0 0 168 168", "aria-hidden": "true" });
+  ring.append(shape("circle", { class: "track", cx: "84", cy: "84", r: "82" }), arc);
+  const dial = el("button", { class: "dial", type: "button" }, ring, clock, day);
+  let share = false;
+  try { share = localStorage.getItem(DIAL_KEPT) === "share"; } catch { /* no store: the time */ }
+  const face = () => {
+    const now = new Date(), h = now.getHours(), gone = h * 60 + now.getMinutes();
+    const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }), date = now.toLocaleDateString([], { month: "short", day: "numeric" });
+    const part = `${Math.floor(gone * 100 / DAY)}%`, of = words("of the day");
+    clock.textContent = share ? part : time;
+    day.textContent = share ? of : date;
+    arc.setAttribute("stroke-dasharray", `${gone} ${DAY}`);
+    dial.title = share ? `${time}, ${date}` : `${part} ${of}`;
+    dial.setAttribute("aria-label", share ? `${part} ${of}` : `${time}, ${date}`);
+    dial.setAttribute("aria-pressed", String(share));
     greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}, ${SAMPLE.person.name}.`;
-    setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20);
+    return now;
   };
+  const tick = () => { const now = face(); setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20); };
   tick();
+  dial.addEventListener("click", (e) => { e.stopPropagation(); share = !share; try { localStorage.setItem(DIAL_KEPT, share ? "share" : "time"); } catch { /* this visit only */ } face(); });
   const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
   const home = el("div", { id: "home", hidden: "" },
-    el("div", { class: "top" }, el("div", { class: "dial" }, clock, day), greet),
+    el("div", { class: "top" }, dial, greet),
     el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))));
   // Q's orb, at the corner of the window wherever Q is not already the whole view: on the desktop it puts the caret
   // in Q's box, and beside a page it opens Q on that page.
-  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
+  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-512.webp", alt: "", draggable: "false" }), el("canvas", {}));
+  let living = null;
+  const liven = () => { try { const o = liveOrb(orb.querySelector("canvas")); const still = orb.querySelector("img"); o.onLevel = () => { still.style.opacity = "0"; }; if (o.mode === "webgl") setTimeout(() => { still.style.opacity = "0"; }, 400); return o; } catch { return {}; } };
   orb.addEventListener("click", (e) => { e.stopPropagation(); if (browsingNow()) send(ON.assist, 1); else { q?.focus(); askQ(""); } });
   const talk = el("div", { id: "conv" }, q, home);
+  // The desktop sits on whole pixels: a line drawn across half of one is a soft line.
+  const snap = () => {
+    const r = talk.getBoundingClientRect();
+    if (!r.width) return;
+    const dx = Math.ceil(r.left) - r.left, w = Math.floor(r.width - dx);
+    home.style.left = `${dx}px`; home.style.width = `${w - (w % 2)}px`; home.style.height = `${Math.floor(r.height)}px`;
+    home.style.gridTemplateRows = `${Math.max(0, Math.round(r.height * 0.5 - innerHeight * 0.06 - 96))}px 150px 1fr`;
+  };
+  if (typeof ResizeObserver === "function") new ResizeObserver(snap).observe(talk);
   // What is open beside the chat sits in a card of its own: a ground of its own, a line and round corners, a small
   // space all around it, so a page held there reads as a screen set into the window.
   const card = el("div", { id: "card" });
@@ -299,7 +365,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
-  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME[name]) });
+  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME[name]), held: wallHeld });
   const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
   const menuBtns = MENUS.map((t, i) => {
     const b = el("button", { class: "mb", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" }, t);
@@ -591,7 +657,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
     const atHome = v.welcome && v.panelMode === MODE.hidden;
     home.hidden = !atHome; home.inert = v.modal;
+    talk.classList.toggle("athome", atHome);
     orb.hidden = !(atHome || browsingNow()); orb.inert = v.modal;
+    if (liveOrb) { if (!orb.hidden && !living) living = liven(); if (orb.hidden) living?.pause?.(); else living?.resume?.(); }
+    const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";
+    dock.inView(inView);
     if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;

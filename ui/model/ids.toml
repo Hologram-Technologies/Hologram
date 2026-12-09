@@ -203,3 +203,19 @@ statement = "A means ask that is not its numbers is refused with the words to as
 theorems = ["App.a_means_ask_that_is_not_its_numbers_is_refused"]
 failure = "refused: ask means with its numbers"
 negative = "UI-21"
+
+[[id]]
+id = "UI-22"
+level = "build"
+suite = "app"
+statement = "What the left column holds of the person's widgets is decided by its model: a widget that plays is held though nobody anchored it, only one plays at a time, the one in view is never also held, one that stops stays only if anchored, three are anchored at most, and letting one go leaves the others as they were"
+theorems = ["QDock.a_widget_that_plays_is_in_the_dock_though_nobody_anchored_it", "QDock.only_one_widget_plays_at_a_time", "QDock.when_another_plays_the_one_before_leaves_unless_it_is_anchored", "QDock.the_widget_in_view_is_never_in_the_dock", "QDock.a_widget_that_stops_stays_only_if_it_is_anchored", "QDock.anchoring_keeps_a_widget_in_its_place_and_playing", "QDock.letting_go_of_an_anchor_leaves_the_others_as_they_were", "QDock.a_widget_let_go_while_it_plays_stays_until_it_stops", "QDock.the_column_holds_three_anchored_widgets_at_most", "QDock.a_widget_whose_page_is_gone_stays_only_if_it_is_anchored", "QDock.an_ask_answers_what_the_dock_shows_and_the_table_after", "QDock.a_table_that_is_not_the_dock_s_is_not_taken"]
+
+[[id]]
+id = "UI-23"
+level = "build"
+suite = "app"
+statement = "A dock ask that is not its numbers is refused with the words to ask with its numbers"
+theorems = ["App.a_dock_ask_that_is_not_its_numbers_is_refused"]
+failure = "refused: ask dock with its numbers"
+negative = "UI-23"

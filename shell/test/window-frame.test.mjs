@@ -148,7 +148,7 @@ test("a new chat shows the welcome and asks the prompt's focus; a chat shows its
   const chat = await run([...wide, [ON.chat, 4]]);
   assert.deepEqual([chat.view.welcome, chat.view.chat], [false, 4]);
   const fresh = await run([[ON.newChat]], chat.state);
-  assert.deepEqual([fresh.view.welcome, fresh.view.effect, say(fresh.view.titleSay)], [true, DO.focusPrompt, "New chat"]);
+  assert.deepEqual([fresh.view.welcome, fresh.view.effect, say(fresh.view.titleSay)], [true, DO.focusPrompt, "Home"]);
 });
 
 test("a frame ask whose numbers do not decode is refused", async () => {
