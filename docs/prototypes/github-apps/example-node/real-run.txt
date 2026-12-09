@@ -1,0 +1,23 @@
+opened: the shell, its store and the kept rules (22424 bytes, blake3:a77aef06051b8…) in 162 ms; the rules alone 7 ms
+
+heroku/node-js-getting-started at d33649d5ed: 21 files, 219414 bytes
+kind 3 (Node server), lane 2 (Node in the tab), hosts ["registry.npmjs.org"], sound true
+plan hold blake3:c9c72d6ef300ee0cc4ed890766ee601ab22679ecb0e79543e97eeecae119cd51 | run 1 npm install | run 0 true | keep built | run 0 npm start | port 0
+server on port 5006; GET / answered 500: "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<"
+steps npm install: 2210 ms | npm start: 347 ms | port: 0 ms 
+the app's own answer: Error
+
+
+TypeError: Class constructor Stream cannot be invoked without 'new'
+    at new SendStream (/home/project/node_modules/send/index.js:96:10)
+    at send (/home/project/node_modules/send/index.js:83:10)
+    at serveStatic (/home/project/node_modules/serve-static/index.js:97:18)
+    at Layer.handleRequest (/home/project/node_modules/router/lib/layer.js:154:17)
+    at trimPrefix (/home/project/node_modules/router/index.js:344:13)
+    at eval (/home/project/node_modules/router/index.js:299:9)
+    at processParams (/home/project/node_modules/router/index.js:584:12)
+    at next (/home/project/node_modules/router/index.js:293:5)
+    at Function.handle (/home/project/node_modules/router/index.js:188:3)
+    at Function.handle (/home/project/node_modules/express/lib/application.js:179:15)
+first start 2613 ms; outside requests 347, about 10960415 bytes
+repeat starts [{"totalMs":396,"bootAndRestoreMs":154,"status":500,"same":true,"outside":0},{"totalMs":439,"bootAndRestoreMs":164,"status":500,"same":true,"outside":0},{"totalMs":463,"bootAndRestoreMs":182,"status":500,"same":true,"outside":0}]

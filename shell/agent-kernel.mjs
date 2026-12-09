@@ -39,7 +39,7 @@ export const FIELDS = Object.freeze({
   source: ["path", "principal", "mode"],
   door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
   extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-  improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+  improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
   roster: ["action", "principal", "target", "name", "reach", "consent"],
   hold: ["holder", "event", "principal"],
   account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],

@@ -13,11 +13,13 @@
 // holo); any other kernel is rendered, built and verified by the pinned prism-code, and pinned. Building is fast when
 // prism-code's proof store holds the proofs: Lean's kernel still judges every one.
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { basename, join } from "node:path";
+import { homedir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArchive } from "../shell/vendor/prism-code/src/archive.mjs";
+import { blake3Hex } from "../shell/vendor/prism-code/src/blake3.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
@@ -59,7 +61,21 @@ const sameAsBase = (dir) => sourcesOf(dir).every((p) => spawnSync("git", ["diff"
 function resolve() {
   const conflicted = sh("git", ["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
   const mine = conflicted.filter(derived), theirs = conflicted.filter((p) => !derived(p));
+  // This branch's side of kernel.json, read while the merge still holds it.
+  const ourPins = mine.includes("shell/kernels/kernel.json") ? JSON.parse(sh("git", ["show", ":2:shell/kernels/kernel.json"])) : null;
   for (const path of mine) { sh("git", ["checkout", "--theirs", "--", path]); sh("git", ["add", "--", path]); }
+  // The base's kernel.json does not know a kernel this branch added: its entry (where its holo lives, its words) is
+  // carried over from this branch's side, and derive below builds and pins it.
+  if (ourPins) {
+    const json = pins();
+    const added = (ourPins.onDemand ?? []).filter((k) => !json.onDemand.some((t) => t.name === k.name));
+    if (added.length) {
+      json.onDemand.push(...added);
+      writeFileSync(join(ROOT, "shell/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
+      sh("git", ["add", "--", "shell/kernels/kernel.json"]);
+      console.log(`kernel.json: kept this branch's own kernels: ${added.map((k) => k.name).join(", ")}`);
+    }
+  }
   if (mine.length) console.log(`derived, taken from ${base} to be derived again: ${mine.join(", ")}`);
   if (theirs.length) { console.error(`resolve these sources first, then run this again:\n  ${theirs.join("\n  ")}`); process.exit(2); }
 }
@@ -71,12 +87,50 @@ function check() {
   process.exit(stale.length ? 1 : 0);
 }
 
+// A build's inputs, by κ: the kernel's sources as they stand (after its router is rendered) and the pinned prism-code,
+// which carries LexLean. What the build writes back into the sources (CONFORMANCE.md, lexlean.lock) is left out of the
+// κ and kept with the holo, so a merge that took the base's copies of them still finds the build its sources make. A
+// kernel whose inputs a build on this machine already had is not built again: its holo, pin and written files come
+// from the cache, the holo held to the label it was pinned at.
+export const INPUTS_SCHEME = "holospace/derive-inputs/1";
+const WRITTEN = (path) => /(^|\/)(CONFORMANCE\.md|lexlean\.lock)$/.test(path);
+// Never in a gate: under CI (or HOLOSPACE_DERIVE_CACHE=off) every kernel whose sources differ from the base is built.
+const CACHE = process.env.CI || process.env.HOLOSPACE_DERIVE_CACHE === "off" ? null : process.env.HOLOSPACE_DERIVE_CACHE ?? join(homedir(), ".cache", "holospace-derive");
+const filesOf = (k) => [...new Set(sh("git", ["ls-files", "-co", "--exclude-standard", "-z", "--", ...sourcesOf(k.dir)]).split("\0").filter(Boolean))].filter((f) => existsSync(join(ROOT, f))).sort();
+/** The κ of a kernel's build inputs. */
+export function inputsOf(k, prismCode) {
+  const lines = filesOf(k).filter((f) => !WRITTEN(f)).map((f) => `${f}\t${blake3Hex(readFileSync(join(ROOT, f)))}`);
+  return `blake3:${blake3Hex(new TextEncoder().encode(`${INPUTS_SCHEME}\nkernel ${k.name}\nprism-code ${prismCode}\n${lines.join("\n")}\n`))}`;
+}
+function fromCache(entry, inputs) {
+  if (!CACHE) return false;
+  const at = join(CACHE, inputs.slice("blake3:".length));
+  let pin;
+  try { pin = JSON.parse(readFileSync(join(at, "pin.json"), "utf8")); } catch { return false; }
+  const holo = readFileSync(join(at, "kernel.holo"));
+  if (parseArchive(holo).kappa !== pin.blake3) return false;
+  writeFileSync(join(ROOT, "shell", entry.holo), holo);
+  for (const f of pin.files) writeFileSync(join(ROOT, f), readFileSync(join(at, "files", f)));
+  Object.assign(entry, { blake3: pin.blake3, sha256: pin.sha256, vectors: pin.vectors });
+  return true;
+}
+function toCache(k, entry, inputs) {
+  if (!CACHE) return;
+  const at = join(CACHE, inputs.slice("blake3:".length));
+  const files = filesOf(k).filter(WRITTEN);
+  for (const f of files) { mkdirSync(dirname(join(at, "files", f)), { recursive: true }); copyFileSync(join(ROOT, f), join(at, "files", f)); }
+  mkdirSync(at, { recursive: true });
+  copyFileSync(join(ROOT, "shell", entry.holo), join(at, "kernel.holo"));
+  writeFileSync(join(at, "pin.json"), JSON.stringify({ blake3: entry.blake3, sha256: entry.sha256, vectors: entry.vectors, files }));
+}
+
 /** The words a router routes: each `(prim equal word 0x<hex> : Bool)` in it, in order, as text. */
 export const routedWords = (source) => [...source.matchAll(/\(prim equal word 0x([0-9a-f]+) : Bool\)/g)].map((m) => Buffer.from(m[1], "hex").toString("utf8"));
 
 function derive() {
   const prismCode = JSON.parse(readFileSync(join(ROOT, "shell/toolchain/listing.json"), "utf8")).prismCode.version;
   const json = pins(), was = JSON.parse(baseFile("shell/kernels/kernel.json") ?? "{}");
+  const tally = { built: [], reused: [], base: [] }, started = Date.now();
   for (const k of KERNELS) {
     // A kernel the pin file does not name yet is new on this branch: its entry is written here, after the last
     // on-demand kernel's, so no pin is ever written by hand. Its holo and its source are named as that one's are.
@@ -93,11 +147,19 @@ function derive() {
         sh("git", ["checkout", base, "--", `shell/${entry.holo}`]);
         console.log(`${k.name}: as ${base}`);
       }
+      tally.base.push(k.name);
       continue;
     }
     if (k.render) run("python", [join("tools/kernel-words", k.render), "."]);
     if (k.check) run("python", ["tools/kernel-words/check.py", "--kernel", k.check]);
     const dir = join(ROOT, k.dir);
+    const inputs = inputsOf(k, prismCode);
+    if (fromCache(entry, inputs)) {
+      if (k.router) entry.words = routedWords(readFileSync(join(dir, k.router), "utf8"));
+      tally.reused.push(k.name);
+      console.log(`${k.name}: inputs ${inputs.slice(0, 19)}... built before: reused, pinned at ${entry.blake3}`);
+      continue;
+    }
     const build = spawnSync("npx", ["-y", `prism-code@${prismCode}`, "build", "--json"], { cwd: dir, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 1 << 28 });
     const report = (() => { try { return JSON.parse(build.stdout); } catch { return null; } })();
     if (build.status !== 0 || !report?.ok) throw new Error(`${k.name}: prism-code build failed:
@@ -116,9 +178,12 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
     // A kernel with no generator: its words are the ones its router routes, read from the router itself, so a pin
     // taken from the base in a conflict (--resolve) cannot drop a word this branch added.
     if (k.router) entry.words = routedWords(readFileSync(join(dir, k.router), "utf8"));
-    console.log(`${k.name}: built and pinned at ${kappa}`);
+    toCache(k, entry, inputs);
+    tally.built.push(k.name);
+    console.log(`${k.name}: inputs ${inputs.slice(0, 19)}... built and pinned at ${kappa}`);
   }
   writeFileSync(join(ROOT, "shell/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
+  console.log(`kernels: built ${tally.built.join(", ") || "none"}; reused ${tally.reused.join(", ") || "none"}; as ${base} ${tally.base.join(", ") || "none"} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
   const shell = join(ROOT, "shell");
   run("node", ["kernel-modules.mjs"], shell);
   run("node", ["frame/build.mjs"], shell);

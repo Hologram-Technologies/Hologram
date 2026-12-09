@@ -4,13 +4,18 @@
 #
 #   tests=true|false     the shell's Node tests (the `shell` job)
 #   browsers=true|false  the three browser jobs and the cold-open measurement
+#   docs=true|false      a pull request that changes documents alone: the self-edit browser test is all it runs
 #   why=<one line>       said in the job's summary
 #   kappa=blake3:<hex>   the κ of this run's inputs (.github/ci-kappa.mjs): the repository's tree and the runner image
 #
 # - A draft pull request, or one whose base is not `main` (a stacked one: it cannot land on main, and the pull request
 #   that carries the stack into main runs everything), runs the Node tests alone. A head pushed again before it is
 #   final then costs one job, not five.
-# - A ready pull request into `main`, and a request (workflow_dispatch), run everything.
+# - A ready pull request into `main` that changes documents alone (every path under docs/, or a .md file outside
+#   shell/ that is no kernel's CONFORMANCE.md, which a model derives) runs the self-edit browser test alone: it is the
+#   one test that reads the whole tree, documents among them (owner, 2026-12-07: "Yes, skip docs"). No other test
+#   reads docs/. CHANGED, when set, stands in for the pull request's changed paths, one per line.
+# - Any other ready pull request into `main`, and a request (workflow_dispatch), run everything.
 # - Any run but a request whose κ a run of this workflow already passed whole runs nothing: the inputs are the ones that
 #   run tested. The `qualification` job keeps the mark of a whole pass, an artifact named shell-test-pass-<κ hex>, which
 #   any later run of the repository finds, on a pull request, on main, after a squash or rebase merge or a re-push.
@@ -31,8 +36,27 @@ WHOLE=("chromium, online and offline" "chromium, online and offline, x86-64 mach
 kappa=${KAPPA:-$(node "$(dirname "${BASH_SOURCE[0]}")/ci-kappa.mjs")}
 
 emit() {
-  printf 'tests=%s\nbrowsers=%s\nwhy=%s\nkappa=%s\n' "$1" "$2" "$3" "$kappa" >> "$out"
+  printf 'tests=%s\nbrowsers=%s\nwhy=%s\nkappa=%s\ndocs=%s\n' "$1" "$2" "$3" "$kappa" "${4:-false}" >> "$out"
   printf '%s\n' "$3" >> "$summary"
+}
+
+# Whether every path a pull request changes is a document no test but self-edit reads. The pull request's commit is
+# the merge of its head into its base, so its first parent is the base.
+documents_only() {
+  local changed path
+  if [ -n "${CHANGED+x}" ]; then changed=$CHANGED
+  else changed=$(git diff --name-only HEAD^1 HEAD) || return 1
+  fi
+  [ -n "$changed" ] || return 1
+  while IFS= read -r path; do
+    [ -n "$path" ] || continue
+    case "$path" in
+      docs/*) ;;
+      shell/*|CONFORMANCE.md|*/CONFORMANCE.md) return 1 ;;
+      *.md) ;;
+      *) return 1 ;;
+    esac
+  done <<< "$changed"
 }
 
 # The run that kept the mark of a whole pass on these inputs (an unexpired shell-test-pass-<κ hex>), or nothing.
@@ -77,6 +101,7 @@ case "$event" in
   pull_request)
     if [ "$draft" = true ]; then emit true false "A draft pull request: the Node tests alone. Marking it ready runs the browsers."
     elif [ "$base" != main ]; then emit true false "A pull request into $base, not main: the Node tests alone. The pull request that carries it into main runs the browsers."
+    elif documents_only; then emit false false "A ready pull request into main that changes documents alone: the self-edit browser test alone, which reads the whole tree." true
     else emit true true "A ready pull request into main: every job."
     fi ;;
   push)

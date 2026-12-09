@@ -2327,7 +2327,7 @@ var init_agent_kernel = __esm({
       source: ["path", "principal", "mode"],
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
       roster: ["action", "principal", "target", "name", "reach", "consent"],
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -13100,6 +13100,7 @@ var init_kernel = __esm({
       sleep: "sleep",
       size: "size",
       attach: "attach",
+      cores: "cores",
       bind: "bind",
       kind: "kind",
       name: "name",
@@ -18780,7 +18781,7 @@ var init_receipt = __esm({
     RECEIPT_SCHEMA = "holospace/receipt/1";
     RECEIPTS = "holospace/receipts";
     FACTS = ["seal", "members", "provenance", "vectors", "signature"];
-    LIBRARY_BUILD = LABEL7.test("blake3:623120844565639186fc54310f9d816a6690f805bd09c252b79645f4c3be8872") ? "blake3:623120844565639186fc54310f9d816a6690f805bd09c252b79645f4c3be8872" : null;
+    LIBRARY_BUILD = LABEL7.test("blake3:8307393c123f30c5c371a6b624aa6b989036a61ae5bc503d8d0f7efa2da6aa20") ? "blake3:8307393c123f30c5c371a6b624aa6b989036a61ae5bc503d8d0f7efa2da6aa20" : null;
     hex4 = (bytes2) => [...new Uint8Array(bytes2)].map((b) => b.toString(16).padStart(2, "0")).join("");
     unhex = (text2) => Uint8Array.from(text2.match(/../g), (pair) => parseInt(pair, 16));
     newReceiptKey = () => crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
@@ -23760,13 +23761,19 @@ function checkSurface(elements) {
     if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse25("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
     if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse25("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
     if (c.within && seen.get(e.parent)?.slot !== c.within) refuse25("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
-    if (e.text !== "" && !c.text) refuse25("surface.text", `${e.slot} ${e.id} holds no text`);
-    if (e.text.length > TEXT_MOST) refuse25("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
-    if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse25("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
-    if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse25("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+    checkFields(e, i);
     seen.set(e.id, e);
   });
   return elements;
+}
+function checkFields(e, i) {
+  for (const f of FIELDS2) if (typeof e?.[f] !== "string") refuse25("surface.field", `element ${i} has no ${f}`);
+  const c = CATALOG[e.slot] ?? refuse25("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
+  if (e.text !== "" && !c.text) refuse25("surface.text", `${e.slot} ${e.id} holds no text`);
+  if (e.text.length > TEXT_MOST) refuse25("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
+  if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse25("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+  if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse25("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+  return e;
 }
 function writeSurface({ module: module2, elements }) {
   if (!MODULE.test(module2 ?? "")) refuse25("surface.module", `${JSON.stringify(module2)} is not a module name`);
@@ -24125,7 +24132,23 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  return Object.freeze({ name, ...SIZES[name] });
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
+  return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
+}
+function engineHolds(device, nav = globalThis.navigator) {
+  const told = typeof device?.hypervisor === "string" ? device.hypervisor.toLowerCase() : null;
+  const on = told ?? (/Windows/i.test(`${nav?.userAgentData?.platform ?? ""} ${nav?.userAgent ?? ""}`) ? "whp" : null);
+  return Object.hasOwn(ENGINE_HOLDS, on ?? "") ? ENGINE_HOLDS[on] : "four";
+}
+function coresLabels(what) {
+  const n = what?.processors;
+  const known = Number.isSafeInteger(n) && n > 0;
+  return {
+    size: GO2.size.includes(what?.size) ? what.size : "?",
+    processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
+    engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
+  };
 }
 function fleetKernel(kernels) {
   const asker = {
@@ -24145,7 +24168,7 @@ function fleetKernel(kernels) {
   };
   return asker;
 }
-var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES;
+var FIELDS3, GO2, WORD3, refuse27, DEFAULT_CAPABILITIES, SEATS, SIZES, CORES, ENGINE_HOLDS;
 var init_fleet = __esm({
   "fleet.mjs"() {
     FIELDS3 = Object.freeze({
@@ -24159,9 +24182,10 @@ var init_fleet = __esm({
       scale: ["change", "bound", "quota", "node", "pool", "pressure"],
       sleep: ["holder", "pool", "storage"],
       size: ["memory", "processors", "use", "pressure"],
-      attach: ["holder", "use", "place"]
+      attach: ["holder", "use", "place"],
+      cores: ["size", "processors", "engine"]
     });
-    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+    GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
     WORD3 = /^[a-z]+$/;
     refuse27 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -24174,6 +24198,8 @@ var init_fleet = __esm({
       medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
       large: Object.freeze({ processors: 4, memoryMiB: 3072 })
     });
+    CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+    ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
   }
 });
 
@@ -31027,9 +31053,10 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     const passed = checks.every((c) => c.answer === "ok" && c.result?.status === 0);
     const summary = checks.map((c) => ({ tool: c.name, answer: c.answer, status: c.result?.status ?? null }));
     const standing = settings.selfImprove === true ? "granted" : "none";
-    const improved = await ask(kernels, "improve", { proposer: "agent", checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none" });
+    const proposer = settings.principal === "outside" ? "outside" : "agent";
+    const improved = await ask(kernels, "improve", { proposer, checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none", tainted: tools.session?.tainted ? "yes" : "no" });
     if (improved !== "keep") return { answer: improved, checks: summary, heldout };
-    const answer2 = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: "fresh" });
+    const answer2 = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: consent ? "fresh" : standing === "granted" ? "standing" : "none" });
     if (answer2 !== "load") return { answer: answer2, checks: summary, heldout };
     const at = `${root}/${proposal.path}`;
     if (!live2.fs.exists(at.slice(0, at.lastIndexOf("/")))) live2.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });

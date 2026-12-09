@@ -84,3 +84,18 @@ test("inputs a run already passed whole run nothing, on any event but a request;
   assert.notEqual(ciKappa({ tree: "0".repeat(40), image: "ubuntu24 1" }), ciKappa({ tree: "0".repeat(40), image: "ubuntu24 2" }));
   assert.throws(() => ciKappa({ tree: "main", image: "x" }), /no git tree id/);
 });
+
+test("a ready pull request into main that changes documents alone runs the self-edit browser test alone", () => {
+  const pr = (changed) => plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: changed });
+  for (const changed of ["docs/A.md", "docs/A.md\nREADME.md", "docs/img/x.png\nmachine/NOTES.md"]) {
+    const p = pr(changed);
+    assert.deepEqual([p.tests, p.browsers, p.docs], ["false", "false", "true"], changed);
+  }
+  // Anything else, a document in shell/ or a kernel's derived CONFORMANCE.md among them, runs everything.
+  for (const changed of ["docs/A.md\nshell/x.mjs", "shell/README.md", "runtime/CONFORMANCE.md", "CONFORMANCE.md", "tools/derive.mjs", ""]) {
+    const p = pr(changed);
+    assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "true", "false"], JSON.stringify(changed));
+  }
+  // A draft that changes documents alone still runs the Node tests, as any draft does.
+  assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "true", BASE: "main", CHANGED: "docs/A.md" })).slice(0, 2), ["true", "false"]);
+});

@@ -81,3 +81,10 @@ Feature: holospace
     When prism-code check proves its 6 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with attach are answered by the fleet kernel, by HolospaceAttach
+
+  @HK-1042 @build
+  Scenario: A machine's processors are chosen from its size and the device: four only from a device with eight or more, eight only from sixteen or more, twelve only from twenty-four or more, never more than the engine is measured to hold, and what was not read is taken on the small side.
+    Given the model in app/src/HolospaceCoresProofs.lex.tex
+    When prism-code check proves its 20 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with cores are answered by the fleet kernel, by HolospaceCores
