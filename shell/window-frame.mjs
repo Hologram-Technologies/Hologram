@@ -122,10 +122,25 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page") }, icon("chat"));
   askPage.addEventListener("click", (e) => {
     e.stopPropagation();
-    const at = heldNow(); if (!at) return;
-    let name = ""; try { name = String(at.contentDocument?.title ?? "").slice(0, 120); } catch { /* another site's page: its address alone */ }
-    askQ(`${words("Summarise this page and tell me what matters")}: ${name ? `${name}, ` : ""}${new URL(at.src, location.href).pathname}`);
+    const s = subject(); if (s) askQ(s.text);
   });
+  // The page in view, as Q's box names it: its title when the page lets it be read, and the ask that goes with it.
+  const titleOf = (at) => { try { return String(at?.contentDocument?.title ?? "").trim().slice(0, 120); } catch { return ""; /* another site's page */ } };
+  const subject = () => {
+    const at = heldNow(); if (!at) return null;
+    const name = titleOf(at), path = new URL(at.src, location.href).pathname;
+    return { name: name || path, text: `${words("Summarise this page and tell me what matters")}: ${name ? `${name}, ` : ""}${path}` };
+  };
+  // A held page is told when it is in view and when it is not (the home page's event 16), so a page out of view
+  // asks the network for nothing. Only on a change, and again when the page loads.
+  const seen = new WeakMap();
+  const tellInView = (again) => { for (const f of pages.values()) { const now = Boolean(view?.panel) && f === heldNow() && !f.hidden ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
+  let told = "";
+  const tellSubject = (again) => {
+    const s = view?.panel ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
+    if (key === told && !again) return; told = key;
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "" }, location.origin);
+  };
   const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
   const strip = el("div", { id: "strip" },
@@ -165,7 +180,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
-  q?.addEventListener("load", tellTheme);
+  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -303,7 +318,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
       // A framed page is told the look in its address, so it draws right the first time, and again on each change.
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
       const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex(TONE.card).slice(1)}` : src });
-      held.addEventListener("load", tellTheme);
+      held.addEventListener("load", () => { tellTheme(); if (view) draw(view); tellInView(held); });
       pages.set(name, held);
     }
     return pages.get(name);
@@ -353,7 +368,10 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => launch(i + 1))); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
-    addr.hidden = outside.hidden = !kind; addrText.textContent = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "";
+    addr.hidden = outside.hidden = !kind; const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
+    addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
+    tellSubject();
+    tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind;
     tabs.classList.toggle("tight", v.panelWide < 360);

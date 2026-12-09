@@ -89,6 +89,19 @@ const tellFrame = () => {
   if (!FRAMED) return;
   window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: String(p.name ?? ""), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
 };
+let subject = { name: "", text: "" };
+const showSubject = () => {
+  const inner = $("chat").contentDocument, box = inner?.querySelector(".composer");
+  if (!box) return;
+  let chip = box.querySelector(":scope > .subject");
+  if (!chip) {
+    chip = inner.createElement("button"); chip.type = "button"; chip.className = "subject";
+    chip.addEventListener("click", () => { const t = box.querySelector("textarea"); if (t && subject.text) { t.value = subject.text; t.dispatchEvent(new Event("input", { bubbles: true })); t.focus(); } });
+    box.append(chip);
+  }
+  chip.hidden = !subject.name; chip.textContent = subject.name; chip.title = subject.text;
+};
+if (FRAMED) $("chat").addEventListener("load", showSubject);
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
@@ -99,6 +112,9 @@ if (FRAMED) window.addEventListener("message", (event) => {
     if (box) { box.value = event.data.text.slice(0, 600); box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); }
     return;
   }
+  // The page in view beside the chat: named on a chip over the box, which puts the ask about it in the box when
+  // pressed. The name is that page's own text: set as text, never as markup, and bounded.
+  if (event.data.type === "subject" && typeof event.data.name === "string" && typeof event.data.text === "string") { subject = { name: event.data.name.slice(0, 120), text: event.data.text.slice(0, 600) }; showSubject(); return; }
   if (event.data.type !== "open") return;
   const id = String(event.data.id ?? "");
   if (id === "" || remembered().some((p) => p.id === id)) choose(id).catch(() => {});

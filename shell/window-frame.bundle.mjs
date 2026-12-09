@@ -10503,15 +10503,38 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page") }, icon("chat"));
   askPage.addEventListener("click", (e) => {
     e.stopPropagation();
-    const at = heldNow();
-    if (!at) return;
-    let name = "";
-    try {
-      name = String(at.contentDocument?.title ?? "").slice(0, 120);
-    } catch {
-    }
-    askQ(`${words("Summarise this page and tell me what matters")}: ${name ? `${name}, ` : ""}${new URL(at.src, location.href).pathname}`);
+    const s = subject();
+    if (s) askQ(s.text);
   });
+  const titleOf = (at) => {
+    try {
+      return String(at?.contentDocument?.title ?? "").trim().slice(0, 120);
+    } catch {
+      return "";
+    }
+  };
+  const subject = () => {
+    const at = heldNow();
+    if (!at) return null;
+    const name = titleOf(at), path = new URL(at.src, location.href).pathname;
+    return { name: name || path, text: `${words("Summarise this page and tell me what matters")}: ${name ? `${name}, ` : ""}${path}` };
+  };
+  const seen = /* @__PURE__ */ new WeakMap();
+  const tellInView = (again) => {
+    for (const f of pages.values()) {
+      const now = Boolean(view?.panel) && f === heldNow() && !f.hidden ? 1 : 0;
+      if (seen.get(f) === now && again !== f) continue;
+      seen.set(f, now);
+      f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin);
+    }
+  };
+  let told = "";
+  const tellSubject = (again) => {
+    const s = view?.panel ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
+    if (key === told && !again) return;
+    told = key;
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "" }, location.origin);
+  };
   const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
   const strip = el(
@@ -10583,7 +10606,10 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   const tellTheme = () => {
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
   };
-  q?.addEventListener("load", tellTheme);
+  q?.addEventListener("load", () => {
+    tellTheme();
+    tellSubject(true);
+  });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -10776,7 +10802,11 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     if (!pages.has(name)) {
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
       const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` : src });
-      held.addEventListener("load", tellTheme);
+      held.addEventListener("load", () => {
+        tellTheme();
+        if (view) draw(view);
+        tellInView(held);
+      });
       pages.set(name, held);
     }
     return pages.get(name);
@@ -10872,7 +10902,10 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     }
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = !kind;
-    addrText.textContent = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "";
+    const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named = kind ? titleOf(heldNow()) : "";
+    addrText.replaceChildren(...named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]);
+    tellSubject();
+    tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind;
     tabs.classList.toggle("tight", v.panelWide < 360);
