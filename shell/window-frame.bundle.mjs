@@ -12587,21 +12587,91 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
   }, { passive: true });
   root.addEventListener("touchend", () => {
     if (!pull) return;
-    const { sheet, dy, at, live } = pull;
+    const { sheet, dy, at, live, tile: wasTile } = pull;
     pull = null;
     if (!live) return;
     const fast = dy / Math.max(1, performance.now() - at) > 0.5;
     if (dy > 90 || fast) {
       sheet.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(100%)" }], { duration: 200, easing: "ease-in" }).finished.finally(() => {
         sheet.style.transform = "";
-        close();
+        if (wasTile) lower();
+        else close();
       });
     } else {
       sheet.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
       sheet.style.transform = "";
     }
   });
-  return { drawn };
+  let open2 = null;
+  const ownHeight = (tile) => parseFloat(tile.style.height) || 0;
+  const markCut = () => {
+    const home = root.querySelector("#home"), top = home?.querySelector(".top");
+    if (home && top && was.compact) {
+      const above = Math.round(top.getBoundingClientRect().bottom - home.getBoundingClientRect().top + 150 + 8);
+      if (above > 150) home.style.setProperty("--above-tiles", `${above}px`);
+    } else home?.style.removeProperty("--above-tiles");
+    for (const tile of root.querySelectorAll("#home .tiles .wtile")) {
+      if (tile === open2) continue;
+      const cut = was.compact && !tile.hidden && ownHeight(tile) > tile.clientHeight + 2;
+      tile.toggleAttribute("data-cut", cut);
+    }
+  };
+  const lower = () => {
+    if (!open2) return;
+    const tile = open2;
+    open2 = null;
+    const done = () => {
+      tile.removeAttribute("data-open");
+      tile.style.removeProperty("--own");
+      markCut();
+    };
+    if (still()) done();
+    else tile.animate([{ transform: "none" }, { transform: "translateY(100%)" }], { duration: 220, easing: "ease-in" }).finished.finally(done);
+  };
+  const raise = (tile) => {
+    lower();
+    open2 = tile;
+    tile.style.setProperty("--own", `${ownHeight(tile)}px`);
+    tile.removeAttribute("data-cut");
+    tile.setAttribute("data-open", "");
+    tile.scrollTop = 0;
+    play(tile, "sheet");
+  };
+  new MutationObserver(() => requestAnimationFrame(markCut)).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "hidden", "data-some"] });
+  addEventListener("resize", () => requestAnimationFrame(markCut));
+  const sized2 = new ResizeObserver(() => markCut());
+  new MutationObserver(() => {
+    for (const tile of root.querySelectorAll("#home .tiles .wtile")) sized2.observe(tile);
+  }).observe(root, { subtree: true, childList: true });
+  root.addEventListener("click", (e) => {
+    const tile = e.target.closest?.(".wtile[data-cut]");
+    if (tile && e.target === tile && was.compact) {
+      e.stopPropagation();
+      raise(tile);
+    }
+  }, true);
+  addEventListener("pointerdown", (e) => {
+    if (open2 && !open2.contains(e.target)) {
+      e.stopPropagation();
+      lower();
+    }
+  }, true);
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && open2) {
+      e.preventDefault();
+      lower();
+    }
+  });
+  root.addEventListener("touchstart", (e) => {
+    if (!open2 || e.touches.length !== 1 || !open2.contains(e.target) || open2.scrollTop > 0) return;
+    pull = { y: e.touches[0].clientY, at: performance.now(), dy: 0, sheet: open2, live: false, tile: true };
+  }, { passive: true });
+  function drawnAll(at) {
+    drawn(at);
+    if (!at.compact) lower();
+    requestAnimationFrame(markCut);
+  }
+  return { drawn: drawnAll };
 }
 
 // window-frame.mjs
