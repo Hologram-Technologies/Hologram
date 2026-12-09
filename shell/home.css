@@ -112,7 +112,7 @@ body.up #greeter::before { opacity: 1; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 
 /* Menus and popovers: native [popover], so Esc and a click outside close them as a system menu does. */
-.pop { position: fixed; inset: auto; top: 38px; margin: 0; padding: 8px; min-width: 240px; max-width: calc(100vw - 16px); border: 1px solid var(--line-2); border-radius: 12px; background: rgba(22, 22, 25, 0.88); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); color: var(--ink); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7); font-size: 13px; opacity: 0; transform: translateY(-6px) scale(0.98); transition: opacity 0.16s ease, transform 0.16s var(--ease), overlay 0.16s allow-discrete, display 0.16s allow-discrete; }
+.pop { position: fixed; inset: auto; top: calc(var(--bar-h) + var(--safe-top) + 6px); margin: 0; padding: 8px; min-width: 240px; max-width: calc(100vw - 16px); border: 1px solid var(--line-2); border-radius: 12px; background: rgba(22, 22, 25, 0.88); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); color: var(--ink); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7); font-size: 13px; opacity: 0; transform: translateY(-6px) scale(0.98); transition: opacity 0.16s ease, transform 0.16s var(--ease), overlay 0.16s allow-discrete, display 0.16s allow-discrete; }
 .pop:popover-open { opacity: 1; transform: none; }
 @starting-style { .pop:popover-open { opacity: 0; transform: translateY(-6px) scale(0.98); } }
 .pop-left { left: 6px; width: 300px; }
@@ -261,7 +261,7 @@ body.up .foot-links { opacity: 1; }
 body.has-windows .foot-links { opacity: 0; pointer-events: none; }
 .foot-links a, .foot-links button { color: var(--ink-3); font-size: 12px; transition: color 0.15s; }
 .foot-links a:hover, .foot-links button:hover { color: var(--ink); }
-.pop-bottom { top: auto; bottom: 40px; left: 50%; translate: -50% 0; width: 320px; }
+.pop-bottom { top: auto; bottom: calc(40px + var(--safe-bottom)); left: 50%; translate: -50% 0; width: 320px; }
 .pop-text { margin: 0 8px 10px; color: var(--ink-2); line-height: 1.5; }
 .pop-text a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .pricing { width: min(620px, calc(100vw - 16px)); padding: 14px; }
@@ -756,6 +756,8 @@ body:not(.in-session) .win.max .panel-about { display: flex; padding: 32px 40px 
 @media (max-width: 560px) {
   .panel .brand-btn span, .panel .menubar [popovertarget="m-window"], #clock-btn, #net-btn { display: none; }
   .panel .pbtn { padding: 0 8px; }
+  /* A menu taller than a short screen scrolls inside itself, above the home indicator. */
+  .pop { max-height: calc(100dvh - var(--bar-h) - var(--safe-top) - var(--safe-bottom) - 14px); overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (pointer: coarse) {
   :root { --bar-h: 44px; }
