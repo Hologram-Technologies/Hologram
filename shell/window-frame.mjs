@@ -116,8 +116,17 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   let state = "";
   // The state's κ: its numbers, as the model answered them, by BLAKE3. Two screens that hold the same κ show the same
   // Hologram, whatever each draws of it: a phone and a desktop compare this, never pixels.
-  let stateKappa = "";
-  const named = () => { stateKappa = kappa(new TextEncoder().encode(state)); root.dataset.kappa = stateKappa; };
+  // The build is under the hash too (the pinned holo that answers the window word, kernels/kernel.json), so two screens
+  // on different builds never compare equal; the state is hashed as the model answered it, one spelling per state
+  // (FrameShell's stateAt and stateNums round trip). This comparison is the host's, trusted code: the model has no hash.
+  let stateKappa = "", modelPin = "";
+  const named = () => { stateKappa = kappa(new TextEncoder().encode(`${modelPin}
+${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
+  fetch(new URL("./kernels/kernel.json", import.meta.url)).then((r) => r.json()).then((pinned) => {
+    const entry = [...(pinned.onDemand ?? []), pinned].find((k) => k?.words?.includes?.("window"));
+    modelPin = entry?.blake3 ? `blake3:${String(entry.blake3).replace(/^blake3:/, "")}` : "";
+    if (state) named();
+  }).catch(() => { /* no pin read: the κ is the state's alone, and says so by data-model being empty */ });
   let view = null;
   let chain = Promise.resolve();
   let before = null;
