@@ -4507,7 +4507,7 @@ var init_verify = __esm({
           const errors2 = validate(PREDICATE_SCHEMAS[REPLAY_SCHEMA], statement.predicate);
           if (errors2.length > 0) shape.push(...errors2.slice(0, 3).map((e) => `predicate${e.path} ${e.message}`));
           else {
-            const sum = statement.predicate.histories.reduce((total, history) => total + history.divergences, 0);
+            const sum = statement.predicate.histories.reduce((total, history2) => total + history2.divergences, 0);
             if (sum !== statement.predicate.divergenceCount) shape.push(`divergenceCount is ${statement.predicate.divergenceCount}, its histories sum to ${sum}`);
           }
         }
@@ -6980,14 +6980,14 @@ function sessionOf(value, index) {
 function parseSessionHistory(value) {
   const S = SESSION_HISTORY_SCHEMA;
   onlyMembers(value, ["schema", "application", "recordedFrom", "sessions"], "the history", S);
-  const history = headerOf(value, S);
+  const history2 = headerOf(value, S);
   if (!Array.isArray(value.sessions) || value.sessions.length === 0) throw invalid2("sessions must hold at least one session", S);
-  history.sessions = value.sessions.map(sessionOf);
-  return history;
+  history2.sessions = value.sessions.map(sessionOf);
+  return history2;
 }
-function historyEvents(history) {
-  if (history.schema !== SESSION_HISTORY_SCHEMA) return history.events;
-  return history.sessions.flatMap((session) => [...session.steps, ...session.failure ? [session.failure] : []]);
+function historyEvents(history2) {
+  if (history2.schema !== SESSION_HISTORY_SCHEMA) return history2.events;
+  return history2.sessions.flatMap((session) => [...session.steps, ...session.failure ? [session.failure] : []]);
 }
 function eventOf(value, index) {
   const where = `events[${index}]`;
@@ -7024,22 +7024,22 @@ function parseHistory(source) {
   if (value.schema === SESSION_HISTORY_SCHEMA) return parseSessionHistory(value);
   onlyMembers(value, ["schema", "application", "recordedFrom", "events"], "the history");
   if (value.schema !== HISTORY_SCHEMA) throw invalid2(`schema is ${JSON.stringify(value.schema)}`);
-  const history = headerOf(value, HISTORY_SCHEMA);
+  const history2 = headerOf(value, HISTORY_SCHEMA);
   if (!Array.isArray(value.events) || value.events.length === 0) throw invalid2("events must hold at least one event");
-  history.events = value.events.map(eventOf);
-  return history;
+  history2.events = value.events.map(eventOf);
+  return history2;
 }
-function historyBytes(history) {
-  return encoder5.encode(canonicalJson(parseHistory(history)));
+function historyBytes(history2) {
+  return encoder5.encode(canonicalJson(parseHistory(history2)));
 }
 async function digestsOf(bytes) {
   return { sha256: await sha256Hex(bytes) };
 }
-function historyDigest(history) {
-  return digestsOf(historyBytes(history));
+function historyDigest(history2) {
+  return digestsOf(historyBytes(history2));
 }
-function historyJson(history) {
-  return `${canonicalJson(parseHistory(history))}
+function historyJson(history2) {
+  return `${canonicalJson(parseHistory(history2))}
 `;
 }
 async function buildOf(app) {
@@ -7211,30 +7211,30 @@ async function experimental_replay(app, histories, options = {}) {
   const digests = await Promise.all(parsed.map(historyDigest));
   if (new Set(digests.map((d) => d.sha256)).size !== digests.length) throw new ReplayError("the same history was given twice; the statement names each one once", { check: "replay.history" });
   const session = Boolean(app.world?.session);
-  for (const history of parsed) {
-    if (history.schema === SESSION_HISTORY_SCHEMA !== session) {
+  for (const history2 of parsed) {
+    if (history2.schema === SESSION_HISTORY_SCHEMA !== session) {
       throw new ReplayError(
-        `a ${history.schema} history cannot be replayed against the world ${app.world?.contract ?? "of this application"}; ${session ? SESSION_HISTORY_SCHEMA : HISTORY_SCHEMA} records it`,
+        `a ${history2.schema} history cannot be replayed against the world ${app.world?.contract ?? "of this application"}; ${session ? SESSION_HISTORY_SCHEMA : HISTORY_SCHEMA} records it`,
         { check: "replay.history" }
       );
     }
   }
   const replayed = [];
-  for (const [position, history] of parsed.entries()) {
+  for (const [position, history2] of parsed.entries()) {
     const divergences = [];
     if (session) {
       let index = 0;
-      for (const [number, recorded] of history.sessions.entries()) {
+      for (const [number, recorded] of history2.sessions.entries()) {
         for (const divergence of await replaySession(app, recorded, number, index)) divergences.push(divergence);
         index += recorded.steps.length + (recorded.failure ? 1 : 0);
       }
     } else {
-      for (const [index, event] of history.events.entries()) {
+      for (const [index, event] of history2.events.entries()) {
         const divergence = await replayEvent(app, event, index);
         if (divergence) divergences.push(divergence);
       }
     }
-    replayed.push({ digest: digests[position], application: history.application, events: historyEvents(history).length, divergences });
+    replayed.push({ digest: digests[position], application: history2.application, events: historyEvents(history2).length, divergences });
   }
   const build = await buildOf(app);
   const divergenceCount = replayed.reduce((sum, h) => sum + h.divergences.length, 0);
@@ -8529,8 +8529,8 @@ function instant(verb, name, value) {
   if (!Number.isFinite(ms)) fail("system.option", `system.${verb} option ${name} must be a Date, an ISO 8601 time or milliseconds`);
   return ms;
 }
-function createEventBus({ history = EVENT_HISTORY, now = () => Date.now() } = {}) {
-  if (!Number.isSafeInteger(history) || history < 0) fail("system.option", "history must be a whole number of events");
+function createEventBus({ history: history2 = EVENT_HISTORY, now = () => Date.now() } = {}) {
+  if (!Number.isSafeInteger(history2) || history2 < 0) fail("system.option", "history must be a whole number of events");
   const kept = [];
   const streams = /* @__PURE__ */ new Set();
   let sequence = 0;
@@ -8539,7 +8539,7 @@ function createEventBus({ history = EVENT_HISTORY, now = () => Date.now() } = {}
     const time = now();
     const event = Object.freeze({ schema: SYSTEM_EVENT_SCHEMA, sequence: ++sequence, type: "container", action, id, image, exitCode, time: new Date(time).toISOString(), timeMs: time });
     kept.push(event);
-    if (kept.length > history) kept.shift();
+    if (kept.length > history2) kept.shift();
     for (const stream of streams) stream.push(event);
     return event;
   }
@@ -11103,7 +11103,7 @@ var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
 var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go"]);
-var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
+var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
 var PHOTO_MAX = 7680;
@@ -12182,7 +12182,8 @@ async function openMemoryStore() {
 }
 
 // window-frame.mjs
-var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE } = FRAME_CODES;
+init_hash();
+var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
 var THEME_NAME = Object.fromEntries(Object.entries(THEME2).map(([name, n]) => [n, name]));
 var KEPT2 = "holo.theme";
@@ -12204,7 +12205,8 @@ function readFrameAnswer(text2) {
   const tabs = v.slice(at + 1, at + 1 + v[at]);
   at += 1 + v[at];
   const kinds = v.slice(at + 1, at + 1 + v[at]);
-  return { state: n.slice(0, used).join(" "), view: { theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host: host2, items } };
+  const size = v[at + 1 + v[at]] ?? 0;
+  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host: host2, items } };
 }
 var SVG = "http://www.w3.org/2000/svg";
 var ICONS = {
@@ -12273,8 +12275,34 @@ var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/de
 var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
+function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = globalThis.navigator?.maxTouchPoints ?? 0, asked = "" } = {}) {
+  if (asked === "ios" || asked === "android") return asked;
+  if (/Android/i.test(ua)) return "android";
+  if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1) return "ios";
+  return "";
+}
 function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+  let asked = "";
+  try {
+    asked = new URL(location.href).searchParams.get("platform") ?? "";
+  } catch {
+  }
+  const platform = platformOf({ asked });
+  if (platform) document.documentElement.dataset.platform = platform;
   let state = "";
+  let stateKappa = "", modelPin = "";
+  const named2 = () => {
+    stateKappa = kappa(new TextEncoder().encode(`${modelPin}
+${state}`));
+    root.dataset.kappa = stateKappa;
+    root.dataset.model = modelPin;
+  };
+  fetch(new URL("./kernels/kernel.json", import.meta.url)).then((r) => r.json()).then((pinned3) => {
+    const entry = [...pinned3.onDemand ?? [], pinned3].find((k) => k?.words?.includes?.("window"));
+    modelPin = entry?.blake3 ? `blake3:${String(entry.blake3).replace(/^blake3:/, "")}` : "";
+    if (state) named2();
+  }).catch(() => {
+  });
   let view = null;
   let chain2 = Promise.resolve();
   let before = null;
@@ -12385,11 +12413,16 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   };
   const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), navs, addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
+  const backBtn = el("button", { class: "ib", id: "backbtn", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back"));
+  backBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    send(ON.back);
+  });
   const strip = el(
     "div",
     { id: "strip" },
     btn(words("Show or hide the column"), "side", ON.column),
-    el("button", { class: "ib", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back")),
+    backBtn,
     el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title,
     moreStrip,
@@ -12885,7 +12918,34 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       send(ON.panelWide, Math.max(1, (view.panelMode === MODE.beside ? view.talkWide : view.panelWide) + (e.key === "ArrowLeft" ? 24 : -24)));
     }
   });
-  root.append(splash, bar, app, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
+  const TABBAR = [["Projects", "folder", () => send(ON.column, view?.columnMode === MODE.hidden ? 1 : 3)], ["New chat", "plus", () => newChat()], ["Browser", "globe", () => openKind(KIND4.browser)], ["Machines", ICON_OF.Machines ?? "side", () => openKind(KIND4.linux)], ["More", "more", () => send(ON.account)]];
+  const tabBar = el("nav", { id: "tabbar", "aria-label": words("Hologram") }, ...TABBAR.map(([t, i, press]) => {
+    const b = el("button", { class: "tb", type: "button", "data-tab": t }, el("span", { class: "pill" }, icon(i)), el("span", { class: "tl", text: words(t) }));
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      press();
+    });
+    return b;
+  }));
+  const currentTab = (v) => {
+    if (v.overlay === OVER.account) return "More";
+    if (v.columnMode !== MODE.hidden) return "Projects";
+    const kind = v.panelMode !== MODE.hidden ? v.tabs[v.tab - 1] : 0;
+    if (kind === KIND4.browser) return "Browser";
+    if (kind === KIND4.linux) return "Machines";
+    return v.welcome ? "New chat" : "";
+  };
+  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || v.size === SIZE2.compact && v.columnMode === MODE.hidden;
+  addEventListener("popstate", () => {
+    if (view && view.size === SIZE2.compact && canBack(view)) send(ON.back);
+  });
+  const keepBack = (v) => {
+    try {
+      if (v.size === SIZE2.compact && canBack(v) && history.state?.hologramBack !== 1) history.pushState({ hologramBack: 1 }, "");
+    } catch {
+    }
+  };
+  root.append(splash, bar, app, tabBar, grip, veil, palVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -13001,6 +13061,15 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     }, 320);
     app.dataset.column = String(v.columnMode);
     app.dataset.panel = String(v.panelMode);
+    root.dataset.size = String(v.size);
+    document.documentElement.dataset.size = String(v.size);
+    tabBar.hidden = v.size !== SIZE2.compact;
+    if (v.size === SIZE2.compact) {
+      const now = currentTab(v);
+      for (const b of tabBar.children) b.setAttribute("aria-current", String(b.dataset.tab === now));
+      keepBack(v);
+    }
+    backBtn.disabled = v.size !== SIZE2.compact || !canBack(v) || v.welcome && !v.overlay && v.panelMode === MODE.hidden;
     root.style.setProperty("--col", px(v.columnWide));
     root.style.setProperty("--side", px(v.panelWide));
     root.style.setProperty("--talk", px(v.talkWide));
@@ -13041,8 +13110,8 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = navs.hidden = !kind;
     app.classList.toggle("browsing", browsingNow());
-    const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named2 = kind ? titleOf(heldNow()) : "";
-    if (differs3("address", place, named2)) addrText.replaceChildren(...named2 && named2.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named2] : [place]);
+    const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named3 = kind ? titleOf(heldNow()) : "";
+    if (differs3("address", place, named3)) addrText.replaceChildren(...named3 && named3.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named3] : [place]);
     tellSubject();
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
@@ -13065,7 +13134,13 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
       if (!held2) card.prepend(...kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
     }
-    title.textContent = v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
+    const listShown = v.size === SIZE2.compact && v.columnMode !== MODE.hidden && !v.overlay;
+    title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
+    const menuHome = v.size === SIZE2.compact ? root : column;
+    if (menu.parentElement !== menuHome) {
+      if (menuHome === column) column.insertBefore(menu, column.lastElementChild);
+      else root.append(menu);
+    }
     talk.classList.toggle("welcome", v.welcome);
     const atHome = v.welcome && v.panelMode === MODE.hidden;
     home.hidden = !atHome;
@@ -13152,11 +13227,13 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         drawn.same += 1;
         state = answer.state;
         view = answer.view;
+        named2();
         return;
       }
       lastSaid = said;
       state = answer.state;
       view = answer.view;
+      named2();
       draw();
     });
     chain2.catch((error) => {
@@ -13199,7 +13276,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs
