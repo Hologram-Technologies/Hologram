@@ -585,7 +585,8 @@ var init_agent_kernel = __esm({
       source: ["path", "principal", "mode"],
       door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
       extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+      improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
+      repair: ["origin", "checks", "claims", "harm", "principal", "tainted", "consent"],
       roster: ["action", "principal", "target", "name", "reach", "consent"],
       hold: ["holder", "event", "principal"],
       account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -599,7 +600,7 @@ var init_agent_kernel = __esm({
       end: ["quiet", "sounds"],
       manner: ["cue", "loaded"]
     });
-    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+    GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
     WORD = /^[a-z]+$/;
     refuse = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
@@ -10340,6 +10341,7 @@ var PLUGIN_TOOL_SCHEMA = Object.freeze({
 var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
 // fleet.mjs
+init_hash();
 var FIELDS3 = Object.freeze({
   profile: ["engine", "processors", "memory", "disk"],
   outbound: ["name", "address", "port", "transport"],
@@ -10351,9 +10353,11 @@ var FIELDS3 = Object.freeze({
   scale: ["change", "bound", "quota", "node", "pool", "pressure"],
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
-  attach: ["holder", "use", "place"]
+  attach: ["holder", "use", "place"],
+  cores: ["size", "processors", "engine"],
+  container: ["device", "specification", "admission", "checks", "user", "reach", "room"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"], container: ["start"] });
 var DEFAULT_CAPABILITIES = Object.freeze(["CHOWN", "DAC_OVERRIDE", "FSETID", "FOWNER", "MKNOD", "NET_RAW", "SETGID", "SETUID", "SETFCAP", "SETPCAP", "NET_BIND_SERVICE", "SYS_CHROOT", "KILL", "AUDIT_WRITE"]);
 var SEATS = 32;
 var SIZES = Object.freeze({
@@ -10362,6 +10366,9 @@ var SIZES = Object.freeze({
   medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
   large: Object.freeze({ processors: 4, memoryMiB: 3072 })
 });
+var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
+var ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
+var ADMITS = Object.freeze({});
 
 // cluster.mjs
 var DEFAULT_POOL = Object.freeze({ name: "default", min: 1, max: SEATS, spot: false });

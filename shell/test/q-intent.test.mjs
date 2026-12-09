@@ -21,6 +21,7 @@ import { createVault, memoryStorage } from "../agent-vault.mjs";
 import { featherless } from "../agent-providers.mjs";
 import { createMemo } from "../agent-memo.mjs";
 import { agentSession } from "../agent-session.mjs";
+import { ask } from "../agent-kernel.mjs";
 import { measure, openScoreboard } from "../agent-scoreboard.mjs";
 import { intentCalls } from "./q-intent-fixture.mjs";
 import { kernels } from "./helpers.mjs";
@@ -118,6 +119,21 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
     // With self-improvement off it would have waited for the person: the person's gate is the default.
     const off = await sessionOn("off", { selfImprove: false });
     assert.equal((await off.adopt(proposal, { heldout: "better", seen: "no" })).answer, "ask");
+    // The standing yes keeps nothing a tainted session proposes, and nothing proposed in a session that serves an
+    // outside agent: each waits for the person, whose own yes still keeps it.
+    const tainted = await sessionOn("tainted");
+    tainted.tools.session.tainted = true;
+    assert.equal((await tainted.adopt(proposal, { heldout: "better", seen: "no" })).answer, "ask", "a tainted session, measured better, self-improvement on");
+    const outside = await sessionOn("outside", { principal: "outside" });
+    assert.equal((await outside.adopt(proposal, { heldout: "better", seen: "no" })).answer, "ask", "a session that serves an outside agent");
+    // The extend word is told the consent there was: the standing yes as standing, the person's yes as fresh.
+    const told = [];
+    const hears = async (q) => { if (q.origin === "agent") told.push(q.consent); return ask(kernels, "extend", { proof: "unchecked", consent: "none", ...q }); };
+    const heard = await sessionOn("heard", { extendDecide: hears });
+    assert.equal((await heard.adopt(proposal, { heldout: "better", seen: "no" })).answer, "load");
+    heard.tools.session.tainted = true;
+    assert.equal((await heard.adopt(proposal, { consent: true, heldout: "better", seen: "no" })).answer, "load", "the person's yes keeps it, tainted or not");
+    assert.deepEqual(told, ["standing", "fresh"]);
 
     // 5. The next intent, with the skill kept: fewer model calls and tool calls, the same checks, no gate.
     const NEXT = "Make a farewell app: its farewell count is one, proved.";

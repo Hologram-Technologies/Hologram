@@ -10,6 +10,8 @@ definition{name: improveProposerAgent, parameters: [], result: Nat, body: 0}
 
 definition{name: improveProposerPerson, parameters: [], result: Nat, body: 1}
 
+definition{name: improveProposerOutside, parameters: [], result: Nat, body: 2}
+
 definition{name: improveChecksPassed, parameters: [], result: Nat, body: 0}
 
 definition{name: improveChecksFailed, parameters: [], result: Nat, body: 1}
@@ -40,6 +42,10 @@ definition{name: improveConsentNone, parameters: [], result: Nat, body: 0}
 
 definition{name: improveConsentFresh, parameters: [], result: Nat, body: 1}
 
+definition{name: improveTaintedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: improveTaintedYes, parameters: [], result: Nat, body: 1}
+
 definition{name: improveAnswerKeep, parameters: [], result: Nat, body: 0}
 
 definition{name: improveAnswerAsk, parameters: [], result: Nat, body: 1}
@@ -57,7 +63,8 @@ structure{
     {name: seen, type: Nat},
     {name: target, type: Nat},
     {name: standing, type: Nat},
-    {name: consent, type: Nat}
+    {name: consent, type: Nat},
+    {name: tainted, type: Nat}
   ]
 }
 
@@ -75,7 +82,7 @@ definition{
   name: improveParseProposer,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (improveProposerAgent)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (improveProposerPerson)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (improveProposerAgent)) else (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (improveProposerPerson)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (improveProposerOutside)) else (ctor Option.none [Nat]))))
 }
 
 definition{
@@ -121,6 +128,13 @@ definition{
 }
 
 definition{
+  name: improveParseTainted,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (improveTaintedNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (improveTaintedYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
   name: improveSliceOf,
   parameters: [s : Bytes, start : Nat, count : Nat],
   result: Bytes,
@@ -143,12 +157,22 @@ definition{
 }
 
 definition{
+  name: improveDecodeField8,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat, v7 : Nat],
+  result: (Option ImproveRequest),
+  body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseTainted (improveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ImproveRequest])
+    | Option.some v8 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ImproveRequest] (record ImproveRequest {proposer := v1, checks := v2, heldout := v3, seen := v4, target := v5, standing := v6, consent := v7, tainted := v8})) else (ctor Option.none [ImproveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: improveDecodeField7,
   parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
   result: (Option ImproveRequest),
   body: (let e : Nat := (improveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (improveParseConsent (improveSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [ImproveRequest])
-    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ImproveRequest] (record ImproveRequest {proposer := v1, checks := v2, heldout := v3, seen := v4, target := v5, standing := v6, consent := v7})) else (ctor Option.none [ImproveRequest])))),
+    | Option.some v7 => (if (e <? (Foundation.Bytes::byteLength s)) then (improveDecodeField8 s (e + 1) v1 v2 v3 v4 v5 v6 v7) else (ctor Option.none [ImproveRequest])))),
   axioms: [Quot.sound, propext]
 }
 
@@ -244,18 +268,39 @@ definition{
   name: improveRule5,
   parameters: [request : ImproveRequest],
   result: Bool,
-  body: ((project request heldout) =? (improveHeldoutWorse))
+  body: (((project request target) =? (improveTargetImprover)) && ((project request proposer) =? (improveProposerOutside)))
 }
 
 definition{
   name: improveRule6,
   parameters: [request : ImproveRequest],
   result: Bool,
-  body: ((project request consent) =? (improveConsentFresh))
+  body: ((project request heldout) =? (improveHeldoutWorse))
 }
 
 definition{
   name: improveRule7,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request consent) =? (improveConsentFresh))
+}
+
+definition{
+  name: improveRule8,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request tainted) =? (improveTaintedYes))
+}
+
+definition{
+  name: improveRule9,
+  parameters: [request : ImproveRequest],
+  result: Bool,
+  body: ((project request proposer) =? (improveProposerOutside))
+}
+
+definition{
+  name: improveRule10,
   parameters: [request : ImproveRequest],
   result: Bool,
   body: (((project request heldout) =? (improveHeldoutBetter)) && ((project request standing) =? (improveStandingGranted)))
@@ -265,7 +310,7 @@ definition{
   name: improveJudge,
   parameters: [request : ImproveRequest],
   result: Nat,
-  body: (if (improveRule1 request) then (improveAnswerRefuse) else (if (improveRule2 request) then (improveAnswerRefuse) else (if (improveRule3 request) then (improveAnswerRefuse) else (if (improveRule4 request) then (improveAnswerRefuse) else (if (improveRule5 request) then (improveAnswerRefuse) else (if (improveRule6 request) then (improveAnswerKeep) else (if (improveRule7 request) then (improveAnswerKeep) else (improveAnswerAsk))))))))
+  body: (if (improveRule1 request) then (improveAnswerRefuse) else (if (improveRule2 request) then (improveAnswerRefuse) else (if (improveRule3 request) then (improveAnswerRefuse) else (if (improveRule4 request) then (improveAnswerRefuse) else (if (improveRule5 request) then (improveAnswerRefuse) else (if (improveRule6 request) then (improveAnswerRefuse) else (if (improveRule7 request) then (improveAnswerKeep) else (if (improveRule8 request) then (improveAnswerAsk) else (if (improveRule9 request) then (improveAnswerAsk) else (if (improveRule10 request) then (improveAnswerKeep) else (improveAnswerAsk)))))))))))
 }
 
 definition{
