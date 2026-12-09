@@ -317,7 +317,7 @@ function boot() {
   });
   const frontApp = startFrontApp({ layer: document.getElementById("front-app") });
   globalThis.hologramFrontApp = frontApp;
-  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), size: sizeHere });
+  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), size: sizeHere, onImage: () => marks() });
   globalThis.hologramLinuxEntry = linux;
   // Which Linux: Alpine or Ubuntu, in the View menu, only where the app's machine is (linux-entry.mjs keeps the choice).
   const marks = () => { for (const b of document.querySelectorAll("[data-linux]")) b.setAttribute("aria-pressed", String(b.dataset.linux === linux.state.image)); };
