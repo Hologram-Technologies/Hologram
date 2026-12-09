@@ -877,3 +877,17 @@ body.arr-dragging { user-select: none; cursor: grabbing; }
 .gh-plan { margin: 0; padding: 21px 21px 21px 44px; max-width: 720px; }
 .gh-plan li { margin: 5px 0; }
 .gh-plan .gh-why { list-style: none; margin-left: -21px; font-weight: 650; margin-bottom: 13px; }
+
+/* The home page has one scroller at every width, thin and quiet. The lab's narrow layout (shell.css, under 860px) lets
+   the document grow and scroll as well, which on the home page drew two full-height scrollbars side by side. */
+html:has(body.homeonly), body.homeonly { height: 100%; overflow: hidden; color-scheme: dark; }
+body.homeonly #stage { min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .14) transparent; }
+@media (prefers-color-scheme: light) {
+  html:has(body.homeonly), body.homeonly { color-scheme: light; }
+  body.homeonly #stage { scrollbar-color: rgb(0 0 0 / .2) transparent; }
+}
+/* The line that says which model the page was drawn from and how many of its claims are proved is for someone checking
+   the page, not for someone reading it: it shows only when the address asks for it (?details). */
+body.homeonly:not(.details) #homestatus { display: none; }
+/* So is the model's own closing note ("a value computed by a LexLean model"). */
+body.homeonly:not(.details) .lp.home .foot { display: none; }

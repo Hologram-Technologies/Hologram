@@ -12,7 +12,7 @@ export async function mount(frame, anchorOf) {
   const t0 = performance.now();
   const box = el("section"); box.id = "games"; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Games");
   const open = el("button", "g-open"); open.type = "button"; open.setAttribute("aria-label", "All games");
-  const what = el("div", "g-what"); what.append(el("div", "g-title", "Games"), el("div", "g-by", "Each one is a model. Press to play."));
+  const what = el("div", "g-what"); what.append(el("div", "g-title", "Games"), el("div", "g-by", "Press to play."));
   const list = el("div", "g-list"); list.setAttribute("aria-label", "Games");
   const all = el("button", "g-all", "See all"); all.type = "button"; all.setAttribute("aria-label", "See all games");
   box.append(open, what, all, list); frame.append(box);

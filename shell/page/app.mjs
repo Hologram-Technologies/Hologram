@@ -39,7 +39,7 @@ const homeMode = new URLSearchParams(location.search).has("home") || !["localhos
 // Framed: the page is the home of a frame that has its own field. The model then draws no field of its own, search text
 // comes in from the frame as event 2, and a link that leaves is reported to the frame as event 10 instead of followed.
 const framed = homeMode && new URLSearchParams(location.search).has("framed") && window.parent !== window;
-if (homeMode) { document.body.classList.add("viewonly", "homeonly"); $("page").classList.add("home"); document.title = "Hologram"; }
+if (homeMode) { document.body.classList.add("viewonly", "homeonly"); if (new URLSearchParams(location.search).has("details")) document.body.classList.add("details"); $("page").classList.add("home"); document.title = "Hologram"; }
 
 // A key for matching an answer to the text that was sent. It is local to this page and is not the model's address:
 // the address is LexLean's own source ID, which comes back with the projection (see `code.sourceId`).

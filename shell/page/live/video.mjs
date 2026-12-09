@@ -438,7 +438,7 @@ export async function mount(frame, anchorOf) {
     $(".f-rung").textContent = c.rung.h ? `${c.auto ? "Auto " : ""}${c.rung.h}p` : ""; $(".f-rung").hidden = !c.rung.h || (c.rungs?.length ?? 0) < 2;
     $(".f-sharp").setAttribute("aria-pressed", String(!!gpu && sharp)); $(".f-sharp").hidden = canvas.hidden;
     $(".f-edge").hidden = !c.live;
-    const k = $(".f-k"); k.hidden = !marked && !c.s.why; k.classList.toggle("bare", !marked); k.title = marked && c.s.last ? `Checked as it plays. Latest part: ${c.s.last}` : "About this film";
+    const k = $(".f-k"); k.hidden = !marked && !c.s.why; k.classList.toggle("bare", !marked); k.title = marked && c.s.last ? "Checked as it plays" : "About this film";
     if (k.dataset.on !== String(marked)) { k.dataset.on = String(marked); setMarkup(k, marked ? `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Verified</span>` : "<span>Info</span>"); }
     const bare = String(c.host ?? "").replace(/^(www|player|embed|geo|clips|play|fast|iframe|platform)\./, ""), site = { "youtube-nocookie.com": "YouTube", "youtube.com": "YouTube", "twitter.com": "X", "videodelivery.net": "Cloudflare Stream", "vkvideo.ru": "VK", "qq.com": "Tencent Video", "v.qq.com": "Tencent Video" }[bare] ?? bare;
     note.textContent = c.s.why ? c.s.why
