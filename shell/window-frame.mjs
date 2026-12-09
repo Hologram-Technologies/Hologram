@@ -366,14 +366,14 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       // A widget that plays nothing (the page's list says which) has no play button: its card opens it.
       const offer = offered.find((o) => o.key === w.key), plays = offer ? offer.plays : true;
       const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon(plays ? "note" : "app"));
-      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : plays ? words(w.playing ? "Pause" : "Play") : "" })));
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? (plays ? w.by || w.name : [w.name, w.by].filter(Boolean).join(" · ")) : plays ? words(w.playing ? "Pause" : "Play") : "" })));
       go.addEventListener("click", (e) => { e.stopPropagation(); if (offer?.address && !(w.loaded && plays && w.page !== "Dock")) return openPop(w, offer, card); const kind = pageKind(w.page); if (kind) openKind(kind); });
       const act = (word, iconName, press, on = false) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word), "aria-pressed": String(on) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
       const toggle = () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) { const kind = pageKind(w.page); if (kind) openKind(kind); } };
       // The line along the foot of the card is where the widget is in what it plays; pressed, it goes there.
       const line = w.length > 0 ? el("button", { class: "at", type: "button", tabindex: "-1", "aria-hidden": "true", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
       line?.addEventListener("click", (e) => { e.stopPropagation(); const r = line.getBoundingClientRect(); dock.press(w.key, "seek", Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * w.length); });
-      const card = el("div", { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) });
+      const card = el("div", { class: "wcard", "data-key": w.key, "data-playing": String(w.playing), "data-anchored": String(w.anchored) });
       const seek = () => {
         const box = el("input", { class: "wfind", type: "search", placeholder: words("Search"), "aria-label": words("Search"), maxlength: "80", autocomplete: "off", spellcheck: "false" });
         let typing = 0;
@@ -395,9 +395,9 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       const homing = act(onHome ? "Remove from Home" : "Add to Home", "home", () => (onHome ? desk.remove(w.key) : desk.place({ key: w.key, name: w.name, page: w.page })), onHome);
       const showing = CAN_MOVE && w.rect ? act("Picture", "image", () => { pictPref.mode = pictPref.mode === "off" ? "dock" : "off"; keepPict(); drawDock(); }, pictPref.mode !== "off") : null;
       card.append(...[slot, go, el("span", { class: "wbs" }, w.search ? act("Search", "search", seek) : null, showing, homing, w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null, plays ? act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle) : null, w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
-        act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line].filter(Boolean));
+        act(w.anchored ? "Let go" : "Keep here", w.anchored ? "x" : "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line].filter(Boolean));
       if (w.anchored && offer?.address && !w.loaded) idle(() => loadPop(w, offer));
-      dragWidget(card, { key: w.key, name: w.name, page: w.page }, "dock");
+      dragWidget(card, { key: w.key, name: w.name, page: w.page, anchored: w.anchored }, "dock");
       return card;
     }));
     syncPict(cards);
@@ -426,6 +426,12 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const dropAt = (x, y, from) => {
     const d = dotBtns.findIndex((b) => within(b, x, y));
     if (d >= 0) return { view: d + 1, node: dotBtns[d] };
+    // A card taken inside the column is put before the card it is let go on, or last.
+    if (from === "dock" && within(column, x, y)) {
+      const rows = [...held.querySelectorAll(".wcard")].filter((c) => !c.dataset.taken && c.dataset.anchored === "true");
+      const under = rows.find((c) => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      return under ? { before: under.dataset.key, node: under } : { before: "", node: rows.at(-1) ?? held, last: true };
+    }
     if (from !== "dock" && within(column, x, y)) return { held: true, node: column };
     if (from !== "tile" && within(home, x, y)) return { view: 0, node: home };
     return null;
@@ -444,7 +450,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
         }
         ghost.style.transform = `translate(${Math.round(m.clientX + 14)}px, ${Math.round(m.clientY + 12)}px)`;
         const z = dropAt(m.clientX, m.clientY, from);
-        if (z?.node !== zone?.node) { zone?.node.removeAttribute("data-drop"); z?.node.setAttribute("data-drop", "1"); }
+        if (z?.node !== zone?.node || z?.last !== zone?.last) { zone?.node.removeAttribute("data-drop"); z?.node.setAttribute("data-drop", z.last ? "after" : "1"); }
         zone = z;
       };
       const up = (u) => {
@@ -453,7 +459,9 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
         taking = false; wasDragged = true; setTimeout(() => { wasDragged = false; }, 0);
         ghost.hidden = true; delete document.documentElement.dataset.taking; delete node.dataset.taken; zone?.node.removeAttribute("data-drop");
         const it = { key: w.key, name: w.name, page: w.page || "Browser" };
-        if (u.type === "pointerup" && zone) { if (zone.held) dock.hold(it); else desk.place(it, zone.view || undefined); openPick(false); }
+        if (u.type === "pointerup" && zone) { if (zone.before !== undefined) { if (w.anchored) dock.move(w.key, zone.before); } else if (zone.held) dock.hold(it); else desk.place(it, zone.view || undefined); openPick(false); }
+        // A card of the column let go outside it, on nothing, is let go of.
+        else if (u.type === "pointerup" && from === "dock" && w.anchored && !within(column, u.clientX, u.clientY)) dock.unanchor(w.key);
         drawDock();
       };
       addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);

@@ -293,6 +293,9 @@
   html[data-taking] { cursor: grabbing; user-select: none; }
   html[data-taking] iframe { pointer-events: none; }
   [data-taken] { opacity: 0.45; }
+  #held .wcard { cursor: grab; }
+  #held .wcard[data-drop="1"] { box-shadow: 0 -2px 0 0 var(--t1); }
+  #held .wcard[data-drop="after"] { box-shadow: 0 2px 0 0 var(--t1); }
   .wtile .whead, #held .wcard, .wcard.tile, .prow { touch-action: none; }
   .wtile .whead { cursor: grab; }
   #col[data-drop]::after, #home[data-drop]::after { content: ""; position: absolute; inset: 6px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, currentColor 55%, transparent); background: color-mix(in srgb, currentColor 5%, transparent); pointer-events: none; z-index: 20; }

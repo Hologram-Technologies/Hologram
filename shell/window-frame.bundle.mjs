@@ -11514,7 +11514,16 @@ function qDock({ ask, kept = null, onChange = () => {
     for (let i = 0; i + 1 < table2.length; i += 2) if (table2[i] === w) return table2[i + 1];
     return 0;
   };
-  const save = () => kept?.write(list.flatMap((w, i) => flagOf(i + 1) % 2 === 1 ? [{ key: w.key, name: w.name, page: w.page }] : []));
+  let order = list.map((w) => w.key);
+  const rank = (key) => {
+    const i = order.indexOf(key);
+    return i < 0 ? order.length : i;
+  };
+  const save = () => {
+    const anchored = list.filter((_, i) => flagOf(i + 1) % 2 === 1).sort((a, b) => rank(a.key) - rank(b.key));
+    order = anchored.map((w) => w.key);
+    kept?.write(anchored.map((w) => ({ key: w.key, name: w.name, page: w.page })));
+  };
   const run = (op, w) => {
     chain2 = chain2.then(async () => {
       counts.asked += 1;
@@ -11620,7 +11629,18 @@ function qDock({ ask, kept = null, onChange = () => {
       if (w) w.found = null;
     },
     /** What the column holds now, in the model's order. */
-    cards: () => shown2.flatMap((w) => list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: void 0, from: void 0, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : []),
+    cards: () => shown2.flatMap((w) => list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: void 0, from: void 0, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : []).sort((a, b) => rank(a.key) - rank(b.key)),
+    /** Put an anchored widget before another in the column (`before` empty: last). The order is kept with the anchors. */
+    move(key, before = "") {
+      const w = at(key);
+      if (!w || flagOf(w) % 2 !== 1 || key === before) return false;
+      const rest = order.filter((k) => k !== key), to = before ? rest.indexOf(before) : -1;
+      rest.splice(to < 0 ? rest.length : to, 0, key);
+      order = rest;
+      save();
+      onChange();
+      return true;
+    },
     /** Every widget heard from this visit, held by the column or not. */
     known: () => list.flatMap((w, i) => w.loaded && !w.quiet ? [{ ...w, to: void 0, from: void 0, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : []),
     settled: () => chain2,
@@ -12920,7 +12940,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     held.replaceChildren(...cards.map((w) => {
       const offer = offered.find((o) => o.key === w.key), plays = offer ? offer.plays : true;
       const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon(plays ? "note" : "app"));
-      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : plays ? words(w.playing ? "Pause" : "Play") : "" })));
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? plays ? w.by || w.name : [w.name, w.by].filter(Boolean).join(" \xB7 ") : plays ? words(w.playing ? "Pause" : "Play") : "" })));
       go.addEventListener("click", (e) => {
         e.stopPropagation();
         if (offer?.address && !(w.loaded && plays && w.page !== "Dock")) return openPop(w, offer, card2);
@@ -12947,7 +12967,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         const r = line.getBoundingClientRect();
         dock.press(w.key, "seek", Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * w.length);
       });
-      const card2 = el("div", { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) });
+      const card2 = el("div", { class: "wcard", "data-key": w.key, "data-playing": String(w.playing), "data-anchored": String(w.anchored) });
       const seek = () => {
         const box = el("input", { class: "wfind", type: "search", placeholder: words("Search"), "aria-label": words("Search"), maxlength: "80", autocomplete: "off", spellcheck: "false" });
         let typing = 0;
@@ -12997,10 +13017,10 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null,
         plays ? act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle) : null,
         w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
-        act(w.anchored ? "Let go" : "Keep here", "pin", () => w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key), w.anchored)
+        act(w.anchored ? "Let go" : "Keep here", w.anchored ? "x" : "pin", () => w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key), w.anchored)
       ), line].filter(Boolean));
       if (w.anchored && offer?.address && !w.loaded) idle(() => loadPop(w, offer));
-      dragWidget(card2, { key: w.key, name: w.name, page: w.page }, "dock");
+      dragWidget(card2, { key: w.key, name: w.name, page: w.page, anchored: w.anchored }, "dock");
       return card2;
     }));
     syncPict(cards);
@@ -13044,6 +13064,14 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   const dropAt = (x, y, from) => {
     const d = dotBtns.findIndex((b) => within(b, x, y));
     if (d >= 0) return { view: d + 1, node: dotBtns[d] };
+    if (from === "dock" && within(column, x, y)) {
+      const rows = [...held.querySelectorAll(".wcard")].filter((c) => !c.dataset.taken && c.dataset.anchored === "true");
+      const under = rows.find((c) => {
+        const r = c.getBoundingClientRect();
+        return y < r.top + r.height / 2;
+      });
+      return under ? { before: under.dataset.key, node: under } : { before: "", node: rows.at(-1) ?? held, last: true };
+    }
     if (from !== "dock" && within(column, x, y)) return { held: true, node: column };
     if (from !== "tile" && within(home, x, y)) return { view: 0, node: home };
     return null;
@@ -13074,9 +13102,9 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         }
         ghost.style.transform = `translate(${Math.round(m.clientX + 14)}px, ${Math.round(m.clientY + 12)}px)`;
         const z = dropAt(m.clientX, m.clientY, from);
-        if (z?.node !== zone?.node) {
+        if (z?.node !== zone?.node || z?.last !== zone?.last) {
           zone?.node.removeAttribute("data-drop");
-          z?.node.setAttribute("data-drop", "1");
+          z?.node.setAttribute("data-drop", z.last ? "after" : "1");
         }
         zone = z;
       };
@@ -13096,10 +13124,12 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         zone?.node.removeAttribute("data-drop");
         const it = { key: w.key, name: w.name, page: w.page || "Browser" };
         if (u.type === "pointerup" && zone) {
-          if (zone.held) dock.hold(it);
+          if (zone.before !== void 0) {
+            if (w.anchored) dock.move(w.key, zone.before);
+          } else if (zone.held) dock.hold(it);
           else desk.place(it, zone.view || void 0);
           openPick(false);
-        }
+        } else if (u.type === "pointerup" && from === "dock" && w.anchored && !within(column, u.clientX, u.clientY)) dock.unanchor(w.key);
         drawDock();
       };
       addEventListener("pointermove", move);

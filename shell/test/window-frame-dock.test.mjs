@@ -184,3 +184,21 @@ test("of two copies of one widget, the one that last began to play is the one he
   await dock.notice(says(MUSIC, "paused", { title: "So What" }), { page: "Browser", from: tab });
   assert.deepEqual(keys(dock), [], "a copy whose frame is gone is not waited on");
 });
+
+test("anchored widgets keep the order the person puts them in", async () => {
+  const mine = { list: [], read() { return this.list; }, write(l) { this.list = l; } };
+  const dock = qDock({ ask, kept: mine });
+  await dock.hold({ key: MUSIC, name: "Music" }); await dock.hold({ key: VIDEO, name: "Video" }); await dock.hold({ key: WALLET, name: "Wallet" });
+  assert.deepEqual(keys(dock), [MUSIC, VIDEO, WALLET]);
+  assert.equal(dock.move(WALLET, MUSIC), true);
+  assert.deepEqual(keys(dock), [WALLET, MUSIC, VIDEO]);
+  dock.move(WALLET);
+  assert.deepEqual(keys(dock), [MUSIC, VIDEO, WALLET]);
+  dock.move(VIDEO, MUSIC);
+  assert.deepEqual(mine.list.map((w) => w.key), [VIDEO, MUSIC, WALLET], "and the order is kept");
+  const next = qDock({ ask, kept: mine });
+  await next.settled();
+  assert.deepEqual(keys(next), [VIDEO, MUSIC, WALLET]);
+  await dock.unanchor(MUSIC);
+  assert.deepEqual(keys(dock), [VIDEO, WALLET]);
+});

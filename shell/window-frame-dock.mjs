@@ -89,7 +89,14 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
   let table = list.flatMap((_, i) => [i + 1, 1]), shown = [], view = 0, viewing = "", chain = Promise.resolve();
   const counts = { asked: 0, refused: 0 };
   const flagOf = (w) => { for (let i = 0; i + 1 < table.length; i += 2) if (table[i] === w) return table[i + 1]; return 0; };
-  const save = () => kept?.write(list.flatMap((w, i) => (flagOf(i + 1) % 2 === 1 ? [{ key: w.key, name: w.name, page: w.page }] : [])));
+  // The order the person put their anchored widgets in: the kept list's own order. One never placed comes last.
+  let order = list.map((w) => w.key);
+  const rank = (key) => { const i = order.indexOf(key); return i < 0 ? order.length : i; };
+  const save = () => {
+    const anchored = list.filter((_, i) => flagOf(i + 1) % 2 === 1).sort((a, b) => rank(a.key) - rank(b.key));
+    order = anchored.map((w) => w.key);
+    kept?.write(anchored.map((w) => ({ key: w.key, name: w.name, page: w.page })));
+  };
   const run = (op, w) => {
     chain = chain.then(async () => {
       counts.asked += 1;
@@ -174,7 +181,16 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
     /** Forget what a search found (the person closed it). */
     forget(key) { const w = list[at(key) - 1]; if (w) w.found = null; },
     /** What the column holds now, in the model's order. */
-    cards: () => shown.flatMap((w) => (list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: undefined, from: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])),
+    cards: () => shown.flatMap((w) => (list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: undefined, from: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])).sort((a, b) => rank(a.key) - rank(b.key)),
+    /** Put an anchored widget before another in the column (`before` empty: last). The order is kept with the anchors. */
+    move(key, before = "") {
+      const w = at(key);
+      if (!w || flagOf(w) % 2 !== 1 || key === before) return false;
+      const rest = order.filter((k) => k !== key), to = before ? rest.indexOf(before) : -1;
+      rest.splice(to < 0 ? rest.length : to, 0, key);
+      order = rest; save(); onChange();
+      return true;
+    },
     /** Every widget heard from this visit, held by the column or not. */
     known: () => list.flatMap((w, i) => (w.loaded && !w.quiet ? [{ ...w, to: undefined, from: undefined, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : [])),
     settled: () => chain,
