@@ -688,6 +688,22 @@ var init_wasm = __esm({
 });
 
 // hash.mjs
+var hash_exports = {};
+__export(hash_exports, {
+  Blake3: () => Blake3,
+  blake3: () => blake32,
+  blake3Extended: () => blake3Extended2,
+  blake3Hex: () => blake3Hex,
+  chooseEngines: () => chooseEngines,
+  engine: () => engine,
+  engines: () => engines,
+  kappa: () => kappa,
+  ready: () => ready,
+  readyWithin: () => readyWithin,
+  sha256Hex: () => sha256Hex,
+  sha256HexSync: () => sha256HexSync2,
+  toHex: () => toHex
+});
 function digestIn(prefix, bytes) {
   wasm[`${prefix}_reset`]();
   return feed(prefix, bytes);
@@ -723,6 +739,10 @@ function timed(probe) {
   }
   if (!pinned) chosen.blake3 = chosen.sha256 = best.wasm >= best.js ? "wasm" : "js";
 }
+function chooseEngines(engines2) {
+  pinned = true;
+  for (const digest of ["blake3", "sha256"]) if (engines2[digest] === "wasm" || engines2[digest] === "js") chosen[digest] = engines2[digest];
+}
 function blake32(bytes, length = 32) {
   if (!usesWasm("blake3") || length !== 32 || !isBytes(bytes) || bytes.length < SMALL) return blake3(bytes, length);
   return digestIn("b3", bytes);
@@ -736,7 +756,7 @@ function sha256HexSync2(bytes) {
   if (!usesWasm("sha256") || !isBytes(bytes) || bytes.length < SMALL) return sha256HexSync(bytes);
   return toHex(digestIn("sha256", bytes));
 }
-var SMALL, wasm, chosen, FIRST, pinned, bytesOf, isBytes, ready, usesWasm, readyWithin, blake3Hex, kappa;
+var SMALL, wasm, chosen, FIRST, pinned, bytesOf, isBytes, ready, usesWasm, readyWithin, engine, engines, blake3Hex, kappa;
 var init_hash = __esm({
   "hash.mjs"() {
     init_blake3();
@@ -780,6 +800,8 @@ var init_hash = __esm({
     })();
     usesWasm = (digest) => wasm !== null && chosen[digest] === "wasm";
     readyWithin = (ms) => FIRST === "js" ? Promise.resolve() : Promise.race([ready, new Promise((settle) => setTimeout(settle, ms))]);
+    engine = () => usesWasm("blake3") ? "wasm" : "js";
+    engines = () => ({ blake3: usesWasm("blake3") ? "wasm" : "js", sha256: usesWasm("sha256") ? "wasm" : "js" });
     blake3Hex = (bytes) => toHex(blake32(bytes));
     kappa = (bytes) => `blake3:${blake3Hex(bytes)}`;
   }
@@ -3294,31 +3316,31 @@ var init_verify = __esm({
         }
       }
       function readArchive(bytes, budget = BUDGET) {
-        const refuse3 = (problem, check = "archive.table") => ({ problem, check });
+        const refuse5 = (problem, check = "archive.table") => ({ problem, check });
         const version = versionOf(bytes);
-        if (version === null) return refuse3("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
-        if (bytes.length < 8 + SEAL_LENGTH2) return refuse3("the UORC archive is truncated");
+        if (version === null) return refuse5("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
+        if (bytes.length < 8 + SEAL_LENGTH2) return refuse5("the UORC archive is truncated");
         const preimage = bytes.subarray(0, bytes.length - SEAL_LENGTH2);
         const seal = Array.from(bytes.subarray(bytes.length - SEAL_LENGTH2), (b) => b.toString(16).padStart(2, "0")).join("");
-        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse3("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
+        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse5("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
         let read = readUleb2(preimage, 8);
-        if (!read) return refuse3("the object count is not a ULEB128");
+        if (!read) return refuse5("the object count is not a ULEB128");
         const [count] = read;
-        if (count === 0 || count > budget.objects) return refuse3(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
+        if (count === 0 || count > budget.objects) return refuse5(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
         let at = read[1];
         const lengths = [];
         let total = 0;
         for (let i = 0; i < count; i++) {
           read = readUleb2(preimage, at);
-          if (!read) return refuse3("an object length is not a ULEB128");
+          if (!read) return refuse5("an object length is not a ULEB128");
           total += read[0];
-          if (total > budget.bytes) return refuse3("the archive exceeds the decode budget");
+          if (total > budget.bytes) return refuse5("the archive exceeds the decode budget");
           lengths.push(read[0]);
           at = read[1];
         }
         read = readUleb2(preimage, at);
-        if (!read) return refuse3("the body length is not a ULEB128");
-        if (read[0] !== total || preimage.length - read[1] !== total) return refuse3("the body length disagrees with the objects, or the archive has trailing bytes");
+        if (!read) return refuse5("the body length is not a ULEB128");
+        if (read[0] !== total || preimage.length - read[1] !== total) return refuse5("the body length disagrees with the objects, or the archive has trailing bytes");
         let offset = read[1];
         const objects = lengths.map((length, index) => {
           const object = { index, offset, length, bytes: preimage.subarray(offset, offset + length) };
@@ -3431,7 +3453,7 @@ var init_verify = __esm({
           return section;
         });
         const at = (index) => known ? facts.sections[index] : void 0;
-        const labelOf2 = (index) => at(index)?.label ?? (at(index) ? kappa4(at(index).payload, version) : void 0);
+        const labelOf3 = (index) => at(index)?.label ?? (at(index) ? kappa4(at(index).payload, version) : void 0);
         {
           const problems = [];
           const decoded2 = at(0) ? decode(at(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
@@ -3450,8 +3472,8 @@ var init_verify = __esm({
           if (problems.length === 0) facts.documents.manifest = manifest;
           add("documents", "manifest.wire", problems.length === 0, problems.length === 0 ? `the holo manifest is canonical ${format.manifest}` : problems.join("; "));
           if (manifest && problems.length === 0) {
-            const expected = [1, 3, 4, 5, 6, ...optional.map((_, i) => ROLES2.length + i)].map((i) => ({ kappa: labelOf2(i), length: at(i).length, role: roleAt(i) }));
-            const ok = canonical(manifest.objects) === canonical(expected) && manifest.requires === labelOf2(3) && canonical(manifest.layers) === canonical(layersOf(labelOf2(4), labelOf2(5), manifest.layers[0]?.contract));
+            const expected = [1, 3, 4, 5, 6, ...optional.map((_, i) => ROLES2.length + i)].map((i) => ({ kappa: labelOf3(i), length: at(i).length, role: roleAt(i) }));
+            const ok = canonical(manifest.objects) === canonical(expected) && manifest.requires === labelOf3(3) && canonical(manifest.layers) === canonical(layersOf(labelOf3(4), labelOf3(5), manifest.layers[0]?.contract));
             add("archive", "blob.labels", ok, ok ? `all ${expected.length} objects match the \u03BA the manifest gives them` : "the manifest's \u03BA-labels and lengths are not those of the objects in their roles");
           } else skip("archive", "blob.labels", "not checked: manifest.wire failed");
         }
@@ -3484,7 +3506,7 @@ var init_verify = __esm({
         const modelBlob = at(CONTENT.model);
         if (!provenance) skip("documents", "model.schema", "not checked: provenance.schema failed");
         else documentCheck("model.schema", "the model document", modelBlob, (v) => modelSchemas.has(v?.schema) ? spec.SCHEMAS[v.schema] : null, "modelDocument");
-        if (known) for (const [role, index] of Object.entries(CONTENT)) facts.roles[role] = labelOf2(index);
+        if (known) for (const [role, index] of Object.entries(CONTENT)) facts.roles[role] = labelOf3(index);
         const optionalProblems = [];
         if (known) {
           const optionalAt = (role) => optional.includes(role) ? at(ROLES2.length + optional.indexOf(role)) : void 0;
@@ -3508,14 +3530,14 @@ var init_verify = __esm({
         } else {
           const problems = [];
           for (const [role, recorded, actual] of [
-            ["guest", provenance.guest_content_kappa, labelOf2(4)],
-            ["model", provenance.model_content_kappa, labelOf2(6)],
-            ["application", provenance.application_kappa, labelOf2(0)]
+            ["guest", provenance.guest_content_kappa, labelOf3(4)],
+            ["model", provenance.model_content_kappa, labelOf3(6)],
+            ["application", provenance.application_kappa, labelOf3(0)]
           ]) {
             if (recorded !== actual) problems.push(`the provenance ${role} ${recorded} is not the ${role} object ${actual}`);
           }
           const binding = provenance.view_binding;
-          if (binding?.tag === "present" && binding.view_content_kappa !== labelOf2(5)) problems.push(`the provenance view ${binding.view_content_kappa} is not the view object ${labelOf2(5)}`);
+          if (binding?.tag === "present" && binding.view_content_kappa !== labelOf3(5)) problems.push(`the provenance view ${binding.view_content_kappa} is not the view object ${labelOf3(5)}`);
           problems.push(...optionalProblems);
           add("documents", "references", problems.length === 0, problems.length === 0 ? "the manifest and the provenance name the same objects" : problems.join("; "));
         }
@@ -3779,11 +3801,11 @@ var init_verify = __esm({
       }
       const BASE643 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
       const BASE64_VALUE = (() => {
-        const table = {};
-        for (let i = 0; i < 64; i++) table[BASE643[i]] = i;
-        table["-"] = 62;
-        table._ = 63;
-        return table;
+        const table2 = {};
+        for (let i = 0; i < 64; i++) table2[BASE643[i]] = i;
+        table2["-"] = 62;
+        table2._ = 63;
+        return table2;
       })();
       function fromBase64(text) {
         if (typeof text !== "string") throw new Error("base64 text expected");
@@ -4475,7 +4497,7 @@ var init_verify = __esm({
         const need = (n) => {
           if (at + n > bytes.length) throw new Unreadable("the module ends inside a section");
         };
-        const self = {
+        const self2 = {
           get at() {
             return at;
           },
@@ -4489,21 +4511,21 @@ var init_verify = __esm({
           leb() {
             let result = 0;
             for (let shift = 0; shift < 35; shift += 7) {
-              const byte = self.byte();
+              const byte = self2.byte();
               result += (byte & 127) * 2 ** shift;
               if (byte < 128) return result;
             }
             throw new Unreadable("a LEB128 integer is longer than 5 bytes");
           },
           name() {
-            const length = self.leb();
+            const length = self2.leb();
             need(length);
             const text = utf83.decode(bytes.subarray(at, at + length));
             at += length;
             return text;
           }
         };
-        return self;
+        return self2;
       }
       function limits(r) {
         const flag = r.byte();
@@ -5743,9 +5765,9 @@ var init_verify = __esm({
       }
       function schemaErrors(path, value) {
         const errors2 = validate(SCHEMA_FILES[path], value);
-        const shown = errors2.slice(0, 3).map((e) => `${e.path} ${e.message}`);
-        if (errors2.length > 3) shown.push(`and ${errors2.length - 3} more`);
-        return shown.join("; ");
+        const shown2 = errors2.slice(0, 3).map((e) => `${e.path} ${e.message}`);
+        if (errors2.length > 3) shown2.push(`and ${errors2.length - 3} more`);
+        return shown2.join("; ");
       }
       function decodeSection(bytes, row) {
         const body = bytes.subarray(row.offset, row.offset + row.length);
@@ -6164,7 +6186,7 @@ var init_verify = __esm({
         }));
         const { manifest, provenance, modelDocument } = facts.documents;
         const application = modelDocument?.application ?? {};
-        const labelOf2 = (role) => orNull(objectOf(role) && labelFor(objectOf(role).payload));
+        const labelOf3 = (role) => orNull(objectOf(role) && labelFor(objectOf(role).payload));
         const capabilities = objectOf("capabilities");
         const guest = objectOf("guest");
         const model = objectOf("model");
@@ -6180,7 +6202,7 @@ var init_verify = __esm({
           digest: kappaOf(bytes),
           footer: facts.footer.stored,
           sections,
-          manifest: manifest ? { uri: manifest.schema, labels: { capability_set: labelOf2("capabilities"), guest: labelOf2("guest"), view: labelOf2("view") }, ...MANIFEST_SUFFIX_FIELDS2 } : null,
+          manifest: manifest ? { uri: manifest.schema, labels: { capability_set: labelOf3("capabilities"), guest: labelOf3("guest"), view: labelOf3("view") }, ...MANIFEST_SUFFIX_FIELDS2 } : null,
           model: modelDocument && model ? {
             schema: orNull(modelDocument.schema),
             name: orNull(application.name),
@@ -6207,7 +6229,7 @@ var init_verify = __esm({
           } : null,
           world: contract && capabilities ? {
             ...describeWorld(contract, guest ? guest.payload : null),
-            capability_set: { label: labelOf2("capabilities"), empty: hex4(capabilities.payload) === spec.CAPABILITY_SET.EMPTY_HEX }
+            capability_set: { label: labelOf3("capabilities"), empty: hex4(capabilities.payload) === spec.CAPABILITY_SET.EMPTY_HEX }
           } : null,
           attestations: [],
           verification: { footer: status("archive.footer"), labels: status("blob.labels"), cross_references: status("references") }
@@ -6397,7 +6419,7 @@ var init_verify = __esm({
         }
         return [...require2];
       }
-      const LABEL2 = /^blake3:[0-9a-f]{64}$/;
+      const LABEL4 = /^blake3:[0-9a-f]{64}$/;
       const ID = /^[0-9a-f]{64}$/;
       const orNullOf = (pattern, value) => typeof value === "string" && pattern.test(value) ? value : null;
       async function reprovedOf(reprove, bytes) {
@@ -6418,7 +6440,7 @@ var init_verify = __esm({
         }));
         const passed = result.passed === true && theorems.length > 0 && theorems.every((t) => t.status === "proved");
         const reason = passed ? null : typeof result.reason === "string" && result.reason !== "" ? result.reason : "The kernel did not accept a proof of every theorem.";
-        return { passed, theorems, semantic_id: orNullOf(ID, result.semantic_id), kernel: orNullOf(LABEL2, result.kernel), library: orNullOf(LABEL2, result.library), reason };
+        return { passed, theorems, semantic_id: orNullOf(ID, result.semantic_id), kernel: orNullOf(LABEL4, result.kernel), library: orNullOf(LABEL4, result.library), reason };
       }
       async function sourcesOf(relex, bytes, present) {
         const claim = { present, matchesSnapshot: null, semantic_id: null, lexlean: null, reason: present ? null : "The holo carries no sources object." };
@@ -6437,7 +6459,7 @@ var init_verify = __esm({
           present,
           matchesSnapshot: matches2,
           semantic_id: orNullOf(ID, result.semantic_id),
-          lexlean: orNullOf(LABEL2, result.lexlean),
+          lexlean: orNullOf(LABEL4, result.lexlean),
           reason: matches2 ? null : typeof result.reason === "string" && result.reason !== "" ? result.reason : "The sources do not give the holo's snapshot."
         };
       }
@@ -9374,6 +9396,265 @@ var init_src = __esm({
   }
 });
 
+// vendor/prism-code/src/journey/proof-cache.mjs
+function derive(domain, operands) {
+  const parts = [domain, ...operands].map((part) => enc.encode(part));
+  const bytes = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
+  const view = new DataView(bytes.buffer);
+  let at = 0;
+  for (const part of parts) {
+    view.setUint32(at, part.length, true);
+    bytes.set(part, at + 4);
+    at += 4 + part.length;
+  }
+  return kappa(bytes);
+}
+var enc, dec;
+var init_proof_cache = __esm({
+  "vendor/prism-code/src/journey/proof-cache.mjs"() {
+    init_hash();
+    enc = new TextEncoder();
+    dec = new TextDecoder("utf-8", { fatal: true });
+  }
+});
+
+// kernel.mjs
+var kernel_exports = {};
+__export(kernel_exports, {
+  ANSWER_MEMO: () => ANSWER_MEMO,
+  kappa: () => kappa3,
+  loadKernels: () => loadKernels,
+  onDemandKernel: () => onDemandKernel,
+  onDemandOf: () => onDemandOf,
+  openKernels: () => openKernels,
+  pinnedCount: () => pinnedCount,
+  sha256: () => sha2562
+});
+async function openKernels({ holoBytes, pin, sha256: second = null, vectors = null, onDemand = [] }) {
+  const loaded = await loadKernels({ holoBytes, pin, sha256: second, onDemand });
+  return loaded.withVectors(pinnedCount(vectors) ?? await loaded.replay());
+}
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
+  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse2("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
+  const second256 = sha2562(holoBytes);
+  second256.catch(() => {
+  });
+  await readyWithin(30);
+  let parsed;
+  try {
+    parsed = await parseArchiveAsync(holoBytes);
+  } catch (error) {
+    const address2 = kappa3(holoBytes);
+    if (address2 !== pin) refuse2("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
+    throw error;
+  }
+  const address = parsed.format === 6 ? parsed.kappa : kappa3(holoBytes);
+  if (address !== pin) refuse2("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
+  const also = await second256;
+  if (second !== null && also !== second) refuse2("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
+  const holo = await loadArchive(parsed, { capabilities: null, capabilitySet: void 0, allowUnverified: false });
+  if (holo.identities?.verified !== true) refuse2("kernel.unverified", "the kernel holo does not verify");
+  const answered = /* @__PURE__ */ new Map();
+  const ask = (word, line) => {
+    const request = `${word} ${line}`;
+    const known = answered.get(request);
+    if (known) {
+      answered.delete(request);
+      answered.set(request, known);
+      return known;
+    }
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) {
+        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
+        if (typeof kept === "string") return kept;
+      }
+      const answer = dec2.decode(await holo.dispatch(enc2.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {
+      });
+      return answer;
+    })();
+    answered.set(request, asking);
+    asking.catch(() => {
+      if (answered.get(request) === asking) answered.delete(request);
+    });
+    while (answered.size > KEPT_ANSWERS) answered.delete(answered.keys().next().value);
+    return asking;
+  };
+  return {
+    address,
+    sha256: also,
+    fingerprint: holo.identities.archiveFingerprint ?? null,
+    ask,
+    async replay() {
+      const replay2 = await holo.acceptance();
+      if (replay2.total === 0 || replay2.failed.length !== 0) refuse2("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
+      return replay2.total;
+    }
+  };
+}
+function onDemandKernel(kernel, memo = null) {
+  let opening = null;
+  const open2 = () => {
+    opening ??= (async () => {
+      const opened2 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
+      if (pinnedCount(kernel.vectors) === null) await opened2.replay();
+      return opened2;
+    })();
+    opening.catch(() => {
+      opening = null;
+    });
+    return opening;
+  };
+  return { ask: (word, line) => open2().then((opened2) => opened2.ask(word, line)) };
+}
+async function loadKernels({ holoBytes, pin, sha256: second = null, onDemand = [] }) {
+  const memo = { current: null };
+  const opened2 = await openHolo({ holoBytes, pin, sha256: second, memo });
+  const byWord = /* @__PURE__ */ new Map();
+  for (const kernel of onDemand) {
+    const later = onDemandKernel(kernel, memo);
+    for (const word of kernel.words ?? []) byWord.set(word, later);
+  }
+  const keepAnswersIn = (store) => {
+    memo.current = store && typeof store.get === "function" && typeof store.put === "function" ? store : null;
+  };
+  const kernels = {};
+  for (const [name, word] of Object.entries(WORDS)) {
+    const holo = byWord.get(word) ?? opened2;
+    kernels[name] = Object.freeze({ name: word, source: holo === opened2 ? "holo" : "holo, opened when first asked", decide: (line) => holo.ask(word, String(line)) });
+  }
+  return Object.freeze({
+    address: opened2.address,
+    sha256: opened2.sha256,
+    replay: opened2.replay,
+    // keepAnswersIn is not enumerable: what a page lists of this object is its kernels and their facts.
+    withVectors: (vectors) => Object.freeze(Object.defineProperty({ address: opened2.address, sha256: opened2.sha256, fingerprint: opened2.fingerprint, vectors, ...kernels }, "keepAnswersIn", { value: keepAnswersIn, enumerable: false }))
+  });
+}
+var enc2, dec2, sha2562, refuse2, KEPT_ANSWERS, ANSWER_MEMO, UNKEPT, WORDS, kappa3, pinnedCount, onDemandOf;
+var init_kernel = __esm({
+  "kernel.mjs"() {
+    init_src();
+    init_hash();
+    init_proof_cache();
+    enc2 = new TextEncoder();
+    dec2 = new TextDecoder();
+    sha2562 = async (bytes) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    refuse2 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+    KEPT_ANSWERS = 512;
+    ANSWER_MEMO = "holospace/kernel-answer/1";
+    UNKEPT = /* @__PURE__ */ new Set(["admission"]);
+    WORDS = Object.freeze({
+      launchVerdict: "verdict",
+      admission: "admission",
+      isolation: "isolation",
+      capabilityGate: "gate",
+      lifecycle: "lifecycle",
+      ideBoundary: "ide",
+      programImports: "imports",
+      process: "process",
+      command: "command",
+      commandLine: "line",
+      routing: "route",
+      start: "start",
+      blocking: "blocking",
+      builtin: "builtin",
+      semver: "semver",
+      resolve: "resolve",
+      tree: "tree",
+      install: "install",
+      substitute: "substitute",
+      format: "format",
+      egress: "egress",
+      secret: "secret",
+      model: "model",
+      context: "context",
+      tool: "tool",
+      bridge: "bridge",
+      apply: "apply",
+      memo: "memo",
+      toolchain: "toolchain",
+      hunk: "hunk",
+      ghost: "ghost",
+      instruct: "instruct",
+      exec: "exec",
+      taint: "taint",
+      index: "index",
+      claim: "claim",
+      remember: "remember",
+      weights: "weights",
+      review: "review",
+      policy: "policy",
+      delegate: "delegate",
+      ingest: "ingest",
+      extract: "extract",
+      ground: "ground",
+      cite: "cite",
+      publish: "publish",
+      curate: "curate",
+      source: "source",
+      door: "door",
+      account: "account",
+      arrive: "arrive",
+      extend: "extend",
+      improve: "improve",
+      repair: "repair",
+      roster: "roster",
+      hold: "hold",
+      budget: "budget",
+      peer: "peer",
+      carry: "carry",
+      serve: "serve",
+      flow: "flow",
+      reach: "reach",
+      profile: "profile",
+      outbound: "outbound",
+      quota: "quota",
+      pull: "pull",
+      workload: "workload",
+      share: "share",
+      join: "join",
+      scale: "scale",
+      sleep: "sleep",
+      size: "size",
+      attach: "attach",
+      cores: "cores",
+      bind: "bind",
+      kind: "kind",
+      name: "name",
+      ready: "ready",
+      same: "same",
+      say: "say",
+      voice: "voice",
+      turn: "turn",
+      relay: "relay",
+      place: "place",
+      hear: "hear",
+      speak: "speak",
+      end: "end",
+      manner: "manner",
+      appwindow: "appwindow",
+      appdialog: "appdialog",
+      appfile: "appfile",
+      appfetch: "appfetch",
+      appexternal: "appexternal",
+      appipc: "appipc",
+      appapi: "appapi",
+      desk: "desk",
+      panel: "panel",
+      side: "side",
+      card: "card"
+    });
+    kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
+    pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
+    onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
+  }
+});
+
 // trusted-types.mjs
 var trusted_types_exports = {};
 __export(trusted_types_exports, {
@@ -9415,6 +9696,476 @@ var init_trusted_types = __esm({
   "trusted-types.mjs"() {
     POLICY2 = "holospace";
     HELD = Symbol.for("holospace.trusted-types");
+  }
+});
+
+// backing.mjs
+function memoryBacking(map = /* @__PURE__ */ new Map()) {
+  return {
+    kind: "memory",
+    durable: false,
+    get: async (path) => map.has(path) ? map.get(path).slice() : null,
+    has: async (path) => map.has(path),
+    put: async (path, bytes) => {
+      map.set(path, bytes.slice());
+    },
+    delete: async (path) => {
+      map.delete(path);
+    },
+    keys: async (prefix = "") => [...map.keys()].filter((path) => path.startsWith(prefix)).sort()
+  };
+}
+async function opfsBacking(rootName = "holospace-store") {
+  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(rootName, { create: true });
+  const inWorker = typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope;
+  const sync = inWorker && typeof globalThis.FileSystemFileHandle?.prototype?.createSyncAccessHandle === "function";
+  if (!sync && typeof globalThis.FileSystemFileHandle?.prototype?.createWritable !== "function") refuse3("store.backing", "this context cannot write to the file system");
+  const fileAt = async (path, create) => {
+    const parts = path.split("/");
+    let dir = root;
+    for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create });
+    return [dir, parts.at(-1)];
+  };
+  const missing = (error) => error?.name === "NotFoundError" || error?.name === "TypeMismatchError";
+  const busy = (error) => error?.name === "NoModificationAllowedError" || error?.name === "InvalidStateError";
+  const opened2 = async (file) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await file.createSyncAccessHandle();
+      } catch (error) {
+        if (!busy(error)) throw error;
+        if (attempt >= 40) refuse3("store.busy", "the store is being written by another tab and did not come free");
+        await new Promise((wait) => setTimeout(wait, 25));
+      }
+    }
+  };
+  return {
+    kind: "opfs",
+    durable: true,
+    async get(path) {
+      let file;
+      try {
+        const [dir, name] = await fileAt(path, false);
+        file = await dir.getFileHandle(name);
+      } catch (error) {
+        if (missing(error)) return null;
+        throw error;
+      }
+      if (!sync) return new Uint8Array(await (await file.getFile()).arrayBuffer());
+      const handle = await opened2(file);
+      try {
+        const bytes = new Uint8Array(handle.getSize());
+        handle.read(bytes, { at: 0 });
+        return bytes;
+      } finally {
+        handle.close();
+      }
+    },
+    async has(path) {
+      try {
+        const [dir, name] = await fileAt(path, false);
+        await dir.getFileHandle(name);
+        return true;
+      } catch (error) {
+        if (missing(error)) return false;
+        throw error;
+      }
+    },
+    async put(path, bytes) {
+      const [dir, name] = await fileAt(path, true);
+      const file = await dir.getFileHandle(name, { create: true });
+      if (!sync) {
+        const stream = await file.createWritable();
+        try {
+          await stream.write(bytes);
+          await stream.close();
+        } catch (error) {
+          await stream.abort().catch(() => {
+          });
+          throw error;
+        }
+        return;
+      }
+      const handle = await opened2(file);
+      try {
+        handle.truncate(0);
+        handle.write(bytes, { at: 0 });
+        handle.flush();
+      } finally {
+        handle.close();
+      }
+    },
+    async delete(path) {
+      try {
+        const [dir, name] = await fileAt(path, false);
+        await dir.removeEntry(name);
+      } catch (error) {
+        if (!missing(error)) throw error;
+      }
+    },
+    /** Every path held under a prefix, in order. A folder that is not there holds nothing. */
+    async keys(prefix = "") {
+      const out = [];
+      const walk = async (dir, at) => {
+        for await (const [name, handle] of dir.entries()) {
+          const path = at === "" ? name : `${at}/${name}`;
+          if (handle.kind === "directory") {
+            if (prefix.startsWith(`${path}/`) || path.startsWith(prefix) || `${path}/`.startsWith(prefix)) await walk(handle, path);
+          } else if (path.startsWith(prefix)) out.push(path);
+        }
+      };
+      await walk(root, "");
+      return out.sort();
+    }
+  };
+}
+async function idbBacking(name = "holospace-store", { indexedDB = globalThis.indexedDB } = {}) {
+  const STORE2 = "files";
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE2);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(Object.assign(new Error("the IndexedDB store is held open elsewhere"), { code: "store.backing" }));
+  });
+  const run = (mode, act) => new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE2, mode);
+    const request = act(transaction.objectStore(STORE2));
+    let value;
+    request.onsuccess = () => {
+      value = request.result;
+    };
+    transaction.oncomplete = () => resolve(value);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error ?? new Error("the IndexedDB transaction was aborted"));
+  });
+  const bytesOf3 = (value) => value === void 0 ? null : value instanceof Uint8Array ? value : new Uint8Array(value);
+  return {
+    kind: "indexeddb",
+    durable: true,
+    get: async (path) => bytesOf3(await run("readonly", (s) => s.get(path))),
+    has: async (path) => await run("readonly", (s) => s.count(path)) > 0,
+    put: async (path, bytes) => {
+      await run("readwrite", (s) => s.put(bytes.slice(), path));
+    },
+    delete: async (path) => {
+      await run("readwrite", (s) => s.delete(path));
+    },
+    keys: async (prefix = "") => (await run("readonly", (s) => s.getAllKeys(prefix ? IDBKeyRange.bound(prefix, `${prefix}\uFFFF`) : void 0))).map(String).filter((path) => path.startsWith(prefix)).sort()
+  };
+}
+async function cacheBacking(name = "holospace-store") {
+  const cache = await caches.open(name);
+  const url = (path) => new URL(`/_holospace-store/${path}`, self.location.origin).href;
+  return {
+    kind: "cache",
+    durable: true,
+    get: async (path) => {
+      const hit = await cache.match(url(path));
+      return hit ? new Uint8Array(await hit.arrayBuffer()) : null;
+    },
+    has: async (path) => Boolean(await cache.match(url(path))),
+    put: async (path, bytes) => {
+      await cache.put(url(path), new Response(bytes, { headers: { "content-type": "application/octet-stream" } }));
+    },
+    delete: async (path) => {
+      await cache.delete(url(path));
+    },
+    keys: async (prefix = "") => (await cache.keys()).map((request) => new URL(request.url).pathname.slice("/_holospace-store/".length)).filter((path) => path.startsWith(prefix)).sort()
+  };
+}
+function serveBacking(scope, opening) {
+  scope.onmessage = async ({ data }) => {
+    const { id, op, path, bytes } = data;
+    try {
+      const backing = await opening;
+      if (op === "open") return scope.postMessage({ id, ok: true, value: { kind: backing.kind, durable: backing.durable } });
+      if (!["get", "has", "put", "delete", "keys"].includes(op)) throw Object.assign(new Error(`unknown request ${op}`), { code: "store.request" });
+      const value = await backing[op](path, bytes) ?? null;
+      scope.postMessage({ id, ok: true, value }, value instanceof Uint8Array ? [value.buffer] : []);
+    } catch (error) {
+      scope.postMessage({ id, ok: false, error: error?.message ?? String(error), code: error?.code, name: error?.name });
+    }
+  };
+}
+async function workerBacking(worker) {
+  const waiting = /* @__PURE__ */ new Map();
+  let next = 0;
+  worker.onmessage = ({ data }) => {
+    const done = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (!done) return;
+    if (data.ok) done.resolve(data.value);
+    else done.reject(Object.assign(new Error(data.error), { code: data.code, name: data.name ?? "Error" }));
+  };
+  const ask = (op, path, bytes) => new Promise((resolve, reject) => {
+    const id = ++next;
+    waiting.set(id, { resolve, reject });
+    worker.onerror = (event) => reject(Object.assign(new Error(event?.message ?? "the store's worker failed"), { code: "store.backing" }));
+    worker.postMessage({ id, op, path, bytes });
+  });
+  const { kind, durable } = await Promise.race([ask("open"), new Promise((resolve, reject) => setTimeout(() => reject(Object.assign(new Error("the store's worker did not answer"), { code: "store.backing" })), 1e4))]);
+  return {
+    kind,
+    durable,
+    get: (path) => ask("get", path),
+    has: (path) => ask("has", path),
+    put: async (path, bytes) => {
+      await ask("put", path, bytes);
+    },
+    delete: async (path) => {
+      await ask("delete", path);
+    },
+    keys: (prefix = "") => ask("keys", prefix)
+  };
+}
+async function bestBacking() {
+  const onPage = typeof WorkerGlobalScope === "undefined" && typeof Worker === "function" && typeof document !== "undefined";
+  if (onPage) {
+    try {
+      const source = new URL("./store-worker.bundle.mjs", import.meta.url).href;
+      const start = URL.createObjectURL(new Blob([`import ${JSON.stringify(source)};`], { type: "text/javascript" }));
+      const worker = new Worker(scriptURL(start), { type: "module" });
+      try {
+        const backing = await workerBacking(worker);
+        if (backing.durable) return backing;
+        worker.terminate();
+      } catch (error) {
+        worker.terminate();
+        throw error;
+      } finally {
+        URL.revokeObjectURL(start);
+      }
+    } catch {
+    }
+  }
+  try {
+    if (globalThis.navigator?.storage?.getDirectory) return await holds(await opfsBacking());
+  } catch {
+  }
+  try {
+    if (globalThis.indexedDB) return await holds(await idbBacking());
+  } catch {
+  }
+  try {
+    if (globalThis.caches) return await holds(await cacheBacking());
+  } catch {
+  }
+  return memoryBacking();
+}
+async function holds(backing) {
+  const path = `probe/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  const sent = Uint8Array.of(104, 111, 108, 100, 115);
+  await backing.put(path, sent);
+  const back = await backing.get(path);
+  await backing.delete(path);
+  if (back === null || back.length !== sent.length || back.some((byte, i) => byte !== sent[i])) refuse3("store.backing", `the ${backing.kind} backing does not hold what it is given`);
+  return backing;
+}
+var refuse3;
+var init_backing = __esm({
+  "backing.mjs"() {
+    init_trusted_types();
+    refuse3 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+  }
+});
+
+// store.mjs
+var store_exports = {};
+__export(store_exports, {
+  CHUNK: () => CHUNK,
+  CHUNK_TYPE: () => CHUNK_TYPE,
+  CONFIG_TYPE: () => CONFIG_TYPE,
+  MANIFEST_TYPE: () => MANIFEST_TYPE,
+  bestBacking: () => bestBacking,
+  blobPath: () => blobPath,
+  cacheBacking: () => cacheBacking,
+  idbBacking: () => idbBacking,
+  labelOf: () => labelOf2,
+  memoryBacking: () => memoryBacking,
+  openStore: () => openStore,
+  opfsBacking: () => opfsBacking,
+  serveBacking: () => serveBacking,
+  workerBacking: () => workerBacking
+});
+function blobPath(label) {
+  if (!LABEL2.test(label)) refuse4("store.label", `${label} is not a BLAKE3 \u03BA-label`);
+  const hex4 = label.slice(7);
+  return `blobs/blake3/${hex4.slice(0, 2)}/${hex4.slice(2, 4)}/${hex4}`;
+}
+function isEmpty(bytes) {
+  if (bytes.byteOffset % 8 === 0 && bytes.length % 8 === 0) {
+    const words2 = new BigUint64Array(bytes.buffer, bytes.byteOffset, bytes.length / 8);
+    for (let i = 0; i < words2.length; i++) if (words2[i] !== 0n) return false;
+    return true;
+  }
+  for (let i = 0; i < bytes.length; i++) if (bytes[i] !== 0) return false;
+  return true;
+}
+function openStore(backing, kernels, { discards = () => true } = {}) {
+  const emptyLabels = /* @__PURE__ */ new Map();
+  const present = /* @__PURE__ */ new Set();
+  const emptyLabel = (size) => {
+    if (!emptyLabels.has(size)) emptyLabels.set(size, labelOf2(new Uint8Array(size)));
+    return emptyLabels.get(size);
+  };
+  async function putBlob(bytes) {
+    const label = labelOf2(bytes);
+    if (present.has(label)) return { label, stored: false };
+    const path = blobPath(label);
+    const had = await backing.has(path);
+    if (!had) await backing.put(path, bytes);
+    present.add(label);
+    return { label, stored: !had };
+  }
+  async function getBlob(label) {
+    const path = blobPath(label);
+    const bytes = await backing.get(path);
+    if (bytes === null) return null;
+    const answer = await kernels.admission.decide(`${labelOf2(bytes) === label ? "matches" : "differs"} blake3 runtime none`);
+    if (answer === "accept") return bytes;
+    if (discards()) await backing.delete(path);
+    present.delete(label);
+    refuse4("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"}`);
+  }
+  async function putObject(bytes, { artifactType, config = {}, chunk = CHUNK, align = "start" } = {}) {
+    if (!artifactType) refuse4("store.type", "an object needs an artifact type");
+    const layers = [];
+    let stored = 0;
+    let storedBytes = 0;
+    const first = align === "end" && bytes.length % chunk !== 0 ? bytes.length % chunk : chunk;
+    for (let at = 0, size = first; at < bytes.length; at += size, size = chunk) {
+      const part = bytes.subarray(at, Math.min(at + size, bytes.length));
+      let label2;
+      if (isEmpty(part)) {
+        label2 = emptyLabel(part.length);
+        if (!present.has(label2)) {
+          if (!await backing.has(blobPath(label2))) {
+            await backing.put(blobPath(label2), part);
+            stored++;
+            storedBytes += part.length;
+          }
+          present.add(label2);
+        }
+      } else {
+        const put = await putBlob(part);
+        label2 = put.label;
+        if (put.stored) {
+          stored++;
+          storedBytes += part.length;
+        }
+      }
+      layers.push({ mediaType: CHUNK_TYPE, digest: label2, size: part.length });
+    }
+    const configBytes = enc3.encode(JSON.stringify(config));
+    const configPut = await putBlob(configBytes);
+    const manifest = enc3.encode(JSON.stringify({
+      schemaVersion: 2,
+      mediaType: MANIFEST_TYPE,
+      artifactType,
+      config: { mediaType: CONFIG_TYPE, digest: configPut.label, size: configBytes.length },
+      layers
+    }));
+    const { label } = await putBlob(manifest);
+    return { manifest: label, bytes: bytes.length, chunks: layers.length, stored, storedBytes };
+  }
+  async function getObject(label, { lazy = false } = {}) {
+    const manifestBytes = await getBlob(label);
+    if (manifestBytes === null) return null;
+    let manifest;
+    try {
+      manifest = JSON.parse(dec3.decode(manifestBytes));
+    } catch {
+      refuse4("store.manifest", `${label} is not a manifest`);
+    }
+    if (manifest?.schemaVersion !== 2 || manifest.mediaType !== MANIFEST_TYPE || !Array.isArray(manifest.layers) || !LABEL2.test(manifest.config?.digest ?? "")) refuse4("store.manifest", `${label} is not a manifest this store wrote`);
+    const configBytes = await getBlob(manifest.config.digest);
+    if (configBytes === null) refuse4("store.missing", `the config of ${label} is not in the store`);
+    const total = manifest.layers.reduce((sum, layer) => sum + layer.size, 0);
+    const seen = /* @__PURE__ */ new Map();
+    const placed = [];
+    let at = 0;
+    for (const layer of manifest.layers) {
+      if (!Number.isSafeInteger(layer.size) || layer.size < 0 || at + layer.size > total) refuse4("store.manifest", `${label} lists a chunk of a bad size`);
+      if (layer.digest !== emptyLabel(layer.size)) {
+        if (!seen.has(layer.digest)) {
+          const part = await getBlob(layer.digest);
+          if (part === null) refuse4("store.missing", `a chunk of ${label} is not in the store`);
+          if (part.length !== layer.size) refuse4("store.manifest", `a chunk of ${label} is not the size its manifest states`);
+          seen.set(layer.digest, part);
+        }
+        placed.push([at, seen.get(layer.digest)]);
+      }
+      at += layer.size;
+    }
+    const assemble = () => {
+      const bytes = new Uint8Array(total);
+      for (const [offset, part] of placed) bytes.set(part, offset);
+      return bytes;
+    };
+    return { manifest: label, artifactType: manifest.artifactType, config: JSON.parse(dec3.decode(configBytes)), size: total, bytes: lazy ? assemble : assemble() };
+  }
+  return Object.freeze({
+    kind: backing.kind,
+    durable: backing.durable,
+    putBlob,
+    getBlob,
+    putObject,
+    getObject,
+    hasBlob: (label) => backing.has(blobPath(label)),
+    /** The label of every blob held, in order. A backing that cannot list what it holds refuses (store.list). */
+    async labels() {
+      if (typeof backing.keys !== "function") refuse4("store.list", "this backing cannot list what it holds");
+      return (await backing.keys("blobs/blake3/")).map((path) => `blake3:${path.slice(path.lastIndexOf("/") + 1)}`).filter((label) => LABEL2.test(label));
+    },
+    /** The tags of a repository, in order. */
+    async tagsOf(repository) {
+      if (typeof backing.keys !== "function") refuse4("store.list", "this backing cannot list what it holds");
+      const prefix = `${tagPath(repository, "x").slice(0, -1)}`;
+      return (await backing.keys(prefix)).map((path) => path.slice(prefix.length)).filter((tag) => !tag.includes("/"));
+    },
+    /** Point a tag at a manifest. `expect` makes it conditional, as a registry's compare-and-set does: null means "only if absent". */
+    async setTag(repository, tag, label, { expect } = {}) {
+      if (!LABEL2.test(label)) refuse4("store.label", `${label} is not a BLAKE3 \u03BA-label`);
+      const path = tagPath(repository, tag);
+      if (expect !== void 0) {
+        const current = await backing.get(path);
+        const now = current === null ? null : dec3.decode(current);
+        if (now !== expect) refuse4("store.conflict", `${repository}:${tag} is ${now}, not ${expect}`);
+      }
+      await backing.put(path, enc3.encode(label));
+    },
+    /** The label a tag points at, or null. A tag that does not hold a label is treated as absent. */
+    async getTag(repository, tag) {
+      const bytes = await backing.get(tagPath(repository, tag));
+      const label = bytes === null ? null : dec3.decode(bytes);
+      return label !== null && LABEL2.test(label) ? label : null;
+    },
+    deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag))
+  });
+}
+var refuse4, enc3, dec3, LABEL2, CHUNK, MANIFEST_TYPE, CHUNK_TYPE, CONFIG_TYPE, labelOf2, tagPath;
+var init_store = __esm({
+  "store.mjs"() {
+    init_hash();
+    init_backing();
+    refuse4 = (code, message) => {
+      throw Object.assign(new Error(message), { code });
+    };
+    enc3 = new TextEncoder();
+    dec3 = new TextDecoder();
+    LABEL2 = /^blake3:[0-9a-f]{64}$/;
+    CHUNK = 262144;
+    MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json";
+    CHUNK_TYPE = "application/vnd.holospace.chunk.v1";
+    CONFIG_TYPE = "application/vnd.holospace.config.v1+json";
+    labelOf2 = (bytes) => `blake3:${blake3Hex(bytes)}`;
+    tagPath = (repository, tag) => {
+      if (!/^[a-z0-9]+(?:[._/-][a-z0-9]+)*$/.test(repository) || !/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(tag)) refuse4("store.tag", `${repository}:${tag} is not a repository and tag`);
+      return `tags/${repository}/${tag}`;
+    };
   }
 });
 
@@ -9907,7 +10658,7 @@ function warm(src) {
 }
 function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch: fetch2 = globalThis.fetch }) {
   const wall = el2("div", { id: "wall", "aria-hidden": "true" });
-  let current = photoOf(saved()) ?? DEFAULT, look = "dark", shown = [], asked = 0, typing = null, peeked = null;
+  let current = photoOf(saved()) ?? DEFAULT, look = "dark", shown2 = [], asked = 0, typing = null, peeked = null;
   const paint = (photo) => {
     wall.style.backgroundColor = photo.color;
     const full = fullOf(photo), quick = localOf(photo) ?? sized(photo, 480, 300);
@@ -9937,7 +10688,7 @@ function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch:
   const part = el2("div", { class: "photos-part" }, el2("label", { class: "find" }, icon2("search"), input), photos, credit);
   const node = el2("div", { class: "menu", id: "themepop", role: "dialog", "aria-label": words2("Theme"), hidden: "" }, el2("div", { class: "theme-head", text: words2("Theme") }), seg, part);
   const mark = () => {
-    for (const [i, b] of [...photos.querySelectorAll(".photo")].entries()) b.setAttribute("aria-pressed", String(look === "immersive" && shown[i]?.id === current.id));
+    for (const [i, b] of [...photos.querySelectorAll(".photo")].entries()) b.setAttribute("aria-pressed", String(look === "immersive" && shown2[i]?.id === current.id));
     who.textContent = current.name;
     who.href = `https://unsplash.com/@${encodeURIComponent(current.user)}?${UTM}`;
     credit.hidden = !current.name;
@@ -9956,8 +10707,8 @@ function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch:
     if (look !== "immersive") onMode("immersive");
   };
   const grid = (list) => {
-    shown = list.slice(0, 9);
-    photos.replaceChildren(...shown.map((photo) => {
+    shown2 = list.slice(0, 9);
+    photos.replaceChildren(...shown2.map((photo) => {
       const b = el2("button", { class: "photo", type: "button", title: photo.alt || photo.name, "aria-label": photo.alt || photo.name });
       b.style.backgroundColor = photo.color;
       b.style.backgroundImage = css(localOf(photo, true) ?? sized(photo, 480, 300));
@@ -10035,218 +10786,8 @@ function themePanel({ el: el2, icon: icon2, words: words2, modes, onMode, fetch:
   };
 }
 
-// kernel.mjs
-init_src();
-init_hash();
-
-// vendor/prism-code/src/journey/proof-cache.mjs
-init_hash();
-var enc = new TextEncoder();
-var dec = new TextDecoder("utf-8", { fatal: true });
-function derive(domain, operands) {
-  const parts = [domain, ...operands].map((part) => enc.encode(part));
-  const bytes = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
-  const view = new DataView(bytes.buffer);
-  let at = 0;
-  for (const part of parts) {
-    view.setUint32(at, part.length, true);
-    bytes.set(part, at + 4);
-    at += 4 + part.length;
-  }
-  return kappa(bytes);
-}
-
-// kernel.mjs
-var enc2 = new TextEncoder();
-var dec2 = new TextDecoder();
-var sha2562 = async (bytes) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-var refuse2 = (code, message) => {
-  throw Object.assign(new Error(message), { code });
-};
-var KEPT_ANSWERS = 512;
-var ANSWER_MEMO = "holospace/kernel-answer/1";
-var UNKEPT = /* @__PURE__ */ new Set(["admission"]);
-var WORDS = Object.freeze({
-  launchVerdict: "verdict",
-  admission: "admission",
-  isolation: "isolation",
-  capabilityGate: "gate",
-  lifecycle: "lifecycle",
-  ideBoundary: "ide",
-  programImports: "imports",
-  process: "process",
-  command: "command",
-  commandLine: "line",
-  routing: "route",
-  start: "start",
-  blocking: "blocking",
-  builtin: "builtin",
-  semver: "semver",
-  resolve: "resolve",
-  tree: "tree",
-  install: "install",
-  substitute: "substitute",
-  format: "format",
-  egress: "egress",
-  secret: "secret",
-  model: "model",
-  context: "context",
-  tool: "tool",
-  bridge: "bridge",
-  apply: "apply",
-  memo: "memo",
-  toolchain: "toolchain",
-  hunk: "hunk",
-  ghost: "ghost",
-  instruct: "instruct",
-  exec: "exec",
-  taint: "taint",
-  index: "index",
-  claim: "claim",
-  remember: "remember",
-  weights: "weights",
-  review: "review",
-  policy: "policy",
-  delegate: "delegate",
-  ingest: "ingest",
-  extract: "extract",
-  ground: "ground",
-  cite: "cite",
-  publish: "publish",
-  curate: "curate",
-  source: "source",
-  door: "door",
-  account: "account",
-  arrive: "arrive",
-  extend: "extend",
-  improve: "improve",
-  repair: "repair",
-  roster: "roster",
-  hold: "hold",
-  budget: "budget",
-  peer: "peer",
-  carry: "carry",
-  serve: "serve",
-  flow: "flow",
-  reach: "reach",
-  profile: "profile",
-  outbound: "outbound",
-  quota: "quota",
-  pull: "pull",
-  workload: "workload",
-  share: "share",
-  join: "join",
-  scale: "scale",
-  sleep: "sleep",
-  size: "size",
-  attach: "attach",
-  cores: "cores",
-  bind: "bind",
-  kind: "kind",
-  name: "name",
-  ready: "ready",
-  same: "same",
-  say: "say",
-  voice: "voice",
-  turn: "turn",
-  relay: "relay",
-  place: "place",
-  hear: "hear",
-  speak: "speak",
-  end: "end",
-  manner: "manner",
-  appwindow: "appwindow",
-  appdialog: "appdialog",
-  appfile: "appfile",
-  appfetch: "appfetch",
-  appexternal: "appexternal",
-  appipc: "appipc",
-  appapi: "appapi",
-  desk: "desk",
-  panel: "panel",
-  side: "side",
-  card: "card"
-});
-var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
-var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
-var onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
-async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
-  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse2("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
-  const second256 = sha2562(holoBytes);
-  second256.catch(() => {
-  });
-  await readyWithin(30);
-  let parsed;
-  try {
-    parsed = await parseArchiveAsync(holoBytes);
-  } catch (error) {
-    const address2 = kappa3(holoBytes);
-    if (address2 !== pin) refuse2("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
-    throw error;
-  }
-  const address = parsed.format === 6 ? parsed.kappa : kappa3(holoBytes);
-  if (address !== pin) refuse2("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
-  const also = await second256;
-  if (second !== null && also !== second) refuse2("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
-  const holo = await loadArchive(parsed, { capabilities: null, capabilitySet: void 0, allowUnverified: false });
-  if (holo.identities?.verified !== true) refuse2("kernel.unverified", "the kernel holo does not verify");
-  const answered = /* @__PURE__ */ new Map();
-  const ask = (word, line) => {
-    const request = `${word} ${line}`;
-    const known = answered.get(request);
-    if (known) {
-      answered.delete(request);
-      answered.set(request, known);
-      return known;
-    }
-    const asking = (async () => {
-      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
-      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
-      if (m) {
-        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
-        if (typeof kept === "string") return kept;
-      }
-      const answer = dec2.decode(await holo.dispatch(enc2.encode(request)));
-      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {
-      });
-      return answer;
-    })();
-    answered.set(request, asking);
-    asking.catch(() => {
-      if (answered.get(request) === asking) answered.delete(request);
-    });
-    while (answered.size > KEPT_ANSWERS) answered.delete(answered.keys().next().value);
-    return asking;
-  };
-  return {
-    address,
-    sha256: also,
-    fingerprint: holo.identities.archiveFingerprint ?? null,
-    ask,
-    async replay() {
-      const replay2 = await holo.acceptance();
-      if (replay2.total === 0 || replay2.failed.length !== 0) refuse2("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
-      return replay2.total;
-    }
-  };
-}
-function onDemandKernel(kernel, memo = null) {
-  let opening = null;
-  const open2 = () => {
-    opening ??= (async () => {
-      const opened2 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
-      if (pinnedCount(kernel.vectors) === null) await opened2.replay();
-      return opened2;
-    })();
-    opening.catch(() => {
-      opening = null;
-    });
-    return opening;
-  };
-  return { ask: (word, line) => open2().then((opened2) => opened2.ask(word, line)) };
-}
-
 // desk-kernel.mjs
+init_kernel();
 var here = new URL("./", import.meta.url);
 var fetched = async (path) => {
   const answer = await fetch(new URL(path, here));
@@ -10483,19 +11024,19 @@ function readWakeAnswer(text) {
 }
 function qWake({ ask }) {
   const counts = { heard: 0, yes: 0, attend: 0, no: 0 };
-  const enc3 = new TextEncoder(), dec3 = new TextDecoder();
+  const enc5 = new TextEncoder(), dec5 = new TextDecoder();
   async function heard(text, attending = false) {
     counts.heard += 1;
     const clean = String(text ?? "").replace(/[\u0000-\u001f]+/g, " ").trim();
-    const bytes = enc3.encode(clean);
+    const bytes = enc5.encode(clean);
     let head = clean.slice(0, HEARD_MOST);
-    while (enc3.encode(head).length > HEARD_MOST) head = head.slice(0, -1);
+    while (enc5.encode(head).length > HEARD_MOST) head = head.slice(0, -1);
     const got = await Promise.resolve().then(() => ask(`${attending ? 1 : 0} ${head}`)).then(readWakeAnswer).catch(() => ({ verdict: 0, skip: 0 }));
     if (got.verdict === 0 || got.skip > bytes.length) {
       counts.no += 1;
       return { verdict: "no", words: "" };
     }
-    const words2 = dec3.decode(bytes.slice(got.skip)).replace(/^[\s,.!?:;—-]+/, "");
+    const words2 = dec5.decode(bytes.slice(got.skip)).replace(/^[\s,.!?:;—-]+/, "");
     if (!/[\p{L}\p{N}]/u.test(words2)) {
       counts.attend += 1;
       return { verdict: "attend", words: "" };
@@ -10530,14 +11071,14 @@ function readMeansAnswer(text) {
   if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the means word answered what is not a table"), { code: "means.answer" });
   return { found: n[0], table: n.slice(1) };
 }
-function qMeans({ ask, table = [], keep = () => {
+function qMeans({ ask, table: table2 = [], from = null, keep = () => {
 } }) {
   const counts = { asked: 0, kept: 0, undone: 0 };
-  if (table.length % 2) table = [];
+  if (table2.length % 2) table2 = [];
   let map = /* @__PURE__ */ new Map();
   const took = () => {
     map = /* @__PURE__ */ new Map();
-    for (let i = 0; i < table.length; i += 2) map.set(table[i], table[i + 1]);
+    for (let i = 0; i < table2.length; i += 2) map.set(table2[i], table2[i + 1]);
   };
   took();
   let chain2 = Promise.resolve();
@@ -10546,17 +11087,17 @@ function qMeans({ ask, table = [], keep = () => {
       counts.asked += 1;
       let said;
       try {
-        said = readMeansAnswer(await ask(`${op} ${x} ${y}${table.length ? ` ${table.join(" ")}` : ""}`));
+        said = readMeansAnswer(await ask(`${op} ${x} ${y}${table2.length ? ` ${table2.join(" ")}` : ""}`));
       } catch (error) {
-        if (error?.code !== "means.refused" || !table.length) throw error;
-        table = [];
+        if (error?.code !== "means.refused" || !table2.length) throw error;
+        table2 = [];
         took();
         said = readMeansAnswer(await ask(`${op} ${x} ${y}`));
       }
-      if (said.table.length !== table.length || said.table.some((v, i) => v !== table[i])) {
-        table = said.table;
+      if (said.table.length !== table2.length || said.table.some((v, i) => v !== table2[i])) {
+        table2 = said.table;
         took();
-        keep(table);
+        keep(table2);
       }
       return said.found;
     });
@@ -10564,13 +11105,18 @@ function qMeans({ ask, table = [], keep = () => {
     });
     return next;
   };
-  if (table.length) {
-    const read = table;
-    table = [];
+  const again = (read) => {
+    table2 = [];
     took();
     for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {
     });
-  }
+  };
+  if (table2.length) again(table2);
+  let came = Promise.resolve();
+  if (from) came = chain2 = chain2.then(() => from).then((later) => {
+    if (Array.isArray(later) && later.length && later.length % 2 === 0 && later.every((x) => Number.isSafeInteger(x) && x >= 0)) again(later);
+  }).catch(() => {
+  });
   const single = (list) => [...new Set(list)];
   return {
     canon: (text) => {
@@ -10602,10 +11148,10 @@ function qMeans({ ask, table = [], keep = () => {
       const nx = wordNumber(x);
       return nx ? one(OP.undo, nx, 0) : 0;
     },
-    settled: () => chain2,
-    table: () => [...table],
+    settled: () => came.then(() => chain2),
+    table: () => [...table2],
     pairs: () => [...map].map(([x, y]) => [numberWord(x), numberWord(y)]),
-    counts: () => ({ ...counts, meanings: table.length / 2 })
+    counts: () => ({ ...counts, meanings: table2.length / 2 })
   };
 }
 function readRulesAnswer(text) {
@@ -10614,44 +11160,50 @@ function readRulesAnswer(text) {
   if (!n.length || n.some((x) => !Number.isSafeInteger(x) || x < 0) || recordsOf(n.slice(1)) === null) throw Object.assign(new Error("the rules word answered what is not a table"), { code: "rules.answer" });
   return { found: n[0], table: n.slice(1) };
 }
-function recordsOf(table) {
+function recordsOf(table2) {
   const keys = [];
-  for (let i = 0; i < table.length; ) {
-    const n = table[i];
-    if (!(n >= 1 && n <= SET_MOST) || i + n + 2 > table.length) return null;
-    keys.push(table.slice(i + 1, i + 1 + n).join(" "));
+  for (let i = 0; i < table2.length; ) {
+    const n = table2[i];
+    if (!(n >= 1 && n <= SET_MOST) || i + n + 2 > table2.length) return null;
+    keys.push(table2.slice(i + 1, i + 1 + n).join(" "));
     i += n + 2;
   }
   return keys;
 }
-function qRules({ ask, table = [], keep = () => {
+function qRules({ ask, table: table2 = [], from = null, keep = () => {
 }, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
-  if (recordsOf(table) === null) table = [];
+  if (recordsOf(table2) === null) table2 = [];
   let held = /* @__PURE__ */ new Set(), foundFor = /* @__PURE__ */ new Map();
   const took = () => {
-    held = new Set(recordsOf(table) ?? []);
+    held = new Set(recordsOf(table2) ?? []);
     foundFor = /* @__PURE__ */ new Map();
   };
   took();
-  let chain2 = Promise.resolve();
+  let chain2 = Promise.resolve(from).then((later) => {
+    if (Array.isArray(later) && later.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(later) !== null) {
+      table2 = later;
+      took();
+    }
+  }).catch(() => {
+  });
   const one = (op, set, command, by) => {
     const next = chain2.then(async () => {
       counts.asked += 1;
       const head = `${op} ${command} ${by} ${set.length} ${set.join(" ")}`;
       let said;
       try {
-        said = readRulesAnswer(await ask(`${head}${table.length ? ` ${table.join(" ")}` : ""}`));
+        said = readRulesAnswer(await ask(`${head}${table2.length ? ` ${table2.join(" ")}` : ""}`));
       } catch (error) {
-        if (error?.code !== "rules.refused" || !table.length) throw error;
-        table = [];
+        if (error?.code !== "rules.refused" || !table2.length) throw error;
+        table2 = [];
         took();
         said = readRulesAnswer(await ask(head));
       }
-      if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) {
-        table = said.table;
+      if (said.table.length !== table2.length || said.table.some((x, i) => x !== table2[i])) {
+        table2 = said.table;
         took();
-        keep(table);
+        keep(table2);
       }
       return said.found;
     });
@@ -10671,8 +11223,8 @@ function qRules({ ask, table = [], keep = () => {
         counts.again += 1;
         return foundFor.get(key);
       }
-      const from = table, c = await one(OP.find, set, 0, 0);
-      if (table === from) foundFor.set(key, c);
+      const from2 = table2, c = await one(OP.find, set, 0, 0);
+      if (table2 === from2) foundFor.set(key, c);
       if (c) counts.found += 1;
       return c;
     },
@@ -10689,15 +11241,15 @@ function qRules({ ask, table = [], keep = () => {
       counts.undone += 1;
       return one(OP.undo, set, 0, 0);
     },
-    table: () => [...table],
+    table: () => [...table2],
     counts: () => ({ ...counts, rules: held.size })
   };
 }
 function keptTable(store, name = "holo.q.rules.4") {
-  let table = [];
+  let table2 = [];
   try {
     const read = JSON.parse(store?.getItem(name) ?? "[]");
-    if (Array.isArray(read) && read.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(read) !== null) table = read;
+    if (Array.isArray(read) && read.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(read) !== null) table2 = read;
   } catch {
   }
   const keep = (now) => {
@@ -10706,7 +11258,118 @@ function keptTable(store, name = "holo.q.rules.4") {
     } catch {
     }
   };
-  return { table, keep };
+  return { table: table2, keep };
+}
+
+// window-frame-memory.mjs
+var MEMORY_SCHEMA = "hologram/q-memory/1";
+var MEMORY_TYPE = "application/vnd.hologram.q-memory.v1+json";
+var MEMORY_REPOSITORY = "q/memory";
+var MEMORY_TAG = "current";
+var MEMORY_MOST = 4096;
+var enc4 = new TextEncoder();
+var dec4 = new TextDecoder();
+var LABEL3 = /^blake3:[0-9a-f]{64}$/;
+var table = (v) => Array.isArray(v) && v.length <= MEMORY_MOST && v.every((x) => Number.isSafeInteger(x) && x >= 0);
+var same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+var memoryBytes = ({ prev = null, rules = [], means = [] }) => enc4.encode(JSON.stringify({ means, prev, rules, schema: MEMORY_SCHEMA }));
+function readMemory(bytes) {
+  let read;
+  try {
+    read = JSON.parse(dec4.decode(bytes));
+  } catch {
+    return null;
+  }
+  if (read?.schema !== MEMORY_SCHEMA || !table(read.rules) || !table(read.means) || !(read.prev === null || LABEL3.test(read.prev))) return null;
+  return { prev: read.prev, rules: read.rules, means: read.means };
+}
+function qMemory({ open: open2, delay = 150 }) {
+  const counts = { saved: 0, same: 0, conflicts: 0, failed: 0 };
+  let store = null, label = null, state = { prev: null, rules: [], means: [] }, wanted = null, timer = null, writing = Promise.resolve();
+  const read = async () => {
+    const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
+    const object = at ? await store.getObject(at) : null;
+    const got = object && object.artifactType === MEMORY_TYPE ? readMemory(object.bytes) : null;
+    return got ? { at, got } : null;
+  };
+  const ready2 = Promise.resolve().then(open2).then(async (opened2) => {
+    store = opened2;
+    const found = await read().catch(() => null);
+    if (found) {
+      label = found.at;
+      state = found.got;
+    }
+    return found !== null;
+  });
+  ready2.catch(() => {
+  });
+  const write = async () => {
+    const part = wanted;
+    wanted = null;
+    if (!part) return;
+    await ready2;
+    const next = { rules: part.rules ?? state.rules, means: part.means ?? state.means };
+    if (label && same(next.rules, state.rules) && same(next.means, state.means)) {
+      counts.same += 1;
+      return;
+    }
+    for (let turn = 0; turn < 3; turn += 1) {
+      const now = { prev: label, ...next };
+      const { manifest } = await store.putObject(memoryBytes(now), { artifactType: MEMORY_TYPE, config: { schema: MEMORY_SCHEMA, prev: label } });
+      try {
+        await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
+        label = manifest;
+        state = now;
+        counts.saved += 1;
+        return;
+      } catch (error) {
+        if (error?.code !== "store.conflict") throw error;
+        counts.conflicts += 1;
+        label = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
+      }
+    }
+    throw Object.assign(new Error("Q's memory was written elsewhere each time this was tried"), { code: "memory.conflict" });
+  };
+  const flush = () => {
+    timer = null;
+    writing = writing.then(write).catch(() => {
+      counts.failed += 1;
+    });
+    return writing;
+  };
+  return {
+    ready: ready2,
+    /** The tables that changed. Nothing is awaited by the caller; `settled` waits for the write. */
+    keep(part) {
+      wanted = { ...wanted ?? {}, ...part };
+      if (timer === null) timer = setTimeout(flush, delay);
+    },
+    /** Every change so far is written, or has failed and is counted. */
+    async settled() {
+      if (timer !== null) {
+        clearTimeout(timer);
+        flush();
+      }
+      await writing;
+    },
+    /** The address of the state that stands, or null before the first. */
+    label: () => label,
+    state: () => ({ prev: state.prev, rules: [...state.rules], means: [...state.means] }),
+    counts: () => ({ ...counts })
+  };
+}
+async function openMemoryStore() {
+  const [{ openKernels: openKernels2, onDemandOf: onDemandOf2 }, { openStore: openStore2, bestBacking: bestBacking2 }, { ready: hashReady }] = await Promise.all([Promise.resolve().then(() => (init_kernel(), kernel_exports)), Promise.resolve().then(() => (init_store(), store_exports)), Promise.resolve().then(() => (init_hash(), hash_exports))]);
+  const base = new URL("./", import.meta.url);
+  const bytes = async (path) => {
+    const response = await fetch(new URL(path, base));
+    if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  };
+  const pinned3 = JSON.parse(dec4.decode(await bytes("kernels/kernel.json")));
+  await hashReady;
+  const kernels = await openKernels2({ holoBytes: await bytes(pinned3.holo), pin: pinned3.blake3, sha256: pinned3.sha256, vectors: pinned3.vectors, onDemand: onDemandOf2(pinned3, bytes) });
+  return openStore2(await bestBacking2(), kernels, { discards: () => false });
 }
 
 // window-frame.mjs
@@ -10795,7 +11458,7 @@ var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/de
 var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 var ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain2 = Promise.resolve();
@@ -10953,9 +11616,9 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       const fold = el("button", { class: "fold", type: "button", "aria-label": item.title, "aria-expanded": "true" }, icon("down", "i tw"));
       fold.addEventListener("click", (e) => {
         e.stopPropagation();
-        const shown = fold.getAttribute("aria-expanded") !== "true";
-        fold.setAttribute("aria-expanded", String(shown));
-        kids.hidden = !shown;
+        const shown2 = fold.getAttribute("aria-expanded") !== "true";
+        fold.setAttribute("aria-expanded", String(shown2));
+        kids.hidden = !shown2;
       });
       open2.append(fold);
     }
@@ -11006,9 +11669,9 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, g.title, icon("down", "i tw"));
     head.addEventListener("click", (e) => {
       e.stopPropagation();
-      const shown = head.getAttribute("aria-expanded") !== "true";
-      head.setAttribute("aria-expanded", String(shown));
-      rows.hidden = !shown;
+      const shown2 = head.getAttribute("aria-expanded") !== "true";
+      head.setAttribute("aria-expanded", String(shown2));
+      rows.hidden = !shown2;
     });
     return [head, rows];
   });
@@ -11095,8 +11758,17 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       return null;
     }
   })(), name);
-  const means = qMeans({ ask: askMeans, ...keptIn("holo.q.means.1") });
-  const rules = qRules({ ask: askRules, ...keptIn(), canon: means.canon });
+  const localRules = keptIn(), localMeans = keptIn("holo.q.means.1");
+  const memory = openMemory ? qMemory({ open: openMemory }) : null;
+  let inStore = false;
+  const stored = memory ? memory.ready.then((found2) => {
+    inStore = true;
+    if (!found2) memory.keep({ rules: localRules.table, means: localMeans.table });
+    return found2 ? memory.state() : { rules: localRules.table, means: localMeans.table };
+  }, () => ({ rules: localRules.table, means: localMeans.table })) : null;
+  const keptBy = (local, part) => memory ? { from: stored.then((tables) => tables[part]), keep: (table2) => inStore ? memory.keep({ [part]: table2 }) : local.keep(table2) } : local;
+  const means = qMeans({ ask: askMeans, ...keptBy(localMeans, "means") });
+  const rules = qRules({ ask: askRules, ...keptBy(localRules, "rules"), canon: means.canon });
   const askMeaning = (m, typed2, o) => {
     listing += 1;
     const only = row(`Just \u201C${typed2.trim().slice(0, 40)}\u201D`, ICON_OF[o.say] ?? "chev", () => choose(o.kind, o.a));
@@ -11532,19 +12204,28 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs
 var host = globalThis.hologramBrowser ? FRAME_CODES.host.app : FRAME_CODES.host.browser;
+var shown = () => {
+};
+var afterStart = new Promise((done) => {
+  shown = done;
+});
 var frame = frameShell({
   root: document.getElementById("frame"),
   host,
+  openMemory: () => afterStart.then(openMemoryStore),
   width: () => innerWidth,
   chat: "./agents.html?framed",
   // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
   tabPages: { ...host === FRAME_CODES.host.app ? { Linux: "./machines.html" } : {}, Browser: "./page/index.html?home&framed" }
 });
 var STARTS_FOR = 1100;
-Promise.all([frame.settled(), new Promise((done) => setTimeout(done, STARTS_FOR))]).then(() => frame.started());
+Promise.all([frame.settled(), new Promise((done) => setTimeout(done, STARTS_FOR))]).then(() => {
+  frame.started();
+  shown();
+});
 globalThis.hologramFrame = frame;

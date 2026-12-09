@@ -14,6 +14,7 @@ import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame, openRules, openMatch, openWake, openMeans } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
+import { qMemory } from "./window-frame-memory.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -94,7 +95,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -288,8 +289,16 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text) => means.canon(text) });
   const keptIn = (name) => keptTable((() => { try { return localStorage; } catch { return null; } })(), name);
   // That one word means another (QMeans.lex.tex): kept only at the person's own yes, and read before every match and rule.
-  const means = qMeans({ ask: askMeans, ...keptIn("holo.q.means.1") });
-  const rules = qRules({ ask: askRules, ...keptIn(), canon: means.canon });
+  // Where the host gives a store, Q's memory is one object in it under one address (window-frame-memory.mjs), read
+  // before the first ask. Tables kept by this page before then are carried into it once; with no store, or one that
+  // does not open, the tables are kept by this page as before.
+  const localRules = keptIn(), localMeans = keptIn("holo.q.means.1");
+  const memory = openMemory ? qMemory({ open: openMemory }) : null;
+  let inStore = false;
+  const stored = memory ? memory.ready.then((found) => { inStore = true; if (!found) memory.keep({ rules: localRules.table, means: localMeans.table }); return found ? memory.state() : { rules: localRules.table, means: localMeans.table }; }, () => ({ rules: localRules.table, means: localMeans.table })) : null;
+  const keptBy = (local, part) => (memory ? { from: stored.then((tables) => tables[part]), keep: (table) => (inStore ? memory.keep({ [part]: table }) : local.keep(table)) } : local);
+  const means = qMeans({ ask: askMeans, ...keptBy(localMeans, "means") });
+  const rules = qRules({ ask: askRules, ...keptBy(localRules, "rules"), canon: means.canon });
   // A pick that teaches keeps the phrase as a rule. Where the phrase and the command's own words differ by exactly one
   // word, the person is then asked once whether that word means the other from now on: the first row goes on with the
   // phrase alone, the second keeps the meaning, and lets the rule go since the meaning covers it.
@@ -566,5 +575,5 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

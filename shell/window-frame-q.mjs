@@ -210,7 +210,7 @@ export function readMeansAnswer(text) {
  * answered; text none of whose words is kept is given back as it was. `offer(typed, command)` gives { x, y } when
  * what was typed and the command's own words differ by exactly one word that is not a small one, else null.
  */
-export function qMeans({ ask, table = [], keep = () => {} }) {
+export function qMeans({ ask, table = [], from = null, keep = () => {} }) {
   const counts = { asked: 0, kept: 0, undone: 0 };
   if (table.length % 2) table = [];
   let map = new Map();
@@ -231,7 +231,11 @@ export function qMeans({ ask, table = [], keep = () => {} }) {
   };
   // A table read from the device is not followed as it stands: each of its pairs is put to the model again, from an
   // empty table, and only what the model keeps is read. Until that is done no word is replaced.
-  if (table.length) { const read = table; table = []; took(); for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {}); }
+  const again = (read) => { table = []; took(); for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {}); };
+  if (table.length) again(table);
+  // A table that comes later (Q's memory, read from the store) is put to the model the same way, before any other ask.
+  let came = Promise.resolve();
+  if (from) came = chain = chain.then(() => from).then((later) => { if (Array.isArray(later) && later.length && later.length % 2 === 0 && later.every((x) => Number.isSafeInteger(x) && x >= 0)) again(later); }).catch(() => {});
   const single = (list) => [...new Set(list)];
   return {
     canon: (text) => { const was = tokens(text); let any = false; const now = was.map((w) => { const y = map.get(wordNumber(w)); if (!y) return w; any = true; return numberWord(y); }); return any ? now.join(" ") : text; },
@@ -243,7 +247,7 @@ export function qMeans({ ask, table = [], keep = () => {} }) {
     },
     learn: async (x, y) => { const nx = wordNumber(x), ny = wordNumber(y); if (!nx || !ny) return 0; const got = await one(OP.keep, nx, ny); if (got) counts.kept += 1; return got ? numberWord(got) : 0; },
     undo: async (x) => { counts.undone += 1; const nx = wordNumber(x); return nx ? one(OP.undo, nx, 0) : 0; },
-    settled: () => chain,
+    settled: () => came.then(() => chain),
     table: () => [...table],
     pairs: () => [...map].map(([x, y]) => [numberWord(x), numberWord(y)]),
     counts: () => ({ ...counts, meanings: table.length / 2 }),
@@ -280,13 +284,14 @@ function recordsOf(table) {
  * answered from, since the model answers the same table and number the same way; the kept answers go when the table
  * changes. Every rule that is found was found by the model, and keeping and undoing always ask it.
  */
-export function qRules({ ask, table = [], keep = () => {}, canon = (text) => text }) {
+export function qRules({ ask, table = [], from = null, keep = () => {}, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
   if (recordsOf(table) === null) table = []; // not records: not a table, and the model would refuse it
   let held = new Set(), foundFor = new Map();
   const took = () => { held = new Set(recordsOf(table) ?? []); foundFor = new Map(); };
   took();
-  let chain = Promise.resolve();
+  // A table that comes later (Q's memory, read from the store) is taken before the first ask; one that is not a table is not.
+  let chain = Promise.resolve(from).then((later) => { if (Array.isArray(later) && later.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(later) !== null) { table = later; took(); } }).catch(() => {});
   const one = (op, set, command, by) => {
     const next = chain.then(async () => {
       counts.asked += 1;
