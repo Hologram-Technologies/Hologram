@@ -139,6 +139,10 @@ test("a native machine gives startMachine's interface: woken, its console heard,
   const m = await startNativeMachine(bridge, { id: "alpine", base: "blake3:b", width: 5120, height: 2880, allow: ["dl-cdn.alpinelinux.org"] });
   assert.deepEqual(calls[0], ["wake", { id: "alpine", base: "blake3:b", allow: ["dl-cdn.alpinelinux.org"], width: 3840, height: 2160 }]);
   assert.equal(m.restored, true);
+  // The wake is in the page's record: asked, then answered with the engine's own time beside the page's clock.
+  const marks = performance.getEntriesByType("mark").filter((e) => e.name.startsWith("holo:linux:wake-") && e.detail?.id === "alpine");
+  assert.deepEqual(marks.slice(-2).map((e) => [e.name, e.detail]), [["holo:linux:wake-asked", { id: "alpine" }], ["holo:linux:wake-answered", { id: "alpine", restored: true, engineMs: 480 }]]);
+  assert.ok(marks.at(-1).startTime >= marks.at(-2).startTime);
   assert.deepEqual(await m.ready, { answered: true });
   assert.equal(await m.run("uname"), "Linux\n");
   const heard = [];

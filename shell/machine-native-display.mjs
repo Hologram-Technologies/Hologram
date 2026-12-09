@@ -84,6 +84,11 @@ export function eventsOf(tuples, at = { x: 0, y: 0 }) {
   return out;
 }
 
+/** A mark in the page's performance record (read it with performance.getEntriesByType("mark")). Never throws. */
+export function timed(name, detail) {
+  try { return globalThis.performance?.mark?.(name, { detail }) ?? null; } catch { return null; }
+}
+
 // A look that cannot be read (not bytes, or short) is told to `onFail`, once, and left: the page that draws this
 // display asks for frames and drops what fails, so without it a screen that cannot be read is only a black box.
 export function nativeDisplay(machine, id, { onFail = null } = {}) {
@@ -97,6 +102,7 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // comes with a size first is only what changed, so it is left and the watch begun anew (`renew`).
   let blank = false, renew = false, pushed = false;
   let failed = false;
+  let seen = false;
   const take = (buffer) => {
     let look;
     try { look = readLook(buffer); } catch (error) {
@@ -114,6 +120,7 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
     }
     const band = patch(screen, width, look);
     if (!band) return;
+    if (!seen) { seen = true; timed("holo:linux:first-pixels", { id }); }
     // Kept in the order they came. A look's pieces are runs of tiles of any width, so one may lie over part of
     // another: only a piece of the very same place and size takes an earlier one's place (and moves to the end), and
     // drawn in this order the later always lands on top. A page that is not drawing (a hidden tab) still takes looks:
@@ -249,7 +256,12 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
   try {
     // `memory` (MiB) and `vcpus`, when given, are the machine's size at its first boot; left out, the engine's own.
     const sized = { ...(Number.isSafeInteger(memory) ? { memory } : {}), ...(Number.isSafeInteger(vcpus) ? { vcpus } : {}) };
+    timed("holo:linux:wake-asked", { id });
     woke = await machine.wake({ id, base, allow, width: w, height: h, ...sized });
+    // The engine's own time for the wake (`ms`) beside the page's clock, so a start can be judged from the page's
+    // record with no stopwatch: wake-asked to wake-answered is the call as the page saw it, first-pixels is the
+    // first picture of the screen arriving, and `engineMs` says how much of that was the engine restoring or booting.
+    timed("holo:linux:wake-answered", { id, restored: woke.restored === true, engineMs: Number.isFinite(woke.ms) ? woke.ms : null });
   } catch (error) {
     unhear?.();
     throw error;
