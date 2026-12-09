@@ -520,6 +520,28 @@
   html[data-platform="ios"][data-size="1"] [data-scrolled] #app[data-list] #title, html[data-platform="ios"][data-size="1"] #app[data-list][data-scrolled] #title { opacity: 1; }
   /* Android: the list's title sits in the top app bar, as Material lists do; the rows are 56dp. */
   html[data-platform="android"][data-size="1"] #col .row { height: 56px; padding-left: 16px; }
+  /* Home's widgets on a phone. Nothing may widen the page (a menu hanging off an edge once pushed the tab bar off screen). The
+     widgets placed on a view are one strip above the view's dots, a swipe apart, as a phone's own widget stacks are; the
+     positions and sizes kept from a desktop are not used here (they stay kept for the desktop). Adding one, and a docked
+     widget opened, rise as sheets; a floating picture keeps to a corner above the tab bar. */
+  html[data-size="1"], html[data-size="1"] body { overflow-x: clip; }
+  html[data-size="1"] #home .tiles { inset: auto 0 88px 0; height: 160px; display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; pointer-events: auto; overscroll-behavior-x: contain; }
+  html[data-size="1"] #home .tiles::-webkit-scrollbar { display: none; }
+  html[data-size="1"] #home .tiles[data-some="false"] { display: none; }
+  html[data-size="1"] .wtile { position: relative !important; left: auto !important; top: auto !important; width: calc(100vw - 32px) !important; height: 100% !important; flex: none; scroll-snap-align: center; border-radius: 22px; }
+  html[data-size="1"] .wtile .wsize { display: none; }
+  html[data-size="1"] .wtile .wgrab { opacity: 1; }
+  @media (max-height: 700px) { html[data-size="1"] #home .tiles { height: 120px; bottom: 80px; } }
+  html[data-size="1"] .wpick { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(var(--nav) + var(--safe-b) + 8px); transform: none; min-width: 0; max-height: 60dvh; overflow-y: auto; border-radius: 14px; padding: 6px; z-index: 30; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.22), 0 8px 32px rgba(0, 0, 0, 0.35); }
+  html[data-size="1"] .wpick .prow { height: 48px; font-size: 16px; }
+  html[data-platform="android"][data-size="1"] .wpick { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 22px 8px calc(var(--safe-b) + 12px); background: #211f26; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.32); }
+  html[data-platform="android"][data-size="1"][data-theme="light"] .wpick { background: #f3edf7; }
+  html[data-size="1"] #wpop { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: 100% !important; height: min(78dvh, 640px) !important; border-radius: 14px 14px 0 0; padding-bottom: var(--safe-b); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.3); z-index: 35; }
+  html[data-platform="android"][data-size="1"] #wpop { border-radius: 28px 28px 0 0; }
+  html[data-size="1"] #pict[data-mode="float"] { left: auto !important; top: auto !important; right: 12px !important; bottom: calc(var(--nav) + var(--safe-b) + 12px) !important; width: 58vw !important; height: auto !important; aspect-ratio: 16 / 9; }
+  html[data-size="1"] #pict .pgrip { display: none; }
+  html[data-size="1"] #pict .pbar { opacity: 1; }
+  html[data-size="1"] #home .views { bottom: 14px; }
   /* The tab bar. */
   html[data-size="1"] #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav) + var(--safe-b)); padding: 0 env(safe-area-inset-right, 0px) var(--safe-b) env(safe-area-inset-left, 0px); background: color-mix(in srgb, var(--g) 82%, transparent); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border-top: 1px solid var(--line); }
   html[data-size="1"] #tabbar[hidden] { display: none !important; }
