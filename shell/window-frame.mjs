@@ -153,7 +153,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   // and a press tells that page to open it. Only that frame, of this same origin, is heard or told.
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
-  const tellTheme = () => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin);
+  const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
   q?.addEventListener("load", tellTheme);
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
@@ -288,7 +288,13 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const pageOf = (name) => {
     const src = pages_[name];
     if (!src || !here.has(name)) return null;
-    if (!pages.has(name)) pages.set(name, el("iframe", { class: "held", title: name, src }));
+    if (!pages.has(name)) {
+      // A framed page is told the look in its address, so it draws right the first time, and again on each change.
+      const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex(TONE.card).slice(1)}` : src });
+      held.addEventListener("load", tellTheme);
+      pages.set(name, held);
+    }
     return pages.get(name);
   };
   const pages_ = tabPages ?? {};
@@ -342,7 +348,13 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
       const held = kind ? pageOf(kindSay(kind)) : null;
-      card.replaceChildren(...(held ? [held] : kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
+      // A held page stays in the card while its tab is open, hidden when another is in view: a frame taken out of the
+      // document loads again when put back, and would lose where the person was. A closed tab's page is let go.
+      const open = new Set(v.tabs.map((k) => kindSay(k)));
+      for (const [name, page] of pages) if (!open.has(name)) { page.remove(); pages.delete(name); }
+      for (const page of pages.values()) { if (page.parentNode !== card) card.append(page); page.hidden = page !== held; }
+      for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
+      if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);

@@ -10561,7 +10561,9 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   let moreAt = null;
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
-  const tellTheme = () => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
+  const tellTheme = () => {
+    for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
+  };
   q?.addEventListener("load", tellTheme);
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
@@ -10752,7 +10754,12 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   const pageOf = (name) => {
     const src = pages_[name];
     if (!src || !here2.has(name)) return null;
-    if (!pages.has(name)) pages.set(name, el("iframe", { class: "held", title: name, src }));
+    if (!pages.has(name)) {
+      const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex3(TONE.card).slice(1)}` : src });
+      held.addEventListener("load", tellTheme);
+      pages.set(name, held);
+    }
     return pages.get(name);
   };
   const pages_ = tabPages ?? {};
@@ -10852,7 +10859,17 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
       const held = kind ? pageOf(kindSay(kind)) : null;
-      card.replaceChildren(...held ? [held] : kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
+      const open3 = new Set(v.tabs.map((k) => kindSay(k)));
+      for (const [name, page] of pages) if (!open3.has(name)) {
+        page.remove();
+        pages.delete(name);
+      }
+      for (const page of pages.values()) {
+        if (page.parentNode !== card) card.append(page);
+        page.hidden = page !== held;
+      }
+      for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
+      if (!held) card.prepend(...kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
     }
     title.textContent = v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
     talk.classList.toggle("welcome", v.welcome);
