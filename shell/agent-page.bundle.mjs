@@ -14357,6 +14357,7 @@ function rewriteText(input, text2, diagnostics = []) {
   const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
   return { content: text2.slice(0, from) + mended + text2.slice(to), bound: { ...bound, ...hits[0].groups ?? {} }, times: hits.length };
 }
+var MODULE_MOST = 4 * 1024 * 1024;
 var wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
 function applies(skill, goal) {
   const have = wordsOf(goal);

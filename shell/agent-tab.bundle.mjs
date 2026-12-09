@@ -24157,7 +24157,7 @@ function generalise(steps, vars = {}) {
     return { tool: s.name, input: text2 };
   });
 }
-var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, UNPLACED, lineOf3, span, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
+var refuse26, MODULE2, WORD2, VAR, unliteral2, N, HOLE, esc, fail4, holesIn, whole, UNPLACED, lineOf3, span, MODULE_MOST, wordsOf, variablesOf, STRING2, body, strings2, isSkillPath;
 var init_skill = __esm({
   "skill.mjs"() {
     refuse26 = (code, message) => {
@@ -24179,6 +24179,7 @@ var init_skill = __esm({
       const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0);
       return [off(d.from), off(d.to) + lines[d.to].length];
     };
+    MODULE_MOST = 4 * 1024 * 1024;
     wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
     variablesOf = (skill) => [...new Set(skill.steps.flatMap((s) => [...s.input.matchAll(VAR)].map((m) => m[1])))].sort();
     STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;

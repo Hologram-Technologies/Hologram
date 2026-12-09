@@ -10338,6 +10338,7 @@ var PLUGIN_TOOL_SCHEMA = Object.freeze({
 });
 
 // skill.mjs
+var MODULE_MOST = 4 * 1024 * 1024;
 var STRING2 = String.raw`"(?:[^"\\]|\\.)*"`;
 
 // fleet.mjs
