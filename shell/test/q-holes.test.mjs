@@ -18,7 +18,7 @@ const inputOf = (skill) => stepsWith(skill, { path: PATH })[0].input;
 const said = (diagnostics) => diagnostics.map((d) => `${d.code} ${d.message}`).join(" ");
 
 test("the vectors are all here: eight kinds twice, refusals when written and when run, and the edges", () => {
-  assert.equal(vectors.length, 35);
+  assert.equal(vectors.length, 36);
   const repaired = vectors.filter((v) => /^\d\d-[a-z]+-[12]\.json$/.test(v.name));
   assert.deepEqual([...new Set(repaired.map((v) => v.kind))].sort(), ["constant", "ctor", "equals", "measure", "minus", "nil", "reserved", "title"]);
   assert.equal(repaired.length, 16);

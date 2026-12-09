@@ -78,3 +78,24 @@ test("a step that would change more than the second text shows is not returned",
   if (made.error) assert.equal(made.error, "rewrite.none");
   else assert.equal(rewriteText(inputOf(made.skill), before, v.diagnostics).content, after);
 });
+
+test("two texts that differ far apart are refused before they are compared token by token", () => {
+  // A change near the top and one near the bottom make the differing lines the whole module. Over 4000 tokens on a
+  // side no table is made: the answer is rewrite.none, and it comes at once.
+  const v = V.find((x) => x.kind === "minus"), endOf = (text) => text.lastIndexOf("\n", text.indexOf("end{semanticmodule}"));
+  const filler = Array.from({ length: 3000 }, (_, k) => `definition{name: pad${k}, parameters: [], result: Nat, body: ${k}, executable: true}`).join("\n");
+  const grow = (text, top, last, end = endOf(text)) => text.slice(0, end).replace("title{", `title{${top} `) + "\n" + filler + `\ndefinition{name: last, parameters: [], result: Nat, body: ${last}, executable: true}` + text.slice(end);
+  const before = grow(v.before, "One", 1), after = grow(v.after, "Two", 2), t0 = Date.now();
+  assert.ok(before.length > 200_000);
+  assert.equal(rewriteFrom({ before, after, diagnostics: v.diagnostics }).error, "rewrite.none");
+  assert.ok(Date.now() - t0 < 1000, "no table of that size was built");
+});
+
+test("a rename made from two texts is refused where the new name is already there", () => {
+  const v = V.find((x) => x.kind === "reserved"), made = rewriteFrom(v), word = /`([^`]+)`/.exec(v.diagnostics[0].message)[1];
+  const input = inputOf(made.skill); assert.equal(input.find, "{{?a}}");
+  const taken = v.before.replace(`[${word} : `, () => `[used : Nat, ${word} : `);
+  assert.notEqual(taken, v.before);
+  assert.equal(rewriteText(input, taken, v.diagnostics).error, "rewrite.ambiguous");
+  assert.equal(rewriteText(input, v.before.replace("title{", "title{misused "), v.diagnostics).error, undefined, "a longer name that holds it is another name");
+});

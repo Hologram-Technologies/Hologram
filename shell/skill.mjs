@@ -140,6 +140,12 @@ export function rewriteText(input, text, diagnostics = []) {
   const hits = [...part.matchAll(regexOf(find, bound, "g"))];
   if (!hits.length) return fail("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
   if (free.length && hits.length > 1) return fail("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
+  // A rename: find is one hole and nothing else. A name the replace brings in that the rewritten text already holds
+  // could be taken for that other one, and the module might still check: nothing is written.
+  if (find.replace(HOLE, "") === "" && holesIn(find).length === 1) {
+    const taken = (replace.replace(HOLE, " ").match(new RegExp("[" + N + "]+", "g")) ?? []).find((name) => regexOf(`{{?x}}`, { x: name }, "").test(part));
+    if (taken) return fail("rewrite.ambiguous", `the text already holds a ${taken}`);
+  }
   const fill = (groups) => replace.replace(HOLE, (_, name) => bound[name] ?? groups?.[name] ?? "");
   const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
   return { content: text.slice(0, from) + mended + text.slice(to), bound: { ...bound, ...(hits[0].groups ?? {}) }, times: hits.length };
@@ -165,7 +171,9 @@ const SAID_LITTLE = new Set(["phase", "link", "semantic", "notation"]);
 // Bounds: a module is at most the agent's file limit, 4 MiB; a step's find and its replace are each at most 400
 // characters. It makes one step or none: none when the texts differ in a theorem (rewrite.theorem), when no one step
 // gives the second text (rewrite.none), or when the diagnostic gives no word besides its code (rewrite.words).
-const MODULE_MOST = 4 * 1024 * 1024, STEP_MOST = 400;
+// The lines that differ are compared token by token only when each side is at most 4000 tokens: one place is far
+// smaller, and the comparison's table is the product of the two.
+const MODULE_MOST = 4 * 1024 * 1024, STEP_MOST = 400, TOKENS_MOST = 4000;
 
 /** What changed between two token lists: [{ a, aEnd, b, bEnd }], a's [a, aEnd) became b's [b, bEnd). */
 function editsOf(A, B) {
@@ -250,7 +258,7 @@ export function rewriteFrom({ before, after, diagnostics = [] } = {}) {
     if (A.length === B.length) { for (let k = 0; k < A.length; k++) if (A[k] !== B[k]) pairs.add(`${A[k]}\n${B[k]}`);
       if (pairs.size === 1) { const [was, now] = [...pairs][0].split("\n"); if (quoted.has(was) && isName(now)) { const where = saidAt(messages, was, "a"); candidates.push({ find: "{{?a}}", replace: now, holes: { a: "diagnostic" }, ...(where ? { at: { a: where } } : {}) }); } } } }
   // The lines that differ, with the line after them for something to hold on to, token by token.
-  const tail = p < x.length ? `\n${x[p]}` : "", A = tokensOf(x.slice(i, p).join("\n") + tail), B = tokensOf(y.slice(i, q).join("\n") + tail), edits = editsOf(A, B);
+  const tail = p < x.length ? `\n${x[p]}` : "", A = tokensOf(x.slice(i, p).join("\n") + tail), B = tokensOf(y.slice(i, q).join("\n") + tail), edits = A.length > TOKENS_MOST || B.length > TOKENS_MOST ? [] : editsOf(A, B);
   const around = (first, last, k) => {
     let s = first.a, n = 0; while (s > 0 && n < k) { s--; if (!isSpace(A[s])) n++; }
     let e = last.aEnd; n = 0; while (e < A.length && n < k) { if (!isSpace(A[e])) n++; e++; }
