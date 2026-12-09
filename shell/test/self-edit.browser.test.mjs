@@ -50,6 +50,17 @@ function treeMiB(pid = process.pid) {
 }
 const availMiB = () => { try { return Math.round(Number(/MemAvailable:\s+(\d+)/.exec(readFileSync("/proc/meminfo", "utf8"))[1]) / 1024); } catch { return null; } };
 const others = () => { try { return execFileSync("sh", ["-c", "ps -eo comm= | grep -ci -E 'webkit|minibrowser|pw_run|chrome|firefox' || true"], { encoding: "utf8" }).trim(); } catch { return "?"; } };
+const growIn = async (page, label) => {
+  const said = await page.evaluate(() => new Promise((done) => {
+    const src = `onmessage = () => { const out = { steps: 0, ms: 0, bytes: 0, error: null }; try { const mem = new WebAssembly.Memory({ initial: 16, maximum: 65536 }); const view = () => new Uint8Array(mem.buffer); const t = performance.now(); for (let i = 0; i < 1500; i += 1) { mem.grow(16); view()[mem.buffer.byteLength - 1] = 1; out.steps += 1; } out.ms = Math.round(performance.now() - t); out.bytes = mem.buffer.byteLength; } catch (e) { out.error = String(e).slice(0, 100); } postMessage(out); };`;
+    let worker; try { worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); } catch (e) { return done({ error: `no worker: ${String(e).slice(0, 100)}` }); }
+    const timer = setTimeout(() => { worker.terminate(); done({ error: "no answer in 120 s" }); }, 120000);
+    worker.onmessage = ({ data }) => { clearTimeout(timer); worker.terminate(); done(data); };
+    worker.onerror = (e) => { clearTimeout(timer); done({ error: `worker error: ${e.message}` }); };
+    worker.postMessage(0);
+  })).catch((e) => ({ error: String(e).slice(0, 120) }));
+  console.log(`MEASURE grow ${label}: a wasm memory grown 1 MiB at a time, 1500 times, in a new worker: ${JSON.stringify(said)}`);
+};
 const measure = (name, what) => console.log(`MEASURE self-edit ${name}: ${what} | this test's tree ${treeMiB()} MiB (node itself ${Math.round(process.memoryUsage().rss / 1048576)}) | runner available ${availMiB()} MiB | browser processes on the runner ${others()}`);
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
@@ -227,8 +238,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const { page, chat } = s;
       github.files = 0;
       measure(name, "page open");
+      await growIn(page, "agents.html, page open");
       const first = await s.choose();
       measure(name, "Hologram opened as a project");
+      await growIn(page, "agents.html, project open");
+      { const other = await s.context.newPage(); await other.goto(new URL("space.html", page.url()).href).catch(() => {}); await growIn(other, "a second page, space.html, beside it"); await other.close(); }
       for (const frame of page.frames()) console.log("MEASURE frame:", await frame.evaluate(() => `${location.pathname} isolated ${globalThis.crossOriginIsolated} top ${window === window.top} sandbox ${window.frameElement?.getAttribute?.("sandbox") ?? "-"} origin ${location.origin}`).catch((e) => String(e).slice(0, 100)));
       // From the site itself, by content: the index names each file's label, and each distinct label was fetched once
       // from this origin and held to itself. No other host was asked.
@@ -272,6 +286,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         let peak = 0, low = Infinity; const watch = setInterval(() => { peak = Math.max(peak, treeMiB() ?? 0); low = Math.min(low, availMiB() ?? Infinity); }, 500); watch.unref();
         const done = `The heading now reads ${word}.`;
         // Each tool is asked in a turn of its own, so the time to the next request is that tool's alone.
+        setTimeout(() => { growIn(page, `agents.html, 30 s into round ${round}'s wait`); }, 30000).unref();
         const beat = setInterval(() => measure(name, `round ${round} still waiting, peak tree ${peak} MiB, lowest available ${low} MiB`), 20000); beat.unref();
         const ran = await s.ask(`Rename the Agents heading of the settings screen to "${word}".`, (turn) => (
           turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]], "I will read the screen.")
