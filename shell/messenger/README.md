@@ -20,7 +20,9 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 - `carried/client.html` and `app.holo` are NOT in the repository yet. Until they are, the first command needs one run of the second to put them there.
 - The emoji graphics are not carried. The page has not been looked at without them.
 - A build from the carried parts and a build from the checkout gave the same three page files (same SHA-256), once.
-- The runtime is prism-code 0.11.5; the rest of this repository pins a later one.
+- The page runs under a second, older runtime: prism-code 0.11.5, where the app in this repository pins 0.11.14. They are two pins, not one. The reason is only that the carried client was written and tested against 0.11.5 and reads the room kernel's archive format with it; the page has not been tried under 0.11.14. Whether 0.11.5 has a defect fixed since is not known here.
+- `carried-files.json` records the source commit and the SHA-256 of every carried engine and runtime file. `node shell/messenger/check-carried.mjs` fails if a carried file differs from its record, is missing or is extra; given checkouts (`--engine`, `--runtime`) it also compares each file byte for byte with its source at the recorded commit.
+- Run once against both sources: 44 of 46 engine files (the sealing library among them) and 33 of 35 runtime files are byte-equal to their source. The other four have no source file to compare with: the engine's manifest and room kernel archive (release files) and two files the runtime's packaging writes. One planted changed byte was caught.
 
 ## What the assembly changes
 

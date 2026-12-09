@@ -1,0 +1,50 @@
+// Checks the carried parts. With no argument: every carried file has the SHA-256 that carried-files.json records, and
+// no file is extra or missing. With checkouts: every carried file that has a source file is byte-equal to it, and each
+// checkout is at the recorded commit.
+//   node shell/messenger/check-carried.mjs
+//   node shell/messenger/check-carried.mjs --engine <uor-comms checkout> --runtime <holo-messenger checkout>
+//   node shell/messenger/check-carried.mjs --write     (rewrites carried-files.json from what is here)
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
+const sha = (b) => createHash("sha256").update(b).digest("hex");
+const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true })).map((e) => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))).flat();
+const listed = async (part) => Object.fromEntries(await Promise.all((await walk(join(here, part))).sort().map(async (f) => [relative(here, f).split("\\").join("/"), sha(await readFile(f))])));
+const kept = JSON.parse(await readFile(join(here, "carried.json"), "utf8"));
+const PARTS = { engine: { commit: kept.engine.commit, under: "host" }, "worker-runtime": { commit: kept.source.commit, under: "try/vendor/prism-code/src" } };
+const now = { engine: await listed("engine"), "worker-runtime": await listed("worker-runtime") };
+
+if (process.argv.includes("--write")) {
+  await writeFile(join(here, "carried-files.json"), JSON.stringify({ engine: { repository: kept.engine.repository, commit: PARTS.engine.commit, files: now.engine }, "worker-runtime": { repository: kept.source.repository, commit: PARTS["worker-runtime"].commit, files: now["worker-runtime"] } }, null, 2) + "\n");
+  console.log("written", Object.keys(now.engine).length, Object.keys(now["worker-runtime"]).length);
+  process.exit(0);
+}
+
+const want = JSON.parse(await readFile(join(here, "carried-files.json"), "utf8"));
+const faults = [];
+for (const part of Object.keys(PARTS)) {
+  const a = want[part].files, b = now[part];
+  for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[f] !== b[f]) faults.push(`${f}: ${!a[f] ? "not recorded" : !b[f] ? "missing" : "differs from its record"}`);
+}
+const checkouts = { engine: arg("--engine"), "worker-runtime": arg("--runtime") };
+const compared = {};
+for (const part of Object.keys(PARTS)) {
+  const root = checkouts[part]; if (!root) continue;
+  const head = execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  if (head !== PARTS[part].commit) faults.push(`${part}: the checkout is at ${head.slice(0, 7)}, the record says ${PARTS[part].commit.slice(0, 7)}`);
+  const top = part === "engine" ? join(here, part, kept.engine.version) : join(here, part);
+  let equal = 0; const none = [];
+  for (const f of await walk(top)) {
+    const rel = relative(top, f); let source;
+    try { source = await readFile(join(root, PARTS[part].under, rel)); } catch { none.push(rel.split("\\").join("/")); continue; }
+    if (Buffer.compare(source, await readFile(f)) === 0) equal += 1; else faults.push(`${part}/${rel}: differs from its source at ${PARTS[part].commit.slice(0, 7)}`);
+  }
+  compared[part] = { equal, withoutASourceFile: none };
+}
+console.log(JSON.stringify({ recorded: { engine: Object.keys(want.engine.files).length, "worker-runtime": Object.keys(want["worker-runtime"].files).length }, compared, faults }, null, 2));
+process.exit(faults.length ? 1 : 0);
