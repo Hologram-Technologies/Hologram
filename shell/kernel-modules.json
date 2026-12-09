@@ -1179,7 +1179,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:6700a933b5167ac135562017457e90478225e719d8f813b3f23a6f1b9d8d67a8",
+   "blake3": "blake3:cdb0af8eb4ccba4b5b6e39ae242b16808d2f4e5b6f80778b405a313d58592563",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1229,8 +1229,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:aa6f23ceabc1dff24d53eb513d03291803b9fe50868b2189e722db317edf7c21",
-     "linked": "blake3:1459165031c67f74e58d8ade3507aa03275ae2f5f8dafb5175adb227b03a4c6e"
+     "kappa": "blake3:bf292645cd7810ef015cdbffbfbb7117f7b69b3e973fd6668fb32dec300e1127",
+     "linked": "blake3:afd6124d708624e9e175b91e5b78d7ead9ac013433d9d89add634a3cf8a92585"
     },
     {
      "name": "BrowserViews",
@@ -1279,8 +1279,8 @@
     },
     {
      "name": "QFit",
-     "kappa": "blake3:ab5139a2b889952c3816d3ff953475706aff5f1023eb01c1a40cad8522a6599e",
-     "linked": "blake3:acd2b1c206cf9522656985a7a6952aa77e0ee0d8b66d1473ae342cb3892f9527"
+     "kappa": "blake3:1b8f19550f29be4d24f099d3c6145813e159236ea6a443823e7c3396ee996f3a",
+     "linked": "blake3:6922281ccc1914d906578949896127a24cf0949f9b30ad6b64dba9ca9578a24f"
     },
     {
      "name": "QHands",
