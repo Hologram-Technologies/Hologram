@@ -71,3 +71,14 @@ test("the index lists only themes with a licence, each with a manifest pinned to
     for (const [id, size] of Object.values(m.files)) assert.ok(/^[0-9a-f]{40}$/.test(id) && Number.isInteger(size));
   }
 });
+
+test("Hologram's own H is a choice like any other, kept with no files to fetch", async () => {
+  const { OWN, choose, chosen } = await import("../boot-themes.mjs");
+  const held = new Map();
+  const storage = { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => { held.set(k, v); }, removeItem: (k) => { held.delete(k); } };
+  assert.deepEqual([OWN[0].id, OWN[0].site, Object.keys(OWN[0].files).length], ["hologram", "hologram", 0]);
+  choose(OWN[0], { storage });
+  assert.equal(chosen({ storage }).site, "hologram");
+  await readFile(here(`plymouth/hologram/${OWN[0].still}`));
+  await readFile(here("plymouth/hologram/hologram.plymouth"));
+});

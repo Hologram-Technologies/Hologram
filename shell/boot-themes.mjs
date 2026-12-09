@@ -4,7 +4,7 @@
 //
 // The choice is the theme's whole manifest, kept beside the files: the next start needs neither the index nor the
 // network to know what to play (home.mjs asks chosenTheme()).
-import { play } from "./plymouth.mjs";
+import { loadTheme, play } from "./plymouth.mjs";
 import { openTheme, themeFile } from "./plymouth-themes.mjs";
 
 const CHOICE = "holo.boot.theme";
@@ -20,6 +20,14 @@ export function keptFiles(name = "holo-boot-themes", { caches = globalThis.cache
   };
 }
 
+/**
+ * Hologram's own animations, which ship with the site (./plymouth/<site>/): the dotted H. Each is offered first in
+ * every group. Chosen, it is kept as a manifest with `site` and no files: nothing is fetched from anywhere else.
+ */
+export const OWN = Object.freeze([Object.freeze({ id: "hologram", name: "Hologram", plays: "page", site: "hologram", still: "progress-0045.png", licence: "Hologram's own", repo: "", files: Object.freeze({}) })]);
+const siteUrl = (site, file = `${site}.plymouth`) => new URL(`./plymouth/${site}/${file}`, import.meta.url);
+const isSite = (m) => typeof m.site === "string" && /^[a-z0-9_-]{1,64}$/.test(m.site);
+
 /** The manifest the person chose, or null. A choice that is not a manifest is no choice. */
 export function chosen({ storage = globalThis.localStorage } = {}) {
   try { const m = JSON.parse(storage.getItem(CHOICE) ?? "null"); return m && typeof m.id === "string" && m.plays === "page" && m.files && typeof m.files === "object" ? m : null; } catch { return null; }
@@ -33,6 +41,7 @@ export function choose(manifest, { storage = globalThis.localStorage } = {}) {
 export async function chosenTheme(options = {}) {
   const manifest = chosen(options);
   if (!manifest) return null;
+  if (manifest.site !== undefined) { try { return isSite(manifest) ? await loadTheme(siteUrl(manifest.site), options) : null; } catch { return null; } }
   try { return await openTheme(manifest, { kept: keptFiles(), ...options }); } catch { return null; }
 }
 
@@ -68,8 +77,8 @@ export function stillOf(manifest) {
  * animation of the group as a tile sized so that all of them fit. `index` is themes.json; `manifestOf(id)` gives a
  * theme's manifest. Gives { show(id), stop() }. `onChoice(manifest | null)` is told the choice after it is kept.
  */
-export function startThemePicker({ root, index, manifestOf, kept = keptFiles(), fetch = globalThis.fetch, storage = globalThis.localStorage, onChoice = () => {} }) {
-  const playable = index.themes.filter((t) => t.plays === "page").map((t) => ({ ...t, group: groupOf(t), title: titleOf(t) }));
+export function startThemePicker({ root, index, manifestOf, own = OWN, kept = keptFiles(), fetch = globalThis.fetch, storage = globalThis.localStorage, onChoice = () => {} }) {
+  const playable = [...own.map((t) => ({ ...t, group: null, title: t.name })), ...index.themes.filter((t) => t.plays === "page").map((t) => ({ ...t, group: groupOf(t), title: titleOf(t) }))];
   const order = [...GROUPS.map(([g]) => g), "Small spinners", "More"].filter((g) => playable.some((t) => t.group === g));
 
   const stage = el("canvas", { id: "boot-stage", ariaLabel: "Preview" });
@@ -84,7 +93,7 @@ export function startThemePicker({ root, index, manifestOf, kept = keptFiles(), 
     el("section", { id: "boot-top" }, stage, el("div", { id: "boot-caption" }, el("div", {}, title, facts), el("div", { className: "boot-row" }, reset, use))),
     el("div", { id: "boot-bar" }, tabs, find), grid);
 
-  let player = null, shown = null, asked = 0, group = chosen({ storage }) ? groupOf(chosen({ storage })) : order.includes("HUD and tech") ? "HUD and tech" : order[0];
+  let player = null, shown = null, asked = 0, group = chosen({ storage }) && !chosen({ storage }).site ? groupOf(chosen({ storage })) : order.includes("HUD and tech") ? "HUD and tech" : order[0];
   const cards = new Map();
   const mark = () => {
     const now = chosen({ storage })?.id ?? null;
@@ -99,16 +108,18 @@ export function startThemePicker({ root, index, manifestOf, kept = keptFiles(), 
     const row = playable.find((t) => t.id === id);
     if (!row) return;
     title.textContent = row.title;
-    facts.textContent = `${row.licence} · ${row.repo}`;
+    facts.textContent = row.site ? row.licence : `${row.licence} · ${row.repo}`;
     use.disabled = true;
     root.classList.add("loading");
     for (const [cid, card] of cards) card.classList.toggle("showing", cid === id);
     try {
-      const manifest = await manifestOf(id);
-      const theme = await openTheme(manifest, { fetch, kept });
+      const manifest = row.site ? own.find((t) => t.id === id) : await manifestOf(id);
+      const theme = row.site ? await loadTheme(siteUrl(row.site), { fetch }) : await openTheme(manifest, { fetch, kept });
       if (mine !== asked) return;
       player?.stop();
-      player = play(theme, stage, { contain: true });
+      // A theme drawn by the boot's progress (two-step, as the H is) is shown assembling over three seconds, held, and again.
+      const began = performance.now();
+      player = play(theme, stage, { contain: true, progress: () => Math.min(1, (((performance.now() - began) / 3000) % 1.6)) });
       shown = manifest;
     } catch (error) {
       if (mine !== asked) return;
@@ -128,10 +139,11 @@ export function startThemePicker({ root, index, manifestOf, kept = keptFiles(), 
       let image = drawn.get(card);
       if (image === undefined) {
         drawn.set(card, null);
-        const manifest = await manifestOf(card.dataset.id);
-        const name = stillOf(manifest);
+        const mine = own.find((t) => t.id === card.dataset.id);
+        const manifest = mine ?? await manifestOf(card.dataset.id);
+        const name = mine ? mine.still : stillOf(manifest);
         if (!name) return;
-        const { bytes } = await themeFile(manifest, name, { fetch, kept });
+        const bytes = mine ? new Uint8Array(await (await fetch(siteUrl(mine.site, name))).arrayBuffer()) : (await themeFile(manifest, name, { fetch, kept })).bytes;
         image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
         drawn.set(card, image);
       }
@@ -150,7 +162,7 @@ export function startThemePicker({ root, index, manifestOf, kept = keptFiles(), 
   for (const t of playable) {
     const card = el("button", { type: "button", className: "boot-card", title: t.title, ariaLabel: t.title }, el("canvas"));
     card.dataset.id = t.id;
-    card.dataset.group = t.group;
+    card.dataset.group = t.group ?? "";
     card.dataset.find = `${t.name} ${t.title} ${t.repo} ${t.group} ${t.licence}`.toLowerCase();
     card.addEventListener("click", () => show(t.id));
     cards.set(t.id, card);
@@ -174,7 +186,7 @@ export function startThemePicker({ root, index, manifestOf, kept = keptFiles(), 
   };
   const sift = () => {
     const q = find.value.trim().toLowerCase();
-    for (const card of cards.values()) card.hidden = q === "" ? card.dataset.group !== group : !card.dataset.find.includes(q);
+    for (const card of cards.values()) card.hidden = q === "" ? card.dataset.group !== "" && card.dataset.group !== group : !card.dataset.find.includes(q);
     for (const tab of tabs.children) tab.setAttribute("aria-selected", String(q === "" && tab.dataset.group === group));
     fit();
   };
