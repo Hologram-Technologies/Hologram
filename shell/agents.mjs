@@ -89,10 +89,15 @@ const tellFrame = () => {
   if (!FRAMED) return;
   window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: String(p.name ?? ""), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
 };
-let subject = { name: "", text: "" };
+let subject = { name: "", text: "", beside: false, hint: "" };
 const showSubject = () => {
   const inner = $("chat").contentDocument, box = inner?.querySelector(".composer");
+  // Beside a page being browsed the chat is that page's assistant: its box at the foot, the page named over it.
+  document.documentElement.classList.toggle("beside", subject.beside);
+  inner?.documentElement.classList.toggle("beside", subject.beside);
   if (!box) return;
+  const words = box.querySelector("textarea");
+  if (words) { if (words.dataset.own === undefined) words.dataset.own = words.placeholder; words.placeholder = subject.beside && subject.hint ? subject.hint : words.dataset.own; }
   let chip = box.querySelector(":scope > .subject");
   if (!chip) {
     chip = inner.createElement("button"); chip.type = "button"; chip.className = "subject";
@@ -114,7 +119,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   }
   // The page in view beside the chat: named on a chip over the box, which puts the ask about it in the box when
   // pressed. The name is that page's own text: set as text, never as markup, and bounded.
-  if (event.data.type === "subject" && typeof event.data.name === "string" && typeof event.data.text === "string") { subject = { name: event.data.name.slice(0, 120), text: event.data.text.slice(0, 600) }; showSubject(); return; }
+  if (event.data.type === "subject" && typeof event.data.name === "string" && typeof event.data.text === "string") { subject = { name: event.data.name.slice(0, 120), text: event.data.text.slice(0, 600), beside: event.data.beside === true, hint: String(event.data.hint ?? "").slice(0, 60) }; showSubject(); return; }
   if (event.data.type !== "open") return;
   const id = String(event.data.id ?? "");
   if (id === "" || remembered().some((p) => p.id === id)) choose(id).catch(() => {});

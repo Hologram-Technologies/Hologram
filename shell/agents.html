@@ -78,6 +78,8 @@
   /* Over an empty chat the pickers sit just above the composer, where the panel says it is (agents.mjs). */
   #main { position: relative; }
   #where.floating { position: absolute; margin: 0; z-index: 2; }
+  /* Beside a page being browsed the chat is that page's assistant: the pickers over an empty box are not drawn. */
+  html.beside #where.floating { display: none; }
   .picker { display: inline-flex; align-items: center; gap: 0.3rem; font: inherit; color: var(--text-2); background: none; border: 0; border-radius: 6px; padding: 0.2rem 0.35rem; cursor: pointer; max-width: 18rem; }
   .picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .picker:hover, .picker[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }

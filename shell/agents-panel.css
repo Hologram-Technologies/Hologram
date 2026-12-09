@@ -113,3 +113,12 @@ html.framed[data-theme="immersive"] .composer { background: rgba(28, 28, 32, 0.7
 html.framed .composer .subject { position: absolute; right: 2px; bottom: calc(100% + 7px); max-width: 60%; padding: 3px 9px; border: 1px solid var(--tone-boxedge, #3b3b3b); border-radius: 999px; background: transparent; color: inherit; opacity: 0.72; font: inherit; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 html.framed .composer .subject:hover, html.framed .composer .subject:focus-visible { opacity: 1; background: var(--tone-row, #2f2f2f); }
 html.framed .composer .subject[hidden] { display: none; }
+
+/* Beside a page being browsed (html.beside, set by agents.mjs): the chat is that page's assistant. Nothing said yet is
+   a quiet mark in the middle and the box at the foot, wider and rounder, with the page named over its left end. */
+html.framed.beside .app.fresh { justify-content: flex-end; padding-bottom: 0; }
+html.framed.beside .app.fresh::before { content: ""; position: absolute; left: 50%; top: 44%; width: 44px; height: 34px; translate: -50% -50%; border: 3px solid currentColor; border-radius: 14px 14px 14px 4px; opacity: 0.22; }
+html.framed.beside .composer, html.framed.beside .app.fresh .composer { width: calc(100% - 24px); margin-bottom: 14px; padding: 10px 10px 8px; border-radius: 18px; row-gap: 6px; }
+html.framed.beside .composer .subject { left: 4px; right: auto; max-width: 90%; padding: 3px 6px 3px 26px; border: 0; font-size: 13px; opacity: 0.8; }
+html.framed.beside .composer .subject::before { content: ""; position: absolute; left: 4px; top: 50%; width: 14px; height: 14px; translate: 0 -50%; border: 1.5px solid currentColor; border-radius: 4px; opacity: 0.8; }
+html.framed.beside .composer .controls > .pick:not(.mode):not(.use), html.framed.beside .composer .ring { display: none; }

@@ -140,9 +140,9 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== undefined && view.tabs[view.tab - 1] === KIND.browser && view.panelMode !== MODE.hidden;
   let told = "";
   const tellSubject = (again) => {
-    const s = view?.panelWide ? subject() : null, key = s ? `${s.name}|${s.text}` : "";
+    const s = view?.panelWide ? subject() : null, beside = view?.panelMode === MODE.beside, key = s ? `${s.name}|${s.text}|${beside}` : "";
     if (key === told && !again) return; told = key;
-    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "" }, location.origin);
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "subject", name: s?.name ?? "", text: s?.text ?? "", beside: Boolean(s) && beside, hint: words("Ask Q anything") }, location.origin);
   };
   const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
