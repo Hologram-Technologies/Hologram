@@ -182,8 +182,8 @@
     "wake",
     "means"
    ],
-   "blake3": "blake3:2f5245f5feb6259b2b86d1dd125eee52798a03fee658c4285c29a28fd284a45c",
-   "sha256": "sha256:feacc6077194b44b1f2a211d67e5ef511138cab6fe53299851205596d565656b",
+   "blake3": "blake3:630a047989dd064fbdb2776177172f00097d3cd36f1a3f28bb190410931fac1f",
+   "sha256": "sha256:5030d6f78b898531cd3e18187902bd399aee366660ef6dc90d4719ce1861b77c",
    "vectors": 26,
    "source": "https://gethologram.ai/ui/app.holo"
   }
