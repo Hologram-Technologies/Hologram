@@ -345,6 +345,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
   if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
   if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
+  globalThis.__stage?.("modules mounted");
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
@@ -362,6 +363,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief", "explain", "lexlean"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
+  globalThis.__stage?.("modules imported");
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
   let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
   if (!admitted && !job.lexlean.bytes) throw Object.assign(new Error(`this worker does not hold LexLean ${job.lexlean.kappa}`), { code: "toolchain.unheld" });
@@ -369,6 +371,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
     if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
   }
+  globalThis.__stage?.("LexLean compiled");
   job = { ...job, admitted: admitted.module };
   // explain asks LexLean alone: no project, no kernel, nothing written.
   if (job.command === "explain") return explainJob(job, lexlean);
@@ -640,7 +643,9 @@ async function lexleanJob(job, lexlean) {
   // A bundle to replay (verify-artifact), laid in beside the model as given: its files are not the model's, so the
   // filter above does not apply to them.
   for (const [path, bytes] of job.project?.extra ?? []) if (typeof path === "string" && path.startsWith("/") && !path.includes("/../") && bytes instanceof Uint8Array) modelFiles.set(path, bytes);
+  globalThis.__stage?.(`LexLean runs ${JSON.stringify(job.args)} on ${modelFiles.size} files, ${[...modelFiles.values()].reduce((n, b) => n + (b?.length ?? 0), 0)} bytes`);
   const ran = await lexlean.lexleanRun(job.admitted, modelFiles, (job.args ?? []).map(String));
+  globalThis.__stage?.(`LexLean ended ${ran.exit}, stdout ${ran.stdout?.length} bytes`);
   return { code: ran.exit, stdout: dec.decode(ran.stdout), stderr: ran.stderr, writes: [] };
 }
 
@@ -726,6 +731,8 @@ export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel:
 if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
+    globalThis.__stage = (text) => globalThis.postMessage({ say: { fd: 2, text: `STAGE ${text}` } });
+    globalThis.__stage(`message received: ${data?.job?.command}, modules ${data?.job?.modules?.length ?? "held"}, lexlean bytes ${data?.job?.lexlean?.bytes?.length ?? "held"}, files ${data?.job?.project?.files?.length ?? "?"}, extra ${data?.job?.project?.extra?.length ?? 0}`);
     try {
       const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));
