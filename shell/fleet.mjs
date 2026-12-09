@@ -9,6 +9,8 @@
 // `profile` and `outbound` are specified in docs/LINUX-DESKTOP-EXPLORATION.md ("Shared with the Compute and
 // Kubernetes brief"); `outbound` is that document's `egress`, named apart from the agent kernel's egress (HK-23).
 
+import { kappa } from "./hash.mjs";
+
 export const FIELDS = Object.freeze({
   profile: ["engine", "processors", "memory", "disk"],
   outbound: ["name", "address", "port", "transport"],
@@ -22,10 +24,11 @@ export const FIELDS = Object.freeze({
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
   cores: ["size", "processors", "engine"],
+  container: ["device", "specification", "admission", "checks", "user", "reach", "room"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
-export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
+export const GO = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"], container: ["start"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
@@ -364,6 +367,155 @@ export function coresLabels(what) {
     processors: !known || n <= 3 ? "few" : n < 8 ? "some" : n < 16 ? "many" : n < 24 ? "more" : "most",
     engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four",
   };
+}
+
+/**
+ * The words whose answer admits an app with a container, each with its go answers. This table is the only thing that
+ * makes an answer an admission: a caller cannot say what counts. It is empty: the word that admits an app whose
+ * record names a container specification is not registered yet, so until it is, nothing is admitted and no
+ * container starts through `containerAsk`.
+ */
+export const ADMITS = Object.freeze({});
+
+/**
+ * container's labels: the pure labelling. Callers that start a container do not use this; they use `containerAsk`,
+ * which computes every fact here itself. `what` is { device, held, verified, admission, workload, pull, rootMapped,
+ * reach, room }:
+ * - `device`: where Hologram runs, "computer", "tab" or "phone";
+ * - `held`, `verified`: whether the host holds the specification's bytes, and whether they hash to the address in
+ *   the app's record;
+ * - `admission`: { word, answer }, the answer of a word in `ADMITS`, asked on exactly that address. Nothing the host
+ *   keeps on its own stands in for it, and an agent's call cannot give it;
+ * - `workload`, `pull`: those two words' answers, judged by this module's `GO`;
+ * - `rootMapped`: whether root inside the container is an ordinary user's range in the apps machine;
+ * - `reach`: one boolean per name the specification asks to reach, true when that name is on the person's own list
+ *   of named hosts as the outbound word judges it. Never the specification's own list, which would always agree;
+ * - `room`: whether the apps machine's budget has room.
+ * What was not read is taken on the safe side: not held, not admitted, not asked, root, no room. A device or a reach
+ * that is not one the word knows is "?".
+ */
+export function containerLabels(what) {
+  const reach = what?.reach;
+  const adm = what?.admission;
+  const went = (word, answer) => typeof answer === "string" && GO[word].includes(answer);
+  const asked = (answer) => typeof answer === "string" && WORD.test(answer);
+  const admits = typeof adm?.word === "string" && Object.hasOwn(ADMITS, adm.word) ? ADMITS[adm.word] : [];
+  return {
+    device: what?.device === "computer" || what?.device === "tab" || what?.device === "phone" ? what.device : "?",
+    specification: what?.held !== true ? "absent" : what?.verified === true ? "held" : "unverified",
+    admission: typeof adm?.answer === "string" && admits.includes(adm.answer) ? "admitted" : "none",
+    checks: !asked(what?.workload) || !asked(what?.pull) ? "unasked" : went("workload", what.workload) && went("pull", what.pull) ? "went" : "refused",
+    user: what?.rootMapped === true ? "mapped" : "root",
+    reach: !Array.isArray(reach) || !reach.every((r) => typeof r === "boolean") ? "?" : reach.length === 0 ? "none" : reach.every(Boolean) ? "listed" : "unlisted",
+    room: what?.room === true ? "fits" : "full",
+  };
+}
+
+const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const ENV = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** A name a container may ask to reach: a host name in lowercase ASCII letters, digits, hyphens and dots, at most 253 long. */
+const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
+/** The most entries a specification may have in each of command, args, env, ports and outbound. */
+const MOST = 64;
+
+/**
+ * The Pod description of an app's container, from its specification (schema `hologram/container/1`): { schema, name,
+ * image, command, args, env, ports, memoryMiB, outbound }. The image is named by its digest. This is the only thing
+ * the host hands the apps machine for the app (`podman kube play` and k3s read the same description), and it is a
+ * function of the specification alone: the same bytes give the same description, and nothing an app's page sends at
+ * run time is in it. It writes no field the workload word refuses: never privileged, no host path, port or
+ * namespace, no added capability; every capability dropped, no privilege gained, a read-only root, root inside not
+ * the machine's (`hostUsers: false`), a memory limit always. A specification with an unknown field, or a field of
+ * the wrong type, gives null: it is not started. Each of command, args, env, ports and outbound holds at most 64
+ * entries; an outbound entry is a host name in lowercase ASCII, so the card can show no look-alike and no line of
+ * text. `memoryMiB` has no upper bound here: whether it fits is the `room` fact's. A value in `env` is not secret: the specification is plain text
+ * stored under its address and travels wherever it does, so it must not hold a password or a key. There is no
+ * reference form for a secret of the vault, so a container has no governed way to receive one.
+ */
+export function containerPod(spec) {
+  const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const strings = (v) => v === undefined || (Array.isArray(v) && v.length <= MOST && v.every((x) => typeof x === "string" && x.length <= 4096));
+  const names = (v) => v === undefined || (Array.isArray(v) && v.length <= MOST && v.every((x) => typeof x === "string" && x.length <= 253 && HOSTNAME.test(x)) && new Set(v).size === v.length);
+  if (!object(spec) || spec.schema !== "hologram/container/1") return null;
+  const known = ["schema", "name", "image", "command", "args", "env", "ports", "memoryMiB", "outbound"];
+  if (!Object.keys(spec).every((k) => known.includes(k))) return null;
+  if (typeof spec.name !== "string" || !LABEL.test(spec.name)) return null;
+  const ref = imageReference(spec.image);
+  if (!ref || !ref.digest) return null;
+  if (!strings(spec.command) || !strings(spec.args) || !names(spec.outbound)) return null;
+  const env = spec.env ?? {};
+  if (!object(env) || Object.keys(env).length > MOST || !Object.entries(env).every(([k, v]) => ENV.test(k) && typeof v === "string" && v.length <= 4096)) return null;
+  const ports = spec.ports ?? [];
+  if (!Array.isArray(ports) || ports.length > MOST || !ports.every((p) => Number.isSafeInteger(p) && p >= 1 && p <= 65535) || new Set(ports).size !== ports.length) return null;
+  if (!Number.isSafeInteger(spec.memoryMiB) || spec.memoryMiB < 1) return null;
+  const container = { name: spec.name, image: spec.image };
+  if (spec.command) container.command = [...spec.command];
+  if (spec.args) container.args = [...spec.args];
+  container.env = Object.keys(env).sort().map((name) => ({ name, value: env[name] }));
+  container.ports = [...ports].sort((a, b) => a - b).map((containerPort) => ({ containerPort }));
+  container.resources = { limits: { memory: `${spec.memoryMiB}Mi` } };
+  container.securityContext = { privileged: false, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } };
+  return {
+    apiVersion: "v1",
+    kind: "Pod",
+    metadata: { name: spec.name },
+    spec: { hostUsers: false, automountServiceAccountToken: false, enableServiceLinks: false, restartPolicy: "Never", containers: [container] },
+  };
+}
+
+/**
+ * What a person must be shown before admitting an app with this specification: the image, the command, every
+ * environment name (never a value: a value is the specification's own text, and nothing in a specification can name
+ * a secret of the vault), the command and its arguments kept apart as the specification wrote them, the ports, the memory and the names it asks to reach. Null for a specification
+ * `containerPod` would not start.
+ */
+export function containerCard(spec) {
+  if (!containerPod(spec)) return null;
+  return {
+    name: spec.name,
+    image: spec.image,
+    command: [...(spec.command ?? [])],
+    args: [...(spec.args ?? [])],
+    env: Object.keys(spec.env ?? {}).sort(),
+    envSecret: false, // the card says so: values are stored in plain text with the specification, never a password or key
+    ports: [...(spec.ports ?? [])].sort((x, y) => x - y),
+    memoryMiB: spec.memoryMiB,
+    outbound: [...(spec.outbound ?? [])].sort(),
+  };
+}
+
+/**
+ * The only way to the container word for a caller that starts a container. It takes the facts a caller cannot
+ * compute for it and computes the rest itself, so no answer obtained for another description, and no reach narrower
+ * than the specification's, can be supplied. `fleet` is `fleetKernel(...)`; `what` is:
+ * - `device`: "computer", "tab" or "phone";
+ * - `bytes`: the specification's bytes as the host holds them (a Uint8Array), or nothing when it holds none;
+ * - `address`: the specification's address in the app's record (`blake3:<hex>`). The bytes are hashed here;
+ * - `admission`: { word, answer }, a word in `ADMITS` and its answer on that address;
+ * - `registries`, `mirrorHas`, `route`: what `pullLabels` takes; `listed`: the person's own list of named hosts;
+ * - `rootMapped`, `room`: read from the apps machine.
+ * Here: the specification is read from the bytes only when they verify; `containerPod` gives the description; the
+ * workload word is asked on that description with no grant, and the pull word on its image; each name in the
+ * specification's `outbound` is judged against `listed` as the outbound word's name label judges it. Bytes that
+ * verify and are not a specification `containerPod` reads are labelled unverified. Gives { answer: "start", pod,
+ * line } or throws the refusal, as `demand` does.
+ */
+export async function containerAsk(fleet, what) {
+  const bytes = what?.bytes instanceof Uint8Array ? what.bytes : null;
+  let spec = null, pod = null;
+  if (bytes && typeof what?.address === "string" && kappa(bytes) === what.address) {
+    try { spec = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { spec = null; }
+    pod = containerPod(spec);
+  }
+  let workload, pull, reach;
+  if (pod) {
+    workload = await fleet.ask("workload", workloadLabels(pod.spec, pod.spec.containers[0], "none"));
+    pull = await fleet.ask("pull", pullLabels(spec.image, { registries: what.registries, mirrorHas: what.mirrorHas, route: what.route }));
+    reach = (spec.outbound ?? []).map((name) => outboundLabels({ name }, what.listed).name === "listed");
+  }
+  const labels = containerLabels({ device: what?.device, held: bytes !== null, verified: pod !== null, admission: what?.admission, workload, pull, rootMapped: what?.rootMapped, reach: reach ?? [], room: what?.room });
+  const answer = await fleet.demand("container", labels);
+  return { answer, pod, line: `container ${lineOf("container", labels)}` };
 }
 
 export function fleetKernel(kernels) {

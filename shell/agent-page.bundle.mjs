@@ -14342,6 +14342,7 @@ function generalise(steps, vars = {}) {
 }
 
 // fleet.mjs
+init_hash();
 var FIELDS3 = Object.freeze({
   profile: ["engine", "processors", "memory", "disk"],
   outbound: ["name", "address", "port", "transport"],
@@ -14354,9 +14355,10 @@ var FIELDS3 = Object.freeze({
   sleep: ["holder", "pool", "storage"],
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
-  cores: ["size", "processors", "engine"]
+  cores: ["size", "processors", "engine"],
+  container: ["device", "specification", "admission", "checks", "user", "reach", "room"]
 });
-var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"] });
+var GO2 = Object.freeze({ profile: ["admit"], outbound: ["connect"], quota: ["admit"], pull: ["mirror", "registry", "extension"], workload: ["admit"], share: ["share"], join: ["join"], scale: ["scale"], sleep: ["sleep"], size: ["tiny", "small", "medium", "large"], attach: ["attach"], cores: ["one", "two", "four", "eight", "twelve"], container: ["start"] });
 var WORD3 = /^[a-z]+$/;
 var refuse14 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
@@ -14443,6 +14445,7 @@ function coresLabels(what) {
     engine: what?.engine === "eight" || what?.engine === "twelve" ? what.engine : "four"
   };
 }
+var ADMITS = Object.freeze({});
 function fleetKernel(kernels) {
   const asker = {
     async ask(word, labels2) {
