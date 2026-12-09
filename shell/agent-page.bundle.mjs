@@ -14353,6 +14353,10 @@ function rewriteText(input, text2, diagnostics = []) {
   const hits = [...part.matchAll(regexOf(find, bound, "g"))];
   if (!hits.length) return fail2("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
   if (free.length && hits.length > 1) return fail2("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
+  if (find.replace(HOLE, "") === "" && holesIn(find).length === 1) {
+    const taken = (replace.replace(HOLE, " ").match(new RegExp("[" + N + "]+", "g")) ?? []).find((name) => regexOf(`{{?x}}`, { x: name }, "").test(part));
+    if (taken) return fail2("rewrite.ambiguous", `the text already holds a ${taken}`);
+  }
   const fill = (groups) => replace.replace(HOLE, (_, name) => bound[name] ?? groups?.[name] ?? "");
   const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
   return { content: text2.slice(0, from) + mended + text2.slice(to), bound: { ...bound, ...hits[0].groups ?? {} }, times: hits.length };
