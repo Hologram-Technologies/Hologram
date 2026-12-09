@@ -94,7 +94,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       // A guest is taken on into Hologram's window frame.
-      await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.click("#cta-guest")]);
+      await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000, waitUntil: "commit" }), page.click("#cta-guest")]);
       // From here on, what the agent's own page reaches is counted: the desktop before it asks only for its wallpaper.
       hosts.clear();
       await page.goto(`${url}agents.html`);
