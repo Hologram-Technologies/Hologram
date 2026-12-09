@@ -421,13 +421,13 @@ definition{name: breaksNarrow, parameters: [width : Nat], result: Bool, body: ((
 
 definition{name: breaksCompact, parameters: [width : Nat], result: Bool, body: ((width <? (pxCompact)) && (not ((sizeClassOf width) =? (sizeCompact)))), executable: true}
 
-definition{name: backs, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (isOn e (onBack)), executable: true}
+definition{name: backs, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((isOn e (onBack)) && (isCompact (project s width))), executable: true}
 
 definition{name: backsPanel, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((backs s e) && (not (isSet (project s overlay)))) && (isSet (project s panel))), executable: true}
 
 definition{name: choosesOnAPhone, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((isCompact (project s width)) && (isFree s)) && ((((isOn e (onChat)) || (isOn e (onNewChat))) || (isOn e (onTab))) || (isOn e (onAddTab)))), executable: true}
 
-definition{name: breaksDesktop, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((pxNarrow) <=? (project s width)) && ((backsToList s e) || (choosesOnAPhone s e))), executable: true}
+definition{name: breaksDesktop, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: (((pxNarrow) <=? (project s width)) && ((((backs s e) || (backsPanel s e)) || (backsToList s e)) || (choosesOnAPhone s e))), executable: true}
 
 definition{name: backsToList, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((backs s e) && (not (isSet (project s overlay)))) && (not (isSet (project s panel)))) && ((isCompact (project s width)) && (not (isSet (project s column))))), executable: true}
 
@@ -914,6 +914,7 @@ theorem{
   proof: linear_arithmetic{
     definitions: [
       backs,
+      backsPanel,
       backsToList,
       breaksDesktop,
       choosesOnAPhone,
