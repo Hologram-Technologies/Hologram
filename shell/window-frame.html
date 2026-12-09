@@ -326,6 +326,10 @@
   /* Menus rise from the bottom as sheets; settings and search take the screen. */
   html[data-size="1"] :is(.menu, #moremenu, #acctmenu, #barmenu, #addmenu) { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--nav) + var(--safe-b) + 8px) !important; width: auto !important; max-height: 70dvh; border-radius: 14px; padding: 6px; }
   html[data-size="1"] :is(.menu, #moremenu, #acctmenu, #barmenu, #addmenu) .row { height: 48px; }
+  /* A sheet dims what is behind it (a modal sheet on either phone); a tap there closes it, as the frame already does. */
+  html[data-size="1"] :is(.menu, #moremenu, #acctmenu, #barmenu, #addmenu):not([hidden]) { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.22), 0 8px 32px rgba(0, 0, 0, 0.35); z-index: 30; }
+  html[data-platform="android"][data-size="1"] :is(.menu, #moremenu, #acctmenu, #barmenu, #addmenu):not([hidden]) { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.32); background: #211f26; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-platform="android"][data-size="1"][data-theme="light"] :is(.menu, #moremenu, #acctmenu, #barmenu, #addmenu):not([hidden]) { background: #f3edf7; }
   html[data-size="1"] #set { width: 100vw; height: 100dvh; border-radius: 0; border: 0; grid-template-columns: 1fr; grid-template-rows: calc(var(--head) + var(--safe-t)) auto minmax(0, 1fr); padding-bottom: var(--safe-b); }
   html[data-size="1"] #set header { padding-top: var(--safe-t); }
   html[data-size="1"] #set aside { display: flex; gap: 4px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
