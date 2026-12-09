@@ -216,7 +216,7 @@ export async function warmUp(machine, id, command, { wait = (ms) => new Promise(
   return { ran: false, why: "the desktop session did not start" };
 }
 
-export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, manifest = null, onProgress = null, onFail = null } = {}) {
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, memory, vcpus, manifest = null, onProgress = null, onFail = null } = {}) {
   // The release's machine/native-base.json, when given: the core fetches and imports the published image once
   // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
   // once. The machine then wakes by the published base's κ.
@@ -235,7 +235,9 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
   const [w, h] = screenFor(width, height);
   let woke;
   try {
-    woke = await machine.wake({ id, base, allow, width: w, height: h });
+    // `memory` (MiB) and `vcpus`, when given, are the machine's size at its first boot; left out, the engine's own.
+    const sized = { ...(Number.isSafeInteger(memory) ? { memory } : {}), ...(Number.isSafeInteger(vcpus) ? { vcpus } : {}) };
+    woke = await machine.wake({ id, base, allow, width: w, height: h, ...sized });
   } catch (error) {
     unhear?.();
     throw error;

@@ -9425,6 +9425,7 @@ var WORDS = Object.freeze({
   tree: "tree",
   install: "install",
   substitute: "substitute",
+  format: "format",
   egress: "egress",
   secret: "secret",
   model: "model",

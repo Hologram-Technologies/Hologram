@@ -13,7 +13,7 @@ import { encodeFrame, frameReader, OP } from "../node/ws-wire.mjs";
 import { kernels } from "./helpers.mjs";
 import { WS_SERVER } from "./fixtures-ws-server.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 
 /** A container with `files`, running `argv`; gives { network, stop, output }. */
 async function serve(files, argv, ready) {
