@@ -10762,7 +10762,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   palVeil.addEventListener("click", (e) => {
     if (e.target === palVeil) send(ON.close);
   });
-  const splash = el("div", { id: "start" }, el("div", { class: "slot", text: SAMPLE.splash }));
+  const splash = document.getElementById("start") ?? el("div", { id: "start" });
   const grip = el("div", { id: "grip", role: "separator", "aria-orientation": "vertical", "aria-label": words("Show or hide the panel"), tabindex: "0", hidden: "" });
   let dragTo = 0, dragging = 0;
   const wantWide = (wide) => {
@@ -11075,5 +11075,6 @@ var frame = frameShell({
   // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
   tabPages: { ...host === FRAME_CODES.host.app ? { Linux: "./machines.html" } : {}, Browser: "./page/index.html?home&framed" }
 });
-frame.settled().then(() => frame.started());
+var STARTS_FOR = 1100;
+Promise.all([frame.settled(), new Promise((done) => setTimeout(done, STARTS_FOR))]).then(() => frame.started());
 globalThis.hologramFrame = frame;

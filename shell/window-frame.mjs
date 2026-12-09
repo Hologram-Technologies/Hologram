@@ -282,7 +282,8 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const pal = el("div", { id: "pal", role: "dialog", "aria-modal": "true", "aria-label": words("Search") }, find, found);
   const palVeil = el("div", { id: "palveil", class: "veil", hidden: "" }, pal);
   palVeil.addEventListener("click", (e) => { if (e.target === palVeil) send(ON.close); });
-  const splash = el("div", { id: "start" }, el("div", { class: "slot", text: SAMPLE.splash }));
+  // The start is in the page itself, so it is drawn before this script runs; a page without one gets a plain one.
+  const splash = document.getElementById("start") ?? el("div", { id: "start" });
   // The edge between the conversation and the panel is the person's to drag: the page says how wide the panel is
   // wanted, the model keeps it within its bounds, and the widths drawn are again the view's. A double press asks for
   // the model's own width. The pointer is held by the edge, so the frames under it do not take the drag.
