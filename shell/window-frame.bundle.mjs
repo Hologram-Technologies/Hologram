@@ -11087,11 +11087,25 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   })(), name);
   const means = qMeans({ ask: askMeans, ...keptIn("holo.q.means.1") });
   const rules = qRules({ ask: askRules, ...keptIn(), canon: means.canon });
+  const askMeaning = (m, typed2, o) => {
+    listing += 1;
+    const only = row(`Just \u201C${typed2.trim().slice(0, 40)}\u201D`, ICON_OF[o.say] ?? "chev", () => choose(o.kind, o.a));
+    const both = row(`\u201C${m.x}\u201D always means \u201C${m.y}\u201D`, "chev", () => {
+      rules.undo(typed2).then(() => means.learn(m.x, m.y)).then((kept2) => kept2 ? 0 : rules.learn(typed2, o)).catch(() => {
+      });
+      choose(o.kind, o.a);
+    });
+    both.dataset.means = `${m.x} ${m.y}`;
+    only.dataset.means = "";
+    found.replaceChildren(only, both);
+  };
   const doRow = (o, typed2, teaches) => {
     const r = row(o.say, ICON_OF[o.say] ?? "chev", () => {
       if (teaches) rules.learn(typed2, o).catch(() => {
       });
-      choose(o.kind, o.a);
+      const m = teaches && o.kind !== LISTEN.kind ? means.offer(typed2, o) : null;
+      if (m) askMeaning(m, typed2, o);
+      else choose(o.kind, o.a);
     });
     if (o.from === "all" && typed2) r.classList.add("other");
     if (o.from === "rule") r.dataset.from = "rule";
@@ -11149,20 +11163,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
         if (browsingNow()) send(ON.assist, 1);
         askQ(typed2);
       }, [el("span", { class: "said", text: typed2 })]));
-      for (const o of all) {
-        rows.push(doRow(o, typed2, true));
-        const m = o.kind === LISTEN.kind ? null : means.offer(typed2, o);
-        if (m) {
-          const r = row(`\u201C${m.x}\u201D means \u201C${m.y}\u201D`, "chev", () => {
-            means.learn(m.x, m.y).catch(() => {
-            });
-            choose(o.kind, o.a);
-          });
-          r.classList.add("other", "means");
-          r.dataset.means = `${m.x} ${m.y}`;
-          rows.push(r);
-        }
-      }
+      rows.push(...all.map((o) => doRow(o, typed2, true)));
     }
     found.replaceChildren(...rows);
   })();

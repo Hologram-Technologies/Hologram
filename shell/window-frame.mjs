@@ -290,7 +290,17 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // That one word means another (QMeans.lex.tex): kept only at the person's own yes, and read before every match and rule.
   const means = qMeans({ ask: askMeans, ...keptIn("holo.q.means.1") });
   const rules = qRules({ ask: askRules, ...keptIn(), canon: means.canon });
-  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  // A pick that teaches keeps the phrase as a rule. Where the phrase and the command's own words differ by exactly one
+  // word, the person is then asked once whether that word means the other from now on: the first row goes on with the
+  // phrase alone, the second keeps the meaning, and lets the rule go since the meaning covers it.
+  const askMeaning = (m, typed, o) => {
+    listing += 1;
+    const only = row(`Just “${typed.trim().slice(0, 40)}”`, ICON_OF[o.say] ?? "chev", () => choose(o.kind, o.a));
+    const both = row(`“${m.x}” always means “${m.y}”`, "chev", () => { rules.undo(typed).then(() => means.learn(m.x, m.y)).then((kept) => (kept ? 0 : rules.learn(typed, o))).catch(() => {}); choose(o.kind, o.a); });
+    both.dataset.means = `${m.x} ${m.y}`; only.dataset.means = "";
+    found.replaceChildren(only, both);
+  };
+  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); const m = teaches && o.kind !== LISTEN.kind ? means.offer(typed, o) : null; if (m) askMeaning(m, typed, o); else choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
   // What the person says to Q is heard here first (agents.mjs asks before it sends the words to the agent): words
   // that are plainly one of the frame's commands are done at once, with no language model, and Q says the command's
   // own words back; words that plainly ask for the page in view are answered with its own lines, as text; anything
@@ -333,13 +343,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
       rows.push(row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]));
-      // Under a command whose own words differ from what was typed by one word, the person may say that the word
-      // means the other, for every command from then on; picking the command alone keeps only this phrase.
-      for (const o of all) {
-        rows.push(doRow(o, typed, true));
-        const m = o.kind === LISTEN.kind ? null : means.offer(typed, o);
-        if (m) { const r = row(`\u201c${m.x}\u201d means \u201c${m.y}\u201d`, "chev", () => { means.learn(m.x, m.y).catch(() => {}); choose(o.kind, o.a); }); r.classList.add("other", "means"); r.dataset.means = `${m.x} ${m.y}`; rows.push(r); }
-      }
+      rows.push(...all.map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);
   })());
