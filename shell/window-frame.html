@@ -23,7 +23,7 @@
   /* Themes, by name on the root (the name is the model's view): light, and immersive, where the regions are glass
      over a picture drawn here. */
   html[data-theme="light"] { --box: #ffffff; --boxedge: #d9d5cb; --pop: #ffffff; --g0: #f1efe9; --card: #fbfaf7; --g: #ffffff; --line: #e2dfd6; --hi: #e9e6de; --hi2: #dedad0; --t: #1b1b19; --t2: #55534d; --t3: #8d8a82; --blue: #2f6fde; color-scheme: light; }
-  html[data-theme="immersive"] { --box: rgba(28, 28, 32, 0.72); --boxedge: rgba(255, 255, 255, 0.14); --pop: rgba(30, 30, 34, 0.94); --g0: rgba(10, 10, 12, 0.5); --card: rgba(6, 6, 8, 0.5); --g: rgba(16, 16, 18, 0.34); --line: rgba(255, 255, 255, 0.12); --hi: rgba(255, 255, 255, 0.07); --hi2: rgba(255, 255, 255, 0.12); }
+  html[data-theme="immersive"] { --box: rgba(28, 28, 32, 0.72); --boxedge: rgba(255, 255, 255, 0.14); --pop: rgba(30, 30, 34, 0.94); --g0: rgba(10, 10, 12, 0.62); --card: rgba(6, 6, 8, 0.5); --g: rgba(16, 16, 18, 0.34); --line: rgba(255, 255, 255, 0.12); --hi: rgba(255, 255, 255, 0.07); --hi2: rgba(255, 255, 255, 0.12); --t: #f2f2f2; --t2: rgba(255, 255, 255, 0.74); --t3: rgba(255, 255, 255, 0.52); }
   html[data-theme="immersive"] body { background: #000; }
   /* The wall: the chosen photo behind the whole frame, at this screen's own pixels (window-frame-theme.mjs). */
   #wall { position: fixed; inset: 0; z-index: 0; background: #0b0b0d center / cover no-repeat; }
@@ -54,6 +54,9 @@
   .credit[hidden] { display: none; }
   .credit a { color: var(--t); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; }
   html[data-theme="immersive"] #col, html[data-theme="immersive"] #card { backdrop-filter: blur(22px) saturate(1.2); }
+  /* Over a picture the column and the bar are dark glass whatever the picture is: a bright one is dimmed behind them. */
+  html[data-theme="immersive"] #col { backdrop-filter: blur(34px) saturate(1.3) brightness(0.62); -webkit-backdrop-filter: blur(34px) saturate(1.3) brightness(0.62); }
+  html[data-theme="immersive"] #bar, html[data-theme="immersive"] #strip { background: var(--g0); backdrop-filter: blur(34px) saturate(1.3) brightness(0.62); -webkit-backdrop-filter: blur(34px) saturate(1.3) brightness(0.62); }
   html[data-theme="light"] #card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); }
   html[data-theme="light"] .menu, html[data-theme="light"] #pal, html[data-theme="light"] #set { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); }
   [aria-checked="true"] { color: var(--blue); font-weight: 600; }
@@ -361,11 +364,28 @@
   .quick:active { background: color-mix(in srgb, currentColor 14%, transparent); }
   .quick .i { width: 18px; height: 18px; stroke-width: 1.35; opacity: 0.72; transition: opacity 0.2s ease; }
   .quick:hover .i, .quick:focus-visible .i { opacity: 1; }
-  html[data-theme="immersive"] .quick { backdrop-filter: blur(18px) saturate(1.2); }
+  /* On a picture every item of the desktop carries its own ground, so it reads on any picture, bright or dark: the
+     round buttons, the hint and the dots are dark glass with a ring of light; the clock and the greeting are white
+     over a soft shade that goes where they go; the orb has a fine rim. Nothing is laid over the picture itself. */
+  html[data-theme="immersive"] .quick { color: #fff; background: rgba(16, 16, 20, 0.52); backdrop-filter: blur(21px) saturate(1.4) brightness(0.8); -webkit-backdrop-filter: blur(21px) saturate(1.4) brightness(0.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 13px rgba(0, 0, 0, 0.28); }
+  html[data-theme="immersive"] .quick:hover, html[data-theme="immersive"] .quick:focus-visible { background: rgba(28, 28, 34, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 13px rgba(0, 0, 0, 0.28); }
+  html[data-theme="immersive"] .quick .i { opacity: 0.94; }
+  html[data-theme="immersive"] #home .top { color: #fff; }
+  html[data-theme="immersive"] #home .dial { background: rgba(16, 16, 20, 0.44); backdrop-filter: blur(21px) saturate(1.4) brightness(0.8); -webkit-backdrop-filter: blur(21px) saturate(1.4) brightness(0.8); box-shadow: 0 2px 21px rgba(0, 0, 0, 0.24); }
+  html[data-theme="immersive"] #home .dial .ring { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)) drop-shadow(0 1px 5px rgba(0, 0, 0, 0.45)); }
+  html[data-theme="immersive"] #home .dial .ring circle.track { stroke-opacity: 0.38; }
+  html[data-theme="immersive"] #home .views { padding: 3px 8px; border-radius: 13px; background: rgba(16, 16, 20, 0.46); backdrop-filter: blur(13px) brightness(0.8); -webkit-backdrop-filter: blur(13px) brightness(0.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: #fff; }
+  html[data-theme="immersive"] #home .dot::before { width: 5px; height: 5px; opacity: 0.42; }
+  html[data-theme="immersive"] #home .dot:hover::before, html[data-theme="immersive"] #home .dot:focus-visible::before { opacity: 0.7; }
+  html[data-theme="immersive"] #home .dot[aria-selected="true"]::before { opacity: 1; }
+  html[data-theme="immersive"] #home .keyshint { opacity: 1; color: rgba(255, 255, 255, 0.82); padding: 5px 8px; background: rgba(16, 16, 20, 0.46); backdrop-filter: blur(13px) brightness(0.8); -webkit-backdrop-filter: blur(13px) brightness(0.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+  html[data-theme="immersive"] #home .keyshint:hover, html[data-theme="immersive"] #home .keyshint:focus-visible { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+  html[data-theme="immersive"] #orb { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 0 2px rgba(0, 0, 0, 0.28); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5)); }
   /* On the desktop the photo is the ground itself: nothing is laid over it, so it shows at its own sharpness. */
   html[data-theme="immersive"] #conv.athome, html[data-theme="immersive"] #conv.athome #q { background: transparent; }
-  html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet, html[data-theme="immersive"] #home .day { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
-  html[data-theme="immersive"] #home .day { color: color-mix(in srgb, var(--t1) 78%, transparent); }
+  html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet, html[data-theme="immersive"] #home .day { text-shadow: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.5); }
+  html[data-theme="immersive"] #home .greet { margin-top: 8px; padding: 0 26px; width: max-content; border-radius: 28px; background: rgba(16, 16, 20, 0.4); backdrop-filter: blur(21px) saturate(1.4) brightness(0.8); -webkit-backdrop-filter: blur(21px) saturate(1.4) brightness(0.8); text-shadow: 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.5); }
+  html[data-theme="immersive"] #home .day { color: rgba(255, 255, 255, 0.9); }
   /* What shows at a window's size is the model's (QFit.lex.tex): the frame sets these from its answer. */
   #home[data-dial="89"] .dial { scale: 0.618; margin: -27.5px 0; }
   #home[data-dial="0"] .dial, #home[data-greet="0"] .greet, #home[data-buttons="0"] .quicks { display: none; }

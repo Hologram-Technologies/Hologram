@@ -353,6 +353,9 @@
   html[data-theme="light"] { --bg: #ffffff; --surface: #f6f5f1; --surface-2: #eeece6; --surface-3: #e4e1d9; --line: #e2dfd6; --line-strong: #cfcbc0; --text: #1b1b19; --text-2: #55534d; --muted: #8d8a82; --faint: #a9a69e; --accent: #2f6fde; color-scheme: light; }
   html[data-theme="light"] body.framed { background: #ffffff; }
   html[data-theme="immersive"] body.framed { background: transparent; }
+  /* Over the frame's picture the two pickers above the box are dark glass, so they read on a bright picture too. */
+  html[data-theme="immersive"] body.framed #where.floating .picker { color: rgba(255, 255, 255, 0.92); padding: 0.25rem 0.55rem; border-radius: 999px; background: rgba(16, 16, 20, 0.5); backdrop-filter: blur(13px) brightness(0.8); -webkit-backdrop-filter: blur(13px) brightness(0.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  html[data-theme="immersive"] body.framed #where.floating .picker:hover, html[data-theme="immersive"] body.framed #where.floating .picker[aria-expanded="true"] { color: #fff; background: rgba(28, 28, 34, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
   body.framed #chat { background: transparent; }
 </style>
 </head>

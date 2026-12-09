@@ -125,7 +125,10 @@ html.framed[data-theme="light"] .msg.assistant strong { color: #000; }
 html.framed[data-theme="light"] .msg.assistant code, html.framed[data-theme="light"] .code { background: #f1efe9; border-color: #e2dfd6; }
 html.framed[data-theme="light"] .msg.user .chip { background: #e4e1d9; border-color: #d6d2c8; }
 html.framed[data-theme="immersive"] body, html.framed[data-theme="immersive"] .app { background: transparent; }
-html.framed[data-theme="immersive"] .composer { background: rgba(28, 28, 32, 0.72) !important; border-color: rgba(255, 255, 255, 0.14) !important; backdrop-filter: blur(18px); }
+html.framed[data-theme="immersive"] .composer { background: rgba(22, 22, 26, 0.8) !important; border-color: rgba(255, 255, 255, 0.18) !important; backdrop-filter: blur(18px); box-shadow: 0 8px 34px rgba(0, 0, 0, 0.32); }
+/* Over a picture the box's hint and its small controls are light enough to read on the box whatever is behind it. */
+html.framed[data-theme="immersive"] .composer textarea::placeholder { color: rgba(255, 255, 255, 0.52); }
+html.framed[data-theme="immersive"] .composer .pick, html.framed[data-theme="immersive"] .composer .pick span, html.framed[data-theme="immersive"] .composer .icon { color: rgba(255, 255, 255, 0.78); }
 
 /* The page in view beside the chat, named over the box's right end; pressing it puts the ask about it in the box. */
 html.framed .composer .subject { position: absolute; right: 2px; bottom: calc(100% + 7px); max-width: 60%; padding: 3px 9px; border: 1px solid var(--tone-boxedge, #3b3b3b); border-radius: 999px; background: transparent; color: inherit; opacity: 0.72; font: inherit; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
