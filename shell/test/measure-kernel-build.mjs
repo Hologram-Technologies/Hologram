@@ -121,6 +121,8 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
         say(`one fact edited in ${edit[0]}: ${made}`);
         if (made) { await run("edited", "check --json"); await run("edited", "build --json"); await run("edited", "verify --json"); }
       } else say("no edit named for this project");
+      // The same check again and again, as an agent's rounds ask it: does memory climb, and where does it stop?
+      for (let round = 1; round <= Number(process.env.MEASURE_ROUNDS ?? 0); round += 1) { const r = await run(`round ${round}`, "check --json"); if (r.status !== 0) break; }
       say(`the worker is ${await page.evaluate(() => /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) ? "a fresh one for each job, ended after it" : "kept open between jobs"}; processes now ${await page.evaluate(() => window.holospace.terminal.processes())}`);
       await page.close();
       await new Promise((done) => setTimeout(done, 3000));
