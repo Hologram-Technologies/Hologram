@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
+import { STILL_WORDS, deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -225,4 +225,68 @@ test("a splash is told the wait's sentence and how far it is in one box, and is 
 test("a machine whose screen cannot be read is said so in words, never left as a black box", () => {
   assert.equal(screenWords(new Error("the screen came in a form this page cannot read")), "Linux started, but its screen could not be shown: the screen came in a form this page cannot read");
   assert.equal(screenWords(), "Linux started, but its screen could not be shown.");
+});
+
+test("a machine's last screen is kept when it sleeps and shown, with words and no input, while that same sleep wakes", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, storage: Object.getOwnPropertyDescriptor(globalThis, "localStorage") };
+  const node = (tag, props) => ({ tag, style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null, ...props });
+  globalThis.document = { createElement: (tag) => node(tag) };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  const kept = new Map();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+  try {
+    // A whole 8 by 8 look, as the app sends it.
+    const bytes = new Uint8Array(52 + 16 + 8 * 8 * 4), view = new DataView(bytes.buffer);
+    [8, 8, 0, 1].forEach((v, i) => view.setUint32(i * 4, v, true));
+    [0, 0, 8, 8].forEach((v, i) => view.setUint32(52 + i * 4, v, true));
+    const blobs = new Map();
+    const frames = { get: async (l) => blobs.get(l) ?? null, put: async (l, b) => { blobs.set(l, b); }, delete: async (l) => { blobs.delete(l); } };
+    const layer = { ...node("div"), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
+    const record = { snapshot: null };
+    const bridge = { list: async () => ({ machines: { desktop: record } }), screen: async () => {} };
+    let wake, painted = [], sent = 0;
+    const start = async () => { await new Promise((go) => { wake = go; }); return { display: {}, frame: () => bytes.buffer, stop: async () => { record.snapshot = "blake3:s1"; return "slept"; } }; };
+    const attach = () => { sent++; return { stop() {} }; };
+    const entry = startLinuxEntry({ layer, bridge, manifest: async () => null, start, attach, image: "alpine", frames, paint: async (canvas, b) => { painted.push([canvas.width, canvas.height, b.length]); } });
+    // No sleep yet: the plain wait, no picture.
+    let entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-note"]);
+    wake(); await entering;
+    assert.equal(entry.state.phase, "linux");
+    // It goes to sleep: the frame is kept for the sleep the app's record now names. (The test's encoder is the
+    // browser's, absent here, so give the kept record by hand as keepFrame would with one.)
+    globalThis.OffscreenCanvas = class { constructor(w, h) { this.w = w; this.h = h; } getContext() { return { putImageData() {} }; } async convertToBlob() { return { arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer }; } };
+    globalThis.ImageData = globalThis.ImageData ?? class { constructor(d, w, h) { Object.assign(this, { data: d, width: w, height: h }); } };
+    await entry.leave();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    const rec = JSON.parse(kept.get("holo.linux-frame:desktop"));
+    assert.deepEqual([rec.width, rec.height, rec.snapshot], [8, 8, "blake3:s1"]);
+    assert.equal(blobs.size, 1);
+    // Opened again: the picture is there before the machine answers, under the words, and nothing is attached to it.
+    const before = sent;
+    entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-still", "linux-note"]);
+    assert.equal(layer.children[1].children[0].textContent, STILL_WORDS);
+    assert.deepEqual(painted, [[8, 8, 4]]);
+    assert.equal(sent, before);
+    wake(); await entering;
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-screen"]);
+    // The record names another sleep now (slept elsewhere): the plain wait, and the stale picture is dropped.
+    await entry.leave();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    record.snapshot = "blake3:other";
+    entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-note"]);
+    assert.equal(kept.has("holo.linux-frame:desktop"), false);
+    assert.equal(blobs.size, 0);
+    wake(); await entering;
+  } finally {
+    globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
+    delete globalThis.OffscreenCanvas;
+    if (saved.storage) Object.defineProperty(globalThis, "localStorage", saved.storage); else delete globalThis.localStorage;
+  }
 });

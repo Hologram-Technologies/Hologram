@@ -268,6 +268,7 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
     throw error;
   }
   const display = nativeDisplay(machine, id, { onFail });
+  let lastLook = null;
   // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so
   // the snapshot every later start wakes carries it.
   const warmCommand = !woke.restored && manifest ? WARM_UPS[manifest.parts?.disk] : null;
@@ -300,6 +301,13 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
       };
     },
     display,
-    stop: async () => { unhear?.(); display.stop(); await warmed; return machine.sleep({ id }).catch(() => null); },
+    // The screen as it is left, read whole once the display has stopped and before the sleep: linux-last-frame.mjs
+    // keeps it to show the moment this machine's tab opens again. A look that fails leaves none.
+    frame: () => lastLook,
+    stop: async () => {
+      unhear?.(); display.stop(); await warmed;
+      lastLook = await Promise.resolve().then(() => machine.look({ id, whole: true })).catch(() => null);
+      return machine.sleep({ id }).catch(() => null);
+    },
   };
 }

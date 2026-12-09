@@ -13,7 +13,7 @@ import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
-import { sizeHere, startLinuxEntry } from "./linux-entry.mjs";
+import { forgetLastFrames, sizeHere, startLinuxEntry } from "./linux-entry.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -335,6 +335,8 @@ function boot() {
         welcome({ name: now.signedIn ? now.account.name : "Guest", paint: (el) => paintAvatar(el, now.signedIn ? now.account : null) });
       }
       const justIn = inSession && wasIn === false;
+      // Signed out: the picture of each machine's last screen, kept to show while it wakes, is dropped from this device.
+      if (!inSession && wasIn === true) forgetLastFrames().catch(() => {});
       wasIn = inSession;
       // The Earth behind the sign-in page plays only there, and not for someone who asks for less motion.
       const earth = document.getElementById("signin-video");

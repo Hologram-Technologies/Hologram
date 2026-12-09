@@ -81,6 +81,7 @@ lean-kernel
 library.json
 link.mjs
 linux-entry.mjs
+linux-last-frame.mjs
 llms.txt
 lockscreen.mjs
 login.mjs
