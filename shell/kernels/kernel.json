@@ -184,8 +184,8 @@
     "dock",
     "home"
    ],
-   "blake3": "blake3:4fbd580a920c9fa8e9a700296ee866f506037543b53b24d1574326163d616eaf",
-   "sha256": "sha256:2c115611500e1d5df2f858e0412dace483922cc47200b4a0dad87dc9ad6c7db3",
+   "blake3": "blake3:df6652d27951ac172b5f9a146048e581e290408915c194e0fff8d2d9d8eba32e",
+   "sha256": "sha256:6bfd4e0ba0321fb96979ab1f99f1607fc34c99058d9789f19633dd2e29521b7b",
    "vectors": 30,
    "source": "https://gethologram.ai/ui/app.holo"
   }

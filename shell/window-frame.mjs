@@ -53,7 +53,7 @@ const ICONS = {
   pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
   note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
-  check: [["path", { d: "m3.5 8.5 3 3 6-7" }]], plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
+  check: [["path", { d: "m3.5 8.5 3 3 6-7" }]], download: [["path", { d: "M8 2.5v7.5m-3-3 3 3 3-3M3.5 13h9" }]], plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
   machine: [["rect", { x: 2.5, y: 3, width: 11, height: 7.5, rx: 1 }], ["path", { d: "M6 13h4M8 10.5V13" }]],
   more: [["circle", { cx: 4, cy: 8, r: 0.6 }], ["circle", { cx: 8, cy: 8, r: 0.6 }], ["circle", { cx: 12, cy: 8, r: 0.6 }]],
@@ -96,6 +96,8 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
+// The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
+const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
 const ICON_OF = { "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
@@ -251,14 +253,25 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const CAN_MOVE = typeof Element === "function" && typeof Element.prototype.moveBefore === "function";
   const PICT_KEPT = "holo.dock.picture";
   let pictPref = { mode: "dock", x: 1, y: 1 };
-  try { const k = JSON.parse(localStorage.getItem(PICT_KEPT) ?? "null"); if (k && ["dock", "float", "off"].includes(k.mode)) pictPref = { mode: k.mode, x: Math.min(1, Math.max(0, Number(k.x) || 0)), y: Math.min(1, Math.max(0, Number(k.y) || 0)) }; } catch { /* no store: docked */ }
+  try { const k = JSON.parse(localStorage.getItem(PICT_KEPT) ?? "null"); if (k && ["dock", "float", "off"].includes(k.mode)) pictPref = { mode: k.mode, x: Math.min(1, Math.max(0, Number(k.x) || 0)), y: Math.min(1, Math.max(0, Number(k.y) || 0)), w: Math.min(1280, Math.max(240, Number(k.w) || 400)) }; } catch { /* no store: docked */ }
   const keepPict = () => { try { localStorage.setItem(PICT_KEPT, JSON.stringify(pictPref)); } catch { /* this visit only */ } };
   const pwin = el("div", { class: "pwin" });
   const pname = el("b", {});
   const pbtn = (word, iconName, press) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName)); b.addEventListener("pointerdown", (e) => e.stopPropagation()); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
   const pmode = pbtn("Float", "panel", () => { pictPref.mode = pictPref.mode === "float" ? "dock" : "float"; keepPict(); drawDock(); });
   const pbar = el("div", { class: "pbar" }, pname, pmode, pbtn("Picture", "x", () => { pictPref.mode = "off"; keepPict(); drawDock(); }));
-  const pict = el("div", { id: "pict", hidden: "" }, pwin, pbar);
+  // The corner of the floating picture is dragged to size it; the size is kept with where it floats.
+  const pgrip = el("span", { class: "pgrip", "aria-hidden": "true" });
+  pgrip.addEventListener("pointerdown", (down) => {
+    if (down.button !== 0 || pictPref.mode !== "float") return;
+    down.preventDefault(); down.stopPropagation(); pgrip.setPointerCapture(down.pointerId);
+    const from = pict.getBoundingClientRect();
+    document.documentElement.dataset.taking = "size";
+    const move = (m) => { pictPref.w = Math.round(Math.min(1280, Math.max(240, m.clientX - from.left))); placePict(); };
+    const up = () => { pgrip.removeEventListener("pointermove", move); pgrip.removeEventListener("pointerup", up); pgrip.removeEventListener("pointercancel", up); delete document.documentElement.dataset.taking; keepPict(); };
+    pgrip.addEventListener("pointermove", move); pgrip.addEventListener("pointerup", up); pgrip.addEventListener("pointercancel", up);
+  });
+  const pict = el("div", { id: "pict", hidden: "" }, pwin, pbar, pgrip);
   const sizes = new WeakMap();
   let pictured = null;
   const FLOAT_WIDE = 400, PAD = 12;
@@ -268,7 +281,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     const s = slot?.getBoundingClientRect(), docked = pictPref.mode === "dock" && s && s.width >= 120;
     let left, top, wide;
     if (docked) { left = Math.round(s.left); top = Math.round(s.top); wide = Math.round(s.width); }
-    else { const room = root.getBoundingClientRect(); wide = Math.min(FLOAT_WIDE, Math.max(200, room.width - 2 * PAD)); left = Math.round(room.left + PAD + pictPref.x * Math.max(0, room.width - wide - 2 * PAD)); top = Math.round(room.top + PAD + pictPref.y * Math.max(0, room.height - wide * rh / rw - 2 * PAD)); }
+    else { const room = root.getBoundingClientRect(); wide = Math.min(pictPref.w || FLOAT_WIDE, Math.max(200, room.width - 2 * PAD)); left = Math.round(room.left + PAD + pictPref.x * Math.max(0, room.width - wide - 2 * PAD)); top = Math.round(room.top + PAD + pictPref.y * Math.max(0, room.height - wide * rh / rw - 2 * PAD)); }
     const high = Math.round(wide * rh / rw), k = wide / rw, [pw, ph] = pictured.size;
     pict.dataset.mode = docked ? "dock" : "float";
     pict.style.left = `${left}px`; pict.style.top = `${top}px`; pict.style.width = `${wide}px`; pict.style.height = `${high}px`;
@@ -369,7 +382,8 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? (plays ? w.by || w.name : [w.name, w.by].filter(Boolean).join(" · ")) : plays ? words(w.playing ? "Pause" : "Play") : "" })));
       go.addEventListener("click", (e) => { e.stopPropagation(); if (offer?.address && !(w.loaded && plays && w.page !== "Dock")) return openPop(w, offer, card); const kind = pageKind(w.page); if (kind) openKind(kind); });
       const act = (word, iconName, press, on = false) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word), "aria-pressed": String(on) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
-      const toggle = () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) { const kind = pageKind(w.page); if (kind) openKind(kind); } };
+      // Paused from its card, a widget is kept there, so the same press starts it again; the cross lets it go.
+      const toggle = () => { if (w.playing && !w.anchored) dock.anchor(w.key); if (!dock.press(w.key, w.playing ? "pause" : "play")) { const kind = pageKind(w.page); if (kind) openKind(kind); } };
       // The line along the foot of the card is where the widget is in what it plays; pressed, it goes there.
       const line = w.length > 0 ? el("button", { class: "at", type: "button", tabindex: "-1", "aria-hidden": "true", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
       line?.addEventListener("click", (e) => { e.stopPropagation(); const r = line.getBoundingClientRect(); dock.press(w.key, "seek", Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * w.length); });
@@ -842,10 +856,12 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text}.` }), el("div", { class: "acts" }, ...actions, fix));
   };
   const noticeFor = (name, v) => {
-    if (name === "Linux" && v.host === HOST.browser) {
-      const get = el("button", { class: "act main", type: "button" }, el("span", { text: words("Get Hologram") }));
+    // An app that runs only in the Hologram app says so in a browser, and its button says what pressing it gets: that app, running.
+    const needs = v.host === HOST.browser ? APP_ONLY[name] : null;
+    if (needs) {
+      const get = el("button", { class: "act main", type: "button" }, icon("download"), el("span", { text: words(needs.get) }));
       get.addEventListener("click", (e) => { e.stopPropagation(); open(GET_APP, "_blank", "noopener"); });
-      return notice(ICON_OF[name], name, words("Linux runs in the Hologram app, on this device"), [get]);
+      return notice(ICON_OF[name], name, words(needs.why), [get]);
     }
     return notice(ICON_OF[name], name, words(tabPages?.[name] ? "This page could not be shown" : "This view is not built yet"));
   };

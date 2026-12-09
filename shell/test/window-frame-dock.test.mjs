@@ -202,3 +202,13 @@ test("anchored widgets keep the order the person puts them in", async () => {
   await dock.unanchor(MUSIC);
   assert.deepEqual(keys(dock), [VIDEO, WALLET]);
 });
+
+test("a page with two widgets shows both itself while it is in view", async () => {
+  const dock = qDock({ ask });
+  await dock.notice(says(MUSIC, "paused"), { page: "Browser" });
+  await dock.notice(says(VIDEO, "playing"), { page: "Browser" });
+  await dock.inView("Browser");
+  assert.deepEqual(keys(dock), []);
+  await dock.inView("");
+  assert.deepEqual(keys(dock), [VIDEO]);
+});

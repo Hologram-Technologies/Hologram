@@ -181,7 +181,8 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
     /** Forget what a search found (the person closed it). */
     forget(key) { const w = list[at(key) - 1]; if (w) w.found = null; },
     /** What the column holds now, in the model's order. */
-    cards: () => shown.flatMap((w) => (list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: undefined, from: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])).sort((a, b) => rank(a.key) - rank(b.key)),
+    // Every widget of the page in view is that page's own to show, not only the one the model was told of.
+    cards: () => shown.flatMap((w) => (list[w - 1] && !list[w - 1].quiet && !(viewing && list[w - 1].loaded && list[w - 1].page === viewing) ? [{ ...list[w - 1], to: undefined, from: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])).sort((a, b) => rank(a.key) - rank(b.key)),
     /** Put an anchored widget before another in the column (`before` empty: last). The order is kept with the anchors. */
     move(key, before = "") {
       const w = at(key);
