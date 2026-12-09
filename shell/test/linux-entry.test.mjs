@@ -288,6 +288,8 @@ test("the image is decided once from what the app says and kept; a choice or an 
 
 test("the machines held are read from the app's own list: an object of records keyed by id", async () => {
   const app = { backend: "whp", available: true, engine: "none", why: "", machines: { ubuntu: { snapshot: "blake3:ab" }, other: {} } };
+  // The app keys its records by the id each image starts as: these two, or the rule would not know a held machine.
+  assert.deepEqual([IMAGES.alpine.id, IMAGES.ubuntu.id], ["desktop", "ubuntu"]);
   assert.deepEqual(machinesHeld(app), ["ubuntu", "other"]);
   assert.deepEqual(machinesHeld({ ...app, machines: {} }), []);
   assert.deepEqual(machinesHeld({ machines: [{ id: "desktop" }, "ubuntu", 7] }), ["desktop", "ubuntu"]);
