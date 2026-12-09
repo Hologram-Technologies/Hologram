@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { listed } from "../precache.mjs";
+import { siteFiles } from "./site-files.mjs";
 import { VIEW_POLICY } from "../view.mjs";
 import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
@@ -20,7 +21,7 @@ const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html",
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
   const workflow = await text("../.github/workflows/pages.yml");
-  const copied = [...workflow.matchAll(/^\s*(?:mkdir -p \S+ && )?cp -r (.+) _site\/\S*$/gm)].flatMap(([, list]) => list.trim().split(/\s+/));
+  const copied = [...siteFiles(), ...[...workflow.matchAll(/^\s*(?:mkdir -p \S+ && )?cp -r (.+) _site\/\S*$/gm)].flatMap(([, list]) => list.trim().split(/\s+/))];
   const pages = [];
   const walk = async (path) => {
     for (const entry of await readdir(join(root, path), { withFileTypes: true })) {
