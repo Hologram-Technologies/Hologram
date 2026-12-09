@@ -1,4 +1,4 @@
-// The Phase 3 starter suite: twenty projects, each the smallest app its framework's own starter makes, run as
+// The Phase 3 starter suite: twenty-one projects, each the smallest app its framework's own starter makes, run as
 // WebContainers runs them: `npm install`, then its dev command, until server-ready; then the page or module it serves is
 // fetched and held to what that framework must produce. Shared by test/starters.test.mjs (Node) and
 // test/starters.browser.test.mjs (three engines). Each starter: { name, files (path -> text), run (argv), path,
@@ -14,6 +14,17 @@ export const STARTERS = [
       "index.js": `import express from "express";\nconst app = express();\napp.get("/", (req, res) => res.send("<h1>Hello from Express</h1>"));\napp.listen(3000, () => console.log("listening on 3000"));\n`,
     },
     run: ["npm", "run", "dev"], path: "/", expect: /Hello from Express/,
+  },
+  {
+    // express.static answers through send, whose stream is made the older way (Stream.call(this) under util.inherits).
+    name: "express-static",
+    files: {
+      "package.json": pkg("express-static-app", { scripts: { dev: "node index.js" }, dependencies: { express: "^5.1.0" } }),
+      "index.js": `import express from "express";\nconst app = express();\napp.use(express.static("public"));\napp.listen(3000, () => console.log("listening on 3000"));\n`,
+      "public/index.html": "<!doctype html><h1>Hello from a static file</h1>\n",
+      "public/style.css": "h1 { color: teal; }\n",
+    },
+    run: ["npm", "run", "dev"], path: "/", expect: /Hello from a static file/, then: [["/style.css", /color: teal/]],
   },
   {
     name: "fastify",
