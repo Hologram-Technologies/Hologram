@@ -11471,7 +11471,7 @@ function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
   const found = f && typeof f === "object" && Array.isArray(f.items) ? { text: text(f.text, 80), items: f.items.filter((i) => i && typeof i.id === "string" && i.id.length > 0 && i.id.length <= 120).slice(0, FOUND_MOST).map((i) => ({ id: i.id, title: text(i.title, 120), by: text(i.by, 120), art: picture(i.art) })) } : null;
   const r = data.rect;
   const rect = Array.isArray(r) && r.length === 4 && r.every((v) => Number.isFinite(v) && v >= 0 && v <= 2e4) && r[2] >= 40 && r[3] >= 40 ? r.map((v) => Math.round(v)) : null;
-  return { rect, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
+  return { rect, quiet: data.quiet === true, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 var WIDGETS_KEPT = "holo.widgets.1";
 function readWidgets(data, { origin = globalThis.location?.origin ?? "" } = {}) {
@@ -11553,7 +11553,7 @@ function qDock({ ask, kept = null, onChange = () => {
   run(OP.look, 0);
   return {
     /** A page's notice, already read (readNotice); `page` names the tab page it came from and `to` posts back to it. */
-    notice(n, { page = "", to = null } = {}) {
+    notice(n, { page = "", to = null, from = null } = {}) {
       let w = at(n.key);
       if (!w) {
         if (n.state === "gone") return chain2;
@@ -11561,7 +11561,12 @@ function qDock({ ask, kept = null, onChange = () => {
         if (!w) return chain2;
       }
       const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
-      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      if (was.loaded && was.state === "playing" && was.from && from && was.from !== from && !was.from.closed) {
+        if (n.state !== "playing") return chain2;
+        was.to?.({ hologramFrame: 1, type: "widget", key: n.key, do: "pause" });
+        counts.hushed = (counts.hushed ?? 0) + 1;
+      }
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, from, loaded: n.state !== "gone" };
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
       if (changed) return run(n.state === "playing" ? OP.plays : OP.stops, w);
@@ -11615,9 +11620,9 @@ function qDock({ ask, kept = null, onChange = () => {
       if (w) w.found = null;
     },
     /** What the column holds now, in the model's order. */
-    cards: () => shown2.flatMap((w) => list[w - 1] ? [{ ...list[w - 1], to: void 0, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : []),
+    cards: () => shown2.flatMap((w) => list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: void 0, from: void 0, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : []),
     /** Every widget heard from this visit, held by the column or not. */
-    known: () => list.flatMap((w, i) => w.loaded ? [{ ...w, to: void 0, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : []),
+    known: () => list.flatMap((w, i) => w.loaded && !w.quiet ? [{ ...w, to: void 0, from: void 0, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : []),
     settled: () => chain2,
     table: () => [...table2],
     counts
@@ -13273,7 +13278,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     }
     if (!page) return;
     const source = event.source;
-    dock.notice(n, { page, to: (message) => source.postMessage(message, location.origin) });
+    dock.notice(n, { page, from: source, to: (message) => source.postMessage(message, location.origin) });
   });
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
   const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });

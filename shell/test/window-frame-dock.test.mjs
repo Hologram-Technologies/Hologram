@@ -155,3 +155,32 @@ test("a widget not yet heard from is held in the column by its label, and kept",
   assert.deepEqual(dock.cards().map((c) => [c.name, c.anchored, c.loaded]), [["Wallet", true, false]]);
   assert.deepEqual(mine.list, [{ key: WALLET, name: "Wallet", page: "Browser" }]);
 });
+
+test("a source that only sounds is counted, so one thing sounds at a time, and has no card", async () => {
+  const dock = qDock({ ask });
+  const told = [];
+  await dock.notice(says(MUSIC, "playing"), { page: "Browser", to: (m) => told.push(["music", m.do]) });
+  await dock.inView("");
+  await dock.notice(says(VIDEO, "playing", { quiet: true, name: "Voice" }), { page: "IDE", to: (m) => told.push(["voice", m.do]) });
+  assert.deepEqual(told, [["music", "pause"]], "the voice begins, the music is told to pause");
+  assert.deepEqual(keys(dock), [], "and the voice has no card");
+  await dock.notice(says(MUSIC, "paused"), { page: "Browser" });
+  await dock.notice(says(MUSIC, "playing"), { page: "Browser", to: (m) => told.push(["music", m.do]) });
+  assert.deepEqual(told, [["music", "pause"], ["voice", "pause"]], "the music begins again, the voice is told to pause");
+});
+
+test("of two copies of one widget, the one that last began to play is the one heard", async () => {
+  const dock = qDock({ ask });
+  const told = [], tab = { closed: false }, tile = { closed: false };
+  await dock.notice(says(MUSIC, "playing", { title: "So What" }), { page: "Browser", from: tab, to: (m) => told.push(["tab", m.do]) });
+  await dock.inView("");
+  await dock.notice(says(MUSIC, "paused", { title: "Idle copy" }), { page: "Home", from: tile, to: (m) => told.push(["tile", m.do]) });
+  assert.deepEqual(dock.cards().map((w) => [w.title, w.playing]), [["So What", true]], "the idle copy is not taken while the other plays");
+  await dock.notice(says(MUSIC, "playing", { title: "Blue In Green" }), { page: "Home", from: tile, to: (m) => told.push(["tile", m.do]) });
+  assert.deepEqual(told, [["tab", "pause"]]);
+  await dock.notice(says(MUSIC, "paused", { title: "So What" }), { page: "Browser", from: tab });
+  assert.deepEqual(dock.cards().map((w) => [w.title, w.playing]), [["Blue In Green", true]], "what the paused copy says is not taken");
+  tile.closed = true;
+  await dock.notice(says(MUSIC, "paused", { title: "So What" }), { page: "Browser", from: tab });
+  assert.deepEqual(keys(dock), [], "a copy whose frame is gone is not waited on");
+});

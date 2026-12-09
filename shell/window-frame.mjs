@@ -543,7 +543,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     if (!page) for (const f of [...tiles.querySelectorAll("iframe"), ...pop.querySelectorAll("iframe")]) { let w = event.source; for (let up = 0; up < 4 && f && w && w !== window; up += 1) { if (w === f.contentWindow) { page = pop.contains(f) ? "Dock" : "Home"; break; } w = w.parent; } if (page) break; }
     if (!page) return;
     const source = event.source;
-    dock.notice(n, { page, to: (message) => source.postMessage(message, location.origin) });
+    dock.notice(n, { page, from: source, to: (message) => source.postMessage(message, location.origin) });
   });
   const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
 

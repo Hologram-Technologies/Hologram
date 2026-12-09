@@ -46,7 +46,8 @@ export function readNotice(data, { origin = globalThis.location?.origin ?? "" } 
   // Where the widget's picture is in its tab's page: the frame shows that rectangle of the page, and nothing else of it.
   const r = data.rect;
   const rect = Array.isArray(r) && r.length === 4 && r.every((v) => Number.isFinite(v) && v >= 0 && v <= 20000) && r[2] >= 40 && r[3] >= 40 ? r.map((v) => Math.round(v)) : null;
-  return { rect, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
+  // A source that only sounds (a voice, a machine's sound) says so: it is counted so one thing sounds at a time, and has no card.
+  return { rect, quiet: data.quiet === true, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 
 /** Where the list of widgets a page offers is kept on this device. */
@@ -118,12 +119,19 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
   run(OP.look, 0);
   return {
     /** A page's notice, already read (readNotice); `page` names the tab page it came from and `to` posts back to it. */
-    notice(n, { page = "", to = null } = {}) {
+    notice(n, { page = "", to = null, from = null } = {}) {
       let w = at(n.key);
       if (!w) { if (n.state === "gone") return chain; w = place(n.key); if (!w) return chain; }
       const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
+      // Two copies of one widget (on its page, and shown alone): while one plays it is the one heard. The other is
+      // taken only when it begins to play, and then the first is told to pause; a copy whose frame is gone is not waited on.
+      if (was.loaded && was.state === "playing" && was.from && from && was.from !== from && !was.from.closed) {
+        if (n.state !== "playing") return chain;
+        was.to?.({ hologramFrame: 1, type: "widget", key: n.key, do: "pause" });
+        counts.hushed = (counts.hushed ?? 0) + 1;
+      }
       // What a search found stays until the next search answers: a notice of the time says nothing of it.
-      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, from, loaded: n.state !== "gone" };
       // A widget first heard from on the page in view is that page's own to show from the start.
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
@@ -166,9 +174,9 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
     /** Forget what a search found (the person closed it). */
     forget(key) { const w = list[at(key) - 1]; if (w) w.found = null; },
     /** What the column holds now, in the model's order. */
-    cards: () => shown.flatMap((w) => (list[w - 1] ? [{ ...list[w - 1], to: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])),
+    cards: () => shown.flatMap((w) => (list[w - 1] && !list[w - 1].quiet ? [{ ...list[w - 1], to: undefined, from: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])),
     /** Every widget heard from this visit, held by the column or not. */
-    known: () => list.flatMap((w, i) => (w.loaded ? [{ ...w, to: undefined, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : [])),
+    known: () => list.flatMap((w, i) => (w.loaded && !w.quiet ? [{ ...w, to: undefined, from: undefined, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : [])),
     settled: () => chain,
     table: () => [...table],
     counts,
