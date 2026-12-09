@@ -31,8 +31,11 @@ export function releasePaths(precache) {
   return paths;
 }
 
+/** The page the app opens: Hologram's window frame, which shows the chat (agents.html) and every other page inside it. */
+export const ENTRY = "window-frame.html";
+
 /** The manifest's bytes: one canonical form (sorted paths, no spacing), so its κ is the release's. */
-export function manifestBytes(files, entry = "agents.html") {
+export function manifestBytes(files, entry = ENTRY) {
   const sorted = Object.fromEntries(Object.keys(files).sort().map((p) => [p, files[p]]));
   return new TextEncoder().encode(JSON.stringify({ schema: "hologram/desktop-release/1", entry, files: sorted }));
 }
@@ -50,7 +53,7 @@ async function main() {
     await mkdir(dirname(join(dist, path)), { recursive: true });
     await cp(join(shell, path), join(dist, path));
   }
-  if (!files["agents.html"]) throw new Error("the release has no agents.html, the page the app opens");
+  for (const page of [ENTRY, "agents.html"]) if (!files[page]) throw new Error(`the release has no ${page}, which the app opens`);
   const manifest = manifestBytes(files);
   await writeFile(join(dist, "release.json"), manifest);
   console.log(`release: ${Object.keys(files).length} files, ${(bytes / 1048576).toFixed(1)} MiB; root ${label(manifest)}`);

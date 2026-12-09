@@ -291,7 +291,7 @@ pub fn run() {
                     (home, WebviewUrl::CustomProtocol(format!("{SCHEME}://localhost/{}", release.entry).parse().expect("the release's entry")))
                 }
                 _ => {
-                    let home: Url = format!("{}/agents.html", if dev { DEV } else { SITE }).parse().expect("Hologram's address");
+                    let home: Url = format!("{}/window-frame.html", if dev { DEV } else { SITE }).parse().expect("Hologram's address");
                     (home.clone(), WebviewUrl::External(home))
                 }
             };
