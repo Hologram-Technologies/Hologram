@@ -16,7 +16,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
@@ -97,6 +97,9 @@ pub struct Machines {
 /// last look sent, so at most one is on its way and a slow page gets the newest tiles, never a queue of old ones.
 #[derive(Default)]
 pub struct Watch {
+    /// This watch's own number, given to the page that began it: `machine_unwatch` and `machine_watched` carrying a
+    /// number act on that watch only, so an unwatch that arrives after the next watch began never ends the new one.
+    token: u64,
     stop: AtomicBool,
     /// Held while a look is taken and sent, and by `end`: once `end` returns, this watch takes and sends nothing more,
     /// so an unwatch followed at once by a watch never has the old one's look arrive after the new one's whole screen.
@@ -126,6 +129,19 @@ impl Watch {
         self.stop.store(true, Ordering::Relaxed);
         self.ready.notify_all();
     }
+}
+
+/// The numbers watches are given, from 1: never 0, which is what a page that names no watch sends.
+static NEXT_WATCH: AtomicU64 = AtomicU64::new(1);
+
+/// The watch a page names in its body (`token`), if it names one.
+fn token_of(body: &Value) -> Option<u64> {
+    body.get("token").and_then(Value::as_u64).filter(|t| *t != 0)
+}
+
+/// Whether a request that names `token` (or none) is about the watch numbered `current`.
+fn names_watch(token: Option<u64>, current: u64) -> bool {
+    token.is_none_or(|t| t == current)
 }
 
 fn unwatch<R: Runtime>(app: &AppHandle<R>, id: &str) {
@@ -451,7 +467,8 @@ pub async fn machine_watch<R: Runtime>(
 ) -> Done {
     let own = own(&webview);
     let (id, h) = handle(&app, &body, own)?;
-    let watch = Arc::new(Watch::default());
+    let token = NEXT_WATCH.fetch_add(1, Ordering::Relaxed);
+    let watch = Arc::new(Watch { token, ..Watch::default() });
     *watch.taken.lock().unwrap() = true;
     if let Some(old) = app.state::<Machines>().watches.lock().unwrap().insert(id.clone(), watch.clone()) {
         old.end();
@@ -496,7 +513,7 @@ pub async fn machine_watch<R: Runtime>(
         }
         watch.end();
     });
-    Ok(Value::Bool(true))
+    Ok(json!(token))
 }
 
 /// The page has taken the last look `machine_watch` sent.
@@ -504,14 +521,25 @@ pub async fn machine_watch<R: Runtime>(
 pub async fn machine_watched<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
     let id = id_of(&body)?;
     if let Some(w) = app.state::<Machines>().watches.lock().unwrap().get(&id) {
-        w.take();
+        if names_watch(token_of(&body), w.token) {
+            w.take();
+        }
     }
     Ok(Value::Bool(true))
 }
 
 #[tauri::command]
 pub async fn machine_unwatch<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
-    unwatch(&app, &id_of(&body)?);
+    // A page that names its watch ends that one only: its unwatch may be handled after the next watch has begun.
+    let id = id_of(&body)?;
+    let machines = app.state::<Machines>();
+    let mut watches = machines.watches.lock().unwrap();
+    let own = watches.get(&id).is_some_and(|w| names_watch(token_of(&body), w.token));
+    let ended = if own { watches.remove(&id) } else { None };
+    drop(watches);
+    if let Some(w) = ended {
+        w.end();
+    }
     Ok(Value::Bool(true))
 }
 
@@ -908,7 +936,8 @@ pub const BRIDGE: &str = r#"(() => {
   // the core sends the next, the newest tiles, only when this page has taken the last.
   const watch = async (body, onLook) => {
     const internals = window.__TAURI_INTERNALS__;
-    const done = () => internals.invoke("machine_watched", { body: { id: body.id } });
+    let token = 0; // this watch's own number, once the core has given it: 0 names no watch
+    const done = () => internals.invoke("machine_watched", { body: { id: body.id, token } });
     const channel = internals.transformCallback((m) => {
       if (!m || "end" in m) return;
       // Over Tauri's channel a look is an ArrayBuffer. Where the page's connect-src refuses that channel, Tauri falls
@@ -917,12 +946,12 @@ pub const BRIDGE: &str = r#"(() => {
       try { onLook(look); } catch (error) { console.error("Hologram: the page's onLook threw on a look of machine " + body.id + ":", error); } finally { done(); }
     });
     try {
-      await internals.invoke("machine_watch", { body, onLook: "__CHANNEL__:" + channel });
+      token = Number(await internals.invoke("machine_watch", { body, onLook: "__CHANNEL__:" + channel })) || 0;
     } catch (error) {
       internals.unregisterCallback?.(channel);
       throw error;
     }
-    return () => { internals.unregisterCallback?.(channel); return internals.invoke("machine_unwatch", { body: { id: body.id } }); };
+    return () => { internals.unregisterCallback?.(channel); return internals.invoke("machine_unwatch", { body: { id: body.id, token } }); };
   };
   Object.defineProperty(window, "hologramMachine", { value: Object.freeze({ ...Object.fromEntries(names.map((n) => [n, call(n)])), onConsole, onProgress, watch }) });
 })();"#;
@@ -930,6 +959,17 @@ pub const BRIDGE: &str = r#"(() => {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unwatch_that_names_an_older_watch_leaves_the_new_one() {
+        // The page unwatched watch 7 and began watch 8; the unwatch is handled second.
+        assert!(!names_watch(token_of(&json!({ "id": "m", "token": 7 })), 8));
+        assert!(names_watch(token_of(&json!({ "id": "m", "token": 8 })), 8));
+        // A page that names no watch (an older page, or one whose watch never answered) ends whichever there is.
+        assert!(names_watch(token_of(&json!({ "id": "m" })), 8));
+        assert!(names_watch(token_of(&json!({ "id": "m", "token": 0 })), 8));
+        assert!(NEXT_WATCH.load(Ordering::Relaxed) >= 1);
+    }
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
         Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None }
