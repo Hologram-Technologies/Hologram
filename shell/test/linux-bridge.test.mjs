@@ -35,18 +35,18 @@ test("where the app's machine is not, there is no bridge", async () => {
   assert.equal(await linuxBridge({ kernels, machine: null }), null);
 });
 
-test("a paired agent sees the machine with a read grant, and runs in it only with a network grant", async () => {
-  for (const [allowed, runs] of [["read", false], ["network", true]]) {
+test("a paired agent sees the machine with a read grant; a command runs only with a network grant and the person's yes to that command", async () => {
+  for (const [allowed, yes, runs] of [["read", true, false], ["network", null, false], ["network", false, false], ["network", true, true]]) {
     const machine = app(), w = await wired();
     const link = await linuxBridge({ kernels, machine, socket: w.socket });
-    await link.connect(7358, { approve: async () => ({ allowed }) });
+    await link.connect(7358, { approve: async () => ({ allowed }), ...(yes === null ? {} : { confirm: async () => yes }) });
     await rpc(w.core, 1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "claude-code" } });
     const list = await rpc(w.core, 2, "tools/list", {});
     assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ["machine_list", "machine_look", "machine_run"]);
     const seen = await rpc(w.core, 3, "tools/call", { name: "machine.list", arguments: {} });
     assert.deepEqual(JSON.parse(seen.result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
     const ran = await rpc(w.core, 4, "tools/call", { name: "machine.run", arguments: { command: "uname -a" } });
-    assert.equal(ran.result.isError, !runs, allowed);
+    assert.equal(ran.result.isError, !runs, `${allowed} ${yes}`);
     assert.deepEqual(machine.ran, runs ? ["uname -a"] : []);
     assert.equal((await rpc(w.core, 5, "tools/call", { name: "write_file", arguments: { path: "a", content: "b" } })).result.isError, true);
     assert.equal(link.state().at, "paired");

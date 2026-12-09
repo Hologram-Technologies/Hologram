@@ -22,10 +22,15 @@ export function machineOnly(tools) {
     // What an outside agent is shown (agent-mcp.mjs asks for it): the same rows, in MCP's form.
     mcpList: () => tools.list().filter((t) => ours(t.name)).map((t) => ({ name: t.name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: tools.effectOf?.(t.name) === "read", openWorldHint: tools.effectOf?.(t.name) === "network" } })),
     async call(calls, caller) {
-      const kept = calls.filter((c) => ours(c.name));
+      // A command in the person's Linux is asked of them every time, whatever was allowed at pairing and whatever
+      // the tool word would say of a first call: it runs only as the one call they said yes to (agent-mcp.mjs's
+      // confirm puts that call's id in `consent`). Asked here, it is not put to the tools at all until then.
+      // A pairing that only sees is not asked anything: its command goes to the tools, which refuse it.
+      const asked = (c) => c.name === "machine.run" && caller?.allowed === "network" && !caller?.consent?.has?.(c.id);
+      const kept = calls.filter((c) => ours(c.name) && !asked(c));
       const done = kept.length ? await tools.call(kept, caller) : [];
       let next = 0;
-      return calls.map((c) => (ours(c.name) ? done[next++] : { id: c.id, name: c.name, answer: "refuse" }));
+      return calls.map((c) => (!ours(c.name) ? { id: c.id, name: c.name, answer: "refuse" } : asked(c) ? { id: c.id, name: c.name, answer: "ask" } : done[next++]));
     },
   };
 }

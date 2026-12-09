@@ -102,7 +102,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       await page.waitForSelector("#linux-agent-fingerprint");
       await page.click("#linux-agent-run");
       await says(/each time you say yes/);
-      // Until every command asks (the judge's rule), the first may run unasked: press only when the card is up.
+      // Every command asks, the first included (linux-bridge.mjs): press when the card is up.
       const press = async (id, button) => { for (;;) { if (out.some((x) => x.id === id)) return; if (await page.isVisible("#linux-agent-call")) { await page.click(button).catch(() => {}); } await new Promise((r) => setTimeout(r, 5)); } };
       const run = async (id, command, button = "#linux-agent-yes") => { send(tool(id, "machine_run", { command })); await Promise.race([press(id, button), answered(id)]); return answered(id); };
       assert.equal((await run(10, "uname -a")).result.isError, false);
