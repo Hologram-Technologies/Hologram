@@ -232,32 +232,35 @@ const shelf = (start = {}) => { const m = new Map(Object.entries(start)); return
 test("the image for a device: the person's choice, else a machine already held, else Ubuntu only on a roomy device with room on disk", () => {
   const big = { name: "medium" }, room = UBUNTU_ROOM_GIB;
   // The person's choice wins over everything.
-  assert.equal(imageFor({ chosen: "alpine", held: ["ubuntu"], size: { name: "large" }, storageFreeGiB: 500 }), "alpine");
-  assert.equal(imageFor({ chosen: "ubuntu", held: [MACHINE], size: { name: "tiny" }, storageFreeGiB: 1 }), "ubuntu");
-  assert.equal(imageFor({ chosen: "debian", held: [], size: big, storageFreeGiB: room }), "ubuntu"); // not an image: no choice
+  assert.equal(imageFor({ chosen: "alpine", held: ["ubuntu"], size: { name: "large" }, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ chosen: "ubuntu", held: [MACHINE], size: { name: "tiny" }, storageFreeGiB: 1, arch: "x86_64" }), "ubuntu");
+  assert.equal(imageFor({ chosen: "debian", held: [], size: big, storageFreeGiB: room, arch: "x86_64" }), "ubuntu"); // not an image: no choice
   // A machine already here is the one used, Alpine's first.
-  assert.equal(imageFor({ held: [MACHINE], size: { name: "large" }, storageFreeGiB: 500 }), "alpine");
-  assert.equal(imageFor({ held: ["ubuntu"], size: { name: "tiny" }, storageFreeGiB: 1 }), "ubuntu");
-  assert.equal(imageFor({ held: ["ubuntu", MACHINE], size: big, storageFreeGiB: room }), "alpine");
+  assert.equal(imageFor({ held: [MACHINE], size: { name: "large" }, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ held: ["ubuntu"], size: { name: "tiny" }, storageFreeGiB: 1, arch: "x86_64" }), "ubuntu");
+  assert.equal(imageFor({ held: ["ubuntu", MACHINE], size: big, storageFreeGiB: room, arch: "x86_64" }), "alpine");
   // Otherwise the size word and the disk decide.
-  for (const name of ["medium", "large"]) assert.equal(imageFor({ held: [], size: { name }, storageFreeGiB: room }), "ubuntu");
-  for (const name of ["tiny", "small", "huge", undefined]) assert.equal(imageFor({ held: [], size: { name }, storageFreeGiB: 500 }), "alpine");
-  assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room - 0.1 }), "alpine");
+  for (const name of ["medium", "large"]) assert.equal(imageFor({ held: [], size: { name }, storageFreeGiB: room, arch: "x86_64" }), "ubuntu");
+  for (const name of ["tiny", "small", "huge", undefined]) assert.equal(imageFor({ held: [], size: { name }, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room - 0.1, arch: "x86_64" }), "alpine");
   // What was not read counts small.
-  for (const storageFreeGiB of [undefined, null, "64", NaN, Infinity]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB }), "alpine");
-  assert.equal(imageFor({ size: undefined, storageFreeGiB: 500 }), "alpine");
+  for (const storageFreeGiB of [undefined, null, "64", NaN, Infinity]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB, arch: "x86_64" }), "alpine");
+  assert.equal(imageFor({ size: undefined, storageFreeGiB: 500, arch: "x86_64" }), "alpine");
   assert.equal(imageFor(), "alpine");
+  // The Ubuntu image is published for x86-64 only: any other processor, or one not named, gets Alpine.
+  for (const arch of ["x86_64", "x64", "amd64"]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room, arch }), "ubuntu");
+  for (const arch of ["aarch64", "arm64", "", undefined, 64]) assert.equal(imageFor({ held: [], size: big, storageFreeGiB: room, arch }), "alpine");
 });
 
 test("the image is decided once from what the app says and kept; a choice or an earlier decision is never asked again", async () => {
   const size = async () => ({ name: "medium", processors: 4, memoryMiB: 3072 });
   const app = (device, list = []) => ({ asked: 0, async list() { this.asked++; return list; }, async device() { return device; } });
   // A roomy device with room on disk and no machine: Ubuntu, kept.
-  let store = shelf(), bridge = app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200 });
+  let store = shelf(), bridge = app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" });
   assert.equal(await imageHere(bridge, size, store), "ubuntu");
   assert.equal(store.map.get("holo.linux-image-auto"), "ubuntu");
   // Kept: a later start does not ask, even if the device now says otherwise.
-  const later = app({ memoryGiB: 4, processors: 2, storageFreeGiB: 1 });
+  const later = app({ memoryGiB: 4, processors: 2, storageFreeGiB: 1, arch: "x86_64" });
   assert.equal(await imageHere(later, async () => ({ name: "small" }), store), "ubuntu");
   assert.equal(later.asked, 0);
   // The person's choice is over the kept decision.
@@ -265,22 +268,22 @@ test("the image is decided once from what the app says and kept; a choice or an 
   assert.equal(await imageHere(bridge, size, store), "alpine");
   // A machine already held decides, given as ids or as { id }.
   store = shelf();
-  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200 }, [{ id: MACHINE }]), size, store), "alpine");
+  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }, [{ id: MACHINE }]), size, store), "alpine");
   assert.equal(store.map.get("holo.linux-image-auto"), "alpine");
-  assert.equal(await imageHere(app({ storageFreeGiB: 1 }, ["ubuntu"]), size, shelf()), "ubuntu");
+  assert.equal(await imageHere(app({ storageFreeGiB: 1, arch: "x86_64" }, ["ubuntu"]), size, shelf()), "ubuntu");
   // Too little room: Alpine, kept, since the fact was read.
   store = shelf();
-  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 8 }), size, store), "alpine");
+  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 8, arch: "x86_64" }), size, store), "alpine");
   assert.equal(store.map.get("holo.linux-image-auto"), "alpine");
   // The app does not say what the device has (today's app), or cannot list: Alpine, and nothing is kept, so a later
   // app that does say decides properly.
   store = shelf();
   assert.equal(await imageHere({ async list() { return []; } }, size, store), "alpine");
   assert.equal(await imageHere({ async list() { return []; }, async device() { return { memoryGiB: 32, processors: 16 }; } }, size, store), "alpine");
-  assert.equal(await imageHere({ async list() { throw new Error("no"); }, async device() { return { storageFreeGiB: 200 }; } }, size, store), "alpine");
+  assert.equal(await imageHere({ async list() { throw new Error("no"); }, async device() { return { storageFreeGiB: 200, arch: "x86_64" }; } }, size, store), "alpine");
   assert.equal(await imageHere(undefined, undefined, store), "alpine");
   assert.equal(store.map.size, 0);
-  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200 }), size, store), "ubuntu");
+  assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }), size, store), "ubuntu");
 });
 
 test("with no choice the entry decides at its first start, and a choice made before it is kept as the person's", async () => {
@@ -289,7 +292,7 @@ test("with no choice the entry decides at its first start, and a choice made bef
   const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
   const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
   const attach = () => ({ stop() {} });
-  const bridge = { async list() { return []; }, async device() { return { memoryGiB: 32, processors: 16, storageFreeGiB: 200 }; }, async screen() {} };
+  const bridge = { async list() { return []; }, async device() { return { memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }; }, async screen() {} };
   const had = ["document", "localStorage", "addEventListener", "removeEventListener"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const store = shelf();
   Object.defineProperty(globalThis, "document", { configurable: true, writable: true, value: { createElement: node } });

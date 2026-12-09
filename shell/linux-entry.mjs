@@ -39,6 +39,8 @@ export function imageOf(chosen) {
 
 /** The free storage, in GB, a device needs before Ubuntu is chosen for it: its disk as published, room to grow, and a sleep. */
 export const UBUNTU_ROOM_GIB = 16;
+/** The processors the published Ubuntu image runs on, as an app may name them. */
+const UBUNTU_ARCH = Object.freeze(["x86_64", "x64", "amd64"]);
 
 /**
  * The image a device starts when its person has chosen none: a name of IMAGES. First match wins:
@@ -46,15 +48,16 @@ export const UBUNTU_ROOM_GIB = 16;
  *   held     a machine this device already has (the ids the app lists): its image, Alpine's first, so a sleeping
  *            machine is never left behind for one nobody asked for;
  *   size     the fleet kernel's `size` word's answer for this device ({ name }), and storageFreeGiB its free storage:
- *            Ubuntu when the size is medium or large and at least UBUNTU_ROOM_GIB are free; otherwise Alpine.
- * A fact that was not read counts on the small side: an unknown size or unknown free storage gives Alpine.
+ *            Ubuntu when the size is medium or large, at least UBUNTU_ROOM_GIB are free and the processor is
+ *            x86-64 (`arch`: the Ubuntu image is published for that one only); otherwise Alpine.
+ * A fact that was not read counts on the small side: an unknown size, free storage or processor gives Alpine.
  */
-export function imageFor({ chosen, held, size, storageFreeGiB } = {}) {
+export function imageFor({ chosen, held, size, storageFreeGiB, arch } = {}) {
   if (typeof chosen === "string" && Object.hasOwn(IMAGES, chosen)) return chosen;
   const ids = Array.isArray(held) ? held : [];
   for (const name of Object.keys(IMAGES)) if (ids.includes(IMAGES[name].id)) return name;
   const roomy = size?.name === "medium" || size?.name === "large";
-  return roomy && Number.isFinite(storageFreeGiB) && storageFreeGiB >= UBUNTU_ROOM_GIB ? "ubuntu" : "alpine";
+  return roomy && UBUNTU_ARCH.includes(arch) && Number.isFinite(storageFreeGiB) && storageFreeGiB >= UBUNTU_ROOM_GIB ? "ubuntu" : "alpine";
 }
 
 /**
@@ -74,8 +77,8 @@ export async function imageHere(bridge, sizeOf, store) {
   // The machines held could not be read: nothing is decided, since one may be sleeping here.
   if (held === undefined) return "alpine";
   const told = device && typeof device === "object";
-  const name = imageFor({ held, size: told ? size : undefined, storageFreeGiB: told ? device.storageFreeGiB : undefined });
-  if (name !== "alpine" || held.length > 0 || (told && Number.isFinite(device.storageFreeGiB) && size?.name)) { try { store?.setItem(IMAGE_AUTO, name); } catch { /* decided again next time */ } }
+  const name = imageFor({ held, size: told ? size : undefined, storageFreeGiB: told ? device.storageFreeGiB : undefined, arch: told ? device.arch : undefined });
+  if (name !== "alpine" || held.length > 0 || (told && Number.isFinite(device.storageFreeGiB) && typeof device.arch === "string" && size?.name)) { try { store?.setItem(IMAGE_AUTO, name); } catch { /* decided again next time */ } }
   return name;
 }
 
