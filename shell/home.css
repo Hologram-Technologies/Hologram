@@ -1,6 +1,8 @@
 /* The site's root, booted like an operating system: one mark that never leaves the screen (Plymouth's flicker-free
    handoff), a Plymouth theme as the splash, the boot log behind Esc, then the greeter. Dark only. */
 :root {
+  /* The top bar sits below a phone's status bar (viewport-fit=cover): 0 on a desktop, so desktops are unchanged. */
+  --safe-top: env(safe-area-inset-top, 0px);
   --bg: #000;
   --ink: #ededed;
   --ink-2: #a1a1a1;
@@ -64,7 +66,7 @@ body.player.up #splash { transition-duration: 0s; }
 #greeter { position: fixed; inset: 0; z-index: 1; isolation: isolate; display: grid; grid-template-rows: auto 1fr auto; }
 #greeter::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 55% 45% at 50% 38%, rgba(var(--glow), 0.10), transparent 70%); opacity: 0; transition: opacity 1.6s ease; }
 body.up #greeter::before { opacity: 1; }
-.panel { position: relative; z-index: 4; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 32px; padding: 0 max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); font-size: 13px; font-weight: 500; color: var(--ink); background: rgba(12, 12, 14, 0.72); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--line); }
+.panel { position: relative; z-index: 4; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: calc(32px + var(--safe-top)); padding: var(--safe-top) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); font-size: 13px; font-weight: 500; color: var(--ink); background: rgba(12, 12, 14, 0.72); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border-bottom: 1px solid var(--line); }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 16px; height: 16px; flex: 0 0 auto; fill: currentColor; stroke: currentColor; }
 .ic.chev { width: 12px; height: 12px; opacity: 0.7; }
@@ -165,7 +167,7 @@ body.up #wall[data-on="1"] { opacity: 1; }
 .me-head { display: flex; align-items: center; gap: 12px; padding: 6px 8px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .me-head b { display: block; font-size: 14px; font-weight: 600; }
 .me-head small { color: var(--ink-3); font-size: 12px; }
-#login { position: fixed; inset: 32px 0 0; z-index: 3; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); animation: fade-in 0.4s ease; }
+#login { position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 3; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); animation: fade-in 0.4s ease; }
 #login[hidden] { display: none; }
 #login.leaving { opacity: 0; transition: opacity 0.45s ease; }
 .login-card { display: flex; flex-direction: column; align-items: center; width: min(360px, calc(100vw - 32px)); text-align: center; }
@@ -182,7 +184,7 @@ body.up #wall[data-on="1"] { opacity: 1; }
 .login-links button[hidden] { display: none; }
 body.signing .login > :not(.slot) { visibility: hidden; }
 
-#pair { position: fixed; inset: 32px 0 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); animation: fade-in 0.3s ease; }
+#pair { position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); animation: fade-in 0.3s ease; }
 .pair-link { display: flex; gap: 8px; width: 100%; }
 .qr { width: min(260px, 70vw); height: min(260px, 70vw); margin: 0 0 16px; padding: 8px; border-radius: 14px; background: #fff; fill: #000; }
 #help-box { margin-top: 14px; }
@@ -272,7 +274,7 @@ body.has-windows .foot-links { opacity: 0; pointer-events: none; }
 .tier-note { margin: 12px 4px 2px; font-size: 12px; color: var(--ink-3); text-align: center; }
 @media (max-width: 560px) { .tiers { grid-template-columns: 1fr; } }
 
-#feedback { position: fixed; inset: 32px 0 0; z-index: 6; display: grid; place-items: center; overflow: auto; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); animation: fade-in 0.3s ease; }
+#feedback { position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 6; display: grid; place-items: center; overflow: auto; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); animation: fade-in 0.3s ease; }
 .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line-2); }
 .kinds label { position: relative; }
 .kinds input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
@@ -283,7 +285,7 @@ body.has-windows .foot-links { opacity: 0; pointer-events: none; }
 #feedback-form textarea:focus { border-color: rgba(255, 255, 255, 0.4); }
 .attach { display: flex; gap: 10px; align-items: flex-start; text-align: left; font-size: 13px; color: var(--ink-2); cursor: pointer; }
 .attach input { margin-top: 2px; accent-color: #fff; }
-#enterprise { position: fixed; inset: 32px 0 0; z-index: 6; display: grid; place-items: center; overflow: auto; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); animation: fade-in 0.3s ease; }
+#enterprise { position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 6; display: grid; place-items: center; overflow: auto; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); animation: fade-in 0.3s ease; }
 .login-card.wide { width: min(480px, calc(100vw - 32px)); padding: 24px 0; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #enterprise-form input, #enterprise-form textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.07); color: var(--ink); font: 400 15px var(--sans); outline: none; user-select: text; resize: vertical; }
@@ -365,7 +367,7 @@ body.up { cursor: default; }
 }
 
 /* The desktop's icons: apps, folders and the Trash, in a grid from the top left; folders open in windows of their own. */
-#desk { position: fixed; inset: 32px 0 30px; z-index: 2; opacity: 0; visibility: hidden; transition: opacity 0.5s var(--ease), visibility 0s linear 0.5s; user-select: none; -webkit-user-select: none; }
+#desk { position: fixed; inset: calc(32px + var(--safe-top)) 0 30px; z-index: 2; opacity: 0; visibility: hidden; transition: opacity 0.5s var(--ease), visibility 0s linear 0.5s; user-select: none; -webkit-user-select: none; }
 body.in-session #desk { opacity: 1; visibility: visible; transition: opacity 0.6s var(--ease) 0.15s; }
 .icon { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 88px; padding: 6px 4px 5px; border: 1px solid transparent; border-radius: 10px; background: none; color: #fff; font: inherit; cursor: default; touch-action: none; transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease; }
 .icon:hover { background: rgba(255, 255, 255, 0.08); }
@@ -486,7 +488,7 @@ body.in-session:not(.q-open) .q-corner { opacity: 1; visibility: visible; transf
 /* Q's layer, proportioned by the golden ratio: the orb's centre on the golden line (38.2% down), its diameter 38.2% of
    the screen's shorter side, the input φ times as wide; type 10, 16, 26, 42 and spacing 6, 10, 16, 26, 42, each φ the last. */
 .q-sheet { --phi: 1.618; --d: clamp(176px, 38.2vmin, 416px); --s1: 6px; --s2: 10px; --s3: 16px; --s4: 26px; --s5: 42px; --bar: min(calc(var(--d) * var(--phi)), calc(100vw - 2 * var(--s4)));
-  position: fixed; inset: 32px 0 0; z-index: 6; color: #fff; background: radial-gradient(circle at 50% 38.2%, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.64) 61.8%, rgba(0, 0, 0, 0.82)); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%); animation: q-fade 0.38s ease; overflow: hidden; }
+  position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 6; color: #fff; background: radial-gradient(circle at 50% 38.2%, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.64) 61.8%, rgba(0, 0, 0, 0.82)); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%); animation: q-fade 0.38s ease; overflow: hidden; }
 @keyframes q-fade { from { opacity: 0; } }
 .q-center { position: absolute; left: 50%; top: calc(38.2% - var(--d) / 2); width: min(calc(var(--bar) * var(--phi)), calc(100vw - 2 * var(--s4))); translate: -50% 0; display: grid; justify-items: center; }
 .q-sheet .q-orb { width: var(--d); animation: q-arrive 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -705,7 +707,7 @@ body:not(.in-session) .win.max .panel-about { display: flex; padding: 32px 40px 
 @media (max-width: 860px) { .about-row, .about-end { grid-template-columns: 1fr; gap: 1.5em; } .about-three li { grid-template-columns: 1fr; gap: 2px; } .about-h1 { font-size: 2.4em; } }
 
 /* The hand-over to the app (front-app.mjs): one card over the desktop, when the app did not take over. */
-#front-app { position: fixed; inset: 32px 0 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#front-app { position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 #front-app[hidden] { display: none; }
 #front-app .front-card { width: min(440px, calc(100vw - 40px)); padding: 28px 28px 20px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(18, 18, 22, 0.92); color: #f2f2f7; text-align: center; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }
 #front-app .front-words { margin: 0 0 20px; font-size: 17px; line-height: 1.45; }
@@ -717,7 +719,7 @@ body:not(.in-session) .win.max .panel-about { display: flex; padding: 32px 40px 
 #front-app .front-later:hover { color: #f2f2f7; }
 
 /* Straight into Linux, inside the app (linux-entry.mjs): the machine's screen over the page, under the top bar. */
-#linux-entry { position: fixed; inset: 32px 0 0; z-index: 5; display: grid; place-items: center; background: #000; color: #f2f2f7; }
+#linux-entry { position: fixed; inset: calc(32px + var(--safe-top)) 0 0; z-index: 5; display: grid; place-items: center; background: #000; color: #f2f2f7; }
 #linux-entry[hidden] { display: none; }
 /* One screen pixel per machine pixel: linux-entry.mjs gives the canvas the machine's own size, so it is never stretched. */
 #linux-entry .linux-screen { display: block; place-self: start; outline: none; image-rendering: pixelated; }
