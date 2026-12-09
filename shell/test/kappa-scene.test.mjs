@@ -1,9 +1,11 @@
 // The scene of names (kappa-scene.mjs): naming, the record and its refusals, the store, keeping a scene, and the
-// scene word's answers (QScene.lex.tex) against this module's own grid.
+// scene word's answers (scene/app/src/Scene.lex.tex) against this module's own grid.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { TILE, TILE_BYTES, changedTiles, differ, gridOf, keepScene, openScene as openKept, sceneNames, sceneReceiver, sceneSender, tileStore } from "../kappa-scene.mjs";
+import { FORMAT, TILE, TILE_BYTES, changedTiles, coarseOf, differ, gridOf, keepScene, keyedNames, openScene as openKept, sceneNames, sceneReceiver, sceneSender, tileStore } from "../kappa-scene.mjs";
+import { lookReader } from "../kappa-machine.mjs";
+import { layersReceiver, layersSender } from "../kappa-layers.mjs";
 import { memoryBacking } from "../backing.mjs";
 import { openScene } from "../desk-kernel.mjs";
 
@@ -108,4 +110,78 @@ test("a scene is kept at the registry's paths and read back hashed again", async
   const [path] = [...map.keys()].filter((k) => map.get(k).length === TILE_BYTES);
   map.get(path)[0] ^= 1;
   await assert.rejects(() => openKept(backing, label), (e) => e.code === "scene.mismatch");
+});
+
+const refusedBy = (run, code) => assert.throws(run, (error) => error.code === code, code);
+test("a record for leaving the device carries keyed names: the same key reads it, no key or another key does not", () => {
+  const key = new Uint8Array(32).fill(7), other = new Uint8Array(32).fill(8);
+  const sender = sceneSender(grid.cols, grid.rows), seal = keyedNames(key);
+  const store = tileStore(64), receiver = sceneReceiver(grid.cols, grid.rows, store, FORMAT.rgbx, keyedNames(key));
+  const f1 = sender.frame(changedTiles(blank(), null, W, H, grid));
+  const plain = sender.record(f1), keyed = sender.record(f1, () => false, seal);
+  assert.equal(keyed.length, plain.length);
+  const hex = (b) => Buffer.from(b).toString("hex");
+  assert.notEqual(hex(keyed.subarray(16, 48)), hex(plain.subarray(16, 48)), "the root on the wire is not the screen's name");
+  assert.ok(!hex(keyed).includes(f1.entries[0].name), "no tile's own name is in the record");
+  const took = receiver.take(keyed);
+  assert.equal(took.root, f1.root, "inside, the screen has its own name again");
+  // A picture seen before goes as a keyed name only, and the receiver finds its tile.
+  const f2 = sender.frame(changedTiles(withBox(10, 10), blank(), W, H, grid)), f3 = sender.frame(changedTiles(blank(), withBox(10, 10), W, H, grid));
+  receiver.take(sender.record(f2, (n) => store.has(n), seal));
+  const back = sender.record(f3, (n) => store.has(n), seal);
+  assert.equal(back.length, 52 + 37, "a name and no pixels");
+  assert.deepEqual([receiver.take(back).held, receiver.names.label()], [1, f3.root]);
+  refusedBy(() => sceneReceiver(grid.cols, grid.rows, tileStore(64)).take(keyed), "scene.key");
+  refusedBy(() => sceneReceiver(grid.cols, grid.rows, tileStore(64), FORMAT.rgbx, keyedNames(key)).take(plain), "scene.key");
+  refusedBy(() => sceneReceiver(grid.cols, grid.rows, tileStore(64), FORMAT.rgbx, keyedNames(other)).take(keyed), "scene.mismatch");
+  assert.throws(() => keyedNames(new Uint8Array(5)), (e) => e.code === "scene.key");
+  // Layers carry the key through to every surface and to their own root.
+  const ls = layersSender(FORMAT.rgbx, keyedNames(key)), ltiles = tileStore(64), lr = layersReceiver(ltiles, FORMAT.rgbx, keyedNames(key));
+  const made = ls.frame({ order: [1], layers: { 1: { x: 0, y: 0, w: W, h: H, solid: true, pixels: blank() } } });
+  assert.equal(lr.take(made.record).root, made.root);
+  refusedBy(() => layersReceiver(tileStore(64)).take(made.record), "scene.key");
+});
+
+test("a kept screen has a small picture that comes first, checked by its own name", async () => {
+  const backing = memoryBacking(), store = tileStore(64), sender = sceneSender(grid.cols, grid.rows);
+  const f = sender.frame(changedTiles(withBox(64, 64), null, W, H, grid));
+  for (const e of f.entries) store.put(e.name, e.pixels);
+  const scene = sender.names.copy(), pixelsOf = (name) => store.peek(name)?.pixels;
+  const coarse = coarseOf(scene, pixelsOf);
+  assert.deepEqual([coarse.width, coarse.height, coarse.pixels.length], [grid.cols * 8, grid.rows * 8, grid.cols * 8 * grid.rows * 8 * 4]);
+  assert.deepEqual([...coarse.pixels.subarray(0, 4)], [10, 20, 30, 255], "a block of one colour is that colour");
+  assert.deepEqual([...coarse.pixels.subarray((8 * coarse.width + 8) * 4, (8 * coarse.width + 8) * 4 + 4)], [200, 100, 50, 255], "the box is in its place");
+  const label = await keepScene(backing, scene, pixelsOf, { width: W, height: H, coarse });
+  const order = [];
+  const back = await openKept(backing, label, { onCoarse: (c) => { order.push(`coarse ${c.width}x${c.height} ${c.pixels.length}`); } });
+  order.push(`tiles ${back.tiles.size}`);
+  assert.deepEqual(order, [`coarse ${coarse.width}x${coarse.height} ${coarse.pixels.length}`, `tiles ${back.tiles.size}`]);
+  assert.ok(coarse.pixels.length * 30 < W * H * 4, "the small picture is under a thirtieth of this small screen (a sixty-fourth of its tiles)");
+});
+
+test("a machine's look is read into the tiles it touched, its pointer apart, with nothing compared", () => {
+  const look = ({ w, h, format = 2, rects, pointer = [1, 5, 6, 1, 2], frames = 9n, image = 3n }) => {
+    const pixels = rects.reduce((n, r) => n + r.w * r.h * 4, 0), out = new Uint8Array(52 + rects.length * 16 + pixels), v = new DataView(out.buffer);
+    [w, h, format, rects.length, ...pointer].forEach((n, i) => v.setUint32(i * 4, n, true));
+    v.setBigUint64(36, frames, true); v.setBigUint64(44, image, true);
+    let at = 52 + rects.length * 16;
+    rects.forEach((r, i) => { [r.x, r.y, r.w, r.h].forEach((n, k) => v.setUint32(52 + i * 16 + k * 4, n, true)); for (let p = 0; p < r.w * r.h; p += 1) out.set(r.colour, at + p * 4); at += r.w * r.h * 4; });
+    return out;
+  };
+  const reader = lookReader();
+  const first = reader.take(look({ w: 200, h: 130, rects: [{ x: 0, y: 0, w: 200, h: 130, colour: [30, 20, 10, 0] }] }));
+  assert.deepEqual([first.reset, first.format, first.changes.length, first.frames], [true, 2, 12, 9]);
+  assert.deepEqual(first.pointer, { visible: true, x: 5, y: 6, hotX: 1, hotY: 2, image: 3 });
+  assert.deepEqual([...first.changes[0].pixels.subarray(0, 4)], [30, 20, 10, 255], "the fourth byte is set before a tile is named");
+  const next = reader.take(look({ w: 200, h: 130, rects: [{ x: 60, y: 60, w: 10, h: 10, colour: [1, 2, 3, 0] }], pointer: [1, 90, 90, 1, 2] }));
+  assert.deepEqual([next.reset, next.changes.map((c) => c.index)], [false, [0, 1, 4, 5]], "a small change across a corner touches four tiles");
+  const moved = reader.take(look({ w: 200, h: 130, rects: [], pointer: [1, 120, 40, 1, 2] }));
+  assert.deepEqual([moved.changes.length, moved.pointer.x], [0, 120], "a pointer that moves changes no tile");
+  // The engine's byte order goes with the scene: its names are kept apart from a canvas's.
+  const sender = sceneSender(first.grid.cols, first.grid.rows, first.format), receiver = sceneReceiver(first.grid.cols, first.grid.rows, tileStore(64), first.format);
+  receiver.take(sender.record(sender.frame(first.changes)));
+  refusedBy(() => sceneReceiver(first.grid.cols, first.grid.rows, tileStore(64)).take(sender.record(sender.frame(next.changes))), "scene.record");
+  assert.equal(reader.take(look({ w: 320, h: 200, rects: [] })).reset, true, "another size starts again");
+  assert.throws(() => reader.take(new Uint8Array(10)), (e) => e.code === "machine.look");
+  assert.throws(() => reader.take(look({ w: 200, h: 130, rects: [{ x: 190, y: 0, w: 20, h: 5, colour: [0, 0, 0, 0] }] })), (e) => e.code === "machine.look");
 });

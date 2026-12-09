@@ -22,7 +22,7 @@ const RECYCLE_AFTER = 32;
 // Answers kept by request: the kernel is the pinned holo, so an answer is fixed by the request's bytes.
 const KEPT = 512;
 
-/** `word` answered by the ui kernel in workers of its own (desk-worker.mjs), or null where none can start. */
+/** `word` answered by its kernel in workers of its own (desk-worker.mjs), or null where none can start. */
 async function inWorkers(word) {
   const { scriptURL } = await import("./trusted-types.mjs");
   let next = 0;
@@ -30,6 +30,7 @@ async function inWorkers(word) {
     let worker;
     try { worker = new Worker(scriptURL(new URL(typeof DESK_WORKER_ENTRY === "string" ? DESK_WORKER_ENTRY : "./desk-worker.mjs", import.meta.url)), { type: "module" }); } catch { return null; }
     const one = { worker, waiting: new Map(), made: 0, retired: false };
+    worker.postMessage({ open: word });
     one.ready = new Promise((resolve, reject) => {
       worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" })); };
       worker.onmessage = ({ data }) => {
@@ -133,5 +134,5 @@ export const openSet = (options) => openWord("set", options);
 export const openFit = (options) => openWord("fit", options);
 /** Which keys do which command: `keys <0 Windows and others, 1 Apple>`. */
 export const openKeys = (options) => openWord("keys", options);
-/** The scene word (QScene.lex.tex): how a screen is cut into tiles, which drawer draws it, how sharp, how many tiles are kept. */
+/** The scene word, answered by the scene kernel (scene/app/src/Scene.lex.tex): a screen's tiles, drawer, sharpness and kept tiles, and its layers clipped and marked hidden. */
 export const openScene = (options) => openWord("scene", options);

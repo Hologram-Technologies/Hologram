@@ -7,7 +7,7 @@
 // device composites. All layers share one tile store, so a picture that comes back (a menu opened again) is sent as
 // names only.
 //
-// Decided by the model (the scene word, QScene.lex.tex): each layer's rectangle clipped to the screen, and whether a
+// Decided by the model (the scene word, scene/app/src/Scene.lex.tex): each layer's rectangle clipped to the screen, and whether a
 // layer is hidden: off the screen, or wholly behind one solid layer in front of it. A hidden layer's surface is not
 // sent; it is sent when the model says the layer shows again. A layer covered only by several others together is
 // still sent: that costs bytes, never correctness. `layersPlan` is the same rule in this file, held to the model's
@@ -24,11 +24,13 @@
 //     2 order:   the ids, front first (the id field is 0)
 //     3 surface: a scene record for that layer (kappa-scene.mjs)
 //     4 gone:    nothing
+// With a key (kappa-scene.mjs keyedNames), every name in the record, the root included, is the keyed name: for a
+// record that leaves the device.
 // A receiver that refuses a record is to be dropped and started again from a whole frame: a surface may already
 // have taken its part.
 
 import { blake3, toHex } from "./hash.mjs";
-import { FORMAT, changedTiles, gridOf, sceneReceiver, sceneSender } from "./kappa-scene.mjs";
+import { FORMAT, KEYED, changedTiles, gridOf, sceneReceiver, sceneSender } from "./kappa-scene.mjs";
 
 export const LAYERS = "hologram/layers/1";
 /** Places are sent to the model with this added, so a layer partly off the left or top edge stays a whole number. */
@@ -77,7 +79,7 @@ const placed = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.
  * other end has a tile. Gives { record, root, placed, surfaces, owed }: the record's bytes, and how many layers'
  * places and surfaces it carries, and how many surfaces wait because their layer is hidden.
  */
-export function layersSender(format = FORMAT.rgbx) {
+export function layersSender(format = FORMAT.rgbx, seal = null) {
   const layers = new Map();
   let order = [], seq = 0;
   return {
@@ -109,7 +111,7 @@ export function layersSender(format = FORMAT.rgbx) {
         if (!changes.length) continue;
         const frame = l.sender.frame(changes);
         l.root = l.sender.names.root.slice();
-        entry(KIND.surface, id, l.sender.record(frame, holds)); surfaces += 1;
+        entry(KIND.surface, id, l.sender.record(frame, holds, seal)); surfaces += 1;
       }
       if (order.length !== update.order.length || order.some((id, i) => id !== update.order[i])) {
         order = update.order.slice();
@@ -119,7 +121,7 @@ export function layersSender(format = FORMAT.rgbx) {
       }
       const root = rootOf(order, layers);
       const record = new Uint8Array(HEAD + entries.reduce((n, e) => n + ENTRY + e.body.length, 0)), view = new DataView(record.buffer);
-      record.set(MAGIC, 0); view.setUint32(4, seq, true); view.setUint32(8, format, true); record.set(root, 12); view.setUint32(44, entries.length, true);
+      record.set(MAGIC, 0); view.setUint32(4, seq, true); view.setUint32(8, seal ? (format | KEYED) >>> 0 : format, true); record.set(seal ? seal.of(root) : root, 12); view.setUint32(44, entries.length, true);
       let at = HEAD;
       for (const e of entries) { record[at] = e.kind; view.setUint32(at + 1, e.id, true); view.setUint32(at + 5, e.body.length, true); record.set(e.body, at + ENTRY); at += ENTRY + e.body.length; }
       seq += 1;
@@ -136,7 +138,7 @@ export function layersSender(format = FORMAT.rgbx) {
  * layer once), layers.root (the screen after the frame is not the one the record names), and the scene codes of a
  * surface (scene.mismatch, scene.missing and the rest).
  */
-export function layersReceiver(store, format = FORMAT.rgbx) {
+export function layersReceiver(store, format = FORMAT.rgbx, seal = null) {
   const layers = new Map();
   let order = [], next = 0;
   return {
@@ -147,7 +149,9 @@ export function layersReceiver(store, format = FORMAT.rgbx) {
       const view = new DataView(record.buffer, record.byteOffset, record.byteLength);
       const seq = view.getUint32(4, true);
       if (seq !== next) refuse("layers.record", `frame ${seq} is not the next, ${next}`);
-      if (view.getUint32(8, true) !== format) refuse("layers.format", "a record of another byte order");
+      const said = view.getUint32(8, true);
+      if (((said & KEYED) !== 0) !== Boolean(seal)) refuse("scene.key", seal ? "a record with plain names, where keyed names are expected" : "a record with keyed names, and no key here");
+      if ((said & ~KEYED) >>> 0 !== format) refuse("layers.format", "a record of another byte order");
       const count = view.getUint32(44, true);
       const drawn = [];
       let at = HEAD, sent = 0, held = 0, nextOrder = null;
@@ -165,7 +169,7 @@ export function layersReceiver(store, format = FORMAT.rgbx) {
           if (!l || l.w !== w || l.h !== h) {
             if (!l && layers.size >= MOST) refuse("layers.record", `more than ${MOST} layers`);
             const grid = gridOf(w, h);
-            l = { w, h, grid, receiver: sceneReceiver(grid.cols, grid.rows, store, format), root: new Uint8Array(32) };
+            l = { w, h, grid, receiver: sceneReceiver(grid.cols, grid.rows, store, format, seal), root: new Uint8Array(32) };
             layers.set(id, l);
           }
           Object.assign(l, { x: b.getInt32(0, true), y: b.getInt32(4, true), solid: body[12] === 1 });
@@ -188,7 +192,7 @@ export function layersReceiver(store, format = FORMAT.rgbx) {
       if (after.length !== layers.size || new Set(after).size !== after.length) refuse("layers.order", "the order is not every layer once");
       for (const id of after) if (!layers.has(id)) refuse("layers.unknown", `the order names layer ${id}, which has no place`);
       const root = rootOf(after, layers);
-      if (!same(root, 0, record, 12, 32)) refuse("layers.root", "the screen after this frame is not the one the record names");
+      if (!same(seal ? seal.of(root) : root, 0, record, 12, 32)) refuse("layers.root", "the screen after this frame is not the one the record names");
       order = after; next += 1;
       return { root: `blake3:${toHex(root)}`, seq, order, layers, drawn, sent, held };
     },

@@ -1179,7 +1179,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:354a71a0ac16f729af19eb22c359bd3c9d1710e96dce53d761f3e932ea125f0f",
+   "blake3": "blake3:cdb0af8eb4ccba4b5b6e39ae242b16808d2f4e5b6f80778b405a313d58592563",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1229,8 +1229,8 @@
     },
     {
      "name": "App",
-     "kappa": "blake3:5a78c863c2e7ba38478b9346f84be6fa58f6d9e2798fc1c9c84f3cf4d7536ce0",
-     "linked": "blake3:c1b3c4d0d253af52b697faffaf6a51e6d0854523a5cb0d3168919d5668af7c45"
+     "kappa": "blake3:bf292645cd7810ef015cdbffbfbb7117f7b69b3e973fd6668fb32dec300e1127",
+     "linked": "blake3:afd6124d708624e9e175b91e5b78d7ead9ac013433d9d89add634a3cf8a92585"
     },
     {
      "name": "BrowserViews",
@@ -1328,11 +1328,6 @@
      "linked": "blake3:ebe0d28ef217885085764c43a12cd10811c8800500e49196d118bd3ea5791437"
     },
     {
-     "name": "QScene",
-     "kappa": "blake3:7ed7b6f80c39a8639b79b3e3e353004761d5041e9efed2d66388bcf4bee9d56f",
-     "linked": "blake3:edde5820f6ddca5135362ee7eace20329d7097261835807817bc9dc448995477"
-    },
-    {
      "name": "QSet",
      "kappa": "blake3:745aba01eb66376aef507261e83ef4a9a3604d9dca9ff718ffac58b8c930b403",
      "linked": "blake3:4da203fc3891574120970296a74af965d03d48276496ec8f9c5a434e90edf481"
@@ -1356,6 +1351,39 @@
      "name": "WindowDesk",
      "kappa": "blake3:3654668d26b21578a2f8a7c65c1d0968ac0a50255c0072b3dcf85ec6400a3f3b",
      "linked": "blake3:7c17b17936e0772671666a6c73fbd17eceed3d3674e284552f03e72a80d06dff"
+    }
+   ]
+  },
+  {
+   "name": "scene",
+   "holo": "kernels/hologram-scene.holo",
+   "blake3": "blake3:a36e4b1bdcc5b311096c0470cc5eb18c1b1fc440db5e13b387d44b92783b50f6",
+   "spec": "lexlean/semantic-module/2",
+   "modules": [
+    {
+     "name": "App",
+     "kappa": "blake3:25e853b5574c25d1b0a5785b4752404705365df174a99b772ec70271a8ad105b",
+     "linked": "blake3:683f7a9d4a3a7e213c0d7621bb37200e53ae956861eefa37c2f4bc3f8220963a"
+    },
+    {
+     "name": "Foundation.Bytes",
+     "kappa": "blake3:037bbb217b486072e2229e06de30da497b976ee8ac6405d64346667905510912",
+     "linked": "blake3:7884e4230eefce319c6724efa2208439bb9de0b62a5ad756d20b04396bc12131"
+    },
+    {
+     "name": "Foundation.View.Text.V1.Model",
+     "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
+     "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "Nums",
+     "kappa": "blake3:47202e711152cf9d09eecb6b23d4f7e29981d44b120d014eccdbdbca2e39e3a9",
+     "linked": "blake3:771bf9cc2b8780f21ef27ae545d64e23d1f64d9b9087a38802789b10236e9918"
+    },
+    {
+     "name": "Scene",
+     "kappa": "blake3:f26725d36044d2ee6a0b7245ff52d141608c119a0ef7c444679198b1a2376680",
+     "linked": "blake3:4c7d05f5422cebbfc73432dff6f1dfd9c9002b9472124b7965b25b38b00dfd8f"
     }
    ]
   }

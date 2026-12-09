@@ -1,9 +1,9 @@
-\begin{lexlean}{QScene}
+\begin{lexlean}{Scene}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Nums}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: tileSide, parameters: [], result: Nat, body: 64, executable: true}
@@ -32,9 +32,9 @@ definition{name: keepFor, parameters: [w : Nat, h : Nat, budget : Nat], result: 
 
 definition{name: sceneFor, parameters: [w : Nat, h : Nat, gpu : Nat, gl : Nat, refresh : Nat, frame : Nat, scale : Nat, budget : Nat], result: (List Nat), body: (cons (countOf w) (cons (countOf h) (cons (pathOf gpu gl) (cons (scaleFor refresh frame scale) (cons (keepFor w h budget) (nil Nat)))))), executable: true}
 
-definition{name: sceneNums, parameters: [list : (List Nat)], result: (List Nat), body: (sceneFor (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::nthOr list 3) (WindowDesk::nthOr list 4) (WindowDesk::nthOr list 5) (WindowDesk::nthOr list 6) (WindowDesk::nthOr list 7)), executable: true}
+definition{name: sceneNums, parameters: [list : (List Nat)], result: (List Nat), body: (sceneFor (Nums::nthOr list 0) (Nums::nthOr list 1) (Nums::nthOr list 2) (Nums::nthOr list 3) (Nums::nthOr list 4) (Nums::nthOr list 5) (Nums::nthOr list 6) (Nums::nthOr list 7)), executable: true}
 
-definition{name: sceneOk, parameters: [list : (List Nat)], result: Bool, body: (((((((((((((WindowDesk::numsLength list) =? 8) && (1 <=? (WindowDesk::nthOr list 0))) && ((WindowDesk::nthOr list 0) <=? (sideMost))) && (1 <=? (WindowDesk::nthOr list 1))) && ((WindowDesk::nthOr list 1) <=? (sideMost))) && ((WindowDesk::nthOr list 2) <=? 1)) && ((WindowDesk::nthOr list 3) <=? 1)) && (1 <=? (WindowDesk::nthOr list 4))) && ((WindowDesk::nthOr list 4) <=? 480)) && ((WindowDesk::nthOr list 5) <=? 100000)) && ((((WindowDesk::nthOr list 6) =? 100) || ((WindowDesk::nthOr list 6) =? 75)) || ((WindowDesk::nthOr list 6) =? 50))) && ((WindowDesk::nthOr list 7) <=? 4096)), executable: true}
+definition{name: sceneOk, parameters: [list : (List Nat)], result: Bool, body: (((((((((((((Nums::numsLength list) =? 8) && (1 <=? (Nums::nthOr list 0))) && ((Nums::nthOr list 0) <=? (sideMost))) && (1 <=? (Nums::nthOr list 1))) && ((Nums::nthOr list 1) <=? (sideMost))) && ((Nums::nthOr list 2) <=? 1)) && ((Nums::nthOr list 3) <=? 1)) && (1 <=? (Nums::nthOr list 4))) && ((Nums::nthOr list 4) <=? 480)) && ((Nums::nthOr list 5) <=? 100000)) && ((((Nums::nthOr list 6) =? 100) || ((Nums::nthOr list 6) =? 75)) || ((Nums::nthOr list 6) =? 50))) && ((Nums::nthOr list 7) <=? 4096)), executable: true}
 
 definition{name: bias, parameters: [], result: Nat, body: 16384, executable: true}
 
@@ -50,15 +50,15 @@ definition{name: rightOf, parameters: [x : Nat, w : Nat, side : Nat], result: Na
 
 definition{name: spanOf, parameters: [l : Nat, r : Nat], result: Nat, body: (if (l <? r) then (prim subtract r l : Nat) else 0), executable: true}
 
-definition{name: fieldOf, parameters: [list : (List Nat), i : Nat, k : Nat], result: Nat, body: (WindowDesk::nthOr list ((2 + (prim multiply 5 i : Nat)) + k)), executable: true}
+definition{name: fieldOf, parameters: [list : (List Nat), i : Nat, k : Nat], result: Nat, body: (Nums::nthOr list ((2 + (prim multiply 5 i : Nat)) + k)), executable: true}
 
 definition{name: lOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (leftOf (fieldOf list i 0)), executable: true}
 
-definition{name: rOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 0) (fieldOf list i 2) (WindowDesk::nthOr list 0)), executable: true}
+definition{name: rOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 0) (fieldOf list i 2) (Nums::nthOr list 0)), executable: true}
 
 definition{name: tOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (leftOf (fieldOf list i 1)), executable: true}
 
-definition{name: bOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 1) (fieldOf list i 3) (WindowDesk::nthOr list 1)), executable: true}
+definition{name: bOf, parameters: [list : (List Nat), i : Nat], result: Nat, body: (rightOf (fieldOf list i 1) (fieldOf list i 3) (Nums::nthOr list 1)), executable: true}
 
 definition{name: seenAt, parameters: [list : (List Nat), i : Nat], result: Bool, body: (((lOf list i) <? (rOf list i)) && ((tOf list i) <? (bOf list i))), executable: true}
 
@@ -90,7 +90,7 @@ definition{
   executable: true
 }
 
-definition{name: layersCount, parameters: [list : (List Nat)], result: Nat, body: (prim quotient (prim subtract (WindowDesk::numsLength list) 2 : Nat) 5 0 : Nat), executable: true}
+definition{name: layersCount, parameters: [list : (List Nat)], result: Nat, body: (prim quotient (prim subtract (Nums::numsLength list) 2 : Nat) 5 0 : Nat), executable: true}
 
 definition{name: layersNums, parameters: [list : (List Nat)], result: (List Nat), body: (layersFrom list (layersCount list) (layersCount list)), executable: true}
 
@@ -105,7 +105,7 @@ definition{
   executable: true
 }
 
-definition{name: layersOk, parameters: [list : (List Nat)], result: Bool, body: (((((((7 <=? (WindowDesk::numsLength list)) && ((2 + (prim multiply 5 (layersCount list) : Nat)) =? (WindowDesk::numsLength list))) && ((layersCount list) <=? (layersMost))) && (1 <=? (WindowDesk::nthOr list 0))) && ((WindowDesk::nthOr list 0) <=? (sideMost))) && (1 <=? (WindowDesk::nthOr list 1))) && (((WindowDesk::nthOr list 1) <=? (sideMost)) && (allAtMost list 49152))), executable: true}
+definition{name: layersOk, parameters: [list : (List Nat)], result: Bool, body: (((((((7 <=? (Nums::numsLength list)) && ((2 + (prim multiply 5 (layersCount list) : Nat)) =? (Nums::numsLength list))) && ((layersCount list) <=? (layersMost))) && (1 <=? (Nums::nthOr list 0))) && ((Nums::nthOr list 0) <=? (sideMost))) && (1 <=? (Nums::nthOr list 1))) && (((Nums::nthOr list 1) <=? (sideMost)) && (allAtMost list 49152))), executable: true}
 
 definition{name: sceneRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b207363656e65207769746820697473206e756d62657273}
 
@@ -113,7 +113,7 @@ definition{
   name: sceneAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (sceneOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (sceneNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (if (layersOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (layersNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (sceneRefusal))) else (sceneRefusal)),
+  body: (if (Nums::numbersText s from (Foundation.Bytes::byteLength s)) then (if (sceneOk (Nums::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Nums::numsText (sceneNums (Nums::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (if (layersOk (Nums::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Nums::numsText (layersNums (Nums::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (sceneRefusal))) else (sceneRefusal)),
   axioms: [Quot.sound, propext]
 }
 

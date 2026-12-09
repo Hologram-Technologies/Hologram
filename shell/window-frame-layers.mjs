@@ -1,4 +1,4 @@
-// The frame's own layers, given to the model (the scene word, QScene.lex.tex) whenever a place changes.
+// The frame's own layers, given to the model (the scene word, scene/app/src/Scene.lex.tex) whenever a place changes.
 //
 // The frame's pieces (the backdrop, Home, its tiles, the open page, a tile's window) are already layers with places:
 // the browser composites them. This file reads each one's rectangle, asks the model with the list front first, and

@@ -11373,6 +11373,7 @@ async function inWorkers(word) {
       return null;
     }
     const one = { worker, waiting: /* @__PURE__ */ new Map(), made: 0, retired: false };
+    worker.postMessage({ open: word });
     one.ready = new Promise((resolve, reject) => {
       worker.onerror = (event) => {
         event.preventDefault?.();

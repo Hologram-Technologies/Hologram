@@ -187,13 +187,23 @@
     "rooms",
     "set",
     "fit",
-    "keys",
+    "keys"
+   ],
+   "blake3": "blake3:cdb0af8eb4ccba4b5b6e39ae242b16808d2f4e5b6f80778b405a313d58592563",
+   "sha256": "sha256:1ec5683e39f05b3b1a4172a400816e521861413385a8e9329f9a72196302f0a6",
+   "vectors": 39,
+   "source": "https://gethologram.ai/ui/app.holo"
+  },
+  {
+   "name": "scene",
+   "holo": "kernels/hologram-scene.holo",
+   "words": [
     "scene"
    ],
-   "blake3": "blake3:354a71a0ac16f729af19eb22c359bd3c9d1710e96dce53d761f3e932ea125f0f",
-   "sha256": "sha256:4f202edaedd35fd63b03a1cea4f57c4f0737f3f74fae9454ce8f6d64f3a14467",
-   "vectors": 42,
-   "source": "https://gethologram.ai/ui/app.holo"
+   "blake3": "blake3:a36e4b1bdcc5b311096c0470cc5eb18c1b1fc440db5e13b387d44b92783b50f6",
+   "sha256": "sha256:dc863cfd103e0b4d884e851c17a058e974b3f4f023fe7c2d171712c89b2a71f2",
+   "vectors": 3,
+   "source": "https://gethologram.ai/scene/app.holo"
   }
  ]
 }

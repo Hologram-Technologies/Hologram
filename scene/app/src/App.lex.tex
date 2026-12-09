@@ -1,0 +1,60 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{Nums}
+\importmodule{Scene}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: byteIs,
+  parameters: [s : Bytes, i : Nat, b : Nat],
+  result: Bool,
+  body: (match (Nums::byteAt s i)
+    | Option.none => false
+    | Option.some d => (d =? b)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sceneWordAt,
+  parameters: [s : Bytes],
+  result: Bool,
+  body: ((byteIs s 0 115) && ((byteIs s 1 99) && ((byteIs s 2 101) && ((byteIs s 3 110) && ((byteIs s 4 101) && (byteIs s 5 32)))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (sceneWordAt request) then (Scene::sceneAnswer request 6) else (Scene::sceneRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_scene_ask_that_is_not_its_numbers_is_refused,
+  parameters: [],
+  statement: ((dispatch 0x7363656e6520383030) = (Scene::sceneRefusal)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_request_without_the_scene_word_is_refused,
+  parameters: [],
+  statement: ((dispatch 0x68656c6c6f) = (Scene::sceneRefusal)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "hologram-scene", cargoName := "prism-hologram-scene", cargoVersion := "0.1.0", cargoDescription := "A Prism application.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismHologramScene.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7363656e6520383030, response := 0x726566757365643a2061736b207363656e65207769746820697473206e756d62657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7363656e652033383430203231363020312030203132302035302031303020323536, response := 0x3630203334203320313030203136333834}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7363656e6520313932302031303830203136343834203136343334203230302033303020312031363333342031373238342034303020343030203120313633383420313733333420313030203130302031203136333834203136333834203139323020313038302031, response := 0x31303020353020323030203330302030203020393030203335302031383020302030203935302031303020313030203120302030203139323020313038302030}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))), entryRoot := "PrismHologramScene.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (4096 : UInt32), responseMaximum := (8192 : UInt32), guestAllocationMaximum := (16384 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "hologram-scene", heading := "hologram-scene", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

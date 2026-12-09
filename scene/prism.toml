@@ -1,0 +1,11 @@
+[application]
+name = "hologram-scene"
+version = "0.1.0"
+description = "How Hologram draws a screen: its tiles, its layers and what is hidden, as one small LexLean model the shell asks by the scene word."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

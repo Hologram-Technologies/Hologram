@@ -9,7 +9,7 @@
 // name, its root, is the BLAKE3 of its rows' names. So two screens with the same root are the same picture, and two
 // that differ are compared from the root down: an unchanged row costs one comparison, whatever is in it.
 //
-// What is decided is the model's (ui/app/src/QScene.lex.tex, the scene word): how many tiles a screen has, which
+// What is decided is the model's (scene/app/src/Scene.lex.tex, the scene word, a kernel of its own): how many tiles a screen has, which
 // drawer draws it, how sharp, and how many tiles are kept. This module is the glue: it names, keeps, writes and
 // reads records, and draws. A tile's place is its index in the grid, below the grid's size, so a tile is inside the
 // screen and overlaps no other by how a place is made.
@@ -49,6 +49,38 @@ export const FORMAT = Object.freeze({ rgbx: 1, bgrx: 2 });
 /** The grid of a screen `width` by `height`: what the scene word answers as columns and rows, computed here for a test. */
 export const gridOf = (width, height) => ({ cols: Math.ceil(width / TILE), rows: Math.ceil(height / TILE) });
 
+/** One tile of a frame, by its place: its own 16384 bytes, the fourth byte of each pixel 255, an edge padded with zeros. */
+export function tileAt(pixels, width, height, cols, index) {
+  const x0 = (index % cols) * TILE, y0 = Math.floor(index / cols) * TILE, wide = Math.min(TILE, width - x0), high = Math.min(TILE, height - y0);
+  const tile = new Uint8Array(TILE_BYTES);
+  for (let y = 0; y < high; y += 1) {
+    tile.set(pixels.subarray(((y0 + y) * width + x0) * 4, ((y0 + y) * width + x0 + wide) * 4), y * TILE * 4);
+    for (let x = 0; x < wide; x += 1) tile[(y * TILE + x) * 4 + 3] = 255;
+  }
+  return tile;
+}
+
+/**
+ * Names for a record that leaves the device. A plain name of plain pixels tells whoever holds it whether a known
+ * picture is on a person's screen; so on the way out every name in a record is replaced by BLAKE3 over a fixed
+ * label, the person's 32-byte key and the name. This is a different kind of name from κ and is never written as
+ * one: it names the same tile only to holders of the key, and to anyone else it is noise. `of(name)` gives it;
+ * `find(wire)` gives back the κ of a keyed name this end has itself made, or null. (hash.mjs has no keyed BLAKE3
+ * of its own; the key goes in front of the name, which BLAKE3 allows since its digest cannot be extended.)
+ */
+export function keyedNames(key) {
+  if (!(key instanceof Uint8Array) || key.length !== 32) refuse("scene.key", "a key is 32 bytes");
+  const label = new TextEncoder().encode("hologram/scene/keyed-name/1\n"), made = new Map();
+  const input = new Uint8Array(label.length + 64);
+  input.set(label, 0); input.set(key, label.length);
+  return {
+    of(name) { input.set(name, label.length + 32); const wire = blake3(input); made.set(toHex(wire), name.slice()); return wire; },
+    find: (wire) => made.get(toHex(wire)) ?? null,
+  };
+}
+/** Set in a record's byte-order field when its names are keyed. */
+export const KEYED = 0x80000000;
+
 /**
  * The tiles of `pixels` (a frame, four bytes a pixel, `width` by `height`) that differ from `before` (the frame
  * before it, or null: then every tile). Gives [{ index, pixels }], each tile's own 16384 bytes, an edge padded.
@@ -67,12 +99,7 @@ export function changedTiles(pixels, before, width, height, { cols, rows } = gri
         for (let x = 0; x < wide; x += 1) if ((now[at + x] ^ was[at + x]) & 0x00ffffff) { changed = true; break; } // the fourth byte is not picture
       }
       if (!changed) continue;
-      const tile = new Uint8Array(TILE_BYTES);
-      for (let y = 0; y < high; y += 1) {
-        tile.set(pixels.subarray(((y0 + y) * width + x0) * 4, ((y0 + y) * width + x0 + wide) * 4), y * TILE * 4);
-        for (let x = 0; x < wide; x += 1) tile[(y * TILE + x) * 4 + 3] = 255;
-      }
-      out.push({ index: ty * cols + tx, pixels: tile });
+      out.push({ index: ty * cols + tx, pixels: tileAt(pixels, width, height, cols, ty * cols + tx) });
     }
   }
   return out;
@@ -188,19 +215,19 @@ export function sceneSender(cols, rows, format = FORMAT.rgbx) {
       seq += 1;
       return { root, seq: seq - 1, entries };
     },
-    record(frame, holds = () => false) {
+    record(frame, holds = () => false, seal = null) {
       const carried = frame.entries.map((e) => !holds(e.name));
       const out = new Uint8Array(HEAD + frame.entries.length * ENTRY + carried.filter(Boolean).length * TILE_BYTES);
       const view = new DataView(out.buffer);
       out.set(MAGIC, 0);
       view.setUint16(4, cols, true); view.setUint16(6, rows, true);
       view.setUint32(8, frame.seq, true);
-      view.setUint32(12, format, true);
-      out.set(fromHex(frame.root.slice(7)), 16);
+      view.setUint32(12, seal ? (format | KEYED) >>> 0 : format, true);
+      out.set(seal ? seal.of(fromHex(frame.root.slice(7))) : fromHex(frame.root.slice(7)), 16);
       view.setUint32(48, frame.entries.length, true);
       let at = HEAD;
       frame.entries.forEach((e, i) => {
-        view.setUint32(at, e.index, true); out.set(e.hash, at + 4); out[at + 36] = carried[i] ? 1 : 0; at += ENTRY;
+        view.setUint32(at, e.index, true); out.set(seal ? seal.of(e.hash) : e.hash, at + 4); out[at + 36] = carried[i] ? 1 : 0; at += ENTRY;
         if (carried[i]) { out.set(e.pixels, at); at += TILE_BYTES; }
       });
       return out;
@@ -212,11 +239,11 @@ export function sceneSender(cols, rows, format = FORMAT.rgbx) {
  * The receiving end, over a tile store. `take(record)` checks the record against every rule and gives
  * { root, seq, drawn: [{ index, name, tile }], sent, held } (tiles to draw, how many came with pixels and how many
  * were already held), or throws: scene.record (not a record of this grid), scene.order (places not rising, so one
- * could repeat), scene.format (another byte order), scene.place (outside the screen), scene.mismatch (pixels that are not their name), scene.missing
+ * could repeat), scene.key (keyed names without the key, or plain names where keyed are expected), scene.format (another byte order), scene.place (outside the screen), scene.mismatch (pixels that are not their name), scene.missing
  * (a name the store does not hold: `error.names` lists them, and nothing is changed), scene.root (the root after
  * the frame is not the record's: the scene is put back as it was).
  */
-export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx) {
+export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx, seal = null) {
   let names = sceneNames(cols, rows);
   let next = 0;
   return {
@@ -227,7 +254,9 @@ export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx) {
       if (view.getUint16(4, true) !== cols || view.getUint16(6, true) !== rows) refuse("scene.record", "a record of another grid");
       const seq = view.getUint32(8, true);
       if (seq !== next) refuse("scene.record", `frame ${seq} is not the next, ${next}`);
-      if (view.getUint32(12, true) !== format) refuse("scene.format", "a record of another byte order: its names are not these names");
+      const said = view.getUint32(12, true);
+      if (((said & KEYED) !== 0) !== Boolean(seal)) refuse("scene.key", seal ? "a record with plain names, where keyed names are expected" : "a record with keyed names, and no key here");
+      if ((said & ~KEYED) >>> 0 !== format) refuse("scene.format", "a record of another byte order: its names are not these names");
       const count = view.getUint32(48, true);
       if (count > cols * rows) refuse("scene.record", "more entries than the screen has tiles");
       const entries = [], missing = [];
@@ -238,17 +267,19 @@ export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx) {
         if (index <= last) refuse("scene.order", "places are not in rising order");
         if (index >= cols * rows) refuse("scene.place", `place ${index} is outside the screen`);
         last = index;
-        const hash = record.subarray(at + 4, at + 36), carried = record[at + 36];
+        const wire = record.subarray(at + 4, at + 36), carried = record[at + 36];
         if (carried > 1) refuse("scene.record", "an entry that says neither sent nor held");
         at += ENTRY;
-        const name = toHex(hash);
-        let pixels = null;
+        let pixels = null, hash = wire;
         if (carried) {
           if (at + TILE_BYTES > record.length) refuse("scene.record", "a record cut short");
           pixels = record.subarray(at, at + TILE_BYTES);
           at += TILE_BYTES;
-          if (!same(blake3(pixels), 0, hash, 0, 32)) refuse("scene.mismatch", `the pixels at place ${index} are not ${name}`);
-        } else if (!store.has(name)) missing.push(name);
+          hash = blake3(pixels);
+          if (!same(seal ? seal.of(hash) : hash, 0, wire, 0, 32)) refuse("scene.mismatch", `the pixels at place ${index} are not the tile the record names`);
+        } else if (seal) hash = seal.find(wire);
+        const name = hash ? toHex(hash) : `keyed ${toHex(wire)}`;
+        if (!carried && (!hash || !store.has(name))) missing.push(name);
         entries.push({ index, hash, name, pixels });
       }
       if (at !== record.length) refuse("scene.record", "bytes after the last entry");
@@ -256,7 +287,7 @@ export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx) {
       const after = sceneNames(cols, rows, names.copy());
       for (const e of entries) after.set(e.index, e.hash);
       const root = after.seal();
-      if (!same(after.root, 0, record, 16, 32)) refuse("scene.root", "the screen after this frame is not the one the record names");
+      if (!same(seal ? seal.of(after.root) : after.root, 0, record, 16, 32)) refuse("scene.root", "the screen after this frame is not the one the record names");
       const drawn = [];
       let sent = 0, held = 0;
       for (const e of entries) {
@@ -275,7 +306,27 @@ export function sceneReceiver(cols, rows, store, format = FORMAT.rgbx) {
  * Keeps a sealed scene in a store's backing, laid out as the kappa-registry lays out its own: each tile a blob under
  * its label, and a manifest of the labels, itself a blob. `pixelsOf(name)` gives a tile's bytes. Gives the manifest's label.
  */
-export async function keepScene(backing, scene, pixelsOf, { width, height } = {}) {
+/**
+ * A small picture of a scene, made from its tiles: each `factor` by `factor` block of pixels becomes one, their
+ * mean. For a screen kept or sent over a link: it is shown first, and the tiles sharpen it. { width, height, pixels }.
+ */
+export function coarseOf(scene, pixelsOf, factor = 8) {
+  const side = TILE / factor, width = scene.cols * side, height = scene.rows * side, out = new Uint8Array(width * height * 4);
+  for (let i = 0; i < scene.cols * scene.rows; i += 1) {
+    const tile = pixelsOf(toHex(scene.tiles.subarray(i * 32, i * 32 + 32)));
+    if (!tile) continue;
+    const ox = (i % scene.cols) * side, oy = Math.floor(i / scene.cols) * side;
+    for (let y = 0; y < side; y += 1) for (let x = 0; x < side; x += 1) {
+      let r = 0, g = 0, b = 0;
+      for (let v = 0; v < factor; v += 1) for (let u = 0; u < factor; u += 1) { const at = ((y * factor + v) * TILE + x * factor + u) * 4; r += tile[at]; g += tile[at + 1]; b += tile[at + 2]; }
+      const to = ((oy + y) * width + ox + x) * 4, n = factor * factor;
+      out[to] = Math.round(r / n); out[to + 1] = Math.round(g / n); out[to + 2] = Math.round(b / n); out[to + 3] = 255;
+    }
+  }
+  return { width, height, factor, pixels: out };
+}
+
+export async function keepScene(backing, scene, pixelsOf, { width, height, coarse = null } = {}) {
   const labels = [];
   for (let i = 0; i < scene.cols * scene.rows; i += 1) {
     const name = toHex(scene.tiles.subarray(i * 32, i * 32 + 32));
@@ -287,14 +338,16 @@ export async function keepScene(backing, scene, pixelsOf, { width, height } = {}
     }
     labels.push(label);
   }
-  const manifest = new TextEncoder().encode(JSON.stringify({ kind: SCENE, cols: scene.cols, rows: scene.rows, width: width ?? scene.cols * TILE, height: height ?? scene.rows * TILE, root: `blake3:${toHex(scene.root)}`, tiles: labels }));
+  let coarseLabel = null;
+  if (coarse) { coarseLabel = `blake3:${toHex(blake3(coarse.pixels))}`; await backing.put(blobPath(coarseLabel), coarse.pixels); }
+  const manifest = new TextEncoder().encode(JSON.stringify({ kind: SCENE, cols: scene.cols, rows: scene.rows, width: width ?? scene.cols * TILE, height: height ?? scene.rows * TILE, root: `blake3:${toHex(scene.root)}`, ...(coarseLabel ? { coarse: { label: coarseLabel, width: coarse.width, height: coarse.height, factor: coarse.factor } } : {}), tiles: labels }));
   const label = `blake3:${toHex(blake3(manifest))}`;
   await backing.put(blobPath(label), manifest);
   return label;
 }
 
 /** Reads a kept scene back by its manifest's label. Every blob is hashed again; the tiles' names must give the manifest's root. */
-export async function openScene(backing, label) {
+export async function openScene(backing, label, { onCoarse = null } = {}) {
   const read = async (l) => {
     const bytes = await backing.get(blobPath(l));
     if (!bytes) refuse("scene.missing", `${l} is not in the store`);
@@ -303,6 +356,8 @@ export async function openScene(backing, label) {
   };
   const m = JSON.parse(new TextDecoder().decode(await read(label)));
   if (m.kind !== SCENE || !Number.isInteger(m.cols) || !Number.isInteger(m.rows) || !Array.isArray(m.tiles) || m.tiles.length !== m.cols * m.rows) refuse("scene.record", "not a scene's manifest");
+  // The small picture first, when the scene was kept with one: checked by its own name like every other blob.
+  if (m.coarse && onCoarse) await onCoarse({ ...m.coarse, pixels: await read(m.coarse.label) });
   const names = sceneNames(m.cols, m.rows);
   const tiles = new Map();
   for (let i = 0; i < m.tiles.length; i += 1) {

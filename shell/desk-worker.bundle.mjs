@@ -1898,11 +1898,11 @@ function equalBytes(a, b) {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
 }
-async function runSessionAcceptance(sessions, open) {
+async function runSessionAcceptance(sessions, open2) {
   const failed = [];
   let total = 0;
   for (const [session, steps] of sessions.entries()) {
-    const running = await open();
+    const running = await open2();
     for (const [index, expected] of steps.entries()) {
       total++;
       let actual;
@@ -6995,7 +6995,7 @@ function recordingSession(session, into) {
     dispatch: async (request) => {
       const bytes2 = asBytes(request);
       const hex3 = toHex2(bytes2);
-      const open = !session.closed;
+      const open2 = !session.closed;
       const slot = into.steps.push(null) - 1;
       try {
         const responses = await session.dispatch(bytes2);
@@ -7003,7 +7003,7 @@ function recordingSession(session, into) {
         return responses;
       } catch (error) {
         into.steps.splice(slot, 1);
-        if (open && session.closed && into.failure === void 0) into.failure = { request: hex3, error: errorCodeOf(error) };
+        if (open2 && session.closed && into.failure === void 0) into.failure = { request: hex3, error: errorCodeOf(error) };
         throw error;
       }
     },
@@ -9116,7 +9116,7 @@ async function loadArchive(source, options = {}) {
     },
     checkpoint: checkpointing ? readState : null
   });
-  const open = () => {
+  const open2 = () => {
     if (!world.session) fail("session.unsupported", `the world ${world.contract} is stateless; it has no sessions, so dispatch on the application`);
     return session(null);
   };
@@ -9146,10 +9146,10 @@ async function loadArchive(source, options = {}) {
     /** The acceptance of a session world, as ordered sessions of steps (#629); empty for a stateless world. */
     sessions,
     dispatch,
-    open,
+    open: open2,
     openAt,
     attestations: () => readAttestations(parsed),
-    acceptance: () => world.session ? runSessionAcceptance(sessions, open) : runAcceptance(vectors, dispatch),
+    acceptance: () => world.session ? runSessionAcceptance(sessions, open2) : runAcceptance(vectors, dispatch),
     /** What the holo says about itself, read from the section table; the guest is not run. */
     inspect: () => inspection ??= inspect2(parsed.bytes),
     /**
@@ -9584,7 +9584,7 @@ async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) 
 }
 function onDemandKernel(kernel, memo = null) {
   let opening2 = null;
-  const open = () => {
+  const open2 = () => {
     opening2 ??= (async () => {
       const opened = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
       if (pinnedCount(kernel.vectors) === null) await opened.replay();
@@ -9595,7 +9595,7 @@ function onDemandKernel(kernel, memo = null) {
     });
     return opening2;
   };
-  return { ask: (word, line) => open().then((opened) => opened.ask(word, line)) };
+  return { ask: (word, line) => open2().then((opened) => opened.ask(word, line)) };
 }
 
 // desk-worker.mjs
@@ -9606,18 +9606,24 @@ var bytes = async (path) => {
   return new Uint8Array(await answer.arrayBuffer());
 };
 var failure = (error) => ({ message: String(error?.message ?? error), code: error?.code ?? "desk.kernel" });
-var opening = (async () => {
+var WARM = { desk: "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" };
+var open = async (word) => {
   const pinned3 = await (await fetch(new URL("kernels/kernel.json", base))).json();
-  const entry = onDemandOf(pinned3, bytes).find((k) => k.words?.includes("desk"));
-  if (!entry) throw Object.assign(new Error("no kernel in kernels/kernel.json answers the desk word"), { code: "desk.kernel" });
+  const entry = onDemandOf(pinned3, bytes).find((k) => k.words?.includes(word));
+  if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
   const kernel = onDemandKernel(entry);
-  await kernel.ask("desk", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0");
+  await kernel.ask(word, WARM[word] ?? "");
   return kernel;
-})();
-opening.then(() => self.postMessage({ ready: true }), (error) => self.postMessage({ failed: failure(error) }));
-self.onmessage = async ({ data: { id, word = "desk", line } }) => {
+};
+var opening = null;
+self.onmessage = async ({ data }) => {
+  if (data.open) {
+    if (!opening) (opening = open(data.open)).then(() => self.postMessage({ ready: true }), (error) => self.postMessage({ failed: failure(error) }));
+    return;
+  }
+  const { id, word = "desk", line } = data;
   try {
-    self.postMessage({ id, answer: await (await opening).ask(word, line) });
+    self.postMessage({ id, answer: await (await (opening ??= open(word))).ask(word, line) });
   } catch (error) {
     self.postMessage({ id, error: failure(error) });
   }
