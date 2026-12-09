@@ -3442,9 +3442,9 @@ var init_verify = __esm({
             if (typeof manifest.name !== "string" || manifest.name.length === 0) problems.push("the manifest names no application");
             if (manifest.basis !== void 0 && !FORMATS[5].kappa.test(manifest.basis)) problems.push("the manifest basis is not a \u03BA-label");
             if (!KAPPA2.test(manifest.requires)) problems.push("the manifest requires no \u03BA-label");
-            const named = (i) => Array.isArray(manifest.layers) ? manifest.layers[i]?.kappa : void 0;
+            const named2 = (i) => Array.isArray(manifest.layers) ? manifest.layers[i]?.kappa : void 0;
             const declared = Array.isArray(manifest.layers) ? manifest.layers[0]?.contract : void 0;
-            if (canonical(manifest.layers) !== canonical(layersOf(named(0), named(1), declared)) || ![named(0), named(1)].every((k) => KAPPA2.test(k))) problems.push("the manifest layers are not the wasm and view layers of a holo");
+            if (canonical(manifest.layers) !== canonical(layersOf(named2(0), named2(1), declared)) || ![named2(0), named2(1)].every((k) => KAPPA2.test(k))) problems.push("the manifest layers are not the wasm and view layers of a holo");
             if (canonical(manifest) !== utf83.decode(at(0).payload)) problems.push("the manifest is not canonical JSON");
           }
           if (problems.length === 0) facts.documents.manifest = manifest;
@@ -3843,10 +3843,10 @@ var init_verify = __esm({
           }
           const hash = sch.hash ?? fallbackHash;
           if (sch.kind === "ecdsa") {
-            const named = { [der.OID.P256]: ["P-256", 32], [der.OID.P384]: ["P-384", 48] }[key.curve];
-            if (!named) return false;
-            const imported = await subtle.importKey("spki", spki, { name: "ECDSA", namedCurve: named[0] }, false, ["verify"]);
-            return await subtle.verify({ name: "ECDSA", hash: hash ?? (named[1] === 32 ? "SHA-256" : "SHA-384") }, imported, der.ecdsaToRaw(signature, named[1]), data);
+            const named2 = { [der.OID.P256]: ["P-256", 32], [der.OID.P384]: ["P-384", 48] }[key.curve];
+            if (!named2) return false;
+            const imported = await subtle.importKey("spki", spki, { name: "ECDSA", namedCurve: named2[0] }, false, ["verify"]);
+            return await subtle.verify({ name: "ECDSA", hash: hash ?? (named2[1] === 32 ? "SHA-256" : "SHA-384") }, imported, der.ecdsaToRaw(signature, named2[1]), data);
           }
           if (sch.kind === "rsa" && hash) {
             const imported = await subtle.importKey("spki", spki, { name: "RSASSA-PKCS1-v1_5", hash }, false, ["verify"]);
@@ -4386,8 +4386,8 @@ var init_verify = __esm({
           else if (!withinPolicy(theorem.axioms)) verdict.push(`${theorem.name} uses axioms outside its policy`);
         }
         if (verdict.length > 0) reasons.push(reason("proof.verdict", `The proof did not pass: ${verdict.join("; ")}.`));
-        const named = new Set(predicate.tcb.map((entry) => entry.component));
-        const missing = TCB_COMPONENTS.filter((component) => !named.has(component));
+        const named2 = new Set(predicate.tcb.map((entry) => entry.component));
+        const missing = TCB_COMPONENTS.filter((component) => !named2.has(component));
         if (missing.length > 0) reasons.push(reason("proof.tcb", `The named TCB lacks ${missing.join(", ")}.`));
         return reasons;
       }
@@ -6361,12 +6361,12 @@ var init_verify = __esm({
           if (section?.digests) digests[role] = section.digests;
         }
         const capabilitySet = blob("capabilities");
-        const named = typeof contract === "string" && contract.length > 0;
+        const named2 = typeof contract === "string" && contract.length > 0;
         return {
           schema: spec.POLICY.INPUT,
           holo: { fingerprint: facts.fingerprint, revision: facts.revision, digests },
           verdict: { level, reasons },
-          world: named ? {
+          world: named2 ? {
             contract,
             known: world.known,
             within: world.within,
@@ -10425,8 +10425,22 @@ function qMatch({ ask, commands, facts = () => "" }) {
   }
   return { answer };
 }
-function qHear({ match, rules }) {
-  const counts = { heard: 0, did: 0, passed: 0 };
+var SAID_MOST = 4;
+var named = (asked, line) => {
+  const at = line.indexOf(":");
+  if (at < 1) return false;
+  const name = tokens(line.slice(0, at));
+  return asked.every((w) => name.some((n) => n === w || n + "s" === w || w.length > 2 && n.startsWith(w)));
+};
+function qHear({ match, rules, facts = () => "" }) {
+  const counts = { heard: 0, did: 0, told: 0, passed: 0 };
+  function told(words2) {
+    const asked = weighty(words2).filter((w) => w.length > 1), key = phrase(words2);
+    const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key);
+    const mine = whole ? lines : asked.length ? lines.filter((l) => named(asked, l)) : [];
+    return mine.slice(0, SAID_MOST).map((l) => l.slice(0, 140).replace(/[.\s]+$/, ""));
+  }
   async function hear(words2) {
     counts.heard += 1;
     const pass = () => {
@@ -10436,14 +10450,20 @@ function qHear({ match, rules }) {
     if (!phrase(words2)) return pass();
     const ruled = await rules.find(words2).catch(() => 0);
     const first = (await match.answer(words2, ruled)).find((o) => o.what === "do");
-    if (!first) return pass();
-    if (first.from !== "rule") {
+    let plain = Boolean(first);
+    if (first && first.from !== "rule") {
       const each = weighty(words2);
-      if (!each.length) return pass();
-      for (const w of each) if ((await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) return pass();
+      if (!each.length) plain = false;
+      for (const w of each) if (plain && (await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) plain = false;
     }
-    counts.did += 1;
-    return first;
+    if (plain) {
+      counts.did += 1;
+      return first;
+    }
+    const lines = told(words2);
+    if (!lines.length) return pass();
+    counts.told += 1;
+    return { what: "facts", say: lines.join(". ") };
   }
   return { hear, counts: () => ({ ...counts }) };
 }
@@ -10929,12 +10949,12 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (o.from === "rule") r.dataset.from = "rule";
     return r;
   };
-  const ears = qHear({ match, rules });
+  const ears = qHear({ match, rules, facts: () => facts });
   addEventListener("message", (event) => {
     if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
     const id = event.data.id;
     ears.hear(event.data.text.slice(0, 400)).catch(() => null).then((c) => {
-      if (c) send(c.kind, c.a);
+      if (c?.what === "do") send(c.kind, c.a);
       q.contentWindow?.postMessage({ hologramFrame: 1, type: "heard", id, say: c ? c.say : "" }, location.origin);
     });
   });
@@ -11159,8 +11179,8 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = navs.hidden = !kind;
     app.classList.toggle("browsing", browsingNow());
-    const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named = kind ? titleOf(heldNow()) : "";
-    if (differs3("address", place, named)) addrText.replaceChildren(...named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]);
+    const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named2 = kind ? titleOf(heldNow()) : "";
+    if (differs3("address", place, named2)) addrText.replaceChildren(...named2 && named2.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named2] : [place]);
     tellSubject();
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));

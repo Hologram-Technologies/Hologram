@@ -493,7 +493,7 @@ function heardByFrame(text) {
 }
 addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard") return;
-  heardWaiting.get(event.data.id)?.(typeof event.data.say === "string" ? event.data.say.slice(0, 80) : "");
+  heardWaiting.get(event.data.id)?.(typeof event.data.say === "string" ? event.data.say.slice(0, 600) : "");
 });
 let voiceOpening = null;
 const voiceOf = () => (voiceOpening ??= (async () => {

@@ -290,13 +290,14 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
   // What the person says to Q is heard here first (agents.mjs asks before it sends the words to the agent): words
   // that are plainly one of the frame's commands are done at once, with no language model, and Q says the command's
-  // own words back; anything else is passed on to Q's chat as before.
-  const ears = qHear({ match, rules });
+  // own words back; words that plainly ask for the page in view are answered with its own lines, as text; anything
+  // else is passed on to Q's chat as before.
+  const ears = qHear({ match, rules, facts: () => facts });
   addEventListener("message", (event) => {
     if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
     const id = event.data.id;
     ears.hear(event.data.text.slice(0, 400)).catch(() => null).then((c) => {
-      if (c) send(c.kind, c.a);
+      if (c?.what === "do") send(c.kind, c.a);
       q.contentWindow?.postMessage({ hologramFrame: 1, type: "heard", id, say: c ? c.say : "" }, location.origin);
     });
   });

@@ -127,5 +127,21 @@ test("what is said is done only when it is plainly a command; a question holding
   assert.equal(await did("night mode"), null, "words never paired");
   await rules.learn("night mode", DARK);
   assert.equal(await did("Night mode."), "Dark", "the person's own pairing is done as said");
-  assert.deepEqual(ears.counts(), { heard: 10, did: 4, passed: 6 });
+  assert.deepEqual(ears.counts(), { heard: 10, did: 4, told: 0, passed: 6 });
+});
+
+test("words that are no command are answered from the page only when they name a fact or ask for the page", async () => {
+  const ears = qHear({ match, rules: qRules({ ask }), facts: () => FACTS });
+  const told = async (words) => { const got = await ears.hear(words); return got?.what === "facts" ? got.say : got ? `did ${got.say}` : null; };
+  assert.equal(await told("What's the weather?"), "Weather: 12°, Overcast, London");
+  assert.equal(await told("Hey Q, what is the weather"), "Weather: 12°, Overcast, London");
+  assert.equal(await told("Hey Q, open the browser"), "did Browser");
+  assert.equal(await told("headlines"), "Headline: Vinyl in 2026 (Ars Technica). Headline: Iran holds public holiday (FT)");
+  assert.equal((await told("what is on this page")).split(". ").length, 4);
+  assert.equal(await told("tell me about Iran"), null, "a word only in a fact's value is a question for Q");
+  assert.equal(await told("what is the weather on Mars"), null, "one word names no fact");
+  assert.equal(await told("what is dark matter"), null);
+  assert.equal(await told("dark"), "did Dark", "a command comes before the page");
+  assert.equal(await qHear({ match, rules: qRules({ ask }) }).hear("weather"), null, "no page in view, nothing told");
+  assert.deepEqual(ears.counts(), { heard: 9, did: 2, told: 4, passed: 3 });
 });

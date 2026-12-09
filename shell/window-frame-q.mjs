@@ -75,23 +75,45 @@ export function qMatch({ ask, commands, facts = () => "" }) {
  * ("what is dark matter"): either the person paired these very words with a command (a rule), or every word that
  * is not a small one names the same command first when asked alone. The rule and each naming are the models'; that
  * all of them must agree is this file's, and it only ever holds back.
+ *
+ * Words that are no command may still be answered from the page in view, with no language model: `hear` then gives
+ * { what: "facts", say } with the page's own lines. That too is held back to the plain case: the page as a whole is
+ * asked about, or every word that is not a small one is in the NAME of a fact ("weather" names "Weather: 12°"), never
+ * only in its value, since a question about a headline's subject is a question for Q. At most SAID_MOST lines.
  */
-export function qHear({ match, rules }) {
-  const counts = { heard: 0, did: 0, passed: 0 };
+export const SAID_MOST = 4;
+const named = (asked, line) => {
+  const at = line.indexOf(":");
+  if (at < 1) return false;
+  const name = tokens(line.slice(0, at));
+  return asked.every((w) => name.some((n) => n === w || n + "s" === w || (w.length > 2 && n.startsWith(w))));
+};
+export function qHear({ match, rules, facts = () => "" }) {
+  const counts = { heard: 0, did: 0, told: 0, passed: 0 };
+  function told(words) {
+    const asked = weighty(words).filter((w) => w.length > 1), key = phrase(words); // "what's" leaves an s
+    const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key);
+    const mine = whole ? lines : asked.length ? lines.filter((l) => named(asked, l)) : [];
+    return mine.slice(0, SAID_MOST).map((l) => l.slice(0, 140).replace(/[.\s]+$/, ""));
+  }
   async function hear(words) {
     counts.heard += 1;
     const pass = () => { counts.passed += 1; return null; };
     if (!phrase(words)) return pass();
     const ruled = await rules.find(words).catch(() => 0);
     const first = (await match.answer(words, ruled)).find((o) => o.what === "do");
-    if (!first) return pass();
-    if (first.from !== "rule") {
+    let plain = Boolean(first);
+    if (first && first.from !== "rule") {
       const each = weighty(words);
-      if (!each.length) return pass();
-      for (const w of each) if ((await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) return pass();
+      if (!each.length) plain = false;
+      for (const w of each) if (plain && (await match.answer(w)).find((o) => o.what === "do")?.say !== first.say) plain = false;
     }
-    counts.did += 1;
-    return first;
+    if (plain) { counts.did += 1; return first; }
+    const lines = told(words);
+    if (!lines.length) return pass();
+    counts.told += 1;
+    return { what: "facts", say: lines.join(". ") };
   }
   return { hear, counts: () => ({ ...counts }) };
 }
