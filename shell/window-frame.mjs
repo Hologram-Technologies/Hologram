@@ -11,7 +11,8 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet, openFit, openKeys } from "./desk-kernel.mjs";
+import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
 import { qRooms, readRooms } from "./window-frame-rooms.mjs";
@@ -123,7 +124,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -817,13 +818,36 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     });
   }, { passive: true });
   const talk = el("div", { id: "conv" }, q, home);
+  // What Home shows at the window's size, and where Q's card sits, is its model's (QFit.lex.tex, the fit word): the
+  // card's middle, the dial's size (0 is none), whether the greeting and the round buttons show. The card is told its
+  // middle (agents-panel.css reads --card-middle), and the rows here are set around it: the greeting ends 127 above
+  // the middle and the card ends 69 under it. Until the model answers the style sheet's own golden section stands.
+  let fitAsked = "", middleNow = 0;
+  const cardDoc = () => { try { return q?.contentDocument?.getElementById("chat")?.contentDocument ?? null; } catch { return null; } };
+  // The panel says where its box is when its window is sized; moving the box is told to it the same way, so the two
+  // pickers over the box follow it.
+  const tellMiddle = () => { const d = cardDoc(); if (!middleNow || !d?.documentElement) return; d.documentElement.style.setProperty("--card-middle", `${middleNow}px`); try { d.defaultView.dispatchEvent(new d.defaultView.Event("resize")); } catch { /* no window yet */ } };
+  const fitTo = (high, wide) => {
+    const line = `${high} ${wide}`;
+    if (line === fitAsked) return;
+    fitAsked = line;
+    Promise.resolve().then(() => askFit(line)).then((answer) => {
+      const n = String(answer).trim().split(/\s+/).map(Number);
+      if (fitAsked !== line || n.length !== 4 || n.some((x) => !Number.isInteger(x))) return;
+      middleNow = n[0];
+      Object.assign(home.dataset, { dial: String(n[1]), greet: String(n[2]), buttons: String(n[3]) });
+      home.style.gridTemplateRows = `${Math.max(0, n[0] - 127)}px 196px 1fr`;
+      tellMiddle();
+    }).catch(() => {});
+  };
+  q?.addEventListener("load", () => { tellMiddle(); try { q.contentDocument?.getElementById("chat")?.addEventListener("load", tellMiddle); } catch { /* not ours to read */ } });
   // The desktop sits on whole pixels: a line drawn across half of one is a soft line.
   const snap = () => {
     const r = talk.getBoundingClientRect();
     if (!r.width) return;
     const dx = Math.ceil(r.left) - r.left, w = Math.floor(r.width - dx);
     home.style.left = `${dx}px`; home.style.width = `${w - (w % 2)}px`; home.style.height = `${Math.floor(r.height)}px`;
-    home.style.gridTemplateRows = `${Math.max(0, Math.round(r.height * 0.5 - innerHeight * 0.06 - 96))}px 150px 1fr`;
+    fitTo(Math.floor(r.height), Math.floor(r.width));
   };
   if (typeof ResizeObserver === "function") new ResizeObserver(snap).observe(talk);
   // What is open beside the chat sits in a card of its own: a ground of its own, a line and round corners, a small
@@ -862,6 +886,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Home is the view with no chat open and nothing beside it: the person's desktop. It is a state the model already
   // has (its welcome), reached by its own events.
   const goHome = () => { newChat(); if (view && view.panelMode !== MODE.hidden) send(ON.panel); };
+  const keys = qKeys({ ask: askKeys, apple });
+  // A menu row says its keys, as this system writes them.
+  const KEYS_OF = { "New chat": COMMAND.newChat, "Add a tab": COMMAND.addTab, "Close tab": COMMAND.closeTab, "Settings": COMMAND.settings, "Search": COMMAND.search, "Show or hide the panel": COMMAND.panel, "Keys and models": COMMAND.settings };
+  const keysSaid = (label) => { const t = KEYS_OF[label] ? keys.label(KEYS_OF[label]) : ""; return t ? [el("span", { class: "kbd", text: t })] : []; };
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
@@ -1097,7 +1125,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     root.classList.toggle("overlaid", Boolean(v.overlay) && !v.modal);
     grip.hidden = v.panelMode !== MODE.docked && v.panelMode !== MODE.beside; grip.inert = v.modal; grip.style.right = px((v.panelMode === MODE.beside ? v.talkWide : v.panelWide) - 4);
     if (menuAt && !picking) {
-      barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1]); r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem"); if (it.length > 2) r.setAttribute("aria-checked", String(it[2])); return r; }));
+      barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1], keysSaid(it[0])); r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem"); if (it.length > 2) r.setAttribute("aria-checked", String(it[2])); return r; }));
       barMenu.style.left = px(Math.max(6, Math.min(menuBtns[menuAt - 1].getBoundingClientRect().left, root.clientWidth - 256)));
     }
     splash.classList.toggle("gone", !v.splash);
@@ -1238,11 +1266,26 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const inMenu = (t) => [menu, rowMenu, addMenu, barMenu, picker.node].some((m) => m.contains(t));
   document.addEventListener("pointerdown", (e) => { if (view && view.overlay && !view.modal && !inMenu(e.target) && !e.target.closest?.("[aria-haspopup], .mo")) send(ON.close); }, true);
   addEventListener("blur", () => { if (view && view.overlay && !view.modal) send(ON.close); });
+  // The keys: which do which command is their model's table for this system (QKeys.lex.tex; window-frame-keys.mjs).
+  // A press the table lists is done and goes no further; every other press is left alone. They are heard in the
+  // frame and in Q's page; inside a page held in a tab the keys are that page's own, so Linux keeps Control with W.
+  const stepTab = (by) => { const n = view?.tabs.length ?? 0; if (!n) return; send(ON.tab, ((view.tab || (by > 0 ? 0 : 1)) - 1 + by + n) % n + 1); };
+  const DO = {
+    [COMMAND.search]: () => send(ON.palette), [COMMAND.settings]: () => send(ON.settings), [COMMAND.column]: () => send(ON.column),
+    [COMMAND.newChat]: () => newChat(), [COMMAND.addTab]: () => send(ON.add), [COMMAND.closeTab]: () => { if (view?.tab) send(ON.closeTab, view.tab); },
+    [COMMAND.tab]: (n) => { if (n <= (view?.tabs.length ?? 0)) send(ON.tab, n); }, [COMMAND.nextTab]: () => stepTab(1), [COMMAND.prevTab]: () => stepTab(-1),
+    [COMMAND.home]: () => goHome(), [COMMAND.back]: () => { if (heldNow()) navs.children[0].click(); else send(ON.back); }, [COMMAND.forward]: () => { if (heldNow()) navs.children[1].click(); },
+    [COMMAND.qBox]: () => { q?.focus(); askQ(""); }, [COMMAND.panel]: () => send(ON.panel),
+  };
+  const onKey = (e) => { const k = keys.does(e); if (!k || !DO[k.command]) return false; e.preventDefault(); e.stopPropagation(); DO[k.command](k.argument); return true; };
+  const hearIn = (frame) => {
+    const hear = () => { try { const w = frame.contentWindow; w.addEventListener("keydown", onKey, true); w.document.querySelectorAll("iframe").forEach(hearIn); } catch { /* another's page: its keys are its own */ } };
+    frame.addEventListener("load", hear); hear();
+  };
+  if (q) hearIn(q);
   document.addEventListener("keydown", (e) => {
+    if (onKey(e)) return;
     if (e.key === "Escape" && view?.overlay) { e.preventDefault(); send(ON.close); }
-    else if ((e.ctrlKey || e.metaKey) && (e.key === "," || e.code === "Comma")) { e.preventDefault(); send(ON.settings); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); send(ON.palette); }
-    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "b") { e.preventDefault(); send(ON.column); }
     else if (e.key === "Tab" && view?.modal) { const f = [...(view.overlay === OVER.palette ? pal : set).querySelectorAll("button:not([disabled]), input")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length]?.focus(); }
   });
   // The window's width is the model's to judge: sent when it settles into a frame, the latest only.
@@ -1253,5 +1296,5 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

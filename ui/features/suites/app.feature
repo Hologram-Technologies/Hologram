@@ -225,3 +225,31 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_set_ask_that_is_not_its_numbers_is_refused
     Then the answer to set for a seventh switch is exactly: refused: ask set with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-30 @build
+  Scenario: What Home shows at a window's size is decided by its model: the card's middle at the golden section in a tall window and lower in a short one, the dial small then gone, the round buttons then the greeting gone as the window shortens, and at every size tried nothing drawn over or under the card overlaps it or leaves the window
+    Given the model in app/src/QFit.lex.tex
+    When prism-code check has Lean's kernel prove its 9 theorems
+    Then the fit word's answer is the model's numbers
+    And prism-code build replays an ask answered with the model's numbers
+
+  @UI-31 @build @rejects
+  Scenario: A fit ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QFit.lex.tex
+    When prism-code check has Lean's kernel prove App.a_fit_ask_that_is_not_its_numbers_is_refused
+    Then the answer to a fit ask that is not its numbers is exactly: refused: ask fit with its numbers
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-32 @build
+  Scenario: Which keys do which command is decided by a model, for each system: the main key is Control on Windows and Command on Apple, a key alone or with shift is never a command, the keys of copying, pasting, undoing and finding are left to the page, and back is each system's own
+    Given the model in app/src/QKeys.lex.tex
+    When prism-code check has Lean's kernel prove its 13 theorems
+    Then the keys word's answer is the model's numbers
+    And prism-code build replays an ask answered with the model's numbers
+
+  @UI-33 @build @rejects
+  Scenario: A keys ask that is not its number is refused with the words to ask with its number
+    Given the model in app/src/QKeys.lex.tex
+    When prism-code check has Lean's kernel prove App.a_keys_ask_that_is_not_its_number_is_refused
+    Then the answer to a keys ask that is not its numbers is exactly: refused: ask keys with its number
+    And prism-code build replays an acceptance vector answered with that text

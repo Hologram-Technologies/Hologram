@@ -582,11 +582,11 @@ var init_blake3 = __esm({
         }
         const out = new Uint8Array(length);
         const words2 = new Uint32Array(16);
-        for (let written = 0, block = 0; written < length; block++) {
+        for (let written2 = 0, block = 0; written2 < length; block++) {
           compress(cv, 0, m, block >>> 0, block / TWO_32 >>> 0, blockLen, flags | ROOT, words2, 0, true);
-          for (let i = 0; i < 16 && written < length; i++) {
+          for (let i = 0; i < 16 && written2 < length; i++) {
             const w = words2[i];
-            for (let b = 0; b < 4 && written < length; b++) out[written++] = w >>> 8 * b & 255;
+            for (let b = 0; b < 4 && written2 < length; b++) out[written2++] = w >>> 8 * b & 255;
           }
         }
         return out;
@@ -2822,11 +2822,11 @@ var init_verify = __esm({
           }
           const out = new Uint8Array(length);
           const words2 = new Uint32Array(16);
-          for (let written = 0, block = 0; written < length; block++) {
+          for (let written2 = 0, block = 0; written2 < length; block++) {
             compress2(cv, 0, m, block >>> 0, block / TWO_322 >>> 0, blockLen, flags | ROOT2, words2, 0, true);
-            for (let i = 0; i < 16 && written < length; i++) {
+            for (let i = 0; i < 16 && written2 < length; i++) {
               const w = words2[i];
-              for (let b = 0; b < 4 && written < length; b++) out[written++] = w >>> 8 * b & 255;
+              for (let b = 0; b < 4 && written2 < length; b++) out[written2++] = w >>> 8 * b & 255;
             }
           }
           return out;
@@ -11446,6 +11446,61 @@ var openDock = (options) => openWord("dock", options);
 var openHome = (options) => openWord("home", options);
 var openRooms = (options) => openWord("rooms", options);
 var openSet = (options) => openWord("set", options);
+var openFit = (options) => openWord("fit", options);
+var openKeys = (options) => openWord("keys", options);
+
+// window-frame-keys.mjs
+var COMMAND = { search: 1, settings: 2, column: 3, newChat: 4, addTab: 5, closeTab: 6, tab: 7, nextTab: 8, prevTab: 9, home: 10, back: 11, forward: 12, qBox: 13, panel: 14 };
+var PLACE = { Comma: 44, Tab: 9, ArrowLeft: 37, ArrowRight: 39, Home: 36, BracketLeft: 91, BracketRight: 93 };
+var BY_KEY = { ",": "Comma", Tab: "Tab", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", Home: "Home", "[": "BracketLeft", "]": "BracketRight" };
+var NAME2 = { 44: ",", 9: "Tab", 37: "Left", 39: "Right", 36: "Home", 91: "[", 93: "]" };
+var APPLE_NAME = { 9: "\u21E5", 37: "\u2190", 39: "\u2192" };
+var keyNumber = (e) => {
+  const c = String(e?.code ?? "");
+  if (/^Key[A-Z]$/.test(c)) return c.charCodeAt(3);
+  if (/^Digit[1-9]$/.test(c)) return 48 + Number(c[5]);
+  if (PLACE[c]) return PLACE[c];
+  const k = c ? "" : String(e?.key ?? "");
+  if (/^[a-z]$/i.test(k)) return k.toUpperCase().charCodeAt(0);
+  if (/^[1-9]$/.test(k)) return 48 + Number(k);
+  return PLACE[BY_KEY[k]] ?? 0;
+};
+var modsOf = (e) => (e?.ctrlKey ? 1 : 0) + (e?.metaKey ? 2 : 0) + (e?.shiftKey ? 4 : 0) + (e?.altKey ? 8 : 0);
+var appleOf = ({ platform = globalThis.navigator?.userAgentData?.platform ?? globalThis.navigator?.platform ?? "", ua = globalThis.navigator?.userAgent ?? "" } = {}) => /mac|iphone|ipad/i.test(`${platform} ${ua}`);
+var written = (mods, key, apple) => {
+  const name = (apple ? APPLE_NAME[key] : null) ?? NAME2[key] ?? String.fromCharCode(key);
+  if (apple) return `${mods & 1 ? "\u2303" : ""}${mods & 8 ? "\u2325" : ""}${mods & 4 ? "\u21E7" : ""}${mods & 2 ? "\u2318" : ""}${name}`;
+  return [mods & 1 ? "Ctrl" : "", mods & 2 ? "Win" : "", mods & 8 ? "Alt" : "", mods & 4 ? "Shift" : "", name].filter(Boolean).join("+");
+};
+function qKeys({ ask, apple = appleOf() }) {
+  const table2 = /* @__PURE__ */ new Map();
+  let rows = [];
+  const ready2 = Promise.resolve().then(() => ask(String(apple ? 1 : 0))).then((answer) => {
+    const n = String(answer).trim().split(/\s+/).map(Number);
+    if (!n.length || n.length % 4 || n.some((x) => !Number.isInteger(x) || x < 0)) return;
+    for (let i = 0; i < n.length; i += 4) {
+      rows.push({ mods: n[i], key: n[i + 1], command: n[i + 2], argument: n[i + 3] });
+      table2.set(`${n[i]} ${n[i + 1]}`, rows[rows.length - 1]);
+    }
+  }).catch(() => {
+    rows = [];
+  });
+  return {
+    apple,
+    /** The command a press is, or null: null before the model has answered, and for every key it does not list. */
+    does: (e) => {
+      const key = keyNumber(e);
+      return key ? table2.get(`${modsOf(e)} ${key}`) ?? null : null;
+    },
+    /** How a command's keys are written here, or "" when it has none. */
+    label: (command, argument = 0) => {
+      const r = rows.find((x) => x.command === command && x.argument === argument);
+      return r ? written(r.mods, r.key, apple) : "";
+    },
+    rows: () => rows.map((r) => ({ ...r })),
+    settled: () => ready2
+  };
+}
 
 // window-frame-dock.mjs
 var DOCK_MOST = 8;
@@ -12848,7 +12903,7 @@ function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = global
   if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1) return "ios";
   return "";
 }
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try {
     asked = new URL(location.href).searchParams.get("platform") ?? "";
@@ -14028,6 +14083,44 @@ ${state}`));
     });
   }, { passive: true });
   const talk = el("div", { id: "conv" }, q, home);
+  let fitAsked = "", middleNow = 0;
+  const cardDoc = () => {
+    try {
+      return q?.contentDocument?.getElementById("chat")?.contentDocument ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const tellMiddle = () => {
+    const d = cardDoc();
+    if (!middleNow || !d?.documentElement) return;
+    d.documentElement.style.setProperty("--card-middle", `${middleNow}px`);
+    try {
+      d.defaultView.dispatchEvent(new d.defaultView.Event("resize"));
+    } catch {
+    }
+  };
+  const fitTo = (high, wide) => {
+    const line = `${high} ${wide}`;
+    if (line === fitAsked) return;
+    fitAsked = line;
+    Promise.resolve().then(() => askFit(line)).then((answer) => {
+      const n = String(answer).trim().split(/\s+/).map(Number);
+      if (fitAsked !== line || n.length !== 4 || n.some((x) => !Number.isInteger(x))) return;
+      middleNow = n[0];
+      Object.assign(home.dataset, { dial: String(n[1]), greet: String(n[2]), buttons: String(n[3]) });
+      home.style.gridTemplateRows = `${Math.max(0, n[0] - 127)}px 196px 1fr`;
+      tellMiddle();
+    }).catch(() => {
+    });
+  };
+  q?.addEventListener("load", () => {
+    tellMiddle();
+    try {
+      q.contentDocument?.getElementById("chat")?.addEventListener("load", tellMiddle);
+    } catch {
+    }
+  });
   const snap = () => {
     const r = talk.getBoundingClientRect();
     if (!r.width) return;
@@ -14035,7 +14128,7 @@ ${state}`));
     home.style.left = `${dx}px`;
     home.style.width = `${w - w % 2}px`;
     home.style.height = `${Math.floor(r.height)}px`;
-    home.style.gridTemplateRows = `${Math.max(0, Math.round(r.height * 0.5 - innerHeight * 0.06 - 96))}px 150px 1fr`;
+    fitTo(Math.floor(r.height), Math.floor(r.width));
   };
   if (typeof ResizeObserver === "function") new ResizeObserver(snap).observe(talk);
   const card = el("div", { id: "card" });
@@ -14086,6 +14179,12 @@ ${state}`));
   const goHome = () => {
     newChat();
     if (view && view.panelMode !== MODE.hidden) send(ON.panel);
+  };
+  const keys = qKeys({ ask: askKeys, apple });
+  const KEYS_OF = { "New chat": COMMAND.newChat, "Add a tab": COMMAND.addTab, "Close tab": COMMAND.closeTab, "Settings": COMMAND.settings, "Search": COMMAND.search, "Show or hide the panel": COMMAND.panel, "Keys and models": COMMAND.settings };
+  const keysSaid = (label) => {
+    const t = KEYS_OF[label] ? keys.label(KEYS_OF[label]) : "";
+    return t ? [el("span", { class: "kbd", text: t })] : [];
   };
   const menuItems = (n, v) => [
     [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : [], null, ["Settings", () => send(ON.settings)]],
@@ -14437,7 +14536,7 @@ ${state}`));
     if (menuAt && !picking) {
       barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => {
         if (!it) return el("hr", {});
-        const r = row(words(it[0]), ICON_OF[it[0]], it[1]);
+        const r = row(words(it[0]), ICON_OF[it[0]], it[1], keysSaid(it[0]));
         r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem");
         if (it.length > 2) r.setAttribute("aria-checked", String(it[2]));
         return r;
@@ -14615,8 +14714,8 @@ ${state}`));
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       })
     );
-    if (v.effect === DO.focusBack) (before?.isConnected ? before : acct).focus();
-    if (v.effect === DO.focusPrompt) q?.focus();
+    if (v.effect === DO2.focusBack) (before?.isConnected ? before : acct).focus();
+    if (v.effect === DO2.focusPrompt) q?.focus();
     if (v.overlay === OVER.settings && !set.contains(document.activeElement)) closeSet.focus();
     if (searching && !pal.contains(document.activeElement)) find.focus();
     const sheetOpen = [menu, rowMenu, addMenu, barMenu].find((m) => !m.hidden) ?? null;
@@ -14670,19 +14769,65 @@ ${state}`));
   addEventListener("blur", () => {
     if (view && view.overlay && !view.modal) send(ON.close);
   });
+  const stepTab = (by) => {
+    const n = view?.tabs.length ?? 0;
+    if (!n) return;
+    send(ON.tab, ((view.tab || (by > 0 ? 0 : 1)) - 1 + by + n) % n + 1);
+  };
+  const DO2 = {
+    [COMMAND.search]: () => send(ON.palette),
+    [COMMAND.settings]: () => send(ON.settings),
+    [COMMAND.column]: () => send(ON.column),
+    [COMMAND.newChat]: () => newChat(),
+    [COMMAND.addTab]: () => send(ON.add),
+    [COMMAND.closeTab]: () => {
+      if (view?.tab) send(ON.closeTab, view.tab);
+    },
+    [COMMAND.tab]: (n) => {
+      if (n <= (view?.tabs.length ?? 0)) send(ON.tab, n);
+    },
+    [COMMAND.nextTab]: () => stepTab(1),
+    [COMMAND.prevTab]: () => stepTab(-1),
+    [COMMAND.home]: () => goHome(),
+    [COMMAND.back]: () => {
+      if (heldNow()) navs.children[0].click();
+      else send(ON.back);
+    },
+    [COMMAND.forward]: () => {
+      if (heldNow()) navs.children[1].click();
+    },
+    [COMMAND.qBox]: () => {
+      q?.focus();
+      askQ("");
+    },
+    [COMMAND.panel]: () => send(ON.panel)
+  };
+  const onKey = (e) => {
+    const k = keys.does(e);
+    if (!k || !DO2[k.command]) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    DO2[k.command](k.argument);
+    return true;
+  };
+  const hearIn = (frame2) => {
+    const hear = () => {
+      try {
+        const w = frame2.contentWindow;
+        w.addEventListener("keydown", onKey, true);
+        w.document.querySelectorAll("iframe").forEach(hearIn);
+      } catch {
+      }
+    };
+    frame2.addEventListener("load", hear);
+    hear();
+  };
+  if (q) hearIn(q);
   document.addEventListener("keydown", (e) => {
+    if (onKey(e)) return;
     if (e.key === "Escape" && view?.overlay) {
       e.preventDefault();
       send(ON.close);
-    } else if ((e.ctrlKey || e.metaKey) && (e.key === "," || e.code === "Comma")) {
-      e.preventDefault();
-      send(ON.settings);
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      send(ON.palette);
-    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "b") {
-      e.preventDefault();
-      send(ON.column);
     } else if (e.key === "Tab" && view?.modal) {
       const f = [...(view.overlay === OVER.palette ? pal : set).querySelectorAll("button:not([disabled]), input")];
       const i = f.indexOf(document.activeElement);
@@ -14698,7 +14843,7 @@ ${state}`));
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settings: () => sets.view(), settled: () => chain2, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain2, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs

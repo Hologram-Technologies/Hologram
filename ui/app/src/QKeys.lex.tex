@@ -1,0 +1,156 @@
+\begin{lexlean}{QKeys}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: withCtrl, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: withMeta, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: withShift, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: withAlt, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: mainOf, parameters: [apple : Nat], result: Nat, body: (if (apple =? 1) then (withMeta) else (withCtrl)), executable: true}
+
+definition{name: rowsWith, parameters: [main : Nat, apple : Nat], result: (List Nat), body: (cons main (cons 75 (cons 1 (cons 0 (cons main (cons 44 (cons 2 (cons 0 (cons main (cons 66 (cons 3 (cons 0 (cons main (cons 78 (cons 4 (cons 0 (cons main (cons 84 (cons 5 (cons 0 (cons main (cons 87 (cons 6 (cons 0 (cons main (cons 76 (cons 13 (cons 0 (cons main (cons 74 (cons 14 (cons 0 (cons main (cons 49 (cons 7 (cons 1 (cons main (cons 50 (cons 7 (cons 2 (cons main (cons 51 (cons 7 (cons 3 (cons main (cons 52 (cons 7 (cons 4 (cons main (cons 53 (cons 7 (cons 5 (cons main (cons 54 (cons 7 (cons 6 (cons main (cons 55 (cons 7 (cons 7 (cons main (cons 56 (cons 7 (cons 8 (cons main (cons 57 (cons 7 (cons 9 (cons 1 (cons 9 (cons 8 (cons 0 (cons 5 (cons 9 (cons 9 (cons 0 (if (apple =? 1) then (cons 2 (cons 91 (cons 11 (cons 0 (cons 2 (cons 93 (cons 12 (cons 0 (cons 6 (cons 72 (cons 10 (cons 0 (nil Nat))))))))))))) else (cons 8 (cons 37 (cons 11 (cons 0 (cons 8 (cons 39 (cons 12 (cons 0 (cons 8 (cons 36 (cons 10 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: keyRows, parameters: [apple : Nat], result: (List Nat), body: (rowsWith (mainOf apple) apple), executable: true}
+
+definition{
+  name: findKey,
+  parameters: [list : (List Nat), mods : Nat, key : Nat, phase : Nat],
+  result: (List Nat),
+  body: (match list
+    | List.nil => (cons 0 (cons 0 (nil Nat)))
+    | List.cons head rest => (if (((phase =? 0) && (head =? mods)) && ((WindowDesk::nthOr rest 0) =? key)) then (cons (WindowDesk::nthOr rest 1) (cons (WindowDesk::nthOr rest 2) (nil Nat))) else (findKey rest mods key (if (phase =? 3) then 0 else (phase + 1))))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{name: keyDoes, parameters: [apple : Nat, mods : Nat, key : Nat], result: (List Nat), body: (findKey (keyRows apple) mods key 0), executable: true}
+
+definition{name: keysNums, parameters: [list : (List Nat)], result: (List Nat), body: (keyRows (WindowDesk::nthOr list 0)), executable: true}
+
+definition{name: keysOk, parameters: [list : (List Nat)], result: Bool, body: (((WindowDesk::numsLength list) =? 1) && ((WindowDesk::nthOr list 0) <=? 1)), executable: true}
+
+definition{name: keysRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206b657973207769746820697473206e756d626572}
+
+definition{
+  name: keysAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (keysOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (keysNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (keysRefusal)) else (keysRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: search_is_the_system_s_own_main_key_with_k,
+  parameters: [],
+  statement: ((keyDoes 0 1 75) = (cons 1 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: on_apple_search_is_command_with_k,
+  parameters: [],
+  statement: ((keyDoes 1 2 75) = (cons 1 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_other_system_s_main_key_does_nothing_on_windows,
+  parameters: [],
+  statement: ((keyDoes 0 2 75) = (cons 0 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_other_system_s_main_key_does_nothing_on_apple,
+  parameters: [],
+  statement: ((keyDoes 1 1 75) = (cons 0 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_key_pressed_alone_or_with_shift_is_never_a_command,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (keyDoes 0 0 75) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 0 66) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 0 49) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 0 9) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 0 37) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 0 44) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 0 72) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 75) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 66) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 49) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 9) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 37) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 44) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 4 72) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 75) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 66) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 49) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 9) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 37) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 44) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 0 72) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 4 75) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 4 66) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 4 49) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 4 9) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 4 37) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 4 44) 0) =? 0) && ((WindowDesk::nthOr (keyDoes 1 4 72) 0) =? 0)))))))))))))))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: copy_paste_cut_select_all_undo_and_find_are_left_to_the_page,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (keyDoes 0 1 67) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 1 86) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 1 88) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 1 65) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 1 90) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 1 70) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 2 67) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 2 86) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 2 88) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 2 65) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 2 90) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 2 70) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 5 67) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 5 86) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 5 88) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 5 65) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 5 90) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 0 5 70) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 6 67) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 6 86) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 6 88) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 6 65) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 6 90) 0) =? 0) && ((WindowDesk::nthOr (keyDoes 1 6 70) 0) =? 0)))))))))))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_number_with_the_main_key_is_that_tab_on_windows,
+  parameters: [],
+  statement: ((keyDoes 0 1 51) = (cons 7 (cons 3 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_number_with_the_main_key_is_that_tab_on_apple,
+  parameters: [],
+  statement: ((keyDoes 1 2 57) = (cons 7 (cons 9 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_next_tab_is_control_with_tab_on_both,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (keyDoes 0 1 9) 0) =? 8) && (((WindowDesk::nthOr (keyDoes 0 5 9) 0) =? 9) && (((WindowDesk::nthOr (keyDoes 1 1 9) 0) =? 8) && ((WindowDesk::nthOr (keyDoes 1 5 9) 0) =? 9)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: back_is_alt_with_left_on_windows,
+  parameters: [],
+  statement: ((keyDoes 0 8 37) = (cons 11 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: back_is_command_with_the_left_bracket_on_apple,
+  parameters: [],
+  statement: ((keyDoes 1 2 91) = (cons 11 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: on_apple_option_with_an_arrow_is_left_to_the_text,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (keyDoes 1 8 37) 0) =? 0) && (((WindowDesk::nthOr (keyDoes 1 8 39) 0) =? 0) && ((WindowDesk::nthOr (keyDoes 1 8 36) 0) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_a_system_is_not_taken,
+  parameters: [],
+  statement: (((keysOk (cons 0 (nil Nat))) && ((keysOk (cons 1 (nil Nat))) && ((not (keysOk (cons 2 (nil Nat)))) && ((not (keysOk (cons 0 (cons 0 (nil Nat))))) && (not (keysOk (nil Nat))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

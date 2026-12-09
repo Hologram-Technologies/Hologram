@@ -129,3 +129,7 @@ export const openHome = (options) => openWord("home", options);
 export const openRooms = (options) => openWord("rooms", options);
 /** The switches of Settings: `set <op> <switch> <by the person> <six switches>`. */
 export const openSet = (options) => openWord("set", options);
+/** What Home shows at a window's size: `fit <height> <width>`. */
+export const openFit = (options) => openWord("fit", options);
+/** Which keys do which command: `keys <0 Windows and others, 1 Apple>`. */
+export const openKeys = (options) => openWord("keys", options);

@@ -264,20 +264,20 @@
   #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
   /* The desktop: over the chat page while no chat is open. Q's box is that page's, at its middle; the time and the
      greeting sit above it and the round buttons below, and only the buttons take a press. */
-  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-columns: 100%; grid-template-rows: calc(50% - 6vh - 96px) 150px 1fr; justify-items: center; color: var(--t1); }
+  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-columns: 100%; grid-template-rows: calc(38.2% - 127px) 196px 1fr; justify-items: center; color: var(--t1); }
   #home[hidden] { display: none; }
-  #home .top { align-self: end; width: 100%; display: grid; justify-items: center; gap: var(--px-spacee); padding-bottom: var(--px-spaced); }
+  #home .top { align-self: end; width: 100%; display: grid; justify-items: center; gap: 21px; padding-bottom: 21px; }
   /* The dial: the ring is the day so far, drawn as one stroke from the top; the time, or the share, inside it. */
-  #home .dial { position: relative; width: 168px; height: 168px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-content: center; justify-items: center; gap: 4px; pointer-events: auto; cursor: pointer; }
-  #home .ring { position: absolute; inset: 0; width: 168px; height: 168px; fill: none; overflow: visible; }
+  #home .dial { position: relative; width: 144px; height: 144px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-content: center; justify-items: center; gap: 4px; pointer-events: auto; cursor: pointer; }
+  #home .ring { position: absolute; inset: 0; width: 144px; height: 144px; fill: none; overflow: visible; }
   #home .dial .ring circle.track { stroke: currentColor; stroke-opacity: 0.18; stroke-width: 1; }
   #home .dial .ring circle.arc { stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: stroke-dasharray 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.15s ease; }
   #home .dial:hover .ring circle.arc, #home .dial:focus-visible .ring circle.arc { stroke-width: 3; }
   #home .dial:focus-visible { outline: none; }
-  #home .clock { font-size: 46px; font-weight: 300; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; line-height: 1; }
+  #home .clock { font-size: 42px; font-weight: 300; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; line-height: 1; }
   #home .day { font-size: var(--px-textsmall); color: var(--t2); letter-spacing: 0.04em; }
-  #home .greet { margin: 0; font-size: 34px; line-height: 44px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); text-wrap: balance; }
-  #home .quicks { grid-row: 3; grid-column: 1; align-self: start; display: flex; gap: var(--px-spacec); padding-top: var(--px-spaced); pointer-events: auto; }
+  #home .greet { margin: 0; font-size: 34px; line-height: 55px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #home .quicks { grid-row: 3; grid-column: 1; align-self: start; display: flex; gap: 13px; padding-top: 21px; pointer-events: auto; }
   /* The widgets placed on the view shown, under the round buttons; and the views themselves, three dots at the foot. */
   /* The desktop's widgets lie where the person puts them: no rows to scroll, each moved by its grip and sized by its corner. */
   #home .tiles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -345,16 +345,19 @@
   #home .dot[aria-selected="true"]::before { opacity: 0.6; }
   #home .dot:focus-visible { outline: none; }
   @media (prefers-reduced-motion: reduce) { .wcard.tile.in { animation: none; } }
-  .quick { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
+  .quick { display: grid; place-items: center; width: 55px; height: 55px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
   .quick:hover, .quick:focus-visible { color: var(--t1); border-color: color-mix(in srgb, var(--t1) 34%, transparent); transform: translateY(-1px); }
-  .quick .i { width: 18px; height: 18px; }
+  .quick .i { width: 21px; height: 21px; }
   html[data-theme="immersive"] .quick { backdrop-filter: blur(18px) saturate(1.2); }
   /* On the desktop the photo is the ground itself: nothing is laid over it, so it shows at its own sharpness. */
   html[data-theme="immersive"] #conv.athome, html[data-theme="immersive"] #conv.athome #q { background: transparent; }
   html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet, html[data-theme="immersive"] #home .day { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
   html[data-theme="immersive"] #home .day { color: color-mix(in srgb, var(--t1) 78%, transparent); }
-  @media (max-height: 640px) { #home .dial { scale: 0.62; margin: -32px 0; } #home .greet { font-size: 26px; line-height: 34px; } }
-  @media (max-height: 460px) { #home .top, #home .quicks { display: none; } }
+  /* What shows at a window's size is the model's (QFit.lex.tex): the frame sets these from its answer. */
+  #home[data-dial="89"] .dial { scale: 0.618; margin: -27.5px 0; }
+  #home[data-dial="0"] .dial, #home[data-greet="0"] .greet, #home[data-buttons="0"] .quicks { display: none; }
+  .row .kbd { margin-left: auto; padding-left: 21px; opacity: 0.5; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
   #main { position: relative; }
   #orbbox { position: absolute; right: var(--px-spaced); bottom: var(--px-spaced); width: 60px; height: 60px; z-index: 3; }
   #orbbox[hidden], .quick[hidden] { display: none; }
@@ -512,10 +515,10 @@
   html[data-size="1"] #themepop { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(var(--nav) + var(--safe-b) + 8px); }
   /* The home layer on a phone: the dial smaller, so the clock, the greeting and the box keep their order below the header. */
   html[data-size="1"] #home .top { gap: var(--px-spaced); padding-bottom: var(--px-spacec); }
-  html[data-size="1"] #home .dial { scale: 0.7; margin: -25px 0; }
+
   html[data-size="1"] #home .greet { font-size: 28px; }
   /* The ring (the share of the day passed) always shows, the owner's word: the dial is scaled, never hidden. */
-  @media (max-height: 700px) { html[data-size="1"] #home .dial { scale: 0.55; margin: -38px 0; } html[data-size="1"] #home .greet { font-size: 24px; } }
+  @media (max-height: 700px) { html[data-size="1"] #home .greet { font-size: 24px; } }
   /* Touch: no tap delay, no double-tap zoom, no hover left behind by a finger, no selection or callout on the frame's
      own controls; a press shows at once, as on either phone. */
   html[data-size="1"] { touch-action: manipulation; }
