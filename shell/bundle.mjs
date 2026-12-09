@@ -61,11 +61,12 @@ const probe = await esbuild.build({ ...options("holospace.mjs", "holospace.bundl
 const sources = [];
 for (const path of Object.keys(probe.metafile.inputs).sort()) sources.push([relative(root, join(root, path)).split(sep).join("/"), labelOf(new Uint8Array(await readFile(join(root, path))))]);
 const build = labelOf(new TextEncoder().encode(JSON.stringify({ schema: "holospace/build/1", sources })));
-const define = { HOLOSPACE_BUILD: JSON.stringify(build) };
+// A bundled page starts the desk kernel's worker as one file too (desk-kernel.mjs reads this name; unbundled, it starts the source).
+const define = { HOLOSPACE_BUILD: JSON.stringify(build), DESK_WORKER_ENTRY: JSON.stringify("./desk-worker.bundle.mjs") };
 
 // The bundles: the shell page's worker; space.html's page (space.mjs and all it imports, one request where there were about seventy,
 // each a step deeper than the last); the library another page imports in one request; and the workers the library starts.
-for (const [entry, out] of [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"]]) {
+for (const [entry, out] of [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["window-frame-page.mjs", "window-frame.bundle.mjs"], ["desk-worker.mjs", "desk-worker.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"]]) {
   await esbuild.build(options(entry, out, define));
 }
 // The WASI host's worker (wasi.mjs starts one per job) and the transpiler it imports on first use: jco's files,

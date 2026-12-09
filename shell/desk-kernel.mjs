@@ -28,7 +28,7 @@ async function inWorkers(word) {
   let next = 0;
   const start = () => {
     let worker;
-    try { worker = new Worker(scriptURL(new URL("./desk-worker.mjs", import.meta.url)), { type: "module" }); } catch { return null; }
+    try { worker = new Worker(scriptURL(new URL(typeof DESK_WORKER_ENTRY === "string" ? DESK_WORKER_ENTRY : "./desk-worker.mjs", import.meta.url)), { type: "module" }); } catch { return null; }
     const one = { worker, waiting: new Map(), made: 0, retired: false };
     one.ready = new Promise((resolve, reject) => {
       worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" })); };
