@@ -104,7 +104,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       // A guest is taken on into Hologram's window frame.
-      await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.click("#cta-guest")]);
+      await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000, waitUntil: "commit" }), page.click("#cta-guest")]);
       await page.goto(`${url}agents.html`);
       await ready();
       // Home ready after load: the page's own clock at the moment the panel said it was ready, since navigation began.
