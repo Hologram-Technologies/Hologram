@@ -67,7 +67,7 @@ jobs:
 
         base=$(sed -n ''s/^base //p'' import.txt)
 
-        sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store2" --base "$base"             --screen "$SCREEN" --mem 3072 --cpus 4 --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/d1" --measure 1 --sleep             > d1.txt 2> d1.log || echo "hv_screen_exit $?" >> d1.txt
+        sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base"             --screen "$SCREEN" --mem 3072 --cpus 4 --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/d1" --measure 1 --sleep             > d1.txt 2> d1.log || echo "hv_screen_exit $?" >> d1.txt
 
         grep -E "blocks_hashed|pages_hashed|pages_named|sleep_bytes_written|snapshot|hv_screen_exit" d1.txt d1.log
 
@@ -75,7 +75,7 @@ jobs:
 
         [ -n "$snap" ] || { echo "no snapshot was taken"; exit 1; }
 
-        sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 1200 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store2" --snapshot "$snap"             --disk disk.img --screen "$SCREEN" --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/d2" --measure 1 --sleep             --setup ''exec 2>&1; export DEBIAN_FRONTEND=noninteractive; apt-get update -q 2>&1 | tail -1; apt-get install -y -q hello tree 2>&1 | tail -1; S="runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0"; runuser -u holo -- sh -c "mkdir -p ~/Documents && head -c 20M /dev/urandom > ~/Documents/photo.bin && for i in 1 2 3 4 5 6 7 8 9 10; do head -c 40K /dev/urandom | base64 > ~/Documents/note-\$i.txt; done"; ($S konsole >/dev/null 2>&1 &) ; ($S dolphin >/dev/null 2>&1 &); ($S kate ~holo/Documents/note-1.txt >/dev/null 2>&1 &); sleep 25; sync; echo WORKLOAD-DONE; du -sh ~holo/Documents''             > d2.txt 2> d2.log || echo "hv_screen_exit $?" >> d2.txt
+        sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 1200 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap"             --disk disk.img --screen "$SCREEN" --allow "$ALLOW" --png "$RUNNER_TEMP/ubuntu/d2" --measure 1 --sleep             --setup ''exec 2>&1; export DEBIAN_FRONTEND=noninteractive; apt-get update -q 2>&1 | tail -1; apt-get install -y -q hello tree 2>&1 | tail -1; S="runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0"; runuser -u holo -- sh -c "mkdir -p ~/Documents && head -c 20M /dev/urandom > ~/Documents/photo.bin && for i in 1 2 3 4 5 6 7 8 9 10; do head -c 40K /dev/urandom | base64 > ~/Documents/note-\$i.txt; done"; ($S konsole >/dev/null 2>&1 &) ; ($S dolphin >/dev/null 2>&1 &); ($S kate ~holo/Documents/note-1.txt >/dev/null 2>&1 &); sleep 25; sync; echo WORKLOAD-DONE; du -sh ~holo/Documents''             > d2.txt 2> d2.log || echo "hv_screen_exit $?" >> d2.txt
 
         grep -E "WORKLOAD-DONE|Documents|blocks_hashed|pages_hashed|pages_named|sleep_bytes_written|snapshot|hv_screen_exit" d2.txt d2.log
 
