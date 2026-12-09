@@ -86,7 +86,7 @@ const el = (tag, attrs = {}, ...kids) => {
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
-const ENTRIES = ["New chat", "Search", "Projects", "Machines", "Apps", "More"].map(words);
+const ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
 /**
@@ -117,14 +117,25 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const heldNow = () => pages.get(say(view?.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] ?? 0)) ?? null;
   reload.addEventListener("click", (e) => { e.stopPropagation(); heldNow()?.contentWindow?.location.reload(); });
   outside.addEventListener("click", (e) => { e.stopPropagation(); const at = heldNow(); if (at) open(at.src, "_blank", "noopener"); });
-  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, outside);
+  // The page in view, put to Q: its title and address go into the chat's box with the ask, for the person to send.
+  // The title is the page's own text: it is set as text there, never as markup.
+  const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page") }, icon("chat"));
+  askPage.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const at = heldNow(); if (!at) return;
+    let name = ""; try { name = String(at.contentDocument?.title ?? "").slice(0, 120); } catch { /* another site's page: its address alone */ }
+    askQ(`${words("Summarise this page and tell me what matters")}: ${name ? `${name}, ` : ""}${new URL(at.src, location.href).pathname}`);
+  });
+  const tabs = el("span", { id: "tabs" }, el("span", { id: "seg" }, tabList, addBtn), addr, askPage, outside);
   const addMenu = el("div", { class: "menu", id: "addmenu", role: "menu", hidden: "" });
   const strip = el("div", { id: "strip" },
     btn(words("Show or hide the column"), "side", ON.column), el("button", { class: "ib", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back")), el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title, moreStrip, el("span", { class: "sp" }), tabs, btn(words("Show or hide the panel"), "panel", ON.panel));
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); }));
+  // A view opened from the column: its tab is picked when one is open, and added when none is.
+  const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Search") send(ON.palette); else if (t === "More") send(ON.more); else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -343,7 +354,8 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = !kind; addrText.textContent = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "";
-    reload.disabled = outside.disabled = !(kind && pageOf(kindSay(kind)));
+    reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
+    askPage.hidden = !kind;
     tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);
