@@ -565,7 +565,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const settle = () => {
     if (!desk) return;
     const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
-    const left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2)), top0 = Math.round(foot.bottom - room.top + 20), next = [top0, top0, top0];
+    const left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2)), top0 = desk.view().now === 1 ? Math.round(foot.bottom - room.top + 20) : 34, next = [top0, top0, top0];
     desk.view().widgets.filter((w) => auto.has(w.key)).forEach((w, i) => {
       const node = tileOf.get(w.key), col = i % 3;
       if (!node) return;
@@ -576,17 +576,18 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   };
   const layTile = (node, at) => {
     const room = home.getBoundingClientRect(), w = Math.min(Math.max(220, at[2]), Math.max(220, Math.round(room.width) - 8));
+    node.classList.add("placed");
     node.style.left = `${Math.max(0, Math.min(at[0], Math.round(room.width) - w))}px`;
     node.style.top = `${Math.max(0, Math.min(at[1], Math.round(room.height) - 48))}px`;
     node.style.width = `${w}px`;
     if (at[3] > 0) node.style.height = `${at[3]}px`; else if (node.dataset.kind !== "live") node.style.height = ""; else if (!node.style.height) node.style.height = "320px";
   };
   let lifted = 10;
-  function handTile(node, p, grab, size) {
+  function handTile(node, p, grab, size, whole = !size) {
     const hold = (handle, sizing) => handle.addEventListener("pointerdown", (down) => {
       if (down.button !== 0 || down.target.closest(".wb")) return;
       down.preventDefault(); down.stopPropagation(); handle.setPointerCapture(down.pointerId);
-      const from = [...(shapes.get(p.key) ?? [0, 0, 300, 0])], box = node.getBoundingClientRect();
+      const box = node.getBoundingClientRect(), from = [...(shapes.get(p.key) ?? [0, 0, Math.round(box.width), 0])];
       if (sizing && from[3] === 0) from[3] = Math.round(box.height);
       from[0] = Math.round(box.left - home.getBoundingClientRect().left); from[1] = Math.round(box.top - home.getBoundingClientRect().top);
       node.style.zIndex = String(lifted += 1);
@@ -598,7 +599,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         shapes.set(p.key, at); layTile(node, at);
         if (sizing) return;
         const d = dotBtns.findIndex((b) => within(b, m.clientX, m.clientY));
-        const z = d >= 0 ? { view: d + 1, node: dotBtns[d] } : within(column, m.clientX, m.clientY) ? { held: true, node: column } : null;
+        const z = d >= 0 ? { view: d + 1, node: dotBtns[d] } : p.key !== DAY_KEY && within(column, m.clientX, m.clientY) ? { held: true, node: column } : null;
         if (z?.node !== zone?.node) { zone?.node.removeAttribute("data-drop"); z?.node.setAttribute("data-drop", "1"); }
         zone = z;
       };
@@ -607,7 +608,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         delete document.documentElement.dataset.taking; zone?.node.removeAttribute("data-drop");
         const it = { key: p.key, name: p.name, page: p.page || "Browser" };
         // Let go over the column it is docked there and stays where it was on the desktop; over a dot it goes to that view.
-        if (u.type === "pointerup" && zone) { shapes.set(p.key, from); layTile(node, from); if (zone.held) dock.hold(it); else desk.place(it, zone.view); return; }
+        if (u.type === "pointerup" && zone) { shapes.set(p.key, from); layTile(node, from); if (zone.held) dock.hold(it); else desk.place(p.key === DAY_KEY ? dayWidget() : it, zone.view).then(() => drawDesk()); return; }
         const room = home.getBoundingClientRect(), done = [Math.min(at[0], Math.max(0, Math.round(room.width) - at[2])), Math.min(at[1], Math.max(0, Math.round(room.height) - 48)), at[2], at[3]];
         auto.delete(p.key); shapes.set(p.key, done); layTile(node, done); desk.shape(p.key, done); settle();
       };
@@ -615,7 +616,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     });
     hold(grab, false);
     if (size) hold(size, true);
-    else hold(node, false);
+    else if (whole) hold(node, false);
   }
   let offered = [];
   try { offered = readWidgets({ hologramFrame: 1, type: "widgets", items: JSON.parse(localStorage.getItem(WIDGETS_KEPT) ?? "[]") }, { origin: location.origin }) ?? []; } catch { /* none kept */ }
@@ -623,7 +624,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const picker2 = el("div", { class: "wpick", role: "menu", "aria-label": words("Add to Home"), hidden: "" });
   const drawPick = () => {
     if (picker2.hidden) return;
-    picker2.replaceChildren(...(offered.length ? offered.map((w) => {
+    const dayAt = desk.where(DAY_KEY);
+    const dayRow = el("button", { class: "prow", type: "button", role: "menuitemcheckbox", "aria-checked": String(dayAt > 0) }, el("span", { text: words("Clock and greeting") }), dayAt > 0 ? icon("check") : icon("plus"));
+    dayRow.addEventListener("click", (e) => { e.stopPropagation(); if (dayAt > 0) { keepDay(true); desk.remove(DAY_KEY); } else { keepDay(false); desk.place(dayWidget()); } });
+    picker2.replaceChildren(dayRow, ...(offered.length ? offered.map((w) => {
       const at = desk.where(w.key);
       const row = el("button", { class: "prow", type: "button", role: "menuitemcheckbox", "aria-checked": String(at > 0) }, el("span", { text: w.name }), at > 0 ? icon("check") : icon("plus"));
       row.addEventListener("click", (e) => { e.stopPropagation(); if (at > 0) desk.remove(w.key); else desk.place({ key: w.key, name: w.name, page: "Browser" }); });
@@ -642,15 +646,20 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (!desk) return;
     const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w])), placed = new Map(desk.state().places.map((p) => [p.key, p]));
     dotBtns.forEach((b, i) => { b.setAttribute("aria-selected", String(i + 1 === now)); b.tabIndex = i + 1 === now ? 0 : -1; });
-    for (const [key, node] of tileOf) if (!placed.has(key)) { node.remove(); tileOf.delete(key); }
+    for (const [key, node] of tileOf) if (!placed.has(key)) { if (key === DAY_KEY) node.hidden = true; else node.remove(); tileOf.delete(key); }
     const turned = tiles.dataset.view !== String(now);
     tiles.dataset.view = String(now);
     for (const node of tileOf.values()) node.hidden = true;
     for (const p of widgets) {
       const offer = offered.find((o) => o.key === p.key), w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
       let node = tileOf.get(p.key);
-      const kind = offer?.address ? "live" : "card";
+      const kind = p.key === DAY_KEY ? "day" : offer?.address ? "live" : "card";
       if (node && node.dataset.kind !== kind) { node.remove(); node = null; }
+      if (!node && kind === "day") {
+        node = top;
+        if (!top.dataset.handed) { top.dataset.handed = "1"; handTile(top, p, dayGrab, null, false); }
+        tileOf.set(p.key, node);
+      }
       if (!node) {
         const off = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
         off.addEventListener("click", (e) => { e.stopPropagation(); desk.remove(p.key); });
@@ -691,20 +700,31 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       node.classList.toggle("in", turned);
       // Where it sits: where the person put it, or the next free place in rows of three under the round buttons.
       const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
-      const i = widgets.indexOf(p), wide = kind === "live" ? 300 : 264, left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2));
+      if (kind === "day") {
+        // Where the person put it; until they move it, where Home's model places it: the first row of the desktop.
+        if (p.at) { shapes.set(p.key, p.at); layTile(node, p.at); } else { shapes.delete(p.key); node.classList.remove("placed"); node.style.left = node.style.top = node.style.width = node.style.height = ""; }
+        if (node.parentNode !== home) home.prepend(node);
+        continue;
+      }
+      const i = widgets.filter((w) => w.key !== DAY_KEY).indexOf(p), wide = kind === "live" ? 300 : 264, left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2));
       if (!p.at && !shapes.has(p.key)) auto.add(p.key);
-      const at = p.at ?? shapes.get(p.key) ?? [left0 + (i % 3) * 312, Math.round(foot.bottom - room.top + 20) + Math.floor(i / 3) * 372, wide, 0];
+      const at = p.at ?? shapes.get(p.key) ?? [left0 + (i % 3) * 312, (now === 1 ? Math.round(foot.bottom - room.top + 20) : 34) + Math.floor(i / 3) * 372, wide, 0];
       shapes.set(p.key, at);
       layTile(node, at);
       node.fit?.(live.get(p.key)?.tall);
       if (node.parentNode !== tiles) tiles.append(node);
     }
-    tiles.dataset.some = String(widgets.length > 0);
+    tiles.dataset.some = String(widgets.some((w) => w.key !== DAY_KEY));
+    // Only the first view holds Q's box and the round buttons; the others are the person's own, empty until they add to them.
+    home.dataset.view = String(now);
     settle();
     drawPick();
   }
   let desk = null;
-  desk = qHome({ ask: askHome, kept: keptHome({ local: (() => { try { return localStorage; } catch { return null; } })(), open: openMemory }), onChange: () => { drawDesk(); drawDock(); } });
+  let daySeeded = 0;
+  // The clock and greeting stand on the first view from the start, unless the person took them off.
+  const seedDay = () => { if (daySeeded > 2 || !desk || desk.where(DAY_KEY) > 0 || dayOff()) return; daySeeded += 1; desk.place(dayWidget(), 1); };
+  desk = qHome({ ask: askHome, kept: keptHome({ local: (() => { try { return localStorage; } catch { return null; } })(), open: openMemory }), onChange: () => { seedDay(); drawDesk(); drawDock(); } });
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
     if (event.data.type === "widgets") {
@@ -736,6 +756,14 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // of the day gone in place of the time; pressed again, the time. Which it says is kept on this device.
   const shape = (name, attrs) => { const n = document.createElementNS(SVG, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
   const DAY = 1440, DIAL_KEPT = "holo.home.dial";
+  // The clock and the greeting are a widget of the desktop like any other: on a view, moved by its grip, taken off by
+  // its button and put back from the Add list. Its address is the BLAKE3 label of its name, "hologram/widget/day/1".
+  // It starts on the first view, where Home's model places it (the fit word) until the person moves it. That the
+  // person took it off is kept on this device, as the orb's is.
+  const DAY_KEY = "blake3:2445f9ca0b207afcd01460ceca012d490a58b963802767e7da3d7d2b1b413a96", DAY_OFF = "holo.home.day";
+  const dayOff = () => { try { return localStorage.getItem(DAY_OFF) === "off"; } catch { return false; } };
+  const keepDay = (off) => { try { if (off) localStorage.setItem(DAY_OFF, "off"); else localStorage.removeItem(DAY_OFF); } catch { /* this visit only */ } };
+  const dayWidget = () => ({ key: DAY_KEY, name: words("Clock and greeting"), page: "" });
   const arc = shape("circle", { class: "arc", cx: "84", cy: "84", r: "82", pathLength: String(DAY), transform: "rotate(-90 84 84)" });
   const ring = shape("svg", { class: "ring", viewBox: "0 0 168 168", "aria-hidden": "true" });
   ring.append(shape("circle", { class: "track", cx: "84", cy: "84", r: "82" }), arc);
@@ -758,9 +786,13 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const tick = () => { const now = face(); setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20); };
   tick();
   dial.addEventListener("click", (e) => { e.stopPropagation(); share = !share; try { localStorage.setItem(DIAL_KEPT, share ? "share" : "time"); } catch { /* this visit only */ } face(); });
+  const dayOffBtn = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
+  dayOffBtn.addEventListener("click", (e) => { e.stopPropagation(); keepDay(true); desk.remove(DAY_KEY); });
+  const dayGrab = el("div", { class: "wgrab", title: words("Clock and greeting") }, el("span", { class: "bar" }), dayOffBtn);
+  const top = el("div", { class: "top", "data-kind": "day", hidden: "" }, dial, greet, dayGrab);
   const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
   const home = el("div", { id: "home", hidden: "" },
-    el("div", { class: "top" }, dial, greet),
+    top,
     el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))), tiles, dots);
   // Q's orb, on the desktop only: pressed, it puts the caret in Q's box. The person can drag it anywhere on the
   // desktop, and hide it with the small button that shows on it; hidden, a round button beside the others brings it

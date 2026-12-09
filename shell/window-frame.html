@@ -264,9 +264,19 @@
   #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
   /* The desktop: over the chat page while no chat is open. Q's box is that page's, at its middle; the time and the
      greeting sit above it and the round buttons below, and only the buttons take a press. */
-  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-columns: 100%; grid-template-rows: calc(38.2% - 127px) 196px 1fr; justify-items: center; color: var(--t1); }
+  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-columns: 100%; grid-template-rows: calc(38.2% - 106px) 196px 1fr; justify-items: center; color: var(--t1); }
   #home[hidden] { display: none; }
-  #home .top { align-self: end; width: 100%; display: grid; justify-items: center; gap: 21px; padding-bottom: 21px; }
+  #home .top { align-self: end; justify-self: center; width: max-content; max-width: 100%; pointer-events: auto; display: grid; justify-items: center; gap: 21px; padding-bottom: 21px; position: relative; grid-row: 1; }
+  #home .top[hidden] { display: none; }
+  /* The clock and greeting, a widget: its grip shows on hover; moved by the person it stands where they put it. */
+  #home .top .wgrab { left: 50%; right: auto; width: 180px; translate: -50% 0; border-radius: 11px; background: none; pointer-events: auto; }
+  #home .top .wgrab .bar { background: color-mix(in srgb, currentColor 45%, transparent); }
+  #home .top:hover .wgrab { opacity: 1; }
+  #home .top.placed { position: absolute; align-self: auto; justify-self: auto; max-width: none; padding: 21px 0 13px; z-index: 2; pointer-events: auto; }
+  /* Views two and three are the person's own: no box of Q's, no round buttons but the one that adds. */
+  #home:not([data-view="1"]) .quicks { position: absolute; left: 0; right: 0; bottom: 55px; padding-top: 0; justify-content: center; }
+  #home:not([data-view="1"]) .quicks > .quick { display: none; }
+  #conv:has(> #home:not([hidden]):not([data-view="1"])) > #q { visibility: hidden; }
   /* The dial: the ring is the day so far, drawn as one stroke from the top; the time, or the share, inside it. */
   #home .dial { position: relative; width: 144px; height: 144px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-content: center; justify-items: center; gap: 4px; pointer-events: auto; cursor: pointer; }
   #home .ring { position: absolute; inset: 0; width: 144px; height: 144px; fill: none; overflow: visible; }

@@ -227,7 +227,7 @@ Feature: app
     And prism-code build replays an acceptance vector answered with that text
 
   @UI-30 @build
-  Scenario: What Home shows at a window's size is decided by its model: the card's middle at the golden section in a tall window and lower in a short one, the dial small then gone, the round buttons then the greeting gone as the window shortens, and at every size tried nothing drawn over or under the card overlaps it or leaves the window
+  Scenario: What Home shows at a window's size is decided by its model: the card's middle one step under the golden section in a tall window and lower in a short one, the dial small then gone, the round buttons then the greeting gone as the window shortens, and at every size tried nothing drawn over or under the card overlaps it or leaves the window
     Given the model in app/src/QFit.lex.tex
     When prism-code check has Lean's kernel prove its 9 theorems
     Then the fit word's answer is the model's numbers

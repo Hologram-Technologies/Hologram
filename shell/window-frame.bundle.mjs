@@ -11103,7 +11103,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Clock and greeting"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
@@ -13286,21 +13286,21 @@ ${state}`));
     if (!pictured) return;
     const [rx, ry, rw, rh] = pictured.w.rect, slot = held.querySelector(".wpict");
     const s = slot?.getBoundingClientRect(), docked = pictPref.mode === "dock" && s && s.width >= 120;
-    let left, top, wide;
+    let left, top2, wide;
     if (docked) {
       left = Math.round(s.left);
-      top = Math.round(s.top);
+      top2 = Math.round(s.top);
       wide = Math.round(s.width);
     } else {
       const room = root.getBoundingClientRect();
       wide = Math.min(pictPref.w || FLOAT_WIDE, Math.max(200, room.width - 2 * PAD));
       left = Math.round(room.left + PAD + pictPref.x * Math.max(0, room.width - wide - 2 * PAD));
-      top = Math.round(room.top + PAD + pictPref.y * Math.max(0, room.height - wide * rh / rw - 2 * PAD));
+      top2 = Math.round(room.top + PAD + pictPref.y * Math.max(0, room.height - wide * rh / rw - 2 * PAD));
     }
     const high = Math.round(wide * rh / rw), k = wide / rw, [pw, ph] = pictured.size;
     pict.dataset.mode = docked ? "dock" : "float";
     pict.style.left = `${left}px`;
-    pict.style.top = `${top}px`;
+    pict.style.top = `${top2}px`;
     pict.style.width = `${wide}px`;
     pict.style.height = `${high}px`;
     pmode.title = words(docked ? "Float" : "Dock");
@@ -13647,7 +13647,7 @@ ${state}`));
   const settle = () => {
     if (!desk) return;
     const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
-    const left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2)), top0 = Math.round(foot.bottom - room.top + 20), next = [top0, top0, top0];
+    const left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2)), top0 = desk.view().now === 1 ? Math.round(foot.bottom - room.top + 20) : 34, next = [top0, top0, top0];
     desk.view().widgets.filter((w) => auto.has(w.key)).forEach((w, i) => {
       const node = tileOf.get(w.key), col = i % 3;
       if (!node) return;
@@ -13659,6 +13659,7 @@ ${state}`));
   };
   const layTile = (node, at) => {
     const room = home.getBoundingClientRect(), w = Math.min(Math.max(220, at[2]), Math.max(220, Math.round(room.width) - 8));
+    node.classList.add("placed");
     node.style.left = `${Math.max(0, Math.min(at[0], Math.round(room.width) - w))}px`;
     node.style.top = `${Math.max(0, Math.min(at[1], Math.round(room.height) - 48))}px`;
     node.style.width = `${w}px`;
@@ -13667,13 +13668,13 @@ ${state}`));
     else if (!node.style.height) node.style.height = "320px";
   };
   let lifted = 10;
-  function handTile(node, p, grab, size) {
+  function handTile(node, p, grab, size, whole = !size) {
     const hold = (handle, sizing2) => handle.addEventListener("pointerdown", (down) => {
       if (down.button !== 0 || down.target.closest(".wb")) return;
       down.preventDefault();
       down.stopPropagation();
       handle.setPointerCapture(down.pointerId);
-      const from = [...shapes.get(p.key) ?? [0, 0, 300, 0]], box = node.getBoundingClientRect();
+      const box = node.getBoundingClientRect(), from = [...shapes.get(p.key) ?? [0, 0, Math.round(box.width), 0]];
       if (sizing2 && from[3] === 0) from[3] = Math.round(box.height);
       from[0] = Math.round(box.left - home.getBoundingClientRect().left);
       from[1] = Math.round(box.top - home.getBoundingClientRect().top);
@@ -13687,7 +13688,7 @@ ${state}`));
         layTile(node, at);
         if (sizing2) return;
         const d = dotBtns.findIndex((b) => within(b, m.clientX, m.clientY));
-        const z = d >= 0 ? { view: d + 1, node: dotBtns[d] } : within(column, m.clientX, m.clientY) ? { held: true, node: column } : null;
+        const z = d >= 0 ? { view: d + 1, node: dotBtns[d] } : p.key !== DAY_KEY && within(column, m.clientX, m.clientY) ? { held: true, node: column } : null;
         if (z?.node !== zone?.node) {
           zone?.node.removeAttribute("data-drop");
           z?.node.setAttribute("data-drop", "1");
@@ -13705,7 +13706,7 @@ ${state}`));
           shapes.set(p.key, from);
           layTile(node, from);
           if (zone.held) dock.hold(it);
-          else desk.place(it, zone.view);
+          else desk.place(p.key === DAY_KEY ? dayWidget() : it, zone.view).then(() => drawDesk());
           return;
         }
         const room = home.getBoundingClientRect(), done = [Math.min(at[0], Math.max(0, Math.round(room.width) - at[2])), Math.min(at[1], Math.max(0, Math.round(room.height) - 48)), at[2], at[3]];
@@ -13721,7 +13722,7 @@ ${state}`));
     });
     hold(grab, false);
     if (size) hold(size, true);
-    else hold(node, false);
+    else if (whole) hold(node, false);
   }
   let offered = [];
   try {
@@ -13732,7 +13733,19 @@ ${state}`));
   const picker2 = el("div", { class: "wpick", role: "menu", "aria-label": words("Add to Home"), hidden: "" });
   const drawPick = () => {
     if (picker2.hidden) return;
-    picker2.replaceChildren(...offered.length ? offered.map((w) => {
+    const dayAt = desk.where(DAY_KEY);
+    const dayRow = el("button", { class: "prow", type: "button", role: "menuitemcheckbox", "aria-checked": String(dayAt > 0) }, el("span", { text: words("Clock and greeting") }), dayAt > 0 ? icon("check") : icon("plus"));
+    dayRow.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (dayAt > 0) {
+        keepDay(true);
+        desk.remove(DAY_KEY);
+      } else {
+        keepDay(false);
+        desk.place(dayWidget());
+      }
+    });
+    picker2.replaceChildren(dayRow, ...offered.length ? offered.map((w) => {
       const at = desk.where(w.key);
       const row2 = el("button", { class: "prow", type: "button", role: "menuitemcheckbox", "aria-checked": String(at > 0) }, el("span", { text: w.name }), at > 0 ? icon("check") : icon("plus"));
       row2.addEventListener("click", (e) => {
@@ -13765,7 +13778,8 @@ ${state}`));
       b.tabIndex = i + 1 === now ? 0 : -1;
     });
     for (const [key, node] of tileOf) if (!placed.has(key)) {
-      node.remove();
+      if (key === DAY_KEY) node.hidden = true;
+      else node.remove();
       tileOf.delete(key);
     }
     const turned = tiles.dataset.view !== String(now);
@@ -13774,10 +13788,18 @@ ${state}`));
     for (const p of widgets) {
       const offer = offered.find((o) => o.key === p.key), w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
       let node = tileOf.get(p.key);
-      const kind = offer?.address ? "live" : "card";
+      const kind = p.key === DAY_KEY ? "day" : offer?.address ? "live" : "card";
       if (node && node.dataset.kind !== kind) {
         node.remove();
         node = null;
+      }
+      if (!node && kind === "day") {
+        node = top;
+        if (!top.dataset.handed) {
+          top.dataset.handed = "1";
+          handTile(top, p, dayGrab, null, false);
+        }
+        tileOf.set(p.key, node);
       }
       if (!node) {
         const off = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
@@ -13843,19 +13865,38 @@ ${state}`));
       node.hidden = false;
       node.classList.toggle("in", turned);
       const room = home.getBoundingClientRect(), foot = home.querySelector(".quicks").getBoundingClientRect();
-      const i = widgets.indexOf(p), wide = kind === "live" ? 300 : 264, left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2));
+      if (kind === "day") {
+        if (p.at) {
+          shapes.set(p.key, p.at);
+          layTile(node, p.at);
+        } else {
+          shapes.delete(p.key);
+          node.classList.remove("placed");
+          node.style.left = node.style.top = node.style.width = node.style.height = "";
+        }
+        if (node.parentNode !== home) home.prepend(node);
+        continue;
+      }
+      const i = widgets.filter((w2) => w2.key !== DAY_KEY).indexOf(p), wide = kind === "live" ? 300 : 264, left0 = Math.max(16, Math.round((room.width - (3 * 300 + 24)) / 2));
       if (!p.at && !shapes.has(p.key)) auto.add(p.key);
-      const at = p.at ?? shapes.get(p.key) ?? [left0 + i % 3 * 312, Math.round(foot.bottom - room.top + 20) + Math.floor(i / 3) * 372, wide, 0];
+      const at = p.at ?? shapes.get(p.key) ?? [left0 + i % 3 * 312, (now === 1 ? Math.round(foot.bottom - room.top + 20) : 34) + Math.floor(i / 3) * 372, wide, 0];
       shapes.set(p.key, at);
       layTile(node, at);
       node.fit?.(live.get(p.key)?.tall);
       if (node.parentNode !== tiles) tiles.append(node);
     }
-    tiles.dataset.some = String(widgets.length > 0);
+    tiles.dataset.some = String(widgets.some((w) => w.key !== DAY_KEY));
+    home.dataset.view = String(now);
     settle();
     drawPick();
   }
   let desk = null;
+  let daySeeded = 0;
+  const seedDay = () => {
+    if (daySeeded > 2 || !desk || desk.where(DAY_KEY) > 0 || dayOff()) return;
+    daySeeded += 1;
+    desk.place(dayWidget(), 1);
+  };
   desk = qHome({ ask: askHome, kept: keptHome({ local: (() => {
     try {
       return localStorage;
@@ -13863,6 +13904,7 @@ ${state}`));
       return null;
     }
   })(), open: openMemory }), onChange: () => {
+    seedDay();
     drawDesk();
     drawDock();
   } });
@@ -13919,6 +13961,22 @@ ${state}`));
     return n;
   };
   const DAY = 1440, DIAL_KEPT = "holo.home.dial";
+  const DAY_KEY = "blake3:2445f9ca0b207afcd01460ceca012d490a58b963802767e7da3d7d2b1b413a96", DAY_OFF = "holo.home.day";
+  const dayOff = () => {
+    try {
+      return localStorage.getItem(DAY_OFF) === "off";
+    } catch {
+      return false;
+    }
+  };
+  const keepDay = (off) => {
+    try {
+      if (off) localStorage.setItem(DAY_OFF, "off");
+      else localStorage.removeItem(DAY_OFF);
+    } catch {
+    }
+  };
+  const dayWidget = () => ({ key: DAY_KEY, name: words("Clock and greeting"), page: "" });
   const arc = shape("circle", { class: "arc", cx: "84", cy: "84", r: "82", pathLength: String(DAY), transform: "rotate(-90 84 84)" });
   const ring = shape("svg", { class: "ring", viewBox: "0 0 168 168", "aria-hidden": "true" });
   ring.append(shape("circle", { class: "track", cx: "84", cy: "84", r: "82" }), arc);
@@ -13955,6 +14013,14 @@ ${state}`));
     }
     face();
   });
+  const dayOffBtn = el("button", { class: "wb", type: "button", "aria-label": words("Remove from Home"), title: words("Remove from Home") }, icon("x"));
+  dayOffBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    keepDay(true);
+    desk.remove(DAY_KEY);
+  });
+  const dayGrab = el("div", { class: "wgrab", title: words("Clock and greeting") }, el("span", { class: "bar" }), dayOffBtn);
+  const top = el("div", { class: "top", "data-kind": "day", hidden: "" }, dial, greet, dayGrab);
   const quick = (label, press) => {
     const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label]));
     b.addEventListener("click", (e) => {
@@ -13966,7 +14032,7 @@ ${state}`));
   const home = el(
     "div",
     { id: "home", hidden: "" },
-    el("div", { class: "top" }, dial, greet),
+    top,
     el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND4.browser)), quick(words("Machines"), () => openKind(KIND4.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))),
     tiles,
     dots
