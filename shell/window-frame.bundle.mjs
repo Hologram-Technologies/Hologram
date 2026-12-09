@@ -888,9 +888,9 @@ function isUorc(bytes) {
 }
 function chain(preimage) {
   let c = sha256([TAG, Uint8Array.of(0)]);
-  const whole = preimage.length - preimage.length % 64;
-  for (let at = 0; at < whole; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-  const tail = preimage.subarray(whole);
+  const whole2 = preimage.length - preimage.length % 64;
+  for (let at = 0; at < whole2; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+  const tail = preimage.subarray(whole2);
   return sha256([TAG, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]);
 }
 function uleb(n) {
@@ -940,9 +940,9 @@ function layout(bytes, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes.subarray(bytes.length - SEAL_LENGTH);
   let label = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole] = blake3Extended2(preimage, seal);
+    const [own, whole2] = blake3Extended2(preimage, seal);
     sealed = equal(own, seal);
-    label = `blake3:${toHex(whole)}`;
+    label = `blake3:${toHex(whole2)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
   }
@@ -2260,7 +2260,7 @@ var init_verify = __esm({
       const assuranceLevels = __vendor_assurance_levels;
       const freeze3 = Object.freeze;
       const FORMAT_REVISION3 = "2026-10-23";
-      const MAGIC5 = "HOLO";
+      const MAGIC6 = "HOLO";
       const PHYSICAL_VERSION2 = 4;
       const FLAGS2 = 0;
       const HEADER_LENGTH3 = 10;
@@ -2578,7 +2578,7 @@ var init_verify = __esm({
         "EVALUATOR_SOURCE_MANIFEST": "schemas/holo/evaluator-source-manifest.schema.json",
         "APPLICATION_DIRECTORY": "schemas/holo/application-directory.schema.json"
       });
-      return Object.freeze({ FORMAT_REVISION: FORMAT_REVISION3, MAGIC: MAGIC5, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, SECTION_COUNT: SECTION_COUNT2, BODY_OFFSET: BODY_OFFSET2, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_KIND: SECTION_KIND2, SECTION_ORDER: SECTION_ORDER2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, CORE_WASM: CORE_WASM2, CORE_WASM_SESSION: CORE_WASM_SESSION2, CORE_WASM_CHECKPOINT: CORE_WASM_CHECKPOINT2, WORLDS: WORLDS2, HOLOVIEW: HOLOVIEW2, ATTESTATION: ATTESTATION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2, OCI: OCI2, FORMAT_REVISIONS: FORMAT_REVISIONS3, HOLO_V5: HOLO_V52, HOLO_V6: HOLO_V62, PROVENANCE: PROVENANCE2, POLICY: POLICY3, ASSURANCE: ASSURANCE3, SCHEMAS, HOLO_SCHEMAS });
+      return Object.freeze({ FORMAT_REVISION: FORMAT_REVISION3, MAGIC: MAGIC6, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, SECTION_COUNT: SECTION_COUNT2, BODY_OFFSET: BODY_OFFSET2, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_KIND: SECTION_KIND2, SECTION_ORDER: SECTION_ORDER2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, CORE_WASM: CORE_WASM2, CORE_WASM_SESSION: CORE_WASM_SESSION2, CORE_WASM_CHECKPOINT: CORE_WASM_CHECKPOINT2, WORLDS: WORLDS2, HOLOVIEW: HOLOVIEW2, ATTESTATION: ATTESTATION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2, OCI: OCI2, FORMAT_REVISIONS: FORMAT_REVISIONS3, HOLO_V5: HOLO_V52, HOLO_V6: HOLO_V62, PROVENANCE: PROVENANCE2, POLICY: POLICY3, ASSURANCE: ASSURANCE3, SCHEMAS, HOLO_SCHEMAS });
     })();
     __vendor_blake3 = (() => {
       const IV2 = new Uint32Array([
@@ -3119,11 +3119,11 @@ var init_verify = __esm({
       function sha256Hex2(bytes) {
         const h = H0.slice();
         const w = new Uint32Array(64);
-        const whole = bytes.length - bytes.length % 64;
-        for (let at = 0; at < whole; at += 64) compress2(h, w, bytes, at);
-        const rest = bytes.length - whole;
+        const whole2 = bytes.length - bytes.length % 64;
+        for (let at = 0; at < whole2; at += 64) compress2(h, w, bytes, at);
+        const rest = bytes.length - whole2;
         const tail = new Uint8Array(rest < 56 ? 64 : 128);
-        tail.set(bytes.subarray(whole));
+        tail.set(bytes.subarray(whole2));
         tail[rest] = 128;
         const bits = bytes.length * 8;
         const view = new DataView(tail.buffer);
@@ -3137,7 +3137,7 @@ var init_verify = __esm({
       return Object.freeze({ sha256Hex: sha256Hex2 });
     })();
     __reader = (() => {
-      const { MAGIC: MAGIC5, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_ORDER: SECTION_ORDER2, SECTION_KIND: SECTION_KIND2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2 } = __vendor_spec;
+      const { MAGIC: MAGIC6, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_ORDER: SECTION_ORDER2, SECTION_KIND: SECTION_KIND2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2 } = __vendor_spec;
       function u642(view, offset) {
         const value = view.getBigUint64(offset, true);
         return value > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(value);
@@ -3150,10 +3150,10 @@ var init_verify = __esm({
           checks.push({ id, status: "fail", detail });
           return result;
         };
-        if (bytes.length < 4) return fail2("archive.magic", `the input is ${bytes.length} bytes, too short for the ${MAGIC5} magic`);
+        if (bytes.length < 4) return fail2("archive.magic", `the input is ${bytes.length} bytes, too short for the ${MAGIC6} magic`);
         const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-        if (magic !== MAGIC5) return fail2("archive.magic", `expected magic ${MAGIC5}, found ${JSON.stringify(magic)}`);
-        pass("archive.magic", `magic ${MAGIC5}`);
+        if (magic !== MAGIC6) return fail2("archive.magic", `expected magic ${MAGIC6}, found ${JSON.stringify(magic)}`);
+        pass("archive.magic", `magic ${MAGIC6}`);
         if (bytes.length < HEADER_LENGTH3 + FOOTER_LENGTH3) {
           return fail2("archive.version", `the archive is ${bytes.length} bytes, shorter than its header and footer`);
         }
@@ -3343,9 +3343,9 @@ var init_verify = __esm({
       const sha = (parts) => fromHex3(sha256Hex2(concat2(parts)));
       function chainHex(preimage) {
         let c = sha([TAG2, Uint8Array.of(0)]);
-        const whole = preimage.length - preimage.length % 64;
-        for (let at = 0; at < whole; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-        const tail = preimage.subarray(whole);
+        const whole2 = preimage.length - preimage.length % 64;
+        for (let at = 0; at < whole2; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+        const tail = preimage.subarray(whole2);
         return sha256Hex2(concat2([TAG2, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]));
       }
       function readUleb2(bytes, at) {
@@ -3360,31 +3360,31 @@ var init_verify = __esm({
         }
       }
       function readArchive(bytes, budget = BUDGET) {
-        const refuse5 = (problem, check = "archive.table") => ({ problem, check });
+        const refuse6 = (problem, check = "archive.table") => ({ problem, check });
         const version = versionOf(bytes);
-        if (version === null) return refuse5("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
-        if (bytes.length < 8 + SEAL_LENGTH2) return refuse5("the UORC archive is truncated");
+        if (version === null) return refuse6("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
+        if (bytes.length < 8 + SEAL_LENGTH2) return refuse6("the UORC archive is truncated");
         const preimage = bytes.subarray(0, bytes.length - SEAL_LENGTH2);
         const seal = Array.from(bytes.subarray(bytes.length - SEAL_LENGTH2), (b) => b.toString(16).padStart(2, "0")).join("");
-        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse5("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
+        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse6("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
         let read = readUleb2(preimage, 8);
-        if (!read) return refuse5("the object count is not a ULEB128");
+        if (!read) return refuse6("the object count is not a ULEB128");
         const [count] = read;
-        if (count === 0 || count > budget.objects) return refuse5(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
+        if (count === 0 || count > budget.objects) return refuse6(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
         let at = read[1];
         const lengths = [];
         let total = 0;
         for (let i = 0; i < count; i++) {
           read = readUleb2(preimage, at);
-          if (!read) return refuse5("an object length is not a ULEB128");
+          if (!read) return refuse6("an object length is not a ULEB128");
           total += read[0];
-          if (total > budget.bytes) return refuse5("the archive exceeds the decode budget");
+          if (total > budget.bytes) return refuse6("the archive exceeds the decode budget");
           lengths.push(read[0]);
           at = read[1];
         }
         read = readUleb2(preimage, at);
-        if (!read) return refuse5("the body length is not a ULEB128");
-        if (read[0] !== total || preimage.length - read[1] !== total) return refuse5("the body length disagrees with the objects, or the archive has trailing bytes");
+        if (!read) return refuse6("the body length is not a ULEB128");
+        if (read[0] !== total || preimage.length - read[1] !== total) return refuse6("the body length disagrees with the objects, or the archive has trailing bytes");
         let offset = read[1];
         const objects = lengths.map((length, index) => {
           const object = { index, offset, length, bytes: preimage.subarray(offset, offset + length) };
@@ -10072,9 +10072,9 @@ function openStore(backing, kernels, { discards = () => true } = {}) {
       }
       layers.push({ mediaType: CHUNK_TYPE, digest: label2, size: part.length });
     }
-    const configBytes = enc4.encode(JSON.stringify(config));
+    const configBytes = enc3.encode(JSON.stringify(config));
     const configPut = await putBlob(configBytes);
-    const manifest = enc4.encode(JSON.stringify({
+    const manifest = enc3.encode(JSON.stringify({
       schemaVersion: 2,
       mediaType: MANIFEST_TYPE,
       artifactType,
@@ -10089,7 +10089,7 @@ function openStore(backing, kernels, { discards = () => true } = {}) {
     if (manifestBytes === null) return null;
     let manifest;
     try {
-      manifest = JSON.parse(dec4.decode(manifestBytes));
+      manifest = JSON.parse(dec3.decode(manifestBytes));
     } catch {
       refuse4("store.manifest", `${label} is not a manifest`);
     }
@@ -10118,7 +10118,7 @@ function openStore(backing, kernels, { discards = () => true } = {}) {
       for (const [offset, part] of placed) bytes.set(part, offset);
       return bytes;
     };
-    return { manifest: label, artifactType: manifest.artifactType, config: JSON.parse(dec4.decode(configBytes)), size: total, bytes: lazy ? assemble : assemble() };
+    return { manifest: label, artifactType: manifest.artifactType, config: JSON.parse(dec3.decode(configBytes)), size: total, bytes: lazy ? assemble : assemble() };
   }
   return Object.freeze({
     kind: backing.kind,
@@ -10145,21 +10145,21 @@ function openStore(backing, kernels, { discards = () => true } = {}) {
       const path = tagPath(repository, tag);
       if (expect !== void 0) {
         const current = await backing.get(path);
-        const now = current === null ? null : dec4.decode(current);
+        const now = current === null ? null : dec3.decode(current);
         if (now !== expect) refuse4("store.conflict", `${repository}:${tag} is ${now}, not ${expect}`);
       }
-      await backing.put(path, enc4.encode(label));
+      await backing.put(path, enc3.encode(label));
     },
     /** The label a tag points at, or null. A tag that does not hold a label is treated as absent. */
     async getTag(repository, tag) {
       const bytes = await backing.get(tagPath(repository, tag));
-      const label = bytes === null ? null : dec4.decode(bytes);
+      const label = bytes === null ? null : dec3.decode(bytes);
       return label !== null && LABEL2.test(label) ? label : null;
     },
     deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag))
   });
 }
-var refuse4, enc4, dec4, LABEL2, CHUNK, MANIFEST_TYPE, CHUNK_TYPE, CONFIG_TYPE, labelOf2, tagPath;
+var refuse4, enc3, dec3, LABEL2, CHUNK, MANIFEST_TYPE, CHUNK_TYPE, CONFIG_TYPE, labelOf2, tagPath;
 var init_store = __esm({
   "store.mjs"() {
     init_hash();
@@ -10167,8 +10167,8 @@ var init_store = __esm({
     refuse4 = (code, message) => {
       throw Object.assign(new Error(message), { code });
     };
-    enc4 = new TextEncoder();
-    dec4 = new TextDecoder();
+    enc3 = new TextEncoder();
+    dec3 = new TextDecoder();
     LABEL2 = /^blake3:[0-9a-f]{64}$/;
     CHUNK = 262144;
     MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json";
@@ -11461,6 +11461,123 @@ var openRooms = (options) => openWord("rooms", options);
 var openSet = (options) => openWord("set", options);
 var openFit = (options) => openWord("fit", options);
 var openKeys = (options) => openWord("keys", options);
+var openScene = (options) => openWord("scene", options);
+
+// window-frame-layers.mjs
+init_hash();
+
+// kappa-layers.mjs
+init_hash();
+
+// kappa-scene.mjs
+init_hash();
+init_store();
+var TILE = 64;
+var TILE_BYTES = TILE * TILE * 4;
+var FORMAT = Object.freeze({ rgbx: 1, bgrx: 2 });
+
+// kappa-layers.mjs
+var BIAS = 16384;
+var MOST = 64;
+var MAGIC5 = new Uint8Array([72, 76, 89, 49]);
+var KIND4 = Object.freeze({ place: 1, order: 2, surface: 3, gone: 4 });
+var refuse5 = (code, message) => {
+  throw Object.assign(new Error(message), { code });
+};
+var layersAsk = (width, height, list) => `${width} ${height} ${list.map((l) => `${l.x + BIAS} ${l.y + BIAS} ${l.w} ${l.h} ${l.solid ? 1 : 0}`).join(" ")}`;
+function layersRead(answer) {
+  const n = answer.split(" ").map(Number);
+  if (n.length % 5 || n.some((v) => !Number.isInteger(v))) refuse5("layers.answer", `not an answer of layers: ${answer}`);
+  const out = [];
+  for (let i = 0; i < n.length; i += 5) out.push({ x: n[i], y: n[i + 1], w: n[i + 2], h: n[i + 3], hidden: n[i + 4] === 1 });
+  return out;
+}
+
+// window-frame-layers.mjs
+var FAR = 16e3;
+var SIDE = 8192;
+var whole = (n) => Math.round(n);
+function solidOf(node, styleOf = globalThis.getComputedStyle) {
+  if (typeof styleOf !== "function") return false;
+  const s = styleOf(node);
+  const m = /^rgba?\(([^)]+)\)$/.exec(s.backgroundColor ?? "");
+  if (!m) return false;
+  const parts = m[1].split(/[,/]/).map((p) => p.trim());
+  const alpha = parts.length > 3 ? Number(parts[3]) : 1;
+  const square = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"].every((k) => parseFloat(s[k] ?? "0") === 0);
+  return alpha === 1 && Number(s.opacity ?? 1) === 1 && square && (s.visibility ?? "visible") === "visible" && (s.backdropFilter ?? "none") === "none";
+}
+function frameLayers({ root, ask, collect, width = () => globalThis.innerWidth, height = () => globalThis.innerHeight, styleOf = globalThis.getComputedStyle, later = (run) => setTimeout(run, 16) }) {
+  let words2 = "", busy = false, again = false, queued = false, asks = 0, seen = null;
+  const marked = /* @__PURE__ */ new Set();
+  const showAll = () => {
+    for (const n of marked) delete n.dataset.layer;
+    marked.clear();
+  };
+  const read = () => {
+    const W = whole(width()), H = whole(height());
+    if (!(W >= 1 && H >= 1 && W <= SIDE && H <= SIDE)) return { list: [], said: "" };
+    const list = [];
+    for (const { key, node } of collect()) {
+      if (list.length === MOST || typeof node?.getBoundingClientRect !== "function") continue;
+      const r = node.getBoundingClientRect(), l = { key, node, x: whole(r.left), y: whole(r.top), w: whole(r.width), h: whole(r.height) };
+      if (l.w < 1 || l.h < 1 || l.w > FAR || l.h > FAR || Math.abs(l.x) > FAR || Math.abs(l.y) > FAR || l.x + BIAS < 0 || l.y + BIAS < 0) continue;
+      l.solid = solidOf(node, styleOf);
+      list.push(l);
+    }
+    return { list, said: list.length ? layersAsk(W, H, list) : "" };
+  };
+  async function settle() {
+    if (busy) {
+      again = true;
+      return;
+    }
+    const { list, said } = read();
+    if (said === words2) return;
+    words2 = said;
+    showAll();
+    seen = null;
+    delete root.dataset.scene;
+    delete root.dataset.layers;
+    if (!said) return;
+    busy = true;
+    try {
+      const plan = layersRead(await ask(said));
+      asks += 1;
+      if (plan.length === list.length && words2 === said) {
+        list.forEach((l, i) => {
+          if (plan[i].hidden) {
+            l.node.dataset.layer = "hidden";
+            marked.add(l.node);
+          }
+        });
+        seen = { name: `blake3:${toHex(blake32(new TextEncoder().encode(said)))}`, layers: list.map((l, i) => ({ key: l.key, ...plan[i] })) };
+        root.dataset.scene = seen.name;
+        root.dataset.layers = `${list.length} ${marked.size}`;
+      }
+    } catch {
+      showAll();
+    }
+    busy = false;
+    if (again) {
+      again = false;
+      await settle();
+    }
+  }
+  const soon = () => {
+    if (queued) return;
+    queued = true;
+    later(() => {
+      queued = false;
+      settle();
+    });
+  };
+  return { soon, settle, get seen() {
+    return seen;
+  }, get asks() {
+    return asks;
+  } };
+}
 
 // window-frame-keys.mjs
 var COMMAND = { search: 1, settings: 2, column: 3, newChat: 4, addTab: 5, closeTab: 6, tab: 7, nextTab: 8, prevTab: 9, home: 10, back: 11, forward: 12, qBox: 13, panel: 14, keys: 15 };
@@ -11731,8 +11848,8 @@ var HOME_VIEWS = 3;
 var HOME_WIDGETS = 12;
 var KAPPA3 = /^[a-z0-9]{2,12}:[0-9a-f]{64}$/;
 var OP2 = Object.freeze({ look: 0, go: 1, place: 2, remove: 3 });
-var enc3 = new TextEncoder();
-var dec3 = new TextDecoder();
+var enc4 = new TextEncoder();
+var dec4 = new TextDecoder();
 var text2 = (value, most) => typeof value === "string" ? value.slice(0, most) : "";
 var shapeOf = (at) => Array.isArray(at) && at.length === 4 && at.every((v) => Number.isInteger(v) && v >= 0 && v <= 1e4) ? [...at] : null;
 function readHome(value) {
@@ -11741,7 +11858,7 @@ function readHome(value) {
   const places = (Array.isArray(value?.places) ? value.places : []).filter((p) => p && typeof p.key === "string" && KAPPA3.test(p.key) && Number.isInteger(p.view) && p.view >= 1 && p.view <= HOME_VIEWS && !seen.has(p.key) && seen.add(p.key)).slice(0, HOME_WIDGETS).map((p) => ({ key: p.key, name: text2(p.name, 40) || "Widget", page: text2(p.page, 40), view: p.view, ...shapeOf(p.at) ? { at: shapeOf(p.at) } : {} }));
   return { now, places };
 }
-var homeBytes = (state) => enc3.encode(JSON.stringify({ now: state.now, places: state.places.map((p) => ({ ...p.at ? { at: p.at } : {}, key: p.key, name: p.name, page: p.page, view: p.view })), schema: HOME_SCHEMA }));
+var homeBytes = (state) => enc4.encode(JSON.stringify({ now: state.now, places: state.places.map((p) => ({ ...p.at ? { at: p.at } : {}, key: p.key, name: p.name, page: p.page, view: p.view })), schema: HOME_SCHEMA }));
 function keptHome({ local = null, open: open2 = null } = {}) {
   let label = null, writing = Promise.resolve();
   const store = open2 ? Promise.resolve().then(open2) : null;
@@ -11768,8 +11885,8 @@ function keptHome({ local = null, open: open2 = null } = {}) {
         const s = await store, at = await s.getTag(HOME_REPOSITORY, HOME_TAG), object = at ? await s.getObject(at) : null;
         if (!object || object.artifactType !== HOME_TYPE) return null;
         label = at;
-        const got = readHome(JSON.parse(dec3.decode(object.bytes)));
-        return dec3.decode(homeBytes(got)) === dec3.decode(homeBytes(this.read())) ? null : got;
+        const got = readHome(JSON.parse(dec4.decode(object.bytes)));
+        return dec4.decode(homeBytes(got)) === dec4.decode(homeBytes(this.read())) ? null : got;
       } catch {
         return null;
       }
@@ -11777,7 +11894,7 @@ function keptHome({ local = null, open: open2 = null } = {}) {
     write(state) {
       const bytes = homeBytes(state);
       try {
-        local?.setItem(HOME_LOCAL, dec3.decode(bytes));
+        local?.setItem(HOME_LOCAL, dec4.decode(bytes));
       } catch {
       }
       if (!store) return writing;
@@ -12087,8 +12204,8 @@ function qMatch({ ask, commands, facts = () => "", canon = (text3) => text3 }) {
       if (c && !out.some((o) => o.say === c.say)) out.push({ what: "do", ...c, from: "words" });
     }
     const asked = weighty(words2), lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-    const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || !asked.length && /\bwhat\b/.test(key);
-    for (const line of lines) if (whole || asked.length && fit(asked, line) >= 0.5) out.push({ what: "fact", text: line.slice(0, 240) });
+    const whole2 = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key) || !asked.length && /\bwhat\b/.test(key);
+    for (const line of lines) if (whole2 || asked.length && fit(asked, line) >= 0.5) out.push({ what: "fact", text: line.slice(0, 240) });
     return out;
   }
   return { answer };
@@ -12105,8 +12222,8 @@ function qHear({ match, rules, facts = () => "" }) {
   function told(words2) {
     const asked = weighty(words2).filter((w) => w.length > 1), key = phrase(words2);
     const lines = String(facts() ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-    const whole = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key);
-    const mine = whole ? lines : asked.length ? lines.filter((l) => named(asked, l)) : [];
+    const whole2 = /\b(page|here|summary|summarise|summarize|everything)\b/.test(key);
+    const mine = whole2 ? lines : asked.length ? lines.filter((l) => named(asked, l)) : [];
     return mine.slice(0, SAID_MOST).map((l) => l.slice(0, 140).replace(/[.\s]+$/, ""));
   }
   async function plainly(words2) {
@@ -12810,7 +12927,7 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
 }
 
 // window-frame.mjs
-var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE, size: SIZE2 } = FRAME_CODES;
+var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND5, theme: THEME2, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
 var personNow = (storage = (() => {
   try {
@@ -12927,7 +13044,7 @@ function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = global
   if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1) return "ios";
   return "";
 }
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), askScene = openScene(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try {
     asked = new URL(location.href).searchParams.get("platform") ?? "";
@@ -12936,6 +13053,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   const platform = platformOf({ asked });
   if (platform) document.documentElement.dataset.platform = platform;
   let state = "";
+  let layers = null;
   let stateKappa = "", modelPin = "";
   const named2 = () => {
     stateKappa = kappa(new TextEncoder().encode(`${modelPin}
@@ -13033,7 +13151,7 @@ ${state}`));
       f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin);
     }
   };
-  const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && view.tabs[view.tab - 1] === KIND4.browser && view.panelMode !== MODE.hidden;
+  const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && view.tabs[view.tab - 1] === KIND5.browser && view.panelMode !== MODE.hidden;
   const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: person }, location.origin);
   let facts = "";
   addEventListener("message", (event) => {
@@ -13103,8 +13221,8 @@ ${state}`));
     } else if (t === "More") {
       moreAt = navMore;
       send(ON.more);
-    } else if (t === "Browser") openKind(KIND4.browser);
-    else if (t === "Machines") openKind(KIND4.linux);
+    } else if (t === "Browser") openKind(KIND5.browser);
+    else if (t === "Machines") openKind(KIND5.linux);
   }));
   const navMore = entries[ENTRIES.indexOf(words("More"))];
   const chatRows = /* @__PURE__ */ new Map();
@@ -13169,7 +13287,7 @@ ${state}`));
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted);
     else if (view) draw();
   });
-  const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND4.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND4.linux) })) }, 0))) }))];
+  const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND5.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND5.linux) })) }, 0))) }))];
   const tree = groups.flatMap((g) => {
     const rows = g.rows;
     const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, g.title, icon("down", "i tw"));
@@ -13680,7 +13798,7 @@ ${state}`));
     else if (!node.style.height) node.style.height = "320px";
   };
   let lifted = 10;
-  function handTile(node, p, grab, size, whole = !size) {
+  function handTile(node, p, grab, size, whole2 = !size) {
     const hold = (handle, sizing2) => handle.addEventListener("pointerdown", (down) => {
       if (down.button !== 0 || down.target.closest(".wb")) return;
       down.preventDefault();
@@ -13734,7 +13852,7 @@ ${state}`));
     });
     hold(grab, false);
     if (size) hold(size, true);
-    else if (whole) hold(node, false);
+    else if (whole2) hold(node, false);
   }
   let offered = [];
   try {
@@ -13783,6 +13901,7 @@ ${state}`));
     drawPick();
   };
   function drawDesk() {
+    layers?.soon();
     if (!desk) return;
     const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w])), placed = new Map(desk.state().places.map((p) => [p.key, p]));
     dotBtns.forEach((b, i) => {
@@ -14045,7 +14164,7 @@ ${state}`));
     "div",
     { id: "home", hidden: "" },
     top,
-    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND4.browser)), quick(words("Machines"), () => openKind(KIND4.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))),
+    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND5.browser)), quick(words("Machines"), () => openKind(KIND5.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))),
     tiles,
     dots
   );
@@ -14342,7 +14461,7 @@ ${state}`));
   veil.addEventListener("click", (e) => {
     if (e.target === veil) send(ON.close);
   });
-  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME2.immersive], ["Dark", ON.theme, THEME2.dark], ["Light", ON.theme, THEME2.light]];
+  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND5).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME2.immersive], ["Dark", ON.theme, THEME2.dark], ["Light", ON.theme, THEME2.light]];
   const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
@@ -14435,7 +14554,7 @@ ${state}`));
     if (scope && !typed2) {
       const short = (key) => el("span", { class: "said", text: `${String(key).slice(0, 15)}\u2026` });
       const rows2 = scope === words("Apps") ? [
-        ...Object.values(KIND4).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+        ...Object.values(KIND5).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
         ...offered.map((w) => row(w.name, "app", () => {
           send(ON.close);
           goHome();
@@ -14525,7 +14644,7 @@ ${state}`));
       send(ON.panelWide, Math.max(1, (view.panelMode === MODE.beside ? view.talkWide : view.panelWide) + (e.key === "ArrowLeft" ? 24 : -24)));
     }
   });
-  const TABBAR = [["Projects", "folder", () => send(ON.column, view?.columnMode === MODE.hidden ? 1 : 3)], ["New chat", "plus", () => newChat()], ["Browser", "globe", () => openKind(KIND4.browser)], ["Machines", ICON_OF.Machines ?? "side", () => openKind(KIND4.linux)], ["More", "more", () => send(ON.account)]];
+  const TABBAR = [["Projects", "folder", () => send(ON.column, view?.columnMode === MODE.hidden ? 1 : 3)], ["New chat", "plus", () => newChat()], ["Browser", "globe", () => openKind(KIND5.browser)], ["Machines", ICON_OF.Machines ?? "side", () => openKind(KIND5.linux)], ["More", "more", () => send(ON.account)]];
   const tabBar = el("nav", { id: "tabbar", "aria-label": words("Hologram") }, ...TABBAR.map(([t, i, press]) => {
     const b = el("button", { class: "tb", type: "button", "data-tab": t }, el("span", { class: "pill" }, icon(i)), el("span", { class: "tl", text: words(t) }));
     b.addEventListener("click", (e) => {
@@ -14538,8 +14657,8 @@ ${state}`));
     if (v.overlay === OVER.account) return "More";
     if (v.columnMode !== MODE.hidden) return "Projects";
     const kind = v.panelMode !== MODE.hidden ? v.tabs[v.tab - 1] : 0;
-    if (kind === KIND4.browser) return "Browser";
-    if (kind === KIND4.linux) return "Machines";
+    if (kind === KIND5.browser) return "Browser";
+    if (kind === KIND5.linux) return "Machines";
     return v.welcome ? "New chat" : "";
   };
   const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || v.size === SIZE2.compact && v.columnMode === MODE.hidden;
@@ -14632,6 +14751,14 @@ ${state}`));
     drawn.built += 1;
     return true;
   };
+  layers = frameLayers({ root, ask: askScene, collect: () => [
+    ...pop.hidden ? [] : [{ key: "window", node: pop }],
+    ...heldNow() && !heldNow().hidden ? [{ key: "page", node: card }] : [],
+    ...[...tileOf].filter(([, node]) => !node.hidden && node.isConnected).map(([key, node]) => ({ key: `tile ${key}`, node })),
+    ...home.hidden ? [] : [{ key: "home", node: home }],
+    ...document.getElementById("wall") ? [{ key: "backdrop", node: document.getElementById("wall") }] : []
+  ] });
+  globalThis.addEventListener?.("resize", () => layers?.soon());
   function draw() {
     const v = view;
     drawn.draws += 1;
@@ -14724,6 +14851,7 @@ ${state}`));
     if (differs3("address", place, named3)) addrText.replaceChildren(...named3 && named3.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named3] : [place]);
     tellSubject();
     tellInView();
+    layers?.soon();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind;
     askPage.classList.toggle("named", browsingNow());

@@ -28,6 +28,8 @@
   /* The wall: the chosen photo behind the whole frame, at this screen's own pixels (window-frame-theme.mjs). */
   #wall { position: fixed; inset: 0; z-index: 0; background: #0b0b0d center / cover no-repeat; }
   #wall[hidden] { display: none; }
+  /* A layer the model marked hidden: wholly behind one solid layer, or off the screen (window-frame-layers.mjs). */
+  [data-layer="hidden"] { visibility: hidden; }
   iframe.held[hidden] { display: none; }
   .overlaid iframe { pointer-events: none; }
   #frame { position: relative; z-index: 1; }

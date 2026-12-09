@@ -11,7 +11,8 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet, openFit, openKeys } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet, openFit, openKeys, openScene } from "./desk-kernel.mjs";
+import { frameLayers } from "./window-frame-layers.mjs";
 import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
@@ -131,12 +132,13 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), askScene = openScene(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
   if (platform) document.documentElement.dataset.platform = platform;
   let state = "";
+  let layers = null; // the frame's layers for the model, made once the frame's pieces exist (below)
   // The state's κ: its numbers, as the model answered them, by BLAKE3. Two screens that hold the same κ show the same
   // Hologram, whatever each draws of it: a phone and a desktop compare this, never pixels.
   // The build is under the hash too (the pinned holo that answers the window word, kernels/kernel.json), so two screens
@@ -643,6 +645,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     drawPick();
   };
   function drawDesk() {
+    layers?.soon();
     if (!desk) return;
     const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w])), placed = new Map(desk.state().places.map((p) => [p.key, p]));
     dotBtns.forEach((b, i) => { b.setAttribute("aria-selected", String(i + 1 === now)); b.tabIndex = i + 1 === now ? 0 : -1; });
@@ -1171,6 +1174,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let lastSaid = null;
   const drawnFrom = new Map(), drawn = { draws: 0, same: 0, built: 0, spared: 0 };
   const differs = (part, ...from) => { const key = from.join("|"); if (drawnFrom.get(part) === key) { drawn.spared += 1; return false; } drawnFrom.set(part, key); drawn.built += 1; return true; };
+  // The frame's layers, front first, for the model to clip and to mark hidden (window-frame-layers.mjs).
+  layers = frameLayers({ root, ask: askScene, collect: () => [
+    ...(pop.hidden ? [] : [{ key: "window", node: pop }]),
+    ...(heldNow() && !heldNow().hidden ? [{ key: "page", node: card }] : []),
+    ...[...tileOf].filter(([, node]) => !node.hidden && node.isConnected).map(([key, node]) => ({ key: `tile ${key}`, node })),
+    ...(home.hidden ? [] : [{ key: "home", node: home }]),
+    ...(document.getElementById("wall") ? [{ key: "backdrop", node: document.getElementById("wall") }] : []),
+  ] });
+  globalThis.addEventListener?.("resize", () => layers?.soon());
   function draw() {
     const v = view;
     drawn.draws += 1;
@@ -1219,6 +1231,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
     tellInView();
+    layers?.soon();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind; askPage.classList.toggle("named", browsingNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
     tabs.classList.toggle("tight", v.panelWide < 360);

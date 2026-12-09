@@ -89,3 +89,31 @@ test("a record that breaks a rule is refused by its code", () => {
   { const { receiver, r } = make(); r[r.length - 20000] ^= 1; refused(() => receiver.take(r), "scene.mismatch"); }
   { const { sender, receiver, r } = make(); receiver.take(r); const again = sender.frame({ order: [2, 1], layers: { 1: wall, 2: { ...win, x: 5 } } }).record; receiver.take(again); refused(() => receiver.take(again), "layers.record"); }
 });
+
+test("the frame's layers: one wholly behind a solid layer is marked hidden, and anything unsure shows", async () => {
+  const { frameLayers, solidOf } = await import("../window-frame-layers.mjs");
+  const ask = openScene({ bytes });
+  const node = (x, y, w, h, style = {}) => ({ dataset: {}, style, getBoundingClientRect: () => ({ left: x, top: y, width: w, height: h }) });
+  const styleOf = (n) => ({ backgroundColor: "rgba(0, 0, 0, 0)", opacity: "1", visibility: "visible", backdropFilter: "none", ...n.style });
+  const page = node(100, 50, 800, 600, { backgroundColor: "rgb(20, 20, 24)" }), tile = node(200, 100, 300, 200), wall = node(0, 0, 1280, 720, { backgroundColor: "rgb(0, 0, 0)" });
+  assert.equal(solidOf(page, styleOf), true);
+  assert.equal(solidOf(node(0, 0, 1, 1, { backgroundColor: "rgba(6, 6, 8, 0.5)" }), styleOf), false, "glass is not solid");
+  assert.equal(solidOf(node(0, 0, 1, 1, { backgroundColor: "rgb(1, 1, 1)", borderTopLeftRadius: "20px" }), styleOf), false, "round corners are not solid");
+  const root = { dataset: {} };
+  let list = [{ key: "page", node: page }, { key: "tile", node: tile }, { key: "backdrop", node: wall }];
+  const layers = frameLayers({ root, ask, collect: () => list, width: () => 1280, height: () => 720, styleOf });
+  await layers.settle();
+  assert.deepEqual([page.dataset.layer, tile.dataset.layer, wall.dataset.layer], [undefined, "hidden", undefined]);
+  assert.equal(root.dataset.layers, "3 1");
+  const name = root.dataset.scene;
+  assert.match(name, /^blake3:[0-9a-f]{64}$/);
+  page.style.backgroundColor = "rgba(6, 6, 8, 0.5)"; // the page turns to glass: nothing is behind a solid layer now
+  await layers.settle();
+  assert.equal(tile.dataset.layer, undefined);
+  assert.notEqual(root.dataset.scene, name, "other layers, another name");
+  // A model that refuses, or does not answer, hides nothing.
+  const tile2 = node(200, 100, 300, 200), page2 = node(100, 50, 800, 600, { backgroundColor: "rgb(20, 20, 24)" }), root2 = { dataset: {} };
+  const closed = frameLayers({ root: root2, ask: async () => "refused: ask scene with its numbers", collect: () => [{ key: "page", node: page2 }, { key: "tile", node: tile2 }], width: () => 1280, height: () => 720, styleOf });
+  await closed.settle();
+  assert.deepEqual([tile2.dataset.layer, root2.dataset.scene], [undefined, undefined]);
+});
