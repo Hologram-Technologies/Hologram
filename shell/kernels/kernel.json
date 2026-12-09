@@ -32,7 +32,6 @@
     "blocking",
     "builtin",
     "resolve",
-    "semver",
     "tree",
     "install",
     "substitute",
@@ -42,11 +41,13 @@
     "appfetch",
     "appexternal",
     "appipc",
-    "appapi"
+    "appapi",
+    "format",
+    "semver"
    ],
-   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
-   "sha256": "sha256:64115e4737067f0039cd5910a95a4ad7afbb8f170f24ce1534fb20ae25b32530",
-   "vectors": 988,
+   "blake3": "blake3:c513018ce7350d9df1662bcfeb6276ebc49cf189ed19bebf12de5eb5e878d81b",
+   "sha256": "sha256:036dbd8124ba4cd14c25e1e0556d138d10cf54e0b5f36d2f11e8c7ddab836fde",
+   "vectors": 1000,
    "source": "https://gethologram.ai/runtime/app.holo"
   },
   {
@@ -84,15 +85,16 @@
     "door",
     "extend",
     "improve",
+    "repair",
     "roster",
     "hold",
     "budget",
     "account",
     "arrive"
    ],
-   "blake3": "blake3:7f81659dc2acba8a15d069dc9be2b26fd0d8237199e4bfdc9318a2ece25fc4cf",
-   "sha256": "sha256:dd9bc9effa97c7f4e72e4b13302df6cc0a3af9a01b12f60b21963b5a19de0b67",
-   "vectors": 558,
+   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
+   "sha256": "sha256:a28f98ab3e239b1ca03fee52d835d48c9f67f9a6b28fe878f9d11b7aaabf0311",
+   "vectors": 594,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
@@ -142,11 +144,12 @@
     "scale",
     "sleep",
     "size",
-    "attach"
+    "attach",
+    "cores"
    ],
-   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
-   "sha256": "sha256:eaf201fef894eaafd95d203f469ad9b588d72059fe74789c4dd3f2c86f0a0482",
-   "vectors": 145,
+   "blake3": "blake3:c644041c5ede2e3a5f8320ac5a626262e4c18f4409f2cd19ef0d53b19fb45618",
+   "sha256": "sha256:6264918c1bdbbff5f21926854b8489be5b457c92bec5840a40f17475cc3f99f9",
+   "vectors": 167,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {

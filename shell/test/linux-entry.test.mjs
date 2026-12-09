@@ -1,0 +1,228 @@
+// The front door's way straight into Linux (linux-entry.mjs): what is done for someone who has come in, and what a
+// refusal says.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { deviceHere, doorPlan, entryPlan, imageOf, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
+
+test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
+  assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
+  assert.equal(entryPlan({ bridge: undefined, later: false }), "nothing");
+  assert.equal(entryPlan({ bridge: {}, later: true }), "nothing");
+  assert.equal(MACHINE, "desktop");
+});
+
+test("a refusal is one plain sentence, with the app's reason when it gives one", () => {
+  assert.equal(refusalWords({ code: "machine.busy" }), "Linux is still starting or going to sleep. Try again in a moment.");
+  assert.equal(refusalWords({ code: "machine.grant" }), "This window may not use the Linux machine.");
+  assert.equal(refusalWords({ code: "machine.failed", message: "Windows Hypervisor Platform is off" }), "Linux could not start on this computer: Windows Hypervisor Platform is off");
+  assert.equal(refusalWords(undefined), "Linux could not start on this computer.");
+});
+
+test("the image is the one the release names, whole, and none otherwise", async () => {
+  assert.deepEqual(await manifestHere(async () => ({ ok: true, json: async () => ({ base: "blake3:ab", parts: {} }) })), { base: "blake3:ab", parts: {} });
+  assert.equal(await manifestHere(async () => ({ ok: false })), null);
+  assert.equal(await manifestHere(async () => { throw new Error("offline"); }), null);
+});
+
+test("getting the image says how far it is, in megabytes, and that it happens once", () => {
+  assert.equal(progressWords({ stage: "disk", done: 120e6, total: 305e6 }), "Getting Linux, this once: 120 of 305 MB");
+  assert.equal(progressWords({ stage: "boot", done: 0, total: 0 }), "Getting Linux, this once");
+  assert.equal(progressWords({ stage: "import", done: 0, total: 1 }), "Getting Linux ready. This happens once.");
+  assert.equal(progressWords(), "Starting Linux");
+});
+
+test("the screen asked for is every device pixel of the box, in whole eights, so it comes up and is never scaled", () => {
+  assert.deepEqual(screenSize(1627, 1217, 1), [1624, 1216]);
+  assert.deepEqual(screenSize(1280, 720, 2), [2560, 1440]);
+  assert.deepEqual(screenSize(1280.5, 719.5, 1.5), [1920, 1072]);
+  assert.deepEqual(screenSize(10, 10, 1), [320, 200]);
+});
+
+test("the door's rule is the proved model's, on every one of its 32 rows", () => {
+  const table = JSON.parse(readFileSync(new URL("./door-table.json", import.meta.url), "utf8"));
+  assert.equal(table.rows.length, 32);
+  for (const row of table.rows) {
+    const facts = { who: row.who === "in", later: row.later === "yes", bridge: row.bridge === "present", peer: row.peer === "offers", wasm: row.wasm === "ready" };
+    assert.equal(doorPlan(facts), row.answer, row.request);
+  }
+  // A value that is not exactly true opens nothing: the model counts a fact only when it is 1.
+  assert.equal(doorPlan({ who: true, bridge: "yes" }), "web");
+  assert.equal(doorPlan({ who: 1, bridge: true }), "welcome");
+  assert.equal(doorPlan(), "welcome");
+});
+
+test("Alpine is the image unless Ubuntu was chosen, and each is its own machine", () => {
+  assert.equal(imageOf(null), "alpine");
+  assert.equal(imageOf("ubuntu"), "ubuntu");
+  assert.equal(imageOf("debian"), "alpine");
+  assert.equal(imageOf("constructor"), "alpine");
+  assert.equal(IMAGES.alpine.id, MACHINE);
+  assert.notEqual(IMAGES.ubuntu.id, IMAGES.alpine.id);
+  assert.deepEqual(IMAGES.alpine.allow, []);
+});
+
+test("Ubuntu's manifest names the published image, in the shape the app's parser reads", () => {
+  const record = JSON.parse(readFileSync(new URL("../machine/ubuntu-base.json", import.meta.url), "utf8"));
+  const hex = /^blake3:[0-9a-f]{64}$/;
+  for (const name of [record.base, record.parts.kernel, record.parts.initrd, record.parts.disk]) assert.match(name, hex);
+  const at = "https://github.com/Hologram-Technologies/Hologram/releases/download/";
+  for (const file of [record.files.boot, record.files.disk]) {
+    assert.ok(file.url.startsWith(at));
+    assert.match(file.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(Number.isSafeInteger(file.bytes));
+  }
+  assert.ok(record.files.disk.url.includes(record.parts.disk.slice(7)));
+  assert.deepEqual(Object.keys(record.files.boot.holds), ["vmlinuz", "agent", "modules"]);
+  assert.equal(typeof record.files.disk.packed, "string");
+  // The app's limits (machine_base.rs): boot 64 MiB, packed 2 GiB, unpacked 16 GiB.
+  assert.ok(record.files.boot.bytes <= 64 * 2 ** 20 && record.files.disk.bytes <= 2 * 2 ** 30 && record.files.disk.unpacked.bytes <= 16 * 2 ** 30);
+});
+
+test("a dense display's ratio becomes the scale Ubuntu draws at, in quarters from 1 to 3", () => {
+  assert.equal(scaleFor(1), 1);
+  assert.equal(scaleFor(2), 2);
+  assert.equal(scaleFor(1.5), 1.5);
+  assert.equal(scaleFor(1.3), 1.25);
+  assert.equal(scaleFor(4), 3);
+  assert.equal(scaleFor(0.5), 1);
+  assert.equal(scaleFor(undefined), 1);
+});
+
+test("Ubuntu starts as its own machine with its manifest, hosts, size and scale; Alpine as before; choosing sleeps one and starts the other", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio };
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 2;
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1280, height: 720 }) };
+    const starts = [], ran = [], slept = [], asked = [];
+    const start = async (bridge, options) => { starts.push(options); return { display: {}, run: async (command) => { ran.push([options.id, command]); }, stop: async () => { slept.push(options.id); } }; };
+    const manifest = async (get, file) => ({ base: "blake3:ab", file });
+    const size = async () => { asked.push("size"); return { name: "medium", processors: 4, memoryMiB: 3072 }; };
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
+    await entry.enter();
+    assert.equal(entry.state.phase, "linux");
+    assert.equal(starts[0].id, "desktop");
+    assert.equal(starts[0].manifest.file, "./machine/native-base.json");
+    assert.deepEqual(starts[0].allow, []);
+    assert.deepEqual([starts[0].width, starts[0].height], [2560, 1440]);
+    assert.deepEqual(ran, []);
+    assert.equal(await entry.choose("debian"), "alpine");
+    assert.equal(await entry.choose("ubuntu"), "ubuntu");
+    assert.deepEqual(slept, ["desktop"]);
+    assert.equal(entry.state.phase, "linux");
+    assert.equal(starts[1].id, "ubuntu");
+    assert.equal(starts[1].manifest.file, "./machine/ubuntu-base.json");
+    assert.deepEqual(starts[1].allow, [...IMAGES.ubuntu.allow]);
+    assert.deepEqual([starts[1].memory, starts[1].vcpus], [3072, 4]);
+    // Alpine keeps the engine's own size; only Ubuntu's is asked.
+    assert.deepEqual([starts[0].memory, starts[0].vcpus], [undefined, undefined]);
+    assert.deepEqual(asked, ["size"]);
+    await Promise.resolve();
+    assert.deepEqual(ran, [["ubuntu", "holo-scale 2"]]);
+    // Without its record Ubuntu is refused in words, never started as whatever the app has.
+    const none = startLinuxEntry({ layer, bridge: {}, manifest: async () => null, start, attach: () => ({ stop() {} }), image: "ubuntu" });
+    await none.enter();
+    assert.equal(none.state.phase, "refused");
+    assert.equal(none.state.reason, "Linux could not start on this computer: the record of the Ubuntu image is not here");
+    assert.equal(starts.length, 2);
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.addEventListener = saved.add;
+    globalThis.removeEventListener = saved.remove;
+    if (saved.ratio === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = saved.ratio;
+  }
+});
+
+test("a size given for the first boot reaches the app's wake as memory and vcpus; none given, none is sent", async () => {
+  const { startNativeMachine } = await import("../machine-native-display.mjs");
+  const woke = [];
+  const bridge = { wake: async (body) => { woke.push(body); return { restored: false, ms: 1 }; }, sleep: async () => ({}) };
+  await startNativeMachine(bridge, { id: "ubuntu", base: "blake3:b", width: 1920, height: 1080, memory: 3072, vcpus: 4 });
+  await startNativeMachine(bridge, { id: "desktop", base: "blake3:b", width: 1920, height: 1080, memory: "lots" });
+  assert.deepEqual(woke[0], { id: "ubuntu", base: "blake3:b", allow: [], width: 1920, height: 1080, memory: 3072, vcpus: 4 });
+  assert.deepEqual(woke[1], { id: "desktop", base: "blake3:b", allow: [], width: 1920, height: 1080 });
+});
+
+test("a machine's size is asked once and kept: later starts use the kept one, whatever the word would say now", async () => {
+  const kept = new Map();
+  const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  let asks = 0;
+  const first = await sizeKept("ubuntu", async () => { asks++; return { name: "medium", processors: 4, memoryMiB: 3072 }; }, store);
+  const later = await sizeKept("ubuntu", async () => { asks++; return { name: "small", processors: 2, memoryMiB: 2048 }; }, store);
+  assert.deepEqual(first, { processors: 4, memoryMiB: 3072 });
+  assert.deepEqual(later, first);
+  assert.equal(asks, 1);
+  // A word that cannot be asked, or an answer that is no size, gives none and keeps nothing.
+  assert.equal(await sizeKept("other", async () => { throw new Error("fleet.size"); }, store), null);
+  assert.equal(await sizeKept("other", async () => ({ processors: 0, memoryMiB: "2048" }), store), null);
+  assert.equal(kept.has("holo.linux-size:other"), false);
+  // No store at all still gives the answer.
+  assert.deepEqual(await sizeKept("ubuntu", async () => ({ processors: 2, memoryMiB: 2048 }), null), { processors: 2, memoryMiB: 2048 });
+});
+
+test("the device is what the app says it has, else what the page sees", async () => {
+  assert.deepEqual(await deviceHere({ device: async () => ({ memoryGiB: 32, processors: 16 }) }, {}), { memoryGiB: 32, processors: 16 });
+  assert.deepEqual(await deviceHere({}, { deviceMemory: 8, hardwareConcurrency: 12 }), { memoryGiB: 8, processors: 12 });
+  assert.deepEqual(await deviceHere({ device: async () => { throw new Error("no"); } }, { deviceMemory: 4, hardwareConcurrency: 2 }), { memoryGiB: 4, processors: 2 });
+});
+
+test("the size word, asked for a desktop as the page asks it, gives a desktop at least 2 processors and 2048 MiB", async () => {
+  const { fleetKernel, sizeFor } = await import("../fleet.mjs");
+  const { kernels } = await import("./helpers.mjs");
+  const fleet = fleetKernel(kernels);
+  for (const device of [{ memoryGiB: 8, processors: 4 }, { memoryGiB: 32, processors: 16 }, {}]) {
+    const size = await sizeFor(fleet, device, "desktop");
+    assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 3072, JSON.stringify(size));
+  }
+});
+
+test("a splash is told the wait's sentence and how far it is in one box, and is ended once, by the screen or by a refusal", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener };
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1280, height: 720 }) };
+    const calls = []; let ended = 0;
+    const splash = (box, words, progress) => { calls.push([box, words, progress]); return () => { ended += 1; }; };
+    const start = async (bridge, options) => {
+      options.onProgress({ stage: "disk", done: 50e6, total: 200e6 });
+      options.onProgress({ stage: "import" });
+      assert.equal(layer.children[0], calls[0][0]);
+      assert.equal(layer.children[0].children[0].textContent, "Getting Linux ready. This happens once.");
+      return { display: {}, stop: async () => {} };
+    };
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest: async () => ({ base: "blake3:ab" }), start, attach: () => ({ stop() {} }), image: "alpine", splash });
+    await entry.enter();
+    assert.deepEqual(calls.map(([, words, progress]) => [words, progress]), [["Starting Linux", null], ["Getting Linux, this once: 50 of 200 MB", 0.25], ["Getting Linux ready. This happens once.", null]]);
+    assert.ok(calls.every(([box]) => box === calls[0][0]));
+    assert.equal(entry.state.phase, "linux");
+    assert.equal(ended, 1);
+    await entry.leave();
+    assert.equal(ended, 1);
+
+    // A refusal ends it once too, and a splash that throws leaves the plain sentence.
+    let ends = 0;
+    const refused = startLinuxEntry({ layer, bridge: {}, manifest: async () => ({ base: "blake3:ab" }), start: async () => { throw Object.assign(new Error("no"), { code: "machine.failed" }); }, attach: () => ({ stop() {} }), image: "alpine", splash: () => () => { ends += 1; } });
+    await refused.enter();
+    assert.equal(refused.state.phase, "refused");
+    assert.equal(ends, 1);
+    let said = "";
+    const plain = startLinuxEntry({ layer, bridge: {}, manifest: async () => ({ base: "blake3:ab" }), start: async () => { said = layer.children[0].children[0].textContent; return { display: {}, stop: async () => {} }; }, attach: () => ({ stop() {} }), image: "alpine", splash: () => { throw new Error("broken"); } });
+    await plain.enter();
+    assert.equal(said, "Starting Linux");
+    assert.equal(plain.state.phase, "linux");
+  } finally {
+    globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
+  }
+});
+
+test("a machine whose screen cannot be read is said so in words, never left as a black box", () => {
+  assert.equal(screenWords(new Error("the screen came in a form this page cannot read")), "Linux started, but its screen could not be shown: the screen came in a form this page cannot read");
+  assert.equal(screenWords(), "Linux started, but its screen could not be shown.");
+});

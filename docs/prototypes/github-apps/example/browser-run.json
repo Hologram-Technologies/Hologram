@@ -1,0 +1,107 @@
+{
+ "address": "gabrielecirulli/2048",
+ "browser": "141.0.7390.37",
+ "runs": [
+  {
+   "start": "repeat",
+   "read": 13,
+   "handed": 0,
+   "door": 28,
+   "frame": 27,
+   "total": 68.10000000149012,
+   "outsideRequests": 0
+  },
+  {
+   "start": "repeat",
+   "read": 18.5,
+   "handed": 0,
+   "door": 41.70000000298023,
+   "frame": 20.600000001490116,
+   "total": 80.80000000447035,
+   "outsideRequests": 0
+  },
+  {
+   "start": "repeat",
+   "read": 12.100000001490116,
+   "handed": 0,
+   "door": 37.19999999552965,
+   "frame": 22.30000000447035,
+   "total": 71.60000000149012,
+   "outsideRequests": 0
+  }
+ ],
+ "first": {
+  "times": {
+   "start": "first",
+   "github": 259.29999999701977,
+   "github.resolve": 94.5,
+   "github.tree": 20.100000001490116,
+   "github.fetch": 129.29999999701977,
+   "github.git": 3.600000001490116,
+   "github.kappa": 11.299999997019768,
+   "kept": 75.29999999701977,
+   "lexleanReady": 336.79999999701977,
+   "projected": 143,
+   "recorded": 12.399999998509884,
+   "handed": 35,
+   "door": 155.39999999850988,
+   "frame": 56.70000000298023,
+   "total": 704.6000000014901
+  },
+  "files": 34,
+  "fetched": 603765,
+  "calls": 2,
+  "record": "blake3:dd89480a42e31e1814a807b9f0d64e2bf82ec1849038958454a73a2f966cbb6b",
+  "plan": [
+   {
+    "step": "hold",
+    "fields": [
+     "blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23"
+    ]
+   },
+   {
+    "step": "page",
+    "fields": [
+     "index.html",
+     1024,
+     768
+    ]
+   }
+  ],
+  "app": {
+   "owner": "gabrielecirulli",
+   "repo": "2048",
+   "commit": "478b6ec346e3787f589e4af751378d06ded4cbbc",
+   "tree": "693fbb47db2d71aa65cc0e566a288473970233e6",
+   "manifest": "blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23",
+   "entry": "index.html",
+   "kind": 1,
+   "lane": 1,
+   "memory": 0,
+   "disk": 0
+  },
+  "hosts": [],
+  "outsideRequests": 35,
+  "hosts_asked": [
+   "api.github.com",
+   "raw.githubusercontent.com"
+  ]
+ },
+ "appSeen": {
+  "title": "2048",
+  "tiles": 2,
+  "scripts": 10,
+  "font": true,
+  "origin": "http://127.0.0.1:8395"
+ },
+ "reachOutside": "refused: Failed to fetch",
+ "unlisted": "404 refused",
+ "spoiled": "409 refused",
+ "errors": [
+  "Refused to connect to 'https://api.github.com/zen' because it violates the following Content Security Policy directive: \"connect-src 'self'\".\n",
+  "Fetch API cannot load https://api.github.com/zen. Refused to connect because it violates the document's Content Security Policy.",
+  "Failed to load resource: the server responded with a status of 404 ()",
+  "Failed to load resource: the server responded with a status of 409 ()",
+  "Failed to load resource: the server responded with a status of 409 ()"
+ ]
+}

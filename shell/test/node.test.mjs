@@ -16,7 +16,7 @@ import { createVfs } from "../vfs.mjs";
 import { createNetwork } from "../network.mjs";
 import { kernels } from "./helpers.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 const text = async (stream) => { let out = ""; await stream.pipeTo(new WritableStream({ write(chunk) { out += chunk; } })); return out.replace(/\r\n/g, "\n"); };
 
 /** Runs `argv` over `files` ({ path: text }) in /w, by the runtime; gives { stdout, code, vfs }. */
@@ -247,6 +247,28 @@ parentPort.on("message", (m) => {
 });
 `,
   },
+  "modules: how each file is read, by its extension and its package's type (HK-41 format)": {
+    "main.mjs": `
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const esm = await import("./esm/a.js"), plain = require("./plain/a.js"), cjsType = require("./cjs/a.js");
+const m = await import("./x.mjs"), c = require("./y.cjs"), data = require("./data.json"), other = require("./z.txt.js.other");
+const cjsInEsm = await import("./esm/b.cjs"), mjsInCjs = await import("./cjs/b.mjs");
+console.log(esm.kind, plain.kind, cjsType.kind, m.kind, c.kind, data.kind, other.kind, cjsInEsm.default.kind, mjsInCjs.kind);
+`,
+    "esm/package.json": `{ "type": "module" }`,
+    "esm/a.js": `export const kind = typeof require === "undefined" ? "esm" : "cjs";`,
+    "esm/b.cjs": `module.exports = { kind: typeof require === "function" ? "cjs" : "esm" };`,
+    "plain/package.json": `{ "name": "plain" }`,
+    "plain/a.js": `module.exports = { kind: typeof module === "object" ? "cjs" : "esm" };`,
+    "cjs/package.json": `{ "type": "commonjs" }`,
+    "cjs/a.js": `exports.kind = "cjs";`,
+    "cjs/b.mjs": `export const kind = typeof require === "undefined" ? "esm" : "cjs";`,
+    "x.mjs": `export const kind = "esm";`,
+    "y.cjs": `exports.kind = "cjs";`,
+    "data.json": `{ "kind": "json" }`,
+    "z.txt.js.other": `exports.kind = "cjs";`,
+  },
   "worker_threads: receiveMessageOnPort reads at once, after Atomics.wait in a worker, as Angular's compiler does": {
     "main.js": `
 const { Worker, MessageChannel, receiveMessageOnPort } = require("worker_threads");
@@ -339,6 +361,42 @@ counter.setEncoding("utf8");
 const parts = [];
 counter.on("data", (d) => parts.push(d));
 counter.on("end", () => console.log("counted", parts.join(",")));
+` },
+  // send (under serve-static, so express.static) makes its stream the older way: Stream.call(this) under util.inherits.
+  // Each stream class, and EventEmitter, is a function there, called on an object it did not make, or without new.
+  "stream: the classes are functions, as older packages call them (util.inherits, Stream.call(this))": { "main.js": `
+const util = require("util");
+const EventEmitter = require("events");
+const Stream = require("stream");
+const { Readable, Writable, Duplex, Transform, PassThrough } = Stream;
+function Old() { Stream.call(this); this.mine = true; }
+util.inherits(Old, Stream);
+const old = new Old();
+console.log("Stream", old instanceof Stream, old instanceof EventEmitter, old.mine, typeof old.pipe);
+function Emitter() { EventEmitter.call(this); }
+util.inherits(Emitter, EventEmitter);
+const e = new Emitter(); e.on("x", (v) => console.log("emitted", v)); e.emit("x", 1);
+function Source(options) { Readable.call(this, options); this.n = 0; }
+util.inherits(Source, Readable);
+Source.prototype._read = function () { this.n += 1; this.push(this.n <= 3 ? String(this.n) : null); };
+const got = [];
+new Source().on("data", (d) => got.push(d.toString())).on("end", () => console.log("Readable.call", got.join(",")));
+function Sink(options) { Writable.call(this, options); this.seen = []; }
+util.inherits(Sink, Writable);
+Sink.prototype._write = function (chunk, _enc, cb) { this.seen.push(chunk.toString()); cb(); };
+const sink = new Sink(); sink.on("finish", () => console.log("Writable.call", sink.seen.join(","))); sink.write("a"); sink.end("b");
+function Upper(options) { Transform.call(this, options); }
+util.inherits(Upper, Transform);
+Upper.prototype._transform = function (chunk, _enc, cb) { cb(null, chunk.toString().toUpperCase()); };
+const up = new Upper(); const ups = []; up.on("data", (d) => ups.push(d.toString())); up.on("end", () => console.log("Transform.call", ups.join(""))); up.write("ab"); up.end("c");
+function Both(options) { Duplex.call(this, options); }
+util.inherits(Both, Duplex);
+console.log("Duplex.call", new Both() instanceof Readable, typeof new Both().write);
+const bare = Readable({ read() {} }), through = PassThrough();
+console.log("without new", bare instanceof Readable, through instanceof Transform, Writable({ write(_c, _e, cb) { cb(); } }) instanceof Stream);
+class Modern extends Readable { _read() { this.push(null); } }
+new Modern().on("end", () => console.log("class extends", true)).resume();
+console.log("names", Stream.name, Readable.name, Writable.name, Duplex.name, Transform.name, PassThrough.name, typeof Readable.from);
 ` },
   "readline, vm, async_hooks": { "main.js": `
 const readline = require("readline");
@@ -720,7 +778,7 @@ console.log(u.hostname, u.port, u.pathname, u.searchParams.get("y"), url.parse("
 // Programs whose independent asynchronous chains interleave: Node runs process.nextTick callbacks ahead of promise
 // callbacks, which this runtime does not reproduce exactly (one queue), so their lines are compared as a set: every
 // line Node prints, and no other, in whatever order the chains end.
-const ANY_ORDER = new Set(["stream: Readable, Writable, Transform, pipeline, backpressure", "readline, vm, async_hooks"]);
+const ANY_ORDER = new Set(["stream: Readable, Writable, Transform, pipeline, backpressure", "stream: the classes are functions, as older packages call them (util.inherits, Stream.call(this))", "readline, vm, async_hooks"]);
 const lineSet = (text) => text.split("\n").sort().join("\n");
 for (const [name, files] of Object.entries(CORPUS)) {
   test(`${name}: what real Node prints, and its exit code`, async () => {
