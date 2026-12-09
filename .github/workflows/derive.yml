@@ -1,49 +1,54 @@
-# Derives the repository's derived files (tools/derive.mjs) on a runner and hands them back as an artifact, for when
-# a contributor's machine cannot build a kernel. It commits nothing: the files are downloaded, read and committed by
-# a person. Run by hand on a branch, or by a pull request that changes this file.
+# ON THIS BRANCH ONLY (core/measure-main-red, not for merging): this file stands in for a measurement workflow,
+# because a workflow can be run by hand only when a file of its name is on the default branch. It runs the two WebKit
+# tests that failed on main at 118fb56e, alone and several times, at that commit and at the one before it.
+# Run by hand only. It commits and publishes nothing.
 name: derive
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".github/workflows/derive.yml"
 permissions:
   contents: read
-concurrency:
-  group: derive-${{ github.ref }}
-  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: shell
 jobs:
-  derive:
+  measure:
+    name: webkit alone at ${{ matrix.sha }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        sha: [118fb56e243c6134a22a3b6666f06f7913e911b1, 4389a774cb2cf9c5584d5b95590b586d60497700]
     steps:
-      - name: Check out the branch itself, with its history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
-      - name: Node.js 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - name: The commit under test
+        working-directory: .
+        run: git checkout --detach ${{ matrix.sha }} && git log -1 --format='%h %s'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - name: The base to derive against
-        run: git fetch --no-tags origin main:refs/remotes/origin/main
-      - name: Derive
-        env:
-          PRISM_TELEMETRY: "0"
-        run: node tools/derive.mjs --base origin/main
-      - name: What was derived
-        run: |
-          git status --short
-          mkdir -p "$RUNNER_TEMP/derived"
-          { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u > "$RUNNER_TEMP/derived/FILES"
-          while IFS= read -r path; do mkdir -p "$RUNNER_TEMP/derived/$(dirname "$path")"; cp "$path" "$RUNNER_TEMP/derived/$path"; done < "$RUNNER_TEMP/derived/FILES"
-          cat "$RUNNER_TEMP/derived/FILES"
-      - name: Hand the derived files back
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Keep the pinned toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          name: derived
-          path: ${{ runner.temp }}/derived
-          include-hidden-files: true
-          retention-days: 7
+          path: shell/test/.toolchain
+          key: toolchain-${{ hashFiles('shell/toolchain-pin.mjs') }}
+      - name: Install the browser
+        run: |
+          npm install -g playwright@1.56.1
+          npx playwright install --with-deps webkit
+      - name: The two tests, alone, six times each
+        env:
+          BROWSERS: webkit
+        run: |
+          node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs
+          for i in 1 2 3 4 5 6; do
+            echo "MEASURE terminal round $i starts, available $(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo) MiB"
+            node --test --test-timeout=420000 "--test-name-pattern=Terminal runs init" test/toolchain.browser.test.mjs > "$RUNNER_TEMP/t.txt" 2>&1 || true
+            grep -E "^(not ok|ok) |^# webkit: init|error:|duration_ms" "$RUNNER_TEMP/t.txt" | sed "s/^/MEASURE terminal $i: /" | head -8
+            echo "MEASURE embedder round $i starts"
+            node --test --test-timeout=420000 "--test-name-pattern=pinned embedder" test/agent-semantic.browser.test.mjs > "$RUNNER_TEMP/e.txt" 2>&1 || true
+            grep -E "^(not ok|ok) |error:|duration_ms" "$RUNNER_TEMP/e.txt" | sed "s/^/MEASURE embedder $i: /" | head -6
+          done
