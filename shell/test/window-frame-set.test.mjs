@@ -80,3 +80,12 @@ test("where the app keeps them, what it holds is believed and each change is han
   await odd.settled();
   assert.equal(odd.on("askBeforeEveryCommand"), true);
 });
+
+test("a change the app does not keep does not stand", async () => {
+  const native = { get: async () => [0, 1, 1, 0, 1, 1], set: async () => { throw Object.assign(new Error("the change was not allowed"), { code: "settings.refused" }); } };
+  const s = qSet({ ask: real, native });
+  await s.settled();
+  assert.equal(await s.flip("askBeforeQWrites", { byPerson: true }), false);
+  assert.equal(s.on("askBeforeQWrites"), true);
+  assert.equal(s.counts.refused, 1);
+});

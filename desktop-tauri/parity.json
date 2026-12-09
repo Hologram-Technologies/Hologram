@@ -182,12 +182,12 @@
   {
    "id": "settings",
    "capability": "hologram-settings",
-   "app": "the six switches of Settings kept in the app's own data folder (desktop-tauri/src-tauri/src/settings.rs), read and written by Hologram's own window only; which switch changes is decided by ui/app/src/QSet.lex.tex in the page",
+   "app": "the six switches of Settings kept in the app's own data folder (desktop-tauri/src-tauri/src/settings.rs), read and written by Hologram's own window only; which switch changes is decided by ui/app/src/QSet.lex.tex in the page; a change that relaxes a guard is put to the person by the app itself in the system's own box, and is not kept without a yes (Windows today; elsewhere the app refuses to relax a guard)",
    "browser": {
     "form": "module",
     "module": "window-frame-set.mjs",
     "export": "qSet",
-    "how": "the same six switches, decided by the same model, kept in the tab's own storage for this site",
+    "how": "the same six switches, decided by the same model, kept in the tab's own storage for this site; a tab has no box of the system's, so there the model's rule alone stands: no change but by a press the browser says a person made",
     "cost": "none in speed; in a tab the values are kept by the browser, so clearing the site's data sets them back, and nothing outside the page can read them"
    }
   }

@@ -11916,10 +11916,11 @@ function qSet({ ask, store = null, native = null, onChange = () => {
         counts.refused += 1;
         return false;
       }
-      const changed = op !== OP3.look;
+      if (native && op !== OP3.look && !await native.set(n).then(() => true, () => false)) {
+        counts.refused += 1;
+        return false;
+      }
       bits = n;
-      if (native && changed) await native.set(bits).catch(() => {
-      });
       try {
         store?.setItem(SET_KEPT, JSON.stringify(bits));
       } catch {

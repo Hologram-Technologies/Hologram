@@ -32,9 +32,10 @@ export function qSet({ ask, store = null, native = null, onChange = () => {} }) 
       const answer = String(await ask([op, at, byPerson ? 1 : 0, ...bits].join(" ")));
       const n = answer.split(" ").map(Number);
       if (answer.startsWith("refused") || n.length !== FIRST.length || n.some((b) => b !== 0 && b !== 1)) { counts.refused += 1; return false; }
-      const changed = op !== OP.look;
+      // In the app a change stands only once the app has kept it: it may put the change to the person itself, and a no
+      // (or an app that cannot ask) leaves every switch as it was.
+      if (native && op !== OP.look && !(await native.set(n).then(() => true, () => false))) { counts.refused += 1; return false; }
       bits = n;
-      if (native && changed) await native.set(bits).catch(() => {});
       try { store?.setItem(SET_KEPT, JSON.stringify(bits)); } catch { /* not kept: it stands until the page goes */ }
       onChange();
       return true;
