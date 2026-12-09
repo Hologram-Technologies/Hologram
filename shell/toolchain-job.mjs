@@ -733,6 +733,14 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
   globalThis.onmessage = async ({ data }) => {
     globalThis.__stage = (text) => globalThis.postMessage({ say: { fd: 2, text: `STAGE ${text}` } });
     globalThis.__stage(`message received: ${data?.job?.command}, modules ${data?.job?.modules?.length ?? "held"}, lexlean bytes ${data?.job?.lexlean?.bytes?.length ?? "held"}, files ${data?.job?.project?.files?.length ?? "?"}, extra ${data?.job?.project?.extra?.length ?? 0}`);
+    {
+      const t0 = performance.now(); let x = 0; for (let i = 0; i < 30000000; i += 1) x = (x + i * 7) | 0; const js = Math.round(performance.now() - t0);
+      // A tiny wasm module: one function that loops n times adding; (func (param i32) (result i32)).
+      const bytes = new Uint8Array([0,97,115,109,1,0,0,0,1,6,1,96,1,127,1,127,3,2,1,0,7,5,1,1,102,0,0,10,27,1,25,1,1,127,3,64,32,1,32,0,106,33,1,32,0,65,1,107,34,0,13,0,11,32,1,11]);
+      let wasm = -1; try { const inst = new WebAssembly.Instance(new WebAssembly.Module(bytes)); const t1 = performance.now(); inst.exports.f(30000000); inst.exports.f(30000000); inst.exports.f(30000000); wasm = Math.round(performance.now() - t1); } catch (error) { wasm = String(error).slice(0, 80); }
+      let grow = "?"; try { const mem = new WebAssembly.Memory({ initial: 1, maximum: 65536 }); mem.grow(4096); grow = `${mem.buffer.byteLength}`; } catch (error) { grow = String(error).slice(0, 80); }
+      globalThis.__stage(`bench: 30M JS loop ${js} ms, 90M wasm loop ${wasm} ms, a 256 MiB wasm memory ${grow}, isolated ${globalThis.crossOriginIsolated}, cores ${navigator.hardwareConcurrency}, location ${String(globalThis.location?.href).slice(0, 60)}`);
+    }
     try {
       const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));

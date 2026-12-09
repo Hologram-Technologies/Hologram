@@ -229,6 +229,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       measure(name, "page open");
       const first = await s.choose();
       measure(name, "Hologram opened as a project");
+      for (const frame of page.frames()) console.log("MEASURE frame:", await frame.evaluate(() => `${location.pathname} isolated ${globalThis.crossOriginIsolated} top ${window === window.top} sandbox ${window.frameElement?.getAttribute?.("sandbox") ?? "-"} origin ${location.origin}`).catch((e) => String(e).slice(0, 100)));
       // From the site itself, by content: the index names each file's label, and each distinct label was fetched once
       // from this origin and held to itself. No other host was asked.
       assert.equal(first.from, "site");
