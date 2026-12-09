@@ -79,7 +79,7 @@ test("a control pressed in the column is said to the widget's own page, and to n
   const heard = [];
   await dock.notice(says(MUSIC, "playing", { next: true }), { page: "Browser", to: (m) => heard.push(m) });
   assert.equal(dock.press(MUSIC, "pause"), true);
-  assert.equal(dock.press(MUSIC, "erase"), false, "only play, pause and next");
+  assert.equal(dock.press(MUSIC, "erase"), false, "only the controls a widget has");
   assert.equal(dock.press(VIDEO, "play"), false, "a widget not heard from has no page to tell");
   assert.deepEqual(heard, [{ hologramFrame: 1, type: "widget", key: MUSIC, do: "pause" }]);
 });
@@ -101,4 +101,25 @@ test("a session numbers eight widgets, and a ninth takes the place of one the co
   await dock.notice(says(key(9), "playing"), { page: "Browser" });
   assert.deepEqual(keys(dock), [key(9)]);
   assert.equal(dock.counts.refused, 0);
+});
+
+test("a search typed on a card is asked of the widget's page, what it found is listed, and a pick is said back", async () => {
+  const dock = qDock({ ask });
+  const heard = [];
+  const to = (m) => heard.push(m);
+  await dock.notice(says(MUSIC, "playing", { search: true, prev: true }), { page: "Browser", to });
+  assert.equal(dock.press(MUSIC, "search", "   "), false, "no words, nothing asked");
+  assert.equal(dock.press(MUSIC, "search", "  kanye  "), true);
+  await dock.notice(says(MUSIC, "playing", { search: true, found: { text: "kanye", items: [{ id: "t1", title: "Runaway", by: "Kanye West", art: "https://elsewhere.test/a.png" }, { id: "", title: "no id" }, ...Array.from({ length: 9 }, (_, i) => ({ id: `x${i}`, title: `T${i}` }))] } }), { page: "Browser", to });
+  const card = dock.cards()[0];
+  assert.deepEqual([card.found.text, card.found.items.length, card.found.items[0]], ["kanye", 6, { id: "t1", title: "Runaway", by: "Kanye West", art: "" }]);
+  await dock.notice(says(MUSIC, "playing", { search: true, at: 12 }), { page: "Browser", to });
+  assert.equal(dock.cards()[0].found.items.length, 6, "a notice of the time leaves what was found");
+  assert.equal(dock.press(MUSIC, "pick", "t1"), true);
+  assert.equal(dock.press(MUSIC, "seek", 30.5), true);
+  assert.equal(dock.press(MUSIC, "seek", "soon"), false);
+  assert.equal(dock.press(MUSIC, "prev"), true);
+  dock.forget(MUSIC);
+  assert.equal(dock.cards()[0].found, null);
+  assert.deepEqual(heard.map((m) => [m.do, m.text ?? m.id ?? m.at ?? null]), [["search", "kanye"], ["pick", "t1"], ["seek", 30.5], ["prev", null]]);
 });

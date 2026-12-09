@@ -11102,7 +11102,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
 
 // device.mjs
@@ -11450,22 +11450,25 @@ var KAPPA2 = /^[a-z0-9]{2,12}:[0-9a-f]{64}$/;
 var DOCK_KEPT = "holo.dock.1";
 var OP = Object.freeze({ look: 0, anchor: 1, unanchor: 2, plays: 3, stops: 4, gone: 5 });
 var STATES = ["playing", "paused", "gone"];
+var FOUND_MOST = 6;
+var DOES = ["play", "pause", "next", "prev", "seek", "search", "pick"];
 var text = (value, most) => typeof value === "string" ? value.slice(0, most) : "";
 var seconds = (value) => Number.isFinite(value) && value >= 0 ? Math.min(value, 36e4) : 0;
 function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
   if (!data || data.hologramFrame !== 1 || data.type !== "widget" || typeof data.key !== "string" || !KAPPA2.test(data.key) || !STATES.includes(data.state)) return null;
-  let art = "";
-  if (typeof data.art === "string" && data.art.length <= 4e5) {
-    if (/^data:image\/(png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/.test(data.art)) art = data.art;
-    else {
-      try {
-        const u = new URL(data.art, `${origin}/`);
-        if (origin && u.origin === origin) art = u.href;
-      } catch {
-      }
+  const picture = (value) => {
+    if (typeof value !== "string" || value.length > 4e5) return "";
+    if (/^data:image\/(png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
+    try {
+      const u = new URL(value, `${origin}/`);
+      return origin && u.origin === origin ? u.href : "";
+    } catch {
+      return "";
     }
-  }
-  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art, at: seconds(data.at), length: seconds(data.length), next: data.next === true };
+  };
+  const f = data.found;
+  const found = f && typeof f === "object" && Array.isArray(f.items) ? { text: text(f.text, 80), items: f.items.filter((i) => i && typeof i.id === "string" && i.id.length > 0 && i.id.length <= 120).slice(0, FOUND_MOST).map((i) => ({ id: i.id, title: text(i.title, 120), by: text(i.by, 120), art: picture(i.art) })) } : null;
+  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 function keptAnchors(store, name = DOCK_KEPT) {
   return {
@@ -11487,7 +11490,7 @@ function keptAnchors(store, name = DOCK_KEPT) {
 }
 function qDock({ ask, kept = null, onChange = () => {
 } }) {
-  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, to: null, loaded: false }));
+  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, prev: false, search: false, found: null, to: null, loaded: false }));
   let table2 = list.flatMap((_, i) => [i + 1, 1]), shown2 = [], view = 0, viewing = "", chain2 = Promise.resolve();
   const counts = { asked: 0, refused: 0 };
   const flagOf = (w) => {
@@ -11541,7 +11544,7 @@ function qDock({ ask, kept = null, onChange = () => {
         if (!w) return chain2;
       }
       const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
-      list[w - 1] = { ...n, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, page: page || was.page || "", to, loaded: n.state !== "gone" };
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
       if (changed) return run(n.state === "playing" ? OP.plays : OP.stops, w);
@@ -11558,12 +11561,30 @@ function qDock({ ask, kept = null, onChange = () => {
     },
     anchor: (key) => at(key) ? run(OP.anchor, at(key)) : chain2,
     unanchor: (key) => at(key) ? run(OP.unanchor, at(key)) : chain2,
-    /** Press a control of a held widget: the page does it and says so in its next notice. */
-    press(key, what) {
+    /** Press a control of a held widget: the page does it and says so in its next notice. `value` is the seconds to seek to, the text to search, or the id picked. */
+    press(key, what, value) {
       const w = list[at(key) - 1];
-      if (!w?.to || !["play", "pause", "next"].includes(what)) return false;
-      w.to({ hologramFrame: 1, type: "widget", key, do: what });
+      if (!w?.to || !DOES.includes(what)) return false;
+      const message = { hologramFrame: 1, type: "widget", key, do: what };
+      if (what === "seek") {
+        if (!Number.isFinite(value)) return false;
+        message.at = seconds(value);
+      }
+      if (what === "search") {
+        message.text = text(value, 80).trim();
+        if (!message.text) return false;
+      }
+      if (what === "pick") {
+        message.id = text(value, 120);
+        if (!message.id) return false;
+      }
+      w.to(message);
       return true;
+    },
+    /** Forget what a search found (the person closed it). */
+    forget(key) {
+      const w = list[at(key) - 1];
+      if (w) w.found = null;
     },
     /** What the column holds now, in the model's order. */
     cards: () => shown2.flatMap((w) => list[w - 1] ? [{ ...list[w - 1], to: void 0, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : []),
@@ -12211,6 +12232,7 @@ var ICONS = {
   play: [["path", { d: "M5.2 3.4v9.2L12.6 8z", fill: "currentColor", stroke: "none" }]],
   pause: [["path", { d: "M5.4 3.6v8.8M10.6 3.6v8.8" }]],
   next: [["path", { d: "M4 3.8v8.4L10.2 8z", fill: "currentColor", stroke: "none" }], ["path", { d: "M12 3.8v8.4" }]],
+  prev: [["path", { d: "M12 3.8v8.4L5.8 8z", fill: "currentColor", stroke: "none" }], ["path", { d: "M4 3.8v8.4" }]],
   pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
   note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
@@ -12270,7 +12292,7 @@ var el = (tag, attrs = {}, ...kids) => {
   return e;
 };
 var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+var ICON_OF = { "Show Q": "chat", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), liveOrb = null, wallHeld: wallHeld2 = null, openMemory = null, host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
@@ -12503,8 +12525,37 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   acct.prepend(el("span", { class: "av", text: SAMPLE.person.name[0] }));
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
   const pageKind = (page) => view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0;
+  let seeking = null;
+  const foundList = (w) => {
+    const items = w.found?.items ?? [];
+    const list2 = el("div", { class: "wfound", role: "listbox", "aria-label": words("Search") }, ...items.map((i) => {
+      const row2 = el("button", { class: "wrow", type: "button", role: "option" }, i.art ? el("img", { class: "art", src: i.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note")), el("span", { class: "tt" }, el("b", { text: i.title || i.id }), el("span", { text: i.by })));
+      row2.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dock.press(w.key, "pick", i.id);
+        stopSeeking();
+      });
+      return row2;
+    }));
+    list2.hidden = items.length === 0;
+    return list2;
+  };
+  const stopSeeking = () => {
+    if (!seeking) return;
+    dock.forget(seeking.key);
+    seeking = null;
+    drawDock();
+  };
   const drawDock = () => {
     const cards = dock.cards();
+    if (seeking) {
+      const w = cards.find((c) => c.key === seeking.key);
+      if (w) {
+        seeking.card.querySelector(".wfound")?.replaceWith(foundList(w));
+        return;
+      }
+      seeking = null;
+    }
     held.hidden = cards.length === 0;
     held.replaceChildren(...cards.map((w) => {
       const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
@@ -12528,20 +12579,55 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
           if (kind) openKind(kind);
         }
       };
-      const line = w.length > 0 ? el("i", { class: "at", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
-      return el(
-        "div",
-        { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) },
-        go,
-        el(
-          "span",
-          { class: "wbs" },
-          act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle),
-          w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
-          act(w.anchored ? "Let go" : "Keep here", "pin", () => w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key), w.anchored)
-        ),
-        line
-      );
+      const line = w.length > 0 ? el("button", { class: "at", type: "button", tabindex: "-1", "aria-hidden": "true", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
+      line?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const r = line.getBoundingClientRect();
+        dock.press(w.key, "seek", Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * w.length);
+      });
+      const card2 = el("div", { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) });
+      const seek = () => {
+        const box = el("input", { class: "wfind", type: "search", placeholder: words("Search"), "aria-label": words("Search"), maxlength: "80", autocomplete: "off", spellcheck: "false" });
+        let typing = 0;
+        box.addEventListener("input", () => {
+          clearTimeout(typing);
+          typing = setTimeout(() => dock.press(w.key, "search", box.value), 180);
+        });
+        box.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key === "Escape") {
+            e.preventDefault();
+            stopSeeking();
+          }
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const first = card2.querySelector(".wrow");
+            if (first) first.click();
+            else dock.press(w.key, "search", box.value);
+          }
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            card2.querySelector(".wrow")?.focus();
+          }
+        });
+        box.addEventListener("blur", () => setTimeout(() => {
+          if (seeking && !card2.contains(document.activeElement)) stopSeeking();
+        }, 120));
+        seeking = { key: w.key, card: card2 };
+        card2.dataset.seeking = "1";
+        card2.replaceChildren(foundList(w), icon("search"), box);
+        box.focus();
+      };
+      card2.append(go, el(
+        "span",
+        { class: "wbs" },
+        w.search ? act("Search", "search", seek) : null,
+        w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null,
+        act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle),
+        w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+        act(w.anchored ? "Let go" : "Keep here", "pin", () => w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key), w.anchored)
+      ), line);
+      return card2;
     }));
   };
   const dock = qDock({ ask: askDock, kept: keptAnchors((() => {
@@ -12629,7 +12715,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     el("div", { class: "top" }, dial, greet),
     el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND4.browser)), quick(words("Machines"), () => openKind(KIND4.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings)))
   );
-  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-512.webp", alt: "", draggable: "false" }), el("canvas", {}));
+  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q") }, el("img", { src: "./q/orb-512.webp", alt: "", draggable: "false" }), el("canvas", {}));
   let living = null;
   const liven = () => {
     try {
@@ -12646,14 +12732,100 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
       return {};
     }
   };
+  const ORB_KEPT = "holo.q.orb";
+  let orbAt = null, orbGone = false, dragged = false;
+  try {
+    const k = JSON.parse(localStorage.getItem(ORB_KEPT) ?? "null");
+    if (k && typeof k === "object") {
+      orbGone = k.hidden === true;
+      if (Number.isFinite(k.x) && Number.isFinite(k.y)) orbAt = { x: Math.min(1, Math.max(0, k.x)), y: Math.min(1, Math.max(0, k.y)) };
+    }
+  } catch {
+  }
+  const keepOrb = () => {
+    try {
+      localStorage.setItem(ORB_KEPT, JSON.stringify({ ...orbAt ?? {}, hidden: orbGone }));
+    } catch {
+    }
+  };
+  const orbHide = el("button", { class: "orbx", type: "button", "aria-label": words("Hide Q"), title: words("Hide Q") }, icon("x"));
+  const orbBox = el("div", { id: "orbbox", hidden: "" }, orb, orbHide);
+  const orbBack = quick(words("Show Q"), () => {
+    orbGone = false;
+    keepOrb();
+    draw();
+  });
+  orbBack.replaceChildren(el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
+  orbBack.classList.add("qback");
+  home.querySelector(".quicks").append(orbBack);
+  const placeOrb = () => {
+    if (!orbAt) {
+      orbBox.style.left = orbBox.style.top = "";
+      return;
+    }
+    const room = main.getBoundingClientRect(), size = orbBox.offsetWidth || 60, pad = 8;
+    orbBox.style.left = `${Math.round(pad + orbAt.x * Math.max(0, room.width - size - 2 * pad))}px`;
+    orbBox.style.top = `${Math.round(pad + orbAt.y * Math.max(0, room.height - size - 2 * pad))}px`;
+  };
+  orb.addEventListener("pointerdown", (down) => {
+    if (down.button !== 0) return;
+    const room = main.getBoundingClientRect(), box = orbBox.getBoundingClientRect(), size = box.width, pad = 8;
+    const dx = down.clientX - box.left, dy = down.clientY - box.top;
+    dragged = false;
+    const move = (e) => {
+      if (!dragged && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 5) return;
+      dragged = true;
+      orbBox.dataset.moving = "1";
+      const w = Math.max(1, room.width - size - 2 * pad), h = Math.max(1, room.height - size - 2 * pad);
+      orbAt = { x: Math.min(1, Math.max(0, (e.clientX - dx - room.left - pad) / w)), y: Math.min(1, Math.max(0, (e.clientY - dy - room.top - pad) / h)) };
+      placeOrb();
+    };
+    const up = () => {
+      orb.removeEventListener("pointermove", move);
+      orb.removeEventListener("pointerup", up);
+      orb.removeEventListener("pointercancel", up);
+      delete orbBox.dataset.moving;
+      if (dragged) keepOrb();
+    };
+    try {
+      orb.setPointerCapture(down.pointerId);
+    } catch {
+    }
+    orb.addEventListener("pointermove", move);
+    orb.addEventListener("pointerup", up);
+    orb.addEventListener("pointercancel", up);
+  });
   orb.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (browsingNow()) send(ON.assist, 1);
-    else {
-      q?.focus();
-      askQ("");
+    if (dragged) {
+      dragged = false;
+      return;
     }
+    q?.focus();
+    askQ("");
   });
+  orbHide.addEventListener("click", (e) => {
+    e.stopPropagation();
+    orbGone = true;
+    keepOrb();
+    draw();
+  });
+  let orbSees = 0, near = false;
+  addEventListener("pointermove", (e) => {
+    if (orbBox.hidden || orbSees) return;
+    orbSees = requestAnimationFrame(() => {
+      orbSees = 0;
+      const r = orbBox.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), far = Math.hypot(dx, dy) || 1, pull = Math.min(1, far / 320);
+      orbBox.style.setProperty("--lx", (dx / far * pull).toFixed(3));
+      orbBox.style.setProperty("--ly", (dy / far * pull).toFixed(3));
+      const now = far < 140;
+      if (now !== near) {
+        near = now;
+        orbBox.dataset.near = String(now);
+        living?.signal?.({ mode: now ? "listening" : "idle", level: now ? 0.35 : -1 });
+      }
+    });
+  }, { passive: true });
   const talk = el("div", { id: "conv" }, q, home);
   const snap = () => {
     const r = talk.getBoundingClientRect();
@@ -12667,7 +12839,8 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   if (typeof ResizeObserver === "function") new ResizeObserver(snap).observe(talk);
   const card = el("div", { id: "card" });
   const side = el("div", { id: "side" }, card);
-  const main = el("div", { id: "main" }, talk, side, orb);
+  const main = el("div", { id: "main" }, talk, side, orbBox);
+  if (typeof ResizeObserver === "function") new ResizeObserver(placeOrb).observe(main);
   const app = el("div", { id: "app" }, strip, column, main);
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
   const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME2[name]), held: wallHeld2 });
@@ -13071,11 +13244,13 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     home.hidden = !atHome;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
-    orb.hidden = !(atHome || browsingNow());
-    orb.inert = v.modal;
+    orbBox.hidden = !atHome || orbGone;
+    orbBox.inert = v.modal;
+    orbBack.hidden = !orbGone;
+    if (!orbBox.hidden) placeOrb();
     if (liveOrb) {
-      if (!orb.hidden && !living) living = liven();
-      if (orb.hidden) living?.pause?.();
+      if (!orbBox.hidden && !living) living = liven();
+      if (orbBox.hidden) living?.pause?.();
       else living?.resume?.();
     }
     const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";

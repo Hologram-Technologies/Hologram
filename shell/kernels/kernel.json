@@ -183,8 +183,8 @@
     "means",
     "dock"
    ],
-   "blake3": "blake3:fec9b85748250b860e1580a17d6607927b18e7cc339fa027e316230645994167",
-   "sha256": "sha256:b4cc5f44ffcec9a4b220df0ce8a8f2095e8bdd0e0015a06abd95a1a4ef0b3084",
+   "blake3": "blake3:6c0c2e798e86075e3f1519d530288a65d1faf8d2e6eb5dae8cb4f41d26efec54",
+   "sha256": "sha256:a986fbee6ed4ab5a228b42a3c903b3ab9560ed3a4e4341ffbb8fd1386792e351",
    "vectors": 28,
    "source": "https://gethologram.ai/ui/app.holo"
   }

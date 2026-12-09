@@ -7,9 +7,13 @@
 // This file is the glue: it numbers the widgets, puts each change to the model, and keeps which are anchored.
 //
 // A page's message, to its parent frame, same origin only:
-//   { hologramFrame: 1, type: "widget", key, name, state: "playing" | "paused" | "gone", title, by, art, at, length, next }
+//   { hologramFrame: 1, type: "widget", key, name, state: "playing" | "paused" | "gone", title, by, art, at, length,
+//     next, prev, search, found: { text, items: [{ id, title, by, art }] } }
 // and the frame's, back to that page, when a control in the column is pressed:
-//   { hologramFrame: 1, type: "widget", key, do: "play" | "pause" | "next" }
+//   { hologramFrame: 1, type: "widget", key, do: "play" | "pause" | "next" | "prev" }
+//   { ..., do: "seek", at }      seconds
+//   { ..., do: "search", text }  the page answers in a notice with `found` for that text
+//   { ..., do: "pick", id }      one of the items it found
 
 /** The most widgets a session numbers (the model's widgetsMost). */
 export const DOCK_MOST = 8;
@@ -19,18 +23,26 @@ export const KAPPA = /^[a-z0-9]{2,12}:[0-9a-f]{64}$/;
 export const DOCK_KEPT = "holo.dock.1";
 const OP = Object.freeze({ look: 0, anchor: 1, unanchor: 2, plays: 3, stops: 4, gone: 5 });
 const STATES = ["playing", "paused", "gone"];
+/** The most found items a card lists. */
+export const FOUND_MOST = 6;
+const DOES = ["play", "pause", "next", "prev", "seek", "search", "pick"];
 const text = (value, most) => (typeof value === "string" ? value.slice(0, most) : "");
 const seconds = (value) => (Number.isFinite(value) && value >= 0 ? Math.min(value, 360000) : 0);
 
 /** A page's notice as the frame takes it, or null. Every text is cut to a length; art is a picture's own bytes or a path of this site. */
 export function readNotice(data, { origin = globalThis.location?.origin ?? "" } = {}) {
   if (!data || data.hologramFrame !== 1 || data.type !== "widget" || typeof data.key !== "string" || !KAPPA.test(data.key) || !STATES.includes(data.state)) return null;
-  let art = "";
-  if (typeof data.art === "string" && data.art.length <= 400000) {
-    if (/^data:image\/(png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/.test(data.art)) art = data.art;
-    else { try { const u = new URL(data.art, `${origin}/`); if (origin && u.origin === origin) art = u.href; } catch { /* no picture */ } }
-  }
-  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art, at: seconds(data.at), length: seconds(data.length), next: data.next === true };
+  const picture = (value) => {
+    if (typeof value !== "string" || value.length > 400000) return "";
+    if (/^data:image\/(png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
+    try { const u = new URL(value, `${origin}/`); return origin && u.origin === origin ? u.href : ""; } catch { return ""; }
+  };
+  // What a search found: the text it was for, and a few items, each with an id the page gave and will take back.
+  const f = data.found;
+  const found = f && typeof f === "object" && Array.isArray(f.items)
+    ? { text: text(f.text, 80), items: f.items.filter((i) => i && typeof i.id === "string" && i.id.length > 0 && i.id.length <= 120).slice(0, FOUND_MOST).map((i) => ({ id: i.id, title: text(i.title, 120), by: text(i.by, 120), art: picture(i.art) })) }
+    : null;
+  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 
 /** Anchored widgets kept in `store` (a localStorage), as [{ key, name, page }]. */
@@ -52,7 +64,7 @@ export function keptAnchors(store, name = DOCK_KEPT) {
  */
 export function qDock({ ask, kept = null, onChange = () => {} }) {
   // list[i] is widget i + 1; table is the model's: pairs of widget and flag (1 anchored, 2 playing, 3 both).
-  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, to: null, loaded: false }));
+  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, prev: false, search: false, found: null, to: null, loaded: false }));
   let table = list.flatMap((_, i) => [i + 1, 1]), shown = [], view = 0, viewing = "", chain = Promise.resolve();
   const counts = { asked: 0, refused: 0 };
   const flagOf = (w) => { for (let i = 0; i + 1 < table.length; i += 2) if (table[i] === w) return table[i + 1]; return 0; };
@@ -90,7 +102,8 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
       let w = at(n.key);
       if (!w) { if (n.state === "gone") return chain; w = place(n.key); if (!w) return chain; }
       const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
-      list[w - 1] = { ...n, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      // What a search found stays until the next search answers: a notice of the time says nothing of it.
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, page: page || was.page || "", to, loaded: n.state !== "gone" };
       // A widget first heard from on the page in view is that page's own to show from the start.
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
@@ -108,8 +121,19 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
     },
     anchor: (key) => (at(key) ? run(OP.anchor, at(key)) : chain),
     unanchor: (key) => (at(key) ? run(OP.unanchor, at(key)) : chain),
-    /** Press a control of a held widget: the page does it and says so in its next notice. */
-    press(key, what) { const w = list[at(key) - 1]; if (!w?.to || !["play", "pause", "next"].includes(what)) return false; w.to({ hologramFrame: 1, type: "widget", key, do: what }); return true; },
+    /** Press a control of a held widget: the page does it and says so in its next notice. `value` is the seconds to seek to, the text to search, or the id picked. */
+    press(key, what, value) {
+      const w = list[at(key) - 1];
+      if (!w?.to || !DOES.includes(what)) return false;
+      const message = { hologramFrame: 1, type: "widget", key, do: what };
+      if (what === "seek") { if (!Number.isFinite(value)) return false; message.at = seconds(value); }
+      if (what === "search") { message.text = text(value, 80).trim(); if (!message.text) return false; }
+      if (what === "pick") { message.id = text(value, 120); if (!message.id) return false; }
+      w.to(message);
+      return true;
+    },
+    /** Forget what a search found (the person closed it). */
+    forget(key) { const w = list[at(key) - 1]; if (w) w.found = null; },
     /** What the column holds now, in the model's order. */
     cards: () => shown.flatMap((w) => (list[w - 1] ? [{ ...list[w - 1], to: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])),
     settled: () => chain,

@@ -48,6 +48,7 @@ const ICONS = {
   play: [["path", { d: "M5.2 3.4v9.2L12.6 8z", fill: "currentColor", stroke: "none" }]],
   pause: [["path", { d: "M5.4 3.6v8.8M10.6 3.6v8.8" }]],
   next: [["path", { d: "M4 3.8v8.4L10.2 8z", fill: "currentColor", stroke: "none" }], ["path", { d: "M12 3.8v8.4" }]],
+  prev: [["path", { d: "M12 3.8v8.4L5.8 8z", fill: "currentColor", stroke: "none" }], ["path", { d: "M4 3.8v8.4" }]],
   pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
   note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
@@ -94,7 +95,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // Where the app is got from a browser tab: the release page the Download session's link names (get-app.mjs).
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
-const ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { "Show Q": "chat", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
@@ -242,8 +243,27 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // name and what it plays, its controls, and a pin that keeps it here. Pressing the card goes to the widget's own page.
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
   const pageKind = (page) => (view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0);
+  // One card may be searching: its words are typed in the card itself and asked of the widget's own page, and what
+  // the page found is listed above the card. While that is open the card is left as it is, so the caret stays put.
+  let seeking = null;
+  const foundList = (w) => {
+    const items = w.found?.items ?? [];
+    const list = el("div", { class: "wfound", role: "listbox", "aria-label": words("Search") }, ...items.map((i) => {
+      const row = el("button", { class: "wrow", type: "button", role: "option" }, i.art ? el("img", { class: "art", src: i.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note")), el("span", { class: "tt" }, el("b", { text: i.title || i.id }), el("span", { text: i.by })));
+      row.addEventListener("click", (e) => { e.stopPropagation(); dock.press(w.key, "pick", i.id); stopSeeking(); });
+      return row;
+    }));
+    list.hidden = items.length === 0;
+    return list;
+  };
+  const stopSeeking = () => { if (!seeking) return; dock.forget(seeking.key); seeking = null; drawDock(); };
   const drawDock = () => {
     const cards = dock.cards();
+    if (seeking) {
+      const w = cards.find((c) => c.key === seeking.key);
+      if (w) { seeking.card.querySelector(".wfound")?.replaceWith(foundList(w)); return; }
+      seeking = null;
+    }
     held.hidden = cards.length === 0;
     held.replaceChildren(...cards.map((w) => {
       const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
@@ -251,10 +271,29 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       go.addEventListener("click", (e) => { e.stopPropagation(); const kind = pageKind(w.page); if (kind) openKind(kind); });
       const act = (word, iconName, press, on = false) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word), "aria-pressed": String(on) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
       const toggle = () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) { const kind = pageKind(w.page); if (kind) openKind(kind); } };
-      const line = w.length > 0 ? el("i", { class: "at", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
-      return el("div", { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) }, go,
-        el("span", { class: "wbs" }, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle), w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
-          act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line);
+      // The line along the foot of the card is where the widget is in what it plays; pressed, it goes there.
+      const line = w.length > 0 ? el("button", { class: "at", type: "button", tabindex: "-1", "aria-hidden": "true", style: `--at:${Math.min(1, w.at / w.length).toFixed(4)}` }) : null;
+      line?.addEventListener("click", (e) => { e.stopPropagation(); const r = line.getBoundingClientRect(); dock.press(w.key, "seek", Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * w.length); });
+      const card = el("div", { class: "wcard", "data-playing": String(w.playing), "data-anchored": String(w.anchored) });
+      const seek = () => {
+        const box = el("input", { class: "wfind", type: "search", placeholder: words("Search"), "aria-label": words("Search"), maxlength: "80", autocomplete: "off", spellcheck: "false" });
+        let typing = 0;
+        box.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => dock.press(w.key, "search", box.value), 180); });
+        box.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key === "Escape") { e.preventDefault(); stopSeeking(); }
+          if (e.key === "Enter") { e.preventDefault(); const first = card.querySelector(".wrow"); if (first) first.click(); else dock.press(w.key, "search", box.value); }
+          if (e.key === "ArrowDown") { e.preventDefault(); card.querySelector(".wrow")?.focus(); }
+        });
+        box.addEventListener("blur", () => setTimeout(() => { if (seeking && !card.contains(document.activeElement)) stopSeeking(); }, 120));
+        seeking = { key: w.key, card };
+        card.dataset.seeking = "1";
+        card.replaceChildren(foundList(w), icon("search"), box);
+        box.focus();
+      };
+      card.append(go, el("span", { class: "wbs" }, w.search ? act("Search", "search", seek) : null, w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle), w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+        act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line);
+      return card;
     }));
   };
   const dock = qDock({ ask: askDock, kept: keptAnchors((() => { try { return localStorage; } catch { return null; } })()), onChange: () => drawDock() });
@@ -305,12 +344,60 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const home = el("div", { id: "home", hidden: "" },
     el("div", { class: "top" }, dial, greet),
     el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))));
-  // Q's orb, at the corner of the window wherever Q is not already the whole view: on the desktop it puts the caret
-  // in Q's box, and beside a page it opens Q on that page.
-  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), hidden: "" }, el("img", { src: "./q/orb-512.webp", alt: "", draggable: "false" }), el("canvas", {}));
+  // Q's orb, on the desktop only: pressed, it puts the caret in Q's box. The person can drag it anywhere on the
+  // desktop, and hide it with the small button that shows on it; hidden, a round button beside the others brings it
+  // back. Where it is, and whether it is hidden, are kept on this device.
+  const orb = el("button", { id: "orb", type: "button", "aria-label": words("Talk to Q"), title: words("Talk to Q"), }, el("img", { src: "./q/orb-512.webp", alt: "", draggable: "false" }), el("canvas", {}));
   let living = null;
   const liven = () => { try { const o = liveOrb(orb.querySelector("canvas")); const still = orb.querySelector("img"); o.onLevel = () => { still.style.opacity = "0"; }; if (o.mode === "webgl") setTimeout(() => { still.style.opacity = "0"; }, 400); return o; } catch { return {}; } };
-  orb.addEventListener("click", (e) => { e.stopPropagation(); if (browsingNow()) send(ON.assist, 1); else { q?.focus(); askQ(""); } });
+  const ORB_KEPT = "holo.q.orb";
+  let orbAt = null, orbGone = false, dragged = false;
+  try { const k = JSON.parse(localStorage.getItem(ORB_KEPT) ?? "null"); if (k && typeof k === "object") { orbGone = k.hidden === true; if (Number.isFinite(k.x) && Number.isFinite(k.y)) orbAt = { x: Math.min(1, Math.max(0, k.x)), y: Math.min(1, Math.max(0, k.y)) }; } } catch { /* no store: the corner, shown */ }
+  const keepOrb = () => { try { localStorage.setItem(ORB_KEPT, JSON.stringify({ ...(orbAt ?? {}), hidden: orbGone })); } catch { /* this visit only */ } };
+  const orbHide = el("button", { class: "orbx", type: "button", "aria-label": words("Hide Q"), title: words("Hide Q") }, icon("x"));
+  const orbBox = el("div", { id: "orbbox", hidden: "" }, orb, orbHide);
+  const orbBack = quick(words("Show Q"), () => { orbGone = false; keepOrb(); draw(); });
+  orbBack.replaceChildren(el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
+  orbBack.classList.add("qback");
+  home.querySelector(".quicks").append(orbBack);
+  // Where the orb sits: its centre as a share of the room it may move in, so it keeps its place when the window changes.
+  const placeOrb = () => {
+    if (!orbAt) { orbBox.style.left = orbBox.style.top = ""; return; }
+    const room = main.getBoundingClientRect(), size = orbBox.offsetWidth || 60, pad = 8;
+    orbBox.style.left = `${Math.round(pad + orbAt.x * Math.max(0, room.width - size - 2 * pad))}px`;
+    orbBox.style.top = `${Math.round(pad + orbAt.y * Math.max(0, room.height - size - 2 * pad))}px`;
+  };
+  orb.addEventListener("pointerdown", (down) => {
+    if (down.button !== 0) return;
+    const room = main.getBoundingClientRect(), box = orbBox.getBoundingClientRect(), size = box.width, pad = 8;
+    const dx = down.clientX - box.left, dy = down.clientY - box.top;
+    dragged = false;
+    const move = (e) => {
+      if (!dragged && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 5) return;
+      dragged = true; orbBox.dataset.moving = "1";
+      const w = Math.max(1, room.width - size - 2 * pad), h = Math.max(1, room.height - size - 2 * pad);
+      orbAt = { x: Math.min(1, Math.max(0, (e.clientX - dx - room.left - pad) / w)), y: Math.min(1, Math.max(0, (e.clientY - dy - room.top - pad) / h)) };
+      placeOrb();
+    };
+    const up = () => { orb.removeEventListener("pointermove", move); orb.removeEventListener("pointerup", up); orb.removeEventListener("pointercancel", up); delete orbBox.dataset.moving; if (dragged) keepOrb(); };
+    try { orb.setPointerCapture(down.pointerId); } catch { /* no capture: moves over the orb still count */ }
+    orb.addEventListener("pointermove", move); orb.addEventListener("pointerup", up); orb.addEventListener("pointercancel", up);
+  });
+  orb.addEventListener("click", (e) => { e.stopPropagation(); if (dragged) { dragged = false; return; } q?.focus(); askQ(""); });
+  orbHide.addEventListener("click", (e) => { e.stopPropagation(); orbGone = true; keepOrb(); draw(); });
+  // The orb attends: its light leans toward the pointer wherever that is on the desktop, and it wakes as the pointer
+  // comes near, the living one by its own listening state. One frame at most per pointer move.
+  let orbSees = 0, near = false;
+  addEventListener("pointermove", (e) => {
+    if (orbBox.hidden || orbSees) return;
+    orbSees = requestAnimationFrame(() => {
+      orbSees = 0;
+      const r = orbBox.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), far = Math.hypot(dx, dy) || 1, pull = Math.min(1, far / 320);
+      orbBox.style.setProperty("--lx", (dx / far * pull).toFixed(3)); orbBox.style.setProperty("--ly", (dy / far * pull).toFixed(3));
+      const now = far < 140;
+      if (now !== near) { near = now; orbBox.dataset.near = String(now); living?.signal?.({ mode: now ? "listening" : "idle", level: now ? 0.35 : -1 }); }
+    });
+  }, { passive: true });
   const talk = el("div", { id: "conv" }, q, home);
   // The desktop sits on whole pixels: a line drawn across half of one is a soft line.
   const snap = () => {
@@ -325,7 +412,8 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // space all around it, so a page held there reads as a screen set into the window.
   const card = el("div", { id: "card" });
   const side = el("div", { id: "side" }, card);
-  const main = el("div", { id: "main" }, talk, side, orb);
+  const main = el("div", { id: "main" }, talk, side, orbBox);
+  if (typeof ResizeObserver === "function") new ResizeObserver(placeOrb).observe(main);
   const app = el("div", { id: "app" }, strip, column, main);
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
@@ -596,8 +684,10 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     const atHome = v.welcome && v.panelMode === MODE.hidden;
     home.hidden = !atHome; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
-    orb.hidden = !(atHome || browsingNow()); orb.inert = v.modal;
-    if (liveOrb) { if (!orb.hidden && !living) living = liven(); if (orb.hidden) living?.pause?.(); else living?.resume?.(); }
+    orbBox.hidden = !atHome || orbGone; orbBox.inert = v.modal;
+    orbBack.hidden = !orbGone;
+    if (!orbBox.hidden) placeOrb();
+    if (liveOrb) { if (!orbBox.hidden && !living) living = liven(); if (orbBox.hidden) living?.pause?.(); else living?.resume?.(); }
     const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";
     dock.inView(inView);
     if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
