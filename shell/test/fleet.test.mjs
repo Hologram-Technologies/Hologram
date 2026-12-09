@@ -203,6 +203,9 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "whp" }, "desktop"), { name: "large", processors: 12, memoryMiB: 3072 }, "what Windows' hypervisor is measured to hold");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 16, hypervisor: "WHP" }, "desktop"), { name: "large", processors: 8, memoryMiB: 3072 }, "the device keeps half");
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 27.6, processors: 24, hypervisor: "whp", pressure: true }, "desktop"), { name: "small", processors: 12, memoryMiB: 2048 }, "short of memory: less memory, the same processors");
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 27.6, processors: 24, hypervisor: "whp" }, "desktop"), { name: "medium", processors: 12, memoryMiB: 3072 }, "the owner's computer");
+  assert.deepEqual(await sizeFor(fleet, { memoryGiB: 8, processors: 24, hypervisor: "whp", pressure: true }, "desktop"), { name: "small", processors: 2, memoryMiB: 2048 }, "a small device stays small");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "kvm" }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 }, "no more than the engine is measured to hold there");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "hvf" }, "desktop"), { name: "large", processors: 4, memoryMiB: 3072 });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 16, processors: 4 }, "both"), { name: "medium", processors: 2, memoryMiB: 3072 }, "a device with four keeps two");

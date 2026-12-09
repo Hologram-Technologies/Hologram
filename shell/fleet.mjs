@@ -314,13 +314,17 @@ export function scaleLabels(what) {
  */
 /**
  * The size a machine is given on this device: { name, processors, memoryMiB }, chosen by the fleet kernel's `size`
- * word from `device` ({ memoryGiB, processors, pressure }) and `use`. No person picks processors or memory. The
+ * word from `device` ({ memoryGiB, processors, pressure }) and `use`, with its processors from the `cores` word (the
+ * device's, its hypervisor's measured limit, and the size it gives when not short of memory). No person picks either. The
  * answer is still put to `profile` and `quota` by whoever makes the machine. Throws `fleet.size` when the word
  * cannot answer.
  */
 export async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: engineHolds(device) }));
+  // Being short of memory now makes the machine smaller in memory; it is no reason to give it fewer processors, which
+  // cost the device nothing while they rest. So `cores` is asked with the size this device gives when it is not short.
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
   return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
 

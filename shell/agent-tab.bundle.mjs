@@ -24132,7 +24132,8 @@ function sizeLabels(what) {
 }
 async function sizeFor(fleet, device, use) {
   const name = await fleet.demand("size", sizeLabels({ ...device, use }));
-  const given = await fleet.demand("cores", coresLabels({ size: name, processors: device?.processors, engine: engineHolds(device) }));
+  const roomy = device?.pressure === true ? await fleet.demand("size", sizeLabels({ ...device, pressure: false, use })) : name;
+  const given = await fleet.demand("cores", coresLabels({ size: roomy, processors: device?.processors, engine: engineHolds(device) }));
   return Object.freeze({ name, ...SIZES[name], processors: CORES[given] });
 }
 function engineHolds(device, nav = globalThis.navigator) {
