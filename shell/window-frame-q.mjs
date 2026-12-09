@@ -68,24 +68,43 @@ export function readRulesAnswer(text) {
  * The rules, held by the model: `ask(line)` is the rules word; `table` the numbers last kept; `keep(table)` is called
  * with each table the model answers. Gives { find(words), learn(words, command), undo(words), table(), counts() }.
  * A table the model refuses (one this device kept that is not a table) is let go, and the ask made again with none.
+ *
+ * Two things here answer a lookup without the model, and both are this file's trusted code, not the model's. Words
+ * whose number is nowhere in the table the model last answered are answered "none" at once: the model finds a rule
+ * only under a number its table holds. And what the model found for a number is kept while the table is the one it
+ * answered from, since the model answers the same table and number the same way; the kept answers go when the table
+ * changes. Every rule that is found was found by the model, and keeping and undoing always ask it.
  */
 export function qRules({ ask, table = [], keep = () => {} }) {
-  const counts = { asked: 0, found: 0, kept: 0, undone: 0 };
+  const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
+  if (table.length % 2) table = []; // not pairs: not a table, and the model would refuse it
+  let held = new Set(), foundFor = new Map();
+  const took = () => { held = new Set(table.filter((_, i) => i % 2 === 0)); foundFor = new Map(); };
+  took();
   let chain = Promise.resolve();
   const one = (op, key, command, by) => {
     const next = chain.then(async () => {
       counts.asked += 1;
       let said;
       try { said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}${table.length ? ` ${table.join(" ")}` : ""}`)); }
-      catch (error) { if (error?.code !== "rules.refused" || !table.length) throw error; table = []; said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}`)); }
-      if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) { table = said.table; keep(table); }
+      catch (error) { if (error?.code !== "rules.refused" || !table.length) throw error; table = []; took(); said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}`)); }
+      if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) { table = said.table; took(); keep(table); }
       return said.found;
     });
     chain = next.catch(() => {});
     return next;
   };
   return {
-    find: async (words) => { const c = await one(OP.find, phraseNumber(words), 0, 0); if (c) counts.found += 1; return c; },
+    find: async (words) => {
+      const key = phraseNumber(words);
+      await chain;
+      if (!held.has(key)) { counts.absent += 1; return 0; }
+      if (foundFor.has(key)) { counts.again += 1; return foundFor.get(key); }
+      const from = table, c = await one(OP.find, key, 0, 0);
+      if (table === from) foundFor.set(key, c);
+      if (c) counts.found += 1;
+      return c;
+    },
     learn: async (words, command) => { if (!phrase(words)) return 0; const c = await one(OP.keep, phraseNumber(words), commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
     undo: async (words) => { counts.undone += 1; return one(OP.undo, phraseNumber(words), 0, 0); },
     table: () => [...table],

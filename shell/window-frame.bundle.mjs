@@ -10421,7 +10421,14 @@ function readRulesAnswer(text) {
 }
 function qRules({ ask, table = [], keep = () => {
 } }) {
-  const counts = { asked: 0, found: 0, kept: 0, undone: 0 };
+  const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
+  if (table.length % 2) table = [];
+  let held = /* @__PURE__ */ new Set(), foundFor = /* @__PURE__ */ new Map();
+  const took = () => {
+    held = new Set(table.filter((_, i) => i % 2 === 0));
+    foundFor = /* @__PURE__ */ new Map();
+  };
+  took();
   let chain2 = Promise.resolve();
   const one = (op, key, command, by) => {
     const next = chain2.then(async () => {
@@ -10432,10 +10439,12 @@ function qRules({ ask, table = [], keep = () => {
       } catch (error) {
         if (error?.code !== "rules.refused" || !table.length) throw error;
         table = [];
+        took();
         said = readRulesAnswer(await ask(`${op} ${key} ${command} ${by}`));
       }
       if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) {
         table = said.table;
+        took();
         keep(table);
       }
       return said.found;
@@ -10446,7 +10455,18 @@ function qRules({ ask, table = [], keep = () => {
   };
   return {
     find: async (words2) => {
-      const c = await one(OP.find, phraseNumber(words2), 0, 0);
+      const key = phraseNumber(words2);
+      await chain2;
+      if (!held.has(key)) {
+        counts.absent += 1;
+        return 0;
+      }
+      if (foundFor.has(key)) {
+        counts.again += 1;
+        return foundFor.get(key);
+      }
+      const from = table, c = await one(OP.find, key, 0, 0);
+      if (table === from) foundFor.set(key, c);
       if (c) counts.found += 1;
       return c;
     },

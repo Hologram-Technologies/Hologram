@@ -74,3 +74,24 @@ test("a kept table that is not a table is refused by the model and let go; one t
   held.set("holo.q.rules.2", "[7,1902]");
   assert.deepEqual(keptTable({ getItem: (k) => held.get(k) ?? null }).table, [7, 1902]);
 });
+
+test("words with no rule are answered without the model, a found rule is asked once per table, and a change asks again", async () => {
+  let asks = 0;
+  const counted = (line) => { asks += 1; return ask(line); };
+  const rules = qRules({ ask: counted });
+  assert.equal(await rules.find("no such words"), 0);
+  assert.equal(asks, 0, "nothing in the table, nothing asked");
+  await rules.learn("night mode", DARK);
+  asks = 0;
+  assert.equal(await rules.find("night mode"), commandNumber(DARK));
+  assert.equal(await rules.find("night mode"), commandNumber(DARK));
+  assert.equal(await rules.find("other words"), 0);
+  assert.equal(asks, 1, "the model was asked once for the words that have a rule");
+  await rules.learn("night mode", COMMANDS[6]);
+  asks = 0;
+  assert.equal(await rules.find("night mode"), commandNumber(COMMANDS[6]), "the kept answer went with the table");
+  assert.equal(asks, 1);
+  // A planted rule naming a command that is not the frame's is still judged by the model, not by the copy.
+  const planted = qRules({ ask: counted, table: [phraseNumber("terminal"), 9999] });
+  assert.equal(await planted.find("terminal"), 0);
+});
