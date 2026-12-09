@@ -28,6 +28,8 @@ export function wholeFrame(buffer) {
   try { look = readLook(buffer); } catch { return null; }
   const { width, height } = look;
   if (!width || !height) return null;
+  // The areas are summed, so pieces that lie over one another could pass for a whole screen: a look asked `whole`
+  // (the only kind kept) is the screen's own tiles, which do not.
   let covered = 0;
   for (const { x, y, w, h } of look.rects) covered += Math.max(0, Math.min(w, width - x)) * Math.max(0, Math.min(h, height - y));
   if (covered < width * height) return null;

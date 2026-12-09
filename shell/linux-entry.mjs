@@ -194,10 +194,15 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     still = canvas;
     return true;
   };
-  // Kept after the sleep, for the sleep it made: the app's record names that sleep only when it succeeded.
-  const keepStill = async (id, asleep) => {
+  // Kept after the sleep, for the sleep it made. A sleep that failed answers nothing and leaves the record's older
+  // sleep in place while the machine may still run: the picture is kept only when this sleep answered its own κ and
+  // the app's record names that same one; otherwise nothing is kept and what was kept before is dropped.
+  let keeping = Promise.resolve();
+  const keepStill = async (id, asleep, slept) => {
     const look = asleep?.frame?.();
-    await keepFrame({ id, look, snapshot: look ? snapshotOf(await listed(), id) : null, store: sizes(), cache: frames });
+    const own = typeof slept?.snapshot === "string" && slept.snapshot ? slept.snapshot : null;
+    const snapshot = look && own && snapshotOf(await listed(), id) === own ? own : null;
+    await keepFrame({ id, look, snapshot, store: sizes(), cache: frames });
   };
   const hide = () => { waitOver(); layer.hidden = true; layer.replaceChildren(); };
   const resize = () => {
@@ -253,6 +258,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     try {
       const [width, height] = size();
       const image = IMAGES[state.image];
+      await keeping; // a frame still being kept from the last leave is kept first, so this start neither misses nor drops it
       if (await showStill(image.id, [width, height])) waiting(STILL_WORDS);
       if (state.phase !== "waking") return;
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
@@ -294,7 +300,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       view?.stop();
       const asleep = machine, id = IMAGES[state.image].id;
       const slept = machine?.stop();
-      if (asleep) Promise.resolve(slept).then(() => keepStill(id, asleep)).catch(() => {});
+      if (asleep) keeping = Promise.resolve(slept).then((answer) => keepStill(id, asleep, answer)).catch(() => {});
       [view, machine] = [null, null];
       state.phase = "idle";
       hide();

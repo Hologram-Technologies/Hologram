@@ -245,8 +245,8 @@ test("a machine's last screen is kept when it sleeps and shown, with words and n
     const layer = { ...node("div"), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
     const record = { snapshot: null };
     const bridge = { list: async () => ({ machines: { desktop: record } }), screen: async () => {} };
-    let wake, painted = [], sent = 0;
-    const start = async () => { await new Promise((go) => { wake = go; }); return { display: {}, frame: () => bytes.buffer, stop: async () => { record.snapshot = "blake3:s1"; return "slept"; } }; };
+    let wake, painted = [], sent = 0, fails = false, next = "blake3:s1";
+    const start = async () => { await new Promise((go) => { wake = go; }); return { display: {}, frame: () => bytes.buffer, stop: async () => (fails ? null : { snapshot: (record.snapshot = next) }) }; };
     const attach = () => { sent++; return { stop() {} }; };
     const entry = startLinuxEntry({ layer, bridge, manifest: async () => null, start, attach, image: "alpine", frames, paint: async (canvas, b) => { painted.push([canvas.width, canvas.height, b.length]); } });
     // No sleep yet: the plain wait, no picture.
@@ -274,6 +274,24 @@ test("a machine's last screen is kept when it sleeps and shown, with words and n
     assert.equal(sent, before);
     wake(); await entering;
     assert.deepEqual(layer.children.map((c) => c.className), ["linux-screen"]);
+    // A sleep that fails answers nothing and the record keeps the older sleep: no picture is kept against it.
+    fails = true;
+    await entry.leave();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.equal(kept.has("holo.linux-frame:desktop"), false);
+    assert.equal(blobs.size, 0);
+    fails = false; next = "blake3:s2";
+    entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-note"]);
+    wake(); await entering;
+    // Leaving and coming straight back: the frame being kept is kept first, and is the one shown.
+    entry.leave();
+    entering = entry.enter();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-still", "linux-note"]);
+    assert.equal(JSON.parse(kept.get("holo.linux-frame:desktop")).snapshot, "blake3:s2");
+    wake(); await entering;
     // The record names another sleep now (slept elsewhere): the plain wait, and the stale picture is dropped.
     await entry.leave();
     await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
