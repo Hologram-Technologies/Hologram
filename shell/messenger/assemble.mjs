@@ -65,13 +65,14 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // else is dropped and counted (globalThis.__ttDropped). A second policy, "messenger-parse", exists only to hand the string
 // to that inert parser and is used nowhere else. This is a filter on top of the page's own escaping, not the rewrite.
 const TRUSTED = `
-const __ttTags = new Set("div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u title g line polyline polygon strong em".split(" "));
+const __ttTags = new Set("div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
+const __ttShapes = new Set("path circle rect ellipse line polyline polygon g".split(" "));   // all an svg may hold here: no title, desc or foreign object, where markup could change meaning
 const __ttGone = new Set("script iframe object embed style link meta base template noscript foreignobject math frame frameset applet".split(" "));
 const __ttAttrs = new Set("class id style role type placeholder autocomplete value maxlength alt title width height tabindex rows max min name spellcheck inputmode preload target rel dir lang hidden disabled checked readonly selected open controls muted loop playsinline for accept multiple download viewbox d cx cy r rx ry x y x1 y1 x2 y2 points fill stroke stroke-width stroke-linecap stroke-linejoin transform opacity fill-rule clip-rule xmlns".split(" "));
 globalThis.__ttDropped = [];
 const __ttUrl = (name, v) => { const t = v.trim().toLowerCase(), c = t.indexOf(":"), sl = t.search(/[/?#]/);
   if (c < 0 || (sl >= 0 && sl < c)) return !t.startsWith("//");   // relative to this origin; never another host by a leading double slash
-  if (name === "href") return /^(https?|mailto|blob):/.test(t);
+  if (name === "href") return /^(https|mailto):/.test(t);   // a link goes to https or mailto only
   return /^blob:/.test(t) || /^data:image[/](png|jpeg|gif|webp);base64,/.test(t); };
 const __ttClean = (node) => { for (const el of [...node.children]) { const tag = el.localName.toLowerCase();
     if (!__ttTags.has(tag)) { __ttDropped.push("<" + tag + ">"); if (__ttGone.has(tag)) el.remove(); else el.replaceWith(document.createTextNode(el.textContent)); continue; }
@@ -79,6 +80,7 @@ const __ttClean = (node) => { for (const el of [...node.children]) { const tag =
       const ok = url ? __ttUrl(n, a.value) : (__ttAttrs.has(n) || /^(aria|data)-[a-z0-9-]+$/.test(n)) && !(n === "style" && /expression|javascript:|@import/i.test(a.value));
       if (!ok) { __ttDropped.push(tag + " " + n); el.removeAttribute(a.name); } }
     if (tag === "a" && el.getAttribute("target")) el.setAttribute("rel", "noopener noreferrer");
+    if (tag === "svg") for (const inner of [...el.querySelectorAll("*")]) if (!__ttShapes.has(inner.localName.toLowerCase())) { __ttDropped.push("svg <" + inner.localName + ">"); inner.remove(); }
     __ttClean(el); } };
 const __ttParse = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger-parse", { createHTML: (s) => s }) : null;
 const __ttFilter = (s) => { const doc = new DOMParser().parseFromString(__ttParse ? __ttParse.createHTML("<template>" + s + "</template>") : "<template>" + s + "</template>", "text/html"), t = doc.querySelector("template");
