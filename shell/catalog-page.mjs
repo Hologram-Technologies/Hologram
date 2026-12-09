@@ -9,8 +9,13 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const KEPT = "hologram.catalog/1", FRESH = 3600000, OPENED = "hologram.catalog.opened/1";
 const stat = ((window.lab ??= {}).catalog = { asks: [], opens: [], shown: 0, firstShownMs: null }), t0 = performance.now();
 const params = new URLSearchParams(location.search);
-if (params.get("theme") === "light") document.documentElement.dataset.theme = "light";
-addEventListener("message", (event) => { if (event.origin === location.origin && event.source === parent && (event.data?.theme === "light" || event.data?.theme === "dark")) document.documentElement.dataset.theme = event.data.theme; });
+// The frame says the theme in the address for the first paint (&theme=, &ground=<card colour>) and again by message
+// on each change: { hologramFrame: 1, type: "theme", theme, tones: { card, line, … } } from this page's own origin.
+// Light is light; dark and immersive are both drawn dark here. A colour is taken only when it is #rrggbb.
+const HEX = /^#[0-9a-f]{6}$/i, root = document.documentElement;
+const themed = (theme, tones) => { root.dataset.theme = theme === "light" ? "light" : "dark"; for (const [name, to] of [["card", "--card"], ["line", "--line"]]) { if (HEX.test(tones?.[name] ?? "")) root.style.setProperty(to, tones[name]); else root.style.removeProperty(to); } };
+themed(params.get("theme"), { card: params.has("ground") ? `#${params.get("ground").replace(/^#/, "")}` : "" });
+addEventListener("message", (event) => { const d = event.data; if (event.origin === location.origin && event.source === parent && parent !== window && d?.hologramFrame === 1 && d.type === "theme") themed(d.theme, d.tones); });
 
 /** One page of answers: { found, total, rows, kept } where kept is "", "fresh" or "old". */
 async function ask(question) {
