@@ -45,8 +45,8 @@ const UBUNTU_ARCH = Object.freeze(["x86_64", "x64", "amd64"]);
 /**
  * The image a device starts when its person has chosen none: a name of IMAGES. First match wins:
  *   chosen   the person's own choice, always;
- *   held     a machine this device already has (the ids the app lists): its image, Alpine's first, so a sleeping
- *            machine is never left behind for one nobody asked for;
+ *   held     a machine this device has had (the ids the app lists, whether or not one is asleep now): its image,
+ *            Alpine's first, so a person who ran one stays on it and is never moved to one nobody asked for;
  *   size     the fleet kernel's `size` word's answer for this device ({ name }), and storageFreeGiB its free storage:
  *            Ubuntu when the size is medium or large, at least UBUNTU_ROOM_GIB are free and the processor is
  *            x86-64 (`arch`: the Ubuntu image is published for that one only); otherwise Alpine.
@@ -58,6 +58,19 @@ export function imageFor({ chosen, held, size, storageFreeGiB, arch } = {}) {
   for (const name of Object.keys(IMAGES)) if (ids.includes(IMAGES[name].id)) return name;
   const roomy = size?.name === "medium" || size?.name === "large";
   return roomy && UBUNTU_ARCH.includes(arch) && Number.isFinite(storageFreeGiB) && storageFreeGiB >= UBUNTU_ROOM_GIB ? "ubuntu" : "alpine";
+}
+
+/**
+ * The ids of the machines the app's list names, or undefined when it names none readably. The app answers
+ * { backend, available, engine, why, machines } with `machines` an object keyed by machine id (machine.rs, machine_list);
+ * an array of ids or of { id } is read too.
+ */
+export function machinesHeld(listed) {
+  const of = (list) => list.map((m) => (typeof m === "string" ? m : m?.id)).filter((id) => typeof id === "string");
+  if (Array.isArray(listed)) return of(listed);
+  const machines = listed?.machines;
+  if (Array.isArray(machines)) return of(machines);
+  return machines && typeof machines === "object" ? Object.keys(machines) : undefined;
 }
 
 /**
@@ -73,7 +86,7 @@ export async function imageHere(bridge, sizeOf, store) {
   if (before) return before;
   const quiet = async (ask) => { try { return await ask(); } catch { return undefined; } };
   const [listed, device, size] = await Promise.all([quiet(() => bridge?.list?.()), quiet(() => bridge?.device?.()), quiet(() => sizeOf?.(bridge))]);
-  const held = Array.isArray(listed) ? listed.map((m) => (typeof m === "string" ? m : m?.id)).filter((id) => typeof id === "string") : undefined;
+  const held = machinesHeld(listed);
   // The machines held could not be read: nothing is decided, since one may be sleeping here.
   if (held === undefined) return "alpine";
   const told = device && typeof device === "object";

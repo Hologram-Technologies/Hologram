@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, UBUNTU_ROOM_GIB, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -286,6 +286,27 @@ test("the image is decided once from what the app says and kept; a choice or an 
   assert.equal(await imageHere(app({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }), size, store), "ubuntu");
 });
 
+test("the machines held are read from the app's own list: an object of records keyed by id", async () => {
+  const app = { backend: "whp", available: true, engine: "none", why: "", machines: { ubuntu: { snapshot: "blake3:ab" }, other: {} } };
+  assert.deepEqual(machinesHeld(app), ["ubuntu", "other"]);
+  assert.deepEqual(machinesHeld({ ...app, machines: {} }), []);
+  assert.deepEqual(machinesHeld({ machines: [{ id: "desktop" }, "ubuntu", 7] }), ["desktop", "ubuntu"]);
+  assert.deepEqual(machinesHeld(["desktop", { id: "ubuntu" }, null]), ["desktop", "ubuntu"]);
+  for (const unread of [undefined, null, "desktop", 3, {}, { machines: null }, { machines: "desktop" }]) assert.equal(machinesHeld(unread), undefined);
+  const size = async () => ({ name: "large", processors: 4, memoryMiB: 3072 });
+  const device = async () => ({ memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" });
+  // The app's shape: a machine it has had decides; none had, the device decides and Ubuntu can be chosen.
+  assert.equal(await imageHere({ list: async () => ({ ...app, machines: { [MACHINE]: {} } }), device }, size, shelf()), "alpine");
+  assert.equal(await imageHere({ list: async () => ({ ...app, machines: { ubuntu: {} } }), device: async () => ({}) }, size, shelf()), "ubuntu");
+  const store = shelf();
+  assert.equal(await imageHere({ list: async () => ({ ...app, machines: {} }), device }, size, store), "ubuntu");
+  assert.equal(store.map.get("holo.linux-image-auto"), "ubuntu");
+  // A list with no machines named is unread: Alpine, nothing kept.
+  const none = shelf();
+  assert.equal(await imageHere({ list: async () => ({ backend: "whp" }), device }, size, none), "alpine");
+  assert.equal(none.map.size, 0);
+});
+
 test("with no choice the entry decides at its first start, and a choice made before it is kept as the person's", async () => {
   const calls = [];
   const start = async (_bridge, opts) => { calls.push(opts.id); return { display: {}, stop() {}, run() {} }; };
@@ -319,6 +340,22 @@ test("with no choice the entry decides at its first start, and a choice made bef
     assert.equal(again.state.image, "alpine");
     assert.equal(calls.at(-1), MACHINE);
     assert.equal(other.map.get("holo.linux-image"), "alpine");
+    // Leaving while the image is being decided: nothing starts, the splash is ended once, and the entry is idle.
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: shelf() });
+    let release, ended = 0;
+    const slow = { ...bridge, list: () => new Promise((done) => { release = () => done({ machines: {} }); }) };
+    const before = calls.length;
+    const third = startLinuxEntry({ layer, bridge: slow, manifest: async () => ({ base: "x" }), start, attach, size, image: null, splash: () => () => { ended++; } });
+    const entering = third.enter();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(third.state.phase, "waking");
+    third.leave();
+    release();
+    await entering;
+    assert.equal(third.state.phase, "idle");
+    assert.equal(calls.length, before);
+    assert.equal(ended, 1);
+    assert.equal(layer.hidden, true);
   } finally {
     for (const [k, d] of had) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
   }
