@@ -375,8 +375,15 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   for (const [k, v] of Object.entries(PX)) root.style.setProperty(`--px-${k.toLowerCase()}`, px(v));
   // The dark theme's grounds are the model's numbers too; the other themes' are the style sheet's.
   for (const [k, v] of Object.entries(TONE)) root.style.setProperty(`--tone-${k.toLowerCase()}`, hex(v));
+  // Only what changed is drawn again. Each part of the frame that is built from the view (the tab strip, the address,
+  // the settings pane, the marks on rows) is kept under the view's numbers it was built from, and is built again only
+  // when those numbers differ; the numbers themselves are compared, so nothing is taken as the same that is not.
+  let lastSaid = null;
+  const drawnFrom = new Map(), drawn = { draws: 0, same: 0, built: 0, spared: 0 };
+  const differs = (part, ...from) => { const key = from.join("|"); if (drawnFrom.get(part) === key) { drawn.spared += 1; return false; } drawnFrom.set(part, key); drawn.built += 1; return true; };
   function draw() {
     const v = view;
+    drawn.draws += 1;
     const menuAt = v.overlay > OVER.add && v.overlay < OVER.settings ? v.overlay - OVER.add : 0;
     menuBtns.forEach((b, i) => b.setAttribute("aria-expanded", String(i + 1 === menuAt)));
     const picking = menuAt === MENUS.length + 1;
@@ -398,7 +405,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     column.hidden = v.columnMode === MODE.hidden; side.hidden = v.panelMode === MODE.hidden; talk.hidden = v.panelMode === MODE.instead;
     tabs.hidden = v.panelMode === MODE.hidden;
     const kindSay = (k) => say(v.kinds[k - 1]);
-    tabList.replaceChildren(...v.tabs.map((k, i) => {
+    if (differs("tabs", v.tabs, v.tab, v.kinds)) tabList.replaceChildren(...v.tabs.map((k, i) => {
       const t = kindSay(k);
       const b = el("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(i + 1 === v.tab) }, icon(ICON_OF[t]), el("span", { text: t }));
       b.addEventListener("click", (e) => { e.stopPropagation(); send(ON.tab, i + 1); });
@@ -413,7 +420,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
-    addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
+    if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
@@ -432,7 +439,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     }
     title.textContent = v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     talk.classList.toggle("welcome", v.welcome);
-    for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+    if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;
     menu.hidden = !open; acct.setAttribute("aria-expanded", String(open));
@@ -446,14 +453,14 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     const moreOpen = v.overlay === OVER.more;
     if (moreOpen) { const at = (moreAt?.isConnected ? moreAt : moreStrip).getBoundingClientRect(); rowMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 196))); rowMenu.style.top = px(Math.min(at.bottom + 4, root.clientHeight - 120)); }
     rowMenu.hidden = !moreOpen;
-    for (const b of column.querySelectorAll(".mo")) b.setAttribute("aria-expanded", String(moreOpen && b === moreAt));
+    if (differs("more", moreOpen)) for (const b of column.querySelectorAll(".mo")) b.setAttribute("aria-expanded", String(moreOpen && b === moreAt));
     veil.hidden = v.overlay !== OVER.settings;
     const searching = v.overlay === OVER.palette;
     if (searching && palVeil.hidden) { find.value = ""; list(); }
     palVeil.hidden = !searching;
     app.inert = v.modal;
-    sections.forEach((s, i) => { if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
-    pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }), ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), el("span", { class: `sw${o.on ? " on" : ""}`, role: "img", "aria-label": o.on ? "on" : "off" }))));
+    if (differs("section", v.section)) sections.forEach((s, i) => { if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
+    if (differs("pane", v.section)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }), ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), el("span", { class: `sw${o.on ? " on" : ""}`, role: "img", "aria-label": o.on ? "on" : "off" }))));
     // Focus moves only when the model asks.
     if (v.effect === DO.focusBack) (before?.isConnected ? before : acct).focus();
     if (v.effect === DO.focusPrompt) q?.focus();
@@ -473,6 +480,8 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
         keptAnswers.set(asking, said); if (keptAnswers.size > KEPT_MOST) keptAnswers.delete(keptAnswers.keys().next().value);
       } else kept.fromKept += 1;
       const answer = readFrameAnswer(said);
+      if (said === lastSaid && answer.view.effect === 0) { drawn.same += 1; state = answer.state; view = answer.view; return; }
+      lastSaid = said;
       state = answer.state; view = answer.view;
       draw();
     });
@@ -502,5 +511,5 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
