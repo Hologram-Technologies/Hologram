@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { install as installer, integrityOf, resolveTree as resolver, sourceOf, untar } from "../install.mjs";
+import { gunzip, install as installer, integrityOf, resolveTree as resolver, sourceOf, untar } from "../install.mjs";
 import { semverResolver } from "../semver.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
@@ -47,8 +47,8 @@ const sri = (bytes) => `sha512-${createHash("sha512").update(bytes).digest("base
 async function registry(spec) {
   const tarballs = new Map();
   const packuments = {};
-  for (const [name, { latest, versions }] of Object.entries(spec)) {
-    packuments[name] = { name, "dist-tags": { latest: latest ?? Object.keys(versions).at(-1) }, versions: {} };
+  for (const [name, { latest, versions, tags }] of Object.entries(spec)) {
+    packuments[name] = { name, "dist-tags": { ...tags, latest: latest ?? Object.keys(versions).at(-1) }, versions: {} };
     for (const [version, meta] of Object.entries(versions)) {
       const manifest = { name, version, ...meta };
       delete manifest.files; delete manifest.tarball;
@@ -266,4 +266,37 @@ test("what the registry says is not taken on its word: a tarball elsewhere or wi
   const report = await install({ fs: vfs.fs, cwd: "/p", semver, ...reg });
   assert.deepEqual(report.skipped.map((s) => s.name), ["gitdep"]);
   await assert.rejects(installer({ fs: project({ dependencies: { a: "1.0.0" } }).fs, cwd: "/p", semver, ...reg }), { code: "install.decide" }, "no install without the kernel's word");
+});
+
+// ---- Tarballs and ranges as the registry really has them ----
+const packed = async (name, version, body) => gzip(tar([["package/package.json", enc.encode(JSON.stringify({ name, version }))], ["package/index.js", enc.encode(body)]]));
+const joined = (a, b) => { const out = new Uint8Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
+
+test("a tarball with bytes after the end of its gzip data installs, as it does under npm", async () => {
+  const padded = joined(await packed("old", "1.0.0", "module.exports = 'old';"), new Uint8Array(512));
+  assert.deepEqual(await gunzip(padded), await gunzip(padded.subarray(0, padded.length - 512)), "every decompressed byte, and no more");
+  const reg = await registry({ old: { versions: { "1.0.0": { tarball: padded } } } });
+  const vfs = project({ dependencies: { old: "1.0.0" } });
+  await install({ fs: vfs.fs, cwd: "/p", semver, ...reg });
+  assert.equal(read(vfs, "node_modules/old/index.js"), "module.exports = 'old';");
+});
+
+test("bytes that are no gzip archive are refused, and so is a padded tarball whose hash is not the registry's", async () => {
+  await assert.rejects(gunzip(enc.encode("this is not gzip data at all")), { code: "install.tarball" });
+  const padded = joined(await packed("old", "1.0.0", "module.exports = 'old';"), new Uint8Array(512));
+  const reg = await registry({ old: { versions: { "1.0.0": { tarball: padded, integrity: sri(padded.subarray(0, padded.length - 512)) } } } });
+  const vfs = project({ dependencies: { old: "1.0.0" } });
+  await assert.rejects(install({ fs: vfs.fs, cwd: "/p", semver, ...reg }), { code: "install.integrity" });
+  assert.equal(vfs.fs.exists("/p/node_modules/old/index.js"), false, "nothing of a tarball that differs is written");
+});
+
+test("a range with a tag among its alternatives is read without the tag; a tag alone is the version the registry names", async () => {
+  const reg = await registry({
+    css: { latest: "3.4.0", tags: { insiders: "0.0.0-insiders.1" }, versions: { "2.9.0": {}, "3.4.0": {}, "0.0.0-insiders.1": {} } },
+    plugin: { versions: { "1.0.0": { peerDependencies: { css: ">=3.0.0 || insiders" } } } },
+    edge: { latest: "1.0.0", tags: { canary: "2.0.0" }, versions: { "1.0.0": {}, "2.0.0": {} } },
+  });
+  const { packages } = await resolveTree({ name: "p", dependencies: { plugin: "^1.0.0", css: "^3.0.0", edge: "canary" } }, { semver, ...reg });
+  assert.equal(packages["node_modules/css"].version, "3.4.0");
+  assert.equal(packages["node_modules/edge"].version, "2.0.0", "the canary tag names 2.0.0");
 });
