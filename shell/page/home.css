@@ -3,7 +3,7 @@ body.homeonly, body.homeonly #stage { background: var(--frame-ground, #0c0d10); 
 body.homeonly #frame { box-shadow: none; background: transparent; max-width: 1360px !important; }
 #homestatus { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 5px 21px; font: 11.1px/1.272 system-ui, -apple-system, "Segoe UI", sans-serif; color: #7d838d; background: color-mix(in srgb, #0c0d10 88%, transparent); backdrop-filter: blur(10px); border-top: 1px solid #1d2026; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 5; }
 
-.lp.home { --ink: #f4f5f7; --soft: #a3a9b3; --faint: #727883; --rule: #23262d; --paper: var(--frame-ground, #0c0d10); --card: #16181d; --lift: #1c1f25; --accent: #5aa2ff; --hold: #1b1e24;
+.lp.home { --ink: #f4f5f7; --soft: #a3a9b3; --faint: #727883; --rule: #23262d; --paper: var(--frame-ground, #0c0d10); --card: #16181d; --lift: #1c1f25; --accent: #5aa2ff; --hold: var(--frame-hold, #1b1e24);
   --sans: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   background: var(--paper); color: var(--ink); font: 16px/1.618 var(--sans); -webkit-font-smoothing: antialiased; }
 @media (prefers-color-scheme: light) {

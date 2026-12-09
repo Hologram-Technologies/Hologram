@@ -17,7 +17,11 @@
       }
     }
     var hex = !light && typeof ground === "string" ? /^#?([0-9a-f]{6})$/i.exec(ground) : null;
-    if (hex) document.documentElement.style.setProperty("--frame-ground", "#" + hex[1]); else document.documentElement.style.removeProperty("--frame-ground");
+    // On the frame's ground the page's own placeholder colour for a picture not yet loaded is nearly the ground itself, and
+    // an empty picture reads as a hole; it is made a step lighter than the ground instead.
+    var root = document.documentElement.style;
+    if (hex) { root.setProperty("--frame-ground", "#" + hex[1]); root.setProperty("--frame-hold", "color-mix(in srgb, #" + hex[1] + " 88%, white)"); }
+    else { root.removeProperty("--frame-ground"); root.removeProperty("--frame-hold"); }
     return light ? "light" : "dark";
   }
   window.hologramTheme = set;
