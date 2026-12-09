@@ -17,7 +17,9 @@ const coded = (code, message) => Object.assign(new Error(message), { code });
 /**
  * `tools()` gives the agent's tools (agentTools) or null while there is no agent; `skill()` the pinned Prism skill's
  * files or null; `socket(url)` opens a WebSocket. Gives:
- *   connect(port, { approve })   approve(fingerprint) is the person's answer: null, or { allowed: "read" | "write" }
+ *   connect(port, { approve, confirm })   approve(fingerprint) is the person's answer: null, or { allowed: "read" |
+ *                                "write" | "network" }; confirm(fingerprint, { tool, args }) is their yes or no to
+ *                                one call the tool word answered ask
  *   close()                      ends the connection; the pairing ends with it
  *   state()                      { at: "off" | "connecting" | "unreachable" | "pairing" | "paired" | "refused", port?, bridge?, allowed?, reason? }
  *   onState(listener)            told each state as it is reached; gives the remover
@@ -35,7 +37,7 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
     if (state.at !== "off") set({ at: "off" });
   }
 
-  async function connect(port, { approve }) {
+  async function connect(port, { approve, confirm = null }) {
     const at = Number(port);
     if (!Number.isInteger(at) || at < 1024 || at > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
     const held = tools();
@@ -49,6 +51,9 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
       pairings: { get: async (fp) => pairings.get(fp), set: async (fp, value) => { pairings.set(fp, value); } },
       // The person's own answer, and nothing else, makes a pairing: the bridge's key is shown first, in full.
       approve: async (fp) => { set({ at: "pairing", port: at, bridge: fp }); const answer = await approve(fp); allowed = answer?.allowed ?? null; return answer; },
+      // One call the tool word answered ask (a command in the machine after the session read what it cannot trust):
+      // the person's yes is for that call alone. With no one to ask it stays unasked and does not run.
+      confirm: confirm ? async (fp, call) => (await confirm(fp, call)) === true : null,
     });
     // This machine only: the address is made here from a number, never taken from anyone.
     const ws = socket(`ws://127.0.0.1:${at}`);
