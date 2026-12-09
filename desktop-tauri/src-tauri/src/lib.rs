@@ -279,7 +279,8 @@ pub fn run() {
             machine::machine_prepare,
             machine::machine_watch,
             machine::machine_watched,
-            machine::machine_unwatch
+            machine::machine_unwatch,
+            machine::machine_device
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())

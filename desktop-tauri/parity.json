@@ -111,6 +111,9 @@
   },
   "machine_unwatch": {
    "capability": "machine"
+  },
+  "machine_device": {
+   "capability": "machine"
   }
  },
  "capabilities": [
