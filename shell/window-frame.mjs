@@ -141,6 +141,17 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   const seen = new WeakMap();
   const tellInView = (again) => { for (const f of pages.values()) { const now = view?.panelWide && f === heldNow() && !f.hidden ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== undefined && view.tabs[view.tab - 1] === KIND.browser && view.panelMode !== MODE.hidden;
+  // The home page greets the person by name (its event 19): the name goes to it as text after it loads, and nowhere
+  // else. Its greeting pressed (21) opens Q beside the page with the line shown as the matter; its public facts (22)
+  // are kept, bounded, for the line Q may write. Both are that page's text: kept and passed on as text only.
+  const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: String(SAMPLE.person.name ?? "").slice(0, 40) }, location.origin);
+  let facts = "";
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
+    const text = typeof event.data.text === "string" ? event.data.text : "";
+    if (event.data.event === 22) { facts = text.slice(0, 1200); return; }
+    if (event.data.event === 21) { send(ON.assist, 1); if (text) askQ(text.slice(0, 200)); }
+  });
   let told = "";
   const tellSubject = (again) => {
     const s = view?.panelWide ? subject() : null, beside = view?.panelMode === MODE.beside, key = s ? `${s.name}|${s.text}|${beside}` : "";
@@ -324,7 +335,7 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
       // A framed page is told the look in its address, so it draws right the first time, and again on each change.
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
       const held = el("iframe", { class: "held", title: name, src: src.includes("framed") ? `${src}&theme=${look}&ground=${hex(TONE.card).slice(1)}` : src });
-      held.addEventListener("load", () => { tellTheme(); if (view) draw(view); tellInView(held); });
+      held.addEventListener("load", () => { tellTheme(); if (view) draw(view); tellInView(held); tellName(held); });
       pages.set(name, held);
     }
     return pages.get(name);
@@ -458,5 +469,5 @@ export function frameShell({ root, ask = openWindowFrame(), host = HOST.browser,
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, timings, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, timings, facts: () => facts, started: () => send(ON.started) };
 }

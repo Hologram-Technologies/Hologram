@@ -10545,6 +10545,20 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
     }
   };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && view.tabs[view.tab - 1] === KIND4.browser && view.panelMode !== MODE.hidden;
+  const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: String(SAMPLE.person.name ?? "").slice(0, 40) }, location.origin);
+  let facts = "";
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
+    const text = typeof event.data.text === "string" ? event.data.text : "";
+    if (event.data.event === 22) {
+      facts = text.slice(0, 1200);
+      return;
+    }
+    if (event.data.event === 21) {
+      send(ON.assist, 1);
+      if (text) askQ(text.slice(0, 200));
+    }
+  });
   let told = "";
   const tellSubject = (again) => {
     const s = view?.panelWide ? subject() : null, beside = view?.panelMode === MODE.beside, key = s ? `${s.name}|${s.text}|${beside}` : "";
@@ -10823,6 +10837,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
         tellTheme();
         if (view) draw(view);
         tellInView(held);
+        tellName(held);
       });
       pages.set(name, held);
     }
@@ -11045,7 +11060,7 @@ function frameShell({ root, ask = openWindowFrame(), host: host2 = HOST.browser,
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, timings, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, timings, facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs
