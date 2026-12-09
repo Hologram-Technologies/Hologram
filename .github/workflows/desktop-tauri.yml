@@ -20,6 +20,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces the run still building the push before it: five installers each time, and
+# only the newest is wanted. A push to main, a tag and a run started by hand are never cancelled.
+concurrency:
+  group: desktop-tauri-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: never
   RUST_TOOLCHAIN: 1.97.1
