@@ -14,6 +14,7 @@ import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
 import { sizeHere, startLinuxEntry } from "./linux-entry.mjs";
+import { startLinuxAgent } from "./linux-agent.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -324,6 +325,15 @@ function boot() {
   for (const item of document.querySelectorAll("[data-linux-image]")) item.hidden = !globalThis.hologramMachine;
   for (const button of document.querySelectorAll("[data-linux]")) button.addEventListener("click", () => { document.getElementById("m-view")?.hidePopover?.(); linux.choose(button.dataset.linux).then(marks, marks); });
   marks();
+  // An outside agent and the Linux machine (linux-agent.mjs, linux-bridge.mjs): only in the app, only when the person
+  // asks in the View menu. The agent's modules come from their bundle, the kernels from the pinned release.
+  const agentButton = document.getElementById("linux-agent-btn");
+  agentButton?.addEventListener("click", () => document.getElementById("m-view")?.hidePopover?.());
+  globalThis.hologramLinuxAgent = startLinuxAgent({ card: document.getElementById("linux-agent"), button: agentButton, open: async () => {
+    if (!globalThis.hologramMachine) return null;
+    const [{ linuxBridge }, { openPinnedKernels }] = await Promise.all([import("./agent-page.bundle.mjs"), import("./api.mjs")]);
+    return linuxBridge({ kernels: await openPinnedKernels(), machine: globalThis.hologramMachine, screen: () => document.querySelector("#linux-entry canvas.linux-screen") });
+  } });
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
