@@ -181,11 +181,12 @@
     "match",
     "wake",
     "means",
-    "dock"
+    "dock",
+    "home"
    ],
-   "blake3": "blake3:6c0c2e798e86075e3f1519d530288a65d1faf8d2e6eb5dae8cb4f41d26efec54",
-   "sha256": "sha256:a986fbee6ed4ab5a228b42a3c903b3ab9560ed3a4e4341ffbb8fd1386792e351",
-   "vectors": 28,
+   "blake3": "blake3:4fbd580a920c9fa8e9a700296ee866f506037543b53b24d1574326163d616eaf",
+   "sha256": "sha256:2c115611500e1d5df2f858e0412dace483922cc47200b4a0dad87dc9ad6c7db3",
+   "vectors": 30,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]

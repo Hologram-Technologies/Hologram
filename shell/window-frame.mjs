@@ -11,8 +11,9 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome } from "./desk-kernel.mjs";
 import { qDock, readNotice, keptAnchors } from "./window-frame-dock.mjs";
+import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
 import { qMemory } from "./window-frame-memory.mjs";
@@ -103,7 +104,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -152,7 +153,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // A held page is told when it is in view and when it is not (the home page's event 16), so a page out of view
   // asks the network for nothing. Only on a change, and again when the page loads.
   const seen = new WeakMap();
-  const tellInView = (again) => { for (const f of pages.values()) { const now = view?.panelWide && f === heldNow() && !f.hidden ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
+  const tellInView = (again) => { for (const f of pages.values()) { const now = (view?.panelWide && f === heldNow() && !f.hidden) || f === pictured?.page ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== undefined && view.tabs[view.tab - 1] === KIND.browser && view.panelMode !== MODE.hidden;
   // The home page greets the person by name (its event 19): the name goes to it as text after it loads, and nowhere
   // else. Its greeting pressed (21) opens Q beside the page with the line shown as the matter; its public facts (22)
@@ -243,6 +244,72 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // name and what it plays, its controls, and a pin that keeps it here. Pressing the card goes to the widget's own page.
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
   const pageKind = (page) => (view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0);
+  // A widget's picture. The page that plays it is not copied and not restarted: the page itself is moved, whole and
+  // as it is, into a small window of the frame (Element.moveBefore keeps a framed page alive across the move), and
+  // shown through the rectangle the widget named, scaled to fit. It sits in the column above the widget's card, or
+  // floats anywhere over the window, as the person chose. Where the browser cannot move a page alive, there is no picture.
+  const CAN_MOVE = typeof Element === "function" && typeof Element.prototype.moveBefore === "function";
+  const PICT_KEPT = "holo.dock.picture";
+  let pictPref = { mode: "dock", x: 1, y: 1 };
+  try { const k = JSON.parse(localStorage.getItem(PICT_KEPT) ?? "null"); if (k && ["dock", "float", "off"].includes(k.mode)) pictPref = { mode: k.mode, x: Math.min(1, Math.max(0, Number(k.x) || 0)), y: Math.min(1, Math.max(0, Number(k.y) || 0)) }; } catch { /* no store: docked */ }
+  const keepPict = () => { try { localStorage.setItem(PICT_KEPT, JSON.stringify(pictPref)); } catch { /* this visit only */ } };
+  const pwin = el("div", { class: "pwin" });
+  const pname = el("b", {});
+  const pbtn = (word, iconName, press) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName)); b.addEventListener("pointerdown", (e) => e.stopPropagation()); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
+  const pmode = pbtn("Float", "panel", () => { pictPref.mode = pictPref.mode === "float" ? "dock" : "float"; keepPict(); drawDock(); });
+  const pbar = el("div", { class: "pbar" }, pname, pmode, pbtn("Picture", "x", () => { pictPref.mode = "off"; keepPict(); drawDock(); }));
+  const pict = el("div", { id: "pict", hidden: "" }, pwin, pbar);
+  const sizes = new WeakMap();
+  let pictured = null;
+  const FLOAT_WIDE = 400, PAD = 12;
+  const placePict = () => {
+    if (!pictured) return;
+    const [rx, ry, rw, rh] = pictured.w.rect, slot = held.querySelector(".wpict");
+    const s = slot?.getBoundingClientRect(), docked = pictPref.mode === "dock" && s && s.width >= 120;
+    let left, top, wide;
+    if (docked) { left = Math.round(s.left); top = Math.round(s.top); wide = Math.round(s.width); }
+    else { const room = root.getBoundingClientRect(); wide = Math.min(FLOAT_WIDE, Math.max(200, room.width - 2 * PAD)); left = Math.round(room.left + PAD + pictPref.x * Math.max(0, room.width - wide - 2 * PAD)); top = Math.round(room.top + PAD + pictPref.y * Math.max(0, room.height - wide * rh / rw - 2 * PAD)); }
+    const high = Math.round(wide * rh / rw), k = wide / rw, [pw, ph] = pictured.size;
+    pict.dataset.mode = docked ? "dock" : "float";
+    pict.style.left = `${left}px`; pict.style.top = `${top}px`; pict.style.width = `${wide}px`; pict.style.height = `${high}px`;
+    pmode.title = words(docked ? "Float" : "Dock"); pmode.setAttribute("aria-label", pmode.title);
+    pictured.page.style.cssText = `position:absolute;left:0;top:0;flex:none;width:${pw}px;height:${ph}px;transform-origin:0 0;transform:scale(${k.toFixed(5)}) translate(${-rx}px,${-ry}px)`;
+  };
+  const unpict = () => {
+    if (!pictured) return;
+    const page = pictured.page;
+    pictured = null; pict.hidden = true;
+    page.style.cssText = "";
+    try { card.moveBefore(page, null); } catch { /* it stays where it is */ }
+    page.hidden = page !== heldNow();
+    tellInView();
+  };
+  const syncPict = (cards) => {
+    const w = CAN_MOVE && pictPref.mode !== "off" ? cards.find((c) => c.rect && c.loaded && c.playing && pages.get(c.page)) ?? cards.find((c) => c.rect && c.loaded && pages.get(c.page)) : null;
+    const page = w ? pages.get(w.page) : null;
+    if (pictured && pictured.page !== page) unpict();
+    if (!w) return;
+    if (!pictured) {
+      if (!pict.isConnected) root.append(pict);
+      try { pwin.moveBefore(page, null); } catch { return; }
+      page.hidden = false;
+      pictured = { page, w, size: sizes.get(page) ?? [1280, 800] };
+      pict.hidden = false;
+      tellInView();
+    }
+    pictured.w = w; pname.textContent = w.title || w.name;
+    placePict();
+  };
+  // The floating picture is moved by its top edge.
+  pbar.addEventListener("pointerdown", (down) => {
+    if (down.button !== 0 || pict.dataset.mode !== "float") return;
+    const room = root.getBoundingClientRect(), box = pict.getBoundingClientRect(), dx = down.clientX - box.left, dy = down.clientY - box.top;
+    const move = (e) => { pict.dataset.moving = "1"; pictPref.x = Math.min(1, Math.max(0, (e.clientX - dx - room.left - PAD) / Math.max(1, room.width - box.width - 2 * PAD))); pictPref.y = Math.min(1, Math.max(0, (e.clientY - dy - room.top - PAD) / Math.max(1, room.height - box.height - 2 * PAD))); placePict(); };
+    const up = () => { pbar.removeEventListener("pointermove", move); pbar.removeEventListener("pointerup", up); pbar.removeEventListener("pointercancel", up); delete pict.dataset.moving; keepPict(); };
+    try { pbar.setPointerCapture(down.pointerId); } catch { /* moves over the bar still count */ }
+    pbar.addEventListener("pointermove", move); pbar.addEventListener("pointerup", up); pbar.addEventListener("pointercancel", up);
+  });
+  if (typeof ResizeObserver === "function") new ResizeObserver(placePict).observe(root);
   // One card may be searching: its words are typed in the card itself and asked of the widget's own page, and what
   // the page found is listed above the card. While that is open the card is left as it is, so the caret stays put.
   let seeking = null;
@@ -261,7 +328,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     const cards = dock.cards();
     if (seeking) {
       const w = cards.find((c) => c.key === seeking.key);
-      if (w) { seeking.card.querySelector(".wfound")?.replaceWith(foundList(w)); return; }
+      if (w) { seeking.card.querySelector(".wfound")?.replaceWith(foundList(w)); syncPict(cards); return; }
       seeking = null;
     }
     held.hidden = cards.length === 0;
@@ -291,12 +358,50 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
         card.replaceChildren(foundList(w), icon("search"), box);
         box.focus();
       };
-      card.append(go, el("span", { class: "wbs" }, w.search ? act("Search", "search", seek) : null, w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle), w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
-        act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line);
+      const slot = CAN_MOVE && w.rect && pictPref.mode === "dock" && pages.get(w.page) ? el("div", { class: "wpict", style: `aspect-ratio:${w.rect[2]} / ${w.rect[3]}` }) : null;
+      const onHome = desk ? desk.where(w.key) > 0 : false;
+      const homing = act(onHome ? "Remove from Home" : "Add to Home", "home", () => (onHome ? desk.remove(w.key) : desk.place({ key: w.key, name: w.name, page: w.page })), onHome);
+      const showing = CAN_MOVE && w.rect ? act("Picture", "image", () => { pictPref.mode = pictPref.mode === "off" ? "dock" : "off"; keepPict(); drawDock(); }, pictPref.mode !== "off") : null;
+      card.append(...[slot, go, el("span", { class: "wbs" }, w.search ? act("Search", "search", seek) : null, showing, homing, w.prev ? act("Back", "prev", () => dock.press(w.key, "prev")) : null, act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", toggle), w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null,
+        act(w.anchored ? "Let go" : "Keep here", "pin", () => (w.anchored ? dock.unanchor(w.key) : dock.anchor(w.key)), w.anchored)), line].filter(Boolean));
       return card;
     }));
+    syncPict(cards);
   };
-  const dock = qDock({ ask: askDock, kept: keptAnchors((() => { try { return localStorage; } catch { return null; } })()), onChange: () => drawDock() });
+  const dock = qDock({ ask: askDock, kept: keptAnchors((() => { try { return localStorage; } catch { return null; } })()), onChange: () => { drawDock(); drawDesk(); } });
+  // The desktop's three views and the widgets placed on each (window-frame-home.mjs): which view is shown and what is
+  // on it, the model's home word answers. The dots at the foot of the desktop are the views; a widget's card in the
+  // column places it on the view shown, and its tile on the desktop takes it off again.
+  const tiles = el("div", { class: "tiles" });
+  const dotBtns = Array.from({ length: HOME_VIEWS }, (_, i) => {
+    const b = el("button", { class: "dot", type: "button", role: "tab", "aria-label": `${words("Home")} ${i + 1}`, title: `${words("Home")} ${i + 1}` });
+    b.addEventListener("click", (e) => { e.stopPropagation(); desk.go(i + 1); });
+    b.addEventListener("keydown", (e) => { const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!step) return; e.preventDefault(); const to = Math.min(HOME_VIEWS, Math.max(1, i + 1 + step)); desk.go(to); dotBtns[to - 1].focus(); });
+    return b;
+  });
+  const dots = el("div", { class: "views", role: "tablist", "aria-label": words("Home") }, ...dotBtns);
+  function drawDesk() {
+    if (!desk) return;
+    const { now, widgets } = desk.view(), live = new Map(dock.known().map((w) => [w.key, w]));
+    dotBtns.forEach((b, i) => { b.setAttribute("aria-selected", String(i + 1 === now)); b.tabIndex = i + 1 === now ? 0 : -1; });
+    const sign = `${now}:${widgets.map((p) => { const w = live.get(p.key); return [p.key, w?.title, w?.by, w?.playing, w?.art?.length, w?.next].join("|"); }).join(",")}`;
+    if (tiles.dataset.sign === sign) return;
+    const turned = tiles.dataset.view !== String(now);
+    tiles.dataset.sign = sign; tiles.dataset.view = String(now);
+    tiles.replaceChildren(...widgets.map((p) => {
+      const w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
+      const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon("note"));
+      const open = () => { const kind = pageKind(w.page); if (kind) openKind(kind); };
+      const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? w.by || w.name : words(w.playing ? "Pause" : "Play") })));
+      go.addEventListener("click", (e) => { e.stopPropagation(); open(); });
+      const act = (word, iconName, press) => { const b = el("button", { class: "wb", type: "button", "aria-label": words(word), title: words(word) }, icon(iconName)); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
+      return el("div", { class: turned ? "wcard tile in" : "wcard tile", "data-playing": String(w.playing) }, go, el("span", { class: "wbs" },
+        act(w.playing ? "Pause" : "Play", w.playing ? "pause" : "play", () => { if (!dock.press(w.key, w.playing ? "pause" : "play")) open(); }),
+        w.next ? act("Next", "next", () => dock.press(w.key, "next")) : null, act("Remove from Home", "x", () => desk.remove(p.key))));
+    }));
+  }
+  let desk = null;
+  desk = qHome({ ask: askHome, kept: keptHome({ local: (() => { try { return localStorage; } catch { return null; } })(), open: openMemory }), onChange: () => { drawDesk(); drawDock(); } });
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "widget") return;
     const n = readNotice(event.data, { origin: location.origin });
@@ -343,7 +448,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
   const home = el("div", { id: "home", hidden: "" },
     el("div", { class: "top" }, dial, greet),
-    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))));
+    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))), tiles, dots);
   // Q's orb, on the desktop only: pressed, it puts the caret in Q's box. The person can drag it anywhere on the
   // desktop, and hide it with the small button that shows on it; hidden, a round button beside the others brings it
   // back. Where it is, and whether it is hidden, are kept on this device.
@@ -360,6 +465,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   orbBack.replaceChildren(el("img", { src: "./q/orb-192.webp", alt: "", draggable: "false" }));
   orbBack.classList.add("qback");
   home.querySelector(".quicks").append(orbBack);
+  drawDesk();
   // Where the orb sits: its centre as a share of the room it may move in, so it keeps its place when the window changes.
   const placeOrb = () => {
     if (!orbAt) { orbBox.style.left = orbBox.style.top = ""; return; }
@@ -674,7 +780,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
       // document loads again when put back, and would lose where the person was. A closed tab's page is let go.
       const open = new Set(v.tabs.map((k) => kindSay(k)));
       for (const [name, page] of pages) if (!open.has(name)) { page.remove(); pages.delete(name); }
-      for (const page of pages.values()) { if (page.parentNode !== card) card.append(page); page.hidden = page !== held; }
+      for (const page of pages.values()) { if (page === pictured?.page) continue; if (page.parentNode !== card) card.append(page); page.hidden = page !== held; }
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
       if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
     }
@@ -688,6 +794,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
     orbBack.hidden = !orbGone;
     if (!orbBox.hidden) placeOrb();
     if (liveOrb) { if (!orbBox.hidden && !living) living = liven(); if (orbBox.hidden) living?.pause?.(); else living?.resume?.(); }
+    { const hp = heldNow(); if (hp && hp !== pictured?.page && !hp.hidden && hp.clientWidth > 0) sizes.set(hp, [hp.clientWidth, hp.clientHeight]); }
     const inView = v.panelMode !== MODE.hidden && heldNow() && !heldNow().hidden ? [...pages].find(([, f]) => f === heldNow())?.[0] ?? "" : "";
     dock.inView(inView);
     if (differs("chat", v.chat)) for (const [n, b] of chatRows) { if (n === v.chat) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }

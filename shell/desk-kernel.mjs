@@ -123,3 +123,5 @@ export const openWake = (options) => openWord("wake", options);
 export const openMeans = (options) => openWord("means", options);
 /** What the left column holds of the person's widgets: `dock <op> <widget> <count> <in view> <table…>`. */
 export const openDock = (options) => openWord("dock", options);
+/** The person's desktop, its three views and the widgets on each: `home <op> <view> <widget> <count> <now> <table…>`. */
+export const openHome = (options) => openWord("home", options);

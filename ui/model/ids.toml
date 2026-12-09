@@ -219,3 +219,19 @@ statement = "A dock ask that is not its numbers is refused with the words to ask
 theorems = ["App.a_dock_ask_that_is_not_its_numbers_is_refused"]
 failure = "refused: ask dock with its numbers"
 negative = "UI-23"
+
+[[id]]
+id = "UI-24"
+level = "build"
+suite = "app"
+statement = "The person's desktop is decided by its model: there are three views and no other, a widget is on one view at a time, a view holds six at most, going to a view shows what is placed there and moves nothing, and a widget removed leaves the others as they were"
+theorems = ["QHome.there_are_three_views_and_no_other", "QHome.a_widget_placed_on_another_view_is_kept_and_not_shown_here", "QHome.going_to_a_view_shows_what_is_placed_there_in_the_order_placed", "QHome.a_widget_is_on_one_view_at_a_time", "QHome.a_view_holds_six_widgets_at_most", "QHome.a_widget_placed_where_it_is_changes_nothing", "QHome.a_widget_removed_leaves_the_others_as_they_were", "QHome.going_to_a_view_moves_no_widget", "QHome.an_ask_that_is_not_the_desktop_s_is_not_taken"]
+
+[[id]]
+id = "UI-25"
+level = "build"
+suite = "app"
+statement = "A home ask that is not its numbers is refused with the words to ask with its numbers"
+theorems = ["App.a_home_ask_that_is_not_its_numbers_is_refused"]
+failure = "refused: ask home with its numbers"
+negative = "UI-25"

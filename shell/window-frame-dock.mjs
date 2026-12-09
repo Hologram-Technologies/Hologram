@@ -8,7 +8,8 @@
 //
 // A page's message, to its parent frame, same origin only:
 //   { hologramFrame: 1, type: "widget", key, name, state: "playing" | "paused" | "gone", title, by, art, at, length,
-//     next, prev, search, found: { text, items: [{ id, title, by, art }] } }
+//     next, prev, search, found: { text, items: [{ id, title, by, art }] },
+//     rect: [x, y, width, height] }   where its picture is, in the tab page's own view, in CSS pixels
 // and the frame's, back to that page, when a control in the column is pressed:
 //   { hologramFrame: 1, type: "widget", key, do: "play" | "pause" | "next" | "prev" }
 //   { ..., do: "seek", at }      seconds
@@ -42,7 +43,10 @@ export function readNotice(data, { origin = globalThis.location?.origin ?? "" } 
   const found = f && typeof f === "object" && Array.isArray(f.items)
     ? { text: text(f.text, 80), items: f.items.filter((i) => i && typeof i.id === "string" && i.id.length > 0 && i.id.length <= 120).slice(0, FOUND_MOST).map((i) => ({ id: i.id, title: text(i.title, 120), by: text(i.by, 120), art: picture(i.art) })) }
     : null;
-  return { key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
+  // Where the widget's picture is in its tab's page: the frame shows that rectangle of the page, and nothing else of it.
+  const r = data.rect;
+  const rect = Array.isArray(r) && r.length === 4 && r.every((v) => Number.isFinite(v) && v >= 0 && v <= 20000) && r[2] >= 40 && r[3] >= 40 ? r.map((v) => Math.round(v)) : null;
+  return { rect, key: data.key, name: text(data.name, 40) || "Widget", state: data.state, title: text(data.title, 120), by: text(data.by, 120), art: picture(data.art), at: seconds(data.at), length: seconds(data.length), next: data.next === true, prev: data.prev === true, search: data.search === true, found };
 }
 
 /** Anchored widgets kept in `store` (a localStorage), as [{ key, name, page }]. */
@@ -64,7 +68,7 @@ export function keptAnchors(store, name = DOCK_KEPT) {
  */
 export function qDock({ ask, kept = null, onChange = () => {} }) {
   // list[i] is widget i + 1; table is the model's: pairs of widget and flag (1 anchored, 2 playing, 3 both).
-  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, prev: false, search: false, found: null, to: null, loaded: false }));
+  const list = (kept?.read() ?? []).map((w) => ({ ...w, state: "paused", title: "", by: "", art: "", at: 0, length: 0, next: false, prev: false, search: false, found: null, rect: null, to: null, loaded: false }));
   let table = list.flatMap((_, i) => [i + 1, 1]), shown = [], view = 0, viewing = "", chain = Promise.resolve();
   const counts = { asked: 0, refused: 0 };
   const flagOf = (w) => { for (let i = 0; i + 1 < table.length; i += 2) if (table[i] === w) return table[i + 1]; return 0; };
@@ -103,7 +107,7 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
       if (!w) { if (n.state === "gone") return chain; w = place(n.key); if (!w) return chain; }
       const was = list[w - 1], changed = !was.loaded || was.state !== n.state;
       // What a search found stays until the next search answers: a notice of the time says nothing of it.
-      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, page: page || was.page || "", to, loaded: n.state !== "gone" };
+      list[w - 1] = { ...n, found: n.found ?? was.found ?? null, rect: n.rect ?? was.rect ?? null, page: page || was.page || "", to, loaded: n.state !== "gone" };
       // A widget first heard from on the page in view is that page's own to show from the start.
       if (viewing && !view && list[w - 1].page === viewing && list[w - 1].loaded) view = w;
       if (n.state === "gone") return run(OP.gone, w);
@@ -136,6 +140,8 @@ export function qDock({ ask, kept = null, onChange = () => {} }) {
     forget(key) { const w = list[at(key) - 1]; if (w) w.found = null; },
     /** What the column holds now, in the model's order. */
     cards: () => shown.flatMap((w) => (list[w - 1] ? [{ ...list[w - 1], to: undefined, anchored: flagOf(w) % 2 === 1, playing: flagOf(w) >= 2 }] : [])),
+    /** Every widget heard from this visit, held by the column or not. */
+    known: () => list.flatMap((w, i) => (w.loaded ? [{ ...w, to: undefined, anchored: flagOf(i + 1) % 2 === 1, playing: flagOf(i + 1) >= 2 }] : [])),
     settled: () => chain,
     table: () => [...table],
     counts,

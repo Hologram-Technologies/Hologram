@@ -12,7 +12,9 @@ const afterStart = new Promise((done) => { shown = done; });
 // The wallpaper at this screen's pixels, kept in the κ store under its BLAKE3 label: the next visit shows it from the
 // device, and the store refuses bytes that no longer hash to the label. One photo is remembered at a time.
 const WALL_HELD = "holo.wallpaper.held";
-const wallStore = () => afterStart.then(openMemoryStore);
+// One store for the page: Q's memory, the desktop and the wallpaper are kept in it.
+let storeOnce = null;
+const wallStore = () => (storeOnce ??= afterStart.then(openMemoryStore));
 const wallHeld = {
   async get(url) {
     let at = null;
@@ -31,7 +33,7 @@ const wallHeld = {
     return label;
   },
 };
-const frame = frameShell({ root: document.getElementById("frame"), host, liveOrb: mountOrb, wallHeld, openMemory: () => afterStart.then(openMemoryStore), width: () => innerWidth, chat: "./agents.html?framed", // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
+const frame = frameShell({ root: document.getElementById("frame"), host, liveOrb: mountOrb, wallHeld, openMemory: wallStore, width: () => innerWidth, chat: "./agents.html?framed", // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
   tabPages: { ...(host === FRAME_CODES.host.app ? { Linux: "./machines.html" } : {}), Browser: "./page/index.html?home&framed" } });
 // Hologram always starts on its mark: the view is shown once the model has answered and the mark has had its moment.
 const STARTS_FOR = 1100;

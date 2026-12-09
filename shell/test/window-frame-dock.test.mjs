@@ -123,3 +123,11 @@ test("a search typed on a card is asked of the widget's page, what it found is l
   assert.equal(dock.cards()[0].found, null);
   assert.deepEqual(heard.map((m) => [m.do, m.text ?? m.id ?? m.at ?? null]), [["search", "kanye"], ["pick", "t1"], ["seek", 30.5], ["prev", null]]);
 });
+
+test("a widget may say where its picture is in its page, as four numbers and nothing else", () => {
+  assert.deepEqual(says(VIDEO, "playing", { rect: [640.4, 236, 502, 282.6] }).rect, [640, 236, 502, 283]);
+  assert.equal(says(VIDEO, "playing", { rect: [0, 0, 10, 10] }).rect, null, "too small to be a picture");
+  assert.equal(says(VIDEO, "playing", { rect: [0, 0, "wide", 200] }).rect, null);
+  assert.equal(says(VIDEO, "playing", { rect: [-5, 0, 400, 200] }).rect, null);
+  assert.equal(says(VIDEO, "playing").rect, null);
+});

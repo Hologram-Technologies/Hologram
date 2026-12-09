@@ -196,7 +196,24 @@
   .wcard .wb:hover, .wcard .wb:focus-visible { color: var(--t1); background: color-mix(in srgb, var(--t1) 10%, transparent); }
   .wcard .wb[aria-pressed="true"] { color: var(--t1); }
   .wcard .wb .i { width: 14px; height: 14px; }
-  .wcard { overflow: visible; }
+  .wcard { overflow: visible; flex-wrap: wrap; }
+  .wcard .go { min-width: 96px; }
+  .wcard .wbs { margin-left: auto; }
+  /* Where a docked picture sits in its card; the picture itself is the frame's small window, laid exactly over it. */
+  .wpict { flex: 0 0 100%; border-radius: 6px; background: #000; }
+  #pict { position: fixed; z-index: 6; overflow: hidden; border-radius: 6px; background: #000; }
+  #pict[hidden] { display: none; }
+  #pict[data-mode="float"] { border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  #pict .pwin { position: absolute; inset: 0; overflow: hidden; }
+  #pict .pbar { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 2px; padding: 6px 6px 18px 10px; color: #fff; background: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0)); opacity: 0; transition: opacity 0.15s ease; }
+  #pict:hover .pbar, #pict:focus-within .pbar, #pict[data-moving] .pbar { opacity: 1; }
+  #pict[data-mode="float"] .pbar { cursor: grab; }
+  #pict[data-moving] .pbar { cursor: grabbing; }
+  #pict[data-moving] iframe { pointer-events: none; }
+  #pict .pbar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: var(--px-textsmall); }
+  #pict .pbar .wb { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; padding: 0; background: none; color: rgba(255, 255, 255, 0.82); }
+  #pict .pbar .wb:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
+  #pict .pbar .wb .i { width: 14px; height: 14px; }
   .wcard .at { position: absolute; left: 6px; right: 6px; bottom: -1px; height: 8px; padding: 0; background: none; cursor: pointer; }
   .wcard .at::before, .wcard .at::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--t1) 14%, transparent); transition: height 0.12s ease; }
   .wcard .at::after { background: var(--t1); opacity: 0.8; transform-origin: left; transform: scaleX(var(--at, 0)); }
@@ -242,7 +259,7 @@
   #conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
   /* The desktop: over the chat page while no chat is open. Q's box is that page's, at its middle; the time and the
      greeting sit above it and the round buttons below, and only the buttons take a press. */
-  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-rows: calc(50% - 6vh - 96px) 150px 1fr; justify-items: center; color: var(--t1); }
+  #home { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: grid; grid-template-columns: 100%; grid-template-rows: calc(50% - 6vh - 96px) 150px 1fr; justify-items: center; color: var(--t1); }
   #home[hidden] { display: none; }
   #home .top { align-self: end; width: 100%; display: grid; justify-items: center; gap: var(--px-spacee); padding-bottom: var(--px-spaced); }
   /* The dial: the ring is the day so far, drawn as one stroke from the top; the time, or the share, inside it. */
@@ -255,7 +272,23 @@
   #home .clock { font-size: 46px; font-weight: 300; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; line-height: 1; }
   #home .day { font-size: var(--px-textsmall); color: var(--t2); letter-spacing: 0.04em; }
   #home .greet { margin: 0; font-size: 34px; line-height: 44px; font-weight: 300; letter-spacing: -0.01em; text-align: center; padding: 0 var(--px-spaced); text-wrap: balance; }
-  #home .quicks { grid-row: 3; align-self: start; display: flex; gap: var(--px-spacec); padding-top: var(--px-spaced); pointer-events: auto; }
+  #home .quicks { grid-row: 3; grid-column: 1; align-self: start; display: flex; gap: var(--px-spacec); padding-top: var(--px-spaced); pointer-events: auto; }
+  /* The widgets placed on the view shown, under the round buttons; and the views themselves, three dots at the foot. */
+  #home .tiles { grid-row: 3; grid-column: 1; align-self: start; margin-top: 92px; width: min(100% - 48px, 828px); display: grid; grid-template-columns: repeat(auto-fit, 264px); justify-content: center; gap: 12px; pointer-events: auto; }
+  #home .tiles:empty { display: none; }
+  .wcard.tile { padding: 8px; border-radius: 14px; flex-wrap: nowrap; }
+  .wcard.tile .art { width: 44px; height: 44px; border-radius: 9px; }
+  .wcard.tile.in { animation: tile-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .wcard.tile.in:nth-child(2) { animation-delay: 0.03s; } .wcard.tile.in:nth-child(3) { animation-delay: 0.06s; } .wcard.tile.in:nth-child(n + 4) { animation-delay: 0.09s; }
+  @keyframes tile-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+  html[data-theme="immersive"] .wcard.tile, html[data-theme="immersive"] #home .views { backdrop-filter: blur(18px) saturate(1.2); }
+  #home .views { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 999px; background: var(--box); border: 1px solid var(--boxedge); pointer-events: auto; }
+  #home .dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; }
+  #home .dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.36; transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+  #home .dot:hover::before, #home .dot:focus-visible::before { opacity: 0.66; }
+  #home .dot[aria-selected="true"]::before { width: 10px; height: 10px; opacity: 1; }
+  #home .dot:focus-visible { outline: none; }
+  @media (prefers-reduced-motion: reduce) { .wcard.tile.in { animation: none; } }
   .quick { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--t2); background: var(--box); border: 1px solid var(--boxedge); transition: color 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
   .quick:hover, .quick:focus-visible { color: var(--t1); border-color: color-mix(in srgb, var(--t1) 34%, transparent); transform: translateY(-1px); }
   .quick .i { width: 18px; height: 18px; }

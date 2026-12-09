@@ -183,3 +183,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_dock_ask_that_is_not_its_numbers_is_refused
     Then the answer to dock for a widget past the count is exactly: refused: ask dock with its numbers
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-24 @build
+  Scenario: The person's desktop is decided by its model: there are three views and no other, a widget is on one view at a time, a view holds six at most, going to a view shows what is placed there and moves nothing, and a widget removed leaves the others as they were
+    Given the model in app/src/QHome.lex.tex
+    When prism-code check has Lean's kernel prove its nine theorems
+    Then the home word's answer is the view shown, how many widgets are on it, which, then the table after
+    And prism-code build replays an ask to go to a view, answered with the model's numbers
+
+  @UI-25 @build @rejects
+  Scenario: A home ask that is not its numbers is refused with the words to ask with its numbers
+    Given the model in app/src/QHome.lex.tex
+    When prism-code check has Lean's kernel prove App.a_home_ask_that_is_not_its_numbers_is_refused
+    Then the answer to home for a fourth view is exactly: refused: ask home with its numbers
+    And prism-code build replays an acceptance vector answered with that text
