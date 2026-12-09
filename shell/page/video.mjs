@@ -53,7 +53,7 @@ export async function mount(frame, anchorOf) {
   }));
 
   // the video page, loaded once the home page is idle, kept out of sight until a press
-  let stage = null, ready = null;
+  let stage = null, ready = null, opened = null;
   const load = () => (ready ??= new Promise((done, fail) => {
     stage = document.createElement("iframe"); stage.id = "video-stage"; stage.title = "Video"; stage.setAttribute("allow", "fullscreen; picture-in-picture; autoplay; encrypted-media"); stage.src = new URL("./video/index.html", import.meta.url).href + "#shelf";
     stage.addEventListener("load", () => { stat.readyMs = Math.round(performance.now() - t0); done(); }, { once: true });
@@ -67,7 +67,7 @@ export async function mount(frame, anchorOf) {
     try {
       await load();
       if (address && !videos.some((v) => v.address === address)) throw new Error("this title is not on the shelf");
-      stage.contentWindow.location.hash = address ? `#open=${address}` : "#shelf";
+      stage.contentWindow.location.hash = address ? `#open=${address}` : "#shelf"; if (address) opened = address;
       show(true); stat.failed = null; stat.opens.push({ address: address?.slice(0, 19) ?? "shelf", ms: Math.round(performance.now() - t1) });
     } catch (error) { stat.failed = String(error.message); if (stage) show(false); }
   }
@@ -78,6 +78,16 @@ export async function mount(frame, anchorOf) {
   addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   (window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => load().catch((error) => { stat.failed = String(error.message); }), { timeout: 4000 });
   lab.videoCard.watch = watch; lab.videoCard.close = close;
+  // What plays in the video page, for the frame's one-sound-at-a-time rule. The video page is of this page's own
+  // origin, so its player element is read here (playing or not, where it is, how long) and stopped or started here;
+  // nothing of the video page is changed. describe.mjs says it to the frame under the Films widget's address.
+  const media = () => { try { const all = [...stage.contentDocument.querySelectorAll("video")].filter((v) => v.currentSrc || v.src || v.srcObject); return all.find((v) => !v.paused) ?? all[0] ?? null; } catch { return null; } };
+  lab.videoCard.now = () => {
+    const v = stage && media(), shown = !!stage?.classList.contains("open"); if (!v || (v.paused && !shown) || !(v.currentTime > 0 || !v.paused)) return null;
+    const title = videos.find((x) => x.address === opened)?.title ?? "Film", s = stage.getBoundingClientRect(), r = v.getBoundingClientRect();
+    return { playing: !v.paused, title, by: "Films", video: v, at: v.currentTime, length: Number.isFinite(v.duration) ? v.duration : 0, ...(shown && r.width > 0 ? { rect: [s.left + r.left, s.top + r.top, r.width, r.height] } : {}) };
+  };
+  lab.videoCard.act = (what, m) => { const v = stage && media(); if (!v) return; if (what === "play") return v.play().catch(() => {}); if (what === "pause") v.pause(); else if (what === "seek") v.currentTime = m.at; };
 
   // ---- Explore: a "Films" entry (the model's own list already has a "Video" category of news clips) under the model's own list, before Games. The renderer redraws that list; the entry is put back.
   const page = document.getElementById("page");

@@ -28,7 +28,8 @@ export function mount() {
   const still = (about) => (about && about.title ? { playing: false, at: 0, length: 0, next: false, prev: false, search: false, ...about } : null);
   const list = (id, by) => () => { const r = row(id); return still(r && { title: text(r, "b"), by: text(r, "i") || by, art: src(r, "img.g-pic") }); };
   widget("now", "Now", () => { const r = $("#now .n-row"); return still(r && { title: text(r, ".n-text"), by: [text(r, ".n-by b"), text(r, ".n-age")].filter(Boolean).join(" · "), art: src(r, "img.n-pic") ?? src(r, "img.n-logo") }); }, () => {});
-  widget("films", "Films", list("video", "Films"), () => {});
+  const card = list("video", "Films");   // a film playing in the video page is said as playing, and takes play, pause and seek
+  widget("films", "Films", () => { const playing = window.lab?.videoCard?.now?.(); return playing ? { next: false, prev: false, search: false, ...playing } : card(); }, (what, m) => window.lab?.videoCard?.act?.(what, m));
   widget("games", "Games", list("games", "Games"), () => {});
   widget("github", "GitHub", list("github", "Open source apps"), () => {});
   widget("wallet", "Wallet", () => {
