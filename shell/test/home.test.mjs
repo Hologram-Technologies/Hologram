@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { home, decide, logLine } from "../home.mjs";
+import { siteFiles } from "./site-files.mjs";
 
 const text = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -71,7 +72,7 @@ test("the pages carry Hologram's mark as their icon and its name as their title;
   assert.ok(favicon.includes(`<g>${mark}</g>`), "the icon is the loading screen's mark");
   assert.ok(!/<script|href=|url\(/i.test(favicon), "the icon loads nothing and runs nothing");
   assert.ok((await text("precache.mjs")).includes('"favicon.svg"'), "kept for offline");
-  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html [^\n]*\bfavicon\.svg /, "published");
+  assert.ok(siteFiles().includes("favicon.svg"), "published");
   // A new project opens the starter, whose own name is "app": the tab is not renamed for it.
   assert.match(await text("space.mjs"), /if \(!asked\.has\("new"\)\) document\.title = opened\.name;/);
 });
