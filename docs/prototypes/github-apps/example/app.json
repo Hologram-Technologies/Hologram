@@ -1,0 +1,19 @@
+{
+ "address": "blake3:c9796218c547a7ac7e9d5be5cb29e82cc7da0dd8b89e57f4262b7590aedaecdb",
+ "record": {
+  "profile": "hologram/app/1",
+  "title": "2048",
+  "repository": "gabrielecirulli/2048",
+  "commit": "478b6ec346e3787f589e4af751378d06ded4cbbc",
+  "tree": "693fbb47db2d71aa65cc0e566a288473970233e6",
+  "manifest": "blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23",
+  "model": "blake3:6fbe3574f97e1e2f2e308eb8dd1ce2c557b624f6775cf11aab8814c97861472b",
+  "meaning": "blake3:87852be0d5a134b995180ce3aae631c5b02b4eef5f2013581148b081003094a6",
+  "code": "blake3:30764cafc9ea53ae2cacb8a157aef9bb9cc35ece47fa89cb117bd35f76a93676",
+  "build": "8cc842abbc",
+  "certified": false,
+  "sources": {
+   "src/Model.lex.tex": "blake3:f4864f883cc08e6c58d005430cfe084a3e563bcf3c2f48e697113f8b4df7a8c3"
+  }
+ }
+}

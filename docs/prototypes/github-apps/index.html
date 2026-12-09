@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hologram apps</title>
+<link rel="stylesheet" href="apps.css">
+<body>
+<main>
+  <h1>Open a GitHub repository as an app</h1>
+  <form id="form">
+    <label for="address">Repository address</label>
+    <input id="address" name="address" value="gabrielecirulli/2048" autocomplete="off" spellcheck="false">
+    <button type="submit">Open</button>
+  </form>
+  <div id="said" role="status"></div>
+  <p id="what"></p>
+  <ol id="plan"></ol>
+  <p id="reach"></p>
+  <pre id="names"></pre>
+  <p id="times"></p>
+  <iframe id="frame" hidden title="The app" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+</main>
+<script type="module" src="apps.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+\begin{lexlean}{HolospaceCores}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: coresSizeTiny, parameters: [], result: Nat, body: 0}
+
+definition{name: coresSizeSmall, parameters: [], result: Nat, body: 1}
+
+definition{name: coresSizeMedium, parameters: [], result: Nat, body: 2}
+
+definition{name: coresSizeLarge, parameters: [], result: Nat, body: 3}
+
+definition{name: coresProcessorsFew, parameters: [], result: Nat, body: 0}
+
+definition{name: coresProcessorsSome, parameters: [], result: Nat, body: 1}
+
+definition{name: coresProcessorsMany, parameters: [], result: Nat, body: 2}
+
+definition{name: coresProcessorsMore, parameters: [], result: Nat, body: 3}
+
+definition{name: coresProcessorsMost, parameters: [], result: Nat, body: 4}
+
+definition{name: coresEngineFour, parameters: [], result: Nat, body: 0}
+
+definition{name: coresEngineEight, parameters: [], result: Nat, body: 1}
+
+definition{name: coresEngineTwelve, parameters: [], result: Nat, body: 2}
+
+definition{name: coresAnswerOne, parameters: [], result: Nat, body: 0}
+
+definition{name: coresAnswerTwo, parameters: [], result: Nat, body: 1}
+
+definition{name: coresAnswerFour, parameters: [], result: Nat, body: 2}
+
+definition{name: coresAnswerEight, parameters: [], result: Nat, body: 3}
+
+definition{name: coresAnswerTwelve, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: CoresRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: size, type: Nat},
+    {name: processors, type: Nat},
+    {name: engine, type: Nat}
+  ]
+}
+
+definition{
+  name: coresByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresParseSize,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x74696e79 : Bool) then (ctor Option.some [Nat] (coresSizeTiny)) else (if (prim equal value 0x736d616c6c : Bool) then (ctor Option.some [Nat] (coresSizeSmall)) else (if (prim equal value 0x6d656469756d : Bool) then (ctor Option.some [Nat] (coresSizeMedium)) else (if (prim equal value 0x6c61726765 : Bool) then (ctor Option.some [Nat] (coresSizeLarge)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: coresParseProcessors,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x666577 : Bool) then (ctor Option.some [Nat] (coresProcessorsFew)) else (if (prim equal value 0x736f6d65 : Bool) then (ctor Option.some [Nat] (coresProcessorsSome)) else (if (prim equal value 0x6d616e79 : Bool) then (ctor Option.some [Nat] (coresProcessorsMany)) else (if (prim equal value 0x6d6f7265 : Bool) then (ctor Option.some [Nat] (coresProcessorsMore)) else (if (prim equal value 0x6d6f7374 : Bool) then (ctor Option.some [Nat] (coresProcessorsMost)) else (ctor Option.none [Nat]))))))
+}
+
+definition{
+  name: coresParseEngine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x666f7572 : Bool) then (ctor Option.some [Nat] (coresEngineFour)) else (if (prim equal value 0x6569676874 : Bool) then (ctor Option.some [Nat] (coresEngineEight)) else (if (prim equal value 0x7477656c7665 : Bool) then (ctor Option.some [Nat] (coresEngineTwelve)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: coresSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: coresFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (coresByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (coresFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: coresDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option CoresRequest),
+  body: (let e : Nat := (coresFieldEnd s start (Foundation.Bytes::byteLength s)); (match (coresParseEngine (coresSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CoresRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [CoresRequest] (record CoresRequest {size := v1, processors := v2, engine := v3})) else (ctor Option.none [CoresRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option CoresRequest),
+  body: (let e : Nat := (coresFieldEnd s start (Foundation.Bytes::byteLength s)); (match (coresParseProcessors (coresSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CoresRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (coresDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [CoresRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option CoresRequest),
+  body: (let e : Nat := (coresFieldEnd s start (Foundation.Bytes::byteLength s)); (match (coresParseSize (coresSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CoresRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (coresDecodeField2 s (e + 1) v1) else (ctor Option.none [CoresRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: coresRule1,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request size) =? (coresSizeTiny))
+}
+
+definition{
+  name: coresRule2,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request size) =? (coresSizeSmall))
+}
+
+definition{
+  name: coresRule3,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request processors) =? (coresProcessorsFew))
+}
+
+definition{
+  name: coresRule4,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request processors) =? (coresProcessorsSome))
+}
+
+definition{
+  name: coresRule5,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request engine) =? (coresEngineFour))
+}
+
+definition{
+  name: coresRule6,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request processors) =? (coresProcessorsMany))
+}
+
+definition{
+  name: coresRule7,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request processors) =? (coresProcessorsMore))
+}
+
+definition{
+  name: coresRule8,
+  parameters: [request : CoresRequest],
+  result: Bool,
+  body: ((project request engine) =? (coresEngineEight))
+}
+
+definition{
+  name: coresJudge,
+  parameters: [request : CoresRequest],
+  result: Nat,
+  body: (if (coresRule1 request) then (coresAnswerOne) else (if (coresRule2 request) then (coresAnswerTwo) else (if (coresRule3 request) then (coresAnswerTwo) else (if (coresRule4 request) then (coresAnswerTwo) else (if (coresRule5 request) then (coresAnswerFour) else (if (coresRule6 request) then (coresAnswerFour) else (if (coresRule7 request) then (coresAnswerEight) else (if (coresRule8 request) then (coresAnswerEight) else (coresAnswerTwelve)))))))))
+}
+
+definition{
+  name: coresEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (coresAnswerOne)) then 0x6f6e65 else (if (code =? (coresAnswerTwo)) then 0x74776f else (if (code =? (coresAnswerFour)) then 0x666f7572 else (if (code =? (coresAnswerEight)) then 0x6569676874 else (if (code =? (coresAnswerTwelve)) then 0x7477656c7665 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: coresDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (coresDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (coresEncodeAnswer (coresJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,23 @@
+{
+ "address": "dylanaraps/pfetch",
+ "commit": "a906ff89680c78cec9785f3ff49ca8b272a0f96b",
+ "files": 6,
+ "bytes": 64335,
+ "kind": "shell program",
+ "runsIn": "the Linux machine",
+ "hosts": [],
+ "sound": true,
+ "steps": [
+  "Hold the checked files by address.",
+  "Wake a Linux machine: 2048 MiB of memory, 1536 MiB of disk.",
+  "Run \"pfetch\", with no network.",
+  "Keep the result (\"slept\") by address, so the steps above are not repeated."
+ ],
+ "today": "Yes: the Linux machine holds what a shell program needs.",
+ "ms": {
+  "read": 854,
+  "model": 194
+ },
+ "manifest": "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8",
+ "model": "blake3:74a639ed9d7e3ab9e04c435b1884dd857cd944c5902d3977a74095593e5f63f6"
+}

@@ -108,3 +108,17 @@ level = "build"
 suite = "holospace"
 statement = "A volume is given to a machine only when both are the same person's, the machine is a node of the volume's cluster, and no machine holds the volume now."
 theorems = ["HolospaceAttachProofs.attachInv001Holds", "HolospaceAttachProofs.attachInv002Holds", "HolospaceAttachProofs.attachInv003Holds", "HolospaceAttachProofs.attachInv004Holds", "HolospaceAttachProofs.attachInv005Holds", "HolospaceAttachProofs.attachInv006Holds"]
+
+[[id]]
+id = "HK-1042"
+level = "build"
+suite = "holospace"
+statement = "A machine's processors are chosen from its size and the device: four only from a device with eight or more, eight only from sixteen or more, twelve only from twenty-four or more, never more than the engine is measured to hold, and what was not read is taken on the small side."
+theorems = ["HolospaceCoresProofs.coresInv001Holds", "HolospaceCoresProofs.coresInv002Holds", "HolospaceCoresProofs.coresInv003Holds", "HolospaceCoresProofs.coresInv004Holds", "HolospaceCoresProofs.coresInv005Holds", "HolospaceCoresProofs.coresInv006Holds", "HolospaceCoresProofs.coresInv007Holds", "HolospaceCoresProofs.coresInv008Holds", "HolospaceCoresProofs.coresInv009Holds", "HolospaceCoresProofs.coresInv010Holds", "HolospaceCoresProofs.coresInv011Holds", "HolospaceCoresProofs.coresInv012Holds", "HolospaceCoresProofs.coresInv013Holds", "HolospaceCoresProofs.coresInv014Holds", "HolospaceCoresProofs.coresInv015Holds", "HolospaceCoresProofs.coresInv016Holds", "HolospaceCoresProofs.coresInv017Holds", "HolospaceCoresProofs.coresInv018Holds", "HolospaceCoresProofs.coresInv019Holds", "HolospaceCoresProofs.coresInv020Holds"]
+
+[[id]]
+id = "HK-1043"
+level = "build"
+suite = "holospace"
+statement = "An app's container is started only on a computer whose engine runs machines (a tab and a phone have none today), only from a specification the host holds and whose bytes match the address in the app's record, only when a person admitted the app with that address, only when the workload word and the pull word were both asked about the description and both let it go, only with root inside mapped to an ordinary user of the apps machine, only when every name it asks to reach is on the person's own list, and only while the apps machine has room; each refusal names the first of these that fails. This word decides a start. It does not confine a running container's network: that is the engine's outbound rule and the app words' forward."
+theorems = ["HolospaceContainerProofs.containerInv001Holds", "HolospaceContainerProofs.containerInv002Holds", "HolospaceContainerProofs.containerInv003Holds", "HolospaceContainerProofs.containerInv004Holds", "HolospaceContainerProofs.containerInv005Holds", "HolospaceContainerProofs.containerInv006Holds", "HolospaceContainerProofs.containerInv007Holds", "HolospaceContainerProofs.containerInv008Holds", "HolospaceContainerProofs.containerInv009Holds", "HolospaceContainerProofs.containerInv010Holds", "HolospaceContainerProofs.containerInv011Holds", "HolospaceContainerProofs.containerInv012Holds", "HolospaceContainerProofs.containerInv013Holds", "HolospaceContainerProofs.containerInv014Holds", "HolospaceContainerProofs.containerInv015Holds", "HolospaceContainerProofs.containerInv016Holds"]

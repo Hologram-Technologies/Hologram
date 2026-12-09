@@ -1,0 +1,348 @@
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Step,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: hold, fields: [String]},
+    {name: page, fields: [String, Nat, Nat]},
+    {name: machine, fields: [Nat, Nat, Nat]},
+    {name: fetch, fields: [Nat, String]},
+    {name: run, fields: [Nat, String]},
+    {name: keep, fields: [String]},
+    {name: port, fields: [Nat]},
+    {name: refuse, fields: [Nat]}
+  ]
+}
+
+inductive{
+  name: App,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: app, fields: [String, String, String, String, String, String, Nat, Nat, Nat, Nat]}]
+}
+
+definition{
+  name: kind,
+  parameters: [compose : Nat, docker : Nat, package : Nat, build : Nat, serve : Nat, cargo : Nat, go : Nat, python : Nat, make : Nat, shell : Nat, index : Nat, foreign : Nat, bundle : Nat],
+  result: Nat,
+  body: (if (compose =? 1) then 8
+    else (if (index =? 1) then 1
+    else (if (foreign =? 1) then (if (docker =? 1) then 7 else 0)
+    else (if (package =? 1) then (if (bundle =? 1) then 11 else (if (bundle =? 2) then 12 else (if (serve =? 1) then (if (build =? 1) then 2 else 3) else (if (docker =? 1) then 7 else (if (cargo =? 1) then 4 else (if (go =? 1) then 5 else (if (python =? 1) then 6 else (if (index =? 2) then 1 else 0))))))))
+    else (if (docker =? 1) then 7
+    else (if (cargo =? 1) then 4
+    else (if (go =? 1) then 5
+    else (if (python =? 1) then 6
+    else (if (shell =? 1) then 10
+    else (if (make =? 1) then 9
+    else (if (index =? 2) then 1 else 0))))))))))),
+  executable: true
+}
+
+definition{
+  name: lane,
+  parameters: [k : Nat],
+  result: Nat,
+  body: (if (k =? 1) then 1 else (if (k =? 2) then 2 else (if (k =? 3) then 2 else (if (k =? 0) then 0 else (if (k <? 11) then 3 else (if (k =? 11) then 4 else (if (k =? 12) then 4 else 0))))))),
+  executable: true
+}
+
+definition{
+  name: granted,
+  parameters: [asked : Nat, cap : Nat],
+  result: Nat,
+  body: (if (asked <? cap) then asked else cap),
+  executable: true
+}
+
+definition{
+  name: count,
+  parameters: [items : (List String)],
+  result: Nat,
+  body: (match items
+    | List.nil => 0
+    | List.cons head tail => (1 + (count tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: listed,
+  parameters: [hostCount : Nat, steps : (List Step)],
+  result: Bool,
+  body: (match steps
+    | List.nil => true
+    | List.cons head tail => (match head
+      | Step.hold a => (listed hostCount tail)
+      | Step.page p w h => (listed hostCount tail)
+      | Step.machine i m d => (listed hostCount tail)
+      | Step.fetch host path => ((host <? hostCount) && (listed hostCount tail))
+      | Step.run net command => ((net <=? hostCount) && (listed hostCount tail))
+      | Step.keep a => (listed hostCount tail)
+      | Step.port n => (listed hostCount tail)
+      | Step.refuse why => (listed hostCount tail))),
+  executable: true,
+  recursive_argument: steps
+}
+
+definition{
+  name: machines,
+  parameters: [steps : (List Step)],
+  result: Nat,
+  body: (match steps
+    | List.nil => 0
+    | List.cons head tail => (match head
+      | Step.hold a => (machines tail)
+      | Step.page p w h => (machines tail)
+      | Step.machine i m d => (1 + (machines tail))
+      | Step.fetch host path => (machines tail)
+      | Step.run net command => (1 + (machines tail))
+      | Step.keep a => (machines tail)
+      | Step.port n => (machines tail)
+      | Step.refuse why => (machines tail))),
+  executable: true,
+  recursive_argument: steps
+}
+
+definition{
+  name: hostsOf,
+  parameters: [k : Nat],
+  result: (List String),
+  body: (if (10 <? k) then (cons "registry.npmjs.org" (nil String)) else (if (k =? 2) then (cons "registry.npmjs.org" (nil String)) else
+    (if (k =? 3) then (cons "registry.npmjs.org" (nil String)) else
+    (if (k =? 4) then (cons "index.crates.io" (cons "static.crates.io" (nil String))) else
+    (if (k =? 5) then (cons "proxy.golang.org" (cons "sum.golang.org" (nil String))) else
+    (if (k =? 6) then (cons "pypi.org" (cons "files.pythonhosted.org" (nil String))) else
+    (if (k =? 7) then (cons "registry-1.docker.io" (cons "auth.docker.io" (cons "production.cloudflare.docker.com" (nil String)))) else
+    (if (k =? 8) then (cons "registry-1.docker.io" (cons "auth.docker.io" (cons "production.cloudflare.docker.com" (nil String)))) else (nil String))))))))),
+  executable: true
+}
+
+definition{
+  name: installOf,
+  parameters: [k : Nat],
+  result: String,
+  body: (if (10 <? k) then "npm install" else (if (k =? 2) then "npm install" else
+    (if (k =? 3) then "npm install" else
+    (if (k =? 4) then "cargo fetch --locked" else
+    (if (k =? 5) then "go mod download" else
+    (if (k =? 6) then "pip install -r requirements.txt" else
+    (if (k =? 7) then "pull the base image layers" else
+    (if (k =? 8) then "pull every service image" else "true")))))))),
+  executable: true
+}
+
+definition{
+  name: buildOf,
+  parameters: [k : Nat],
+  result: String,
+  body: (if (k =? 12) then "node node_modules/react-scripts/scripts/build.js" else (if (k =? 11) then "npm run build" else (if (k =? 2) then "npm run build" else
+    (if (k =? 4) then "cargo build --release --offline" else
+    (if (k =? 5) then "go build ./..." else
+    (if (k =? 7) then "assemble the image from the Dockerfile" else
+    (if (k =? 8) then "assemble every service image" else
+    (if (k =? 9) then "make" else "true")))))))),
+  executable: true
+}
+
+definition{
+  name: startOf,
+  parameters: [k : Nat],
+  result: String,
+  body: (if (k =? 2) then "npm start" else
+    (if (k =? 3) then "npm start" else
+    (if (k =? 4) then "cargo run --release --offline" else
+    (if (k =? 5) then "go run ." else
+    (if (k =? 6) then "python main.py" else
+    (if (k =? 7) then "run the image command" else
+    (if (k =? 8) then "start every service" else
+    (if (k =? 9) then "make run" else "true")))))))),
+  executable: true
+}
+
+definition{
+  name: planOf,
+  parameters: [l : Nat, k : Nat, held : String, entry : String, memory : Nat, disk : Nat],
+  result: (List Step),
+  body: (if (l =? 1) then (cons (ctor Step.hold held) (cons (ctor Step.page entry 1024 768) (nil Step)))
+    else (if (l =? 4) then (cons (ctor Step.hold held) (cons (ctor Step.run (count (hostsOf k)) (installOf k)) (cons (ctor Step.run 0 (buildOf k)) (cons (ctor Step.keep "built") (cons (ctor Step.page "index.html" 1024 768) (nil Step))))))
+    else (if (l =? 2) then (cons (ctor Step.hold held) (cons (ctor Step.run (count (hostsOf k)) (installOf k)) (cons (ctor Step.run 0 (buildOf k)) (cons (ctor Step.keep "built") (cons (ctor Step.run 0 (startOf k)) (cons (ctor Step.port 0) (nil Step)))))))
+    else (if (l =? 3) then (if (k =? 10) then (cons (ctor Step.hold held) (cons (ctor Step.machine k (granted memory 4096) (granted disk 8192)) (cons (ctor Step.run 0 entry) (cons (ctor Step.keep "slept") (nil Step))))) else (cons (ctor Step.hold held) (cons (ctor Step.machine k (granted memory 4096) (granted disk 8192)) (cons (ctor Step.run (count (hostsOf k)) (installOf k)) (cons (ctor Step.run 0 (buildOf k)) (cons (ctor Step.keep "built") (cons (ctor Step.run 0 (startOf k)) (cons (ctor Step.port 0) (nil Step)))))))))
+    else (cons (ctor Step.refuse k) (nil Step)))))),
+  executable: true
+}
+
+definition{
+  name: netRuns,
+  parameters: [steps : (List Step)],
+  result: Nat,
+  body: (match steps
+    | List.nil => 0
+    | List.cons head tail => (match head
+      | Step.hold a => (netRuns tail)
+      | Step.page p w h => (netRuns tail)
+      | Step.machine i m d => (netRuns tail)
+      | Step.fetch host path => (1 + (netRuns tail))
+      | Step.run net command => (if (0 <? net) then (1 + (netRuns tail)) else (netRuns tail))
+      | Step.keep a => (netRuns tail)
+      | Step.port n => (netRuns tail)
+      | Step.refuse why => (netRuns tail))),
+  executable: true,
+  recursive_argument: steps
+}
+
+definition{
+  name: kindSound,
+  parameters: [k : Nat],
+  result: Bool,
+  body: ((listed (count (hostsOf k)) (planOf (lane k) k "a" "e" 0 0)) && ((netRuns (planOf (lane k) k "a" "e" 0 0)) <=? 1)),
+  executable: true
+}
+
+theorem{
+  name: a_page_app_starts_no_machine,
+  parameters: [],
+  statement: ((machines (planOf 1 1 "a" "index.html" 0 0)) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_unknown_kind_is_refused,
+  parameters: [],
+  statement: ((lane 0) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_folder_with_only_a_page_is_a_page_app,
+  parameters: [],
+  statement: ((lane (kind 0 0 0 0 0 0 0 0 0 0 1 0 0)) = 1),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_grant_never_passes_the_cap,
+  parameters: [asked : Nat, cap : Nat],
+  statement: (((granted asked cap) <=? cap) = true),
+  proof: linear_arithmetic{definitions: [granted]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_build_step_names_no_host,
+  parameters: [],
+  statement: ((listed 0 (cons (ctor Step.run 0 "build") (nil Step))) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_step_naming_a_host_outside_the_list_is_not_listed,
+  parameters: [],
+  statement: ((listed 1 (cons (ctor Step.fetch 1 "x") (nil Step))) = false),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_shell_program_runs_in_the_machine,
+  parameters: [],
+  statement: ((lane (kind 0 0 0 0 0 0 0 0 0 1 0 0 0)) = 3),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_shell_program_plan_names_no_host,
+  parameters: [],
+  statement: ((listed 0 (planOf 3 10 "a" "run" 0 0)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: every_kind_reaches_only_its_listed_hosts_and_only_while_it_installs,
+  parameters: [],
+  statement: (((kindSound 0) && ((kindSound 1) && ((kindSound 2) && ((kindSound 3) && ((kindSound 4) && ((kindSound 5) && ((kindSound 6) && ((kindSound 7) && ((kindSound 8) && ((kindSound 9) && ((kindSound 10) && ((kindSound 11) && (kindSound 12))))))))))))) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: thisKind,
+  parameters: [],
+  result: Nat,
+  body: (kind 0 0 0 0 0 0 0 0 0 0 1 0 0),
+  executable: true
+}
+
+definition{
+  name: hosts,
+  parameters: [],
+  result: (List String),
+  body: (hostsOf (thisKind)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: reaches,
+  parameters: [],
+  result: (List String),
+  body: (if (10 <? (thisKind)) then (nil String) else (nil String)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: sets,
+  parameters: [],
+  result: (List String),
+  body: (if ((thisKind) =? 12) then (nil String) else (nil String)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: plan,
+  parameters: [],
+  result: (List Step),
+  body: (planOf (lane (thisKind)) (thisKind) "blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23" "index.html" 0 0),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: app,
+  parameters: [],
+  result: App,
+  body: (ctor App.app "gabrielecirulli" "2048" "478b6ec346e3787f589e4af751378d06ded4cbbc" "693fbb47db2d71aa65cc0e566a288473970233e6" "blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23" "index.html" (thisKind) (lane (thisKind)) (granted 0 4096) (granted 0 8192)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: sound,
+  parameters: [],
+  result: Bool,
+  body: (listed (count (hosts)) (plan)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: this_plan_reaches_only_listed_hosts,
+  parameters: [],
+  statement: ((sound) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

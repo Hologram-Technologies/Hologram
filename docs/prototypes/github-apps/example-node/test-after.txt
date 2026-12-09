@@ -1,0 +1,21 @@
+gabrielecirulli/2048 at 478b6ec346e3787f589e4af751378d06ded4cbbc: 34 files, 603765 bytes, 0 API calls, 881 ms { resolve: 389.9, fetch: 474.5, git: 4.2, kappa: 11.7 }
+ok   every file has the git id its tree names, and the root tree id is rebuilt: tree 693fbb47db2d71aa65cc0e566a288473970233e6
+LexLean opened in 42 ms; model projected in 197.5 ms (serve 193.3); code 31760 bytes
+facts {"shell":0,"shellEntry":null,"compose":0,"docker":0,"package":0,"build":0,"serve":0,"cargo":0,"go":0,"python":0,"make":0,"index":1}
+kind 1 static web app | lane 1 page: pieces shown in a frame, no machine
+plan [{"step":"hold","fields":["blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23"]},{"step":"page","fields":["index.html",1024,768]}]
+hosts []
+ok   the model's app names the commit, tree and manifest that were checked
+ok   the model's own check of its plan holds on this device
+ok   the plan's first step holds the manifest
+app record blake3:675aebb2869d2bdfbb58a6fc9420a9d8a3b5a942dd10eb8f8f3c2797d4c11413 | model blake3:e292089cba2bfffeb32a477e741f08717c5547c2f7b166b4a69de7dcf144fd01 | manifest blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23
+ok   the API route and the git route give the same tree address: blake3:0dcb968d5f2aa3fb1b6911ae6558fde8a65109ff498c5074b739bdf7aff11d23
+ok   a file with one byte added is refused before anything is kept: integrity
+ok   a Vite project: kind 2, lane 2: ["hold","run","run","keep","run","port"]
+ok   an Express server: kind 3, lane 2: ["hold","run","run","keep","run","port"]
+ok   a Rust program: kind 4, lane 3: ["hold","machine","run","run","keep","run","port"]
+ok   a Dockerfile: kind 7, lane 3: ["hold","machine","run","run","keep","run","port"]
+ok   a compose file: kind 8, lane 3: ["hold","machine","run","run","keep","run","port"]
+ok   nothing known: kind 0, lane 0: ["refuse"]
+ok   a model with a wrong term is refused by LexLean, with its place: LLT4001 phase link: definition `plan`: function `lane` expects 1 argument(s), received 2 (line 292:1)
+13 of 13 checks pass

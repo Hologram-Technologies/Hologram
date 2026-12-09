@@ -1,0 +1,12 @@
+:root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 1060px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input { flex: 1; min-width: 240px; font: inherit; padding: 6px 8px; }
+button { font: inherit; padding: 6px 14px; }
+#said p, #what, #reach, #times { margin: 8px 0; }
+#plan { margin: 8px 0; padding-left: 24px; font-family: ui-monospace, monospace; font-size: 13px; }
+pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 8px 0; }
+#times { font-size: 12px; opacity: 0.8; }
+iframe { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); max-width: 100%; background: #fff; margin-top: 12px; }
