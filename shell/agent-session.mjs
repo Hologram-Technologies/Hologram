@@ -185,11 +185,15 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const summary = checks.map((c) => ({ tool: c.name, answer: c.answer, status: c.result?.status ?? null }));
     // A skill is a change to Q's own harness: the improve word (HK-93) first. It keeps a change only once checked,
     // never one measured worse or measured on tasks Q could see; without the person's yes, only one measured better
-    // when the person turned self-improvement on (settings.selfImprove), which is their standing yes.
+    // when the person turned self-improvement on (settings.selfImprove), which is their standing yes. That standing yes
+    // keeps nothing a tainted session proposes (the session has read content that is not the person's), and nothing
+    // proposed in a session that serves an outside agent (settings.principal): both wait for the person.
     const standing = settings.selfImprove === true ? "granted" : "none";
-    const improved = await askWord(kernels, "improve", { proposer: "agent", checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none" });
+    const proposer = settings.principal === "outside" ? "outside" : "agent";
+    const improved = await askWord(kernels, "improve", { proposer, checks: passed ? "passed" : "failed", heldout, seen, target: "harness", standing, consent: consent ? "fresh" : "none", tainted: tools.session?.tainted ? "yes" : "no" });
     if (improved !== "keep") return { answer: improved, checks: summary, heldout };
-    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: "fresh" });
+    // The extend word is told the consent there was: the person's yes to this skill, their standing yes, or none.
+    const answer = await extending.extend({ kind: "skill", origin: "agent", pin: "held", trust: await extending.trust(), reach: "within", proof: passed ? "checked" : "unchecked", consent: consent ? "fresh" : standing === "granted" ? "standing" : "none" });
     if (answer !== "load") return { answer, checks: summary, heldout };
     // Kept as the person's own write, as a memory is (agent-memories.mjs): the module, then its record. `keep(path,
     // bytes)` also writes it where the live tree mirrors (the page's workspace, agent-host.mjs).
