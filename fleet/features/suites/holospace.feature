@@ -90,8 +90,8 @@ Feature: holospace
     And requests that begin with cores are answered by the fleet kernel, by HolospaceCores
 
   @HK-1043 @build
-  Scenario: An app's container is started only on a computer, only from a specification the host holds and whose bytes match the address in the app's record, only when the person admitted the app with that address, only with root inside mapped to an ordinary user of the apps machine, only reaching names the outbound word allows, and only while the apps machine has room; each refusal names the first of these that fails. What the container may ask of its node is the workload word's, and where its image comes from is the pull word's.
+  Scenario: An app's container is started only on a computer whose engine runs machines (a tab and a phone have none today), only from a specification the host holds and whose bytes match the address in the app's record, only when a person admitted the app with that address, only when the workload word and the pull word were both asked about the description and both let it go, only with root inside mapped to an ordinary user of the apps machine, only when every name it asks to reach is on the person's own list, and only while the apps machine has room; each refusal names the first of these that fails. This word decides a start. It does not confine a running container's network: that is the engine's outbound rule and the app words' forward.
     Given the model in app/src/HolospaceContainerProofs.lex.tex
-    When prism-code check proves its 14 theorems with Lean's kernel
+    When prism-code check proves its 16 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with container are answered by the fleet kernel, by HolospaceContainer

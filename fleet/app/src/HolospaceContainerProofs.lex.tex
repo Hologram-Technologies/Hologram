@@ -9,7 +9,7 @@ definition{
   name: containerBreaksInv001,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceTab))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceTab))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -25,9 +25,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -38,6 +43,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -45,6 +51,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -60,7 +67,7 @@ definition{
   name: containerBreaksInv002,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDevicePhone))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDevicePhone))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -76,9 +83,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -89,6 +101,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -96,6 +109,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -111,7 +125,7 @@ definition{
   name: containerBreaksInv003,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request specification) =? (HolospaceContainer::containerSpecificationAbsent))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request specification) =? (HolospaceContainer::containerSpecificationAbsent))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -127,9 +141,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -140,6 +159,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -147,6 +167,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -162,7 +183,7 @@ definition{
   name: containerBreaksInv004,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request specification) =? (HolospaceContainer::containerSpecificationUnverified))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request specification) =? (HolospaceContainer::containerSpecificationUnverified))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -178,9 +199,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -191,6 +217,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -198,6 +225,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -213,7 +241,7 @@ definition{
   name: containerBreaksInv005,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request admission) =? (HolospaceContainer::containerAdmissionNone))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request admission) =? (HolospaceContainer::containerAdmissionNone))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -229,9 +257,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -242,6 +275,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -249,6 +283,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -264,7 +299,7 @@ definition{
   name: containerBreaksInv006,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request user) =? (HolospaceContainer::containerUserRoot))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request checks) =? (HolospaceContainer::containerChecksRefused))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -280,9 +315,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -293,6 +333,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -300,6 +341,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -315,7 +357,7 @@ definition{
   name: containerBreaksInv007,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request reach) =? (HolospaceContainer::containerReachUnlisted))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request checks) =? (HolospaceContainer::containerChecksUnasked))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -331,9 +373,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -344,6 +391,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -351,6 +399,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -366,7 +415,7 @@ definition{
   name: containerBreaksInv008,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request room) =? (HolospaceContainer::containerRoomFull))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request user) =? (HolospaceContainer::containerUserRoot))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -382,9 +431,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -395,6 +449,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -402,6 +457,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -417,7 +473,7 @@ definition{
   name: containerBreaksInv009,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceTab))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerDevice))))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request reach) =? (HolospaceContainer::containerReachUnlisted))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -433,9 +489,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -446,6 +507,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -453,6 +515,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -468,7 +531,7 @@ definition{
   name: containerBreaksInv010,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: (((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDevicePhone))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerDevice))))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request room) =? (HolospaceContainer::containerRoomFull))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
 }
 
 theorem{
@@ -484,9 +547,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -497,6 +565,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -504,6 +573,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -519,7 +589,7 @@ definition{
   name: containerBreaksInv011,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationAbsent))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerAbsent))))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceTab))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerDevice))))
 }
 
 theorem{
@@ -535,9 +605,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -548,6 +623,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -555,6 +631,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -570,7 +647,7 @@ definition{
   name: containerBreaksInv012,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationUnverified))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerUnverified))))
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDevicePhone))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerDevice))))
 }
 
 theorem{
@@ -586,9 +663,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -599,6 +681,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -606,6 +689,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -621,7 +705,7 @@ definition{
   name: containerBreaksInv013,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: ((((((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationHeld))) && ((project request admission) =? (HolospaceContainer::containerAdmissionAdmitted))) && ((project request user) =? (HolospaceContainer::containerUserMapped))) && ((project request reach) =? (HolospaceContainer::containerReachNone))) && ((project request room) =? (HolospaceContainer::containerRoomFits))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart))))
+  body: (((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationAbsent))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerAbsent))))
 }
 
 theorem{
@@ -637,9 +721,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -650,6 +739,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -657,6 +747,7 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
@@ -672,7 +763,7 @@ definition{
   name: containerBreaksInv014,
   parameters: [request : HolospaceContainer::ContainerRequest],
   result: Bool,
-  body: ((((((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationHeld))) && ((project request admission) =? (HolospaceContainer::containerAdmissionAdmitted))) && ((project request user) =? (HolospaceContainer::containerUserMapped))) && ((project request reach) =? (HolospaceContainer::containerReachListed))) && ((project request room) =? (HolospaceContainer::containerRoomFits))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart))))
+  body: (((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationUnverified))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerUnverified))))
 }
 
 theorem{
@@ -688,9 +779,14 @@ theorem{
       HolospaceContainer::containerAnswerDevice,
       HolospaceContainer::containerAnswerFull,
       HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
       HolospaceContainer::containerAnswerRoot,
       HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
       HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
       HolospaceContainer::containerDeviceComputer,
       HolospaceContainer::containerDevicePhone,
       HolospaceContainer::containerDeviceTab,
@@ -701,6 +797,7 @@ theorem{
       HolospaceContainer::containerRoomFits,
       HolospaceContainer::containerRoomFull,
       HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
       HolospaceContainer::containerRule2,
       HolospaceContainer::containerRule3,
       HolospaceContainer::containerRule4,
@@ -708,12 +805,129 @@ theorem{
       HolospaceContainer::containerRule6,
       HolospaceContainer::containerRule7,
       HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
       HolospaceContainer::containerSpecificationAbsent,
       HolospaceContainer::containerSpecificationHeld,
       HolospaceContainer::containerSpecificationUnverified,
       HolospaceContainer::containerUserMapped,
       HolospaceContainer::containerUserRoot,
       containerBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv015,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationHeld))) && ((project request admission) =? (HolospaceContainer::containerAdmissionAdmitted))) && ((project request checks) =? (HolospaceContainer::containerChecksWent))) && ((project request user) =? (HolospaceContainer::containerUserMapped))) && ((project request reach) =? (HolospaceContainer::containerReachNone))) && ((project request room) =? (HolospaceContainer::containerRoomFits))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart))))
+}
+
+theorem{
+  name: containerInv015Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv016,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationHeld))) && ((project request admission) =? (HolospaceContainer::containerAdmissionAdmitted))) && ((project request checks) =? (HolospaceContainer::containerChecksWent))) && ((project request user) =? (HolospaceContainer::containerUserMapped))) && ((project request reach) =? (HolospaceContainer::containerReachListed))) && ((project request room) =? (HolospaceContainer::containerRoomFits))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart))))
+}
+
+theorem{
+  name: containerInv016Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv016
     ]
   },
   axioms: [Quot.sound, propext]

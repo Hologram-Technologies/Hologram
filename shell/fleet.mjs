@@ -22,7 +22,7 @@ export const FIELDS = Object.freeze({
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
   cores: ["size", "processors", "engine"],
-  container: ["device", "specification", "admission", "user", "reach", "room"],
+  container: ["device", "specification", "admission", "checks", "user", "reach", "room"],
 });
 
 /** What each word answers when the act may go ahead. Anything else is a refusal named by the answer. */
@@ -369,19 +369,30 @@ export function coresLabels(what) {
 
 /**
  * container's labels, for the container an app's record names by its specification's address. `what` is
- * { device, held, verified, admitted, rootMapped, reach, room }: where Hologram runs ("computer", "tab" or "phone");
- * whether the host holds the specification's bytes and whether they hash to the address in the app's record; whether
- * the person admitted the app with exactly that address; whether root inside the container is an ordinary user's
- * range in the apps machine; `reach`, one boolean per name the specification lets the container reach, true when the
- * outbound word allows it; and whether the apps machine's budget has room. What was not read is taken on the safe
- * side: not admitted, root, no room. A device or a reach that is not one the word knows is "?".
+ * { device, held, verified, admission, workload, pull, rootMapped, reach, room }:
+ * - `device`: where Hologram runs, "computer", "tab" or "phone";
+ * - `held`, `verified`: whether the host holds the specification's bytes, and whether they hash to the address in
+ *   the app's record;
+ * - `admission`: { answer, go }, the answer of the word that admits an app, asked on exactly that address, and that
+ *   word's go answers. Nothing the host keeps on its own stands in for it, and an agent's call cannot give it;
+ * - `workload`, `pull`: those two words' answers on the description that would be run (`containerPod`);
+ * - `rootMapped`: whether root inside the container is an ordinary user's range in the apps machine;
+ * - `reach`: one boolean per name the specification asks to reach, true when that name is on the person's own list
+ *   of named hosts as the outbound word judges it. Never the specification's own list, which would always agree;
+ * - `room`: whether the apps machine's budget has room.
+ * What was not read is taken on the safe side: not held, not admitted, not asked, root, no room. A device or a reach
+ * that is not one the word knows is "?".
  */
 export function containerLabels(what) {
   const reach = what?.reach;
+  const adm = what?.admission;
+  const went = (word, answer) => typeof answer === "string" && GO[word].includes(answer);
+  const asked = (answer) => typeof answer === "string" && WORD.test(answer);
   return {
     device: what?.device === "computer" || what?.device === "tab" || what?.device === "phone" ? what.device : "?",
     specification: what?.held !== true ? "absent" : what?.verified === true ? "held" : "unverified",
-    admission: what?.admitted === true ? "admitted" : "none",
+    admission: typeof adm?.answer === "string" && Array.isArray(adm?.go) && adm.go.includes(adm.answer) ? "admitted" : "none",
+    checks: !asked(what?.workload) || !asked(what?.pull) ? "unasked" : went("workload", what.workload) && went("pull", what.pull) ? "went" : "refused",
     user: what?.rootMapped === true ? "mapped" : "root",
     reach: !Array.isArray(reach) || !reach.every((r) => typeof r === "boolean") ? "?" : reach.length === 0 ? "none" : reach.every(Boolean) ? "listed" : "unlisted",
     room: what?.room === true ? "fits" : "full",
@@ -428,6 +439,25 @@ export function containerPod(spec) {
     kind: "Pod",
     metadata: { name: spec.name },
     spec: { hostUsers: false, automountServiceAccountToken: false, enableServiceLinks: false, restartPolicy: "Never", containers: [container] },
+  };
+}
+
+/**
+ * What a person must be shown before admitting an app with this specification: the image, the command, every
+ * environment name (never a value: a value is the specification's own text, and nothing in a specification can name
+ * a secret of the vault), the ports, the memory and the names it asks to reach. Null for a specification
+ * `containerPod` would not start.
+ */
+export function containerCard(spec) {
+  if (!containerPod(spec)) return null;
+  return {
+    name: spec.name,
+    image: spec.image,
+    command: [...(spec.command ?? []), ...(spec.args ?? [])],
+    env: Object.keys(spec.env ?? {}).sort(),
+    ports: [...(spec.ports ?? [])].sort((x, y) => x - y),
+    memoryMiB: spec.memoryMiB,
+    outbound: [...(spec.outbound ?? [])].sort(),
   };
 }
 
