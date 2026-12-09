@@ -15,20 +15,20 @@ test("the switches first stand with every guard on, by the real model", async ()
   await s.settled();
   assert.deepEqual(s.view(), { reduceMotion: false, askBeforeQWrites: true, askBeforeEveryCommand: true, agentsReadLinuxScreen: false, sizeFromDevice: true, deviceBiometrics: true });
   assert.equal(s.counts.refused, 0);
-  assert.equal(await real("0 0 0 1 1 0 1 1"), "0 1 1 0 1 1");
-  assert.equal(await real("1 7 0 1 1 0 1 1"), "refused: ask set with its numbers");
+  assert.equal(await real("0 0 0 0 1 1 0 1 1"), "0 1 1 0 1 1");
+  assert.equal(await real("1 7 1 0 1 1 0 1 1"), "refused: ask set with its numbers");
 });
 
 test("a press changes that switch alone, is kept, and a second press puts it back", async () => {
   const store = memory();
   const s = qSet({ ask: real, store });
-  assert.equal(await s.flip("reduceMotion"), true);
+  assert.equal(await s.flip("reduceMotion", { byPerson: true }), true);
   assert.equal(s.on("reduceMotion"), true);
   assert.deepEqual(JSON.parse(store.m.get(SET_KEPT)), [1, 1, 1, 0, 1, 1]);
   const again = qSet({ ask: real, store });
   await again.settled();
   assert.equal(again.on("reduceMotion"), true);
-  await s.flip("reduceMotion");
+  await s.flip("reduceMotion", { byPerson: true });
   assert.deepEqual(JSON.parse(store.m.get(SET_KEPT)), [0, 1, 1, 0, 1, 1]);
 });
 
@@ -36,10 +36,10 @@ test("a name that is no switch asks nothing, and set back is as at first", async
   const s = qSet({ ask: real });
   await s.settled();
   const asked = s.counts.asked;
-  assert.equal(await s.flip("nothing"), false);
+  assert.equal(await s.flip("nothing", { byPerson: true }), false);
   assert.equal(s.counts.asked, asked);
-  await s.flip("agentsReadLinuxScreen"); await s.flip("deviceBiometrics");
-  assert.equal(await s.reset(), true);
+  await s.flip("agentsReadLinuxScreen", { byPerson: true }); await s.flip("deviceBiometrics", { byPerson: true });
+  assert.equal(await s.reset({ byPerson: true }), true);
   assert.equal(s.on("agentsReadLinuxScreen"), false);
   assert.equal(s.on("deviceBiometrics"), true);
 });
@@ -52,6 +52,15 @@ test("kept text that is not six switches is not believed", () => {
 
 test("an answer that is not the model's is not taken", async () => {
   const s = qSet({ ask: async () => "refused: ask set with its numbers" });
-  assert.equal(await s.flip("reduceMotion"), false);
+  assert.equal(await s.flip("reduceMotion", { byPerson: true }), false);
   assert.equal(s.on("reduceMotion"), false);
+});
+
+test("a press no person made changes nothing, by the real model", async () => {
+  const s = qSet({ ask: real });
+  await s.settled();
+  assert.equal(await s.flip("askBeforeEveryCommand"), false);
+  assert.equal(await s.reset(), false);
+  assert.equal(s.on("askBeforeEveryCommand"), true);
+  assert.equal(await real("1 3 0 0 1 1 0 1 1"), "refused: ask set with its numbers");
 });

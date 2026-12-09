@@ -25,9 +25,9 @@ export const SAMPLE = Object.freeze({
   ],
   settings: {
     General: [{ label: "Reduce motion", hint: "The start shows the still mark, with no fade." }],
-    "Q and models": [{ label: "Ask before Q writes to your project", hint: "Q works on its branch; you keep or undo each change.", on: true }],
+    "Q and models": [{ label: "Ask before Q writes to your project", hint: "Off: Q may write inside your project without asking, except after it has read a web page or another's text.", on: true }],
     Guard: [{ label: "Ask before every command in a machine", hint: "An agent may run a command in Linux only on your click.", on: true }, { label: "Let agents read the Linux screen", hint: "Off: an agent sees a machine's state, never its picture." }],
-    Machines: [{ label: "Size from this device", hint: "Processors and memory follow the computer.", on: true }],
+    Machines: [{ label: "Size from this device", hint: "Off: a machine keeps the size it has.", on: true }],
     "Prism ID": [{ label: "Device biometrics", hint: "One account, unlocked by this device.", on: true }],
   },
 });

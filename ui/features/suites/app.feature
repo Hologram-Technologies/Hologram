@@ -213,9 +213,9 @@ Feature: app
     And prism-code build replays an acceptance vector answered with that text
 
   @UI-28 @build
-  Scenario: The switches of Settings are decided by their model: a switch pressed is the only one that changes, pressed twice it is as it was, looking changes none, and set back they stand as at first with every guard on
+  Scenario: The switches of Settings are decided by their model: a switch pressed is the only one that changes, pressed twice it is as it was, looking changes none, set back they stand as at first with every guard on, and none changes but by an ask that says the person's own hand made it
     Given the model in app/src/QSet.lex.tex
-    When prism-code check has Lean's kernel prove its seven theorems
+    When prism-code check has Lean's kernel prove its eight theorems
     Then the set word's answer is the six switches, each 0 or 1
     And prism-code build replays an ask that presses a switch, answered with the model's numbers
 

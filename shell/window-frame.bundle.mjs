@@ -11907,10 +11907,10 @@ function qSet({ ask, store = null, onChange = () => {
   })());
   let chain2 = Promise.resolve();
   const counts = { asked: 0, refused: 0 };
-  const run = (op, at) => {
+  const run = (op, at, byPerson = false) => {
     chain2 = chain2.then(async () => {
       counts.asked += 1;
-      const answer = String(await ask([op, at, ...bits].join(" ")));
+      const answer = String(await ask([op, at, byPerson ? 1 : 0, ...bits].join(" ")));
       const n = answer.split(" ").map(Number);
       if (answer.startsWith("refused") || n.length !== FIRST2.length || n.some((b) => b !== 0 && b !== 1)) {
         counts.refused += 1;
@@ -11928,14 +11928,14 @@ function qSet({ ask, store = null, onChange = () => {
   };
   run(OP3.look, 0);
   return {
-    /** A switch pressed, by its name. */
-    flip(name) {
+    /** A switch pressed, by its name; `byPerson` is true only for a press the browser says a person made. */
+    flip(name, { byPerson = false } = {}) {
       const at = SWITCHES.indexOf(name) + 1;
-      return at ? run(OP3.flip, at) : Promise.resolve(false);
+      return at ? run(OP3.flip, at, byPerson) : Promise.resolve(false);
     },
     /** All six as they first stood. */
-    reset() {
-      return run(OP3.reset, 0);
+    reset({ byPerson = false } = {}) {
+      return run(OP3.reset, 0, byPerson);
     },
     on: (name) => bits[SWITCHES.indexOf(name)] === 1,
     /** Every switch by name, for an owner to read. */
@@ -11969,9 +11969,9 @@ var SAMPLE = Object.freeze({
   ],
   settings: {
     General: [{ label: "Reduce motion", hint: "The start shows the still mark, with no fade." }],
-    "Q and models": [{ label: "Ask before Q writes to your project", hint: "Q works on its branch; you keep or undo each change.", on: true }],
+    "Q and models": [{ label: "Ask before Q writes to your project", hint: "Off: Q may write inside your project without asking, except after it has read a web page or another's text.", on: true }],
     Guard: [{ label: "Ask before every command in a machine", hint: "An agent may run a command in Linux only on your click.", on: true }, { label: "Let agents read the Linux screen", hint: "Off: an agent sees a machine's state, never its picture." }],
-    Machines: [{ label: "Size from this device", hint: "Processors and memory follow the computer.", on: true }],
+    Machines: [{ label: "Size from this device", hint: "Off: a machine keeps the size it has.", on: true }],
     "Prism ID": [{ label: "Device biometrics", hint: "One account, unlocked by this device.", on: true }]
   }
 });
@@ -14602,7 +14602,7 @@ ${state}`));
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
-        if (name) sw.addEventListener("click", () => sets.flip(name));
+        if (name) sw.addEventListener("click", (e) => sets.flip(name, { byPerson: e.isTrusted === true }));
         else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       })

@@ -14,7 +14,7 @@ definition{name: opFlip, parameters: [], result: Nat, body: 1, executable: true}
 
 definition{name: opReset, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: setEventNumbers, parameters: [], result: Nat, body: 2, executable: true}
+definition{name: setEventNumbers, parameters: [], result: Nat, body: 3, executable: true}
 
 definition{name: asFirst, parameters: [], result: (List Nat), body: (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))), executable: true}
 
@@ -42,7 +42,7 @@ definition{
 
 definition{name: setNums, parameters: [list : (List Nat)], result: (List Nat), body: (if ((WindowDesk::nthOr list 0) =? (opReset)) then (asFirst) else (if ((WindowDesk::nthOr list 0) =? (opFlip)) then (flipAt (WindowDesk::dropNums list (setEventNumbers)) (WindowDesk::nthOr list 1)) else (WindowDesk::dropNums list (setEventNumbers)))), executable: true}
 
-definition{name: setOk, parameters: [list : (List Nat)], result: Bool, body: ((((WindowDesk::numsLength list) =? ((setEventNumbers) + (switchesMost))) && ((WindowDesk::nthOr list 0) <=? (opReset))) && ((bitsOk (WindowDesk::dropNums list (setEventNumbers))) && (if ((WindowDesk::nthOr list 0) =? (opFlip)) then ((1 <=? (WindowDesk::nthOr list 1)) && ((WindowDesk::nthOr list 1) <=? (switchesMost))) else ((WindowDesk::nthOr list 1) =? 0)))), executable: true}
+definition{name: setOk, parameters: [list : (List Nat)], result: Bool, body: (((((WindowDesk::numsLength list) =? ((setEventNumbers) + (switchesMost))) && ((WindowDesk::nthOr list 0) <=? (opReset))) && (((WindowDesk::nthOr list 2) <=? 1) && (((WindowDesk::nthOr list 0) =? (opLook)) || ((WindowDesk::nthOr list 2) =? 1)))) && ((bitsOk (WindowDesk::dropNums list (setEventNumbers))) && (if ((WindowDesk::nthOr list 0) =? (opFlip)) then ((1 <=? (WindowDesk::nthOr list 1)) && ((WindowDesk::nthOr list 1) <=? (switchesMost))) else ((WindowDesk::nthOr list 1) =? 0)))), executable: true}
 
 definition{name: setRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20736574207769746820697473206e756d62657273}
 
@@ -58,7 +58,7 @@ definition{
 theorem{
   name: the_first_switch_pressed_is_the_only_one_that_changes,
   parameters: [],
-  statement: ((setNums (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))) = (cons 1 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))),
+  statement: ((setNums (cons 1 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) = (cons 1 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -66,7 +66,7 @@ theorem{
 theorem{
   name: a_middle_switch_pressed_is_the_only_one_that_changes,
   parameters: [],
-  statement: ((setNums (cons 1 (cons 4 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))) = (cons 0 (cons 1 (cons 1 (cons 1 (cons 1 (cons 1 (nil Nat)))))))),
+  statement: ((setNums (cons 1 (cons 4 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) = (cons 0 (cons 1 (cons 1 (cons 1 (cons 1 (cons 1 (nil Nat)))))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -74,7 +74,7 @@ theorem{
 theorem{
   name: the_last_switch_pressed_is_the_only_one_that_changes,
   parameters: [],
-  statement: ((setNums (cons 1 (cons 6 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))) = (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 0 (nil Nat)))))))),
+  statement: ((setNums (cons 1 (cons 6 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) = (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 0 (nil Nat)))))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -82,7 +82,7 @@ theorem{
 theorem{
   name: a_switch_pressed_twice_is_as_it_was,
   parameters: [],
-  statement: ((setNums (cons 1 (cons 3 (setNums (cons 1 (cons 3 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))))) = (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))),
+  statement: ((setNums (cons 1 (cons 3 (cons 1 (setNums (cons 1 (cons 3 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))))))) = (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -90,7 +90,7 @@ theorem{
 theorem{
   name: looking_changes_no_switch,
   parameters: [],
-  statement: ((setNums (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 1 (nil Nat)))))))))) = (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 1 (nil Nat)))))))),
+  statement: ((setNums (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 1 (nil Nat))))))))))) = (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 1 (nil Nat)))))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -98,7 +98,15 @@ theorem{
 theorem{
   name: set_back_is_how_they_first_stood_with_every_guard_on,
   parameters: [],
-  statement: ((setNums (cons 2 (cons 0 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (nil Nat)))))))))) = (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))),
+  statement: ((setNums (cons 2 (cons 0 (cons 1 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (nil Nat))))))))))) = (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_switch_changes_but_by_the_person_s_own_hand,
+  parameters: [],
+  statement: (((setOk (cons 1 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((setOk (cons 2 (cons 0 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((setOk (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 1 (cons 2 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && ((not (setOk (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && (not (setOk (cons 1 (cons 2 (cons 2 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -106,7 +114,7 @@ theorem{
 theorem{
   name: an_ask_that_is_not_the_switches_is_not_taken,
   parameters: [],
-  statement: (((setOk (cons 1 (cons 2 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))) && ((not (setOk (cons 3 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 1 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 1 (cons 7 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 0 (cons 2 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 2 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (nil Nat)))))))))) && ((not (setOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (nil Nat)))))))))))) && (not (setOk (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))))))))))) = true),
+  statement: (((setOk (cons 1 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 3 (cons 0 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && ((not (setOk (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && ((not (setOk (cons 1 (cons 7 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && ((not (setOk (cons 0 (cons 2 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && ((not (setOk (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 2 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))) && ((not (setOk (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (nil Nat))))))))))) && ((not (setOk (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (nil Nat))))))))))))) && (not (setOk (cons 2 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))))))))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }

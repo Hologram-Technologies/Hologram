@@ -1194,7 +1194,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
-        if (name) sw.addEventListener("click", () => sets.flip(name)); else sw.disabled = true;
+        // Only a press the browser says a person made is put as the person's; the model takes no other.
+        if (name) sw.addEventListener("click", (e) => sets.flip(name, { byPerson: e.isTrusted === true })); else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       }));
     // Focus moves only when the model asks.
