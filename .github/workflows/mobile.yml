@@ -121,8 +121,9 @@ jobs:
           # Android 7 (API 24, the app's minSdk) is not here: its x86_64 image did not finish booting in 43 minutes
           # on a hosted runner (run 48288148364), so the floor itself is not measured.
           # Android 10's image keeps the webview it shipped with, Chrome 74, which cannot parse the shell (optional
-          # chaining needs Chrome 80): a phone that never updates Android System WebView gets the same.
-          - { device: android-10-phone, api: "29", profile: pixel_6, known: "webview Chrome 74: the shell's script does not parse" }
+          # chaining needs Chrome 80): a phone that never updates Android System WebView gets the same. There the
+          # shell shows its update page (shell/old-webview.js), and this device must show it.
+          - { device: android-10-phone, api: "29", profile: pixel_6, update: "1" }
           - { device: android-14-phone, api: "34", profile: pixel_6 }
           - { device: android-14-tablet, api: "34", profile: pixel_tablet }
           - { device: android-16-phone, api: "36", profile: pixel_6 }
@@ -132,6 +133,8 @@ jobs:
       TARGET: google_apis
       ARCH: x86_64
       PROFILE: ${{ matrix.profile }}
+      # Set where the webview is too old for the shell: the probe then requires the update page (phone-probe.mjs).
+      HOLOGRAM_UPDATE_PAGE: ${{ matrix.update }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

@@ -383,6 +383,10 @@ async function run() {
   await sleep(1500);
   answers.screenshotFirst = shot("first.png");
   if (!first.measured || !first.value.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${first.measured ? first.value.url : first.reason}`);
+  // A webview too old for the shell's script shows the shell's update page (old-webview.js) and nothing else: that page
+  // is the answer for such a device, checked here, and the rest is not asked of it.
+  answers.oldWebview = await ask(page, `({ shown: document.documentElement.getAttribute("data-old-webview"), says: (document.querySelector('[role="alert"]')?.innerText ?? "").replace(/\s+/g, " ").trim() })`);
+  if (answers.oldWebview.measured && answers.oldWebview.value.shown) { page.close(); return; }
 
   answers.isolation = await ask(page, Q_ISOLATION);
   answers.agent = await ask(page, Q_AGENT);
@@ -517,6 +521,7 @@ function summary() {
   const mem = (m) => (m?.error ? `refused (${m.error})` : `${m.MiB} MiB (stopped by: ${m.stopped})`);
   rows.push([`1. The page loads at \`${EXPECT}\``, say(a.load, (v) => `yes: ${v.url}, ${v.msToPage} ms from start to a page in the webview`)]);
   rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "drew the agents page" : "did not draw the agents page within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`) + `; screenshot: ${say(a.screenshotFirst, (v) => `${v.file}, in front: ${v.inFront}`)}`]);
+  if (a.oldWebview?.measured && a.oldWebview.value.shown) rows.push(["1. A webview too old for the shell", cell(`the update page (old-webview.js), for Chrome ${a.oldWebview.value.shown}: "${a.oldWebview.value.says}"; nothing else asked`)]);
   rows.push(["2. `crossOriginIsolated`", say(a.isolation, (v) => v.crossOriginIsolated)]);
   rows.push(["2. `typeof SharedArrayBuffer`", say(a.isolation, (v) => v.SharedArrayBuffer)]);
   rows.push([`3. \`navigator.gpu\` (${EMULATOR})`, say(a.gpu, (v) => (v.gpu ? `present; requestAdapter() ${v.adapter ? `answered: ${JSON.stringify({ vendor: v.adapter.vendor, architecture: v.adapter.architecture, description: v.adapter.description, fallback: v.adapter.fallback })}` : `gave no adapter${v.why ? ` (${v.why})` : ""}`}; a software adapter: ${v.softwareAdapter}` : "absent, so requestAdapter() cannot be asked") + `; WebGL 2: ${v.webgl2 ? v.webgl2.renderer ?? v.webgl2.error : "none"}`)]);
@@ -560,8 +565,13 @@ function summary() {
 try { await (IOS ? runIos() : run()); } catch (e) { failure = e.message; }
 // The proved word is a gate: a page that did other than the table says, on any device, fails the run.
 // A word that could not be checked is no pass: the run says why and fails.
+const updatePage = answers.oldWebview?.measured && answers.oldWebview.value.shown;
+// A device that should show the update page (UPDATE_PAGE set in the matrix) must show it; any other must not.
+if (!failure && !PLANTED && Boolean(process.env.HOLOGRAM_UPDATE_PAGE) !== Boolean(updatePage)) {
+  failure = updatePage ? `the update page was shown where the shell should run: ${answers.oldWebview.value.says}` : "the update page was not shown on a webview too old for the shell";
+}
 for (const [where, w] of [["before coming in", answers.door?.word], ["in as a guest", answers.machinePlace?.word]]) {
-  if (failure || PLANTED) break;
+  if (failure || PLANTED || updatePage) break;
   if (!w?.measured) failure = `the door word was not checked ${where}: ${w?.reason ?? "not reached"}`;
   else if (!w.value.agrees) failure = `the page did "${w.value.did}" ${where} where the proved door word answers "${w.value.proved}" for request ${w.value.request}`;
 }
