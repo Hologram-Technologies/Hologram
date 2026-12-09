@@ -33,6 +33,7 @@
   .bar { display: flex; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
   .bar input { flex: 1; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font: inherit; }
   body[data-nav="0"] .bar { display: none; }
+  body[data-nav="0"] .preview { grid-template-rows: 1fr; }
   .screen { padding: 16px; color: var(--muted); overflow: auto; }
   .screen strong { color: var(--fg); }
   .screen.framed { padding: 0; }
@@ -40,7 +41,7 @@
   .bad { color: var(--bad); }
   .load { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); }
   .load button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
-  @media (max-width: 640px) { main { grid-template-columns: 0 1fr; } main > .preview { display: none; } }
+  @media (max-width: 640px) { main { grid-template-columns: 0 1fr; } main > .preview { display: none; } body[data-view="preview"] main { grid-template-columns: 0 0 1fr; } body[data-view="preview"] main > .preview { display: grid; } }
 </style>
 </head>
 <body>

@@ -17,7 +17,8 @@ test("catalog: a question goes only to GitHub's repository search, with the page
 
 test("catalog: a cover and a run address exist only for a repository name, and the run address is the shell's own page", () => {
   assert.equal(coverOf("a/b"), "https://opengraph.githubassets.com/1/a/b"); assert.equal(coverOf("a/b/../c"), ""); assert.equal(coverOf("javascript:alert(1)"), "");
-  assert.equal(runOf("gabrielecirulli/2048"), "./project.html?github=gabrielecirulli%2F2048"); assert.equal(runOf("https://evil.example/x"), null);
+  assert.equal(runOf("gabrielecirulli/2048"), "./project.html?github=gabrielecirulli%2F2048&embed=1&view=preview&hideNavigation=1"); assert.equal(runOf("https://evil.example/x"), null);
+  assert.equal(runOf("a/b", ["localhost:8788", "x y", "<z>"]), "./project.html?github=a%2Fb&embed=1&view=preview&hideNavigation=1&zones=localhost%3A8788");
 });
 
 test("catalog: rows are plain text, a row that is not a repository is dropped, a picture only from GitHub's avatar host", () => {

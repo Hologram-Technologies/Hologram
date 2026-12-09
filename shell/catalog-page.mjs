@@ -3,7 +3,7 @@
 // Cache storage, and when GitHub's limit is used up a kept answer of any age is shown and marked. A press opens the
 // repository in the shell's own project page (project.html?github=owner/repo), in a frame over this one: that page
 // imports the files, holds each to its git id, and runs them. Nothing GitHub sends is used as markup.
-import { SHELVES, MOST, addressOf, wordsQuery, questionOf, coverOf, runOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
+import { SHELVES, MOST, addressOf, wordsQuery, questionOf, coverOf, runOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEPT = "hologram.catalog/1", FRESH = 3600000, OPENED = "hologram.catalog.opened/1";
@@ -48,7 +48,7 @@ bar.append(name, close); stage.append(bar, app); document.body.append(stage);
 let back = null;
 const shut = () => { if (stage.hidden) return; stage.hidden = true; app.src = "about:blank"; (back ?? field).focus(); };
 function open(address, from) {
-  const at = runOf(address); if (!at) { note.textContent = `${String(address).slice(0, 80)} is not a repository address.`; return false; }
+  const at = runOf(address, zonesOf(params.get("zones"))); if (!at) { note.textContent = `${String(address).slice(0, 80)} is not a repository address.`; return false; }
   back = from ?? null; name.textContent = address; app.src = at; stage.hidden = false; remember(address); from?.classList.add("is-held"); stat.opens.push({ address, at, ms: Math.round(performance.now() - t0) }); close.focus(); return true;
 }
 close.addEventListener("click", shut);

@@ -875,6 +875,32 @@ test("@holospace/api: a server in a process announces its port (port, server-rea
   } finally { c.teardown(); }
 });
 
+test("a static site is served from the project's own files: its page, its assets, a folder's index, and nothing outside it", async () => {
+  const { WebContainer } = await import("../api.mjs");
+  const { rootOf, staticServerCode, STATIC_PORT } = await import("../static-server.mjs");
+  assert.equal(rootOf(["README.md", "index.html", "js/app.js"]), "");
+  assert.equal(rootOf(["README.md", "docs/index.html", "public/index.html"]), "docs");
+  assert.equal(rootOf(["README.md", "src/index.html"]), null);
+  assert.throws(() => staticServerCode("../up"), { code: "static.root" });
+  assert.throws(() => staticServerCode("", 0), { code: "static.port" });
+  const c = await WebContainer.boot({ kernels, warm: false });
+  try {
+    await c.mount({ "secret.txt": { file: { contents: "above the served folder" } }, docs: { directory: { "index.html": { file: { contents: "<!doctype html><title>t</title><script src=js/app.js></script>" } }, js: { directory: { "app.js": { file: { contents: "console.log(1)" } } } }, sub: { directory: { "index.html": { file: { contents: "sub" } } } } } } });
+    const ready = new Promise((resolve) => c.on("server-ready", (port) => resolve(port)));
+    const server = await c.spawn("node", ["-e", staticServerCode("docs")]);
+    assert.equal(await ready, STATIC_PORT);
+    const page = await c.holospace.fetch(STATIC_PORT, "/");
+    assert.equal(page.status, 200); assert.equal(page.headers.get("content-type"), "text/html; charset=utf-8"); assert.match(await page.text(), /^<!doctype html>/);
+    const script = await c.holospace.fetch(STATIC_PORT, "/js/app.js?v=2");
+    assert.equal(script.headers.get("content-type"), "text/javascript; charset=utf-8"); assert.equal(await script.text(), "console.log(1)");
+    assert.equal(await (await c.holospace.fetch(STATIC_PORT, "/sub/")).text(), "sub");
+    assert.equal((await c.holospace.fetch(STATIC_PORT, "/missing.png")).status, 404);
+    for (const out of ["/../secret.txt", "/%2e%2e/secret.txt", "/sub/../../secret.txt"]) { const got = await c.holospace.fetch(STATIC_PORT, out); assert.notEqual(got.status, 200, out); assert.doesNotMatch(await got.text(), /above the served folder/, out); }
+    assert.equal((await c.holospace.fetch(STATIC_PORT, "/", { method: "POST", body: "x" })).status, 405);
+    server.kill();
+  } finally { c.teardown(); }
+});
+
 test("the Node version is configurable: what a process reports, never what it does", async () => {
   const run = async (version) => {
     const vfs = createVfs(); vfs.fs.mkdir("/w", { recursive: true });

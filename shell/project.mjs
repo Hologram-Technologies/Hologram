@@ -1,7 +1,8 @@
 // The page @holospace/sdk embeds and opens (sdk.mjs): one project, run in this tab by @holospace/api. Its files come
 // in the message that connects the page (embedProject, openProject), in the URL's fragment (openProject in this
 // tab), or from GitHub (?github=owner/repo, by importGitHub). A `node` project is run as StackBlitz runs one: npm
-// install, then its start scripts (`startScript`, or dev, or start), in jsh; any other template's files are mounted
+// install, then its start scripts (`startScript`, or dev, or start), in jsh; a repository with no package.json and an
+// index.html is served as a static site (static-server.mjs); any other template's files are mounted
 // and shown, with a note that this page does not bundle them.
 //
 // What it answers over the port it was given (holospace-sdk/1): the VM's calls, each { id, type, payload } answered
@@ -11,6 +12,7 @@
 import { WebContainer } from "./api.mjs";
 import { decodeProject, PROTOCOL, UI_THEMES, UI_VIEWS } from "./sdk.mjs";
 import { scriptURL } from "./trusted-types.mjs";
+import { rootOf, staticServerCode } from "./static-server.mjs";
 
 const params = new URLSearchParams(location.search);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -137,7 +139,19 @@ async function start(project, { github = null } = {}) {
   // npm install, then the start scripts, as StackBlitz starts a WebContainers project.
   let manifest = null;
   try { manifest = JSON.parse(await container.fs.readFile("package.json", "utf-8")); } catch { /* none */ }
-  if (!manifest) { status.textContent = "no package.json"; return; }
+  if (!manifest) {
+    // No package.json: a static site, when one of the usual folders holds an index.html. It is served from the
+    // project's own files by a small server run as a process here (static-server.mjs), and drawn like any other.
+    const dir = rootOf(filesOf());
+    if (dir === null) { status.textContent = "no package.json"; return; }
+    say(`❯ serve ${dir || "."}
+`);
+    status.textContent = "starting";
+    const served = await container.spawn("node", ["-e", staticServerCode(dir)]);
+    served.output.pipeTo(new WritableStream({ write: (chunk) => say(chunk) })).catch(() => {});
+    served.exit.then((code) => { if (!ui.server) status.textContent = `ended with ${code}`; });
+    return;
+  }
   const scripts = manifest.scripts ?? {};
   const wanted = (params.get("startScript") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const chosen = wanted.length ? wanted.filter((s) => typeof scripts[s] === "string") : ["dev", "start"].filter((s) => typeof scripts[s] === "string").slice(0, 1);

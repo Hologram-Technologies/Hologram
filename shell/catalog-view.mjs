@@ -32,8 +32,14 @@ export function questionOf({ q, sort = "stars", page = 1 } = {}) {
 }
 /** A repository's cover: the picture GitHub makes for every repository. One fixed address, no API question. */
 export const coverOf = (address) => (addressOf(address) === address ? `https://opengraph.githubassets.com/1/${address}` : "");
-/** Where a repository is opened and run: the shell's own project page, which imports it and holds every file to its git id. */
-export const runOf = (address) => (addressOf(address) === address ? `./project.html?github=${encodeURIComponent(address)}` : null);
+/** Where a repository is opened and run: the shell's own project page, which imports it, holds every file to its git id, and
+ *  runs it. Only the running app is asked for: no editor and no address bar. The app's page is drawn at a preview
+ *  zone (preview-host.mjs); the zones this page was given are handed on. It is asked for as an embedded page (embed=1):
+ *  framed by this page, which is not cross-origin isolated, it cannot be isolated either (sw.js), and must not claim to be, and with none the project page uses its own. */
+const ZONE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/;
+/** The preview zones a page was given (?zones=a,b), as names only: host or host:port, at most four. */
+export const zonesOf = (given) => String(given ?? "").split(",").map((z) => z.trim().toLowerCase()).filter((z) => ZONE.test(z)).slice(0, 4);
+export const runOf = (address, zones = []) => (addressOf(address) === address ? `./project.html?github=${encodeURIComponent(address)}&embed=1&view=preview&hideNavigation=1${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
 /** 1234 as "1.2k", 48211 as "48k". */
 export const countOf = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(Math.max(0, Math.trunc(n) || 0)));
 /**

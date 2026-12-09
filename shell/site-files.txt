@@ -216,3 +216,4 @@ catalog-page.mjs
 catalog-view.mjs
 catalog.css
 catalog.html
+static-server.mjs
