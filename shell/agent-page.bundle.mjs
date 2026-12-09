@@ -457,8 +457,8 @@ function checkPath(path) {
   return trimmed;
 }
 async function walk(provider, { path = "", limit = 500 } = {}) {
-  const whole2 = typeof provider.tree === "function" ? await provider.tree(path) : null;
-  if (whole2) return whole2.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
+  const whole3 = typeof provider.tree === "function" ? await provider.tree(path) : null;
+  if (whole3) return whole3.slice(0, limit).map((entry) => entry.label ? { path: entry.path, dir: entry.dir, size: entry.size, label: entry.label } : { path: entry.path, dir: entry.dir, size: entry.size });
   let seen = 0;
   const visit = async (folder) => {
     if (seen >= limit) return [];
@@ -2252,9 +2252,9 @@ function isUorc(bytes) {
 }
 function chain(preimage) {
   let c = sha256([TAG, Uint8Array.of(0)]);
-  const whole2 = preimage.length - preimage.length % 64;
-  for (let at = 0; at < whole2; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-  const tail = preimage.subarray(whole2);
+  const whole3 = preimage.length - preimage.length % 64;
+  for (let at = 0; at < whole3; at += 64) c = sha256([TAG, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+  const tail = preimage.subarray(whole3);
   return sha256([TAG, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]);
 }
 function uleb(n) {
@@ -2304,9 +2304,9 @@ function layout(bytes, budget = APPLICATION_BUDGET, sealed = void 0) {
   const seal = bytes.subarray(bytes.length - SEAL_LENGTH);
   let label = null;
   if (sealed === void 0 && format === 6) {
-    const [own, whole2] = blake3Extended2(preimage, seal);
+    const [own, whole3] = blake3Extended2(preimage, seal);
     sealed = equal(own, seal);
-    label = `blake3:${toHex(whole2)}`;
+    label = `blake3:${toHex(whole3)}`;
   } else if (sealed === void 0) {
     sealed = equal(sealOf(format, preimage), seal);
   }
@@ -4269,7 +4269,7 @@ var init_verify = __esm({
           errors2.push({ path, message: "no value is allowed here" });
           return;
         }
-        const fail2 = (message) => errors2.push({ path, message });
+        const fail3 = (message) => errors2.push({ path, message });
         if (schema.$ref !== void 0) {
           const match = /^#\/\$defs\/([^/]+)$/.exec(schema.$ref);
           if (!match || !root.$defs || !(match[1] in root.$defs)) throw new Error(`unresolvable $ref ${schema.$ref}`);
@@ -4278,29 +4278,29 @@ var init_verify = __esm({
         if (schema.type !== void 0) {
           const types = Array.isArray(schema.type) ? schema.type : [schema.type];
           if (!types.some((t) => matchesType(value, t))) {
-            fail2(`expected ${types.join(" or ")}, found ${typeOf(value)}`);
+            fail3(`expected ${types.join(" or ")}, found ${typeOf(value)}`);
             return;
           }
         }
-        if ("const" in schema && canonical2(value) !== canonical2(schema.const)) fail2(`expected ${canonical2(schema.const)}`);
+        if ("const" in schema && canonical2(value) !== canonical2(schema.const)) fail3(`expected ${canonical2(schema.const)}`);
         if (schema.enum !== void 0 && !schema.enum.some((e) => canonical2(e) === canonical2(value))) {
-          fail2(`expected one of ${canonical2(schema.enum)}`);
+          fail3(`expected one of ${canonical2(schema.enum)}`);
         }
         if (typeof value === "string") {
           const length = [...value].length;
-          if (schema.minLength !== void 0 && length < schema.minLength) fail2(`shorter than ${schema.minLength}`);
-          if (schema.maxLength !== void 0 && length > schema.maxLength) fail2(`longer than ${schema.maxLength}`);
-          if (schema.pattern !== void 0 && !regex(schema.pattern).test(value)) fail2(`does not match ${schema.pattern}`);
+          if (schema.minLength !== void 0 && length < schema.minLength) fail3(`shorter than ${schema.minLength}`);
+          if (schema.maxLength !== void 0 && length > schema.maxLength) fail3(`longer than ${schema.maxLength}`);
+          if (schema.pattern !== void 0 && !regex(schema.pattern).test(value)) fail3(`does not match ${schema.pattern}`);
         }
         if (typeof value === "number") {
-          if (schema.minimum !== void 0 && value < schema.minimum) fail2(`below ${schema.minimum}`);
-          if (schema.maximum !== void 0 && value > schema.maximum) fail2(`above ${schema.maximum}`);
-          if (schema.multipleOf !== void 0 && value % schema.multipleOf !== 0) fail2(`not a multiple of ${schema.multipleOf}`);
+          if (schema.minimum !== void 0 && value < schema.minimum) fail3(`below ${schema.minimum}`);
+          if (schema.maximum !== void 0 && value > schema.maximum) fail3(`above ${schema.maximum}`);
+          if (schema.multipleOf !== void 0 && value % schema.multipleOf !== 0) fail3(`not a multiple of ${schema.multipleOf}`);
         }
         if (Array.isArray(value)) {
-          if (schema.minItems !== void 0 && value.length < schema.minItems) fail2(`fewer than ${schema.minItems} items`);
-          if (schema.maxItems !== void 0 && value.length > schema.maxItems) fail2(`more than ${schema.maxItems} items`);
-          if (schema.uniqueItems === true && new Set(value.map(canonical2)).size !== value.length) fail2("items are not unique");
+          if (schema.minItems !== void 0 && value.length < schema.minItems) fail3(`fewer than ${schema.minItems} items`);
+          if (schema.maxItems !== void 0 && value.length > schema.maxItems) fail3(`more than ${schema.maxItems} items`);
+          if (schema.uniqueItems === true && new Set(value.map(canonical2)).size !== value.length) fail3("items are not unique");
           const prefix = schema.prefixItems ?? [];
           value.forEach((item, i) => {
             if (i < prefix.length) check(root, prefix[i], item, `${path}[${i}]`, errors2);
@@ -4309,8 +4309,8 @@ var init_verify = __esm({
         }
         if (value !== null && typeof value === "object" && !Array.isArray(value)) {
           const keys = Object.keys(value);
-          if (schema.minProperties !== void 0 && keys.length < schema.minProperties) fail2(`fewer than ${schema.minProperties} members`);
-          for (const name of schema.required ?? []) if (!(name in value)) fail2(`missing member ${name}`);
+          if (schema.minProperties !== void 0 && keys.length < schema.minProperties) fail3(`fewer than ${schema.minProperties} members`);
+          for (const name of schema.required ?? []) if (!(name in value)) fail3(`missing member ${name}`);
           if (schema.propertyNames !== void 0) for (const key of keys) check(root, schema.propertyNames, key, `${path}{${key}}`, errors2);
           const properties = schema.properties ?? {};
           for (const key of keys) {
@@ -4318,12 +4318,12 @@ var init_verify = __esm({
             else if (schema.additionalProperties !== void 0) check(root, schema.additionalProperties, value[key], `${path}.${key}`, errors2);
           }
         }
-        if (schema.not !== void 0 && validateBranch(root, schema.not, value)) fail2("matches a schema it must not match");
+        if (schema.not !== void 0 && validateBranch(root, schema.not, value)) fail3("matches a schema it must not match");
         if (schema.allOf !== void 0) for (const sub of schema.allOf) check(root, sub, value, path, errors2);
-        if (schema.anyOf !== void 0 && !schema.anyOf.some((sub) => validateBranch(root, sub, value))) fail2("matches no anyOf branch");
+        if (schema.anyOf !== void 0 && !schema.anyOf.some((sub) => validateBranch(root, sub, value))) fail3("matches no anyOf branch");
         if (schema.oneOf !== void 0) {
           const count = schema.oneOf.filter((sub) => validateBranch(root, sub, value)).length;
-          if (count !== 1) fail2(`matches ${count} oneOf branches, expected exactly 1`);
+          if (count !== 1) fail3(`matches ${count} oneOf branches, expected exactly 1`);
         }
       }
       function validateBranch(root, schema, value) {
@@ -4460,11 +4460,11 @@ var init_verify = __esm({
       function sha256Hex2(bytes) {
         const h = H0.slice();
         const w = new Uint32Array(64);
-        const whole2 = bytes.length - bytes.length % 64;
-        for (let at = 0; at < whole2; at += 64) compress2(h, w, bytes, at);
-        const rest = bytes.length - whole2;
+        const whole3 = bytes.length - bytes.length % 64;
+        for (let at = 0; at < whole3; at += 64) compress2(h, w, bytes, at);
+        const rest = bytes.length - whole3;
         const tail = new Uint8Array(rest < 56 ? 64 : 128);
-        tail.set(bytes.subarray(whole2));
+        tail.set(bytes.subarray(whole3));
         tail[rest] = 128;
         const bits = bytes.length * 8;
         const view = new DataView(tail.buffer);
@@ -4487,45 +4487,45 @@ var init_verify = __esm({
         const checks = [];
         const result = { checks, ok: false, sections: [], bodyEnd: Math.max(0, bytes.length - FOOTER_LENGTH3) };
         const pass = (id, detail) => checks.push({ id, status: "pass", detail });
-        const fail2 = (id, detail) => {
+        const fail3 = (id, detail) => {
           checks.push({ id, status: "fail", detail });
           return result;
         };
-        if (bytes.length < 4) return fail2("archive.magic", `the input is ${bytes.length} bytes, too short for the ${MAGIC5} magic`);
+        if (bytes.length < 4) return fail3("archive.magic", `the input is ${bytes.length} bytes, too short for the ${MAGIC5} magic`);
         const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-        if (magic !== MAGIC5) return fail2("archive.magic", `expected magic ${MAGIC5}, found ${JSON.stringify(magic)}`);
+        if (magic !== MAGIC5) return fail3("archive.magic", `expected magic ${MAGIC5}, found ${JSON.stringify(magic)}`);
         pass("archive.magic", `magic ${MAGIC5}`);
         if (bytes.length < HEADER_LENGTH3 + FOOTER_LENGTH3) {
-          return fail2("archive.version", `the archive is ${bytes.length} bytes, shorter than its header and footer`);
+          return fail3("archive.version", `the archive is ${bytes.length} bytes, shorter than its header and footer`);
         }
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         const version = view.getUint16(4, true);
-        if (version !== PHYSICAL_VERSION2) return fail2("archive.version", `expected physical version ${PHYSICAL_VERSION2}, found ${version}`);
+        if (version !== PHYSICAL_VERSION2) return fail3("archive.version", `expected physical version ${PHYSICAL_VERSION2}, found ${version}`);
         pass("archive.version", `physical version ${version}`);
         const flags = view.getUint16(6, true);
-        if (flags !== FLAGS2) return fail2("archive.flags", `expected flags ${FLAGS2}, found ${flags}`);
+        if (flags !== FLAGS2) return fail3("archive.flags", `expected flags ${FLAGS2}, found ${flags}`);
         pass("archive.flags", `flags ${flags}`);
         const count = view.getUint16(8, true);
         const tableEnd = HEADER_LENGTH3 + count * TABLE_ENTRY_LENGTH3;
         const bodyEnd = bytes.length - FOOTER_LENGTH3;
-        if (tableEnd > bodyEnd) return fail2("archive.table", `a table of ${count} sections needs ${tableEnd} bytes; the body has ${bodyEnd}`);
+        if (tableEnd > bodyEnd) return fail3("archive.table", `a table of ${count} sections needs ${tableEnd} bytes; the body has ${bodyEnd}`);
         let cursor = tableEnd;
         for (let i = 0; i < count; i++) {
           const at = HEADER_LENGTH3 + i * TABLE_ENTRY_LENGTH3;
           const kind = u642(view, at);
           const offset = u642(view, at + 8);
           const length = u642(view, at + 16);
-          if (kind === null || offset === null || length === null) return fail2("archive.table", `section ${i} has a field above 2^53`);
-          if (offset !== cursor) return fail2("archive.table", `section ${i} starts at ${offset}, expected ${cursor}`);
-          if (offset + length > bodyEnd) return fail2("archive.table", `section ${i} ends at ${offset + length}, past the body end ${bodyEnd}: the archive is truncated`);
+          if (kind === null || offset === null || length === null) return fail3("archive.table", `section ${i} has a field above 2^53`);
+          if (offset !== cursor) return fail3("archive.table", `section ${i} starts at ${offset}, expected ${cursor}`);
+          if (offset + length > bodyEnd) return fail3("archive.table", `section ${i} ends at ${offset + length}, past the body end ${bodyEnd}: the archive is truncated`);
           result.sections.push({ index: i, kind, offset, length });
           cursor = offset + length;
         }
         if (cursor !== bodyEnd) {
-          return fail2("archive.table", `the sections end at ${cursor} but the footer starts at ${bodyEnd}: the archive is truncated or padded`);
+          return fail3("archive.table", `the sections end at ${cursor} but the footer starts at ${bodyEnd}: the archive is truncated or padded`);
         }
         const refused2 = wireProblem(bytes, result.sections);
-        if (refused2) return fail2("archive.table", `the section table is not one the Holo/1 wire model admits: ${refused2}`);
+        if (refused2) return fail3("archive.table", `the section table is not one the Holo/1 wire model admits: ${refused2}`);
         pass("archive.table", `${count} sections, contiguous, ending at the footer, admitted by the Wire codec`);
         result.ok = true;
         return result;
@@ -4684,9 +4684,9 @@ var init_verify = __esm({
       const sha = (parts) => fromHex3(sha256Hex2(concat3(parts)));
       function chainHex(preimage) {
         let c = sha([TAG2, Uint8Array.of(0)]);
-        const whole2 = preimage.length - preimage.length % 64;
-        for (let at = 0; at < whole2; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
-        const tail = preimage.subarray(whole2);
+        const whole3 = preimage.length - preimage.length % 64;
+        for (let at = 0; at < whole3; at += 64) c = sha([TAG2, Uint8Array.of(1), c, preimage.subarray(at, at + 64)]);
+        const tail = preimage.subarray(whole3);
         return sha256Hex2(concat3([TAG2, Uint8Array.of(2), c, Uint8Array.of(tail.length), tail]));
       }
       function readUleb2(bytes, at) {
@@ -14419,10 +14419,15 @@ function checkSkill(skill) {
   for (const s of skill.steps) {
     if (!/^[a-z][a-z0-9_.-]{0,47}$/.test(s?.tool ?? "") || s.tool === "skill.run") refuse14("skill.steps", `${JSON.stringify(s?.tool)} is not a step a skill may take`);
     if (typeof s.input !== "string") refuse14("skill.steps", "a step's input is its JSON text");
+    let input;
     try {
-      JSON.parse(s.input.replace(VAR, "x"));
+      input = JSON.parse(s.input.replace(VAR, "x"));
     } catch {
       refuse14("skill.steps", `${s.tool}'s input is not JSON`);
+    }
+    if (s.tool === "rewrite") {
+      const bad = checkRewrite(input);
+      if (bad) refuse14(bad.error, `a rewrite step: ${bad.message}`);
     }
   }
   if (!Array.isArray(skill.examples) || !skill.examples.some((e) => e.applies) || !skill.examples.some((e) => !e.applies)) refuse14("skill.examples", "a skill has goals it applies to and goals it does not");
@@ -14430,6 +14435,109 @@ function checkSkill(skill) {
   const failing = skill.examples.filter((e) => applies(skill, e.goal) !== e.applies);
   if (failing.length) refuse14("skill.examples", `the skill's words do not answer its own examples: ${failing.map((e) => JSON.stringify(e.goal)).join(", ")}`);
   return skill;
+}
+var N = "A-Za-z0-9_'.";
+var HOLE = /\{\{\?([a-z][a-z0-9]{0,23})\}\}/g;
+var esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var fail2 = (code, message) => ({ error: code, message });
+var holesIn = (s) => [...String(s ?? "").matchAll(HOLE)].map((m) => m[1]);
+var whole = (inner) => `(?<![${N}])${inner}(?![${N}])`;
+function checkRewrite(input) {
+  const { find, replace, holes = {}, at = {}, scope = "module", named: named2 } = input ?? {};
+  if (typeof find !== "string" || !find || typeof replace !== "string") return fail2("rewrite.form", "a rewrite names a path, the text to find and its replacement");
+  if (!["module", "declaration"].includes(scope)) return fail2("skill.holes", "scope is module or declaration");
+  for (const [name, kind] of Object.entries(holes)) {
+    if (!/^[a-z][a-z0-9]{0,23}$/.test(name) || !["token", "declaration", "diagnostic"].includes(kind)) return fail2("skill.holes", `${name}: a hole is a token, a declaration or a diagnostic hole`);
+    if (kind === "declaration" && typeof at[name] !== "string") return fail2("skill.holes", `${name}: a declaration hole says where it binds`);
+    if (kind === "token" && name in at) return fail2("skill.holes", `${name}: a token hole binds in find`);
+    if (kind === "token" && !holesIn(find).includes(name)) return fail2("skill.holes", `${name}: a token hole must be in find`);
+    if (name in at && (holesIn(at[name]).length !== 1 || holesIn(at[name])[0] !== name)) return fail2("skill.holes", `${name}: its pattern holds that one hole`);
+  }
+  for (const name of /* @__PURE__ */ new Set([...holesIn(find), ...holesIn(replace)])) if (!(name in holes)) return fail2("skill.holes", `${name} is not declared`);
+  if (named2 !== void 0 && holes[named2] !== "diagnostic") return fail2("skill.holes", "the declaration is named by a diagnostic hole");
+  for (const name of Object.keys(holes)) if (![...holesIn(find), ...holesIn(replace), named2].includes(name)) return fail2("skill.holes", `${name} is declared and never used`);
+  for (const name of Object.keys(at)) if (!(name in holes)) return fail2("skill.holes", `${name} has a pattern and is not declared`);
+  return null;
+}
+function regexOf(pattern, bound, flags) {
+  const seen = /* @__PURE__ */ new Set();
+  let out = "", last = 0;
+  for (const m of pattern.matchAll(HOLE)) {
+    out += esc(pattern.slice(last, m.index));
+    last = m.index + m[0].length;
+    const name = m[1];
+    out += name in bound ? whole(esc(bound[name])) : seen.has(name) ? whole(`\\k<${name}>`) : whole(`(?<${name}>[${N}]+)`);
+    seen.add(name);
+  }
+  return new RegExp(out + esc(pattern.slice(last)), flags);
+}
+var UNPLACED = /* @__PURE__ */ new Set(["LLT4001"]);
+var lineOf2 = (d) => d?.line ?? d?.primary?.line_start;
+function declarationsOf(lines) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^[a-z][a-z_]*\{/.test(lines[i])) continue;
+    let to = i;
+    const depth = (line) => [...line].reduce((n, c) => n + (c === "{" ? 1 : c === "}" ? -1 : 0), 0);
+    if (depth(lines[i]) !== 0) {
+      to = i + 1;
+      while (to < lines.length && lines[to] !== "}" && !/^[a-z][a-z_]*\{/.test(lines[to]) && !lines[to].startsWith("\\end{")) to++;
+      if (lines[to] !== "}") return null;
+    }
+    out.push({ from: i, to, name: /(?:^|[{\s])name:\s*([A-Za-z0-9_'.]+)\s*(?:,|\}|$)/m.exec(lines.slice(i, to + 1).join("\n"))?.[1] ?? null });
+    i = to;
+  }
+  return out;
+}
+var span = (lines, d) => {
+  const off = (n) => lines.slice(0, n).join("\n").length + (n ? 1 : 0);
+  return [off(d.from), off(d.to) + lines[d.to].length];
+};
+function declarationAt(text2, line) {
+  const lines = text2.split("\n"), all = declarationsOf(lines), d = all?.find((x) => x.from <= line - 1 && line - 1 <= x.to);
+  return d ? span(lines, d) : null;
+}
+function declarationNamed(text2, name) {
+  const lines = text2.split("\n"), found = (declarationsOf(lines) ?? []).filter((x) => x.name === name);
+  return found.length === 1 ? span(lines, found[0]) : null;
+}
+function rewriteText(input, text2, diagnostics = []) {
+  const bad = checkRewrite(input);
+  if (bad) return bad;
+  const { find, replace, holes = {}, at = {}, scope = "module", named: named2 } = input, bound = {};
+  const needsRegion = scope === "declaration" || Object.values(holes).includes("declaration");
+  if (!diagnostics.length && (needsRegion || Object.values(holes).includes("diagnostic"))) return fail2("rewrite.diagnostic", "this rewrite binds from a failed check's diagnostics, and there is none here");
+  const bind = (name, got) => {
+    const distinct = [...new Set(got)];
+    if (!distinct.length) return fail2("rewrite.nomatch", `${name} binds nothing`);
+    if (distinct.length > 1) return fail2("rewrite.ambiguous", `${name} could be ${distinct.join(" or ")}`);
+    bound[name] = distinct[0];
+    return null;
+  };
+  const said = diagnostics.map((d) => String(d?.message ?? ""));
+  for (const [name, kind] of Object.entries(holes)) {
+    if (kind !== "diagnostic") continue;
+    const no = bind(name, at[name] ? said.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1])));
+    if (no) return no;
+  }
+  let region = null;
+  if (needsRegion) {
+    const placed2 = diagnostics.find((d) => Number.isInteger(lineOf2(d)) && !UNPLACED.has(d?.code));
+    region = named2 ? declarationNamed(text2, bound[named2]) : placed2 ? declarationAt(text2, lineOf2(placed2)) : null;
+    if (!region) return fail2("rewrite.nomatch", named2 ? `no one declaration is named ${bound[named2]}` : "the diagnostics place the mistake in no declaration");
+  }
+  for (const [name, kind] of Object.entries(holes)) {
+    if (kind !== "declaration") continue;
+    const no = bind(name, [...text2.slice(region[0], region[1]).matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name]));
+    if (no) return no;
+  }
+  const free = [...new Set(holesIn(find))].filter((n) => !(n in bound)), [from, to] = scope === "declaration" ? region : [0, text2.length], part = text2.slice(from, to);
+  const hits = [...part.matchAll(regexOf(find, bound, "g"))];
+  if (!hits.length) return fail2("rewrite.nomatch", "the module does not hold the text this rewrite replaces");
+  if (free.length && hits.length > 1) return fail2("rewrite.ambiguous", `the text with its holes is found ${hits.length} times`);
+  const fill = (groups) => replace.replace(HOLE, (_, name) => bound[name] ?? groups?.[name] ?? "");
+  const mended = part.replace(regexOf(find, bound, "g"), (...a) => fill(typeof a[a.length - 1] === "object" ? a[a.length - 1] : {}));
+  return { content: text2.slice(0, from) + mended + text2.slice(to), bound: { ...bound, ...hits[0].groups ?? {} }, times: hits.length };
 }
 var wordsOf = (goal) => new Set(String(goal ?? "").toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
 function applies(skill, goal) {
@@ -14543,7 +14651,7 @@ var WORD3 = /^[a-z]+$/;
 var refuse15 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
-function lineOf2(word, labels2) {
+function lineOf3(word, labels2) {
   const fields = FIELDS3[word] ?? refuse15("fleet.word", `${JSON.stringify(word)} is not a word of the fleet kernel`);
   return fields.map((name) => typeof labels2?.[name] === "string" && WORD3.test(labels2[name]) ? labels2[name] : "?").join(" ");
 }
@@ -14629,7 +14737,7 @@ var ADMITS = Object.freeze({});
 function fleetKernel(kernels) {
   const asker = {
     async ask(word, labels2) {
-      const line = lineOf2(word, labels2);
+      const line = lineOf3(word, labels2);
       try {
         return String(await kernels[word].decide(line));
       } catch {
@@ -14638,7 +14746,7 @@ function fleetKernel(kernels) {
     },
     async demand(word, labels2, go = GO2[word]) {
       const answer = await asker.ask(word, labels2);
-      if (!go.includes(answer)) refuse15(`fleet.${word}`, `the fleet kernel's ${word} word answered ${answer} for ${word} ${lineOf2(word, labels2)}`, { answer, line: `${word} ${lineOf2(word, labels2)}` });
+      if (!go.includes(answer)) refuse15(`fleet.${word}`, `the fleet kernel's ${word} word answered ${answer} for ${word} ${lineOf3(word, labels2)}`, { answer, line: `${word} ${lineOf3(word, labels2)}` });
       return answer;
     }
   };
@@ -14948,15 +15056,16 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
   const useHarms = (kept) => {
     harms = kept;
   };
-  const asWrite = (step) => {
+  const asWrite = (step, diagnostics = []) => {
     const path = rel(step.input?.path), find = step.input?.find, replace = step.input?.replace;
     if (typeof find !== "string" || !find || typeof replace !== "string") return { error: "rewrite.form", message: "a rewrite names a path, the text to find and its replacement" };
     const at = `${root}/${path}`;
     if (!path.endsWith(".lex.tex") || !branch.vfs.fs.exists(at)) return { error: "rewrite.path", message: `${path} is no LexLean module of the branch` };
     const held = branch.vfs.fs.readFile(at);
     const text2 = typeof held === "string" ? held : dec15.decode(held);
-    if (!text2.includes(find)) return { error: "rewrite.nomatch", message: `${path} does not hold the text this rewrite replaces` };
-    return { name: "write_file", input: { path, content: text2.split(find).join(replace) } };
+    const made = rewriteText(step.input, text2, diagnostics);
+    if (made.error) return { error: made.error, message: `${path}: ${made.message}` };
+    return { name: "write_file", input: { path, content: made.content } };
   };
   const theoremsOf = (project) => {
     const stated = /* @__PURE__ */ new Map();
@@ -15007,7 +15116,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       }
       let ok = true;
       for (const step of steps) {
-        const write = asWrite(step);
+        const write = asWrite(step, diagnostics.filter((d) => [project, "app", d?.primary?.path].filter(Boolean).join("/") === path || d?.primary?.path === void 0));
         if (write.error || write.input.path !== path) {
           tried.push({ skill: k.name, answer: "drop", error: write.error ?? "rewrite.path" });
           ok = false;
@@ -15827,10 +15936,10 @@ function partsOf({ system = "", files = "", tools = [], messages = [] }) {
   }
   return { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
 }
-function stepsText(span, { most = 1500 } = {}) {
+function stepsText(span2, { most = 1500 } = {}) {
   const cut2 = (text2) => text2.length > most ? `${text2.slice(0, most)} [cut: ${text2.length - most} more characters]` : text2;
   const lines = [];
-  for (const message of span) {
+  for (const message of span2) {
     for (const block of blocksOf2(message)) {
       if (block.type === "text") lines.push(`${message.role === "assistant" ? "The agent said" : "It was told"}: ${cut2(block.text)}`);
       else if (block.type === "tool_use") lines.push(`The agent called ${block.name} with ${cut2(JSON.stringify(block.input ?? {}))}`);
@@ -15843,9 +15952,9 @@ async function compact({ messages, fill, decide = compactTable, store, summarise
   const pairs = Math.floor((messages.length - 1) / 2);
   const steps = pairs - keep2;
   if (messages.length < 3 || messages[0].role !== "user" || steps < 1) return { messages: null, kept: "nothing old enough" };
-  const span = messages.slice(1, 1 + 2 * steps);
-  if (span.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
-  const bytes = enc20.encode(JSON.stringify(span));
+  const span2 = messages.slice(1, 1 + 2 * steps);
+  if (span2.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
+  const bytes = enc20.encode(JSON.stringify(span2));
   let label = null, original = "missing";
   try {
     label = (await store.putBlob(bytes)).label;
@@ -15854,8 +15963,8 @@ async function compact({ messages, fill, decide = compactTable, store, summarise
   } catch {
     original = "missing";
   }
-  const own = span.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
-  const items = [...new Set(span.flatMap((m) => m.role === "assistant" ? ["turn"] : blocksOf2(m).some((b) => b.type === "tool_result") ? ["result"] : []))];
+  const own = span2.filter((m) => m.role === "user").flatMap((m) => blocksOf2(m).filter((b) => b.type === "text").map((b) => ({ ...b })));
+  const items = [...new Set(span2.flatMap((m) => m.role === "assistant" ? ["turn"] : blocksOf2(m).some((b) => b.type === "tool_result") ? ["result"] : []))];
   if (!items.length) return { messages: null, kept: "nothing but the person's own words" };
   const all = async (call) => {
     for (const item of items) if (await decide({ item, fill, original, call }) !== "summarise") return false;
@@ -15864,7 +15973,7 @@ async function compact({ messages, fill, decide = compactTable, store, summarise
   if (!await all("allowed")) return { messages: null, kept: fill !== "over" ? "under the threshold" : original !== "kept" ? "the steps could not be stored" : "the compact word answered keep" };
   let text2 = null;
   try {
-    text2 = String(await summarise(stepsText(span)) ?? "").trim();
+    text2 = String(await summarise(stepsText(span2)) ?? "").trim();
   } catch {
     text2 = null;
   }
@@ -16660,8 +16769,8 @@ Predict their next edit in this file, usually the same change carried on somewhe
       return null;
     }
     if (!e || e.none || !Number.isSafeInteger(e.line) || e.line < 1 || typeof e.old !== "string" || typeof e.new !== "string" || !e.old || e.old === e.new) return null;
-    const span = e.old.split("\n").length;
-    return lines.slice(e.line - 1, e.line - 1 + span).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
+    const span2 = e.old.split("\n").length;
+    return lines.slice(e.line - 1, e.line - 1 + span2).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
   }
   async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume: resume2 = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen2 = await modelFor(modelName);
@@ -16767,10 +16876,10 @@ var HELPERS_AT_ONCE = 4;
 var MOST2 = 999999999;
 var enc22 = new TextEncoder();
 var dec21 = new TextDecoder();
-var whole = (n) => Math.max(0, Math.min(MOST2, Math.floor(Number.isFinite(n) ? n : 0)));
+var whole2 = (n) => Math.max(0, Math.min(MOST2, Math.floor(Number.isFinite(n) ? n : 0)));
 var dayOf = (ms) => Math.floor(ms / 864e5);
 var RUNNING = /* @__PURE__ */ new WeakMap();
-var budgetLine = ({ event, limit, spent, amount = 0, cap, running }) => [event, whole(limit), whole(spent), whole(amount), whole(cap), whole(running)].join(" ");
+var budgetLine = ({ event, limit, spent, amount = 0, cap, running }) => [event, whole2(limit), whole2(spent), whole2(amount), whole2(cap), whole2(running)].join(" ");
 function storedBudget({ kernels, store, key = "person", settings = () => null, now = () => Date.now() }) {
   const repository = `agent-budget/${String(key).replace(/[^a-z0-9-]/gi, "-").slice(0, 80)}`;
   const counts = RUNNING.get(store) ?? /* @__PURE__ */ new Map();
@@ -16780,7 +16889,7 @@ function storedBudget({ kernels, store, key = "person", settings = () => null, n
   let writing = Promise.resolve();
   const limits = async () => {
     const s = (typeof settings === "function" ? await settings() : settings) ?? {};
-    return { limit: whole(s.budget?.perDay ?? 0), cap: whole(s.budget?.helpers ?? HELPERS_AT_ONCE) };
+    return { limit: whole2(s.budget?.perDay ?? 0), cap: whole2(s.budget?.helpers ?? HELPERS_AT_ONCE) };
   };
   let known = { limit: 0, cap: HELPERS_AT_ONCE };
   async function load3() {
@@ -16792,7 +16901,7 @@ function storedBudget({ kernels, store, key = "person", settings = () => null, n
       } catch {
         stored = null;
       }
-      record = stored?.schema === BUDGET_SCHEMA && Number.isSafeInteger(stored.day) ? { day: stored.day, spent: whole(stored.spent) } : { day: dayOf(now()), spent: 0 };
+      record = stored?.schema === BUDGET_SCHEMA && Number.isSafeInteger(stored.day) ? { day: stored.day, spent: whole2(stored.spent) } : { day: dayOf(now()), spent: 0 };
     }
     if (record.day !== dayOf(now())) record = { day: dayOf(now()), spent: 0 };
     known = await limits();
@@ -16818,7 +16927,7 @@ function storedBudget({ kernels, store, key = "person", settings = () => null, n
     },
     set left(value) {
       if (!record || !Number.isFinite(value)) return;
-      record.spent = whole(known.limit - value);
+      record.spent = whole2(known.limit - value);
       save();
     },
     async start() {
@@ -19160,7 +19269,7 @@ function sealedChannel(transport, keys) {
     return JSON.parse(dec29.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, keys.seal, bytes.subarray(12))));
   };
   return async (listen) => {
-    const whole2 = /* @__PURE__ */ new Map();
+    const whole3 = /* @__PURE__ */ new Map();
     const inner = await transport((text2) => {
       let part;
       try {
@@ -19169,12 +19278,12 @@ function sealedChannel(transport, keys) {
         return;
       }
       if (typeof part?.m !== "string" || !Number.isSafeInteger(part.i) || !Number.isSafeInteger(part.n) || part.n < 1 || part.n > 256 || typeof part.x !== "string") return;
-      const entry = whole2.get(part.m) ?? { n: part.n, parts: /* @__PURE__ */ new Map() };
-      whole2.set(part.m, entry);
+      const entry = whole3.get(part.m) ?? { n: part.n, parts: /* @__PURE__ */ new Map() };
+      whole3.set(part.m, entry);
       entry.parts.set(part.i, part.x);
-      if (whole2.size > 64) whole2.delete(whole2.keys().next().value);
+      if (whole3.size > 64) whole3.delete(whole3.keys().next().value);
       if (entry.parts.size < entry.n) return;
-      whole2.delete(part.m);
+      whole3.delete(part.m);
       open(Array.from({ length: entry.n }, (_, i) => entry.parts.get(i)).join("")).then(listen, () => {
       });
     });
@@ -19478,7 +19587,7 @@ var WORD4 = /^[a-z]+$/;
 var refuse31 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });
 };
-function lineOf3(word, facts) {
+function lineOf4(word, facts) {
   const fields = FIELDS5[word] ?? refuse31("net.word", `${JSON.stringify(word)} is not a word of the net kernel`);
   return fields.map((name) => {
     const value = facts?.[name];
@@ -19489,15 +19598,15 @@ function netKernel(kernels) {
   const kept = /* @__PURE__ */ new Map();
   const asker = {
     asked: 0,
-    known: (word, facts) => kept.get(`${word} ${lineOf3(word, facts)}`),
+    known: (word, facts) => kept.get(`${word} ${lineOf4(word, facts)}`),
     async ask(word, facts) {
-      const line = `${word} ${lineOf3(word, facts)}`;
+      const line = `${word} ${lineOf4(word, facts)}`;
       const before = kept.get(line);
       if (before !== void 0) return before;
       let answer = "invalid";
       try {
         asker.asked += 1;
-        answer = String(await kernels[word].decide(lineOf3(word, facts)));
+        answer = String(await kernels[word].decide(lineOf4(word, facts)));
       } catch {
         answer = "invalid";
       }
@@ -19506,7 +19615,7 @@ function netKernel(kernels) {
     },
     async demand(word, facts, go = GO3[word]) {
       const answer = await asker.ask(word, facts);
-      if (!go.includes(answer)) refuse31(`net.${word}`, `the net kernel's ${word} word answered ${answer} for ${word} ${lineOf3(word, facts)}`, { answer, line: `${word} ${lineOf3(word, facts)}` });
+      if (!go.includes(answer)) refuse31(`net.${word}`, `the net kernel's ${word} word answered ${answer} for ${word} ${lineOf4(word, facts)}`, { answer, line: `${word} ${lineOf4(word, facts)}` });
       return answer;
     }
   };

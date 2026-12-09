@@ -15,7 +15,7 @@ import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
 import { reachOf } from "./agent-plugins.mjs";
-import { applies, stepsWith } from "./skill.mjs";
+import { applies, rewriteText, stepsWith } from "./skill.mjs";
 import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
 import { fleetKernel } from "./fleet.mjs";
 
@@ -147,16 +147,20 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   const harmed = new Set();
   let harms = { seen: async (name) => harmed.has(name), note: async (name) => { harmed.add(name); } };
   const useHarms = (kept) => { harms = kept; };
-  /** A rewrite step as the write it is: the module's text with every `find` replaced, or why not. */
-  const asWrite = (step) => {
+  /**
+   * A rewrite step as the write it is: the module's new text, or why not. `diagnostics` are the failed check's for
+   * this module, which a hole may bind from (skill.mjs); a rewrite the model runs itself has none.
+   */
+  const asWrite = (step, diagnostics = []) => {
     const path = rel(step.input?.path), find = step.input?.find, replace = step.input?.replace;
     if (typeof find !== "string" || !find || typeof replace !== "string") return { error: "rewrite.form", message: "a rewrite names a path, the text to find and its replacement" };
     const at = `${root}/${path}`;
     if (!path.endsWith(".lex.tex") || !branch.vfs.fs.exists(at)) return { error: "rewrite.path", message: `${path} is no LexLean module of the branch` };
     const held = branch.vfs.fs.readFile(at);
     const text = typeof held === "string" ? held : dec.decode(held);
-    if (!text.includes(find)) return { error: "rewrite.nomatch", message: `${path} does not hold the text this rewrite replaces` };
-    return { name: "write_file", input: { path, content: text.split(find).join(replace) } };
+    const made = rewriteText(step.input, text, diagnostics);
+    if (made.error) return { error: made.error, message: `${path}: ${made.message}` };
+    return { name: "write_file", input: { path, content: made.content } };
   };
   /** Every theorem the project's modules state on the branch: "<path>#<name>" -> its parameters and statement, spaces joined. */
   const theoremsOf = (project) => {
@@ -205,7 +209,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       try { steps = stepsWith(k.skill, { path }); } catch (error) { tried.push({ skill: k.name, answer: "drop", error: error?.code ?? "failed" }); continue; }
       let ok = true;
       for (const step of steps) {
-        const write = asWrite(step);
+        const write = asWrite(step, diagnostics.filter((d) => [project, "app", d?.primary?.path].filter(Boolean).join("/") === path || d?.primary?.path === undefined));
         if (write.error || write.input.path !== path) { tried.push({ skill: k.name, answer: "drop", error: write.error ?? "rewrite.path" }); ok = false; break; }
         const [w] = await call([{ id: `${c.id}-repair-${n + 1}-${step.id}`, ...write }], inner);
         sub.push({ ...w, input: { path, skill: k.name }, within: c.id, by: "harness" });
