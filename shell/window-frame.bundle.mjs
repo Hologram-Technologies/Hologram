@@ -11071,7 +11071,7 @@ function readMeansAnswer(text) {
   if (n.some((x) => !Number.isSafeInteger(x) || x < 0) || n.length % 2 !== 1) throw Object.assign(new Error("the means word answered what is not a table"), { code: "means.answer" });
   return { found: n[0], table: n.slice(1) };
 }
-function qMeans({ ask, table: table2 = [], from = null, keep = () => {
+function qMeans({ ask, table: table2 = [], from = null, fresh = null, keep = () => {
 } }) {
   const counts = { asked: 0, kept: 0, undone: 0 };
   if (table2.length % 2) table2 = [];
@@ -11082,7 +11082,7 @@ function qMeans({ ask, table: table2 = [], from = null, keep = () => {
   };
   took();
   let chain2 = Promise.resolve();
-  const one = (op, x, y) => {
+  const one = (op, x, y, quiet = false) => {
     const next = chain2.then(async () => {
       counts.asked += 1;
       let said;
@@ -11095,9 +11095,14 @@ function qMeans({ ask, table: table2 = [], from = null, keep = () => {
         said = readMeansAnswer(await ask(`${op} ${x} ${y}`));
       }
       if (said.table.length !== table2.length || said.table.some((v, i) => v !== table2[i])) {
+        const was = table2;
         table2 = said.table;
         took();
-        keep(table2);
+        if (!quiet && await keep(table2) === false) {
+          table2 = was;
+          took();
+          throw Object.assign(new Error("another window changed this first"), { code: "memory.conflict" });
+        }
       }
       return said.found;
     });
@@ -11108,8 +11113,15 @@ function qMeans({ ask, table: table2 = [], from = null, keep = () => {
   const again = (read) => {
     table2 = [];
     took();
-    for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {
+    for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1], true).catch(() => {
     });
+  };
+  const pairs = (v) => Array.isArray(v) && v.length % 2 === 0 && v.every((x) => Number.isSafeInteger(x) && x >= 0);
+  const renewed = async () => {
+    if (!fresh) return;
+    await chain2;
+    const now = await Promise.resolve().then(fresh).catch(() => null);
+    if (pairs(now) && (now.length !== table2.length || now.some((v, i) => v !== table2[i]))) again(now);
   };
   if (table2.length) again(table2);
   let came = Promise.resolve();
@@ -11117,6 +11129,16 @@ function qMeans({ ask, table: table2 = [], from = null, keep = () => {
     if (Array.isArray(later) && later.length && later.length % 2 === 0 && later.every((x) => Number.isSafeInteger(x) && x >= 0)) again(later);
   }).catch(() => {
   });
+  const changed = async (change) => {
+    for (let turn2 = 0; ; turn2 += 1) {
+      await renewed();
+      try {
+        return await change();
+      } catch (error) {
+        if (error?.code !== "memory.conflict" || turn2 === 3) throw error;
+      }
+    }
+  };
   const single = (list) => [...new Set(list)];
   return {
     canon: (text) => {
@@ -11139,14 +11161,15 @@ function qMeans({ ask, table: table2 = [], from = null, keep = () => {
     learn: async (x, y) => {
       const nx = wordNumber(x), ny = wordNumber(y);
       if (!nx || !ny) return 0;
-      const got = await one(OP.keep, nx, ny);
+      const got = await changed(() => one(OP.keep, nx, ny));
       if (got) counts.kept += 1;
       return got ? numberWord(got) : 0;
     },
     undo: async (x) => {
       counts.undone += 1;
       const nx = wordNumber(x);
-      return nx ? one(OP.undo, nx, 0) : 0;
+      if (!nx) return 0;
+      return changed(() => one(OP.undo, nx, 0));
     },
     settled: () => came.then(() => chain2),
     table: () => [...table2],
@@ -11170,7 +11193,7 @@ function recordsOf(table2) {
   }
   return keys;
 }
-function qRules({ ask, table: table2 = [], from = null, keep = () => {
+function qRules({ ask, table: table2 = [], from = null, fresh = null, keep = () => {
 }, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
   if (recordsOf(table2) === null) table2 = [];
@@ -11190,6 +11213,13 @@ function qRules({ ask, table: table2 = [], from = null, keep = () => {
   const one = (op, set, command, by) => {
     const next = chain2.then(async () => {
       counts.asked += 1;
+      if (fresh && op !== OP.find) {
+        const now = await Promise.resolve().then(fresh).catch(() => null);
+        if (Array.isArray(now) && now.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(now) !== null && (now.length !== table2.length || now.some((x, i) => x !== table2[i]))) {
+          table2 = now;
+          took();
+        }
+      }
       const head = `${op} ${command} ${by} ${set.length} ${set.join(" ")}`;
       let said;
       try {
@@ -11201,15 +11231,29 @@ function qRules({ ask, table: table2 = [], from = null, keep = () => {
         said = readRulesAnswer(await ask(head));
       }
       if (said.table.length !== table2.length || said.table.some((x, i) => x !== table2[i])) {
+        const was = table2;
         table2 = said.table;
         took();
-        keep(table2);
+        if (await keep(table2) === false) {
+          table2 = was;
+          took();
+          throw Object.assign(new Error("another window changed this first"), { code: "memory.conflict" });
+        }
       }
       return said.found;
     });
     chain2 = next.catch(() => {
     });
     return next;
+  };
+  const changed = async (change) => {
+    for (let turn2 = 0; ; turn2 += 1) {
+      try {
+        return await change();
+      } catch (error) {
+        if (error?.code !== "memory.conflict" || turn2 === 3) throw error;
+      }
+    }
   };
   return {
     find: async (words2) => {
@@ -11231,7 +11275,7 @@ function qRules({ ask, table: table2 = [], from = null, keep = () => {
     learn: async (words2, command) => {
       const set = ruleSet(canon(words2));
       if (!set) return 0;
-      const c = await one(OP.keep, set, commandNumber(command), BY_PERSON);
+      const c = await changed(() => one(OP.keep, set, commandNumber(command), BY_PERSON));
       if (c) counts.kept += 1;
       return c;
     },
@@ -11239,7 +11283,7 @@ function qRules({ ask, table: table2 = [], from = null, keep = () => {
       const set = ruleSet(canon(words2));
       if (!set) return 0;
       counts.undone += 1;
-      return one(OP.undo, set, 0, 0);
+      return changed(() => one(OP.undo, set, 0, 0));
     },
     table: () => [...table2],
     counts: () => ({ ...counts, rules: held.size })
@@ -11272,6 +11316,13 @@ var dec4 = new TextDecoder();
 var LABEL3 = /^blake3:[0-9a-f]{64}$/;
 var table = (v) => Array.isArray(v) && v.length <= MEMORY_MOST && v.every((x) => Number.isSafeInteger(x) && x >= 0);
 var same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+var turn = Promise.resolve();
+var alone = (work) => {
+  const next = turn.then(() => globalThis.navigator?.locks?.request ? globalThis.navigator.locks.request("hologram/q-memory", work) : work());
+  turn = next.catch(() => {
+  });
+  return next;
+};
 var memoryBytes = ({ prev = null, rules = [], means = [] }) => enc4.encode(JSON.stringify({ means, prev, rules, schema: MEMORY_SCHEMA }));
 function readMemory(bytes) {
   let read;
@@ -11284,7 +11335,7 @@ function readMemory(bytes) {
   return { prev: read.prev, rules: read.rules, means: read.means };
 }
 function qMemory({ open: open2, delay = 150 }) {
-  const counts = { saved: 0, same: 0, conflicts: 0, failed: 0 };
+  const counts = { saved: 0, same: 0, conflicts: 0, failed: 0, renewed: 0 };
   let store = null, label = null, state = { prev: null, rules: [], means: [] }, wanted = null, timer = null, writing = Promise.resolve();
   const read = async () => {
     const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
@@ -11314,7 +11365,7 @@ function qMemory({ open: open2, delay = 150 }) {
       counts.same += 1;
       return;
     }
-    for (let turn = 0; turn < 3; turn += 1) {
+    for (let turn2 = 0; turn2 < 3; turn2 += 1) {
       const now = { prev: label, ...next };
       const manifest = await put(now);
       try {
@@ -11353,6 +11404,34 @@ function qMemory({ open: open2, delay = 150 }) {
       }
       await writing;
     },
+    /**
+     * Write the tables that changed as the next state, now, on top of the state last read here. Answers false, and
+     * writes nothing, when another window has written since: the caller reads again (`renewed`) and makes its
+     * change on top of that, so no window's change is lost. A store that fails is counted, and answers true: the
+     * change stands in this page.
+     */
+    commit(part) {
+      const next = writing.then(async () => {
+        await ready2;
+        return alone(async () => {
+          const now = { prev: label, rules: [...part.rules ?? state.rules], means: [...part.means ?? state.means] };
+          if (await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG) !== label) {
+            counts.conflicts += 1;
+            return false;
+          }
+          const manifest = await put(now);
+          await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
+          label = manifest;
+          state = now;
+          counts.saved += 1;
+          return true;
+        });
+      });
+      writing = next.catch(() => {
+        counts.failed += 1;
+      });
+      return next.catch((error) => error?.code === "store.conflict" ? false : true);
+    },
     /** The address a state has, here and on any device: the same state is the same object. */
     labelOf: async (given) => {
       await ready2;
@@ -11374,6 +11453,29 @@ function qMemory({ open: open2, delay = 150 }) {
         counts.failed += 1;
       });
       return next;
+    },
+    /**
+     * The state that stands now, read again: another window may have written since. What this window still has to
+     * write is written first. Answers the state.
+     */
+    async renewed() {
+      await this.settled();
+      const next = writing.then(async () => {
+        await ready2;
+        const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
+        if (at !== label) {
+          const found = await read().catch(() => null);
+          if (found) {
+            label = found.at;
+            state = found.got;
+            counts.renewed += 1;
+          }
+        }
+      });
+      writing = next.catch(() => {
+      });
+      await writing;
+      return { prev: state.prev, rules: [...state.rules], means: [...state.means] };
     },
     /** The address of the state that stands, or null before the first. */
     label: () => label,
@@ -11789,7 +11891,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (!found2) memory.keep({ rules: localRules.table, means: localMeans.table });
     return found2 ? memory.state() : { rules: localRules.table, means: localMeans.table };
   }, () => ({ rules: localRules.table, means: localMeans.table })) : null;
-  const keptBy = (local, part) => memory ? { from: stored.then((tables) => tables[part]), keep: (table2) => inStore ? memory.keep({ [part]: table2 }) : local.keep(table2) } : local;
+  const keptBy = (local, part) => memory ? { from: stored.then((tables) => tables[part]), fresh: () => inStore ? memory.renewed().then((now) => now[part]) : null, keep: (table2) => inStore ? memory.commit({ [part]: table2 }) : local.keep(table2) } : local;
   const means = qMeans({ ask: askMeans, ...keptBy(localMeans, "means") });
   const rules = qRules({ ask: askRules, ...keptBy(localRules, "rules"), canon: means.canon });
   const askMeaning = (m, typed2, o) => {
@@ -11853,15 +11955,15 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   });
   let listing = 0, listed = Promise.resolve();
   const list = () => listed = (async () => {
-    const typed2 = find.value.trim(), turn = listing += 1;
+    const typed2 = find.value.trim(), turn2 = listing += 1;
     const ruled = typed2 ? await rules.find(typed2).catch(() => 0) : 0;
-    if (turn !== listing) return;
+    if (turn2 !== listing) return;
     const got = await match.answer(typed2, ruled).catch(() => []);
-    if (turn !== listing) return;
+    if (turn2 !== listing) return;
     const all = typed2 && got.length === 0 ? await match.answer("") : [];
     const does = got.filter((o) => o.what === "do");
     const sure = typed2 && does.length ? await ears.plainly(typed2).catch(() => null) : null;
-    if (turn !== listing) return;
+    if (turn2 !== listing) return;
     const first = !typed2 || sure && does[0].say === sure.say;
     const askRow = () => row(words("Ask Q"), "chat", () => {
       send(ON.close);

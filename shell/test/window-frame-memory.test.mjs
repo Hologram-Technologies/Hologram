@@ -46,7 +46,7 @@ test("what Q was taught is one object under one address, found again by a page l
   const two = first.label();
   assert.notEqual(two, one, "a new state has a new address");
   assert.equal(first.state().prev, one, "and names the one before it");
-  assert.deepEqual(first.counts(), { saved: 2, same: 0, conflicts: 0, failed: 0 });
+  assert.deepEqual(first.counts(), { saved: 2, same: 0, conflicts: 0, failed: 0, renewed: 0 });
   // The store holds it as a registry would: a tag naming a manifest of this type, whose bytes are the state.
   const store = storeOn(map);
   assert.equal(await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG), two);
@@ -128,4 +128,39 @@ test("a tag that names what is not Q's memory, and a store that does not open, a
   assert.equal(none.counts().failed, 1);
   const rules = qRules({ ask, from: none.ready.then(() => [], () => [1, wordNumber("web"), commandNumber(DARK)]) });
   assert.equal(await rules.find("web"), commandNumber(DARK), "the tables this page kept stand in");
+});
+
+// Found by the SI session: a window held the tables from when it loaded, so its next change erased what any other
+// window had taught since.
+test("two windows open at once: what either is taught, in turn or at the same moment, is there for both after a reload", async () => {
+  const windowOn = (map) => {
+    const memory = memoryOn(map);
+    const part = (name) => ({ from: memory.ready.then(() => memory.state()[name]), fresh: () => memory.renewed().then((now) => now[name]), keep: (table) => memory.commit({ [name]: table }) });
+    const means = qMeans({ ask: askMeans, ...part("means") });
+    return { memory, means, rules: qRules({ ask, ...part("rules"), canon: means.canon }) };
+  };
+  const LIGHT = { kind: FRAME_CODES.on.theme, a: FRAME_CODES.theme.light };
+  const map = new Map();
+  const one = windowOn(map), two = windowOn(map);
+  await Promise.all([one.memory.ready, two.memory.ready]);
+  // In turn.
+  await one.rules.learn("night mode", DARK); await one.memory.settled();
+  await two.rules.learn("morning look", LIGHT); await two.memory.settled();
+  await one.rules.learn("evening look", DARK); await one.memory.settled();
+  await two.means.learn("lamp", "light"); await two.memory.settled();
+  await one.means.learn("gloomy", "dark"); await one.memory.settled();
+  // At the same moment.
+  await Promise.all([one.rules.learn("cosy corner", DARK), two.rules.learn("bright desk", LIGHT)]);
+  await Promise.all([one.memory.settled(), two.memory.settled()]);
+  await one.rules.undo("morning look"); await one.memory.settled();
+  const after = windowOn(map);
+  await after.means.settled();
+  for (const [words, command] of [["night mode", DARK], ["evening look", DARK], ["cosy corner", DARK], ["bright desk", LIGHT]]) assert.equal(await after.rules.find(words), commandNumber(command), words);
+  assert.equal(await after.rules.find("morning look"), 0, "undone in the other window, and gone");
+  assert.deepEqual([after.means.canon("lamp"), after.means.canon("gloomy")], ["light", "dark"]);
+  // The chain holds every state: walking prev from the one that stands reaches the first, with no state named twice.
+  const store = storeOn(map);
+  const seen = new Set();
+  for (let at = after.memory.label(); at; at = readMemory((await store.getObject(at)).bytes).prev) { assert.ok(!seen.has(at)); seen.add(at); }
+  assert.ok(seen.size >= 8, `${seen.size} states in the chain`);
 });

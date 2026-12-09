@@ -210,20 +210,20 @@ export function readMeansAnswer(text) {
  * answered; text none of whose words is kept is given back as it was. `offer(typed, command)` gives { x, y } when
  * what was typed and the command's own words differ by exactly one word that is not a small one, else null.
  */
-export function qMeans({ ask, table = [], from = null, keep = () => {} }) {
+export function qMeans({ ask, table = [], from = null, fresh = null, keep = () => {} }) {
   const counts = { asked: 0, kept: 0, undone: 0 };
   if (table.length % 2) table = [];
   let map = new Map();
   const took = () => { map = new Map(); for (let i = 0; i < table.length; i += 2) map.set(table[i], table[i + 1]); };
   took();
   let chain = Promise.resolve();
-  const one = (op, x, y) => {
+  const one = (op, x, y, quiet = false) => {
     const next = chain.then(async () => {
       counts.asked += 1;
       let said;
       try { said = readMeansAnswer(await ask(`${op} ${x} ${y}${table.length ? ` ${table.join(" ")}` : ""}`)); }
       catch (error) { if (error?.code !== "means.refused" || !table.length) throw error; table = []; took(); said = readMeansAnswer(await ask(`${op} ${x} ${y}`)); }
-      if (said.table.length !== table.length || said.table.some((v, i) => v !== table[i])) { table = said.table; took(); keep(table); }
+      if (said.table.length !== table.length || said.table.some((v, i) => v !== table[i])) { const was = table; table = said.table; took(); if (!quiet && (await keep(table)) === false) { table = was; took(); throw Object.assign(new Error("another window changed this first"), { code: "memory.conflict" }); } }
       return said.found;
     });
     chain = next.catch(() => {});
@@ -231,11 +231,18 @@ export function qMeans({ ask, table = [], from = null, keep = () => {} }) {
   };
   // A table read from the device is not followed as it stands: each of its pairs is put to the model again, from an
   // empty table, and only what the model keeps is read. Until that is done no word is replaced.
-  const again = (read) => { table = []; took(); for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1]).catch(() => {}); };
+  // Putting it again is reading, not a change: nothing is kept for it.
+  const again = (read) => { table = []; took(); for (let i = 0; i < read.length; i += 2) one(OP.keep, read[i], read[i + 1], true).catch(() => {}); };
+  const pairs = (v) => Array.isArray(v) && v.length % 2 === 0 && v.every((x) => Number.isSafeInteger(x) && x >= 0);
+  // Before a change, the table that stands now is read again (another window may have changed it since this one
+  // loaded), and put to the model again; the change is then made on top of it, so neither window's is lost.
+  const renewed = async () => { if (!fresh) return; await chain; const now = await Promise.resolve().then(fresh).catch(() => null); if (pairs(now) && (now.length !== table.length || now.some((v, i) => v !== table[i]))) again(now); };
   if (table.length) again(table);
   // A table that comes later (Q's memory, read from the store) is put to the model the same way, before any other ask.
   let came = Promise.resolve();
   if (from) came = chain = chain.then(() => from).then((later) => { if (Array.isArray(later) && later.length && later.length % 2 === 0 && later.every((x) => Number.isSafeInteger(x) && x >= 0)) again(later); }).catch(() => {});
+  // A change another window got in before is made again on top of that window's, a few times at most.
+  const changed = async (change) => { for (let turn = 0; ; turn += 1) { await renewed(); try { return await change(); } catch (error) { if (error?.code !== "memory.conflict" || turn === 3) throw error; } } };
   const single = (list) => [...new Set(list)];
   return {
     canon: (text) => { const was = tokens(text); let any = false; const now = was.map((w) => { const y = map.get(wordNumber(w)); if (!y) return w; any = true; return numberWord(y); }); return any ? now.join(" ") : text; },
@@ -245,8 +252,8 @@ export function qMeans({ ask, table = [], from = null, keep = () => {} }) {
       const x = a.filter((w) => !c.includes(w)), y = c.filter((w) => !a.includes(w));
       return x.length === 1 && y.length === 1 && wordNumber(x[0]) && wordNumber(y[0]) && !map.has(wordNumber(x[0])) ? { x: x[0], y: y[0] } : null;
     },
-    learn: async (x, y) => { const nx = wordNumber(x), ny = wordNumber(y); if (!nx || !ny) return 0; const got = await one(OP.keep, nx, ny); if (got) counts.kept += 1; return got ? numberWord(got) : 0; },
-    undo: async (x) => { counts.undone += 1; const nx = wordNumber(x); return nx ? one(OP.undo, nx, 0) : 0; },
+    learn: async (x, y) => { const nx = wordNumber(x), ny = wordNumber(y); if (!nx || !ny) return 0; const got = await changed(() => one(OP.keep, nx, ny)); if (got) counts.kept += 1; return got ? numberWord(got) : 0; },
+    undo: async (x) => { counts.undone += 1; const nx = wordNumber(x); if (!nx) return 0; return changed(() => one(OP.undo, nx, 0)); },
     settled: () => came.then(() => chain),
     table: () => [...table],
     pairs: () => [...map].map(([x, y]) => [numberWord(x), numberWord(y)]),
@@ -284,7 +291,7 @@ function recordsOf(table) {
  * answered from, since the model answers the same table and number the same way; the kept answers go when the table
  * changes. Every rule that is found was found by the model, and keeping and undoing always ask it.
  */
-export function qRules({ ask, table = [], from = null, keep = () => {}, canon = (text) => text }) {
+export function qRules({ ask, table = [], from = null, fresh = null, keep = () => {}, canon = (text) => text }) {
   const counts = { asked: 0, found: 0, kept: 0, undone: 0, absent: 0, again: 0 };
   if (recordsOf(table) === null) table = []; // not records: not a table, and the model would refuse it
   let held = new Set(), foundFor = new Map();
@@ -295,16 +302,21 @@ export function qRules({ ask, table = [], from = null, keep = () => {}, canon = 
   const one = (op, set, command, by) => {
     const next = chain.then(async () => {
       counts.asked += 1;
+      // Before a change, the table that stands now is read again: another window may have changed it since this one
+      // loaded. The change is the model's answer on top of that table, so neither window's rules are lost.
+      if (fresh && op !== OP.find) { const now = await Promise.resolve().then(fresh).catch(() => null); if (Array.isArray(now) && now.every((x) => Number.isSafeInteger(x) && x >= 0) && recordsOf(now) !== null && (now.length !== table.length || now.some((x, i) => x !== table[i]))) { table = now; took(); } }
       const head = `${op} ${command} ${by} ${set.length} ${set.join(" ")}`;
       let said;
       try { said = readRulesAnswer(await ask(`${head}${table.length ? ` ${table.join(" ")}` : ""}`)); }
       catch (error) { if (error?.code !== "rules.refused" || !table.length) throw error; table = []; took(); said = readRulesAnswer(await ask(head)); }
-      if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) { table = said.table; took(); keep(table); }
+      if (said.table.length !== table.length || said.table.some((x, i) => x !== table[i])) { const was = table; table = said.table; took(); if ((await keep(table)) === false) { table = was; took(); throw Object.assign(new Error("another window changed this first"), { code: "memory.conflict" }); } }
       return said.found;
     });
     chain = next.catch(() => {});
     return next;
   };
+  // A change another window got in before is made again on top of that window's (`one` reads the table again), a few times at most.
+  const changed = async (change) => { for (let turn = 0; ; turn += 1) { try { return await change(); } catch (error) { if (error?.code !== "memory.conflict" || turn === 3) throw error; } } };
   return {
     find: async (words) => {
       const set = ruleSet(canon(words)), key = set?.join(" ");
@@ -316,8 +328,8 @@ export function qRules({ ask, table = [], from = null, keep = () => {}, canon = 
       if (c) counts.found += 1;
       return c;
     },
-    learn: async (words, command) => { const set = ruleSet(canon(words)); if (!set) return 0; const c = await one(OP.keep, set, commandNumber(command), BY_PERSON); if (c) counts.kept += 1; return c; },
-    undo: async (words) => { const set = ruleSet(canon(words)); if (!set) return 0; counts.undone += 1; return one(OP.undo, set, 0, 0); },
+    learn: async (words, command) => { const set = ruleSet(canon(words)); if (!set) return 0; const c = await changed(() => one(OP.keep, set, commandNumber(command), BY_PERSON)); if (c) counts.kept += 1; return c; },
+    undo: async (words) => { const set = ruleSet(canon(words)); if (!set) return 0; counts.undone += 1; return changed(() => one(OP.undo, set, 0, 0)); },
     table: () => [...table],
     counts: () => ({ ...counts, rules: held.size }),
   };

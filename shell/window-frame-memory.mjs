@@ -24,6 +24,15 @@ const LABEL = /^blake3:[0-9a-f]{64}$/;
 const table = (v) => Array.isArray(v) && v.length <= MEMORY_MOST && v.every((x) => Number.isSafeInteger(x) && x >= 0);
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// One write of the tag at a time: in this page by a chain, across the windows of one browser by the Web Locks API
+// where there is one. The store's own compare-and-set reads and then writes, which two writers could interleave.
+let turn = Promise.resolve();
+const alone = (work) => {
+  const next = turn.then(() => (globalThis.navigator?.locks?.request ? globalThis.navigator.locks.request("hologram/q-memory", work) : work()));
+  turn = next.catch(() => {});
+  return next;
+};
+
 /** A state's bytes: one spelling for one state, its keys in order, so the same memory has the same address anywhere. */
 export const memoryBytes = ({ prev = null, rules = [], means = [] }) => enc.encode(JSON.stringify({ means, prev, rules, schema: MEMORY_SCHEMA }));
 /** The state the bytes spell, or null when they are not one. */
@@ -41,7 +50,7 @@ export function readMemory(bytes) {
  * and this tab's tables are the ones that stand.
  */
 export function qMemory({ open, delay = 150 }) {
-  const counts = { saved: 0, same: 0, conflicts: 0, failed: 0 };
+  const counts = { saved: 0, same: 0, conflicts: 0, failed: 0, renewed: 0 };
   let store = null, label = null, state = { prev: null, rules: [], means: [] }, wanted = null, timer = null, writing = Promise.resolve();
   const read = async () => {
     const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG);
@@ -86,6 +95,27 @@ export function qMemory({ open, delay = 150 }) {
     },
     /** Every change so far is written, or has failed and is counted. */
     async settled() { if (timer !== null) { clearTimeout(timer); flush(); } await writing; },
+    /**
+     * Write the tables that changed as the next state, now, on top of the state last read here. Answers false, and
+     * writes nothing, when another window has written since: the caller reads again (`renewed`) and makes its
+     * change on top of that, so no window's change is lost. A store that fails is counted, and answers true: the
+     * change stands in this page.
+     */
+    commit(part) {
+      const next = writing.then(async () => {
+        await ready;
+        return alone(async () => {
+          const now = { prev: label, rules: [...(part.rules ?? state.rules)], means: [...(part.means ?? state.means)] };
+          if ((await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG)) !== label) { counts.conflicts += 1; return false; }
+          const manifest = await put(now);
+          await store.setTag(MEMORY_REPOSITORY, MEMORY_TAG, manifest, { expect: label });
+          label = manifest; state = now; counts.saved += 1;
+          return true;
+        });
+      });
+      writing = next.catch(() => { counts.failed += 1; });
+      return next.catch((error) => (error?.code === "store.conflict" ? false : true));
+    },
     /** The address a state has, here and on any device: the same state is the same object. */
     labelOf: async (given) => { await ready; return put({ prev: given.prev, rules: given.rules, means: given.means }); },
     /** Make `given` the state that stands, as it is, so it keeps the address it has elsewhere. */
@@ -100,6 +130,17 @@ export function qMemory({ open, delay = 150 }) {
       });
       writing = next.catch(() => { counts.failed += 1; });
       return next;
+    },
+    /**
+     * The state that stands now, read again: another window may have written since. What this window still has to
+     * write is written first. Answers the state.
+     */
+    async renewed() {
+      await this.settled();
+      const next = writing.then(async () => { await ready; const at = await store.getTag(MEMORY_REPOSITORY, MEMORY_TAG); if (at !== label) { const found = await read().catch(() => null); if (found) { label = found.at; state = found.got; counts.renewed += 1; } } });
+      writing = next.catch(() => {});
+      await writing;
+      return { prev: state.prev, rules: [...state.rules], means: [...state.means] };
     },
     /** The address of the state that stands, or null before the first. */
     label: () => label,

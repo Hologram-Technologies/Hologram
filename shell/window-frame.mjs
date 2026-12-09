@@ -296,7 +296,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const memory = openMemory ? qMemory({ open: openMemory }) : null;
   let inStore = false;
   const stored = memory ? memory.ready.then((found) => { inStore = true; if (!found) memory.keep({ rules: localRules.table, means: localMeans.table }); return found ? memory.state() : { rules: localRules.table, means: localMeans.table }; }, () => ({ rules: localRules.table, means: localMeans.table })) : null;
-  const keptBy = (local, part) => (memory ? { from: stored.then((tables) => tables[part]), keep: (table) => (inStore ? memory.keep({ [part]: table }) : local.keep(table)) } : local);
+  const keptBy = (local, part) => (memory ? { from: stored.then((tables) => tables[part]), fresh: () => (inStore ? memory.renewed().then((now) => now[part]) : null), keep: (table) => (inStore ? memory.commit({ [part]: table }) : local.keep(table)) } : local);
   const means = qMeans({ ask: askMeans, ...keptBy(localMeans, "means") });
   const rules = qRules({ ask: askRules, ...keptBy(localRules, "rules"), canon: means.canon });
   // A pick that teaches keeps the phrase as a rule. Where the phrase and the command's own words differ by exactly one
