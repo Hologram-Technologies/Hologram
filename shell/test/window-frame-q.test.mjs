@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { openRules, openMatch } from "../desk-kernel.mjs";
+import { openRules, openMatch, openWake } from "../desk-kernel.mjs";
 import { FRAME_CODES } from "../ui-surfaces.mjs";
-import { qMatch, qRules, qHear, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
+import { qMatch, qRules, qHear, qWake, LISTEN, keptTable, phraseNumber, commandNumber } from "../window-frame-q.mjs";
 
 const shell = new URL("../", import.meta.url);
 const bytes = async (path) => new Uint8Array(await readFile(new URL(path, shell)));
@@ -36,8 +36,10 @@ test("every command the frame offers is found first by its own words, as the mod
   const { FRAME_SAYS } = await import("../ui-surfaces.mjs");
   const model = await readFile(new URL("../../ui/app/src/QMatch.lex.tex", import.meta.url), "utf8");
   const texts = [...model.match(/name: textOf,[^\n]*/)[0].matchAll(/then 0x([0-9a-f]+)/g)].map((m) => Buffer.from(m[1], "hex").toString("utf8"));
-  assert.equal(texts.length, 13);
-  for (const text of texts) assert.ok(FRAME_SAYS.includes(text), `"${text}" is one of the frame model's own words`);
+  assert.equal(texts.length, 14);
+  assert.equal(texts[13], LISTEN.say, "the fourteenth is Q's own switch");
+  assert.equal(commandNumber(LISTEN), 2101);
+  for (const text of texts.slice(0, 13)) assert.ok(FRAME_SAYS.includes(text), `"${text}" is one of the frame model's own words`);
   for (const c of COMMANDS) assert.ok(texts.includes(c.say));
   for (const c of COMMANDS) assert.equal((await first(c.say)).say, c.say);
 });
@@ -144,4 +146,37 @@ test("words that are no command are answered from the page only when they name a
   assert.equal(await told("dark"), "did Dark", "a command comes before the page");
   assert.equal(await qHear({ match, rules: qRules({ ask }) }).hear("weather"), null, "no page in view, nothing told");
   assert.deepEqual(ears.counts(), { heard: 9, did: 2, told: 4, passed: 3 });
+});
+
+test("while Q listens for its name, only words led by Hey Q are for Q, and they begin after it", async () => {
+  const wakes = qWake({ ask: openWake({ bytes }) });
+  const got = async (text, attending = false) => { const g = await wakes.heard(text, attending); return g.verdict === "yes" ? g.words : g.verdict; };
+  assert.equal(await got("Hey Q, open the browser."), "open the browser.");
+  assert.equal(await got("Hey, Q. What's the weather?"), "What's the weather?");
+  assert.equal(await got("hey queue dark"), "dark");
+  assert.equal(await got("Hey Q"), "attend");
+  assert.equal(await got("Hey Q."), "attend");
+  assert.equal(await got("open the browser"), "no");
+  assert.equal(await got("I said hey Q yesterday"), "no");
+  assert.equal(await got("Hey Kim, open the browser"), "no");
+  assert.equal(await got(""), "no");
+  assert.equal(await got("open the browser", true), "open the browser", "while Q attends, no name is needed");
+  assert.equal(await got("Hey Q, " + "tell me a long story about the sea ".repeat(6)), ("tell me a long story about the sea ".repeat(6)).trim(), "only the start of long speech is put to the model");
+  assert.equal(await got("Привет, open the browser"), "no");
+  assert.equal(await got("Hey Q, что нового?"), "что нового?", "the words after are cut by bytes, whatever letters they are");
+  assert.equal((await qWake({ ask: async () => "nonsense" }).heard("Hey Q dark")).verdict, "no", "an answer that is no verdict passes nothing on");
+  assert.equal((await qWake({ ask: async () => { throw new Error("gone"); } }).heard("Hey Q dark")).verdict, "no");
+  assert.deepEqual(wakes.counts(), { heard: 13, yes: 6, attend: 2, no: 5 });
+});
+
+test("Q's own switch is found by its words, typed or as Hey Q, and is never done because it was said", async () => {
+  const all = [...COMMANDS, LISTEN];
+  const m = qMatch({ ask: askMatch, commands: () => all, facts: () => "" });
+  assert.equal((await m.answer("listen")).find((o) => o.what === "do").say, LISTEN.say);
+  assert.equal((await m.answer("hey q")).find((o) => o.what === "do").say, LISTEN.say);
+  for (const c of COMMANDS) assert.equal((await m.answer(c.say)).find((o) => o.what === "do").say, c.say, "the frame's commands are found as before");
+  const ears = qHear({ match: m, rules: qRules({ ask }) });
+  assert.equal(await ears.hear("listen"), null);
+  assert.equal(await ears.hear("Listen for Hey Q"), null);
+  assert.equal((await ears.hear("dark")).say, "Dark");
 });

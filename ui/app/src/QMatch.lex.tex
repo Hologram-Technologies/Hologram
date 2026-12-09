@@ -10,7 +10,9 @@
 \begin{semanticmodule}
 definition{name: phraseMost, parameters: [], result: Nat, body: 80, executable: true}
 
-definition{name: commandsCount, parameters: [], result: Nat, body: 13, executable: true}
+definition{name: commandsCount, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: listenForQ, parameters: [], result: Nat, body: 2101, executable: true}
 
 definition{name: tokenFull, parameters: [], result: Nat, body: 177917621779460413, executable: true}
 
@@ -103,9 +105,9 @@ definition{
   executable: true
 }
 
-definition{name: textOf, parameters: [i : Nat], result: Bytes, body: (if (i =? 1) then 0x4e65772063686174 else (if (i =? 2) then 0x53657474696e6773 else (if (i =? 3) then 0x53686f77206f7220686964652074686520636f6c756d6e else (if (i =? 4) then 0x53686f77206f722068696465207468652070616e656c else (if (i =? 5) then 0x4368616e676573 else (if (i =? 6) then 0x42726f77736572 else (if (i =? 7) then 0x46696c6573 else (if (i =? 8) then 0x5465726d696e616c else (if (i =? 9) then 0x4c696e7578 else (if (i =? 10) then 0x536964652063686174 else (if (i =? 11) then 0x496d6d657273697665 else (if (i =? 12) then 0x4461726b else (if (i =? 13) then 0x4c69676874 else 0x)))))))))))))}
+definition{name: textOf, parameters: [i : Nat], result: Bytes, body: (if (i =? 1) then 0x4e65772063686174 else (if (i =? 2) then 0x53657474696e6773 else (if (i =? 3) then 0x53686f77206f7220686964652074686520636f6c756d6e else (if (i =? 4) then 0x53686f77206f722068696465207468652070616e656c else (if (i =? 5) then 0x4368616e676573 else (if (i =? 6) then 0x42726f77736572 else (if (i =? 7) then 0x46696c6573 else (if (i =? 8) then 0x5465726d696e616c else (if (i =? 9) then 0x4c696e7578 else (if (i =? 10) then 0x536964652063686174 else (if (i =? 11) then 0x496d6d657273697665 else (if (i =? 12) then 0x4461726b else (if (i =? 13) then 0x4c69676874 else (if (i =? 14) then 0x4c697374656e20666f72204865792051 else 0x))))))))))))))}
 
-definition{name: numberOf, parameters: [i : Nat], result: Nat, body: (if (i =? 1) then (QRules::command (FrameShell::onNewChat) 0) else (if (i =? 2) then (QRules::command (FrameShell::onSettings) 0) else (if (i =? 3) then (QRules::command (FrameShell::onColumn) 0) else (if (i =? 4) then (QRules::command (FrameShell::onPanel) 0) else (if (i =? 5) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindChanges)) else (if (i =? 6) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindBrowser)) else (if (i =? 7) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindFiles)) else (if (i =? 8) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindTerminal)) else (if (i =? 9) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindLinux)) else (if (i =? 10) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindSideChat)) else (if (i =? 11) then (QRules::command (FrameShell::onTheme) (FrameShell::themeImmersive)) else (if (i =? 12) then (QRules::command (FrameShell::onTheme) (FrameShell::themeDark)) else (if (i =? 13) then (QRules::command (FrameShell::onTheme) (FrameShell::themeLight)) else 0))))))))))))), executable: true}
+definition{name: numberOf, parameters: [i : Nat], result: Nat, body: (if (i =? 1) then (QRules::command (FrameShell::onNewChat) 0) else (if (i =? 2) then (QRules::command (FrameShell::onSettings) 0) else (if (i =? 3) then (QRules::command (FrameShell::onColumn) 0) else (if (i =? 4) then (QRules::command (FrameShell::onPanel) 0) else (if (i =? 5) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindChanges)) else (if (i =? 6) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindBrowser)) else (if (i =? 7) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindFiles)) else (if (i =? 8) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindTerminal)) else (if (i =? 9) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindLinux)) else (if (i =? 10) then (QRules::command (FrameShell::onAddTab) (FrameShell::kindSideChat)) else (if (i =? 11) then (QRules::command (FrameShell::onTheme) (FrameShell::themeImmersive)) else (if (i =? 12) then (QRules::command (FrameShell::onTheme) (FrameShell::themeDark)) else (if (i =? 13) then (QRules::command (FrameShell::onTheme) (FrameShell::themeLight)) else (if (i =? 14) then (listenForQ) else 0)))))))))))))), executable: true}
 
 definition{name: wordsOf, parameters: [i : Nat], result: (List Nat), body: (foldedAll (tokensFrom (textOf i) 0 0 (Foundation.Bytes::byteLength (textOf i)))), axioms: [Quot.sound, propext]}
 
@@ -263,6 +265,14 @@ theorem{
   name: the_answer_counts_what_it_found,
   parameters: [],
   statement: ((matchAnswer 0x6d61746368206461726b 6) = 0x312031393031),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: q_s_own_switch_is_found_by_its_words_and_is_no_command_a_rule_may_hold,
+  parameters: [],
+  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368206c697374656e 6) 0) =? 2101) && ((((WindowDesk::nthOr (matchNums 0x6d61746368204865792051 6) 0) =? 2101) && ((WindowDesk::numsLength (matchNums 0x6d61746368206c697374656e 6)) =? 1)) && (if (QRules::ours (listenForQ)) then false else true))) = true),
   proof: reflexivity{},
   axioms: []
 }

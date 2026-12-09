@@ -495,13 +495,55 @@ addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard") return;
   heardWaiting.get(event.data.id)?.(typeof event.data.say === "string" ? event.data.say.slice(0, 600) : "");
 });
+// Listening for Q's name (window-frame.mjs, QWake.lex.tex): the frame says when the person turned it on. While it is
+// on, what the loop heard is put to the frame before the panel is told: only words that are for Q are shown and
+// sent; the rest is let go here, and the loop goes back to listening. After Q was spoken to it attends for a little
+// while, so the next thing said needs no name. With no frame, or no answer from it in time, nothing is for Q.
+const ATTEND_MS = 8000;
+const wake = { on: false, listening: false, until: 0, spoken: false, n: 0, waiting: new Map() };
+function forQ(text) {
+  const id = (wake.n += 1);
+  return new Promise((resolve) => {
+    const done = (got) => { if (wake.waiting.delete(id)) resolve(got); };
+    wake.waiting.set(id, done);
+    setTimeout(() => done({ verdict: "no", words: "" }), HEARD_WAIT_MS);
+    window.parent.postMessage({ hologramFrame: 1, type: "wake", id, text: String(text).slice(0, 2000), attending: Date.now() < wake.until }, location.origin);
+  });
+}
+addEventListener("message", (event) => {
+  if (event.source !== window.parent || window.parent === window || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "wake") return;
+  const d = event.data;
+  if (typeof d.on === "boolean") {
+    wake.on = d.on; wake.until = 0;
+    // Turned on or off by the person just now: the panel presses its own microphone button, as they would.
+    if (d.press === true && wake.on !== wake.listening) post({ type: "talk" });
+    return;
+  }
+  wake.waiting.get(d.id)?.({ verdict: d.verdict === "yes" || d.verdict === "attend" ? d.verdict : "no", words: typeof d.words === "string" ? d.words.slice(0, 2000) : "" });
+});
+// What the voice loop tells, on its way to the panel.
+function voiceTold(value) {
+  if (value?.kind !== "voice" || !wake.on) return post({ type: "stream", ...value });
+  if (value.event === "partial") return; // words not yet known to be for Q are not shown
+  if (value.event === "state" && value.state === "listening" && wake.spoken) { wake.spoken = false; wake.until = Date.now() + ATTEND_MS; }
+  if (value.event !== "heard") return post({ type: "stream", ...value });
+  forQ(value.text).then((got) => {
+    if (got.verdict === "yes") { wake.spoken = true; wake.until = Date.now() + ATTEND_MS; return post({ type: "stream", ...value, text: got.words }); }
+    if (got.verdict === "attend") {
+      wake.until = Date.now() + ATTEND_MS; wake.spoken = true;
+      const out = state.voice?.speak({ mark: "voice" });
+      if (out) { out.text("Yes?"); out.done(); return; }
+    }
+    state.voice?.call({ action: "hush" }).catch(() => {});
+  });
+}
 let voiceOpening = null;
 const voiceOf = () => (voiceOpening ??= (async () => {
   const h = await library();
   const { ideVoice } = await import(new URL("./ide-voice.mjs", import.meta.url).href);
   return (state.voice = ideVoice({ kernels: h.kernels, store: h.store }));
 })().catch((error) => { voiceOpening = null; throw error; }));
-const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: (value) => post({ type: "stream", ...value }) }, "ai.voice", [args]);
+const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: voiceTold }, "ai.voice", [args]);
 
 async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
@@ -692,6 +734,7 @@ async function fromPanel(m) {
     } else if (m.type === "voice") {
       // The answer to a press is told to the panel even when it is a refusal, so its button never stays waiting.
       const result = await talk({ action: m.action, approval: m.approval === true }).catch((error) => ({ answer: "refuse", message: String(error?.message ?? error) }));
+      if (result?.answer === "listening") wake.listening = true; else if (result?.answer === "stopped") wake.listening = false;
       post({ type: "voice", result });
     } else if (m.type === "files") {
       if (!state.open) { post({ type: "files", files: [] }); return; }

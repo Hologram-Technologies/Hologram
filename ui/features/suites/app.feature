@@ -130,7 +130,7 @@ Feature: app
   @UI-16 @build
   Scenario: Which of the frame's commands a phrase names is decided by its model: a command's own words find it first, small words, capitals and marks change nothing, the start of a word is enough and a whole word counts more, a tie goes to the first command, a plural finds its singular, words that name no command find none, and every command found is the frame's; each held on the cases its theorem names, for the letters a to z and the digits only
     Given the model in app/src/QMatch.lex.tex
-    When prism-code check has Lean's kernel prove its twelve theorems
+    When prism-code check has Lean's kernel prove its thirteen theorems
     Then the match word's answer is how many commands the phrase names, then their numbers, best first
     And prism-code build replays a phrase with capitals, small words and marks, answered with the model's numbers
     And letters outside a to z and the digits end a word, and the facts of a page are matched by the page's own code
@@ -140,4 +140,18 @@ Feature: app
     Given the model in app/src/QMatch.lex.tex
     When prism-code check has Lean's kernel prove App.a_match_ask_of_too_many_letters_is_refused
     Then the answer to match with eighty-one letters is exactly: refused: ask match with fewer words
+    And prism-code build replays an acceptance vector answered with that text
+
+  @UI-18 @build
+  Scenario: Whether what was heard is for Q is decided by its model: words led by Hey Q are, and begin after it; words not led by it are not, nor is Hey Q in the middle of what is said, nor another name after hey; Hey Q alone asks Q to attend; while Q attends, words are for Q without it; silence never is; each held on the cases its theorem names, with Q's name as q, queue or cue
+    Given the model in app/src/QWake.lex.tex
+    When prism-code check has Lean's kernel prove its eleven theorems
+    Then the wake word's answer is the verdict, not for Q, for Q or attend, then where the words begin
+    And prism-code build replays words led by Hey Q, answered with the model's numbers
+
+  @UI-19 @build @rejects
+  Scenario: A wake ask of more than eighty letters heard is refused with the words to ask with fewer
+    Given the model in app/src/QWake.lex.tex
+    When prism-code check has Lean's kernel prove App.a_wake_ask_past_the_most_heard_is_refused
+    Then the answer to wake with eighty-one letters is exactly: refused: ask wake with fewer words
     And prism-code build replays an acceptance vector answered with that text

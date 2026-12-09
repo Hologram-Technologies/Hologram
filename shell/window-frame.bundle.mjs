@@ -10346,6 +10346,7 @@ function openWord(word, { bytes = null } = {}) {
 var openWindowFrame = (options) => openWord("window", options);
 var openRules = (options) => openWord("rules", options);
 var openMatch = (options) => openWord("match", options);
+var openWake = (options) => openWord("wake", options);
 
 // window-frame-sample.mjs
 var SAMPLE = Object.freeze({
@@ -10450,7 +10451,7 @@ function qHear({ match, rules, facts = () => "" }) {
     if (!phrase(words2)) return pass();
     const ruled = await rules.find(words2).catch(() => 0);
     const first = (await match.answer(words2, ruled)).find((o) => o.what === "do");
-    let plain = Boolean(first);
+    let plain = Boolean(first) && first.kind !== LISTEN.kind;
     if (first && first.from !== "rule") {
       const each = weighty(words2);
       if (!each.length) plain = false;
@@ -10466,6 +10467,38 @@ function qHear({ match, rules, facts = () => "" }) {
     return { what: "facts", say: lines.join(". ") };
   }
   return { hear, counts: () => ({ ...counts }) };
+}
+var LISTEN = { say: "Listen for Hey Q", kind: 21, a: 1 };
+var HEARD_MOST = 80;
+function readWakeAnswer(text) {
+  if (/^refused/.test(text)) return { verdict: 0, skip: 0 };
+  const n = text.trim().split(" ").map(Number);
+  if (n.length !== 2 || n.some((x) => !Number.isSafeInteger(x) || x < 0) || n[0] > 2) throw Object.assign(new Error("the wake word answered what is not a verdict"), { code: "wake.answer" });
+  return { verdict: n[0], skip: n[1] };
+}
+function qWake({ ask }) {
+  const counts = { heard: 0, yes: 0, attend: 0, no: 0 };
+  const enc3 = new TextEncoder(), dec3 = new TextDecoder();
+  async function heard(text, attending = false) {
+    counts.heard += 1;
+    const clean = String(text ?? "").replace(/[\u0000-\u001f]+/g, " ").trim();
+    const bytes = enc3.encode(clean);
+    let head = clean.slice(0, HEARD_MOST);
+    while (enc3.encode(head).length > HEARD_MOST) head = head.slice(0, -1);
+    const got = await Promise.resolve().then(() => ask(`${attending ? 1 : 0} ${head}`)).then(readWakeAnswer).catch(() => ({ verdict: 0, skip: 0 }));
+    if (got.verdict === 0 || got.skip > bytes.length) {
+      counts.no += 1;
+      return { verdict: "no", words: "" };
+    }
+    const words2 = dec3.decode(bytes.slice(got.skip)).replace(/^[\s,.!?:;—-]+/, "");
+    if (!/[\p{L}\p{N}]/u.test(words2)) {
+      counts.attend += 1;
+      return { verdict: "attend", words: "" };
+    }
+    counts.yes += 1;
+    return { verdict: "yes", words: words2 };
+  }
+  return { heard, counts: () => ({ ...counts }) };
 }
 function readRulesAnswer(text) {
   if (/^refused/.test(text)) throw Object.assign(new Error(text), { code: "rules.refused" });
@@ -10640,7 +10673,7 @@ var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/de
 var ICON_OF = { Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 var ENTRIES = ["New chat", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
-function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), host: host2 = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain2 = Promise.resolve();
@@ -10824,6 +10857,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   q?.addEventListener("load", () => {
     tellTheme();
     tellSubject(true);
+    tellWake(false);
   });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
@@ -10924,7 +10958,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (e.target === veil) send(ON.close);
   });
   const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME2.immersive], ["Dark", ON.theme, THEME2.dark], ["Light", ON.theme, THEME2.light]];
-  const commands = () => COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]);
+  const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => {
@@ -10950,6 +10984,32 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     return r;
   };
   const ears = qHear({ match, rules, facts: () => facts });
+  const WAKE_KEY = "holo.q.wake";
+  const wakes = qWake({ ask: askWake });
+  let waking = false;
+  try {
+    waking = localStorage.getItem(WAKE_KEY) === "1";
+  } catch {
+  }
+  function tellWake(press) {
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", on: waking, press: press === true }, location.origin);
+  }
+  function setWake(on) {
+    waking = on === true;
+    try {
+      if (waking) localStorage.setItem(WAKE_KEY, "1");
+      else localStorage.removeItem(WAKE_KEY);
+    } catch {
+    }
+    tellWake(true);
+  }
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "wake" || typeof event.data.text !== "string") return;
+    const id = event.data.id;
+    (waking ? wakes.heard(event.data.text.slice(0, 2e3), event.data.attending === true) : Promise.resolve({ verdict: "yes", words: event.data.text })).then((got) => {
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", id, verdict: got.verdict, words: got.words }, location.origin);
+    });
+  });
   addEventListener("message", (event) => {
     if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
     const id = event.data.id;
@@ -11252,6 +11312,10 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
     if (searching && !pal.contains(document.activeElement)) find.focus();
   }
   function send(kind, a = 0, b = 0) {
+    if (kind === LISTEN.kind) {
+      setWake(!waking);
+      return chain2;
+    }
     if (kind === ON.settings || kind === ON.account || kind === ON.palette) {
       const at = document.activeElement;
       if (at && at !== document.body && !menu.contains(at) && !pal.contains(at) && !set.contains(at)) before = at;
@@ -11320,7 +11384,7 @@ function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), ask
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
   send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
-  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain2, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
 // window-frame-page.mjs

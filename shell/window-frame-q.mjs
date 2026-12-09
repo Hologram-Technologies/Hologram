@@ -103,7 +103,7 @@ export function qHear({ match, rules, facts = () => "" }) {
     if (!phrase(words)) return pass();
     const ruled = await rules.find(words).catch(() => 0);
     const first = (await match.answer(words, ruled)).find((o) => o.what === "do");
-    let plain = Boolean(first);
+    let plain = Boolean(first) && first.kind !== LISTEN.kind; // whether Q listens for its name is never switched by what was said
     if (first && first.from !== "rule") {
       const each = weighty(words);
       if (!each.length) plain = false;
@@ -116,6 +116,45 @@ export function qHear({ match, rules, facts = () => "" }) {
     return { what: "facts", say: lines.join(". ") };
   }
   return { hear, counts: () => ({ ...counts }) };
+}
+
+/** Q's own switch among the commands: whether Q listens for its name. Its words and number are QMatch's (2101). */
+export const LISTEN = { say: "Listen for Hey Q", kind: 21, a: 1 };
+export const HEARD_MOST = 80;
+
+/** An answer of the wake word read: the verdict (0 not for Q, 1 for Q, 2 attend), then where the words begin. */
+export function readWakeAnswer(text) {
+  if (/^refused/.test(text)) return { verdict: 0, skip: 0 };
+  const n = text.trim().split(" ").map(Number);
+  if (n.length !== 2 || n.some((x) => !Number.isSafeInteger(x) || x < 0) || n[0] > 2) throw Object.assign(new Error("the wake word answered what is not a verdict"), { code: "wake.answer" });
+  return { verdict: n[0], skip: n[1] };
+}
+
+/**
+ * Whether what was heard is for Q, while Q listens for its name: `heard(text, attending)` gives { verdict: "no",
+ * "yes" or "attend", words }. The verdict and where the words begin are the wake word's (QWake.lex.tex); this file
+ * gives it the first HEARD_MOST bytes of what was heard and cuts the words where it says. What the model does not
+ * answer, or answers wrongly, is not for Q: nothing overheard is passed on by a fault.
+ */
+export function qWake({ ask }) {
+  const counts = { heard: 0, yes: 0, attend: 0, no: 0 };
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  async function heard(text, attending = false) {
+    counts.heard += 1;
+    const clean = String(text ?? "").replace(/[\u0000-\u001f]+/g, " ").trim();
+    const bytes = enc.encode(clean);
+    let head = clean.slice(0, HEARD_MOST);
+    while (enc.encode(head).length > HEARD_MOST) head = head.slice(0, -1);
+    const got = await Promise.resolve().then(() => ask(`${attending ? 1 : 0} ${head}`)).then(readWakeAnswer).catch(() => ({ verdict: 0, skip: 0 }));
+    if (got.verdict === 0 || got.skip > bytes.length) { counts.no += 1; return { verdict: "no", words: "" }; }
+    const words = dec.decode(bytes.slice(got.skip)).replace(/^[\s,.!?:;—-]+/, "");
+    // Both other verdicts say Q was spoken to. Whether words follow is read here, since the model reads only a to z
+    // and the digits as words: words in other letters after Q's name are still words for Q.
+    if (!/[\p{L}\p{N}]/u.test(words)) { counts.attend += 1; return { verdict: "attend", words: "" }; }
+    counts.yes += 1;
+    return { verdict: "yes", words };
+  }
+  return { heard, counts: () => ({ ...counts }) };
 }
 
 /** An answer of the rules word read: the command found (0 for none), then the table after. */

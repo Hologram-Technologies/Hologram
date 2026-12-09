@@ -11,9 +11,9 @@
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { savedTheme } from "./wallpaper.mjs";
-import { openWindowFrame, openRules, openMatch } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openWake } from "./desk-kernel.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
-import { qMatch, qRules, qHear, keptTable } from "./window-frame-q.mjs";
+import { qMatch, qRules, qHear, qWake, LISTEN, keptTable } from "./window-frame-q.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -94,7 +94,7 @@ const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].ma
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let state = "";
   let view = null;
   let chain = Promise.resolve();
@@ -202,7 +202,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
-  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); });
+  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -276,7 +276,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   veil.addEventListener("click", (e) => { if (e.target === veil) send(ON.close); });
   // The palette: the frame's commands in one list. Choosing one closes the palette, then sends that command's event.
   const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME.immersive], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]];
-  const commands = () => COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]);
+  const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => { send(ON.close); send(kind, a); };
@@ -293,6 +293,22 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   // own words back; words that plainly ask for the page in view are answered with its own lines, as text; anything
   // else is passed on to Q's chat as before.
   const ears = qHear({ match, rules, facts: () => facts });
+  // Listening for Q's name (QWake.lex.tex): off until the person turns it on, by the command among the others; kept
+  // on this device. While it is on, Q's page asks here whether each thing heard is for Q before anything is shown,
+  // sent or kept. The microphone itself still opens only at the person's own press (the voice word's rule).
+  const WAKE_KEY = "holo.q.wake";
+  const wakes = qWake({ ask: askWake });
+  let waking = false;
+  try { waking = localStorage.getItem(WAKE_KEY) === "1"; } catch { /* no store: off */ }
+  function tellWake(press) { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", on: waking, press: press === true }, location.origin); }
+  function setWake(on) { waking = on === true; try { if (waking) localStorage.setItem(WAKE_KEY, "1"); else localStorage.removeItem(WAKE_KEY); } catch { /* not kept */ } tellWake(true); }
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "wake" || typeof event.data.text !== "string") return;
+    const id = event.data.id;
+    (waking ? wakes.heard(event.data.text.slice(0, 2000), event.data.attending === true) : Promise.resolve({ verdict: "yes", words: event.data.text })).then((got) => {
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", id, verdict: got.verdict, words: got.words }, location.origin);
+    });
+  });
   addEventListener("message", (event) => {
     if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
     const id = event.data.id;
@@ -485,6 +501,7 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   }
 
   function send(kind, a = 0, b = 0) {
+    if (kind === LISTEN.kind) { setWake(!waking); return chain; }
     if (kind === ON.settings || kind === ON.account || kind === ON.palette) { const at = document.activeElement; if (at && at !== document.body && !menu.contains(at) && !pal.contains(at) && !set.contains(at)) before = at; }
     chain = chain.then(async () => {
       const began = performance.now();
@@ -527,5 +544,5 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
   send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
-  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, settled: () => chain, state: () => state, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

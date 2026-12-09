@@ -178,11 +178,12 @@
     "card",
     "window",
     "rules",
-    "match"
+    "match",
+    "wake"
    ],
-   "blake3": "blake3:405ebf9e484f4e0f83c0535b6d4eff5d72a8929cc93d8cd848b22963bb85e45b",
-   "sha256": "sha256:bdb1f0f1bc6c0b52e2736227bc9a344fceca332f459bf5fb1da6a389d0349312",
-   "vectors": 22,
+   "blake3": "blake3:f79bede6d9eacca42ef4db51a5c4cedc9d1826ce1f33832e366d20664ff9aad0",
+   "sha256": "sha256:974bb2a2714be8eeb32cd8c066292bffaa533623c9eab0571fa0bca7e99ec543",
+   "vectors": 24,
    "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
