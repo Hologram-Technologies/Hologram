@@ -659,9 +659,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const listShown = v.size === SIZE.compact && v.columnMode !== MODE.hidden && !v.overlay;
     title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     app.toggleAttribute("data-list", listShown);
-    const sheetOpen = [menu, rowMenu, addMenu, barMenu].find((m) => !m.hidden) ?? null;
-    const fullOpen = v.overlay === OVER.settings ? set : v.overlay === OVER.palette ? pal : null;
-    feel.drawn({ compact: v.size === SIZE.compact, screen: listShown ? "list" : v.welcome ? "home" : `${v.chat}:${currentTab(v)}`, sheet: sheetOpen, full: fullOpen });
     const menuHome = v.size === SIZE.compact ? root : column;
     if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
@@ -700,6 +697,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (v.effect === DO.focusPrompt) q?.focus();
     if (v.overlay === OVER.settings && !set.contains(document.activeElement)) closeSet.focus();
     if (searching && !pal.contains(document.activeElement)) find.focus();
+    // Last, once every layer is shown or hidden: the phone's motion from the screen that was to this one.
+    const sheetOpen = [menu, rowMenu, addMenu, barMenu].find((m) => !m.hidden) ?? null;
+    const fullOpen = v.overlay === OVER.settings ? set : v.overlay === OVER.palette ? pal : null;
+    feel.drawn({ compact: v.size === SIZE.compact, screen: listShown ? "list" : v.welcome ? "home" : `${v.chat}:${currentTab(v)}`, sheet: sheetOpen, full: fullOpen });
   }
 
   function send(kind, a = 0, b = 0) {
