@@ -488,12 +488,18 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     navigate(made, to);
     if (m.argument !== 1) { active = was; draw(); }
   });
-  const WORDS = new Map(); // tab id -> { words, frame }
+  const WORDS = new Map(); // tab id -> { words, frame, made }
   function wordsTab(tab) {
     const words = tab.words ?? "";
     let kept = WORDS.get(tab.id);
+    const at = new URL(`./names.html${words ? `#${encodeURIComponent(words)}` : ""}`, location.href).href;
+    const named = words ? `Hologram's page for ${words}` : "Hologram's names page";
+    // New words in a tab whose names page is on show go to that same page, which reads its own address as it changes:
+    // the page is not loaded again, and it is not taken out while it may still be opening its kernel.
+    const shown = Boolean(kept?.made?.isConnected);
+    if (shown && kept.words !== words) { kept.words = words; kept.frame.title = named; kept.frame.src = at; }
     if (!kept || kept.words !== words) {
-      const frame = el("iframe", { class: "aside-names", title: words ? `Hologram's page for ${words}` : "Hologram's names page", src: new URL(`./names.html${words ? `#${encodeURIComponent(words)}` : ""}`, location.href).href });
+      const frame = el("iframe", { class: "aside-names", title: named, src: at });
       // Hologram's own page, from its own origin: scripts and its own storage, no navigating Hologram, popups as links.
       frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
       kept = { words, frame };
@@ -502,7 +508,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const said = el("div", { class: "aside-path", role: "status" });
     if (words) said.append(el("a", { href: `${SEARCH}${encodeURIComponent(words)}`, text: `Search the web for “${words}”`, on: { click: (event) => { event.preventDefault(); navigate(tab, addressOf(words)); } } }));
     else said.textContent = "Type an address, or words for Hologram's page about them.";
-    return el("div", { class: "aside-preview aside-words" }, said, kept.frame);
+    if (shown) { kept.made.firstElementChild.replaceWith(said); return kept.made; }
+    kept.made = el("div", { class: "aside-preview aside-words" }, said, kept.frame);
+    return kept.made;
   }
   globalThis.addEventListener("message", (event) => {
     const m = event.data;
@@ -1061,8 +1069,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       : terminal(tab);
     if (mine !== drawing) return; // another tab was chosen while this one was being read
     // The live pages stay where they are (a frame taken out of the page and put back loads again): the rest is drawn.
-    for (const c of [...body.children]) if (c !== frames) c.remove();
-    body.insertBefore(made, frames.isConnected ? frames : null);
+    for (const c of [...body.children]) if (c !== frames && c !== made) c.remove();
+    if (made.parentNode !== body) body.insertBefore(made, frames.isConnected ? frames : null);
     if (!frames.isConnected) body.append(frames);
     visit(tab);
     paintStrip();

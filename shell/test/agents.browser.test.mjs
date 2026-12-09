@@ -257,6 +257,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(await page.textContent("#aside .aside-path"), /Search the web for “tide pool”/);
       await page.frameLocator("iframe.aside-names").locator("body").waitFor({ state: "attached" });
       const names = page.frames().find((f) => /names\.html#tide%20pool$/.test(f.url()));
+      // The names page has opened its kernels before it is replaced: WebKit under Playwright stops the whole page when a
+      // names page is taken out while it is still loading (seen on main as well; hologram-coordination.md, "WebKit stops").
+      await names.waitForFunction(() => window.names?.ready === true, null, { timeout: 60_000 });
       await names.evaluate((to) => parent.postMessage({ type: "hologram.open", url: "javascript:alert(1)" }, location.origin) || parent.postMessage({ type: "hologram.open", url: to }, location.origin), `${url}test/web-fixture-2.html`);
       await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "The second page");
       await page.fill(".aside-url", `${url}test/web-fixture.html`);
