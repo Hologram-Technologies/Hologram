@@ -12,6 +12,9 @@ on:
       rounds:
         description: "How many more checks to run after the edit"
         default: "0"
+      whole:
+        description: "1: the whole of Hologram's model as the project"
+        default: "0"
       edits:
         description: "Per folder: path::was=>now, joined by ;;"
         default: "app/src/App.lex.tex::heading := \"Hologram boot\"=>heading := \"Hologram boots\";;app/src/App.lex.tex::heading := \"hologram-ui\"=>heading := \"hologram-ui \""
@@ -56,7 +59,8 @@ jobs:
           MEASURE_PROJECTS: ${{ inputs.projects }}
           MEASURE_EDITS: ${{ inputs.edits }}
           MEASURE_ROUNDS: ${{ inputs.rounds }}
+          MEASURE_WHOLE: ${{ inputs.whole }}
         run: |
-          node frame/build.mjs && node bundle.mjs && node precache.mjs
+          node frame/build.mjs && node bundle.mjs && (node self.mjs || true) && node precache.mjs
           node --test test/measure-kernel-build.mjs 2>&1 | tee "$RUNNER_TEMP/measure.txt"
           echo "---"; grep MEASURE "$RUNNER_TEMP/measure.txt" || true

@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
@@ -59,7 +60,9 @@ function treeMiB(pid) {
 for (const name of BROWSERS) for (const project of PROJECTS) {
   test(`${name}: ${project}, build and verify in space.html's Terminal`, { timeout: 3_000_000 }, async () => {
     const say = (...words) => console.log(`MEASURE ${name} ${project}:`, ...words);
-    const names = execFileSync("git", ["ls-files", project], { cwd: repo, encoding: "utf8" }).split("\n").filter(Boolean);
+    // MEASURE_WHOLE=1: every file of Hologram's own model as the site indexes it (self.mjs), the project the agents window opens, and the check asked of its ui folder from the root.
+    const WHOLE = process.env.MEASURE_WHOLE === "1";
+    const names = WHOLE ? Object.keys(JSON.parse(readFileSync(new URL("../self/index.json", import.meta.url), "utf8")).files) : execFileSync("git", ["ls-files", project], { cwd: repo, encoding: "utf8" }).split("\n").filter(Boolean);
     const files = {};
     let bytes = 0;
     for (const n of names) { const b = await readFile(join(repo, n)); files[n] = b.toString("base64"); bytes += b.length; }
@@ -104,9 +107,9 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
         if (result.status !== 0) say("screen:", result.screen.slice(-700).replace(/\n+/g, " / "));
         return result;
       };
-      await run("enter", `cd ${project}`);
+      if (!WHOLE) await run("enter", `cd ${project}`);
       const ROUNDS = Number(process.env.MEASURE_ROUNDS ?? 0);
-      if (ROUNDS > 0) await run("cold", "check --json");
+      if (ROUNDS > 0) await run("cold", WHOLE ? `check ${project} --json` : "check --json");
       else {
       await run("cold", "build --json");
       await run("cold", "verify --json");
@@ -136,7 +139,7 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
           return true;
         }, [`${project}/app/src/App.lex.tex`, round]);
         if (!made) { say("the round's edit found nothing to change"); break; }
-        const r = await run(`round ${round}, a new edit`, "check --json");
+        const r = await run(`round ${round}, a new edit`, WHOLE ? `check ${project} --json` : "check --json");
         if (r.status !== 0) break;
       }
       say(`the worker is ${await page.evaluate(() => /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) ? "a fresh one for each job, ended after it" : "kept open between jobs"}; processes now ${await page.evaluate(() => window.holospace.terminal.processes())}`);
