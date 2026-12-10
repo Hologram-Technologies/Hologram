@@ -115,13 +115,22 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // refused whole, said in counts.error, and the watch is begun anew, so the whole screen comes again. A plain look
   // (the late-watch fallback asks one) is read as before; the two are never put into one frame, since a refusal or
   // a new watch empties what waits.
-  const scenes = machine.scenes === 1;
+  // A refusal that repeats must end: after `GIVE_UP` refused frames in a row, with none accepted between, the cause
+  // is lasting (an app and a page that disagree), and this display stops asking for scenes. The person then sees the
+  // machine by plain looks, and counts says it is unchecked and why (`scenesGivenUp`, `scene.error`).
+  // A refused frame leaves the kept screen as it was, and that holds only pixels that were checked.
+  // Not covered, here or before scenes: a plain look asked late and still in flight when a watch's first push lands
+  // can arrive second and draw older pixels over newer; the next changed tile repairs it.
+  const GIVE_UP = 3;
+  let scenes = machine.scenes === 1, refusedInRow = 0;
   const scene = scenes ? sceneReader() : null;
-  const take = (buffer) => {
-    let look;
-    if (scene && isScene(buffer)) {
-      try { look = scene.take(buffer); } catch (error) {
+  const take = (given) => {
+    let look, buffer = given;
+    if (scenes) try { buffer = bytesOf(given); } catch { /* readLook says it below */ }
+    if (scenes && isScene(buffer)) {
+      try { look = scene.take(buffer); refusedInRow = 0; } catch (error) {
         counts.error = scene.counts.error;
+        if (++refusedInRow >= GIVE_UP) { scenes = false; counts.scenesGivenUp = `after ${refusedInRow} refused frames in a row`; }
         [renew, seen, tiles, top, bottom, last, waiting] = [true, false, new Map(), Infinity, -1, null, 0];
         return;
       }

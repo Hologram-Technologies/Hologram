@@ -29,17 +29,27 @@ export function isScene(given) {
  * pixels) with `root` (the screen's name after this frame) and `checked` (tiles hashed and found to be their names),
  * or throws: scene.* from the receiver (kappa-scene.mjs), scene.push for bytes that are not a scene push. After a
  * throw the reader has no screen: the next frame it takes must be a watch's first (frame 0), the whole screen.
- * `counts` is { frames, checked, refused, root, error } for a page with no console.
+ * `counts` is { frames, checked, refused, root, error, ms, worstMs, worstTiles } for a page with no console: `ms` is
+ * all the time spent in take (reading, hashing every tile, the root), `worstMs` the longest single frame and
+ * `worstTiles` the tiles it carried. The hashing is script (hash.mjs) on the page's own thread: these say what it costs.
  */
 export function sceneReader({ keep = KEEP } = {}) {
   const store = tileStore(keep);
-  const counts = { frames: 0, checked: 0, refused: 0, root: "", error: "" };
+  const counts = { frames: 0, checked: 0, refused: 0, root: "", error: "", ms: 0, worstMs: 0, worstTiles: 0 };
+  const clock = () => globalThis.performance?.now?.() ?? Date.now();
   let receiver = null, size = "";
   const refuse = (code, words) => { throw Object.assign(new Error(words), { code }); };
   return {
     counts,
     store,
     take(given) {
+      const began = clock();
+      let carried = 0;
+      const spent = () => {
+        const ms = clock() - began;
+        counts.ms += ms;
+        if (ms > counts.worstMs) [counts.worstMs, counts.worstTiles] = [ms, carried];
+      };
       try {
         const buffer = bytesOf(given);
         if (!isScene(buffer)) refuse("scene.push", "not a scene push");
@@ -70,11 +80,14 @@ export function sceneReader({ keep = KEEP } = {}) {
           if (w === TILE) pixels.set(tile.pixels.subarray(0, h * TILE * 4), offset);
           else for (let row = 0; row < h; row += 1) pixels.set(tile.pixels.subarray(row * TILE * 4, row * TILE * 4 + w * 4), offset + row * w * 4);
         });
+        carried = frame.sent;
+        spent();
         counts.frames += 1;
         counts.checked += frame.sent;
         counts.root = String(frame.root).replace(/^blake3:/, "").slice(0, 16);
         return { ...head, rects, pixels, root: frame.root, checked: frame.sent };
       } catch (error) {
+        spent();
         receiver = null;
         counts.refused += 1;
         counts.error = `${error?.code ?? "scene"}: ${String(error?.message ?? error)}`.slice(0, 200);

@@ -422,5 +422,18 @@ test("where the app pushes a scene of names, the watch asks for it, each frame i
   push(pushOf(sender.record(sender.frame([{ index: 0, pixels: tile(9) }]))));
   const after = await display.frame();
   assert.equal(after.tiles[0].data[after.tiles[0].offset], 9);
+  assert.ok(display.counts.scene.ms >= 0 && display.counts.scene.worstMs >= 0 && display.counts.scene.worstTiles === 1, "the check's cost is counted");
+  // Three refused in a row, none accepted between: scenes are given up, the next watch is a plain one, and it is said.
+  assert.equal(display.counts.scenesGivenUp, undefined);
+  for (let i = 0; i < 3; i += 1) {
+    const s = sceneSender(1, 1, FORMAT.bgrx);
+    const wrong = new Uint8Array(pushOf(s.record(s.frame([{ index: 0, pixels: tile(30 + i) }]))));
+    wrong[wrong.length - 2] ^= 1;
+    push(wrong.buffer);
+    await display.frame(); await display.frame();
+  }
+  assert.match(display.counts.scenesGivenUp, /3 refused/);
+  assert.deepEqual(asked.at(-1), { id: "ubuntu" }, "the watch is now a plain one");
+  assert.match(display.counts.scene.error, /^scene\.mismatch/);
   display.stop?.();
 });
