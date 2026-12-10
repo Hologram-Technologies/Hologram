@@ -255,7 +255,7 @@
   /* A tab the chat page shows itself: that page has the whole main region, chat and view. */
   #app[data-real][data-panel] #main { grid-template-columns: minmax(0, 1fr); }
   #app[data-real] #side { display: none; }
-  #app[data-real] #conv { display: flex; }
+  #app[data-real] #conv, #app[data-real] #conv[hidden] { display: flex !important; }
   #app[data-panel="5"] #tabs { position: absolute; left: calc(max(var(--col), 96px) + 8px); right: calc(var(--talk) + 8px); top: 0; bottom: 0; margin: 0; }
   #app[data-panel="5"] #title { display: none; }
   #app[data-panel="5"]:is([data-column="1"], [data-column="4"]) #strip { background: linear-gradient(90deg, var(--g0) calc(var(--col) + var(--side)), var(--g) calc(var(--col) + var(--side))); }
