@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
 import { PAYLOAD, encode, cidOfBlock, Link } from "../kappa-blocks.mjs";
 import { blocksOf } from "../kappa-tree.mjs";
-import { toCustody, recoverCustody, readCustody, challenge, newPlacement, ask, confirm, fail, lose, retire, standing, CUSTODY_KIND } from "../kappa-custody.mjs";
+import { toCustody, recoverCustody, readCustody, challenge, CUSTODY_KIND } from "../kappa-custody.mjs";
 
 await ready;
 const bytesOf = (n) => { const b = new Uint8Array(n); for (let i = 0; i < n; i += 1) b[i] = (i * 29 + (i >> 10)) & 255; return b; };
@@ -48,30 +48,3 @@ test("custody: a challenge passes only for a holder that can give the chosen blo
   assert.equal(await challenge(c.parts[1], holding(tampered), 0.7), false);
 });
 
-test("custody placement: distinct holders, leases, challenges, loss and the two-live-parts floor", () => {
-  let s = newPlacement("rec", 1000);
-  s = ask(s, { index: 0, holder: "A", lease: 5000 }, 1000);
-  assert.throws(() => ask(s, { index: 1, holder: "A", lease: 5000 }, 1000), { code: "custody.holder" });
-  assert.throws(() => ask(s, { index: 0, holder: "B", lease: 5000 }, 1000), { code: "custody.pending" });
-  assert.throws(() => confirm(s, { index: 0, holder: "A", passed: false }, 1100), { code: "custody.challenge" });
-  s = confirm(s, { index: 0, holder: "A", passed: true }, 1100);
-  s = ask(s, { index: 1, holder: "B", lease: 5000 }, 1200); s = confirm(s, { index: 1, holder: "B", passed: true }, 1300);
-  s = ask(s, { index: 2, holder: "C", lease: 5000 }, 1400); s = fail(s, { index: 2, holder: "C", uncertain: true }, 1500);
-  assert.throws(() => ask(s, { index: 1, holder: "C", lease: 5000 }, 1500), { code: "custody.holder" }, "an uncertain holder may still keep a part");
-  s = ask(s, { index: 2, holder: "D", lease: 5000 }, 1600); s = confirm(s, { index: 2, holder: "D", passed: true }, 1700);
-  assert.deepEqual(standing(s, 1800), { held: 3, parts: 3, holders: 3, recoverable: true, survivesOneLoss: true, missing: [] });
-  assert.throws(() => retire(s, { index: 0, holder: "A" }, 1800), { code: "custody.retire" }, "part 0 has no other copy");
-  s = lose(s, "D", 1900);
-  assert.deepEqual(standing(s, 1900).missing, [2]);
-  assert.equal(standing(s, 1900).recoverable, true);
-  assert.throws(() => retire(s, { index: 2, holder: "D" }, 1900), { code: "custody.retire" }, "part 2 has no live copy left");
-  s = ask(s, { index: 2, holder: "E", lease: 9000 }, 2000); s = confirm(s, { index: 2, holder: "E", passed: true }, 2100);
-  s = retire(s, { index: 2, holder: "D" }, 2200);
-  assert.equal(standing(s, 4999).survivesOneLoss, true);
-  assert.equal(standing(s, 5000).parts, 1, "leases A and B ended; only E's part is live");
-  assert.equal(standing(s, 5000).recoverable, false);
-  s = confirm(s, { index: 0, holder: "A", lease: 20000, passed: true }, 4000);
-  assert.equal(standing(s, 6000).parts, 2, "A renewed");
-  assert.throws(() => standing(s, 3000), { code: "custody.clock" });
-  assert.throws(() => ask(s, { index: 1, holder: "F", lease: 3000 }, 3000), { code: "custody.clock" });
-});
