@@ -310,3 +310,11 @@ test("a click may name a thing by the ref its look gave, with that tree's κ; wi
   assert.equal((await point("p2", {})).result.error, "machine.look");
   assert.equal((await point("p3", { ref: "1", action: "drag" })).result.error, "machine.place");
 });
+
+test("a look whose structure is unchanged carries only that structure's κ", async () => {
+  const d = controlled();
+  d.look = async () => ({ png: "iVBORw0KGgo=", width: 800, height: 600, tree: { kappa: "blake3:t", same: true } });
+  const t = await controlTools(d);
+  const look = (await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0];
+  assert.deepEqual(look.result.tree, { kappa: "blake3:t", same: true });
+});
