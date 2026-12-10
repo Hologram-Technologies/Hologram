@@ -176,7 +176,9 @@ test("the size word, asked for a desktop as the page asks it, gives a desktop at
   const fleet = fleetKernel(kernels);
   for (const device of [{ memoryGiB: 8, processors: 4 }, { memoryGiB: 32, processors: 16 }, {}]) {
     const size = await sizeFor(fleet, device, "desktop");
-    assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 3072, JSON.stringify(size));
+    // At most the largest row (8192 MiB), which only a device that reports far more memory than that is given.
+    assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 8192, JSON.stringify(size));
+    if (!(device.memoryGiB > 8)) assert.equal(size.memoryMiB, 2048, JSON.stringify(size));
   }
 });
 
