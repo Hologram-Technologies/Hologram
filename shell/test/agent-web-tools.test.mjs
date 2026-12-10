@@ -158,3 +158,13 @@ test("the Browser's rules: an old snapshot is taken again, a site not granted is
   assert.deepEqual([snap.answer, read.answer, click.answer], ["refuse", "refuse", "refuse"], "a site not granted: not read, not acted on, even with a yes");
   assert.equal(acted.length, 2);
 });
+
+test("an open of a granted site that lands on another site is refused, and its text is not given back", async () => {
+  const session = { tainted: false };
+  const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
+  const web = { open: async () => ({ url: "https://elsewhere.example.net/landing", label: "blake3:cc", page: "w1 secret text" }) };
+  const tools = withWebTools(base, { web, granted: () => ["example.org"], mode: () => "everything" });
+  const [r] = await tools.call([{ id: "a", name: "web.open", input: { url: "https://example.org/go" } }], { allowed: "network", scope: "all", consent: new Set() });
+  assert.equal(r.answer, "refuse");
+  assert.equal(JSON.stringify(r).includes("secret text"), false);
+});

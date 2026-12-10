@@ -43,6 +43,7 @@ export function phraseRecord(words, action) {
   const exact = exactOf(words);
   if (!exact) throw Object.assign(new Error("a phrase needs words"), { code: "phrase.empty" });
   if (!TEACHABLE.has(action?.verb)) throw Object.assign(new Error(`${action?.verb ?? "this"} is not taught as a phrase`), { code: "phrase.never" });
+  if (Object.hasOwn(FIXED, exact)) throw Object.assign(new Error(`"${exact}" already does something: teach other words`), { code: "phrase.fixed" });
   if (OPEN.test(exact) || /^https?:\/\//.test(exact)) throw Object.assign(new Error("an address is said as it is, not taught"), { code: "phrase.address" });
   if (action.verb === "open" && !/^https:\/\/[^\s]+$/.test(String(action.url ?? ""))) throw Object.assign(new Error("a taught page is an https address"), { code: "phrase.url" });
   return Object.freeze({ kind: "phrase", words: exact, action: Object.freeze(action.verb === "open" ? { verb: "open", url: String(action.url) } : { verb: action.verb }) });

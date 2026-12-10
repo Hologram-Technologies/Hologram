@@ -36,7 +36,7 @@ test("taught phrases: exact words, kept as records; two that collide, or one tha
   assert.equal(phraseBook([hn]).match("open hacker"), null);
   const other = phraseRecord("open hacker news", { verb: "open", url: "https://hackernews.example/" });
   assert.equal(phraseBook([hn, other]).match("open hacker news"), null, "two taught entries: none");
-  assert.equal(phraseBook([phraseRecord("read this page", { verb: "snapshot" })]).match("read this page"), null, "taught over fixed: none");
+  assert.throws(() => phraseRecord("Read this page.", { verb: "snapshot" }), { code: "phrase.fixed" }, "a fixed phrase is not taught over");
 });
 
 test("never taught: typing, downloads, uploads, clicks, an address as the words, a page that is not https", () => {
@@ -114,4 +114,14 @@ test("a site that does not let the page read it is said as not done, never as do
   const done = await ai.run("open news.ycombinator.com");
   assert.equal(done.answer, 'Not done from your words "open news.ycombinator.com": news.ycombinator.com does not let a page read it.');
   assert.ok(k);
+});
+
+test("two phrase runs in one chat have different call ids; a host-like word (readme.md) not granted is refused with no fetch", async () => {
+  const k = await session();
+  const a = await k.ai.run("read this page", { chat: "c-1" });
+  const b = await k.ai.run("read this page", { chat: "c-1" });
+  assert.notEqual(a.calls[0].id, b.calls[0].id);
+  const r = await k.ai.run("open readme.md");
+  assert.equal(r.calls[0].answer, "refuse");
+  assert.deepEqual(k.opened, []);
 });

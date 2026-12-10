@@ -463,6 +463,15 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // that are exactly one Browser action run it as one tool call, through the same tools and judges as the model's
   // calls, and no model is called. A refusal is said as it is and nothing more is tried; an ask goes to the person.
   let runs = 0;
+  let phraseRuns = 0;
+  // What every tool call is asked under, built in one place for the model's calls and for a phrase's: the run mode's
+  // class, a custom agent marked readonly, the helper's scope. Whatever the model path carries, a phrase carries too.
+  async function callerFor({ mode = "agent", use = [] } = {}) {
+    const named = usedBy(use);
+    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
+    const allowed = readonly ? "read" : MODES[mode] ?? settings.allowed ?? "write";
+    return { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed, consent: new Set() };
+  }
   async function run(goal, options = {}) {
     const matched = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true ? settings.phrases?.()?.match(goal) ?? null : null;
     if (matched?.call) return phraseRun(goal, matched, options);
@@ -470,9 +479,11 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     try { return await runModel(goal, options); } finally { runs -= 1; }
   }
 
-  async function phraseRun(goal, matched, { mode = "agent", ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
-    const call = { id: "phrase-1", ...matched.call };
-    const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: MODES[mode] ?? settings.allowed ?? "write", consent: new Set() };
+  async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const call = { id: `phrase-${session}-${Date.now().toString(36)}-${phraseRuns}`, ...matched.call };
+    const caller = await callerFor({ mode, use });
     let [result] = await tools.call([call], caller);
     let gates = 0;
     if (result?.answer === "ask") {
@@ -495,8 +506,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     // A custom agent the person named that is marked readonly reads and does not write, whatever the mode.
     const named = usedBy(use);
-    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
-    const classOf = readonly ? "read" : MODES[mode] ?? settings.allowed ?? "write";
+    const classOf = (await callerFor({ mode, use })).allowed;
     const messages = resume ? structuredClone(resume) : withMessage(said(chatId), goal);
     const calls = [];
     const compacted = [];
@@ -556,7 +566,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         return { answer: text, turns: turn + 1, calls, gates, ...(until ? { built: built(), pushed } : {}), ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
       // A helper's session holds only its role's tools (settings.scope): the tool word refuses any other by name.
-      const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: new Set() };
+      const caller = await callerFor({ mode, use });
       // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.
       const within = wanted.slice(0, maxCalls);
       let results = await tools.call(within, caller);
