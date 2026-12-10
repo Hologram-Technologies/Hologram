@@ -24318,8 +24318,8 @@ var init_fleet = __esm({
     SIZES = Object.freeze({
       tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
       small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
-      medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
-      large: Object.freeze({ processors: 4, memoryMiB: 3072 })
+      medium: Object.freeze({ processors: 4, memoryMiB: 4096 }),
+      large: Object.freeze({ processors: 4, memoryMiB: 8192 })
     });
     CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
     ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
