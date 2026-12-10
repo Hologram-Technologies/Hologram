@@ -127,7 +127,21 @@ if (FRAMED) $("chat").addEventListener("load", () => {
 });
 // The frame's "over" height, kept for a reload of the chat (below, the frame's messages).
 let overTop = null;
-if (FRAMED) $("chat").addEventListener("load", () => { if (overTop) $("chat").contentDocument?.documentElement?.style.setProperty("--chat-over-top", overTop); });
+// On a phone the page draws its own floating header (agents.html #phone-head), so it knows how far it floats over the
+// chat and tells the chat that, in place of the frame's "over".
+let phone = false;
+const phoneOver = () => `${Math.max(0, Math.round($("phone-head").getBoundingClientRect().bottom - $("chat").getBoundingClientRect().top))}px`;
+function showPhone() {
+  document.documentElement.classList.toggle("phone", phone);
+  const inner = $("chat").contentDocument?.documentElement;
+  inner?.classList.toggle("phone", phone);
+  const top = phone ? phoneOver() : overTop;
+  if (top) inner?.style.setProperty("--chat-over-top", top); else inner?.style.removeProperty("--chat-over-top");
+}
+if (FRAMED) $("chat").addEventListener("load", showPhone);
+if (FRAMED) window.addEventListener("resize", () => { if (phone) showPhone(); });
+if (FRAMED) $("ph-back").addEventListener("click", () => window.parent.postMessage({ hologramFrame: 1, type: "back" }, location.origin));
+if (FRAMED) $("ph-menu").addEventListener("click", () => find.open());
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
@@ -141,7 +155,16 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // (agents-panel.css, phones). A number from 0 to 200 only.
   if (event.data.type === "over") {
     const top = Number(event.data.top);
-    if (Number.isFinite(top) && top >= 0 && top <= 200) { overTop = `${Math.round(top)}px`; $("chat").contentDocument?.documentElement?.style.setProperty("--chat-over-top", overTop); }
+    if (Number.isFinite(top) && top >= 0 && top <= 200) { overTop = `${Math.round(top)}px`; showPhone(); }
+    return;
+  }
+  // The frame's size class: on a phone this page draws its floating header and the chat its phone look.
+  if (event.data.type === "phone") { phone = event.data.on === true; showPhone(); return; }
+  // How many chats are unread, from the rows this page posts: the back button's badge, drawn only above 0.
+  if (event.data.type === "unread") {
+    const n = Number(event.data.count), badge = $("ph-unread");
+    const shown = Number.isInteger(n) && n > 0;
+    badge.hidden = !shown; badge.textContent = shown ? (n > 99 ? "99+" : String(n)) : "";
     return;
   }
   if (event.data.type === "talk") { post({ type: "talk" }); return; }

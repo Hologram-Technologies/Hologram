@@ -352,6 +352,19 @@
   body.framed.aside-open { grid-template-columns: minmax(0, 1fr) minmax(20rem, var(--aside-w, 50%)); }
   body.framed.aside-open.aside-wide { grid-template-columns: minmax(0, 1fr); }
   body.framed #side, body.framed #top { display: none; }
+  /* On a phone in the frame (its "phone" message): three floating controls over the chat and no bar behind them, as
+     the owner's reference shows. Back with the unread count, Q's name in a pill, and the menu; each a dark
+     translucent fill. The chat's thread fades out under them (agents-panel.css, --chat-over-top). */
+  #phone-head { display: none; }
+  html.phone #phone-head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; pointer-events: none; }
+  html.phone #phone-head > * { pointer-events: auto; }
+  html.phone #where { display: none; }
+  .ph-round, .ph-who { border: 0; color: #f2f2f7; background: rgba(44, 44, 46, 0.72); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font: inherit; }
+  .ph-round { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 20px; }
+  .ph-round svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ph-badge { position: absolute; top: -3px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #0a84ff; color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+  .ph-who { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 6px; border-radius: 20px; font-size: 16px; font-weight: 600; }
+  .ph-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: #f2f2f7; color: #1c1c1e; font-size: 15px; font-weight: 700; }
   /* Framed, the frame's strip is the one tab strip: the panel's own is not shown. */
   body.framed #aside [data-surface-id="panel-tabs-bar"] { display: none; }
   body.framed #aside { border-left: 0; }
@@ -387,6 +400,11 @@
     <button id="link-yes" type="button">Add</button><button id="link-no" type="button">Not now</button>
   </section>
   <section id="agent-card" role="dialog" aria-labelledby="agent-card-title" hidden></section>
+  <div id="phone-head">
+    <button class="ph-round" id="ph-back" type="button" aria-label="Back to chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="ph-badge" id="ph-unread" hidden></span></button>
+    <span class="ph-who"><span class="ph-avatar" aria-hidden="true">Q</span><span>Q</span></span>
+    <button class="ph-round" id="ph-menu" type="button" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg></button>
+  </div>
   <iframe id="chat" title="Q"></iframe>
 </main>
 <aside id="aside" aria-label="Files, terminal and the app" hidden></aside>
