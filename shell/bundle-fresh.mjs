@@ -1,19 +1,21 @@
 // Whether a prebuilt bundle was made from the sources beside it. The bundles are gitignored, so a checkout keeps one
 // built hours ago and a page would run it in place of the code as it now stands, with nothing to say so.
 //
-// Each bundle opens with its inputs (bundle.mjs writes them):
-//   line 1  // holospace-inputs blake3:<hex>     the κ of line 2's listing, as bytes
-//   line 2  // {"schema":"holospace/bundle-inputs/1","sources":[[path, label], ...]}
-// each path relative to this folder, each label the BLAKE3 of that source's bytes. A bundle is fresh when every source
-// it lists that is served here has the label it lists. One the server does not have is not judged: a built site carries
-// no sources, and a source the graph no longer reaches was dropped by a change to one it still does, which is judged.
+// Each bundle opens with the κ of its inputs (bundle.mjs writes them, by bundle-inputs.mjs):
+//   line 1  // inputs blake3:<hex>          the BLAKE3 of the text line 2 carries
+//   line 2  // "<that text, as a JSON string>"
+// The text is "holospace/bundle-inputs/1", then "bundler <esbuild> <label of bundle.mjs>", "entry <module>",
+// "define <JSON>", then one "<path>\t<label>" line per input, each path relative to this folder; every line ends in
+// "\n". A bundle is fresh when every input it lists, bundle.mjs among them, that is served here has the label it lists.
+// One the server does not have is not judged: a built site carries no sources, and a source the graph no longer
+// reaches was dropped by a change to one it still does, which is judged.
 //
 // Only a page served from this machine asks (servedFromCheckout, which each start file tests inline, so a published
 // site neither loads this module nor fetches anything more): a site is published by a build that makes its bundles from
 // the sources it ships with, and only a working checkout has bundles and sources that can part.
 import { kappa } from "./hash.mjs";
 
-export const HEADER = "// holospace-inputs ";
+export const HEADER = "// inputs ";
 export const SCHEMA = "holospace/bundle-inputs/1";
 const KAPPA = /^blake3:[0-9a-f]{64}$/;
 
@@ -40,18 +42,25 @@ async function firstLines(response, count = 2) {
   return text.split("\n").slice(0, count);
 }
 
-/** A bundle's listing of its inputs, from its first two lines; a string saying why when it has none that holds. */
+/** A bundle's inputs, from its first two lines: { kappa, sources: [[path, label], ...] }; a string saying why when it has none that holds. */
 export function inputsOf([first = "", second = ""]) {
   if (!first.startsWith(HEADER)) return "it names no inputs (built before bundles carried them)";
-  const named = first.slice(HEADER.length).trim();
-  if (!KAPPA.test(named) || !second.startsWith("// ")) return "its inputs line is not one this page reads";
-  const listing = second.slice(3).replace(/\r$/, "");
-  if (kappa(new TextEncoder().encode(listing)) !== named) return "its listing is not the one its κ names";
-  let parsed;
-  try { parsed = JSON.parse(listing); } catch { return "its listing is not JSON"; }
-  if (parsed?.schema !== SCHEMA || !Array.isArray(parsed.sources)) return `its listing is not ${SCHEMA}`;
-  if (!parsed.sources.every((entry) => Array.isArray(entry) && typeof entry[0] === "string" && KAPPA.test(entry[1]))) return "its listing holds an entry that is not [path, label]";
-  return { kappa: named, sources: parsed.sources };
+  const named = first.slice(HEADER.length).replace(/\r$/, "");
+  if (!KAPPA.test(named) || !second.startsWith("// ")) return "its inputs lines are not ones this page reads";
+  let text;
+  try { text = JSON.parse(second.slice(3).replace(/\r$/, "")); } catch { return "its inputs line is not JSON"; }
+  if (typeof text !== "string" || kappa(new TextEncoder().encode(text)) !== named) return "its inputs are not the ones its κ names";
+  const lines = text.split("\n");
+  if (lines[0] !== SCHEMA || lines.at(-1) !== "") return `its inputs are not ${SCHEMA}`;
+  const bundler = lines[1]?.match(/^bundler \S+ (blake3:[0-9a-f]{64})$/);
+  if (!bundler || !lines[2]?.startsWith("entry ") || !lines[3]?.startsWith("define ")) return "its inputs do not name their bundler, entry and defines";
+  const sources = [["bundle.mjs", bundler[1]]];
+  for (const line of lines.slice(4, -1)) {
+    const [path, label, more] = line.split("\t");
+    if (!path || !KAPPA.test(label ?? "") || more !== undefined) return "its inputs hold a line that is not <path>\\t<label>";
+    sources.push([path, label]);
+  }
+  return { kappa: named, sources };
 }
 
 /**

@@ -11,11 +11,9 @@ import { HEADER, SCHEMA, bundleIsFresh, inputsOf, servedFromCheckout } from "../
 import { kappa } from "../hash.mjs";
 
 const enc = (text) => new TextEncoder().encode(text);
-/** A bundle as bundle.mjs writes one: its inputs' κ, then their listing, then its code. */
-const bundleOf = (sources, code = "export const run = 1;\n") => {
-  const listing = JSON.stringify({ schema: SCHEMA, sources: Object.entries(sources).sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, text]) => [path, kappa(enc(text))]) });
-  return `${HEADER}${kappa(enc(listing))}\n// ${listing}\n${code}`;
-};
+/** A bundle as bundle.mjs writes one: the κ of its inputs' text, that text as a JSON string, then its code. */
+const textOf = (sources, bundler = "blake3:" + "b".repeat(64)) => `${SCHEMA}\nbundler esbuild@0.25.10 ${bundler}\nentry page.mjs\ndefine {}\n${Object.entries(sources).sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, text]) => `${path}\t${kappa(enc(text))}\n`).join("")}`;
+const bundleOf = (sources, code = "export const run = 1;\n", text = textOf(sources)) => `${HEADER}${kappa(enc(text))}\n// ${JSON.stringify(text)}\n${code}`;
 
 /** A folder served over http on 127.0.0.1, as a checkout is; `files` is what it holds, changed as a test goes. */
 async function checkout(files) {
@@ -49,6 +47,10 @@ test("a bundle whose sources were changed after it was built is not run", async 
     const verdict = await bundleIsFresh("./page.bundle.mjs", site.base);
     assert.equal(verdict.fresh, false);
     assert.match(verdict.why, /1 of its sources changed since it was built \(lib\/a\.mjs\)/, "and it names what changed");
+    // bundle.mjs, which made it, is one of its inputs: a bundle made by another bundle.mjs is not run either.
+    files["lib/a.mjs"] = "export const a = 1;\n";
+    files["bundle.mjs"] = "// another bundler\n";
+    assert.match((await bundleIsFresh("./page.bundle.mjs", site.base)).why, /\(bundle\.mjs\)/);
   } finally { await site.close(); }
 });
 
@@ -62,17 +64,22 @@ test("a bundle from before bundles named their inputs, or none at all, is not ru
   } finally { await site.close(); }
 });
 
-test("a listing is taken only when it is the one its κ names", () => {
+test("a bundle's inputs are taken only when they are the text its κ names", () => {
   const sources = { "page.mjs": "export {};\n" };
   const [first, second] = bundleOf(sources).split("\n");
-  assert.deepEqual(inputsOf([first, second]).sources, [["page.mjs", kappa(enc(sources["page.mjs"]))]]);
-  // A listing edited by hand, or written by another bundle, no longer matches the κ on the line above it.
-  const edited = second.replace(/blake3:[0-9a-f]{64}/, `blake3:${"0".repeat(64)}`);
-  assert.equal(inputsOf([first, edited]), "its listing is not the one its κ names");
-  assert.equal(inputsOf([first, second + "\r"]).kappa, first.slice(HEADER.length), "a line ended by a carriage return reads the same");
-  assert.equal(inputsOf([`${HEADER}blake3:short`, second]), "its inputs line is not one this page reads");
-  const other = JSON.stringify({ schema: "holospace/other/1", sources: [] });
-  assert.equal(inputsOf([`${HEADER}${kappa(enc(other))}`, `// ${other}`]), `its listing is not ${SCHEMA}`);
+  const inputs = inputsOf([first, second]);
+  assert.deepEqual(inputs.sources, [["bundle.mjs", "blake3:" + "b".repeat(64)], ["page.mjs", kappa(enc(sources["page.mjs"]))]], "bundle.mjs, which made it, is judged with its sources");
+  assert.equal(inputs.kappa, first.slice(HEADER.length));
+  // Inputs edited by hand, or written for another bundle, no longer match the κ on the line above them.
+  const edited = second.replace(/page\.mjs\\tblake3:[0-9a-f]{64}/, `page.mjs\\tblake3:${"0".repeat(64)}`);
+  assert.notEqual(edited, second);
+  assert.equal(inputsOf([first, edited]), "its inputs are not the ones its κ names");
+  assert.equal(inputsOf([first + "\r", second + "\r"]).kappa, first.slice(HEADER.length), "lines ended by a carriage return read the same");
+  assert.equal(inputsOf([`${HEADER}blake3:short`, second]), "its inputs lines are not ones this page reads");
+  const other = "holospace/other/1\n";
+  assert.equal(inputsOf([`${HEADER}${kappa(enc(other))}`, `// ${JSON.stringify(other)}`]), `its inputs are not ${SCHEMA}`);
+  const bad = `${SCHEMA}\nbundler esbuild@0.25.10 blake3:${"b".repeat(64)}\nentry page.mjs\ndefine {}\npage.mjs blake3:x\n`;
+  assert.match(inputsOf([`${HEADER}${kappa(enc(bad))}`, `// ${JSON.stringify(bad)}`]), /a line that is not/);
 });
 
 test("only a page served from this machine over plain http checks its bundle", () => {
