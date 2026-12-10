@@ -275,6 +275,7 @@ pub fn run() {
             browser::browser_reload,
             browser::browser_close,
             browser::browser_snapshot,
+            browser::browser_capture,
             browser::browser_act,
             machine::machine_list,
             machine::machine_state,
