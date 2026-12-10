@@ -70,7 +70,8 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
-      await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.
+      await Promise.any([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 })]);
       await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       await page.evaluate(async () => {
@@ -143,7 +144,8 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
-      await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.
+      await Promise.any([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 })]);
       await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
       await page.evaluate(async () => {
