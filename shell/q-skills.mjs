@@ -179,12 +179,13 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     }
     refuse("skill.busy", "another window kept changing the skills");
   })));
-  async function recordOf(entry) { return JSON.parse(dec.decode(await store.getBlob(entry.label))); }
+  // A kept skill is its canonical LexLean text (lexleanOf); a record kept before that, as JSON, is still read.
+  async function recordOf(entry) { const text = dec.decode(await store.getBlob(entry.label)); return text.startsWith("\\begin{lexlean}") ? recordOfLexlean(text, tools()) : JSON.parse(text); }
   /** Keep a record (shaped again here, never trusted); gives its label. A record that shadows a phrase is refused. */
   async function save(record) {
     const kept = shapeOf(record, tools());
     if (shadows(kept, fixed())) refuse("skill.shadow", "those words already do something: a skill needs other words");
-    const { label } = await store.putBlob(enc.encode(JSON.stringify(kept)));
+    const { label } = await store.putBlob(enc.encode(lexleanOf(kept)));
     await put((now) => (now.some((e) => e.label === label) ? null : [...now, { label, said: said(kept) }]));
     return label;
   }
@@ -298,4 +299,74 @@ export function withSkills(tools, { skills, names = () => new Set(tools.list().m
       return calls.map((c) => by.get(c.id)).filter(Boolean);
     },
   });
+}
+
+// ---- A skill as LexLean text ----------------------------------------------------------------------------------------
+// Each kept skill is also one canonical LexLean module: its words, calls, who made it and whether it read untrusted
+// text, as values of the module's own types. The record's κ is the BLAKE3 of that text, so the same skill has the same
+// label on every device. lexleanOf writes the one canonical form; recordOfLexlean reads only that form back.
+const lit = (s) => {
+  if (/[\u0000-\u001f\u007f]/.test(s)) refuse("skill.text", "a skill's text holds no control character");
+  return `"${String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\"")}"`;
+};
+const unlit = (s) => s.replace(/\\(["\\])/g, "$1");
+const listOf = (type, items) => items.reduceRight((rest, item) => `(cons ${item} ${rest})`, `(nil ${type})`);
+const slotText = (s) => (isHole(s) ? `(ctor Slot.${s.as === "number" ? "numHole" : "hole"} ${s.hole})`
+  : typeof s.lit === "number" && Number.isSafeInteger(s.lit) && s.lit >= 0 ? `(ctor Slot.num ${s.lit})`
+  : typeof s.lit === "boolean" ? `(ctor Slot.flag ${s.lit})`
+  : typeof s.lit === "string" ? `(ctor Slot.text ${lit(s.lit)})`
+  : refuse("skill.text", "a value is a word, a whole number or a flag"));
+export function lexleanOf(record) {
+  const r = shapeOf(record, new Set(record.calls.map((c) => c.tool)));
+  const words = listOf("Slot", r.words.map(slotText));
+  const calls = listOf("Call", r.calls.map((c) => `(ctor Call.call ${lit(c.tool)} ${listOf("Arg", c.args.map((a) => `(ctor Arg.arg ${lit(a.name)} ${slotText(a.slot)})`))})`));
+  const def = (name, result, body) => `definition{name: ${name}, parameters: [], result: ${result}, body: ${body}}`;
+  return [
+    "\\begin{lexlean}{Skill}",
+    "\\useglossary{lexlean.std.bool@1.2.0}",
+    "\\useglossary{lexlean.std.nat@1.2.0}",
+    "\\title{Text application model}",
+    "\\begin{semanticmodule}",
+    "inductive{name: Slot, type_parameters: [], parameters: [], constructors: [{name: text, fields: [String]}, {name: num, fields: [Nat]}, {name: flag, fields: [Bool]}, {name: hole, fields: [Nat]}, {name: numHole, fields: [Nat]}]}",
+    "inductive{name: Arg, type_parameters: [], parameters: [], constructors: [{name: arg, fields: [String, Slot]}]}",
+    "inductive{name: Call, type_parameters: [], parameters: [], constructors: [{name: call, fields: [String, (List Arg)]}]}",
+    def("schema", "String", lit(SKILL_SCHEMA)),
+    def("words", "(List Slot)", words),
+    def("calls", "(List Call)", calls),
+    def("madeBy", "String", lit(r.from)),
+    def("untrusted", "Bool", String(r.tainted)),
+    def("received", "Bool", String(r.received === true)),
+    "\\end{semanticmodule}",
+    "\\end{lexlean}",
+    "",
+  ].join("\n");
+}
+/** The record a canonical skill text holds, or a refusal: any text lexleanOf would not write is refused. */
+export function recordOfLexlean(text, tools) {
+  const body = (name) => { const m = new RegExp(`^definition\\{name: ${name}, parameters: \\[\\], result: [^,]+(?:, [^,]+)?, body: (.*)\\}$`, "m").exec(text); if (!m) refuse("skill.text", `no ${name}`); return m[1]; };
+  const STR = /^"((?:[^"\\]|\\["\\])*)"/;
+  const parseSlot = (s) => {
+    let m;
+    if ((m = /^\(ctor Slot\.text ("(?:[^"\\]|\\["\\])*")\)/.exec(s))) return [{ lit: unlit(m[1].slice(1, -1)) }, m[0].length];
+    if ((m = /^\(ctor Slot\.num (\d+)\)/.exec(s))) return [{ lit: Number(m[1]) }, m[0].length];
+    if ((m = /^\(ctor Slot\.flag (true|false)\)/.exec(s))) return [{ lit: m[1] === "true" }, m[0].length];
+    if ((m = /^\(ctor Slot\.hole (\d+)\)/.exec(s))) return [{ hole: Number(m[1]) }, m[0].length];
+    if ((m = /^\(ctor Slot\.numHole (\d+)\)/.exec(s))) return [{ hole: Number(m[1]), as: "number" }, m[0].length];
+    refuse("skill.text", "not a slot");
+  };
+  const parseList = (s, type, item) => {
+    const out = [];
+    while (s.startsWith("(cons ")) { const [v, n] = item(s.slice(6)); out.push(v); s = s.slice(6 + n + 1); }
+    if (!s.startsWith(`(nil ${type})`)) refuse("skill.text", "not a list");
+    return [out, s.length];
+  };
+  const parseArg = (s) => { const m = /^\(ctor Arg\.arg /.exec(s); if (!m) refuse("skill.text", "not an arg"); const n = STR.exec(s.slice(m[0].length)); const [slot, k] = parseSlot(s.slice(m[0].length + n[0].length + 1)); return [{ name: unlit(n[1]), slot }, m[0].length + n[0].length + 1 + k + 1]; };
+  const parseCall = (s) => { const m = /^\(ctor Call\.call /.exec(s); if (!m) refuse("skill.text", "not a call"); const t = STR.exec(s.slice(m[0].length)); const rest = s.slice(m[0].length + t[0].length + 1); const [args] = parseList(rest, "Arg", parseArg); const used = rest.indexOf("(nil Arg)") + "(nil Arg)".length; const closing = (rest.slice(0, used).match(/\(cons /g) ?? []).length; return [{ tool: unlit(t[1]), args }, m[0].length + t[0].length + 1 + used + closing + 1]; };
+  const words = parseList(body("words"), "Slot", parseSlot)[0];
+  const calls = parseList(body("calls"), "Call", parseCall)[0];
+  const str = (name) => { const m = STR.exec(body(name)); if (!m) refuse("skill.text", `${name} is text`); return unlit(m[1]); };
+  if (str("schema") !== SKILL_SCHEMA) refuse("skill.text", "not a hologram.skill/1");
+  const record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: str("madeBy"), tainted: body("untrusted") === "true", received: body("received") === "true" }, tools);
+  if (lexleanOf(record) !== text) refuse("skill.text", "not the canonical form");
+  return record;
 }

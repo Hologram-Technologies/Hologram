@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA } from "../q-skills.mjs";
+import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA, lexleanOf, recordOfLexlean } from "../q-skills.mjs";
 import { agentSession } from "../agent-session.mjs";
 
 const TOOLS = new Set(["web.open", "web.read", "web.part", "web.follow", "machine.run", "machine.look"]);
@@ -154,7 +154,7 @@ test("skill.save is the person's to allow, and a read-only caller cannot save", 
   assert.equal(first.result.skill, "docs <1> -> web.follow words=<1>");
   const [second] = await t.call([ask], { allowed: "write", consent: new Set(["s1"]) });
   assert.equal(second.answer, "ok");
-  assert.equal(JSON.parse(new TextDecoder().decode(await store.getBlob(second.result.kept))).from, "agent");
+  assert.equal(recordOfLexlean(new TextDecoder().decode(await store.getBlob(second.result.kept)), TOOLS).from, "agent", "kept as its canonical LexLean text");
   const [ro] = await t.call([{ ...ask, id: "s2" }], { allowed: "read", consent: new Set(["s2"]) });
   assert.equal(ro.answer, "refuse");
   const [bad] = await t.call([{ id: "s3", name: "skill.save", input: { words: "x <a>", calls: [{ tool: "evil.tool", input: {} }] } }], { allowed: "write", consent: new Set(["s3"]) });
@@ -197,4 +197,17 @@ test("skill.run names the skills when several fit, and runs none; core's declare
   assert.match(both.result.note, /several/);
   assert.equal((await say("skill.save", { words: "find <q> in the project", calls: [{ tool: "codebase_search", input: { query: "<q>" } }] })).answer, "ok", "declared read: kept with no card");
   assert.equal((await say("skill.save", { words: "prism vectors", calls: [{ tool: "prism.vectors", input: {} }] })).answer, "ok");
+});
+
+test("a skill is one canonical LexLean module: written, read back the same, its label the BLAKE3 of the text; any other text is refused", async () => {
+  const r = recordFromAsk({ words: "docs <t> now", calls: [{ tool: "web.open", input: { url: "<t>" } }, { tool: "web.part", input: { part: 0, also: 'a "q" b', flag: true } }] }, { from: "agent", tainted: true, tools: TOOLS });
+  const text = lexleanOf(r);
+  assert.match(text, /^\\begin\{lexlean\}\{Skill\}/);
+  assert.deepEqual(recordOfLexlean(text, TOOLS), shapeOf(r, TOOLS));
+  assert.throws(() => recordOfLexlean(text.replace('"agent"', '"person" '), TOOLS), (e) => e.code === "skill.text");
+  assert.throws(() => recordOfLexlean(text.replace("web.open", "evil.tool"), TOOLS), (e) => e.code === "skill.tool");
+  const store = storeNow(), s = openSkills({ store, tools: () => TOOLS });
+  const label = await s.save(r);
+  assert.equal(new TextDecoder().decode(await store.getBlob(label)), text);
+  assert.deepEqual((await s.match("docs zig now")).calls[0], { name: "web.open", input: { url: "zig" } });
 });
