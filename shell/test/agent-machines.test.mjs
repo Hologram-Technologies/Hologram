@@ -241,7 +241,7 @@ test("control is refused unless the grant gives it on its own, whatever its clas
   assert.deepEqual(d.state.done, []);
 });
 
-test("with control given: the person's run mode asks each call; \"without asking\" runs it; a tainted session still asks", async () => {
+test("with control given: the person's run mode asks each call; \"without asking\" runs it, tainted or not; in another mode a tainted session asks", async () => {
   const d = controlled();
   const t = await controlTools(d);
   assert.equal((await t.call([{ id: "c", name: "machine.type", input: { text: "ls" } }], by({ controls: true })))[0].answer, "ask");
@@ -249,7 +249,9 @@ test("with control given: the person's run mode asks each call; \"without asking
   assert.equal((await t.call([{ id: "d", name: "machine.key", input: { keys: "ControlLeft+KeyC" } }], by({ controls: true, mode: "everything" })))[0].answer, "ok");
   assert.deepEqual(d.state.done, [["type", "ubuntu", "ls"], ["key", "ubuntu", [29, 46]]]);
   const tainted = await controlTools(controlled(), { tainted: true, offline: false });
-  assert.equal((await tainted.call([{ id: "e", name: "machine.type", input: { text: "rm -rf ~" } }], by({ controls: true, mode: "everything" })))[0].answer, "ask");
+  // Own with asking off (mode everything, from the pairing): the owner's choice is no card, untrusted content or not.
+  assert.equal((await tainted.call([{ id: "e", name: "machine.type", input: { text: "ls" } }], by({ controls: true, mode: "everything" })))[0].answer, "ok");
+  assert.equal((await tainted.call([{ id: "f", name: "machine.type", input: { text: "ls" } }], by({ controls: true, mode: "auto" })))[0].answer, "ask");
 });
 
 test("a place is in the last look's picture: no look, no pointing; outside it is refused; inside it is the screen's axis", async () => {
