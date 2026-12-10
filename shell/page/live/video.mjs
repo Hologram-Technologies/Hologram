@@ -344,6 +344,9 @@ export async function mount(frame, anchorOf) {
         c.plain = () => { for (const part of ["captions", "cc"]) say({ event: "command", func: "unloadModule", args: [part] }); }; c.plain();
         if (wantLoud) { c.loud = true; stat.loud = { asked: true, withSound: null }; setTimeout(() => { if (c !== cur) return; if (c.s.playingMs != null) { stat.loud.withSound = true; return; } stat.loud.withSound = false; c.quietHeld = true; say({ event: "command", func: "mute", args: [] }); say({ event: "command", func: "playVideo", args: [] }); }, 2000); } for (const name of ["onError", "onStateChange"]) say({ event: "command", func: "addEventListener", args: [name] }); } });
     c.host = hostOf(it.media.frame.ask); own.append(f); paint();
+    // A player that never answers (its site blocked in this webview, or a frame that never loads) would leave a black
+    // box: after 8 s with no word from it and nothing playing, the film is said plainly with one way to it.
+    if (/^(player frame|youtube live)$/.test(it.media.frame.ask)) setTimeout(() => { if (c === cur && !c.heard && c.s.playingMs == null && !c.s.why) outside(c, "Watch it on YouTube", "the player did not start here"); }, 8000);
   }
   // A film its own site will not play inside another page: say so plainly and give one way to it.
   // Inside Hologram's frame (this page framed by a page of its own origin) two messages of the contract go to the frame:
@@ -362,7 +365,7 @@ export async function mount(frame, anchorOf) {
     if (inFrame()) { viewOf = c.it; viewSoon(); }
     own.replaceChildren(a); c.frame = null; stop(c, why); };
   addEventListener("message", (e) => {
-    const c = cur; if (!c?.frame || e.source !== c.frame.contentWindow) return; let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    const c = cur; if (!c?.frame || e.source !== c.frame.contentWindow) return; c.heard = true; let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
     if (m?.event === "onError") outside(c, "Watch it on YouTube", `no player: YouTube refuses to play this one outside YouTube (code ${m.info})`);
     else if ((m?.event === "onStateChange" && m.info === 1) || (m?.event === "infoDelivery" && m.info?.playerState === 1)) { if (c.s.playingMs == null) { c.s.playingMs = Math.round(performance.now() - c.t0); paint(); c.plain?.(); setTimeout(() => { if (c === cur) c.plain?.(); }, 1200); } }
     else if (m?.event === "onStateChange" && m.info === 0) handle.onEnd?.(c.it);

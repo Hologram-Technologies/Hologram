@@ -54,22 +54,27 @@ export function createMedia({ base, onChange }) {
   }
 
   const places = new WeakMap();   // element -> what it waits for
+  // A picture goes in only once it is decoded, so a box never shows empty between the picture it had and the next one:
+  // the old picture stays until the new one can be drawn whole.
+  async function fill(place, want, o) {
+    if (places.get(place) !== want) return;            // the place was given other media meanwhile
+    if (o.state !== "admitted") { place.classList.remove("pending"); place.classList.add("refused"); place.replaceChildren(refusal(o, "picture")); return; }
+    const img = document.createElement("img");
+    img.alt = want.alt; img.decoding = "async"; img.src = o.url;
+    await img.decode().catch(() => {});
+    if (places.get(place) !== want) return;
+    img.classList.add("shown");
+    place.classList.remove("pending");
+    place.style.setProperty("--pic", `url("${o.url}")`);   // the same picture, for the soft ground behind it
+    place.replaceChildren(img);
+  }
   const seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       const place = entry.target, want = places.get(place);
       seen.unobserve(place);
       if (!want) continue;
-      load(object(want)).then((o) => {
-        if (places.get(place) !== want) return;            // the place was given other media meanwhile
-        place.classList.remove("pending");
-        if (o.state !== "admitted") { place.classList.add("refused"); place.replaceChildren(refusal(o, "picture")); return; }
-        const img = document.createElement("img");
-        img.alt = want.alt; img.decoding = "async"; img.src = o.url;
-        img.addEventListener("load", () => img.classList.add("shown"), { once: true });
-        place.style.setProperty("--pic", `url("${o.url}")`);   // the same picture, for the soft ground behind it
-        place.replaceChildren(img);
-      });
+      load(object(want)).then((o) => fill(place, want, o));
     }
   }, { rootMargin: "200px" });
 
@@ -89,9 +94,13 @@ export function createMedia({ base, onChange }) {
     /** Fill `place` with the picture when it comes near the viewport. Until then it is an empty box of the right shape. */
     lazy(place, want) {
       places.set(place, want);
-      place.classList.remove("refused"); place.classList.add("pending");
-      object(want);
+      place.classList.remove("refused");
+      const o = object(want);
       onChange?.();
+      // A picture already held is put in at once; one still to fetch waits until it is near the screen. A box that still
+      // shows its earlier picture keeps it meanwhile, and only an empty box shows as waiting.
+      if (o.state === "admitted") { fill(place, want, o); return; }
+      if (!place.querySelector("img")) place.classList.add("pending");
       seen.observe(place);
     },
     forget(place) { if (place instanceof Element) { seen.unobserve(place); for (const inner of place.querySelectorAll(".pending")) seen.unobserve(inner); } },

@@ -411,6 +411,8 @@ body.kept-old #page a, body.kept-old #page button { cursor: progress; }
 #film .f-note { bottom: 64px; left: 14px; right: 14px; width: auto; padding: 8px 13px; border-radius: 13px; background: rgb(22 22 24 / .62); backdrop-filter: blur(22px); font-size: 11.1px; line-height: 1.618; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; display: block; }
 #film .f-note[hidden] { display: none; }
 #film.framed .f-bar, #film.framed .f-big, #film.framed .f-note:not(.x) { display: none; }
+/* another site's player draws its own title row: the page's title is not drawn over it, until that player fails */
+#film.framed:not(.stopped) .f-id { visibility: hidden; }
 #film.framed .f-top { pointer-events: none; } #film.framed .f-top > * { pointer-events: auto; }
 #film .f-big { position: absolute; z-index: 2; left: 50%; top: 50%; width: 76px; height: 76px; margin: -34px 0 0 -34px; border-radius: 50%; background: rgb(22 22 24 / .5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); opacity: 0; pointer-events: none; transform: scale(.86); transition: opacity .25s ease, transform .25s ease; }
 #film .f-big svg { width: 30px; height: 30px; }
