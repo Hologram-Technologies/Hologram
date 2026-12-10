@@ -23,8 +23,19 @@ export function linuxScreen(here = globalThis) {
   return null;
 }
 
-/** The driver for Q's machine tools, or null where the app's machine bridge is not here (a browser). */
+const reach = (here, name) => { try { return here[name] ?? (here.parent && here.parent !== here ? here.parent[name] : null) ?? null; } catch { return null; } };
+
+/**
+ * The driver for Q's machine tools, or null outside the app (a browser, where no machine runs). The app's bridge is
+ * looked up at each call, not once: the chat page's session may be made before the app has defined it.
+ */
 export function frameMachines(here = globalThis) {
-  const bridge = here.hologramMachine ?? (() => { try { return here.parent?.hologramMachine ?? null; } catch { return null; } })();
-  return machineDriver(bridge, { screen: () => linuxScreen(here) });
+  if (!reach(here, "hologramMachine") && !reach(here, "__TAURI_INTERNALS__")) return null;
+  const now = () => {
+    const driver = machineDriver(reach(here, "hologramMachine"), { screen: () => linuxScreen(here) });
+    if (!driver) throw Object.assign(new Error("the app's machines are not ready yet: try again in a moment"), { code: "machines.none" });
+    return driver;
+  };
+  return Object.freeze(Object.fromEntries(["list", "run", "look", "record", "keep", "create", "remove", "node", "token"]
+    .map((name) => [name, async (...args) => now()[name](...args)])));
 }
