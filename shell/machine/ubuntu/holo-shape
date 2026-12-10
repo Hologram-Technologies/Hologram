@@ -1,0 +1,34 @@
+#!/bin/sh
+# The machine's screen changed shape: a running session follows it without restarting. holo-session chooses Plasma
+# Mobile or the desktop only when the session starts, and a machine woken from its snapshot keeps the session it slept
+# in, so a phone that views a machine that slept as a desktop needs this.
+#
+# Portrait, or a short side under 800 pixels, is a touch screen held as a phone: KWin's tablet mode on (Plasma's own
+# switch: touch-sized controls, on-screen keyboard, maximised windows) and Plasma Mobile's convergence mode off.
+# Anything else is a desktop: tablet mode off, convergence on, so Plasma Mobile draws windows and a panel as Plasma's
+# desktop does. Nothing is restarted, nothing installed.
+#
+# It does nothing where Plasma Mobile is not in the image (Alpine, plain Ubuntu) or a person named the session in
+# /etc/holo/shell. Called by udev when the screen changes (holo-shape.rules) and once at login (holo-scale.desktop).
+# HOLO_MODE=WxH and HOLO_DRY=1 name a screen and only say the choice, for the image's tests.
+command -v startplasmamobile >/dev/null || [ -n "$HOLO_DRY" ] || exit 0
+choice=$(cat /etc/holo/shell 2>/dev/null | tr -d ' \n')
+[ "$choice" = mobile ] || [ "$choice" = desktop ] && [ -z "$HOLO_DRY" ] && exit 0
+mode=${HOLO_MODE:-$(cat /sys/class/drm/card*-Virtual-*/modes 2>/dev/null | head -n 1)}
+w=${mode%%x*}; h=${mode#*x}
+[ "${w:-0}" -gt 0 ] 2>/dev/null && [ "${h:-0}" -gt 0 ] 2>/dev/null || exit 0
+short=$w; [ "$h" -lt "$short" ] && short=$h
+if [ "$h" -gt "$w" ] || [ "$short" -lt 800 ]; then tablet=on; convergence=false; else tablet=off; convergence=true; fi
+if [ -n "$HOLO_DRY" ]; then echo "holo-shape: $mode tablet=$tablet convergence=$convergence"; exit 0; fi
+as_holo() { if [ "$(id -u)" = 0 ]; then runuser -u holo -- sh -c "$(declare_run)"; else sh -c "$(declare_run)"; fi; }
+declare_run() {
+  cat <<EOF
+export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+kwriteconfig6 --file kwinrc --group Input --key TabletMode $tablet
+kwriteconfig6 --file plasmamobilerc --group General --key convergenceModeEnabled $convergence
+dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null || true
+EOF
+}
+command -v kwriteconfig6 >/dev/null || exit 0
+as_holo
+echo "holo-shape: $mode tablet=$tablet convergence=$convergence"

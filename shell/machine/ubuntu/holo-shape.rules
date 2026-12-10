@@ -1,0 +1,2 @@
+# The machine's screen changed size (the app asked a new one): a running Plasma Mobile follows its shape (holo-shape).
+ACTION=="change", SUBSYSTEM=="drm", RUN+="/usr/local/bin/holo-shape"

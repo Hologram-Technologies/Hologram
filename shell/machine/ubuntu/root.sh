@@ -102,7 +102,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='install -D -m 755 "'"$here"'/holo-session" "$1/usr/local/bin/holo-session"' \
   --customize-hook='! [ -e "$1/usr/lib/systemd/system/NetworkManager.service" ] || chroot "$1" systemctl mask NetworkManager.service NetworkManager-wait-online.service' \
   --customize-hook='if [ -n "'"$waydroid"'" ]; then echo binder_linux > "$1/etc/modules-load.d/waydroid.conf"; install -D -m 644 "'"${wkey:-}"'" "$1/usr/share/keyrings/waydroid.gpg"; fi' \
-  --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
+  --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 755 "'"$here"'/holo-shape" "$1/usr/local/bin/holo-shape" && install -D -m 644 "'"$here"'/holo-shape.rules" "$1/etc/udev/rules.d/90-holo-shape.rules" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
   --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
