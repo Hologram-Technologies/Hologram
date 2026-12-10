@@ -439,15 +439,18 @@ async function act(a) {
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
     case "follow": {
       // The link or button the person's words name (mirror-q.mjs matchLinks): one is pressed; several or none are said.
-      const items = await page.evaluate(() => [...document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")].map((el, i) => { const r = el.getBoundingClientRect(); return { i, text: (el.innerText || el.value || el.getAttribute("aria-label") || el.title || "").trim().slice(0, 200), href: el.href || null, shown: r.width > 0 && r.height > 0, inView: r.bottom > 0 && r.top < innerHeight }; }).filter((x) => x.shown && x.text)).catch(() => []);
+      const items = await page.evaluate(() => [...document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")].map((el, i) => { const r = el.getBoundingClientRect(); return { i, text: (el.innerText || el.value || el.getAttribute("aria-label") || el.title || "").trim().slice(0, 200), href: el.href || null, kind: el.localName === "a" || el.getAttribute("role") === "link" ? "link" : "button", shown: r.width > 0 && r.height > 0, inView: r.bottom > 0 && r.top < innerHeight }; }).filter((x) => x.shown && x.text)).catch(() => []);
       const m = matchLinks(String(a.words ?? ""), items);
       if (m.pick === undefined) return m;
       const it = items[m.pick];
+      // What would be pressed, said before pressing when asked (dry): a link only opens a page (network); a button can
+      // send or change something (control), so a judge may want to ask first.
+      if (a.dry) return { would: it.text, href: it.href, kind: it.kind, ...(m.others ? { others: m.others } : {}) };
       const el = await page.evaluateHandle((i) => document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")[i], it.i);
       // A press that opens the next page at once ends the old page's context: that is the press working.
       const gone = (error) => /context was destroyed|navigat|Target closed|has been closed/i.test(String(error?.message));
       await el.asElement()?.click({ timeout: 3000 }).catch((error) => (gone(error) ? null : el.evaluate((e) => e.click()))).catch((error) => { if (!gone(error)) throw error; });
-      return { followed: it.text, href: it.href, ...(m.others ? { others: m.others } : {}) };
+      return { followed: it.text, href: it.href, kind: it.kind, ...(m.others ? { others: m.others } : {}) };
     }
     case "consent": { block.consent = a.on !== false; saveBlock(); if (block.consent) await consentPass(); return { on: block.consent }; }
     case "download": return settleDownload(a.save === true);
