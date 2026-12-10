@@ -1633,6 +1633,9 @@ function devices(h, store, initial) {
   $("relay-off").addEventListener("click", () => choose({ relay: null, ice: setting.ice, stun: setting.stun }).catch(said));
   $("stun-on").addEventListener("change", () => choose({ relay: setting.relay, ice: setting.ice, stun: $("stun-on").checked }).catch(said));
   frame.addEventListener("accountchange", () => { if (frame.account) start().catch(() => null); });
+  // A device removed from the Prism ID loses control of this device's machines in the same step (the frame says which
+  // with "deviceremoved", detail { device }). A removed key cannot link again (verifySession refuses it) either way.
+  frame.addEventListener("deviceremoved", (event) => { const device = event?.detail?.device; if (typeof device === "string") machines?.forget(device); });
   framed.then(() => { if (state.frame?.shown) { panel.hidden = false; if (frame.account) start().catch(() => null); } });
   paint();
   state.devices = {

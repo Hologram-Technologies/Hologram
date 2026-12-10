@@ -69,6 +69,8 @@ export function machineSharing({ ports, machine, id, keep = keepHere(), onChange
       apply();
       return state();
     },
+    /** A device removed from the person's Prism ID: its control is dropped at once, so a key never inherits it. */
+    forget(device) { if (kept.control.includes(device)) { kept = { ...kept, control: kept.control.filter((d) => d !== device) }; save(); apply(); } return state(); },
     stop() { sharing?.stop(); sharing = null; },
   };
 }

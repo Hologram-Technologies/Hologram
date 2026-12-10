@@ -100,5 +100,7 @@ export function startMachineSharePanel({ root, devices, bridge = globalThis.holo
     root.replaceChildren(...parts);
   };
   paint();
-  return { paint, ready, close, get viewing() { return viewing !== null; } };
+  /** A device removed from the person's Prism ID: dropped from every machine's control list in this one step. */
+  const forget = (device) => { for (const s of sharings ?? []) s.forget(device); drawn = null; paint(); };
+  return { paint, ready, close, forget, get viewing() { return viewing !== null; } };
 }

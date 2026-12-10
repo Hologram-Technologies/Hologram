@@ -81,6 +81,31 @@ test("control is per device, off by default, kept across visits, and removable",
   assert.throws(() => s.control("", true), { code: "machine-share.device" });
 });
 
+test("control follows the device the link proved, never a name a device sends", async () => {
+  const machine = bridge();
+  const ports = new Map();
+  const s = machineSharing({ ports, machine, id: "ubuntu", keep: memory() });
+  s.share(true);
+  s.control("phone-a", true);
+  // phone-b says it is phone-a, in the events and every other field it can fill: it is still phone-b.
+  const { machine: remote } = await openFromDevices(syncTo(ports)("phone-b"), "ubuntu", { within: 500 });
+  await assert.rejects(remote.input({ events: [{ kind: "key", code: 30, down: true, device: "phone-a" }], device: "phone-a" }), { code: "net.serve" });
+  await tick(20);
+  assert.deepEqual(machine.calls.input, []);
+});
+
+test("a device removed from the Prism ID loses control in the same step, and a later key does not inherit it", () => {
+  const keep = memory();
+  const ports = new Map();
+  const s = machineSharing({ ports, machine: bridge(), id: "ubuntu", keep });
+  s.share(true);
+  s.control("phone-a", true);
+  s.forget("phone-a");
+  assert.deepEqual(s.state().control, []);
+  assert.equal(ports.has("machine.ubuntu.input"), false);
+  assert.deepEqual(machineSharing({ ports: new Map(), machine: bridge(), id: "ubuntu", keep }).state().control, []);
+});
+
 test("a phone finds the machine among the person's devices, views it, and types only once given control", async () => {
   const machine = bridge();
   const ports = new Map();
