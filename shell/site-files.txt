@@ -85,6 +85,7 @@ library.json
 link.mjs
 linux-agent.mjs
 linux-entry.mjs
+linux-machines.mjs
 llms.txt
 lockscreen.mjs
 login.mjs
