@@ -197,3 +197,10 @@ Not done, and not to be read into the above:
 - Decided at run time. Where both origins are real (Windows, Android, development), a post names the frame's exact origin and a message is taken only from the parent window at a listed origin. Inside the app's own scheme (`hologram:`), where an engine may report an origin as "null", a post goes to "*" but only to the parent window, and a message is taken from the parent window whatever its origin reads. Outside that scheme a "null" origin is always refused. What is sent is names, counts and fixed words.
 - The frame's side (the iframe kept on the page's address, sandboxed with no top navigation, and the same window check) is the window frame's to build and test.
 - `check-carried.mjs` runs the page's own prefix against stand-in windows: nine cases, both paths (tried by planting a weaker rule: caught). Not tried in an engine that reports "null"; whether the page keeps its own storage there is not known.
+
+## Search
+
+- The search dialog takes typed filters: `from:` (`me` or part of a name), `in:` (part of a chat's name), `during:` (`today` or a number of days such as `7d`), `before:`, `after:` and `on:` (`today`, `yesterday` or a date such as `2026-12-10`), words in quotes, and `-word` to leave a word out. All are worked out on this device; nothing is sent. A filter it does not understand is named, not guessed. With nothing typed it lists the filters; pressing one adds it.
+- Beside the results, a preview shows the message found with the two messages before and after it in its chat. It follows the pointer and the keyboard focus, and starts on the newest result.
+- Each message is kept or not by one decision over five facts the page reads off it: in the time window, sent by the person asked for, in the chat asked for, every word present, a left-out word present. The code is `search-typed.js`, inserted by `assemble.mjs`.
+- Measured once in the browser pane, in memory, 50,000 messages over 20 chats: 2 to 8 ms for a search with few results; 17 ms for one word found in 43,750 messages (most of that is the sort). The page searches at most 5,000 events per chat, as before.

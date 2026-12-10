@@ -26,7 +26,18 @@ const STUN = "stun:stun.cloudflare.com:3478";            // shell/relay.mjs STUN
 const HOLO_SITE = "https://hologram-technologies.github.io/holo-messenger/";
 
 // Each change: what to find (exactly once), what to put, and the rule it serves.
+const SEARCH_JS = await readFile(join(here, "search-typed.js"), "utf8");
 const PATCHES = [
+  ["function searchDlg(q0 = \"\") {", () => SEARCH_JS + "function searchDlg(q0 = \"\") {", "search takes typed filters (from:, in:, during:, before:, after:, on:, quoted words, -word), worked out on this device"],
+  ['placeholder="Words to find"', 'placeholder="Words, or from: in: during: before: after: on:"', "the search field says what it takes"],
+  ['<div id="sr" aria-live="polite"></div></div>`', '<div class="sqw"><div id="sr" aria-live="polite"></div><div id="sqp" aria-live="polite"></div></div></div>`', "search shows a live preview of the message found beside the results"],
+  ["const q = inp.value.trim().toLowerCase(), rs = scope(); let hits;", "const f = sqParse(inp.value.trim()), rs = scope(); let hits;", "search reads its filters first"],
+  ["try { hits = findMsgs(q, rs); }", "try { hits = sqFind(f, rs); }", "each message is kept or not by one decision over five facts"],
+  ["box.innerHTML = (cut.length ?", "box.innerHTML = sqBad(f) + (cut.length ?", "a filter not understood is said, not guessed"],
+  ['<span class="snip">${snip(e, q, 12)}</span></span></button>', '<span class="snip">${sqSnip(e, f)}</span></span></button>', "a result found by filters alone shows the start of its text"],
+  ['if (inp.value.trim().length < 2) { box.innerHTML = sqChips() + `<div class="empty">Type at least two letters.</div>`; return; }', 'if (!sqReady(sqParse(inp.value.trim()))) { box.innerHTML = sqChips() + sqHints(); $("#sqp", sc).innerHTML = ""; return; }', "an empty search shows the filters, each one press away"],
+  ['No messages match.</div>`); };', 'No messages match.</div>`); const h0 = box.querySelector("[data-hit]"); if (h0) sqShow(sc, h0); else $("#sqp", sc).innerHTML = ""; };', "the preview starts on the newest message found"],
+  ['sc.addEventListener("click", e => { let b = e.target.closest("[data-scope]");', 'sc.addEventListener("focusin", e => sqShow(sc, e.target)); sc.addEventListener("mouseover", e => sqShow(sc, e.target));\n    sc.addEventListener("click", e => { let b = e.target.closest("[data-sqf]"); if (b) { inp.value = (inp.value.trim() + " " + b.dataset.sqf).trimStart(); inp.focus(); lim = 30; draw(); return; }\n      b = e.target.closest("[data-scope]");', "a filter is added by pressing it; the preview follows the pointer and the focus"],
   ['const HOME = HS ? "https://hologram-technologies.github.io/holo-messenger/messenger/" : document.baseURI;', "const HOME = document.baseURI;", "rules, frame and emoji are read from this folder, never an outside site"],
   ['base: "https://uor-foundation.github.io/uor-comms/engine/" };', 'base: new URL("../engine/", document.baseURI).href };', "the engine is carried here, pinned and checked, not fetched from a public site"],
   ["function qRoom() { if (QR) return QR;", "function qRoom() { return null; if (QR) return QR;", "the page's own Q chat posted questions in clear to a server; Q is the frame's"],
@@ -307,6 +318,13 @@ const THEME = `(() => { const root = document.documentElement, set = (t) => { if
 `;
 // Hologram's look over the page's: the window frame's ground, lines, text and accent (shell/window-frame.html at 46722bf).
 const LOOK = `
+.qs .sqw{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.qs .o code{font:12px/1.4 ui-monospace,monospace;color:var(--ink2);background:var(--hover);border-radius:6px;padding:2px 6px}
+#sqp:empty{display:none} #sqp .pv b,#sqp .pv span{display:inline} #sqp .pv>div{display:block;margin-top:2px;white-space:pre-wrap}
+#sqp .pv{display:block;padding:6px 8px;border-radius:8px;overflow-wrap:anywhere;color:var(--ink2)}
+#sqp .pv.on{background:var(--sel);color:var(--ink)}
+.qs .fine{color:var(--ink2);font-size:.86em;margin:12px 8px 0}
+@media (min-width:900px){.dlg:has(.sqw){width:min(940px,94vw);max-width:none} .qs .sqw{grid-template-columns:minmax(0,1fr) 320px} #sqp{position:sticky;top:0}}
 .home .fine{color:var(--ink2);font-size:.86em;line-height:1.45;max-width:46ch;margin:20px auto 0;text-align:center}:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r:12px}
 :root.prism.dark{--bg:#191919;--panel:#1f1f1f;--raise:#262626;--ink:#e6e6e6;--ink2:#a6a6a6;--ink3:#8a8a8a;--line:#282828;--hover:#282828;--sel:#2f2f2f;--accent:#5b9dff;--accent-ink:#0d1420;--ok:#3fbf7a;--warn:#e8a33a}
 :root.prism.light{--bg:#fbfaf7;--panel:#f1efe9;--raise:#ffffff;--ink:#1b1b19;--ink2:#55534d;--ink3:#6f6c65;--line:#e2dfd6;--hover:#e9e6de;--sel:#dedad0;--accent:#2f6fde;--accent-ink:#ffffff}
