@@ -12,7 +12,7 @@
 //   linux.sleep              put the machine to sleep and show nothing
 //   linux.agent              open the card that pairs an agent on this computer with the machine
 // and this page tells the frame, when any of it changes:
-//   linux.state  { machine, image, phase, reason, agent, pushed, looked, failed, error }
+//   linux.state  { machine, image, phase, reason, agent, pushed, looked, failed, error, stats }
 // phase is idle, waking, linux or refused (linux-entry.mjs); agent is the bridge's state (off, connecting, pairing,
 // paired, refused, unreachable). Only a message from the page that frames this one, of this origin, is read.
 import { startLinuxAgent } from "./linux-agent.mjs";
@@ -61,6 +61,9 @@ export function counted(machine, seen = { pushed: 0, looked: 0, failed: 0, error
 export function stateSaid({ machine, linux, agent, seen = null, error = "" }) {
   const said = { hologramFrame: 1, type: SAYS.state, machine: Boolean(machine), image: linux.state.image, phase: linux.state.phase, reason: String(linux.state.reason ?? "").slice(0, 300), agent: String(agent.state().at ?? "off") };
   if (seen) Object.assign(said, { pushed: seen.pushed, looked: seen.looked, failed: seen.failed, error: String(error || seen.error || "").slice(0, 200) });
+  // The entry's own count of its screen (linux-entry.mjs stats): numbers and short words only.
+  const stats = typeof linux.stats === "function" ? linux.stats() : null;
+  if (seen && stats && typeof stats === "object") said.stats = Object.fromEntries(Object.entries(stats).slice(0, 16).filter(([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean").map(([k, v]) => [String(k).slice(0, 24), typeof v === "string" ? v.slice(0, 200) : v]));
   return said;
 }
 
