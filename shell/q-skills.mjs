@@ -17,6 +17,8 @@
 // Every record is kept as a blob named by its BLAKE3 label; one tag names the newest list, written only if it still
 // names the list read (two windows never lose a save). Nothing here sends anything anywhere.
 
+import { toBlocks, fromBlocks, encode as cborEncode, decode as cborDecode, Link } from "./kappa-blocks.mjs";
+import { labelOfCid } from "./kappa-cid.mjs";
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
 export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
@@ -549,4 +551,40 @@ export function sayResult(result, most = 20) {
   const list = keys.find((k) => Array.isArray(result[k]));
   if (keys.length === 1 && list) return sayResult(result[list], most);
   return keys.slice(0, most).map((k) => (Array.isArray(result[k]) ? `${k}:\n${sayResult(result[k], 10).split("\n").map((l) => `  ${l}`).join("\n")}` : typeof result[k] === "object" && result[k] !== null ? `${k}: ${item(result[k])}` : `${k}: ${short(plain(result[k]))}`)).join("\n");
+}
+
+// ---- Skills as κ-addressed blocks (the UOR Containers format; kappa-blocks.mjs, kappa-cid.mjs) ---------------------
+// A skill's canonical LexLean text is one object: cut into DAG-CBOR blocks, named by the CID of its first block. The
+// index of published skills is a DAG-CBOR map { schema, skills: [links] }, cut the same way. Blocks are kept in the
+// device's store under the plain BLAKE3 of their bytes, which is the digest their CID names.
+
+/** Keep an object's bytes as blocks in `store`; gives the CID of its first block. */
+export async function putBlocks(store, bytes) {
+  const { root, blocks } = toBlocks(bytes);
+  for (const [cid, block] of blocks) { const { label } = await store.putBlob(block); if (label !== labelOfCid(cid).label) refuse("blocks.store", "the store named a block by another digest"); }
+  return root;
+}
+/** An object's bytes from its CID, each block read from `store` and checked against its κ. */
+export const getBlocks = (store, root) => fromBlocks(root, async (cid) => store.getBlob(labelOfCid(cid).label).catch(() => null));
+
+/** A skill as blocks: gives the CID of its LexLean text. */
+export const putSkill = (store, record) => putBlocks(store, enc.encode(lexleanOf(record)));
+/** A skill from its CID: its LexLean text read back, checked block by block, and parsed strictly. */
+export async function getSkill(store, cid, tools) { return recordOfLexlean(dec.decode(await getBlocks(store, cid)), tools); }
+
+/** The publishable kept skills as an index of links, itself kept as blocks: { root, skills: [cid] }. */
+export async function publicationBlocks(skills, store) {
+  const cids = [];
+  for (const e of await skills.list()) { if (!e.record || e.record.schema !== SKILL_SCHEMA || !publishable(e.record)) continue; cids.push(await putSkill(store, e.record)); }
+  cids.sort();
+  const root = await putBlocks(store, cborEncode({ schema: "hologram.skills-index/2", skills: cids.map((c) => new Link(c)) }));
+  return { root, skills: cids };
+}
+/** The skills an index names, each pulled by CID and checked. */
+export async function skillsFromIndex(store, root, tools) {
+  const index = cborDecode(await getBlocks(store, root));
+  if (index?.schema !== "hologram.skills-index/2" || !Array.isArray(index.skills)) refuse("skills.index", "not a hologram.skills-index/2");
+  const out = [];
+  for (const l of index.skills) { if (!(l instanceof Link)) refuse("skills.index", "an index lists links"); out.push({ cid: l.cid, record: await getSkill(store, l.cid, tools) }); }
+  return out;
 }

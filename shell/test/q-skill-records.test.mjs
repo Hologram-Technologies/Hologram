@@ -300,3 +300,22 @@ test("seeds, aliases, nearest words and choices: every tool is a skill at once, 
   // search the list by words
   assert.match((await say("skill.list", { words: "theme" })).result.skills[0].said, /^theme set/);
 });
+
+test("a skill and the published index are κ-addressed block chains: put, pulled back by CID, checked", async () => {
+  const { putSkill, getSkill, publicationBlocks, skillsFromIndex } = await import("../q-skills.mjs");
+  const { labelOfCid } = await import("../kappa-cid.mjs");
+  const store = storeNow();
+  const r = recordFromAsk({ words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] }, { from: "person", tools: TOOLS });
+  const cid = await putSkill(store, r);
+  assert.equal(labelOfCid(cid).codec, "dag-cbor");
+  assert.deepEqual(await getSkill(store, cid, TOOLS), shapeOf(r, TOOLS));
+  const s = openSkills({ store, tools: () => TOOLS });
+  await s.save(r);
+  await s.save(recordFromAsk({ words: "home page", calls: [{ tool: "web.open", input: { url: "https://my.bank.example/" } }] }, { from: "person", tools: TOOLS }));
+  const pub = await publicationBlocks(s, store);
+  assert.equal(pub.skills.length, 1, "only the publishable one");
+  const back = await skillsFromIndex(store, pub.root, TOOLS);
+  assert.equal(back[0].cid, cid);
+  assert.equal(said(back[0].record), "docs <1> -> web.open url=<1>");
+  assert.equal((await publicationBlocks(s, store)).root, pub.root, "the same skills give the same index CID");
+});
