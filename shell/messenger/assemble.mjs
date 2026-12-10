@@ -81,7 +81,7 @@ const PATCHES = [
 // (style-src-attr), no frames, the relay as the one outside host, and its own Trusted Types policy name.
 // For a two-origin trial on one computer only: the frame is built for one host, so the second origin must be let to fetch it.
 const TRIAL = process.env.MESSENGER_TRIAL_CONNECT ? " " + process.env.MESSENGER_TRIAL_CONNECT : "";
-const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' ${RELAY}${TRIAL}; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types messenger-parse prism-frame prism-panels">`;
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' ${RELAY}${TRIAL}; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types messenger-parse">`;
 // STOPGAP, said plainly: the carried page sets markup from strings in about 70 places, escaping outside values with its own
 // esc(). Until those are rewritten to build nodes, the page's one policy, "messenger", is a filter: every string set as
 // markup is parsed into an inert document, cut down to an allowlist of elements and attributes, and written back. Anything
@@ -97,14 +97,13 @@ const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((pro
 const FRAMES_JS = "var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");" + String.fromCharCode(10);
 const TRUSTED = `
 // ONE DOOR BEGIN: the only code in this page that turns a string into elements. check-carried.mjs fails if any other part names a way to.
-const __ttTags = new Set("div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
-const __ttAttrs = new Set("class id style role type placeholder autocomplete value maxlength alt title width height tabindex rows max min name spellcheck inputmode preload target rel dir lang hidden disabled checked readonly selected open controls muted loop playsinline for accept multiple download viewbox d cx cy r rx ry x y x1 y1 x2 y2 points fill stroke stroke-width stroke-linecap stroke-linejoin transform opacity fill-rule clip-rule xmlns".split(" "));
+const __ttTags = new Set("slot div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
+const __ttAttrs = new Set("autofocus popover popovertarget popovertargetaction pattern method autocapitalize autocorrect enterkeyhint focusable fill-opacity class id style role type placeholder autocomplete value maxlength alt title width height tabindex rows max min name spellcheck inputmode preload target rel dir lang hidden disabled checked readonly selected open controls muted loop playsinline for accept multiple download viewbox d cx cy r rx ry x y x1 y1 x2 y2 points fill stroke stroke-width stroke-linecap stroke-linejoin transform opacity fill-rule clip-rule xmlns".split(" "));
 globalThis.__ttDropped = [];
 const __ttUrl = (name, v) => { const t = v.trim().toLowerCase(), c = t.indexOf(":"), sl = t.search(/[/?#]/);
   if (c < 0 || (sl >= 0 && sl < c)) return !t.startsWith("//");   // relative to this origin; never another host by a leading double slash
   if (name === "href") return /^(https|mailto):/.test(t);   // a link goes to https or mailto only
   return /^blob:/.test(t) || /^data:image[/](png|jpeg|gif|webp);base64,/.test(t); };
-const __ttParse = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger-parse", { createHTML: (s) => s, createScriptURL: () => { throw new TypeError("no script address is made from a string here"); } }) : null;
 // Text slots. slot(text) keeps the text in a table and puts a marker (two private-use characters around a number) in the
 // markup string in its place. The parser sees only the marker. After the one parse, each marker in a text node or an
 // attribute value is replaced by its text, set as text, never parsed. The same text gets the same marker, so two draws
@@ -122,37 +121,48 @@ const slotRuns = (h) => h.split(/(<[^>]*>)/).map((part, i) => i & 1 ? part : par
 const __slotFill = (root) => { const w = document.createTreeWalker(root, 5); for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (n.nodeType === 3) { if (n.data.indexOf(__sA) >= 0) n.data = __slotOut(n.data); continue; }
     for (const a of [...n.attributes]) { if (a.value.indexOf(__sA) < 0) continue; const name = a.name.toLowerCase(), v = __slotOut(a.value);
-      if ((name === "href" || name === "src" || name === "poster") ? !__ttUrl(name, v) : name === "style") { __ttDropped.push(n.localName + " " + name + " (filled)"); n.removeAttribute(a.name); } else n.setAttribute(a.name, v); } } };
+      if ((name === "href" || name === "src" || name === "poster" || name === "action") ? !__ttUrl(name === "action" ? "href" : name, v) : name === "style") { __ttDropped.push(n.localName + " " + name + " (filled)"); n.removeAttribute(a.name); } else n.setAttribute(a.name, v); } } };
 // The cut is the carried sanitiser's (loaded before this script): one parse into an inert document, returned as
 // nodes, never as a string read again. The page's lists above are its configuration, and two hooks only take more away:
 // a link, picture or media address must pass the page's own rule, and a style holding script or an import is dropped.
 // Then the slots are filled and the nodes are moved into the page. If the sanitiser did not load, the page stops here.
-const __purify = typeof globalThis.DOMPurify === "function" ? globalThis.DOMPurify(window) : null;
-try { delete globalThis.DOMPurify; } catch (e) {}
-if (!__purify || !__purify.isSupported) throw new Error("the sanitiser did not load; the page does not run without it");
-const __ttConfig = { ALLOWED_TAGS: [...__ttTags], ALLOWED_ATTR: [...__ttAttrs, "href", "src", "poster"], ALLOW_DATA_ATTR: true, ALLOW_ARIA_ATTR: true, KEEP_CONTENT: true,
-  ALLOWED_URI_REGEXP: /^(?:https:|mailto:|blob:|data:image|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i, RETURN_DOM_FRAGMENT: true,
-  TRUSTED_TYPES_POLICY: __ttParse || undefined };
-__purify.addHook("uponSanitizeAttribute", (node, d) => { const n = d.attrName;
-  if (n === "href" || n === "src" || n === "poster") { if (!__ttUrl(n, d.attrValue)) d.keepAttr = false; }
-  else if (n === "style" && /expression|javascript:|@import/i.test(d.attrValue)) d.keepAttr = false; });
-__purify.addHook("afterSanitizeAttributes", (node) => { if (node.localName === "a" && node.getAttribute("target")) node.setAttribute("rel", "noopener noreferrer"); });
-const __ttBuild = (s, inSvg) => { const f = __purify.sanitize(inSvg ? "<svg>" + s + "</svg>" : s, __ttConfig);
-  for (const r of __purify.removed) if (!(r.element && r.element.localName === "body")) __ttDropped.push(r.attribute ? (r.from && r.from.localName) + " " + r.attribute.name : "<" + (r.element && r.element.localName || "?") + ">");
-  if (!f) { __ttDropped.push("unparsed"); return document.createDocumentFragment(); }
-  __slotFill(f);
-  const out = document.createDocumentFragment(), from = inSvg ? f.querySelector("svg") : f;
-  if (from) for (const c of [...from.childNodes]) out.append(document.adoptNode(c));
-  return out; };
+// The browser's own rule is the door: the page runs under Trusted Types with one policy name allowed, messenger-parse, made
+// here first and kept inside this closure. Its createHTML passes a string only while the sanitiser is parsing it into an inert
+// document, and refuses at any other time, so no string reaches a markup sink without going through the sanitiser.
+const __ttBuild = (() => {
+  const purify = typeof globalThis.DOMPurify === "function" ? globalThis.DOMPurify(window) : null;
+  try { delete globalThis.DOMPurify; } catch (e) {}
+  if (!purify || !purify.isSupported) throw new Error("the sanitiser did not load; the page does not run without it");
+  let parsing = 0;
+  const policy = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger-parse", {
+    createHTML: (s) => { if (!parsing) throw new TypeError("markup is made only by the sanitiser"); return s; },
+    createScriptURL: () => { throw new TypeError("no script address is made from a string here"); } }) : null;
+  const config = Object.freeze({ ALLOWED_TAGS: [...__ttTags], ALLOWED_ATTR: [...__ttAttrs, "href", "src", "poster", "action"], ALLOW_DATA_ATTR: true, ALLOW_ARIA_ATTR: true, KEEP_CONTENT: true,
+    ALLOWED_URI_REGEXP: /^(?:https:|mailto:|blob:|data:image|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i, RETURN_DOM_FRAGMENT: true,
+    TRUSTED_TYPES_POLICY: policy || undefined });
+  purify.addHook("uponSanitizeAttribute", (node, d) => { const n = d.attrName;
+    if (n === "href" || n === "src" || n === "poster" || n === "action") { if (!__ttUrl(n === "action" ? "href" : n, d.attrValue)) d.keepAttr = false; }
+    else if (n === "style" && /expression|javascript:|@import/i.test(d.attrValue)) d.keepAttr = false; });
+  purify.addHook("afterSanitizeAttributes", (node) => { if (node.localName === "a" && node.getAttribute("target")) node.setAttribute("rel", "noopener noreferrer"); });
+  const inShadowConfig = Object.freeze({ ...config, SANITIZE_DOM: false });
+  return (s, inSvg, inShadow) => { let f; parsing++; try { f = purify.sanitize(inSvg ? "<svg>" + s + "</svg>" : s, inShadow ? inShadowConfig : config); } finally { parsing--; }
+    for (const r of purify.removed) if (!(r.element && r.element.localName === "body")) __ttDropped.push(r.attribute ? (r.from && r.from.localName) + " " + r.attribute.name : "<" + (r.element && r.element.localName || "?") + ">");
+    if (!f) { __ttDropped.push("unparsed"); return document.createDocumentFragment(); }
+    __slotFill(f);
+    const out = document.createDocumentFragment(), from = inSvg ? f.querySelector("svg") : f;
+    if (from) for (const c of [...from.childNodes]) out.append(document.adoptNode(c));
+    return out; }; })();
 const __svgNs = "http://www.w3.org/2000/svg";
-const __setMarkup = (node, v) => { const el = node.localName === "template" ? node.content : node; el.replaceChildren(__ttBuild(String(v), node.namespaceURI === __svgNs && node.localName !== "foreignObject")); };
-const __addMarkup = (node, where, v) => { const w = String(where).toLowerCase(), outside = w === "beforebegin" || w === "afterend", ctx = outside ? node.parentElement : node, f = __ttBuild(String(v), !!ctx && ctx.namespaceURI === __svgNs);
+const __inShadow = (node) => !!node && typeof ShadowRoot === "function" && (node instanceof ShadowRoot || node.getRootNode() instanceof ShadowRoot);
+const __setMarkup = (node, v) => { const el = node.localName === "template" ? node.content : node; el.replaceChildren(__ttBuild(String(v), node.namespaceURI === __svgNs && node.localName !== "foreignObject", __inShadow(node))); };
+const __addMarkup = (node, where, v) => { const w = String(where).toLowerCase(), outside = w === "beforebegin" || w === "afterend", ctx = outside ? node.parentElement : node, f = __ttBuild(String(v), !!ctx && ctx.namespaceURI === __svgNs, __inShadow(node));
   if (w === "beforebegin") node.before(f); else if (w === "afterbegin") node.prepend(f); else if (w === "beforeend") node.append(f); else if (w === "afterend") node.after(f); else throw new SyntaxError("addPageMarkup: " + where); };
 // The page's code sets markup only with these two.
 Object.defineProperty(Element.prototype, "pageMarkup", { configurable: false, set(v) { __setMarkup(this, v); } });
 Object.defineProperty(Element.prototype, "addPageMarkup", { configurable: false, writable: false, value: function (where, v) { __addMarkup(this, where, v); } });
 { const dIn = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"), dOut = Object.getOwnPropertyDescriptor(Element.prototype, "outerHTML");
   Object.defineProperty(Element.prototype, "innerHTML", { ...dIn, set(v) { if (typeof v !== "string") return dIn.set.call(this, v); __setMarkup(this, v); } });
+  { const dSh = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "innerHTML"); Object.defineProperty(ShadowRoot.prototype, "innerHTML", { ...dSh, set(v) { if (typeof v !== "string") return dSh.set.call(this, v); this.replaceChildren(__ttBuild(String(v), false, true)); } }); }
   Object.defineProperty(Element.prototype, "outerHTML", { ...dOut, set(v) { if (typeof v !== "string") return dOut.set.call(this, v); const p = this.parentElement; this.replaceWith(__ttBuild(v, !!p && p.namespaceURI === __svgNs)); } });
   const ins = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (where, v) { if (typeof v !== "string") return ins.call(this, where, v); __addMarkup(this, where, v); };
   // The other ways a browser makes elements from a string go to the same filter, or are refused.
