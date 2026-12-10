@@ -66,7 +66,18 @@ export function createMedia({ base, onChange }) {
     img.classList.add("shown");
     place.classList.remove("pending");
     place.style.setProperty("--pic", `url("${o.url}")`);   // the same picture, for the soft ground behind it
-    place.replaceChildren(img);
+    // A picture comes into focus over the last one, which stays until the new one is drawn and then fades out: the
+    // box never shows its empty ground between two pictures.
+    const old = place.querySelector(":scope > img"), calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (calm || !place.isConnected) { place.replaceChildren(img); return; }
+    if (old && old.src !== img.src) {
+      if (getComputedStyle(place).position === "static") place.style.position = "relative";
+      Object.assign(old.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" });
+      old.alt = ""; old.setAttribute("aria-hidden", "true");
+      place.replaceChildren(img, old);
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
+    } else place.replaceChildren(img);
+    img.animate([{ opacity: 0, filter: "blur(10px) brightness(1.3)" }, { opacity: 1, filter: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
   const seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
