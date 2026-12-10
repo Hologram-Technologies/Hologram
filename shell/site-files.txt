@@ -86,14 +86,17 @@ linux-machines.mjs
 llms.txt
 lockscreen.mjs
 login.mjs
+machine-act.mjs
 machine-app.mjs
 machine-ca.mjs
+machine-command.mjs
 machine-display.mjs
 machine-native-display.mjs
 machine-net.mjs
 machine-pieces.mjs
 machine-tls.mjs
 machine-tls.wasm
+machine-tree.mjs
 machine-v64-worker.mjs
 machine-worker.mjs
 machine-workspace.mjs

@@ -65,10 +65,11 @@ test("every act an agent takes is judged first: by where a run writes, and by wh
   const ran = [], sent = [];
   const bridge = {
     list: async () => ({ machines: [{ id: "ubuntu" }] }), state: async () => ({ state: "awake" }),
-    run: async ({ cmd }) => { ran.push(cmd); return cmd === "holo-tree" ? { stdout: screen, stderr: "", code: 0 } : { stdout: "", stderr: "", code: 0 }; },
+    run: async ({ command }) => { ran.push(command); return command === "holo-tree" ? { stdout: screen, stderr: "", code: 0 } : { stdout: "", stderr: "", code: 0 }; },
     look: async () => ({ width: 1000, height: 1000, png: "AAAA" }), input: async (e) => { sent.push(e); }, type: async (e) => { sent.push(e); },
   };
-  const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
+  const canvas = { width: 1000, height: 1000, toDataURL: () => "data:image/png;base64,AAAA" };
+  const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => canvas } }, { facts: null });
   const at = (x, y) => ({ to: { x: Math.round(x * 32767), y: Math.round(y * 32767) } });
   const code = (p) => p.then(() => "go", (e) => e.code);
   assert.equal(await code(m.run("ubuntu", "sudo apt install x")), "machine.ask");
@@ -88,7 +89,7 @@ test("every act an agent takes is judged first: by where a run writes, and by wh
 });
 
 test("a machine with no screen reader is judged as before for pointing and typing; its runs are still judged", async () => {
-  const bridge = { list: async () => ({ machines: [{ id: "alpine" }] }), state: async () => ({ state: "awake" }), run: async ({ cmd }) => (cmd === "holo-tree" ? { stdout: "", stderr: "not found", code: 127 } : { stdout: "", stderr: "", code: 0 }), type: async () => {} };
+  const bridge = { list: async () => ({ machines: [{ id: "alpine" }] }), state: async () => ({ state: "awake" }), run: async ({ command }) => (command === "holo-tree" ? { stdout: "", stderr: "not found", code: 127 } : { stdout: "", stderr: "", code: 0 }), type: async () => {}, input: async () => {} };
   const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
   await m.type("alpine", "hello");
   await assert.rejects(m.run("alpine", "rm -rf /"), { code: "machine.ask" });
