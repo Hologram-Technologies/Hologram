@@ -97,3 +97,18 @@ test("a machine with no screen reader is judged as before for pointing and typin
   await m.type("alpine", "hello");
   await assert.rejects(m.run("alpine", "rm -rf /"), { code: "machine.ask" });
 });
+
+test("the structure crosses only when it changed: the guest answers same for the change the app holds", async () => {
+  let seq = 1, sent = 0, tree = JSON.stringify({ nodes: [[0, "push button", "OK", 0, 0, 10, 10, 1]], schema: "hologram/screen-tree/1", screen: [10, 10] });
+  const bridge = { list: async () => ({ machines: [{ id: "u" }] }), state: async () => ({ state: "awake" }),
+    run: async ({ command }) => { if (command.includes(`"${seq}"`)) return { stdout: "same\n", stderr: "", code: 0 }; sent += 1; return { stdout: `${seq}\n${tree}`, stderr: "", code: 0 }; },
+    look: async () => null, input: async () => {}, type: async () => {} };
+  const canvas = { width: 10, height: 10, toDataURL: () => "data:image/png;base64,AAAA" };
+  const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => canvas } }, { facts: null });
+  await m.look("u");
+  for (let i = 0; i < 5; i++) await m.key("u", ["Enter"]);
+  assert.equal(sent, 1, "five acts on a still screen: the tree crossed once");
+  seq = 2; tree = tree.replace("\"OK\"", "\"Cancel\"");
+  await assert.rejects(m.key("u", ["Enter"]), { code: "machine.look-again" }, "a change is seen at once");
+  assert.equal(sent, 2);
+});

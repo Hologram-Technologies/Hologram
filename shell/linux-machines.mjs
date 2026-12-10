@@ -39,9 +39,12 @@ const storeHere = async () => { try { return await (await import("./window-frame
 
 /** The pointer's place reaches the driver on the input call's absolute axis, 0..32767 across the screen (machine-driver.mjs). */
 const AXIS = 32767;
-/** The structure the guest's holo-tree server keeps (machine/ubuntu/holo-tree), read by the shell alone while the server
-is alive (the file touched within 3 seconds), else read afresh. */
-const TREE = "f=/run/user/1000/holo-tree.json; if [ -f $f ] && [ $(( $(date +%s) - $(stat -c %Y $f) )) -lt 3 ]; then cat $f; else holo-tree; fi";
+/**
+ * The structure the guest's holo-tree server keeps (machine/ubuntu/holo-tree), asked for only if it changed since the
+ * change the app holds: "same" when nothing moved, else the change's number and the tree. With no live server (the
+ * file touched within 3 seconds) the tree is read afresh.
+ */
+const treeSince = (seq) => `f=/run/user/1000/holo-tree; if [ -f $f.json ] && [ $(( $(date +%s) - $(stat -c %Y $f.json) )) -lt 3 ]; then s=$(cat $f.seq); if [ "$s" = "${/^[0-9.]+$/.test(seq) ? seq : "-"}" ]; then echo same; else echo "$s"; cat $f.json; fi; else holo-tree; fi`;
 
 export function frameMachines(here = globalThis, { facts = qFacts({ open: storeHere }) } = {}) {
   if (!reach(here, "hologramMachine") && !reach(here, "__TAURI_INTERNALS__")) return null;
@@ -60,9 +63,22 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
   // (Alpine, or an Ubuntu image made before it). The κ of the tree each agent last saw, per machine: an act aimed by
   // an older one is aimed by a screen that has since changed.
   const seen = new Map();
+  // The last tree each machine gave, with the guest's change number: only a change is copied across and hashed.
+  const trees = new Map();
   const treeNow = async (driver, id) => {
     if (typeof driver.run !== "function") return null;
-    try { const ran = await driver.run(id, TREE); return ran?.status === 0 ? readTree(ran.out) : null; } catch { return null; }
+    try {
+      const had = trees.get(id);
+      const ran = await driver.run(id, treeSince(had?.seq ?? ""));
+      if (ran?.status !== 0) return null;
+      const out = ran.out.trim();
+      if (out === "same" && had) return had.tree;
+      const cut = out.indexOf("\n"), first = cut < 0 ? out : out.slice(0, cut);
+      const numbered = /^[0-9.]+$/.test(first);
+      const tree = readTree(numbered ? out.slice(cut + 1) : out);
+      if (tree) trees.set(id, { seq: numbered ? first : "", tree });
+      return tree;
+    } catch { return null; }
   };
   // Every act an agent takes is judged first, by MachineAct's rules (machine-act.mjs): a run by where it writes; a
   // point, type or key by what it lands on and whether the screen it was aimed by is still the one there. Refused,

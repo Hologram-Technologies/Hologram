@@ -5,10 +5,13 @@
 # (focused, editable) are written: never the text inside a field, so a password is never in it.
 #
 # `holo-tree serve` (started with the desktop) keeps the tree current: it reads it again shortly after anything on the
-# screen changes and keeps it in one file, so `holo-tree` answers at once by printing that file. With no server it
-# reads the tree itself. As root (the app's agent) it reads the desktop user's.
+# screen changes, keeps it in one file and counts the changes in another (.seq, written after the tree), so the app
+# asks "anything since change N?" and is answered "same" when nothing moved: only a change costs a read, a copy
+# across and a hash. With no server `holo-tree` reads the tree itself. As root (the app's agent) it reads the
+# desktop user's.
 import json, os, sys, time
 KEPT = "/run/user/1000/holo-tree.json"
+SEQ = "/run/user/1000/holo-tree.seq"
 if os.getuid() == 0:
     env = dict(os.environ, XDG_RUNTIME_DIR="/run/user/1000", DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1000/bus")
     os.execvpe("runuser", ["runuser", "-u", "holo", "--", sys.argv[0], *sys.argv[1:]], env)
@@ -68,13 +71,19 @@ if not serving:
 
 # Serving: read again 60 ms after the last change, so a burst of changes is one read.
 pending = [None]
+last = [None, 0]
 def keep():
     pending[0] = None
     text = read()
-    tmp = KEPT + ".new"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.replace(tmp, KEPT)
+    # Nothing an agent could aim at moved (the same bytes): no write, and the change count stays.
+    if text == last[0]:
+        return False
+    last[0] = text
+    last[1] += 1
+    for path, body in ((KEPT, text), (SEQ, f"{os.getpid()}.{last[1]}")):
+        with open(path + ".new", "w", encoding="utf-8") as f:
+            f.write(body)
+        os.replace(path + ".new", path)
     return False
 def changed(_event):
     if pending[0] is None:
