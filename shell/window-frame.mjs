@@ -332,6 +332,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const bridgeRow = el("div", { class: "opt" }, el("div", {}, words("Connect an agent"), bridgeState), bridgeBtn);
   const text = (v, most) => (typeof v === "string" ? v.slice(0, most) : "");
   const answer = (id, type, body) => { const card = waiting.get(id); if (!card) return; waiting.delete(id); card.remove(); post({ type, id, ...body }); };
+  // An agent's asks for the same act stack on one card, so one answer settles them all: key -> { card, ids, count }.
+  const stacks = new Map();
+  const answerStack = (key, body) => { const s = stacks.get(key); if (!s) return; stacks.delete(key); s.card.remove(); for (const id of s.ids) { waiting.delete(id); post({ type: "confirmed", id, ...body }); } };
+  const restack = (key) => { const s = stacks.get(key); if (!s) return; if (!s.ids.size) { stacks.delete(key); s.card.remove(); return; } s.count.textContent = s.ids.size > 1 ? `${s.ids.size} ${words("requests")}` : ""; };
   const bridgeHears = (m) => {
     const id = text(m.id, 64);
     if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
@@ -343,16 +347,37 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       return;
     }
     if ((m.type !== "pair" && m.type !== "confirm") || !id) return;
-    if (m.done === true) { waiting.get(id)?.remove(); waiting.delete(id); return; }
+    if (m.done === true) {
+      const held = [...stacks].find(([, s]) => s.ids.has(id));
+      if (held) { held[1].ids.delete(id); waiting.delete(id); restack(held[0]); return; }
+      waiting.get(id)?.remove(); waiting.delete(id); return;
+    }
     const back = m.type === "pair" ? "paired" : "confirmed";
-    if (waiting.has(id) || waiting.size >= 4) { post({ type: back, id, ok: false }); return; }
+    if (waiting.has(id)) { post({ type: back, id, ok: false }); return; }
+    // The same act asked again joins its card; at most four cards and sixteen asks wait at once.
+    const key = m.type === "confirm" ? `${text(m.tool, 80)}\n${text(m.scope, 120) || text(m.summary, 300)}\n${m.once === true}` : "";
+    if (m.type === "confirm" && stacks.has(key) && waiting.size < 16) { const s = stacks.get(key); s.ids.add(id); waiting.set(id, s.card); restack(key); return; }
+    if (new Set(waiting.values()).size >= 4 || waiting.size >= 16) { post({ type: back, id, ok: false }); return; }
     let allowed = "read";
     const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
     const no = el("button", { type: "button", class: "pbtn", text: words(m.type === "pair" ? "Not now" : "Refuse") });
     if (m.type !== "pair") {
-      yes.addEventListener("click", () => answer(id, back, { ok: true }));
-      no.addEventListener("click", () => answer(id, back, { ok: false }));
-      const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text(m.tool, 80) }), el("code", { text: text(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+      // What the act is, in words: the sentence's verb as the title ("Run in desktop"), what it acts on in the box.
+      const said = text(m.summary, 300), cut = said.indexOf(": ");
+      const head = cut > 0 && cut <= 40 ? said.slice(0, cut) : said || words("Q's agent asks to do this");
+      const what = cut > 0 && cut <= 40 ? said.slice(cut + 2) : "";
+      yes.textContent = words("Allow once");
+      no.textContent = words("Refuse");
+      const count = el("small", { class: "count" });
+      const ids = new Set([id]);
+      yes.addEventListener("click", () => answerStack(key, { ok: true, always: false }));
+      no.addEventListener("click", () => answerStack(key, { ok: false, always: false }));
+      // Always allow is offered unless the ask is one that must be asked each time (once: true); its scope is the page's.
+      const always = m.once === true ? null : el("button", { type: "button", class: "pbtn", text: words("Always allow") });
+      always?.addEventListener("click", () => answerStack(key, { ok: true, always: true }));
+      const scope = always && text(m.scope, 120) ? el("small", { class: "scope", text: text(m.scope, 120) }) : null;
+      const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": head }, el("div", { class: "ahead" }, el("strong", { text: head }), count), el("small", { text: text(m.tool, 80) }), what ? el("code", { text: what }) : null, el("div", { class: "acts" }, no, always, yes), scope);
+      stacks.set(key, { card, ids, count });
       waiting.set(id, card); cards.append(card); yes.focus();
       return;
     }
