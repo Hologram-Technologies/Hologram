@@ -292,6 +292,7 @@ export const KEEP = Object.freeze(["keep the skill", "keep that skill", "keep sk
 export function skillSettings(skills) {
   return Object.freeze({
     match: (text) => skills.match(text),
+    nearest: (text) => (skills.nearest ? skills.nearest(text) : []),
     fromRun: (run) => skills.fromRun(run),
     asks: (record, tool) => callAsks(record, tool),
     keepWords: (text) => KEEP.includes(wordsOf(text).join(" ")),

@@ -487,7 +487,16 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const taintedBefore = tools.session?.tainted === true;
     runs += 1;
     try {
-      const out = await runModel(goal, options);
+      let out;
+      try { out = await runModel(goal, options); }
+      catch (error) {
+        // No model to ask: the skills whose words share the most with these, so the person can pick one, with no model.
+        const near = fresh && error?.code === "agent.model" ? await settings.keptSkills?.nearest?.(goal).catch(() => []) : [];
+        if (!near?.length) throw error;
+        const answer = `${String(error.message).replace(/\.?$/, ".")} Words Q knows that come close: ${near.map((n) => `"${n.said.split(" -> ")[0]}"`).join(", ")}.`;
+        await t.append({ note: "skill: nearest, no model", said: await saidOf(options.chat ?? null, goal, answer) });
+        return { answer, turns: 0, calls: [], gates: 0, matched: { nearest: near.map((n) => n.label) } };
+      }
       // Q used tools on those words: the person's next open may follow from that, so they are not paired.
       if (asking && out?.calls?.length) settings.acted?.();
       // What the model did on these words is offered to the skills: two runs of one shape make a skill (q-skills.mjs).
