@@ -726,6 +726,10 @@ export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel:
 if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
   const warm = keptOpen();
   globalThis.onmessage = async ({ data }) => {
+    globalThis.__stage = (text) => globalThis.postMessage({ say: { fd: 2, text: `STAGE ${text}\n` } });
+    if (data?.job?.command === "lexlean") {
+      for (const withMax of [true, false]) { let steps = 0; const t2 = performance.now(); let why = ""; try { const mem = new WebAssembly.Memory(withMax ? { initial: 16, maximum: 65536 } : { initial: 16 }); for (let i = 0; i < 1500 && performance.now() - t2 < 15000; i += 1) { mem.grow(16); new Uint8Array(mem.buffer)[mem.buffer.byteLength - 1] = 1; steps += 1; } } catch (error) { why = ` (${String(error).slice(0, 60)})`; } globalThis.__stage(`grow: ${withMax ? "with a maximum" : "with no maximum"}: ${steps} steps of 1 MiB in ${Math.round(performance.now() - t2)} ms${why}`); }
+    }
     try {
       const result = await runJob(data.job, { mount: blobMount, warm, say: (fd, text) => globalThis.postMessage({ say: { fd, text } }) });
       globalThis.postMessage({ done: result }, [result.holo?.bytes.buffer, result.keptImage?.buffer].filter(Boolean));

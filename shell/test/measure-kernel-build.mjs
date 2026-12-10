@@ -104,7 +104,7 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
         await new Promise((done) => setTimeout(done, 3000));
         const told = /"theoremsVerified":\s*(\d+)/.exec(result.screen.replace(/\s+/g, ""))?.[1] ?? "?";
         say(`${label} | ${line} | status ${result.status} | ${result.ms} ms | theorems ${told} | peak ${peak} MiB | 3 s after ${treeMiB(pid)} MiB | page heap ${result.heap} MiB`);
-        if (result.status !== 0) say("screen:", result.screen.slice(-700).replace(/\n+/g, " / "));
+        if (result.status !== 0 || /STAGE/.test(result.screen)) say("screen:", (result.screen.match(/STAGE[^\n]*/g) ?? [result.screen.slice(-700)]).join(" / "));
         return result;
       };
       if (!WHOLE) await run("enter", `cd ${project}`);
