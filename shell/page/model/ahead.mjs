@@ -1244,7 +1244,7 @@ function f7(v0, v1, v2, v3, v4, v5, v6, v7, v8) {
 function f8(v0, v1, v2, v3) {
   const v4 = f27(v0);
   const v5 = f10(1n);
-  const v6 = Object.freeze({ c: 1, f0: v5, f1: "Popular now" });
+  const v6 = Object.freeze({ c: 1, f0: v5, f1: "Trending" });
   const v7 = f28(v3);
   const v8 = Object.freeze({ c: 10, f0: 15n, f1: 0n, f2: 0n, f3: v7 });
   const v9 = null;

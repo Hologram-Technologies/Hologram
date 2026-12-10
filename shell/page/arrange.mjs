@@ -1,5 +1,5 @@
 // arrange.mjs: the home page's side cards as blocks a person can move, remove and put back.
-// The ten blocks: Now, Popular now, Explore, Weather, Music, Video, Games, Wallet, GitHub, Markets. An arrangement is a record
+// The ten blocks: Now, Trending, Explore, Weather, Music, Video, Games, Wallet, GitHub, Markets. An arrangement is a record
 //   { profile: "hologram/home-arrangement/1", left: [ids], right: [ids], off: [ids] }
 // with every block named exactly once. It is kept on this device under the BLAKE3 address of its bytes and checked
 // against that address when read; a record that fails the check, or names a block twice or not at all, is replaced by
@@ -11,7 +11,7 @@
 import { recordAddress } from "./kappa.mjs";
 
 const KEY = "hologram.home.arrangement", GAP = 16;
-const BLOCKS = { now: "Now", popular: "Popular now", explore: "Explore", weather: "Weather", music: "Music", video: "Video", games: "Games", wallet: "Wallet", github: "GitHub", markets: "Markets" };
+const BLOCKS = { now: "Now", popular: "Trending", explore: "Explore", weather: "Weather", music: "Music", video: "Video", games: "Games", wallet: "Wallet", github: "GitHub", markets: "Markets" };
 const DEFAULT = { profile: "hologram/home-arrangement/1", left: ["popular", "explore", "wallet", "markets"], right: ["now", "weather", "music", "video", "games", "github"], off: [] };
 // Earlier defaults. A kept record equal to one of these was never arranged by the person, so it follows the default of today.
 const FORMER = [{ left: ["popular", "explore", "markets"], right: ["now", "weather", "music", "video", "games", "wallet", "github"], off: [] },{ left: ["popular", "explore", "markets"], right: ["weather", "music", "video", "games", "wallet", "github"], off: [] }, { left: ["popular", "explore"], right: ["weather", "music", "video", "games", "markets"], off: [] }, { left: ["popular", "explore", "markets"], right: ["weather", "music", "video", "games"], off: [] }];
