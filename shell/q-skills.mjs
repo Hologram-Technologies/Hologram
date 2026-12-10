@@ -20,8 +20,10 @@
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
 export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
-// Tools whose calls act (anything else here reads); and those whose first value is a target written to.
-export const ACTS = Object.freeze(new Set(["web.follow", "browser_click", "browser_type", "web.patch", "machine.point", "machine.type", "machine.key", "machine.run"]));
+// Tools whose first value is a target written to.
+// The tools known only to read; any other tool, a new or unknown one included, counts as an act (unknown never passes).
+export const READS = Object.freeze(new Set(["web.open", "web.read", "web.part", "web.back", "web.forward", "browser_snapshot", "read_file", "machine.look", "machine.list", "machine.watch", "skill.list"]));
+const isAct = (tool) => !READS.has(tool);
 export const WRITES = Object.freeze(new Set(["browser_type", "machine.run", "machine.type"]));
 const FROM = Object.freeze(["person", "model", "agent"]);
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -47,7 +49,7 @@ export function shapeOf(r, tools) {
     if (isHole(s)) { if (s.hole !== holes) refuse("skill.words", "holes are numbered in order"); holes += 1; }
     else if (!(s && typeof s.lit === "string" && /^[^\s]{1,40}$/.test(s.lit) && s.lit === s.lit.toLowerCase())) refuse("skill.words", "a word is 1 to 40 characters, lower case, with no space");
   }
-  if (holes < 1 || holes > MOST.holes) refuse("skill.words", `a skill has 1 to ${MOST.holes} holes`);
+  if (holes > MOST.holes) refuse("skill.words", `a skill has at most ${MOST.holes} holes`);
   if (!Array.isArray(r.calls) || r.calls.length < 1 || r.calls.length > MOST.calls) refuse("skill.calls", `a skill has 1 to ${MOST.calls} calls`);
   for (const c of r.calls) {
     if (!c || typeof c.tool !== "string" || c.tool.length < 1 || c.tool.length > MOST.tool) refuse("skill.calls", "a call names a tool");
@@ -82,12 +84,12 @@ export function expand(record, text) {
 }
 
 /** Read-class or act-class, from the tool table, never from the record. */
-export const actClass = (record) => record.calls.some((c) => ACTS.has(c.tool));
+export const actClass = (record) => record.calls.some((c) => isAct(c.tool));
 /** Kept and run with no one shown first when it only reads, whatever runs it came from: a read
  * changes nothing, and each of its calls is still judged against the person's grants. */
 export const silentOk = (record) => !actClass(record);
 /** Each act of a skill from a model, an agent or untrusted text asks the person before it runs. */
-export const callAsks = (record, tool) => ACTS.has(tool) && (record.from !== "person" || record.tainted);
+export const callAsks = (record, tool) => isAct(tool) && (record.from !== "person" || record.tainted);
 /** A hole in what a call writes to (its first value) is the person's to confirm. */
 export const targetHoles = (record) => record.calls.some((c) => WRITES.has(c.tool) && c.args.length > 0 && isHole(c.args[0].slot));
 export const needsConfirm = (record) => !silentOk(record) || targetHoles(record);
@@ -234,6 +236,7 @@ export function skillSettings(skills) {
 
 export const SKILL_TOOLS = Object.freeze({
   "skill.save": { action: "act", description: "Keep a skill for Q: words with holes written <name> (\"docs <topic>\"), and the calls they stand for, as { tool, input } with \"<name>\" where a hole's word goes. The person is shown it and keeps it or not; once kept, those words run the calls with no model, each judged as any call is.", schema: { type: "object", properties: { words: { type: "string" }, calls: { type: "array", items: { type: "object", properties: { tool: { type: "string" }, input: { type: "object" } }, required: ["tool"] } } }, required: ["words", "calls"] } },
+  "skill.run": { action: "read", description: "Run the kept skill whose words these are: its calls go one at a time through the same tools, judges and grants as any call, and the run stops at the first that is not ok (a refusal, or an ask, which is said). Words that fit no skill, or more than one, run nothing.", schema: { type: "object", properties: { words: { type: "string" } }, required: ["words"] } },
   "skill.list": { action: "read", description: "The skills the person keeps on this device: each one's label and its words and calls.", schema: { type: "object", properties: {} } },
 });
 
@@ -246,11 +249,24 @@ export function withSkills(tools, { skills, names = () => new Set(tools.list().m
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
   async function one(c, caller) {
     try {
+      if (c.name === "skill.run") {
+        const found = await skills.match(String(c.input?.words ?? ""));
+        if (!found) return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no kept skill has these words" } };
+        const ran = [];
+        for (const [i, x] of found.calls.entries()) {
+          // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
+          if (callAsks(found.record, x.name) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran } };
+          const [r] = await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
+          ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
+          if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };
+        }
+        return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), ran } };
+      }
       if (c.name === "skill.list") return { id: c.id, name: c.name, answer: "ok", result: { skills: (await skills.list()).map((e) => ({ label: e.label, said: e.said })) } };
       if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping a skill writes: the person allows this caller only to read" } };
       const from = caller?.from ?? (tools.session?.principal === "outside" ? "agent" : "model");
       const record = recordFromAsk(c.input ?? {}, { from, tainted: tools.session?.tainted === true, tools: names() });
-      if (!caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(record) } };
+      if (!silentOk(record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(record) } };
       return { id: c.id, name: c.name, answer: "ok", result: { kept: await skills.save(record), skill: said(record) } };
     } catch (error) {
       return { id: c.id, name: c.name, answer: "refuse", result: { why: String(error?.message ?? error), code: error?.code ?? "skill.error" } };
