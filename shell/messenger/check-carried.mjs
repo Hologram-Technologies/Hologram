@@ -44,6 +44,11 @@ for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]
   let text; try { text = await readFile(f, "utf8"); } catch { continue; }
   if (/(parseArchive|resolveArchive)/.test(text)) faults.push(`${relative(here, f).split("\\").join("/")}: names parseArchive or resolveArchive; an altered archive could be used`);
 }
+// The page asks the window frame for its Search with one fixed message and nothing else in it: no text from a message or
+// a search ever goes with it. The assembled page must hold exactly this one "palette" post, as a literal.
+{ let page = ""; try { page = await readFile(join(here, "view", "messenger.js"), "utf8"); } catch {}
+  const fixed = 'parent.postMessage({ hologramFrame: 1, type: "palette" }, o)', any = page.match(/["']palette["']/g) || [];
+  if (page && (page.split(fixed).length !== 2 || any.length !== 1)) faults.push("view/messenger.js: the palette post is not the one fixed message, or is sent from more than one place"); }
 // The rules archive is the one carried.json pins (SHA-256 of the file; not a BLAKE3 label).
 if (sha(await readFile(join(here, "app.holo"))) !== kept.rules.sha256) faults.push("app.holo: not the rules archive carried.json pins");
 const checkouts = { engine: arg("--engine"), "worker-runtime": arg("--runtime") };
