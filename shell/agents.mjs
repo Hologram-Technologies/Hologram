@@ -831,6 +831,9 @@ async function choose(id, { visit = true } = {}) {
       door("ai.review", {}).then((files) => { if (state.open === opened) { state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed })); panel.refresh(); } }, () => {});
     } catch (error) { say(`Not opened: ${error?.message ?? error}`); } finally { state.choosing = null; }
   } else say("");
+  // With no project open, a project's own view (its changes, files or terminal) has nothing to show: it is closed, and the
+  // frame told (tellPanel, through onChange), whoever opened it, so Home is never split beside "No project".
+  if (!state.open && ["changes", "file", "terminal"].includes(panel.kind())) panel.hide();
   // A reopened agent's conversation may already be on screen (state.early): it is not cleared for a new chat.
   if (state.early !== id) post({ type: "new" });
   shown();
