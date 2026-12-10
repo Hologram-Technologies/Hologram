@@ -90,6 +90,7 @@ const ICONS = {
   file: [["path", { d: "M4.5 2.5h4.5l2.5 2.5v8.5h-7z" }], ["path", { d: "M9 2.5V5h2.5" }]],
   term: [["rect", { x: 2.5, y: 3, width: 11, height: 10, rx: 1.5 }], ["path", { d: "m5 6.5 2 1.5-2 1.5M8.5 10h2.5" }]],
   x: [["path", { d: "m4.5 4.5 7 7M11.5 4.5l-7 7" }]], send: [["path", { d: "M8 12.5v-9M4.5 7 8 3.5 11.5 7" }]],
+  person: [["circle", { cx: "8", cy: "5.5", r: "2.5" }], ["path", { d: "M3.5 13.5c.6-2.5 2.4-3.8 4.5-3.8s3.9 1.3 4.5 3.8" }]],
   chat: [["path", { d: "M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11a1.5 1.5 0 0 1-1-1.5z" }]],
   key: [["circle", { cx: 5.5, cy: 10.5, r: 2.3 }], ["path", { d: "m7.2 8.8 5.3-5.3M10.5 5.5l1.5 1.5" }]],
   app: [["rect", { x: 3, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 3, y: 9, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 9, width: 4, height: 4, rx: 1 }]],
@@ -245,7 +246,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // A fold is the row's own: the tree's model (SideProjects.lex.tex) is not joined to the frame yet.
   const treeRow = (item, depth) => {
     const kids = item.children?.length ? el("div", { class: "kids", role: "group" }, ...item.children.map((c) => treeRow(c, depth + 1))) : null;
-    const open = el("button", { class: "open", type: "button" }, el("span", { class: "tt", text: item.title }));
+    const open = el("button", { class: "open", type: "button" }, item.chat ? icon("chat", "i ci") : null, el("span", { class: "tt", text: item.title }));
     open.addEventListener("click", (e) => { e.stopPropagation(); item.press(); });
     const line = el("div", { class: "row tree", role: "treeitem" }, open);
     line.style.setProperty("--depth", String(depth));
@@ -258,6 +259,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const more = el("button", { class: "mo", type: "button", "aria-label": `${words("More")}: ${item.title}` }, icon("more"));
     more.addEventListener("click", (e) => { e.stopPropagation(); moreAt = more; send(ON.more); });
     line.append(more);
+    // A long press is the row's "…" (a phone shows the name alone, as the owner's reference does).
+    { let held = 0; const press = () => { moreAt = more; send(ON.more); };
+      line.addEventListener("contextmenu", (e) => { if (view?.size !== SIZE.compact) return; e.preventDefault(); press(); });
+      line.addEventListener("touchstart", () => { clearTimeout(held); held = setTimeout(press, 550); }, { passive: true });
+      for (const t of ["touchend", "touchmove", "touchcancel"]) line.addEventListener(t, () => clearTimeout(held), { passive: true }); }
     if (item.chat) chatRows.set(item.chat, line);
     return kids ? el("div", {}, line, kids) : line;
   };
@@ -266,7 +272,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // It says which projects this browser remembers and which is open; a row here is one of them, numbered by its place,
   // and a press tells that page to open it. Only that frame, of this same origin, is heard or told.
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
-  const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  // The person's last choice wins: a chat page still opening one chat when the person has already chosen another (or New
+  // chat) is told again, rather than the frame following the slower answer.
+  let chose = null, choseAt = 0, rechose = false;
+  const tell = (id) => { chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
   const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
   q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); tellSet(q); });
   let chats = [], wanted = null;
@@ -274,6 +283,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const drawChats = () => {
     chatRows.clear();
     work.replaceChildren(...chats.map((p, i) => treeRow({ title: p.name, chat: i + 1, mark: p.changed ? "open" : p.chats ? "draft" : "", count: p.changed || 0, dot: p.working ? "wait" : p.unread ? "unread" : "", press: () => { wanted = i + 1; send(ON.chat, i + 1); tell(p.id); } }, 0)));
+    // Rows drawn anew keep the open chat marked.
+    if (view?.chat) chatRows.get(view.chat)?.setAttribute("aria-current", "true");
   };
   // Home is drawn over the chat page only while its conversation shows nothing. The chat page says when that changes,
   // whatever put something there, so the two are never drawn one over the other.
@@ -330,7 +341,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
-    wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    const current = typeof event.data.current === "string" ? event.data.current : "";
+    const fresh = chose !== null && performance.now() - choseAt < 4000;
+    if (fresh && current !== chose && !rechose) { rechose = true; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id: chose }, location.origin); }
+    wanted = chats.findIndex((p) => p.id === (fresh ? chose : current)) + 1;
     tellUnread();
     drawChats();
     // The open chat is that page's to say: the model is told, so the title and the current row follow it.
@@ -340,7 +354,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND.linux) })) }, 0))) }))];
   const tree = groups.flatMap((g) => {
     const rows = g.rows;
-    const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, g.title, icon("down", "i tw"));
+    // On a phone the chats' group reads "Recents", the owner's reference, without its fold.
+    const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, el("span", { class: "ht", text: g.title }), ...(g.rows === work ? [el("span", { class: "hr", text: words("Recents") })] : []), icon("down", "i tw"));
     head.addEventListener("click", (e) => { e.stopPropagation(); const shown = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", String(shown)); rows.hidden = !shown; });
     return [head, rows];
   });
@@ -374,7 +389,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
-  acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: [...person][0] ?? "·" }));
+  acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av" }));
+  // The person's letter, or a plain person when Hologram has no name for them.
+  const letter = (who) => { const av = acct.querySelector(".av"); const first = [...who][0]; if (first) av.textContent = first; else av.replaceChildren(icon("person")); };
+  letter(person);
   // On a phone the list is a drawer: "+ New chat" floats at its foot beside the person's letter, and a search sits at its top.
   const newPill = el("button", { class: "newpill", type: "button" }, icon("plus"), el("span", { text: words("New chat") }));
   newPill.addEventListener("click", (e) => { e.stopPropagation(); newChat(); });
@@ -385,7 +403,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const callMe = (name) => {
     person = name;
     const shown = person || words("Prism ID");
-    acct.title = shown; acct.querySelector(".tt").textContent = shown; acct.querySelector(".av").textContent = [...person][0] ?? "·";
+    acct.title = shown; acct.querySelector(".tt").textContent = shown; letter(person);
     faceNow();
   };
   // The widgets the column holds (window-frame-dock.mjs): which, the model's dock word answers. A card is the widget's

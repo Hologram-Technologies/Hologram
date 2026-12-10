@@ -503,6 +503,8 @@
   /* The header's left button: back when there is somewhere to go back to, else the drawer's button. */
   html[data-size="1"] #strip > #backbtn:disabled, html[data-size="1"] #strip:has(> #backbtn:not(:disabled)) > #colbtn { display: none; }
   #drawersearch, .newpill, #drawerveil { display: none; }
+  /* On a desktop there is no round "Add to Home" under the box, the owner's word; a page's own menu still adds it. */
+  html:not([data-size="1"]) #home .adder { display: none; }
   /* The bridge's cards: pairing an agent with Q, and each yes it needs. Above everything, so a person looking at Linux sees them. */
   #bridgecards { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
   .bcard { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; background: var(--g0); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); color: var(--t); }
@@ -545,6 +547,18 @@
   html[data-size="1"] #app[data-list] #acct .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; }
   html[data-size="1"] #app[data-list] .newpill { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; height: 52px; padding: 0 22px; border: 0; border-radius: 26px; background: #fff; color: #000; font: 600 17px system-ui, sans-serif; }
   html[data-size="1"] #app[data-list] .newpill svg { width: 20px; height: 20px; }
+  .ci, .head .hr { display: none; }
+  html[data-size="1"] #app[data-list] #col nav { scrollbar-width: none; }
+  html[data-size="1"] #app[data-list] .row.tree :is(.n, .dot, .mo) { display: none !important; }
+  html[data-size="1"] #app[data-list] .row.tree .ci { display: inline-block; width: 20px; height: 20px; margin-right: 12px; opacity: 0.7; flex: none; }
+  html[data-size="1"] #app[data-list] .row.tree .open { display: flex; align-items: center; min-width: 0; }
+  html[data-size="1"] #app[data-list] .row.tree .open .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  html[data-size="1"] #app[data-list] .row.tree .open { flex: 1; }
+  html[data-size="1"] #app[data-list] .row.tree[aria-current="true"] { background: #2c2c2e; border-radius: 12px; }
+  html[data-size="1"][data-theme="light"] #app[data-list] .row.tree[aria-current="true"] { background: #e5e5ea; }
+  html[data-size="1"] #app[data-list] .head:has(.hr) :is(.ht, .tw) { display: none; }
+  html[data-size="1"] #app[data-list] .head .hr { display: inline; }
+  html[data-size="1"] #app[data-list] #acct .av svg { width: 22px; height: 22px; }
   html[data-size="1"] #col nav { padding: var(--px-spaceb) max(var(--px-spacec), env(safe-area-inset-left, 0px)); gap: 0; }
   html[data-size="1"] .row { height: var(--tap); font-size: 16px; border-radius: 10px; }
   html[data-size="1"] .row .i { width: 20px; height: 20px; }

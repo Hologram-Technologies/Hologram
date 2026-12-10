@@ -11114,7 +11114,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Pair an agent with Q?", "Check that this fingerprint matches the one the agent shows", "See", "Change files", "Run commands", "Allow", "Refuse", "Q's agent asks to do this"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Pair an agent with Q?", "Check that this fingerprint matches the one the agent shows", "See", "Change files", "Run commands", "Allow", "Refuse", "Q's agent asks to do this", "Recents"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6, "session": 7, "preview": 8, "editor": 9 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 9, "mostThemes": 3 });
 
 // device.mjs
@@ -12945,6 +12945,7 @@ var ICONS = {
   term: [["rect", { x: 2.5, y: 3, width: 11, height: 10, rx: 1.5 }], ["path", { d: "m5 6.5 2 1.5-2 1.5M8.5 10h2.5" }]],
   x: [["path", { d: "m4.5 4.5 7 7M11.5 4.5l-7 7" }]],
   send: [["path", { d: "M8 12.5v-9M4.5 7 8 3.5 11.5 7" }]],
+  person: [["circle", { cx: "8", cy: "5.5", r: "2.5" }], ["path", { d: "M3.5 13.5c.6-2.5 2.4-3.8 4.5-3.8s3.9 1.3 4.5 3.8" }]],
   chat: [["path", { d: "M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11a1.5 1.5 0 0 1-1-1.5z" }]],
   key: [["circle", { cx: 5.5, cy: 10.5, r: 2.3 }], ["path", { d: "m7.2 8.8 5.3-5.3M10.5 5.5l1.5 1.5" }]],
   app: [["rect", { x: 3, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 3, y: 9, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 9, width: 4, height: 4, rx: 1 }]],
@@ -13169,7 +13170,7 @@ ${state}`));
   const chatRows = /* @__PURE__ */ new Map();
   const treeRow = (item2, depth) => {
     const kids = item2.children?.length ? el("div", { class: "kids", role: "group" }, ...item2.children.map((c) => treeRow(c, depth + 1))) : null;
-    const open2 = el("button", { class: "open", type: "button" }, el("span", { class: "tt", text: item2.title }));
+    const open2 = el("button", { class: "open", type: "button" }, item2.chat ? icon("chat", "i ci") : null, el("span", { class: "tt", text: item2.title }));
     open2.addEventListener("click", (e) => {
       e.stopPropagation();
       item2.press();
@@ -13194,12 +13195,35 @@ ${state}`));
       send(ON.more);
     });
     line.append(more);
+    {
+      let held2 = 0;
+      const press = () => {
+        moreAt = more;
+        send(ON.more);
+      };
+      line.addEventListener("contextmenu", (e) => {
+        if (view?.size !== SIZE2.compact) return;
+        e.preventDefault();
+        press();
+      });
+      line.addEventListener("touchstart", () => {
+        clearTimeout(held2);
+        held2 = setTimeout(press, 550);
+      }, { passive: true });
+      for (const t of ["touchend", "touchmove", "touchcancel"]) line.addEventListener(t, () => clearTimeout(held2), { passive: true });
+    }
     if (item2.chat) chatRows.set(item2.chat, line);
     return kids ? el("div", {}, line, kids) : line;
   };
   let moreAt = null;
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
-  const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  let chose = null, choseAt = 0, rechose = false;
+  const tell = (id) => {
+    chose = id;
+    choseAt = performance.now();
+    rechose = false;
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  };
   const tellTheme = () => {
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
   };
@@ -13218,6 +13242,7 @@ ${state}`));
       send(ON.chat, i + 1);
       tell(p.id);
     } }, 0)));
+    if (view?.chat) chatRows.get(view.chat)?.setAttribute("aria-current", "true");
   };
   let begun = false;
   if (q) addEventListener("message", (event) => {
@@ -13320,7 +13345,13 @@ ${state}`));
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
-    wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    const current = typeof event.data.current === "string" ? event.data.current : "";
+    const fresh = chose !== null && performance.now() - choseAt < 4e3;
+    if (fresh && current !== chose && !rechose) {
+      rechose = true;
+      q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id: chose }, location.origin);
+    }
+    wanted = chats.findIndex((p) => p.id === (fresh ? chose : current)) + 1;
     tellUnread();
     drawChats();
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted);
@@ -13329,7 +13360,7 @@ ${state}`));
   const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND4.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND4.linux) })) }, 0))) }))];
   const tree = groups.flatMap((g) => {
     const rows = g.rows;
-    const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, g.title, icon("down", "i tw"));
+    const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, el("span", { class: "ht", text: g.title }), ...g.rows === work ? [el("span", { class: "hr", text: words("Recents") })] : [], icon("down", "i tw"));
     head.addEventListener("click", (e) => {
       e.stopPropagation();
       const shown2 = head.getAttribute("aria-expanded") !== "true";
@@ -13379,7 +13410,14 @@ ${state}`));
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn";
   acct.setAttribute("aria-haspopup", "menu");
-  acct.prepend(el("span", { class: "av", text: [...person][0] ?? "\xB7" }));
+  acct.prepend(el("span", { class: "av" }));
+  const letter = (who) => {
+    const av = acct.querySelector(".av");
+    const first = [...who][0];
+    if (first) av.textContent = first;
+    else av.replaceChildren(icon("person"));
+  };
+  letter(person);
   const newPill = el("button", { class: "newpill", type: "button" }, icon("plus"), el("span", { text: words("New chat") }));
   newPill.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -13398,7 +13436,7 @@ ${state}`));
     const shown2 = person || words("Prism ID");
     acct.title = shown2;
     acct.querySelector(".tt").textContent = shown2;
-    acct.querySelector(".av").textContent = [...person][0] ?? "\xB7";
+    letter(person);
     faceNow();
   };
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
