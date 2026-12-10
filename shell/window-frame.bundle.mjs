@@ -11173,15 +11173,6 @@ async function search(query, page = 1, { fetch: fetch2 = globalThis.fetch } = {}
   return { photos: (body.photos ?? []).map(photoOf).filter(Boolean), more: Boolean(body.more) };
 }
 var THEMES = Object.freeze(["immersive", "dark", "light"]);
-var THEME = "holo.theme";
-var themeOf = (value) => THEMES.includes(value) ? value : "immersive";
-var savedTheme = () => {
-  try {
-    return themeOf(localStorage.getItem(THEME));
-  } catch {
-    return "immersive";
-  }
-};
 var saved = () => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "null");
@@ -12876,7 +12867,7 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
 }
 
 // window-frame.mjs
-var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME2, tone: TONE, size: SIZE2 } = FRAME_CODES;
+var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
 var personNow = (storage = (() => {
   try {
@@ -12893,7 +12884,7 @@ var personNow = (storage = (() => {
   }
 };
 var ACTED_ON = /* @__PURE__ */ new Set(["Reduce motion"]);
-var THEME_NAME = Object.fromEntries(Object.entries(THEME2).map(([name, n]) => [n, name]));
+var THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
 var KEPT2 = "holo.theme";
 var say = (n) => n ? FRAME_SAYS[n - 1] : "";
 var sayNumber = (text3) => FRAME_SAYS.indexOf(text3) + 1;
@@ -13288,7 +13279,7 @@ ${state}`));
     send(ON.settings);
   }, "gear"), ...["Immersive", "Dark", "Light"].map((t) => item(t, () => {
     send(ON.close);
-    send(ON.theme, THEME2[t.toLowerCase()]);
+    send(ON.theme, THEME[t.toLowerCase()]);
   }, ICON_OF[t]))];
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
@@ -14234,7 +14225,7 @@ ${state}`));
     root.toggleAttribute("data-scrolled", (e.target.scrollTop ?? 0) > 36);
   }, true);
   const MENUS = [words("File"), words("Edit"), words("View"), words("Help")];
-  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME2[name]), held: wallHeld2 });
+  const picker = themePanel({ el, icon, words, modes: [["immersive", "Immersive", "image"], ["dark", "Dark", "moon"], ["light", "Light", "sun"]], onMode: (name) => send(ON.theme, THEME[name]), held: wallHeld2 });
   const barMenu = el("div", { class: "menu", id: "barmenu", role: "menu", hidden: "" });
   const menuBtns = MENUS.map((t, i) => {
     const b = el("button", { class: "mb", type: "button", "aria-haspopup": "menu", "aria-expanded": "false" }, t);
@@ -14326,7 +14317,7 @@ ${state}`));
       send(ON.close);
       open(GET_APP, "_blank", "noopener");
     }]] : []],
-    [["Immersive", () => send(ON.theme, THEME2.immersive), v.theme === THEME2.immersive], ["Dark", () => send(ON.theme, THEME2.dark), v.theme === THEME2.dark], ["Light", () => send(ON.theme, THEME2.light), v.theme === THEME2.light]]
+    [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]]
   ][n - 1];
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
   const SWITCH_OF = { "Reduce motion": "reduceMotion", "Ask before Q writes to your project": "askBeforeQWrites", "Ask before every command in a machine": "askBeforeEveryCommand", "Let agents read the Linux screen": "agentsReadLinuxScreen", "Size from this device": "sizeFromDevice", "Device biometrics": "deviceBiometrics" };
@@ -14353,7 +14344,7 @@ ${state}`));
   veil.addEventListener("click", (e) => {
     if (e.target === veil) send(ON.close);
   });
-  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME2.immersive], ["Dark", ON.theme, THEME2.dark], ["Light", ON.theme, THEME2.light]];
+  const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME.immersive], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]];
   const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
@@ -14901,10 +14892,10 @@ ${state}`));
     if (differs3("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(
       el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       ...v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => {
-        const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME2[t.toLowerCase()]), text: words(t) });
+        const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) });
         b.addEventListener("click", () => {
           send(ON.close);
-          send(ON.theme, THEME2[t.toLowerCase()]);
+          send(ON.theme, THEME[t.toLowerCase()]);
           send(ON.settings);
           send(ON.section, 1);
         });
@@ -15058,7 +15049,12 @@ ${state}`));
   };
   addEventListener("resize", sized2);
   send(ON.sized, Math.round(width()), host2);
-  send(ON.theme, THEME2[savedTheme()] ?? THEME2.dark);
+  let keptTheme = null;
+  try {
+    keptTheme = localStorage.getItem(KEPT2);
+  } catch {
+  }
+  send(ON.theme, THEME[keptTheme] ?? THEME.dark);
   return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain2, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
 
