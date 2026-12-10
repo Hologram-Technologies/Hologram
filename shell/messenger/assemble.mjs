@@ -45,7 +45,17 @@ const PATCHES = [
   ["S.rooms.filter(r => chipOf(S.flt, r)).sort(listOrder), inv =", "S.rooms.filter(r => chipOf(S.flt, r)).sort((x, y) => columnSection(x) - columnSection(y) || listOrder(x, y)), inv =", "the column is ordered by section, then as before"],
   ["i0 = items.length; for (let k = a; k < z; k++) row(rest[k]);", "i0 = items.length; for (let k = a; k < z; k++) { if (!F && !W.big && (k === 0 || columnSection(rest[k]) !== columnSection(rest[k - 1]))) sect(COLUMN[columnSection(rest[k])]); row(rest[k]); }", "a heading before each section that has a row"],
   ['>${rav(r)}\n      <span class="grow"><span class="t"><span class="n">${esc(r.name)}</span>', '>${r.dm ? rav(r) : `<span class="av hash" aria-hidden="true">#</span>`}\n      <span class="grow"><span class="t"><span class="n">${esc(r.name)}</span>', "a group's row carries a mark, a person's row their picture"],
-  ["function drawList() { qEnsure();", "function drawList() { qEnsure(); frameTell();", "each redraw of the list tells the frame, if framed and changed"],
+  ["function drawList() { qEnsure();", "function drawList() { qEnsure(); frameTell(); actTell();", "each redraw of the list tells the frame, if framed and changed"],
+  ['      <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}', '      ${firstOf ? `<div class="by"><b>${slot(isAgentMsg(e) ? "Your agent" : own ? "You" : n)}</b>${isAgentMsg(e) ? `<i class="ag" title="Signed by a device you marked as your agent. It acts under your membership; you did not send this personally.">not sent personally</i>` : ""}<span>${clock(e.ts)}</span></div>` : ""}<div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}', "the first message of a run carries one line with its author and time, for your own messages too"],
+  ["<button class=\"rxb\" data-rxb aria-label=\"React\" title=\"React\">${I.smile}</button>", "<div class=\"hb\" role=\"group\" aria-label=\"Message actions\"><button data-rxb aria-label=\"React\" title=\"React\">${I.smile}</button>${msgActs([e]).reply ? `<button data-hb=\"reply\" aria-label=\"Reply\" title=\"Reply\">${I.reply}</button>` : \"\"}${msgActs([e]).thread ? `<button data-hb=\"thread\" aria-label=\"Reply in thread\" title=\"Reply in thread\">${I.chat}</button>` : \"\"}<button data-act=\"more\" aria-label=\"More\" title=\"More\">${I.more}</button></div>", "a message's actions sit in one bar over it while the pointer is on it"],
+  ["else if ((b = q(\"[data-act]\"))) msgMore(q(\".msg\"), b);", "else if ((b = q(\"[data-hb]\"))) { const ev = evOf(q(\".msg\")); if (ev) doAct(b.dataset.hb, [ev]); }\n  else if ((b = q(\"[data-act]\"))) msgMore(q(\".msg\"), b);", "and the bar's reply and thread buttons run the same actions as the menu"],
+  ["<header><h3>Find a chat</h3></header><div class=\"c qs\"><input type=\"text\" id=\"q\" placeholder=\"Name of a person or group\" autocomplete=\"off\" autofocus><div id=\"qr\"></div></div>", "<header><h3>Find a chat</h3></header><div class=\"c qs kq\"><input type=\"text\" id=\"q\" placeholder=\"Search\" aria-label=\"Find a chat or a person\" autocomplete=\"off\" autofocus><div id=\"qr\"></div><div class=\"kh\" aria-hidden=\"true\"><span><b>↑</b><b>↓</b>Move</span><span><b>Enter</b>Open</span><span><b>Esc</b>Close</span></div></div>", "the finder opened by Ctrl+K is one wide overlay: a large field, the results, and the keys that work in it"],
+  ["rows = [...F.chats.slice(0, 8).map(r => [r.id, rav(r), r.name, r.dm ? \"Person\" : \"Group\"])", "rows = [...[...F.chats].sort((x, y) => (unread(y) > 0) - (unread(x) > 0)).slice(0, 8).map(r => [r.id, rav(r), r.name, unread(r) > 0 ? \"Unread\" : r.dm ? \"Person\" : \"Group\"])", "in the finder, chats with something unread come first and say so"],
+  ["    <nav id=\"rooms\"><div class=\"empty\" role=\"status\">", "    <button id=\"actBtn\" class=\"actrow\" data-activity><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/></svg><span class=\"grow\">Activity</span><i id=\"actN\"></i></button>\n    <nav id=\"rooms\"><div class=\"empty\" role=\"status\">", "Activity, above the sections: what waits on you, in one list"],
+  ["const x = { id, addr: a, status: \"sent\", rx: {} }", "const x = { id, addr: a, status: \"sent\", rx: {}, dev: t.device ? hx(t.device) : \"\" }", "a message keeps the address of the device that signed it, as the engine's event names it"],
+  ["class=\"msg${side ? \" own\" : \"\"}", "class=\"msg${isAgentMsg(e) ? \" agent\" : \"\"}${side ? \" own\" : \"\"}", "a message signed by a device you marked as your agent is drawn as the agent's"],
+  ["const firstOf = !groupsWith(!!prev && prev.from === e.from,", "const firstOf = !groupsWith(!!prev && prev.from === e.from && isAgentMsg(prev) === isAgentMsg(e),", "your agent's messages never join a run of your own: each run has one author line"],
+  ["e.notice ? 1 : 0, e.fwd ? 1 : 0,", "e.notice ? 1 : 0, isAgentMsg(e), e.fwd ? 1 : 0,", "and a message is drawn again when its device is marked or unmarked"],
   ['["files", "Links"], u &&', '["files", "Links"], ["access", "Access record"], u &&', "the room menu offers the access record"],
   ['a === "info" ? (S.panel = true, drawPanel()) :', 'a === "access" ? accessRecord(r) : a === "info" ? (S.panel = true, drawPanel()) :', "and opens it"],
   ['await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);', () => `await (async () => { const b = new Uint8Array(await (await fetch(new URL("../app.holo", HOME), { cache: "no-store" })).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); if (h !== ${JSON.stringify(named.sha256)}) throw new Error("the rules holo is not the one this page pins"); return (await import("../worker-runtime/index.mjs")).loadArchive(b); })();`, "the rules holo is checked against the page's pin before it is opened"],
@@ -143,6 +153,15 @@ const COLUMN = ["Invitations", "Favourites", "Groups", "People"];
 function columnSection(r) { return r.invite ? 0 : r.fav ? 1 : !r.dm ? 2 : 3; }
 // Whether the chat identity is the account's: the account record's Prism ID (a sha256 address) against the engine's own.
 function hologramBound() { const p = hologramPerson(); try { return !!(p && EN.me && p.prism === "sha256:" + EN.me.hex); } catch (e) { return false; } }
+// Activity: the conversations that wait on you (an invitation, something unread, a new reply in a thread), as one list.
+// It reads what the page already counts; it adds no record of its own and nothing leaves the device.
+function actWaits() { return S.rooms.filter(function (r) { return r.invite || unread(r) > 0 || (r.uc && r.uc.threads && Object.values(r.uc.threads).some(function (n) { return n > 0; })); }); }
+function actTell() { var el = document.getElementById("actN"); if (!el) return; var n = actWaits().length; el.textContent = n ? String(n) : ""; el.hidden = !n; }
+function activity() { var l = actWaits(), rows = l.map(function (r) { var u = r.invite ? 0 : unread(r), t = r.uc && r.uc.threads ? Object.values(r.uc.threads).filter(function (n) { return n > 0; }).length : 0;
+    var what = r.invite ? "Invitation" : [u ? u + (u === 1 ? " unread message" : " unread messages") : "", t ? t + (t === 1 ? " thread with new replies" : " threads with new replies") : ""].filter(Boolean).join(", ");
+    return '<button class="o" data-acgo="' + r.id + '"' + (t && !u ? ' data-th="1"' : "") + ">" + rav(r) + '<span class="grow"><b>' + slot(r.name) + '</b><small style="display:block">' + what + "</small></span></button>"; }).join("");
+  choose("Activity", rows || '<p class="ex" style="padding:8px 16px">Nothing waits on you.</p>', onPick("[data-acgo]", function (b) { var id = b.dataset.acgo, th = b.dataset.th; closeOverlay(); openRoom(id); if (th) card("threads"); }), document.getElementById("actBtn")); }
+document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-activity]"); if (b) setTimeout(activity, 0); });
 // When framed: tell the window frame the conversations as plain facts, and open one when it asks. Same origin, parent only.
 // The format is the frame owner's proposal and is not final: { hologramFrame: 1, type: "rooms", total, rooms: [{ id, name, section, unread, muted }] }.
 let frameSaid = "";
@@ -158,6 +177,15 @@ addEventListener("message", (e) => { if (e.source !== parent || parent === windo
 // inviting, removing, banning, unbanning, a change of power and the room's creation are decisions; a message, a removal of a
 // message and a setting are not. Names are plain text. Nothing here decides access: the room kernel did, and this only shows it.
 const accessDecision = (a) => (a <= 5 || a === 7 || a === 9) ? 1 : 0;
+// Agents, as far as the engine carries them today. Every event names the device that signed it, and a person's later
+// device is vouched for by one they already hold. That is all this code reads.
+// The engine has no mark saying a device is an agent, so the mark is yours, kept in this browser only, and only for
+// your own devices. Other people still see that device's messages under your name. Nothing here checks what an agent reads.
+var AGDEV = null;
+function agentDevs() { if (AGDEV) return AGDEV; try { var v = JSON.parse(localStorage.getItem("messenger.agents") || "{}"); AGDEV = v && typeof v === "object" ? v : {}; } catch (e) { AGDEV = {}; } return AGDEV; }
+function isAgentMsg(e) { return e && e.from === "me" && e.dev && agentDevs()[e.dev] === 1 ? 1 : 0; }
+function agentMark(dev, on) { if (!/^[0-9a-f]{8,128}$/.test(dev)) return; var a = agentDevs(); if (on) a[dev] = 1; else delete a[dev]; try { localStorage.setItem("messenger.agents", JSON.stringify(a)); } catch (e) {} S.epoch++; if (S.cur) drawTimeline(); }
+function myDevicesHere(r) { var seen = {}, out = []; for (var i = 0; i < r.ev.length; i++) { var e = r.ev[i]; if (e.from === "me" && e.dev && !seen[e.dev]) { seen[e.dev] = 1; out.push(e.dev); } } return out; }
 function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.room === "string" ? L.ev.unhex(r.room) : r.room;
   const who = (h) => h === EN.me.hex ? "You" : ((Object.values(U).find((u) => u.eid === h) || {}).n || h.slice(0, 8) + "…");
   const STATUS = ["Not in the room", "Invited", "Joined", "Left", "Banned"], DID = ["joined", "left", "invited", "removed", "banned", "lifted the ban on", "", "changed the power of", "", "created the room"];
@@ -169,7 +197,10 @@ function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.
   dialog("<header><h3>Access record</h3>" + CLOSE + "</header><div class='c access'><h4>In this room</h4><ul>" + li(members.map((m) => esc(who(m.member)) + " <small>" + (STATUS[m.status] || "Listed") + "</small>")) + "</ul>"
     + "<h4>In the path</h4><p>Nothing. Messages go device to device, sealed, each signed by its sender's device. A relay is used only to set up a connection.</p>"
     + "<h4>Every decision, in order</h4><ol>" + li(rows.map((x) => esc(x[0]) + " " + esc(x[1]) + " <small>device " + esc(x[2]) + "</small>")) + "</ol>"
-    + "<p><small>" + rows.length + " decisions, each a signed event the room's rules admitted. Refused ones are not kept.</small></p></div>"); }
+    + "<p><small>" + rows.length + " decisions, each a signed event the room's rules admitted. Refused ones are not kept.</small></p>"
+    + "<h4>Your devices that wrote here</h4><ul>" + (li(myDevicesHere(r).map((d) => "device " + esc(d.slice(0, 8)) + " <small>" + (agentDevs()[d] === 1 ? "marked as your agent" : "you") + "</small> <button class='agb' data-agdev='" + esc(d) + "' data-on='" + (agentDevs()[d] === 1 ? 0 : 1) + "'>" + (agentDevs()[d] === 1 ? "This is me" : "Mark as my agent") + "</button>")) || "<li>None yet.</li>") + "</ul>"
+    + "<p><small>The mark is kept in this browser only. Other people still see that device's messages under your name: the engine carries no agent mark. What an agent may read is not checked here.</small></p></div>",
+    (sc) => sc.addEventListener("click", (ev) => { const b = ev.target.closest("[data-agdev]"); if (!b) return; agentMark(b.dataset.agdev, b.dataset.on === "1"); closeOverlay(); accessRecord(r); })); }
 // The owner's decision: when the rules archive is refused or cannot be read, the page stops and says why. It does not go on
 // with its built-in copies, since whoever can replace the archive could otherwise choose that unverified state.
 // Everything on the page is made inert and covered. What is not stopped: the engine, if it had already started, still
@@ -229,6 +260,48 @@ const LOOK = `:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r
 :root.prism #list,:root.prism #you{border-right-color:var(--line)}
 :root.prism .bub{border-radius:14px}
 :root.prism #tl{max-width:920px;margin-inline:auto;width:100%}
+/* The look. One scale for corners; panels are cards on a darker ground; the open row is filled with the accent; a run of messages has one line naming its author. */
+.by{display:none}
+:root.prism{--r-chip:6px;--r-row:8px;--r-ctl:10px;--r-box:12px;--r-panel:14px;--row:34px;--pic:22px;--message:14px;--ui:Geist,Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root.prism.dark{--ground:#151312;--bg:#1e1c1b;--panel:#1e1c1b;--raise:#282624;--hover:#282624;--sel:#33302e;--ink:#f6f5f4;--ink2:#a6a4a2;--ink3:#8b8885;--line:#ffffff1a;--accent:#e7e5e3;--accent-ink:#1e1c1b}
+:root.prism.light{--ground:#f3f3ee;--bg:#ffffff;--panel:#ffffff;--raise:#ffffff;--hover:#eae9e1;--sel:#e0dfd6;--ink:#302b28;--ink2:#6b6660;--ink3:#7d7872;--line:#deddd4;--accent:#302b28;--accent-ink:#f3f3ee}
+:root.prism .by{display:flex;gap:8px;align-items:baseline;padding:0 6px 4px;font-size:12px;line-height:16px;color:var(--ink3)} :root.prism .by b{font-weight:600;color:var(--ink)} :root.prism .own .by{justify-content:flex-end}
+:root.prism .bub .nm,:root.prism .msg.first .meta>span:not([class]){display:none}
+:root.prism .bub,:root.prism .bub.tail,:root.prism .own .bub.tail{border-radius:var(--r-ctl);padding:8px 14px 6px} :root.prism .bub.tail:before{display:none}
+:root.prism:not(.immersive) .own .bub:not(.uns){--b:var(--sel)}
+:root.prism #rooms .rw{border-radius:var(--r-row)} :root.prism #rooms .ri{--pic:22px;height:var(--row);min-height:var(--row);margin-bottom:2px} :root.prism #rooms .ri .av,:root.prism #rooms .ri .meimg{width:var(--pic)!important;height:var(--pic)!important;min-width:0;flex:0 0 var(--pic);padding:0;border-radius:50%;box-sizing:border-box} :root.prism #rooms .ri.on{background:var(--sel)} :root.prism #rooms .ri.on .n,:root.prism #rooms .ri.on .av.hash{color:var(--ink)}
+:root.prism .sect{font-size:14px;color:var(--ink2);padding:14px 18px 6px}
+:root.prism #rooms .ri .n{font-size:14px} :root.prism #rooms .ri.on .n{font-weight:500}
+:root.prism #tl .day:not(.new){display:flex;align-items:center;gap:14px;padding:0 24px} :root.prism #tl .day:not(.new):before,:root.prism #tl .day:not(.new):after{content:"";flex:1;height:1px;background:var(--line)} :root.prism #tl .day:not(.new) span{background:none;box-shadow:none;color:var(--ink2);font-size:12px;padding:0}
+:root.prism .body a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+:root.prism .cbox{border-radius:var(--r-box)} :root.prism .search input{border-radius:var(--r-row)}
+/* The message box is one card: the text on top, its signs in a row under it, send inside at the right. */
+:root.prism #comp{padding:4px 16px 14px} :root.prism #comp .crow{position:relative;max-width:920px;margin-inline:auto}
+:root.prism .cbox{background:var(--raise);border:1px solid var(--line);padding:6px 8px 4px}
+:root.prism .cin{flex-wrap:wrap;align-items:center;min-height:0} :root.prism #ta{order:-1;flex:0 0 100%;padding:6px 6px 8px}
+:root.prism .cin .icon{width:30px;height:30px;border-radius:var(--r-row);color:var(--ink2)} :root.prism .cin .icon svg{width:18px;height:18px}
+:root.prism #send{position:absolute;right:8px;bottom:6px;width:30px;height:30px;border-radius:var(--r-row)} :root.prism #send svg{width:16px;height:16px} :root.prism #send:disabled{background:none;color:var(--ink3)}
+/* The actions of a message, over it while the pointer is on it: react, reply, reply in thread, the rest. Never on touch. */
+.hb{position:absolute;top:-14px;right:28px;z-index:2;display:flex;gap:2px;padding:2px;border-radius:var(--r-ctl,10px);background:var(--raise);border:1px solid var(--line);box-shadow:0 4px 14px #00000033;opacity:0;pointer-events:none;transition:opacity var(--t)}
+.msg:not(.own) .hb{right:auto;left:64px} .msg:hover .hb,.msg:focus-within .hb{opacity:1;pointer-events:auto} @media (hover:none){.hb{display:none}}
+.hb button{width:28px;height:28px;border-radius:var(--r-row,8px);display:grid;place-items:center;color:var(--ink2)} .hb button:hover{background:var(--hover);color:var(--ink)} .hb svg{width:16px;height:16px}
+:root.prism .chv{display:none}
+/* An agent's message: its own author line, a plain mark, squarer corners. */
+.ag{font-style:normal;font-size:11px;line-height:14px;padding:0 6px;border-radius:5px;border:1px solid var(--line);color:var(--ink2)} :root.prism .msg.agent .bub{border-radius:4px}
+.agb{margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--ink)} .agb:hover{background:var(--hover)}
+/* Activity row, and the finder as one wide overlay. */
+.actrow{display:none}
+:root.prism .actrow{display:flex;align-items:center;gap:10px;margin:2px 6px 0;width:calc(100% - 12px);height:var(--row);padding:0 10px;border-radius:var(--r-row);color:var(--ink2);font-size:14px;font-weight:500;text-align:left} :root.prism .actrow:hover{background:var(--hover);color:var(--ink)} :root.prism .actrow svg{flex:none;margin:0 2px}
+:root.prism .actrow i{font-style:normal;font-size:11px;font-weight:600;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
+:root.prism .dlg:has(>.kq){width:min(680px,100%);max-height:min(560px,100%);border-radius:var(--r-panel);border:1px solid var(--line)} :root.prism .dlg:has(>.kq)>header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root.prism .kq{padding:0;display:flex;flex-direction:column;min-height:0} :root.prism .kq #q{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:18px;padding:18px 20px;outline:none}
+:root.prism .kq #qr{padding:8px;overflow:auto;min-height:120px} :root.prism .kq #qr .o{border-radius:var(--r-row);min-height:40px} :root.prism .kq #qr .o.on{background:var(--hover)} :root.prism .kq #qr .sect{padding:8px 10px 4px}
+:root.prism .kh{display:flex;gap:18px;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px} :root.prism .kh span{display:flex;align-items:center;gap:6px} :root.prism .kh b{font:inherit;font-weight:500;font-size:11px;min-width:18px;padding:1px 5px;border-radius:5px;border:1px solid var(--line);color:var(--ink2);text-align:center}
+@media (min-width:900px){
+:root.prism:not(.immersive):not(.framed) body,:root.prism:not(.immersive):not(.framed) #app{background:var(--ground)}
+:root.prism:not(.immersive):not(.framed) #nav{background:none;border-right:0}
+:root.prism:not(.immersive):not(.framed) #list,:root.prism:not(.immersive):not(.framed) #you,:root.prism:not(.immersive):not(.framed) #room,:root.prism:not(.immersive):not(.framed) #panel{margin:8px 8px 8px 0;height:calc(100% - 16px);border:0;border-radius:var(--r-panel);background:var(--bg);overflow:hidden}
+}
 `;
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(`${u}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };

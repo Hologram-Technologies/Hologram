@@ -140,3 +140,22 @@ Two changes replace the earlier pass-through policy. Neither is the full rewrite
 - `worker-runtime/node-crypto-shim.mjs`: copied unchanged from holo-messenger's `try/vendor/` at the recorded commit, one level above the directory the check compares.
 
 - The licence texts of the carried parts are in `licences/`, copied unchanged from the repositories they came from.
+
+### What the page draws differently from the carried client
+
+All of it is in `assemble.mjs`: style appended to the page's own, and the changes listed in PATCHES. Each was tried once in a browser on one computer, with one test identity.
+
+- Colours, corners and typeface are the shell's (`shell/shell.css`): corners 6, 8, 10, 12 and 14; panels are cards on a darker ground. Only the dark theme was looked at.
+- The first message of a run carries one line with its author and the time, for your own messages too. The open conversation's row is filled; rows are 34 high.
+- The message box is one card: the text on top, its signs under it, send inside at the right.
+- While the pointer is on a message a bar shows react, reply, reply in thread and more. The thread opens in the side panel the client already had. Never shown on touch.
+- Ctrl+K opens the client's finder as one wide overlay with the keys that work in it. Chats with something unread are listed first; that ordering was not tried with an unread chat.
+- An Activity row lists the conversations that wait on you (an invitation, unread messages, new replies in a thread), from counts the page already keeps. It was seen only when empty.
+- Each message keeps the address of the device that signed it, read from the engine's event. In a room's access record you can mark one of your own devices as your agent. Its messages are then drawn under "Your agent", marked "not sent personally", and never joined to a run of your own. Tried by marking and unmarking the one device of the test identity.
+
+Not done, and not to be read into the above:
+
+- The agent mark is kept in this browser only and covers only your own devices. The engine carries no such mark, so other people see that device's messages under your name, and you cannot tell another person's agent from that person.
+- Nothing here checks what an agent may read.
+- The rules the page follows for these (one author line per run, an agent's message never shown as sent personally) are hand copies. The page does not ask a built archive for them.
+- No link to a single message, no mention or format signs in the message box, no record of mentions or reactions for Activity.
