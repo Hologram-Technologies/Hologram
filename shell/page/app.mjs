@@ -8,6 +8,7 @@
 // The one status rule: every answer carries the label (BLAKE3) of the model text it was computed from, and a
 // status is read only from answers whose label equals the label of the text now on screen.
 import { setMarkup, scriptURL } from "./dom.mjs";
+import { filmLoud, filmStarts, reducedMotion } from "./film-rule.mjs";
 import { politeFetch, politeState } from "./polite.mjs";
 import { createArrange } from "./arrange.mjs";
 import { kappa } from "./vendor/prism-code-0.11.14/src/blake3.mjs";
@@ -910,6 +911,8 @@ async function filmOf(name, cat, words) {
 }
 function matchFilm() {
   if (!film || !home.on || home.reading || !s.code?.fns) return;
+  // No film starts by itself for a person whose system asks for reduced motion (film-rule.mjs); they press play.
+  if (!filmStarts({ reducedMotion: reducedMotion() })) return;
   const words = home.query.trim(), cat = home.chosen, name = words || (cat ? CATEGORIES[cat - 1] : "For you"), key = `${cat}|${words.toLowerCase()}`;
   if (key === watch.key) return;
   const t0 = performance.now();
@@ -919,7 +922,7 @@ function matchFilm() {
     watch.welcomed = true;
     const fns = s.code.fns; let visits = 0; try { visits = Number(localStorage.getItem(VISITS_KEY)) || 0; localStorage.setItem(VISITS_KEY, String(visits + 1)); } catch {}
     if (fns.welcome && fns.opening && Number(fns.welcome(BigInt(visits))) === 1 && centre()) {
-      const id = fns.opening(), loud = fns.loud ? Number(fns.loud(BigInt(visits))) === 1 : false;
+      const id = fns.opening(), loud = filmLoud({ loud: fns.loud ? Number(fns.loud(BigInt(visits))) === 1 : false, framed });
       watch.key = key; watch.shut = null; watch.name = "Welcome"; watch.list = [];
       const it = { headline: "", url: where("video page", { ID: id }), section: 7, media: { kind: "video", frame: { ask: "player frame", words: { ID: id, ORIGIN: location.origin } } } };
       timed(youtube("YouTube", [id]).read(), 1200).then((r) => { it.headline = r.items[0]?.headline ?? ""; }).catch(() => {}).then(() => {
