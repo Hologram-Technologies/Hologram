@@ -336,3 +336,15 @@ test("a watch with no since waits on the last look's root for that machine; a ro
   assert.deepEqual(waited, [["ubuntu", "r1"]]);
   assert.equal((await one(t, "machine.watch", { since: "forged" }, "read")).result.error, "machine.since");
 });
+
+test("after the first look only what changed is sent; full: true sends the whole screen again", async () => {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  const asked = [];
+  d.look = async (id, o = {}) => { asked.push(o); return o.since ? { width: 800, height: 600, root: "r1", same: true } : { png: "QUJD", width: 800, height: 600, root: "r1" }; };
+  const t = await tools(d);
+  assert.ok((await one(t, "machine.look", {}, "read")).result.png, "the first look is whole");
+  assert.equal((await one(t, "machine.look", {}, "read")).result.same, true, "the next is only what changed");
+  assert.ok((await one(t, "machine.look", { full: true }, "read")).result.png);
+  assert.deepEqual(asked, [{}, { since: "r1" }, {}]);
+});
