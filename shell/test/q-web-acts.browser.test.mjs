@@ -169,7 +169,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       // It only reads: kept at once, with no "keep" from the person.
       const t0 = Date.now();
       await say("section 1");
-      await chat.locator(".thread").getByText(/Done from the skill "section 1": web.part/).waitFor({ timeout: 30_000 });
+      await chat.locator(".thread").getByText(/heading: A page of the web/).first().waitFor({ timeout: 30_000 });
       console.log(`# ${name}: skill made from two model runs and kept at once; ran in ${Date.now() - t0} ms; model asked ${prompts.length - asked} times after keeping it`);
       assert.equal(prompts.length, asked, "the kept skill ran with no model");
       assert.deepEqual(errors, []);

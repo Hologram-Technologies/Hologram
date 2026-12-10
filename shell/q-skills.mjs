@@ -34,6 +34,10 @@ const FROM = Object.freeze(["person", "model", "agent"]);
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const enc = new TextEncoder(), dec = new TextDecoder();
 
+// A small fixed set of words that mean the same in a request: used only when nothing fits as written.
+const SAME = Object.freeze({ which: "what", show: "list", display: "list", get: "list", the: "my", our: "my", are: "is", have: "is", got: "is", machine: "machines", file: "files", skill: "skills", tab: "tabs", page: "pages" });
+export const canon = (w) => SAME[w] ?? w;
+
 /** Words as compared: lower case, spaces collapsed, ends trimmed, one end mark dropped (as agent-phrases.mjs). */
 export const wordsOf = (text) => String(text ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/[.!?]$/, "").trim().split(" ").filter(Boolean);
 const isHole = (s) => s && typeof s === "object" && Number.isInteger(s.hole);
@@ -221,7 +225,25 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     }
     if (found.length) return found;
     for (const s of seeds) { const calls = expand(s.record, words); if (calls) found.push({ label: s.label, record: s.record, calls, seed: true }); }
-    return found;
+    if (found.length) return found;
+    // Loose, only when nothing fits exactly: first a small fixed set of synonyms on both sides, then a skill whose fixed
+    // words differ from these in one place. Either is used only when exactly one skill fits, and the answer says which.
+    const all = [...(await keptEntries()).filter((e) => e.record), ...seeds];
+    const syn = words.map(canon);
+    // A hole keeps the word as written; only fixed words are compared through the synonyms.
+    const bySyn = all.map((e) => ({ e, calls: e.record.words.length === words.length ? expand({ ...e.record, words: e.record.words.map((s) => (isHole(s) ? s : { lit: canon(String(s.lit)) })) }, e.record.words.map((s, i) => (isHole(s) ? words[i] : syn[i]))) : null })).filter((x) => x.calls);
+    if (bySyn.length === 1) return [{ label: bySyn[0].e.label, record: bySyn[0].e.record, calls: bySyn[0].calls, loose: "the same words" }];
+    const near = [];
+    for (const e of all) {
+      const slots = e.record.words;
+      if (slots.length !== syn.length || slots.filter((s) => !isHole(s)).length < 2) continue;
+      let off = -1, bad = false;
+      slots.forEach((s, i) => { if (!isHole(s) && canon(String(s.lit)) !== syn[i]) { if (off >= 0) bad = true; off = i; } });
+      if (bad || off < 0) continue;
+      const calls = expand(e.record, slots.map((s, i) => (i === off ? String(s.lit) : words[i])));
+      if (calls) near.push({ label: e.label, record: e.record, calls, loose: "one word apart" });
+    }
+    return near.length === 1 ? near : [];
   }
   /** The one skill the words fit, with its calls; null for none, or for more than one (no guessing between skills). */
   async function match(text) { const found = await fitting(text); return found.length === 1 ? found[0] : null; }
@@ -293,6 +315,8 @@ export function skillSettings(skills) {
   return Object.freeze({
     match: (text) => skills.match(text),
     nearest: (text) => (skills.nearest ? skills.nearest(text) : []),
+    byLabel: (label, text) => (skills.byLabel ? skills.byLabel(label, text) : null),
+    alias: (words, label, as) => (skills.alias ? skills.alias(words, label, as) : null),
     fromRun: (run) => skills.fromRun(run),
     asks: (record, tool) => callAsks(record, tool),
     keepWords: (text) => KEEP.includes(wordsOf(text).join(" ")),
@@ -499,4 +523,30 @@ export async function publication(skills, store) {
   const index = JSON.stringify({ schema: "hologram.skills-index/1", skills: Object.keys(texts).sort() });
   const { label } = await store.putBlob(new TextEncoder().encode(index));
   return { index, label, texts };
+}
+
+// ---- Saying a result in words, by rule ------------------------------------------------------------------------------
+const plain = (v) => (v === null || v === undefined ? "" : typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v));
+const short = (s, most = 200) => { const one = String(s).replace(/\s+/g, " ").trim(); return one.length > most ? `${one.slice(0, most - 1)}…` : one; };
+/**
+ * A tool's result as readable text, with no model: text as it is; a list as one line per item (an object item as its
+ * name-like field, then its other short fields); an object as "field: value" lines. At most `most` lines.
+ */
+export function sayResult(result, most = 20) {
+  if (result === null || result === undefined) return "";
+  if (typeof result !== "object") return short(plain(result), 2000);
+  const item = (x) => {
+    if (x === null || typeof x !== "object") return short(plain(x));
+    const head = x.name ?? x.title ?? x.id ?? x.label ?? x.path ?? null;
+    const rest = Object.entries(x).filter(([k, v]) => !["name", "title", "id", "label", "path"].includes(k) || (head === null)).filter(([, v]) => v !== null && typeof v !== "object").slice(0, 4).map(([k, v]) => `${k} ${short(plain(v), 60)}`);
+    return [head === null ? null : short(plain(head), 80), ...rest].filter(Boolean).join(", ");
+  };
+  if (Array.isArray(result)) {
+    if (!result.length) return "Nothing.";
+    return [...result.slice(0, most).map((x) => `- ${item(x)}`), ...(result.length > most ? [`… and ${result.length - most} more`] : [])].join("\n");
+  }
+  const keys = Object.keys(result).filter((k) => !["untrusted", "note"].includes(k));
+  const list = keys.find((k) => Array.isArray(result[k]));
+  if (keys.length === 1 && list) return sayResult(result[list], most);
+  return keys.slice(0, most).map((k) => (Array.isArray(result[k]) ? `${k}:\n${sayResult(result[k], 10).split("\n").map((l) => `  ${l}`).join("\n")}` : typeof result[k] === "object" && result[k] !== null ? `${k}: ${item(result[k])}` : `${k}: ${short(plain(result[k]))}`)).join("\n");
 }
