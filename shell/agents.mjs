@@ -112,6 +112,16 @@ const showSubject = () => {
   chip.hidden = !subject.name; chip.textContent = subject.name; chip.title = subject.text;
 };
 let atHome = false;
+// The frame draws Home over this page only while the conversation shows nothing: it is told whenever that changes,
+// whatever put something there (a message, the talk card, an approval).
+if (FRAMED) $("chat").addEventListener("load", () => {
+  const thread = $("chat").contentDocument?.querySelector(".thread");
+  if (!thread) return;
+  let was = null;
+  const tell = () => { const some = thread.childElementCount > 0; if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
+  new MutationObserver(tell).observe(thread, { childList: true });
+  tell();
+});
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
@@ -120,6 +130,8 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
   // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
   if (event.data.type === "keys") { $("customize").click(); return; }
+  // Q's mark pressed in the frame: the person's own press, so the panel presses its microphone button as they would.
+  if (event.data.type === "talk") { post({ type: "talk" }); return; }
   if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); return; }
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
