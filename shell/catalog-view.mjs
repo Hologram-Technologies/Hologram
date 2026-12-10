@@ -65,6 +65,8 @@ export function shellOf(at) {
 }
 /** The address of the shell's project page for a repository, from the shell's origin (shellOf); a relative one when that is this page's. */
 export const runOf = (address, zones = [], shell = null) => (addressOf(address) === address ? `${shell ? `${shell}/` : "./"}project.html?github=${encodeURIComponent(address)}&embed=1&view=preview&hideNavigation=1&zenMode=1${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
+/** The project page for a repository as a page of its own: preview only, with the page's bar (title, status, Start clean). */
+export const pageOf = (address, zones = [], shell = null) => (addressOf(address) === address ? `${shell ? `${shell}/` : "./"}project.html?github=${encodeURIComponent(address)}&view=preview${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
 /** 1234 as "1.2k", 48211 as "48k". */
 export const countOf = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(Math.max(0, Math.trunc(n) || 0)));
 /**

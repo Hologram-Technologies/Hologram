@@ -22,6 +22,12 @@ const el = (tag, props = {}, ...children) => { const node = Object.assign(docume
 const body = document.body;
 
 // ---- the frame of the page ----
+// "Start clean" for a repository: the same page again with clean=1, which starts a new space for this person and source.
+function startClean0() {
+  const b = el("button", { type: "button", className: "clean", textContent: "Start clean", title: "Open this repository in a new, empty space: what it stored before stays in the old one" });
+  b.addEventListener("click", () => { const at = new URL(location.href); at.searchParams.set("clean", "1"); location.assign(at); });
+  return b;
+}
 const title = el("span", { className: "title", textContent: "Holospace project" });
 const status = el("span", { className: "status", textContent: "waiting for a project" });
 const nav = el("nav", { ariaLabel: "Files" });
@@ -31,7 +37,7 @@ const terminal = el("pre", { className: "terminal", ariaLabel: "Terminal" });
 const address = el("input", { ariaLabel: "Preview address", value: "" });
 const screen = el("div", { className: "screen" });
 body.append(
-  el("header", {}, title, status),
+  el("header", {}, title, status, ...(params.get("github") ? [startClean0()] : [])),
   el("main", {}, nav, el("section", { className: "editor" }, tabs, text, terminal), el("section", { className: "preview" }, el("div", { className: "bar" }, address), screen)),
 );
 screen.append(el("p", { textContent: "No server yet." }));

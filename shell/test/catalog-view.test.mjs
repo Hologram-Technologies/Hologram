@@ -67,5 +67,6 @@ test("catalogue: on an origin of its own, the project page is opened from the sh
   assert.equal(shellOf(`http://page.${k}.localhost:4173/catalog.html`), "http://localhost:4173");
   assert.equal(shellOf("https://hologram-technologies.github.io/Hologram/catalog.html"), "https://hologram-technologies.github.io");
   assert.equal(shellOf("http://page.short.localhost:4173/"), "http://page.short.localhost:4173");
+  assert.equal((await import("../catalog-view.mjs")).pageOf("a/b", [], "http://localhost:4173"), "http://localhost:4173/project.html?github=a%2Fb&view=preview");
   assert.equal(runOf("a/b", [], "http://localhost:4173"), "http://localhost:4173/project.html?github=a%2Fb&embed=1&view=preview&hideNavigation=1&zenMode=1");
 });

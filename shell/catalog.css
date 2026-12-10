@@ -17,7 +17,7 @@ html, body { margin: 0; background: var(--ground); }
 :root[data-framed] [data-surface-id="gh-title"] { visibility: hidden; }
 #gh-field { grid-column: 2; width: 61.8%; min-width: 233px; height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
 #gh-field::placeholder { color: var(--faint); }
-#gh-field:focus-visible, #root button:focus-visible, .gc-close:focus-visible, .gc-clean:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#gh-field:focus-visible, #root button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* the side list */
 [data-surface-id="gh-side"] { grid-column: 1; position: sticky; top: 21px; max-height: calc(100vh - 42px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }
@@ -57,7 +57,6 @@ html, body { margin: 0; background: var(--ground); }
 .gc-top { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; margin-top: 5px; }
 .gc-face { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 5px; background: var(--lift); object-fit: cover; }
 .gc-face[hidden] { display: block; visibility: hidden; }
-.gc-name-of { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
 .gc-owner { font-style: normal; color: var(--accent); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
 .gc-about { color: var(--soft); font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .gc-meta { display: flex; flex-wrap: nowrap; gap: 13px; margin-top: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
@@ -65,14 +64,6 @@ html, body { margin: 0; background: var(--ground); }
 #root button[data-surface-id="gh-more"][hidden] { display: none; }
 
 /* the running app */
-.gc-stage { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 34px 1fr; background: #0c0d10; color: #f4f5f7; font: 13px/1.618 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-.gc-stage[hidden] { display: none; }
-.gc-bar { display: flex; gap: 13px; align-items: center; justify-content: space-between; padding: 0 13px; border-bottom: 1px solid #1f232a; }
-.gc-ends { display: flex; gap: 8px; }
-.gc-clean { height: 21px; padding: 0 13px; border: 1px solid #353b45; border-radius: 5px; background: transparent; color: inherit; font: 600 13px/21px Inter, system-ui, sans-serif; cursor: pointer; }
-.gc-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gc-close { height: 21px; padding: 0 13px; border: 0; border-radius: 5px; background: #1f232a; color: inherit; font: 600 13px/21px Inter, system-ui, sans-serif; cursor: pointer; }
-.gc-app { width: 100%; height: 100%; border: 0; background: #fff; }
 
 @media (prefers-reduced-motion: reduce) { .gc-card, [data-surface-id="gh-shelves"] > button, [data-surface-id="gh-grid"] { transition: none; } }
 @media (max-width: 1220px) { .gc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
