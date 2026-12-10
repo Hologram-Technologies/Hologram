@@ -353,8 +353,17 @@
   function drawThread() {
     // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
     thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
+    let marked = null;
     for (const m of state.thread) {
       if (m.role === "user") {
+        // A small time marker before a turn sent at least 15 minutes after the last one marked (shown on a phone only,
+        // agents-panel.css): "Today 11:19", or the day's date. A turn restored from before has no time and no marker.
+        if (Number.isFinite(m.at) && (marked === null || m.at - marked >= 15 * 60000)) {
+          marked = m.at;
+          const when = new Date(m.at), today = new Date().toDateString() === when.toDateString();
+          const clock = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          thread.append(el("div", { class: "turn-time", text: today ? `Today ${clock}` : `${when.toLocaleDateString([], { day: "numeric", month: "short" })} ${clock}` }));
+        }
         thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
           el("div", { class: "text", text: m.text }),
           m.waits ? el("div", { class: `waits ${m.waits}`, text: m.waits === "queue" ? `Queued: sent when ${AGENT} finishes` : m.waits === "now" ? `Sending now: ${AGENT} takes it at its next step` : `Sent to ${AGENT} while it worked` }) : null,
@@ -546,7 +555,7 @@
     const pills = state.pills.slice();
     const busy = state.running != null;
     const steer = busy && now ? "now" : "queue";
-    state.thread.push({ role: "user", text, pills, id, mode: state.mode, ...(busy ? { waits: steer } : {}) });
+    state.thread.push({ role: "user", text, pills, id, mode: state.mode, at: Date.now(), ...(busy ? { waits: steer } : {}) });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.pills = []; input.value = "";
     if (!busy) {
