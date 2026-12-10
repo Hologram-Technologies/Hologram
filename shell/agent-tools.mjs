@@ -448,7 +448,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
         effect: EFFECTS.includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
-        consent: caller.consent?.has?.(c.id) ? "fresh" : "none", controls: caller.controls === true ? "yes" : "no",
+        // Own with asking off (the pairing runs everything): untrusted content read earlier does not bring back the card.
+        consent: caller.consent?.has?.(c.id) ? "fresh" : caller.mode === "everything" ? "own" : "none", controls: caller.controls === true ? "yes" : "no",
       }];
     });
     const answers = await askAll(kernels, facts);

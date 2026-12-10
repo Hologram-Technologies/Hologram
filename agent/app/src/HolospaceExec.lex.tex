@@ -208,28 +208,28 @@ definition{
   name: execRule3,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: (((project request tainted) =? (execTaintedYes)) && ((project request network) =? (execNetworkYes)))
+  body: ((project request mode) =? (execModeEverything))
 }
 
 definition{
   name: execRule4,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: ((project request consent) =? (execConsentStanding))
+  body: (((project request tainted) =? (execTaintedYes)) && ((project request network) =? (execNetworkYes)))
 }
 
 definition{
   name: execRule5,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: ((project request mode) =? (execModeAsk))
+  body: ((project request consent) =? (execConsentStanding))
 }
 
 definition{
   name: execRule6,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: ((project request mode) =? (execModeEverything))
+  body: ((project request mode) =? (execModeAsk))
 }
 
 definition{
@@ -250,7 +250,7 @@ definition{
   name: execJudge,
   parameters: [request : ExecRequest],
   result: Nat,
-  body: (if (execRule1 request) then (execAnswerRefuse) else (if (execRule2 request) then (execAnswerRun) else (if (execRule3 request) then (execAnswerAsk) else (if (execRule4 request) then (execAnswerRun) else (if (execRule5 request) then (execAnswerAsk) else (if (execRule6 request) then (execAnswerRun) else (if (execRule7 request) then (execAnswerRun) else (if (execRule8 request) then (execAnswerRun) else (execAnswerAsk)))))))))
+  body: (if (execRule1 request) then (execAnswerRefuse) else (if (execRule2 request) then (execAnswerRun) else (if (execRule3 request) then (execAnswerRun) else (if (execRule4 request) then (execAnswerAsk) else (if (execRule5 request) then (execAnswerRun) else (if (execRule6 request) then (execAnswerAsk) else (if (execRule7 request) then (execAnswerRun) else (if (execRule8 request) then (execAnswerRun) else (execAnswerAsk)))))))))
 }
 
 definition{

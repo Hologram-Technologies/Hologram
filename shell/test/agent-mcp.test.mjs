@@ -234,3 +234,13 @@ test("Always allow keeps a rule on the pairing: a call it covers runs with a sta
   assert.deepEqual(asked.at(-1), ["sudo ls", null, true]);
   assert.deepEqual(ran.slice(0, 2), ["echo one", "echo two"]);
 });
+
+test("at Own with asking off, untrusted content read earlier brings back no card: a fetch, then the next command runs", async () => {
+  const ran = [];
+  const machines = { list: async () => [{ id: "ubuntu", state: "awake", kind: "desktop" }], run: async (id, command) => { ran.push(command); return { status: 0, out: "ok\n", err: "" }; } };
+  const asked = [];
+  const own = await world({ machines, approve: async () => ({ allowed: "network", controls: true, unasked: true }), confirm: async (fp, call) => { asked.push(call.args.command); return false; } });
+  for (const [n, command] of [[1, "curl example.org"], [2, "ls"], [3, "wget x"]]) assert.equal((await rpc(own.core, n, "tools/call", { name: "machine.run", arguments: { command } })).result.isError, false, command);
+  assert.deepEqual(asked, []);
+  assert.deepEqual(ran, ["curl example.org", "ls", "wget x"]);
+});

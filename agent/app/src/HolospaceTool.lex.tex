@@ -54,6 +54,8 @@ definition{name: toolConsentNone, parameters: [], result: Nat, body: 0}
 
 definition{name: toolConsentFresh, parameters: [], result: Nat, body: 1}
 
+definition{name: toolConsentOwn, parameters: [], result: Nat, body: 2}
+
 definition{name: toolControlsNo, parameters: [], result: Nat, body: 0}
 
 definition{name: toolControlsYes, parameters: [], result: Nat, body: 1}
@@ -172,7 +174,7 @@ definition{
   name: toolParseConsent,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (toolConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (toolConsentFresh)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (toolConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (toolConsentFresh)) else (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (toolConsentOwn)) else (ctor Option.none [Nat]))))
 }
 
 definition{
