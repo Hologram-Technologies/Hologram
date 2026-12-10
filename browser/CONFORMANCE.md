@@ -29,7 +29,8 @@ The three honesty levels (R2):
 | `BROWSER-07` | `build` | Only web pages load, no page is given a device, and a popup becomes a Hologram tab or nothing | `HologramBrowser.no_page_but_the_web_s_ever_loads`, `HologramBrowser.no_page_is_ever_given_a_device`, `HologramBrowser.a_popup_is_a_hologram_tab_or_nothing` |
 | `BROWSER-08` | `build` | An action outside the twelve is refused | `BrowserActProofs.an_action_outside_the_set_is_refused` |
 | `BROWSER-10` | `build` | An agent never submits a form without asking the person, and only on a page it has seen as it is now | `BrowserActProofs.an_agent_never_submits_a_form_without_asking`, `BrowserActProofs.an_agent_never_submits_a_page_it_has_not_seen_as_it_is` |
-| `BROWSER-09` | `build` | A request that is not five bytes is refused | `BrowserActProofs.an_action_outside_the_set_is_refused`, refuses with `refused: a request is five bytes: who, action, host granted, page untrusted, snapshot current` |
+| `BROWSER-11` | `build` | With public read on, an agent opens and reads any site, still never acts on one the person did not grant, and an open after untrusted text still asks | `BrowserActProofs.with_public_read_an_agent_reads_any_site`, `BrowserActProofs.with_public_read_an_agent_opens_any_site_from_a_clean_session`, `BrowserActProofs.with_public_read_an_open_after_untrusted_text_still_asks`, `BrowserActProofs.public_read_never_lets_an_agent_act_on_a_site_not_granted` |
+| `BROWSER-09` | `build` | A request that is not six bytes is refused | `BrowserActProofs.an_action_outside_the_set_is_refused`, refuses with `refused: a request is six bytes: who, action, host granted, page untrusted, snapshot current, public read` |
 
 ## Cited authorities
 

@@ -131,7 +131,8 @@ export function withWebTools(tools, { web, names = null, hands = null, granted =
     // A page that is not on the web (a Hologram screen, the names page) is Hologram's own: its site is granted.
     const onPage = (where) => !/^https?:\/\//i.test(String(where ?? "")) || isGranted(hostOf(String(where)));
     const browser = (verb, site, fresh = true) => {
-      const answer = browserAct({ who: "agent", verb, granted: site, tainted: tainted(), fresh });
+      // Public read is the person's highest run mode: an agent may then open and read sites not granted, never act on them.
+      const answer = browserAct({ who: "agent", verb, granted: site, tainted: tainted(), fresh, publicRead: runOf(caller) === "everything" });
       if (answer === "go") return null;
       if (answer === "ask") return caller?.consent?.has?.(c.id) ? null : { id: c.id, name: c.name, answer: "ask" };
       if (answer === "snapshot again") return refuse("the page is not as your snapshot saw it: take a new one with browser_snapshot, then act on that");
@@ -193,7 +194,7 @@ export function withWebTools(tools, { web, names = null, hands = null, granted =
       }
       if (c.name === "web.patch") return { id: c.id, name: c.name, answer: "ok", result: await web.patch(Array.isArray(input.patches) ? input.patches : []) };
       // Each redirect of a page Q opens is judged by the person's grant before it is followed (web-page.mjs webFetch).
-      const read = c.name === "web.open" ? await web.open(typed, { hop: (h) => isGranted(String(h).toLowerCase()) }) : await web.read();
+      const read = c.name === "web.open" ? await web.open(typed, { hop: (h) => runOf(caller) === "everything" || isGranted(String(h).toLowerCase()) }) : await web.read();
       // The page as it was reached, not as it was asked for: a granted site that redirects to one not granted is
       // refused here, and its text is not given back (the request to the other site has already been made).
       if (c.name === "web.read") { const stop = browser("read", onPage(read?.url)); if (stop) return stop; }

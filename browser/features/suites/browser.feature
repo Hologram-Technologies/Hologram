@@ -68,8 +68,15 @@ Feature: browser
     Then an agent's submit on a granted page is put to the person, or sent back for a new snapshot
     And prism-code build replays an agent's submit, answered ask, and a stale one, answered snapshot again
 
+  @BROWSER-11 @build
+  Scenario: With public read on, an agent opens and reads any site, still never acts on one the person did not grant, and an open after untrusted text still asks
+    Given the model in app/src/BrowserAct.lex.tex
+    When prism-code check has Lean's kernel prove the four public read theorems of BrowserActProofs
+    Then reads go on any site, acts and files on a site not granted are refused, and a tainted open asks
+    And prism-code build replays a public read, answered go, a click on a site not granted, refused, and a tainted open, answered ask
+
   @BROWSER-09 @build @rejects
-  Scenario: A request that is not five bytes is refused
+  Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex
     When the request is four bytes
-    Then the answer is the refusal that names the five bytes a request is
+    Then the answer is the refusal that names the six bytes a request is

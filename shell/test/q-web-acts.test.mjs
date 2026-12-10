@@ -61,7 +61,7 @@ test("the person's own browsing still follows moves as a browser does", async ()
 // The tools, on stand-in hands: a snapshot with two links and a button, and a page with three parts.
 const YAML = '- heading "Docs"\n- link "Sign in" [url=https://a.org/login] [ref=e3]\n- button "Search" [ref=e7]\n- link "About us" [url=https://a.org/about] [ref=e9]\n- link "About the team" [url=https://b.org/team] [ref=e11]';
 const PAGE = "w0 heading: Docs\nw1 text: Start here. Then more.\nw2 subheading: Install\nw3 text: Run the installer.\nw4 subheading: Use\nw5 text: Open it.";
-function setup({ grantedHosts = ["a.org"], tainted = false, at = "https://a.org/" } = {}) {
+function setup({ grantedHosts = ["a.org"], tainted = false, at = "https://a.org/", mode = "auto" } = {}) {
   const did = [];
   const session = { tainted };
   const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
@@ -73,7 +73,7 @@ function setup({ grantedHosts = ["a.org"], tainted = false, at = "https://a.org/
     patch: async () => ({}),
   };
   const hands = { snapshot: async () => ({ where: at, snapshot: "s1", yaml: YAML, kind: "web page" }), act: async (a) => { did.push(["act", a.act, a.ref, a.snapshot]); return { done: true }; } };
-  const tools = withWebTools(base, { web: pageWeb, hands, granted: () => grantedHosts, mode: () => "everything" });
+  const tools = withWebTools(base, { web: pageWeb, hands, granted: () => grantedHosts, mode: () => mode });
   const caller = (consent = []) => ({ allowed: "network", scope: "all", consent: new Set(consent) });
   return { tools, did, caller };
 }
@@ -125,6 +125,13 @@ test("parts: 0 is the outline, N the Nth part, next the one after the last read,
   assert.equal((await call(t, "web.part", { part: 2 })).result.text, "Run the installer.");
   assert.equal((await call(t, "web.part", { next: true })).result.heading, "Use");
   assert.equal((await call(t, "web.part", { part: 9 })).result.note, "the page has 3 parts");
+});
+
+test("at the person's highest run mode (public read), a page not granted is read; a click there is still refused", async () => {
+  const own = setup({ at: "https://c.org/", mode: "everything" });
+  assert.equal((await call(own, "web.part", { part: 1 })).answer, "ok");
+  assert.equal((await call(own, "web.follow", { words: "sign in" })).answer, "refuse");
+  assert.deepEqual(own.did, []);
 });
 
 test("parts of a page the person did not grant are refused", async () => {

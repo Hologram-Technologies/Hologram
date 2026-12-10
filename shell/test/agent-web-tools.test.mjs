@@ -135,7 +135,7 @@ test("the Browser's rules: an old snapshot is taken again, a site not granted is
   };
   const session = { tainted: false };
   const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
-  const tools = withWebTools(base, { web: { read: async () => ({ url: where, page: "w1 text" }) }, hands, granted: () => ["example.org"], mode: () => "everything" });
+  const tools = withWebTools(base, { web: { read: async () => ({ url: where, page: "w1 text" }) }, hands, granted: () => ["example.org"], mode: () => "auto" });
   const caller = (consent = []) => ({ allowed: "network", scope: "all", consent: new Set(consent) });
 
   const [old] = await tools.call([{ id: "a", name: "browser_click", input: { snapshot: "blake3:before", ref: "w6" } }], caller());
@@ -163,7 +163,7 @@ test("an open of a granted site that lands on another site is refused, and its t
   const session = { tainted: false };
   const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
   const web = { open: async () => ({ url: "https://elsewhere.example.net/landing", label: "blake3:cc", page: "w1 secret text" }) };
-  const tools = withWebTools(base, { web, granted: () => ["example.org"], mode: () => "everything" });
+  const tools = withWebTools(base, { web, granted: () => ["example.org"], mode: () => "auto" });
   const [r] = await tools.call([{ id: "a", name: "web.open", input: { url: "https://example.org/go" } }], { allowed: "network", scope: "all", consent: new Set() });
   assert.equal(r.answer, "refuse");
   assert.equal(JSON.stringify(r).includes("secret text"), false);
@@ -174,7 +174,7 @@ test("an open that lands on plain http, or names no web address, is refused with
     const session = { tainted: false };
     const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
     const web = { open: async () => ({ url: landed, label: "blake3:cc", page: "w1 secret text" }) };
-    const tools = withWebTools(base, { web, granted: () => ["example.org"], mode: () => "everything" });
+    const tools = withWebTools(base, { web, granted: () => ["example.org"], mode: () => "auto" });
     const [r] = await tools.call([{ id: "a", name: "web.open", input: { url: "https://example.org/" } }], { allowed: "network", scope: "all", consent: new Set() });
     assert.equal(r.answer, "refuse", String(landed));
     assert.equal(JSON.stringify(r).includes("secret text"), false);

@@ -95,10 +95,17 @@ statement = "An agent never submits a form without asking the person, and only o
 theorems = ["BrowserActProofs.an_agent_never_submits_a_form_without_asking", "BrowserActProofs.an_agent_never_submits_a_page_it_has_not_seen_as_it_is"]
 
 [[id]]
+id = "BROWSER-11"
+level = "build"
+suite = "browser"
+statement = "With public read on, an agent opens and reads any site, still never acts on one the person did not grant, and an open after untrusted text still asks"
+theorems = ["BrowserActProofs.with_public_read_an_agent_reads_any_site", "BrowserActProofs.with_public_read_an_agent_opens_any_site_from_a_clean_session", "BrowserActProofs.with_public_read_an_open_after_untrusted_text_still_asks", "BrowserActProofs.public_read_never_lets_an_agent_act_on_a_site_not_granted"]
+
+[[id]]
 id = "BROWSER-09"
 level = "build"
 suite = "browser"
-statement = "A request that is not five bytes is refused"
+statement = "A request that is not six bytes is refused"
 theorems = ["BrowserActProofs.an_action_outside_the_set_is_refused"]
-failure = "refused: a request is five bytes: who, action, host granted, page untrusted, snapshot current"
+failure = "refused: a request is six bytes: who, action, host granted, page untrusted, snapshot current, public read"
 negative = "BROWSER-09"

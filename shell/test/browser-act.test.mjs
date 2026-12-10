@@ -35,6 +35,15 @@ test("an agent reads a granted page without asking (BROWSER-06); action 12 is re
   for (const t of [0, 1]) for (const f of [0, 1]) assert.equal(actJudge(1, 1, 1, t, f), 0);
   for (const [who, , g, t, f] of all) assert.equal(actJudge(who, 12, g, t, f), 2);
 });
+test("with public read on, an agent opens and reads any site, never acts there, and a tainted open asks (BROWSER-11)", () => {
+  for (const t of [0, 1]) for (const f of [0, 1]) {
+    for (const v of [1, 2, 3, 4, 8]) assert.equal(actJudge(1, v, 0, t, f, 1), 0);
+    for (const v of [5, 6, 7, 9, 10, 11]) assert.equal(actJudge(1, v, 0, t, f, 1), 2);
+    assert.equal(actJudge(1, 0, 0, t, f, 1), t === 1 ? 1 : 0);
+    for (let v = 0; v <= 12; v += 1) assert.equal(actJudge(1, v, 0, t, f, 0), 2, "with it off, nothing on a site not granted");
+    for (let v = 0; v <= 12; v += 1) assert.equal(actJudge(1, v, 1, t, f, 1), actJudge(1, v, 1, t, f, 0), "on a granted site it changes nothing");
+  }
+});
 test("an agent submits a form only on the person's word, and only on a current snapshot (BROWSER-10)", () => {
   for (const t of [0, 1]) { assert.equal(actJudge(1, 11, 1, t, 1), 1); assert.equal(actJudge(1, 11, 1, t, 0), 3); assert.equal(actJudge(1, 11, 0, t, 1), 2); }
   for (const g of [0, 1]) for (const t of [0, 1]) for (const f of [0, 1]) assert.notEqual(actJudge(1, 11, g, t, f), 0);
@@ -42,6 +51,7 @@ test("an agent submits a form only on the person's word, and only on a current s
 test("in words, as the agent tools ask it", () => {
   assert.equal(browserAct({ who: "agent", verb: "click", granted: true, tainted: false, fresh: false }), "snapshot again");
   assert.equal(browserAct({ who: "agent", verb: "fly", granted: true, tainted: false, fresh: true }), "refuse");
+  assert.equal(browserAct({ who: "agent", verb: "read", granted: false, tainted: false, fresh: true, publicRead: true }), "go");
   assert.equal(VERBS.length, 12);
   assert.equal(browserAct({ who: "agent", verb: "submit", granted: true, tainted: false, fresh: true }), "ask");
 });
