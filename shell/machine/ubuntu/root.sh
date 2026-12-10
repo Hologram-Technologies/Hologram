@@ -78,6 +78,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='sh "'"$here"'/look.sh" "$1"' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-tree" "$1/usr/local/bin/holo-tree" && install -D -m 644 "'"$here"'/holo-tree.desktop" "$1/etc/xdg/autostart/holo-tree.desktop"' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
+  --customize-hook='install -D -m 755 "'"$here"'/holo-tidy" "$1/usr/local/bin/holo-tidy" && install -D -m 644 "'"$here"'/holo-tidy.desktop" "$1/etc/xdg/autostart/holo-tidy.desktop"' \
   --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
