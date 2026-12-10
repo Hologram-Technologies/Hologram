@@ -92,9 +92,9 @@
     "account",
     "arrive"
    ],
-   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
-   "sha256": "sha256:a28f98ab3e239b1ca03fee52d835d48c9f67f9a6b28fe878f9d11b7aaabf0311",
-   "vectors": 594,
+   "blake3": "blake3:597d6c9c8e7c9f1fba3c7ffcd62b6aaa4f1f0387aa52688fff176a1ef6b24b7a",
+   "sha256": "sha256:a4df2e534187b5945643eff22fa95add5ef0361f18bd428010a8f3a27abf6fd1",
+   "vectors": 597,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
