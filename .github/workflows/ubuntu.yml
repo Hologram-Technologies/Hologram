@@ -13,6 +13,9 @@ on:
       mem_mib:
         description: "The machine's RAM, MiB (hologram-hv holds at most 3072)"
         default: "3072"
+      cpus:
+        description: "The machine's processors (the runner has 4)"
+        default: "4"
       publish:
         description: "Make a release of the image if everything holds (yes or no)"
         default: "no"
@@ -27,6 +30,7 @@ env:
   HV_COMMIT: eba76f8c47b2c080b37396a16235b2c0cbd17f8e
   SCREEN: ${{ inputs.screen || '1920x1080' }}
   MEM_MIB: ${{ inputs.mem_mib || '3072' }}
+  CPUS: ${{ inputs.cpus || '4' }}
   # The names Ubuntu's apt and snapd need (Canonical's own lists); hologram-hv lets a listed name's subdomains through.
   ALLOW: archive.ubuntu.com,security.ubuntu.com,api.snapcraft.io,dashboard.snapcraft.io,login.ubuntu.com,snapcraftcontent.com
 jobs:
@@ -126,8 +130,8 @@ jobs:
           cd "$RUNNER_TEMP/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
-            --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 --sleep \
-            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; systemd-analyze critical-chain holo-desktop.service 2>&1 | tail -7; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; echo "splash_unit $(systemctl is-active holo-splash) $(systemctl show -p ExecMainStatus --value holo-splash)"; echo "splash_theme $(plymouth-set-default-theme 2>/dev/null || sed -n s/^Theme=//p /etc/plymouth/plymouthd.conf)"; echo "splash_started_s $(systemd-analyze blame 2>/dev/null | sed -n "s/ holo-splash.service//p" | tr -d " ")"; journalctl -b -u holo-splash --no-pager -o cat | tail -6; echo "splash_log_lines $(wc -l < /run/plymouth-debug.log 2>/dev/null)"; echo "splash_shown $(grep -q "Using ./usr/share/plymouth/themes/hologram. as working directory" /run/plymouth-debug.log && ! grep -q "can.t show splash" /run/plymouth-debug.log && grep -q "showing splash screen" /run/plymouth-debug.log && echo 1 || echo 0)"; grep -E "showing splash screen|can.t show|Trying old|got quit|quitting|idle|deactivat|hiding|retain" /run/plymouth-debug.log 2>/dev/null | cut -c1-150 | tail -16; journalctl -b -u holo-desktop -u holo-splash --no-pager -o short-monotonic | cut -c1-170 | head -14; journalctl -b --no-pager -o short-monotonic | grep -i -E "kwin|drm|plymouth" | cut -c1-170 | head -24; journalctl -b --no-pager -o short-monotonic | grep -m1 -i "virtio_gpu\|virtio-gpu"; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 SHELL=/bin/bash setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked' \
+            --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 --sleep \
+            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; systemd-analyze critical-chain holo-desktop.service 2>&1 | tail -7; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; echo "splash_unit $(systemctl is-active holo-splash) $(systemctl show -p ExecMainStatus --value holo-splash)"; echo "splash_theme $(plymouth-set-default-theme 2>/dev/null || sed -n s/^Theme=//p /etc/plymouth/plymouthd.conf)"; echo "splash_started_s $(systemd-analyze blame 2>/dev/null | sed -n "s/ holo-splash.service//p" | tr -d " ")"; journalctl -b -u holo-splash --no-pager -o cat | tail -6; echo "splash_log_lines $(wc -l < /run/plymouth-debug.log 2>/dev/null)"; echo "splash_shown $(grep -q "Using ./usr/share/plymouth/themes/hologram. as working directory" /run/plymouth-debug.log && ! grep -q "can.t show splash" /run/plymouth-debug.log && grep -q "showing splash screen" /run/plymouth-debug.log && echo 1 || echo 0)"; grep -E "showing splash screen|can.t show|Trying old|got quit|quitting|idle|deactivat|hiding|retain" /run/plymouth-debug.log 2>/dev/null | cut -c1-150 | tail -16; journalctl -b -u holo-desktop -u holo-splash --no-pager -o short-monotonic | cut -c1-170 | head -14; journalctl -b --no-pager -o short-monotonic | grep -i -E "kwin|drm|plymouth" | cut -c1-170 | head -24; journalctl -b --no-pager -o short-monotonic | grep -m1 -i "virtio_gpu\|virtio-gpu"; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 SHELL=/bin/bash setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked; echo seen_cpus $(nproc); echo seen_$(grep MemTotal /proc/meminfo)' \
             > screen.txt 2> console.log || echo "hv_screen_exit $?" >> screen.txt
           cat screen.txt
           tail -n 60 console.log
@@ -176,7 +180,7 @@ jobs:
           cd "$RUNNER_TEMP/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
           sudo env HV_SECCOMP=kill timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
-            --screen "$SCREEN" --mem "$MEM_MIB" --cpus 4 --allow "$ALLOW" \
+            --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --allow "$ALLOW" \
             --setup 'export DEBIAN_FRONTEND=noninteractive; uname -r; . /etc/os-release; echo "$PRETTY_NAME"; t=$(date +%s); apt-get update -q 2>&1 | tail -2; apt-get install -y -q hello 2>&1 | tail -1; echo "apt_s $(( $(date +%s) - t ))"; hello && echo APT-OK; t=$(date +%s); (cd /tmp && apt-get download -q libreoffice-core 2>&1 | tail -1; ls -l /tmp/*.deb | cut -d" " -f5); echo "apt_download_s $(( $(date +%s) - t ))"; t=$(date +%s); snap wait system seed.loaded 2>&1 | tail -1; echo "snap_seed_s $(( $(date +%s) - t ))"; t=$(date +%s); snap install hello-world 2>&1 | tail -1; echo "snap_s $(( $(date +%s) - t ))"; snap list 2>&1 | tail -4; snap changes 2>&1 | tail -3; /snap/bin/hello-world && echo SNAP-OK; aa-status 2>/dev/null | head -2; if timeout 8 bash -c "exec 3<>/dev/tcp/example.com/80" 2>/dev/null; then echo UNLISTED-REACHED; else echo UNLISTED-REFUSED; fi' \
             > net.txt 2> net-console.log || echo "hv_screen_exit $?" >> net.txt
           cat net.txt
@@ -186,7 +190,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/ubuntu"
           base=$(sed -n 's/^base //p' import.txt)
-          sudo env HV_SECCOMP=kill timeout 600 "$RUNNER_TEMP/bin/hv" bench --store "$RUNNER_TEMP/store" --base "$base" --mem "$MEM_MIB" --cpus 4 \
+          sudo env HV_SECCOMP=kill timeout 600 "$RUNNER_TEMP/bin/hv" bench --store "$RUNNER_TEMP/store" --base "$base" --mem "$MEM_MIB" --cpus "$CPUS" \
             > bench.txt 2> bench-console.log || echo "hv_bench_exit $?" >> bench.txt
           cat bench.txt
       - name: What stage one asks, answered
@@ -195,6 +199,8 @@ jobs:
           cd "$RUNNER_TEMP/ubuntu"
           v() { sed -n "s/^$1 //p" "$2" 2>/dev/null | head -n 1; }
           settled=$(v desktop_settled_s screen.txt)
+          seen_cpus=$(sed -n 's/^app| seen_cpus //p' screen.txt | head -n 1)
+          seen_kib=$(sed -n 's/^app| seen_MemTotal: *\([0-9]*\) kB.*/\1/p' screen.txt | head -n 1)
           {
             echo "## Ubuntu 26.04 on hologram-hv (KVM on this runner)"
             echo
@@ -219,12 +225,18 @@ jobs:
             echo "| apt install | $(grep -c '^setup| APT-OK' net.txt 2>/dev/null) |"
             echo "| apt download of one package, s | $(v 'setup| apt_download_s' net.txt) |"
             echo "| snap seed wait, s / snap install, s | $(v 'setup| snap_seed_s' net.txt) / $(v 'setup| snap_s' net.txt) |"
+            echo "| processors asked, seen in the guest | $CPUS, $seen_cpus |"
+            echo "| memory asked MiB, seen in the guest MiB | $MEM_MIB, $((${seen_kib:-0} / 1024)) |"
             echo "| key press to frame, ms median | $(v key_to_frame_ms_median screen.txt) |"
             echo "| window drag, guest frames a second | $(v drag_guest_fps screen.txt) |"
             echo "| snap install | $(grep -c '^setup| SNAP-OK' net.txt 2>/dev/null) |"
             echo "| unlisted name refused | $(grep -c '^setup| UNLISTED-REFUSED' net.txt 2>/dev/null) |"
             echo "| base disk bytes read by a boot and the workload | $(v base_disk_bytes_read bench.txt) |"
           } | tee summary.md >> "$GITHUB_STEP_SUMMARY"
+          # What was asked is what the guest sees: the engine once gave less than was asked without saying so. Processors
+          # exactly; memory no more than asked and no less than 93% of it (the kernel keeps some for itself: 2966 of 3072).
+          echo "asked $CPUS processors and $MEM_MIB MiB; the guest sees ${seen_cpus:-none} and ${seen_kib:-none} kB"
+          [ "$seen_cpus" = "$CPUS" ] && [ "${seen_kib:-0}" -le $((MEM_MIB * 1024)) ] && [ "${seen_kib:-0}" -ge $((MEM_MIB * 1024 * 93 / 100)) ] || { echo "the guest does not see what was asked"; exit 1; }
           # The stage holds only if the desktop drew, apt and snap installed, and an unlisted name was refused.
           grep -q '^app| splash_shown 1' screen.txt && grep -q '^app| splash_unit active' screen.txt && [ -n "$settled" ] && grep -q '^setup| APT-OK' net.txt && grep -q '^setup| SNAP-OK' net.txt && grep -q '^setup| UNLISTED-REFUSED' net.txt
       # Asked for by the owner (2026-12-08, "Yes, publish"); only by hand or by a commit that says

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://relay.gethologram.ai https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* http://localhost:* ipc: http://ipc.localhost; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://relay.gethologram.ai https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ipc: http://ipc.localhost; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<script src="./old-webview.js"></script>
+<script src="./modern-syntax.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -109,6 +111,7 @@
       <li class="sep" data-linux-image hidden></li>
       <li data-linux-image hidden><button type="button" data-linux="alpine"><b>Linux: Alpine</b></button></li>
       <li data-linux-image hidden><button type="button" data-linux="ubuntu"><b>Linux: Ubuntu</b></button></li>
+      <li data-linux-image hidden><button type="button" id="linux-agent-btn"><b>Connect an agent to Linux…</b></button></li>
     </ul>
   </div>
 
@@ -340,6 +343,7 @@
 <div id="windows" aria-live="off"></div>
 <div id="front-app" hidden></div>
 <div id="linux-entry" hidden></div>
+<div id="linux-agent" role="dialog" aria-label="Agent and your Linux machine" hidden></div>
 
 <button type="button" id="q-btn" class="q-corner" aria-label="Ask Q" title="Ask Q (Ctrl+Shift+Space)">
   <span class="q-orb" aria-hidden="true"><img src="./q/orb-192.webp" alt="" draggable="false"><canvas></canvas></span>

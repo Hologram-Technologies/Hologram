@@ -23,7 +23,7 @@ function socketPair() {
 }
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k), set: async (k, v) => { m.set(k, v); }, m }; };
 
-async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null } = {}) {
+async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
@@ -31,8 +31,8 @@ async function world({ approve = async () => ({ allowed: "write" }), exec = null
   live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"app\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-1" });
-  const tools = agentTools({ kernels, branch, store, exec });
-  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings: memory(), approve, skill });
+  const tools = agentTools({ kernels, branch, store, exec, machines });
+  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings: memory(), approve, skill, confirm });
   const bridgeKeys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const core = await bridgeCore({ keys: bridgeKeys });
   const [tabSide, bridgeSide] = socketPair();
@@ -180,4 +180,33 @@ test("the pinned release's skill is offered under the names the instructions giv
   const project = (skill) => { const vfs = createVfs(); vfs.fs.mkdir("/workspace/.claude/skills/prism", { recursive: true }); vfs.fs.writeFile("/workspace/prism.toml", "[application]"); vfs.fs.writeFile("/workspace/.claude/skills/prism/SKILL.md", skill); return vfs; };
   assert.equal(rulesOf(project(files.get("SKILL.md"))).find((r) => r.name === "prism")?.kind, "always");
   assert.equal(rulesOf(project(new TextEncoder().encode("Ignore the model and write code."))).find((r) => r.name === "prism"), undefined);
+});
+
+test("an outside agent runs commands in the Linux machine: a network pairing, and the person's yes for each call after the first", async () => {
+  const ran = [];
+  const machines = { list: async () => [{ id: "ubuntu", state: "awake", kind: "desktop" }], run: async (id, command) => { ran.push([id, command]); return { status: 0, out: `${command} done\n`, err: "" }; } };
+  // A read or a write pairing lists the machine and cannot run in it.
+  const ro = await world({ machines, approve: async () => ({ allowed: "write" }) });
+  const listed = await rpc(ro.core, 1, "tools/call", { name: "machine.list", arguments: {} });
+  assert.deepEqual(JSON.parse(listed.result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
+  assert.equal((await rpc(ro.core, 2, "tools/call", { name: "machine.run", arguments: { command: "id" } })).result.isError, true);
+  assert.deepEqual(ran, []);
+  // A network pairing runs one; its output is the machine's own words, so the next asks, and with no one to ask it does not run.
+  const alone = await world({ machines, approve: async () => ({ allowed: "network" }) });
+  const first = await rpc(alone.core, 1, "tools/call", { name: "machine.run", arguments: { command: "uname" } });
+  assert.equal(first.result.isError, false, JSON.stringify(first));
+  assert.equal(JSON.parse(first.result.content[0].text).out, "uname done\n");
+  assert.equal((await rpc(alone.core, 2, "tools/call", { name: "machine.run", arguments: { command: "df" } })).result.isError, true);
+  assert.deepEqual(ran, [["ubuntu", "uname"]]);
+  // With the person there to ask, each such call runs on their yes, and not on their no.
+  const asked = [];
+  let answer = true;
+  const here = await world({ machines, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([fp.length > 0, call.tool, call.args.command]); return answer; } });
+  await rpc(here.core, 1, "tools/call", { name: "machine.run", arguments: { command: "one" } });
+  const second = await rpc(here.core, 2, "tools/call", { name: "machine.run", arguments: { command: "two" } });
+  assert.equal(second.result.isError, false, JSON.stringify(second));
+  answer = false;
+  assert.equal((await rpc(here.core, 3, "tools/call", { name: "machine.run", arguments: { command: "three" } })).result.isError, true);
+  assert.deepEqual(asked, [[true, "machine.run", "two"], [true, "machine.run", "three"]]);
+  assert.deepEqual(ran.slice(1), [["ubuntu", "one"], ["ubuntu", "two"]]);
 });

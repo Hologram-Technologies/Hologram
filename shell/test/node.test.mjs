@@ -50,6 +50,21 @@ function theirs(files, argv, env = {}) {
 }
 
 const CORPUS = {
+  "buffer: Blob, File, atob and btoa are the module's too": { "main.js": `
+const { Blob, File, atob, btoa, Buffer: B } = require("buffer");
+console.log(typeof Blob, typeof File, btoa("hi"), atob("aGk="), new Blob(["ab"]).size, B === Buffer, new File(["x"], "n.txt").name);
+` },
+  "child_process.spawnSync: a command that cannot be started is an ENOENT in the result, not a throw": { "main.js": `
+const r = require("child_process").spawnSync("no-such-command-anywhere", ["x"]);
+console.log(r.status, r.error && r.error.code, typeof r.pid);
+` },
+  "repl is a module a program may name": { "main.js": `
+const repl = require("repl");
+console.log(typeof repl.start, typeof repl.REPLServer, Array.isArray(repl.builtinModules), require("module").builtinModules.includes("repl"));
+` },
+  "a SyntaxError in a required file names the file": { "main.js": `
+try { require("./bad.js"); } catch (error) { console.log(error.name, String(error.stack).includes("bad.js")); }
+`, "bad.js": `const a = ;` },
   "console and util.format": { "main.js": `
 const util = require("util");
 console.log("plain", 1, true, null, undefined);
@@ -960,4 +975,19 @@ test("stream: a Transform given its own final still ends its readable side, as N
   const code = `const { PassThrough } = require("stream"); const order = []; const p = new PassThrough({ final(cb) { order.push("final"); cb(); } }); p.on("data", (d) => order.push("data:" + d)); p.on("end", () => console.log(order.join(" "))); p.write("a"); p.end("b");`;
   const { out } = await ours({ "main.js": code }, ["main.js"]);
   assert.equal(out, "data:a data:b final\n");
+});
+
+test("node's own options before the script: --env-file fills the environment, a missing file ends with 9, others are passed over", async () => {
+  const files = { ".env": "A=1\nB=\"two words\"\n# a comment\nGREETING=from-file\n", "main.js": `console.log(process.env.A, process.env.B, process.env.GREETING, process.argv.slice(2).join());` };
+  for (const argv of [["--env-file=.env", "main.js", "x"], ["--env-file", ".env", "main.js"], ["--no-warnings", "--env-file-if-exists=none.env", "main.js"], ["--env-file=none.env", "main.js"]]) {
+    const mine = await ours(files, argv, { GREETING: "hi" });
+    const node = theirs(files, argv, { GREETING: "hi" });
+    assert.deepEqual([mine.out, mine.code], [node.out, node.code], argv.join(" "));
+  }
+});
+
+test("what a program writes just before process.exit() reaches the live tree", async () => {
+  const { code, vfs } = await ours({ "main.js": `const fs = require("fs");\nfs.mkdirSync("out");\nfs.writeFileSync("out/a.txt", "kept");\nprocess.exit(0);` }, ["main.js"]);
+  assert.equal(code, 0);
+  assert.equal(vfs.fs.readFile("/w/out/a.txt", "utf8"), "kept");
 });
