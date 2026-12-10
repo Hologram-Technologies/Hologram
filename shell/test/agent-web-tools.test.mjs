@@ -180,3 +180,13 @@ test("an open that lands on plain http, or names no web address, is refused with
     assert.equal(JSON.stringify(r).includes("secret text"), false);
   }
 });
+
+test("a paired caller is judged in its own run mode: at Own with asking off a read goes with no card; a caller with none uses the page's", async () => {
+  const manual = setup({ mode: "ask" });
+  const own = { allowed: "network", scope: "all", consent: new Set(), mode: "everything" };
+  assert.equal((await manual.tools.call([{ id: "a", name: "web.read", input: {} }], own))[0].answer, "ok");
+  assert.equal((await manual.tools.call([{ id: "b", name: "web.read", input: {} }], { ...own, mode: undefined }))[0].answer, "ask");
+  assert.equal((await manual.tools.call([{ id: "c", name: "web.read", input: {} }], { ...own, mode: "nonsense" }))[0].answer, "ask");
+  // still: a host nobody granted is refused, whatever the mode
+  assert.equal((await manual.tools.call([{ id: "d", name: "web.open", input: { url: "elsewhere.example" } }], own))[0].answer, "refuse");
+});

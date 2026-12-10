@@ -83,6 +83,9 @@ const hostOf = (text) => { try { return new URL(/^https?:\/\//i.test(text) ? tex
  */
 export function withWebTools(tools, { web, names = null, hands = null, granted = () => [], mode = () => "ask", allowlist = () => [], decide = driveTable, tainted = () => tools.session?.tainted === true }) {
   const own = (name) => Object.hasOwn(WEB_TOOLS, name);
+  // The run mode a call is judged in: the paired caller's own (an outside agent at Own with asking off carries
+  // "everything"), as agent-tools.mjs judges it, else the page's run mode.
+  const runOf = (caller) => (["ask", "allowlist", "auto", "everything"].includes(caller?.mode) ? caller.mode : mode());
   async function one(c, caller) {
     const spec = WEB_TOOLS[c.name];
     const input = c.input ?? {};
@@ -95,7 +98,7 @@ export function withWebTools(tools, { web, names = null, hands = null, granted =
     const host = spec.action === "navigate" ? (/^https?:\/\//i.test(typed) || /^[\w-]+(\.[\w-]+)+/.test(typed) ? hostOf(typed) : "lite.duckduckgo.com") : null;
     // The names page is Hologram's own, and reaches only the hosts its policy names: asked as a granted destination.
     const destination = c.name === "web.ask" ? "granted" : spec.action !== "navigate" ? "own" : host && granted().map((h) => String(h).toLowerCase()).includes(host) ? "granted" : "other";
-    const said = await decide({ target: "view", action: spec.action, destination, mode: driveMode(mode()), listed: allowlist().includes(c.name) ? "yes" : "no", session: tainted() ? "tainted" : "clean", secret: "no" });
+    const said = await decide({ target: "view", action: spec.action, destination, mode: driveMode(runOf(caller)), listed: allowlist().includes(c.name) ? "yes" : "no", session: tainted() ? "tainted" : "clean", secret: "no" });
     if (said === "refuse") return refuse(destination === "other" ? `${host ?? typed} is not a host the person granted: they can open it in the Browser tab, or add it under Web pages in Customize` : undefined);
     if (said === "ask" && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask" };
     if (said !== "do" && said !== "ask") return refuse();
@@ -121,7 +124,7 @@ export function withWebTools(tools, { web, names = null, hands = null, granted =
         const url = linked?.includes("[url=") ? linked.slice(linked.indexOf("[url=") + 5, linked.indexOf("]", linked.indexOf("[url="))) : null;
         if (c.name === "browser_click" && url) {
           const to = hostOf(url);
-          const go = await decide({ target: "view", action: "navigate", destination: to && granted().map((h) => String(h).toLowerCase()).includes(to) ? "granted" : "other", mode: driveMode(mode()), listed: allowlist().includes(c.name) ? "yes" : "no", session: tainted() ? "tainted" : "clean", secret: "no" });
+          const go = await decide({ target: "view", action: "navigate", destination: to && granted().map((h) => String(h).toLowerCase()).includes(to) ? "granted" : "other", mode: driveMode(runOf(caller)), listed: allowlist().includes(c.name) ? "yes" : "no", session: tainted() ? "tainted" : "clean", secret: "no" });
           if (go === "refuse") return refuse(`${to} is not a host the person granted: they can open it in the Browser tab, or add it under Web pages in Customize`);
           if (go === "ask" && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask" };
         }
