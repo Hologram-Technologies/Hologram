@@ -208,7 +208,7 @@ function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.
     + "<h4>Every decision, in order</h4><ol>" + li(rows.map((x) => esc(x[0]) + " " + esc(x[1]) + " <small>device " + esc(x[2]) + "</small>")) + "</ol>"
     + "<p><small>" + rows.length + " decisions, each a signed event the room's rules admitted. Refused ones are not kept.</small></p>"
     + "<h4>Your devices that wrote here</h4><ul>" + (li(myDevicesHere(r).map((d) => "device " + esc(d.slice(0, 8)) + " <small>" + (agentDevs()[d] === 1 ? "marked as your agent" : "you") + "</small> <button class='agb' data-agdev='" + esc(d) + "' data-on='" + (agentDevs()[d] === 1 ? 0 : 1) + "'>" + (agentDevs()[d] === 1 ? "This is me" : "Mark as my agent") + "</button>")) || "<li>None yet.</li>") + "</ul>"
-    + "<p><small>The mark is kept in this browser only. Other people still see that device's messages under your name: the engine carries no agent mark. What an agent may read is not checked here.</small></p></div>",
+    + "<p><small>The mark is kept in this browser only. Other people still see that device's messages under your name: the engine carries no agent mark. What an agent may read is not checked here. Who sent a message is not checked either: any message, under anyone's name, may have come from that person's agent.</small></p></div>",
     (sc) => sc.addEventListener("click", (ev) => { const b = ev.target.closest("[data-agdev]"); if (!b) return; agentMark(b.dataset.agdev, b.dataset.on === "1"); closeOverlay(); accessRecord(r); })); }
 // The owner's decision: when the rules archive is refused or cannot be read, the page stops and says why. It does not go on
 // with its built-in copies, since whoever can replace the archive could otherwise choose that unverified state.

@@ -158,5 +158,6 @@ Not done, and not to be read into the above:
 
 - The agent mark is kept in this browser only and covers only your own devices. The engine carries no such mark, so other people see that device's messages under your name, and you cannot tell another person's agent from that person.
 - Nothing here checks what an agent may read.
+- Who sent a message is not checked. Every message reads as its person's own, including one an agent wrote from a device nobody marked; the room's access record says so.
 - The rules the page follows for these (one author line per run, an agent's message never shown as sent personally) are hand copies. The page does not ask a built archive for them.
 - No link to a single message, no mention or format signs in the message box, no record of mentions or reactions for Activity.
