@@ -8,8 +8,16 @@
 // hashed again. The summary can say "held" for a name that is not (about 1 in 1600 at 16 bits and 8 positions a name), never the
 // reverse: the view asks again for a piece it lacks, and a tile it lacks restarts that picture whole. The same
 // reconciliation of two sets of content names that hologram-compute's KappaSync does between peers.
-import { labelOf } from "./store.mjs";
 import { blake3, toHex } from "./hash.mjs";
+import { asLabel } from "./kappa-cid.mjs";
+import { encode, cidOfBlock, Link } from "./kappa-blocks.mjs";
+
+// A piece is one canonical DAG-CBOR block whose children are CID links, named by the block's CIDv1 (UOR Containers,
+// afflom/containers at b859324443a6e43c3d3f19560a063127d60d33aa, as reference only); the wire carries it as JSON.
+const linked = (kids) => kids.map((k) => new Link(k));
+export const blockOfPiece = (r) => encode(r[0] === "d" ? ["d", r[1] ? new Link(r[1]) : null, r[2] ?? []] : r[0] === "e" ? ["e", r[1], r[2], linked(r[3]), ...(r[4] ? [[r[4][0], linked(r[4][1]), r[4][2] ?? null]] : [])] : r);
+/** The name of a piece from its JSON, or null when it is not a piece. */
+export const nameOfPiece = (json) => { try { return cidOfBlock(blockOfPiece(JSON.parse(json))); } catch { return null; } };
 
 const DB = "hologram-mirror";
 const PIECES = "pieces";
@@ -20,9 +28,9 @@ export const BITS_PER = 16;
 export const HASHES = 8;
 const enc = new TextEncoder();
 
-/** The bit positions of a name (hex, with or without "blake3:") in a filter of `bits` bits: from its own bytes. */
+/** The bit positions of a name (a CID, a κ label, or bare hex) in a filter of `bits` bits: from its digest's own bytes. */
 export function positionsOf(name, bits) {
-  const hex = name.startsWith("blake3:") ? name.slice(7) : name;
+  const hex = /^[0-9a-f]{64}$/.test(name) ? name : asLabel(name).slice(7);
   const out = [];
   for (let i = 0; i < HASHES; i += 1) out.push(parseInt(hex.substr(i * 8, 8), 16) % bits);
   return out;
@@ -94,7 +102,7 @@ export async function openKeep() {
         const out = new Map();
         const tx = db.transaction(PIECES);
         const store = tx.objectStore(PIECES);
-        for (const l of want) { const req = store.get(l); req.onsuccess = () => { const v = req.result; if (typeof v === "string" && labelOf(enc.encode(v)) === l) out.set(l, v); }; }
+        for (const l of want) { const req = store.get(l); req.onsuccess = () => { const v = req.result; if (typeof v === "string" && nameOfPiece(v) === l) out.set(l, v); }; }
         tx.oncomplete = () => done(out);
         tx.onerror = tx.onabort = () => done(out);
       });
