@@ -230,25 +230,28 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
   // The canvas shows the machine's whole screen, never cut: one device pixel for each of its pixels when it fits,
   // drawn smaller (its shape kept) while it is larger than the view, as when the view has just narrowed and the
-  // machine has not yet taken its new size. Its size is the screen the frames give (canvas.width and height), else
-  // the one asked. It sits on whole device pixels too: half a pixel off and every edge is smeared over two.
-  const fit = (canvas, [asked, askedHigh] = [canvas.width, canvas.height]) => {
+  // machine has not yet taken its new size. The screen's size is the one its frames give (the display's `screen`),
+  // never the canvas's own, which a drawer may set from its box; before the first frame, the size asked. It sits on
+  // whole device pixels too: half a pixel off and every edge is smeared over two.
+  let asked = [0, 0];
+  const fit = (canvas) => {
     const box = layer.getBoundingClientRect(), r = ratio();
-    const width = canvas.width || asked, height = canvas.height || askedHigh;
+    const shown = view?.screen, width = shown?.width || asked[0], height = shown?.height || asked[1];
     if (!width || !height) return;
     const scale = Math.min(1, (box.width * r) / width, (box.height * r) / height);
     const wide = Math.max(1, Math.floor(width * scale)), high = Math.max(1, Math.floor(height * scale));
     const edge = (room, used) => `${Math.max(0, Math.floor((room * r - used) / 2)) / r}px`;
     Object.assign(canvas.style, { width: `${wide / r}px`, height: `${high / r}px`, marginLeft: edge(box.width, wide), marginTop: edge(box.height, high) });
   };
+  const shownCanvas = () => view?.canvas ?? layer.querySelector("canvas");
   // The view's own size is watched, not only the window's: the frame's panel narrows and widens (the chat shown or
-  // hidden, the tab made whole) with no window resize at all. A screen whose frames change size is fitted again.
+  // hidden, the tab made whole) with no window resize at all. A screen that changes size is fitted again.
   let watchers = [];
-  const watch = (canvas) => {
+  const watch = () => {
     unwatch();
     addEventListener("resize", resize);
     if (typeof ResizeObserver === "function") { const o = new ResizeObserver(() => resize()); o.observe(layer); watchers.push(() => o.disconnect()); }
-    if (typeof MutationObserver === "function") { const o = new MutationObserver(() => fit(canvas)); o.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] }); watchers.push(() => o.disconnect()); }
+    if (typeof view?.onScreen === "function") watchers.push(view.onScreen(() => { const c = shownCanvas(); if (c) fit(c); }));
   };
   const unwatch = () => { removeEventListener("resize", resize); for (const stop of watchers) stop(); watchers = []; };
   let waitBox = null, waitEnd = null;
@@ -258,7 +261,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   // when that size is not the one asked last.
   let askedSize = "";
   const resize = () => {
-    const canvas = layer.querySelector("canvas");
+    const canvas = shownCanvas();
     if (canvas && state.phase === "linux") fit(canvas);
     clearTimeout(resizing);
     resizing = setTimeout(() => {
@@ -334,13 +337,14 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
-      fit(canvas, [width, height]);
+      asked = [width, height];
+      fit(canvas);
       waitOver();
       layer.replaceChildren(canvas);
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();
       askedSize = `${width}x${height}`;
-      watch(canvas);
+      watch();
       state.phase = "linux";
       if (broken) unseen(broken);
     } catch (error) {
