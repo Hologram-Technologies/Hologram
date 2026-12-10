@@ -124,6 +124,30 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       const runMs = performance.now() - began;
       assert.deepEqual(await page.evaluate(() => globalThis.ran.slice(1)), Array.from({ length: RUNS }, (_, k) => `echo ${k}`), "each ran once, in order");
       console.log(`# ${name}: ${READS} reads at once ${readMs.toFixed(0)} ms (${(readMs / READS).toFixed(2)} ms each); ${RUNS} commands, each pressed, ${runMs.toFixed(0)} ms (${(runMs / RUNS).toFixed(1)} ms each)`);
+
+      // Without asking: the person's own choice at pairing. A command runs with no card, the card says what ran, and
+      // ending the pairing ends the choice: the next pairing asks again.
+      await page.click("#linux-agent-end");
+      await page.click("#linux-agent-btn");
+      await page.waitForSelector("#linux-agent-fingerprint");
+      await page.click("#linux-agent-free");
+      await says(/without asking you/);
+      await page.evaluate(() => { globalThis.ran.length = 0; });
+      assert.equal((await call(tool(3000, "machine_run", { command: "echo free" }))).result.isError, false);
+      assert.equal(await page.isVisible("#linux-agent-call"), false, "no card was put up");
+      await says(/It has run 1; the last: echo free/);
+      assert.deepEqual(await page.evaluate(() => globalThis.ran), ["echo free"]);
+      assert.equal((await call(tool(3001, "read_file", { path: "a" }))).result.isError, true, "still no tool but the machine's");
+      await page.click("#linux-agent-end");
+      await page.click("#linux-agent-btn");
+      await page.waitForSelector("#linux-agent-fingerprint");
+      await page.click("#linux-agent-run");
+      await says(/each time you say yes/);
+      send(tool(3002, "machine_run", { command: "echo asked" }));
+      await page.waitForSelector("#linux-agent-call");
+      await page.click("#linux-agent-no");
+      assert.equal((await answered(3002)).result.isError, true);
+      assert.deepEqual(await page.evaluate(() => globalThis.ran), ["echo free"]);
       assert.deepEqual(violations, [], "nothing the page's policy refuses was asked for");
     } finally { await browser.close(); child.kill(); await rm(dir, { recursive: true, force: true }).catch(() => {}); }
   });
