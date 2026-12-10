@@ -23,7 +23,7 @@ sheet?.replaceSync(CSS);
 const UNSPLASH = "utm_source=prism&utm_medium=referral";
 const UNSPLASH_PROXY = "https://prism-unsplash.trinity-03d.workers.dev/";
 const FRAME_HOST = "https://uor-foundation.github.io/template/frame/";
-const FRAME_BASE = new URL(FRAME_HOST, document.baseURI);   // read against the page, as in frame.mjs
+const FRAME_BASE = new URL(FRAME_HOST, typeof document === "undefined" ? FRAME_HOST : document.baseURI);   // read against the page, as in frame.mjs
 const BACKDROPS = [
   {
     id: "E0AHdsENmDg",

@@ -131,7 +131,7 @@ const FRAME_HOST = "https://uor-foundation.github.io/template/frame/";
 // Read against the page, so a frame published with a relative host (PRISM_FRAME_HOST=./frame/) finds its parts beside the
 // page that carries it. An absolute host is unchanged by this. Either way the panels module runs only if its SHA-256 is
 // the one baked in below, and the panels module runs Prism ID only if its SHA-256 is the one baked into it.
-const FRAME_BASE = new URL(FRAME_HOST, document.baseURI);
+const FRAME_BASE = new URL(FRAME_HOST, typeof document === "undefined" ? FRAME_HOST : document.baseURI);
 // The visitor's first move (a pointer, a touch, a key, a scroll): what the
 // panels module and the photo wait for, so neither is part of the page's
 // first load.
