@@ -112,6 +112,8 @@ const showSubject = () => {
   chip.hidden = !subject.name; chip.textContent = subject.name; chip.title = subject.text;
 };
 let atHome = false;
+// Says again what the conversation shows, changed or not: the frame asks for a new chat or Home and may have guessed.
+let retell = () => {};
 // The frame draws Home over this page only while the conversation shows nothing: it is told whenever that changes,
 // whatever put something there (a message, the talk card, an approval).
 if (FRAMED) $("chat").addEventListener("load", () => {
@@ -120,6 +122,7 @@ if (FRAMED) $("chat").addEventListener("load", () => {
   let was = null;
   const tell = () => { const some = thread.childElementCount > 0; if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
   new MutationObserver(tell).observe(thread, { childList: true });
+  retell = () => { was = null; tell(); };
   tell();
 });
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
@@ -132,7 +135,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "keys") { $("customize").click(); return; }
   // Q's mark pressed in the frame: the person's own press, so the panel presses its microphone button as they would.
   if (event.data.type === "talk") { post({ type: "talk" }); return; }
-  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); return; }
+  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); retell(); return; }
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
@@ -141,6 +144,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
     if (box) { box.value = event.data.text.slice(0, 600); box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); }
+    retell();
     return;
   }
   // The page in view beside the chat: named on a chip over the box, which puts the ask about it in the box when

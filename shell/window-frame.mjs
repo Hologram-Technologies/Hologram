@@ -24,9 +24,16 @@ import { phoneFeel } from "./window-frame-phone.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
-/** The person's name: the one their account on this device was made with (account.mjs keeps it), or none for a guest. */
+/** Where the name the person asked to be called is kept on this device (Settings, or typed before going on as a guest). */
+export const CALL_ME = "holo.callme";
+/**
+ * The person's name: the one they asked to be called, else the one their account on this device was made with
+ * (account.mjs keeps it), else none. Never a name made up.
+ */
 export const personNow = (storage = (() => { try { return globalThis.localStorage; } catch { return null; } })()) => {
-  try { const name = JSON.parse(storage?.getItem("holo.account") ?? "null")?.name; return typeof name === "string" ? name.trim().slice(0, 40) : ""; } catch { return ""; }
+  const clean = (name) => (typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 40) : "");
+  try { const own = clean(storage?.getItem(CALL_ME)); if (own) return own; } catch { /* no store */ }
+  try { return clean(JSON.parse(storage?.getItem("holo.account") ?? "null")?.name); } catch { return ""; }
 };
 // The switches something acts on today. The others are their owners' to read (settings-switches-contract): until an
 // owner does, a guard shown here would promise what nothing keeps, so it is not shown.
@@ -277,7 +284,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
     wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
-    if (wanted) begun = false;
     drawChats();
     // The open chat is that page's to say: the model is told, so the title and the current row follow it.
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted); else if (view) draw();
@@ -321,6 +327,14 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: [...person][0] ?? "·" }));
+  // A new name (Settings) is shown at once: the column's row, its letter, and the greeting.
+  let faceNow = () => {};
+  const callMe = (name) => {
+    person = name;
+    const shown = person || words("Prism ID");
+    acct.title = shown; acct.querySelector(".tt").textContent = shown; acct.querySelector(".av").textContent = [...person][0] ?? "·";
+    faceNow();
+  };
   // The widgets the column holds (window-frame-dock.mjs): which, the model's dock word answers. A card is the widget's
   // name and what it plays, its controls, and a pin that keeps it here. Pressing the card goes to the widget's own page.
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
@@ -757,6 +771,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}${person ? `, ${person}` : ""}.`;
     return now;
   };
+  faceNow = face;
   const tick = () => { const now = face(); setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 20); };
   tick();
   dial.addEventListener("click", (e) => { e.stopPropagation(); share = !share; try { localStorage.setItem(DIAL_KEPT, share ? "share" : "time"); } catch { /* this visit only */ } face(); });
@@ -1318,6 +1333,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || (i === 1 && q) || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label))); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
     if (differs("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       // The look is the model's (the theme event), so it is set here as anywhere else.
+      // What Hologram calls the person: their own words, kept on this device only; the greeting and the column follow.
+      ...(v.section === 1 ? [el("div", { class: "opt" }, el("label", { for: "callme", text: words("What should Hologram call you?") }), (() => {
+        const box = el("input", { id: "callme", class: "callme", type: "text", maxlength: "40", autocomplete: "nickname", spellcheck: "false", placeholder: words("Your name") });
+        box.value = person;
+        const keep = () => { const name = box.value.trim().replace(/\s+/g, " ").slice(0, 40); try { if (name) localStorage.setItem(CALL_ME, name); else localStorage.removeItem(CALL_ME); } catch { /* this visit only */ } callMe(personNow()); };
+        box.addEventListener("change", keep);
+        box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); keep(); box.blur(); } });
+        return box;
+      })())] : []),
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
       // "Q and models": the keys and models are kept by the chat page; this row opens them there.
