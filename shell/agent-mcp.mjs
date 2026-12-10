@@ -101,14 +101,17 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
           scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(),
         });
         let answered = out;
-        if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body.tool, args: body.args }) === true) {
+        const yes = out.answer === "ask" && confirm ? await confirm(paired.fp, { tool: body.tool, args: body.args }) === true : null;
+        // The person was asked and said no (or the card went away): the agent is told so, not that the kernel asked.
+        if (yes === false) answered = { answer: "refusedByPerson", reason: "the person said no to this call, so it did not run" };
+        if (yes === true) {
           // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
           [answered] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
             granted: true, live: current.live, signed: true, bound: true,
             scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set([String(body.id)]),
           });
         }
-        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
+        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null, ...(answered.reason ? { reason: answered.reason } : {}) });
       } catch (error) {
         await reply("result", { id: msg?.body?.id ?? null, answer: "refused", reason: String(error?.code ?? "error") }).catch(() => {});
       }
