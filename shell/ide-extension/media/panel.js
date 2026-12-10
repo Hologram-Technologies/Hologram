@@ -688,6 +688,8 @@
   function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawThread(); }); }
 
   paint(); drawThread();
+  // The host turns the phone look on or off by a class (agents.mjs): the box's words follow it at once.
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   vscode.postMessage({ type: "ready" });
   input.focus();
 })();

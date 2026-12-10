@@ -191,5 +191,7 @@ html.framed.phone[data-theme="light"] .msg.assistant { background: #f2f2f4; }
   html.framed .composer .pick.mode, html.framed:not(.beside) .composer .pick.mode { position: absolute; grid-column: auto; grid-row: auto; left: 10px; right: auto; top: auto; bottom: calc(100% + 6px); }
   html.framed .composer .pick.use, html.framed:not(.beside) .composer .pick.use { position: absolute; grid-column: auto; grid-row: auto; left: 96px; right: auto; top: auto; bottom: calc(100% + 6px); }
   html.framed .composer .controls > .pick:not(.mode):not(.use), html.framed:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
-  html.framed .composer .ring, html.framed:not(.beside) .composer .ring { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 12px; top: auto; bottom: calc(100% + 9px); }
+  /* The context ring and its count are not drawn on a phone: the pill holds only +, the words, the microphone and send. */
+  html.framed .composer .ring, html.framed:not(.beside) .composer .ring { display: none !important; }
+  html.framed .composer .ring.unused, html.framed:not(.beside) .composer .ring.unused { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 12px; top: auto; bottom: calc(100% + 9px); }
 }
