@@ -20,3 +20,22 @@ body { background: var(--ground, #000); color: #f2f2f7; font: 14px/1.45 system-u
 /* Said when Linux runs and nothing is drawn, or something went wrong on this page: over the screen, at the foot. */
 #linux-blank { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; margin: 0; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: #16161a; font-size: 13px; overflow-wrap: anywhere; }
 #linux-blank[hidden] { display: none; }
+
+/* Paired, with nothing to answer: a small mark in the corner (linux-agent.mjs `quiet`), the card one click away. */
+#linux-agent.linux-agent-quiet { top: auto; bottom: 14px; right: 14px; width: auto; padding: 0; border: 0; background: none; box-shadow: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#linux-agent #linux-agent-pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 10px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(18, 18, 22, 0.72); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); color: rgba(242, 242, 247, 0.9); font-size: 12px; font-weight: 500; line-height: 1; letter-spacing: 0.01em; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); transition: background 0.15s, border-color 0.15s; }
+#linux-agent #linux-agent-pill:hover, #linux-agent #linux-agent-pill[aria-expanded="true"] { background: rgba(28, 28, 34, 0.9); border-color: rgba(255, 255, 255, 0.22); }
+#linux-agent #linux-agent-pill:focus-visible { outline: 2px solid rgba(100, 210, 255, 0.8); outline-offset: 2px; }
+#linux-agent .linux-agent-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--agent, #30d158); box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent, #30d158) 22%, transparent); }
+#linux-agent .linux-agent-watch { --agent: #64d2ff; }
+#linux-agent .linux-agent-ask { --agent: #30d158; }
+#linux-agent .linux-agent-free { --agent: #ff9f0a; }
+#linux-agent .linux-agent-busy .linux-agent-dot { animation: linux-agent-pulse 1.2s ease-out; }
+@keyframes linux-agent-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--agent) 70%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { #linux-agent .linux-agent-busy .linux-agent-dot { animation: none; } }
+#linux-agent .linux-agent-count { padding-left: 8px; border-left: 1px solid rgba(255, 255, 255, 0.14); color: rgba(242, 242, 247, 0.55); font-variant-numeric: tabular-nums; }
+#linux-agent .linux-agent-more { width: min(340px, calc(100vw - 28px)); padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(18, 18, 22, 0.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: #f2f2f7; font-size: 13px; line-height: 1.45; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5); }
+#linux-agent .linux-agent-more[hidden] { display: none; }
+#linux-agent .linux-agent-label { margin: 0 0 6px; color: rgba(242, 242, 247, 0.5); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+#linux-agent .linux-agent-more code { max-height: 6.5em; font-size: 12px; }
+#linux-agent .linux-agent-more button { padding: 6px 12px; font-size: 12px; }
