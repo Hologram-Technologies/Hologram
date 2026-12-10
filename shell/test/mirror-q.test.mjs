@@ -64,3 +64,9 @@ test("a site's refusal of an automated browser is known by status or a title tha
   assert.equal(refusedHere({ status: 200, title: "Bloomberg - Are you a robot?" }), true);
   assert.equal(refusedHere({ status: 200, title: "Robots - Are you a robot fan? | Blog" }), false);
 });
+
+import { publicOK } from "../mirror-q.mjs";
+test("a public read reaches only public web addresses", () => {
+  for (const ok of ["https://en.wikipedia.org/wiki/Linux", "http://example.com/", "https://1.1.1.1/"]) assert.ok(publicOK(ok), ok);
+  for (const no of ["http://localhost:8782/", "http://127.0.0.1/", "http://10.0.0.5/", "http://192.168.1.1/", "http://172.20.0.1/", "http://169.254.169.254/latest/meta-data", "http://[::1]/", "http://printer.local/", "http://100.64.0.1/", "file:///etc/passwd", "https://user:pw@example.com/", "ftp://example.com/", "not a url"]) assert.ok(!publicOK(no), no);
+});

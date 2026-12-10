@@ -21,7 +21,7 @@ import { mayHold } from "./mirror-keep.mjs";
 import { deflateRawSync } from "node:zlib";
 import { writeFileSync, readFileSync as readSync } from "node:fs";
 import { requestKind, stopRequest } from "./mirror-block.mjs";
-import { BANNER, buttonKind, matchLinks, outlineOf, pressConsent, refusedHere } from "./mirror-q.mjs";
+import { BANNER, buttonKind, matchLinks, outlineOf, pressConsent, publicOK, refusedHere } from "./mirror-q.mjs";
 import { stat as fileStat } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
 
@@ -175,8 +175,43 @@ async function settleDownload(save) {
   return { saved: to };
 }
 
+// ---- public read: a page read with no sign-in of the person's. Its own engine, apart from the mirror's profile; a
+// fresh context for every read, starting with no cookies and no storage, closed after it; downloads, service workers
+// and popups refused. Addresses on this machine or the local network are refused, the page's own requests included
+// (by the name or address written in the request; a public name that resolves to a local address is not caught).
+// What may use it is decided elsewhere (SI's public-read rule); this only reads.
+let publicEngine = null, publicBusy = 0;
+async function readPublic(address) {
+  if (!publicOK(address)) return { error: "public.address", message: "only a public web address is read this way" };
+  if (publicBusy >= 4) return { error: "public.busy", message: "four public reads are running; try again" };
+  publicBusy += 1;
+  const t0 = Date.now();
+  let ctx = null;
+  try {
+    publicEngine ??= playwright.chromium.launch({ headless: true });
+    const engine = await publicEngine;
+    ctx = await engine.newContext({ storageState: { cookies: [], origins: [] }, acceptDownloads: false, serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
+    await ctx.route("**/*", (route) => (publicOK(route.request().url()) || route.request().url().startsWith("data:") ? route.continue() : route.abort()));
+    const p = await ctx.newPage();
+    p.on("popup", (other) => other.close().catch(() => {}));
+    const answer = await p.goto(address, { waitUntil: "domcontentloaded", timeout: 15000 }).catch((error) => ({ error }));
+    if (answer?.error) return { error: "public.unreached", message: plainly(answer.error), url: address, ms: Date.now() - t0 };
+    await p.waitForLoadState("load", { timeout: 4000 }).catch(() => {});
+    const title = await p.title().catch(() => "");
+    const out = await outlineOn(p);
+    const walled = (answer?.status?.() ?? 200) >= 400 || refusedHere(title, out.parts?.[0]?.text ?? "") ? "refused" : false;
+    return { ...out, walled, cookies: 0, ms: Date.now() - t0 };
+  } catch (error) {
+    return { error: "public.failed", message: plainly(error), url: address, ms: Date.now() - t0 };
+  } finally {
+    publicBusy -= 1;
+    await ctx?.close().catch(() => {});
+  }
+}
+
 // ---- a page as parts, with a brief of first sentences (mirror-q.mjs outlineOf), for Q's "part N" and "brief".
-async function outlineNow() {
+async function outlineNow() { return outlineOn(page); }
+async function outlineOn(page) {
   const blocks = await page.evaluate(() => {
     const root = document.querySelector("main, article, [role=main]") ?? document.body;
     const out = [];
@@ -540,6 +575,11 @@ const server = createServer(async (req, res) => {
       const out = {};
       for (const label of (JSON.parse(body || "{}").labels ?? []).slice(0, 20000)) { const p = pieces.get(label); if (p) out[label] = p.json; }
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(out));
+      return;
+    }
+    if (u.pathname === "/mirror/public") {
+      const got = await readPublic(u.searchParams.get("url") ?? "");
+      res.writeHead(got.error ? 400 : 200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(got));
       return;
     }
     if (u.pathname === "/mirror/outline") {

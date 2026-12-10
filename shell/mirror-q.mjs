@@ -90,3 +90,8 @@ export function refusedHere({ status = 200, title = "" }) {
   // The check may carry the site's name beside it ("Bloomberg - Are you a robot?"): each part is tried alone.
   return String(title).split(/\s[-|–—:]\s/).some((part) => WALL.test(wordsOf(part)));
 }
+
+// A public read (mirror-host.mjs /mirror/public) reaches only public web addresses: not this machine, not the local
+// network, and no user name or password in the address.
+const LOCAL = /^(localhost|.*\.localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|169\.254\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|\[?::1?\]?|\[?f[cd][0-9a-f]*:.*|\[?fe80:.*)$/i;
+export const publicOK = (address) => { try { const u = new URL(address); return (u.protocol === "https:" || u.protocol === "http:") && !LOCAL.test(u.hostname) && !u.username && !u.password; } catch { return false; } };
