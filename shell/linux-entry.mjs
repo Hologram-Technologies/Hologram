@@ -231,7 +231,11 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   let decided = first !== null && first !== undefined;
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
-  const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
+  // An image that scales (Ubuntu) is given every device pixel and told the ratio, so it is sharp at its own size. One
+  // that does not (Alpine: nothing in its desktop scales) is given CSS pixels and drawn larger by the ratio: softer,
+  // but never half-size and unreadable on a dense display.
+  const density = () => (IMAGES[state.image]?.scale ? ratio() : 1);
+  const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, density()); };
   // The canvas shows the machine's whole screen, never cut: one device pixel for each of its pixels when it fits,
   // drawn smaller (its shape kept) while it is larger than the view, as when the view has just narrowed and the
   // machine has not yet taken its new size. The screen's size is the one its frames give (the display's `screen`),
@@ -242,7 +246,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     const box = layer.getBoundingClientRect(), r = ratio();
     const shown = view?.screen, width = shown?.width || asked[0], height = shown?.height || asked[1];
     if (!width || !height) return;
-    const scale = Math.min(1, (box.width * r) / width, (box.height * r) / height);
+    const scale = Math.min(r / density(), (box.width * r) / width, (box.height * r) / height);
     const wide = Math.max(1, Math.floor(width * scale)), high = Math.max(1, Math.floor(height * scale));
     const edge = (room, used) => `${Math.max(0, Math.floor((room * r - used) / 2)) / r}px`;
     Object.assign(canvas.style, { width: `${wide / r}px`, height: `${high / r}px`, marginLeft: edge(box.width, wide), marginTop: edge(box.height, high) });
