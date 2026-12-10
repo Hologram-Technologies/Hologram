@@ -161,7 +161,11 @@ html.framed.phone .msg.assistant > p:last-child { margin-bottom: 0; }
 .turn-time { display: none; }
 html.framed.phone .turn-time { display: block; margin: 18px auto 4px; color: #8e8e93; font-size: 12px; text-align: center; }
 html.framed.phone .msg.assistant:not(:has(p, pre, ul, ol, table, blockquote, .approve)) { padding: 0; background: transparent; }
+/* The page draws its own floating header on a phone (agents.html #phone-head), so the panel's strip of chats is not drawn. */
+html.framed.phone .head { display: none; }
 html.framed.phone .msg.assistant .says { color: #8e8e93; font-size: 15px; }
+html.framed.phone .msg.assistant .thinking { display: flex; align-items: center; gap: 8px; color: #8e8e93; font-size: 15px; }
+html.framed.phone .msg.assistant .thinking::before { content: "Q"; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 10px; background: #f2f2f7; color: #1c1c1e; font-size: 11px; font-weight: 700; }
 html.framed.phone .msg.assistant .says .say { display: flex; align-items: center; gap: 8px; }
 html.framed.phone .msg.assistant .says .say::before { content: "Q"; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 10px; background: #f2f2f7; color: #1c1c1e; font-size: 11px; font-weight: 700; }
 html.framed.phone[data-theme="light"] .msg.user { background: #e9e9eb; }
@@ -180,12 +184,12 @@ html.framed.phone[data-theme="light"] .msg.assistant { background: #f2f2f4; }
   html.framed .composer .chips, html.framed:not(.beside) .composer .chips { grid-column: 1 / -1; grid-row: 1; padding: 2px 6px 4px; }
   html.framed .composer .icon.plus, html.framed:not(.beside) .composer .icon.plus { grid-column: 1; grid-row: 2; width: 36px; height: 36px; }
   html.framed .composer textarea, html.framed .app.fresh textarea, html.framed:not(.beside) .composer textarea, html.framed:not(.beside) .app.fresh textarea {
-    grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 120px; margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px;
+    grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 120px; margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; scrollbar-width: none; white-space: pre-wrap; text-overflow: ellipsis;
   }
   html.framed .composer .icon.mic, html.framed:not(.beside) .composer .icon.mic { grid-column: 3; grid-row: 2; width: 36px; height: 36px; }
   html.framed .composer .send, html.framed:not(.beside) .composer .send { grid-column: 4; grid-row: 2; width: 36px; height: 36px; border-radius: 18px; }
-  html.framed .composer .pick.mode, html.framed:not(.beside) .composer .pick.mode { position: absolute; left: 10px; bottom: calc(100% + 6px); }
-  html.framed .composer .pick.use, html.framed:not(.beside) .composer .pick.use { position: absolute; left: 96px; bottom: calc(100% + 6px); }
-  html.framed .composer .controls > .pick:not(.mode):not(.use), html.framed:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
-  html.framed .composer .ring, html.framed:not(.beside) .composer .ring { position: absolute; right: 12px; top: auto; bottom: calc(100% + 9px); }
+  html.framed .composer .pick.mode, html.framed:not(.beside) .composer .pick.mode { position: absolute; grid-column: auto; grid-row: auto; left: 10px; right: auto; top: auto; bottom: calc(100% + 6px); }
+  html.framed .composer .pick.use, html.framed:not(.beside) .composer .pick.use { position: absolute; grid-column: auto; grid-row: auto; left: 96px; right: auto; top: auto; bottom: calc(100% + 6px); }
+  html.framed .composer .controls > .pick:not(.mode):not(.use), html.framed:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
+  html.framed .composer .ring, html.framed:not(.beside) .composer .ring { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 12px; top: auto; bottom: calc(100% + 9px); }
 }
