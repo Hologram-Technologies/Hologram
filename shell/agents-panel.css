@@ -9,6 +9,8 @@
    empty chat is the composer alone (docs/GROK-BUILD-OBSERVED.md). It returns once a second chat is open or something
    is said. */
 .app.fresh.solo .head { display: none; }
+/* In the frame, the frame names the open chat (its title and drawer): one chat open shows no second name here. */
+html.framed .app.solo .head > .tabs { visibility: hidden; }
 .app.fresh .empty { display: none; }
 .app.fresh .composer { border-radius: 16px; }
 .app.fresh .suggest:not([hidden]) { display: inline-flex; }

@@ -685,14 +685,14 @@ async function review() {
 function shown() {
   const project = state.open;
   // A new chat says nothing at the top; a project's chat is named by its project.
-  $("title").textContent = project ? project.name : "";
+  $("title").textContent = project ? readableName(remembered().find((p) => p.id === project.id) ?? project) : "";
   $("ide").href = project ? `./space.html#new=${project.id}` : "./space.html#new";
   $("new-chat").setAttribute("aria-current", project ? "false" : "true");
   const list = remembered();
   const start = $("start");
-  start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(p.name, p.id)));
+  start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(readableName(p), p.id)));
   start.value = project?.id ?? "";
-  $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
+  $("start-name").textContent = project ? (list.find((p) => p.id === project.id) ? readableName(list.find((p) => p.id === project.id)) : "This project") : "Start from scratch";
   // The person's named agents have their own list above (agents-roster.mjs); a project here is one that is not an agent's.
   agentsList.draw();
   side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
@@ -814,7 +814,7 @@ async function fromPanel(m) {
         // still being opened (its files mirrored, its branch opened): reading it needs no session (conversationsOf).
         state.early = last;
         $("start").value = last;
-        $("title").textContent = remembered().find((p) => p.id === last)?.name ?? "";
+        { const p = remembered().find((x) => x.id === last); $("title").textContent = p ? readableName(p) : ""; }
         library().then(async (h) => {
           const t0 = performance.now();
           const chats = await conversationsOf(h.store, transcriptOf(last)).catch(() => []);
@@ -1024,7 +1024,7 @@ $("side-forward").addEventListener("click", () => step(1));
 const find = finder({
   root: $("find"),
   sources: () => ({
-    projects: remembered().map((p) => ({ name: p.name, age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
+    projects: remembered().map((p) => ({ name: readableName(p), age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
     files: async () => {
       if (!state.open) return [];
       const skip = new Set(["node_modules", ".git", ".prism", ".claude", ".agents", "target"]);
@@ -1105,7 +1105,7 @@ $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
       ...(remembered().some((p) => p.id === SELF_ID) ? [] : [{ name: "Hologram itself", icon: FOLDER, chosen: false, pick: () => openSelf() }])] },
     // A narrow window has no sidebar: the agents are chosen, and one is made, from here too.
     { title: DESK["agents.title"], options: agentsList.options() },
-    { title: "Projects", options: remembered().filter((p) => !p.agent).map((p) => ({ name: p.name, icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
+    { title: "Projects", options: remembered().filter((p) => !p.agent).map((p) => ({ name: readableName(p), icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
   ],
 }));
 $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));
