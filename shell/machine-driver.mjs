@@ -8,6 +8,13 @@
 import { blake3 } from "./hash.mjs";
 import { TILE, gridOf, changedTiles, sceneNames, differ } from "./kappa-scene.mjs";
 
+/** The most pixels a look gives on its long side. */
+export const LOOK_MAX = 1600;
+// Control (agent-machines.mjs machine.type, machine.key, machine.point), when the bridge has it: typed text through
+// the app's type call; keys and the pointer as the input call's events (evdev codes, the screen 0..32767 across).
+const BUTTON = Object.freeze({ left: 0x110, right: 0x111, middle: 0x112 });
+/** A position in a picture `width` x `height` as the input call's absolute axis, 0..32767 across the screen. */
+export const axisOf = (at, across) => Math.max(0, Math.min(32767, Math.round((at / Math.max(1, across - 1)) * 32767)));
 /** How many of a machine's recent screen roots a look may name as `since` (core's tools keep as many). */
 const KEPT = 64;
 const surface = (w, h) => (typeof OffscreenCanvas === "function" ? new OffscreenCanvas(w, h) : globalThis.document?.createElement("canvas") ?? null);
@@ -71,17 +78,27 @@ export function machineDriver(bridge, { screen = () => null, read = readPixels, 
       const now = nameNow(id);
       if (!now) return null;
       const { canvas, width, height, grid, root, names, kept } = now;
-      const whole = () => { const url = canvas.toDataURL("image/png"); return url.slice(url.indexOf(",") + 1); };
-      if (!root) return { png: whole(), width, height };
+      // A screen larger than LOOK_MAX on its long side is drawn smaller first: a whole high-density screen as PNG text
+      // can pass what one message to the bridge may hold, and an agent's image reader shrinks it about that far anyway.
+      // `screen` then says the screen's own size, so a point in the picture can be put back on the screen.
+      const scale = Math.min(1, LOOK_MAX / Math.max(width, height));
+      const small = scale < 1 ? canvas.ownerDocument?.createElement?.("canvas") : null;
+      if (small) {
+        small.width = Math.max(1, Math.round(width * scale)); small.height = Math.max(1, Math.round(height * scale));
+        small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+      }
+      const whole = () => { const url = (small ?? canvas).toDataURL("image/png"); return url.slice(url.indexOf(",") + 1); };
+      const shown = small ? { width: small.width, height: small.height, screen: { width, height } } : { width, height };
+      if (!root) return { png: whole(), ...shown };
       const before = typeof since === "string" ? kept.get(since) : null;
-      if (!before) return { png: whole(), width, height, tile: TILE, root };
+      if (!before) return { png: whole(), ...shown, tile: TILE, root };
       const places = differ(before, names);
       if (!places.length) return { width, height, tile: TILE, root, since, same: true };
       const xs = places.map((i) => (i % grid.cols) * TILE), ys = places.map((i) => Math.floor(i / grid.cols) * TILE);
       const x = Math.min(...xs), y = Math.min(...ys);
       const rect = { x, y, w: Math.min(width, Math.max(...xs) + TILE) - x, h: Math.min(height, Math.max(...ys) + TILE) - y };
       const part = crop(canvas, rect);
-      return part ? { png: part, width, height, tile: TILE, root, since, rect, tiles: places.length } : { png: whole(), width, height, tile: TILE, root };
+      return part ? { png: part, width, height, tile: TILE, root, since, rect, tiles: places.length } : { png: whole(), ...shown, tile: TILE, root };
     },
     /**
      * The next root of machine `id`'s screen that is not `since`, or null when `timeoutMs` (at most 30 s) passes
@@ -106,6 +123,26 @@ export function machineDriver(bridge, { screen = () => null, read = readPixels, 
         tick();
       });
     },
+    ...(typeof bridge.input === "function" && typeof bridge.type === "function" ? {
+      async type(id, text) { await bridge.type({ id, text }); return true; },
+      /** `codes`: evdev key codes held together, pressed in order and let go in reverse. */
+      async key(id, codes) {
+        await bridge.input({ id, events: [...codes.map((code) => ({ kind: "key", code, down: true })), ...[...codes].reverse().map((code) => ({ kind: "key", code, down: false }))] });
+        return true;
+      },
+      /** `to` and `from`: { x, y } on the absolute axis; `button`: left, right or middle; `action`: move, click, double or drag. */
+      async point(id, { to, from = null, button = "left", action = "click" }) {
+        const code = BUTTON[button] ?? BUTTON.left;
+        const move = (p) => ({ kind: "move", x: p.x, y: p.y });
+        const press = (down) => ({ kind: "button", code, down });
+        const events = action === "move" ? [move(to)]
+          : action === "drag" ? [move(from), press(true), move(to), press(false)]
+          : action === "double" ? [move(to), press(true), press(false), press(true), press(false)]
+          : [move(to), press(true), press(false)];
+        await bridge.input({ id, events });
+        return true;
+      },
+    } : {}),
     record: async () => null,
     keep: not("keep a cluster's record"),
     create: not("make a machine for an agent"),
