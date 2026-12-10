@@ -11114,7 +11114,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Pair an agent with Q?", "Check that this fingerprint matches the one the agent shows", "See", "Change files", "Run commands", "Allow", "Refuse", "Q's agent asks to do this", "Recents"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Pair an agent with Q?", "Check that this fingerprint matches the one the agent shows", "See", "Change files", "Run commands", "Allow", "Refuse", "Q's agent asks to do this", "Recents", "Control Linux (type, keys, pointer)", "Run without asking each time", "Q asks to open this page"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6, "session": 7, "preview": 8, "editor": 9 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 9, "mostThemes": 3 });
 
 // device.mjs
@@ -13345,13 +13345,149 @@ ${state}`));
       return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
     })) : null;
     named3();
+    const tick2 = (t) => {
+      const c = el("input", { type: "checkbox" });
+      c.checked = false;
+      return [c, el("label", { class: "opt" }, c, el("span", { text: words(t) }))];
+    };
+    const [controls, controlsRow] = m.type === "pair" ? tick2("Control Linux (type, keys, pointer)") : [null, null];
+    const [unasked, unaskedRow] = m.type === "pair" ? tick2("Run without asking each time") : [null, null];
+    const ticks = m.type === "pair" ? el("div", { class: "pick" }, controlsRow, unaskedRow) : null;
     const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
-    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed } : { ok: true }));
-    no.addEventListener("click", () => answer(id, back, { ok: false }));
-    const card2 = m.type === "pair" ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text3(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text3(m.fingerprint, 200) }), choice, el("div", { class: "acts" }, no, yes)) : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text3(m.tool, 80) }), el("code", { text: text3(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed, controls: controls.checked === true, unasked: unasked.checked === true } : { ok: true }));
+    no.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: false, controls: false, unasked: false } : { ok: false }));
+    const card2 = m.type === "pair" ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text3(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text3(m.fingerprint, 200) }), choice, ticks, el("div", { class: "acts" }, no, yes)) : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text3(m.tool, 80) }), el("code", { text: text3(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
     waiting.set(id, card2);
     cards.append(card2);
     yes.focus();
+  };
+  const ACTS = ["tab.list", "tab.focus", "tab.open", "tab.close", "browser.open", "browser.read"];
+  const KIND_NAME = Object.fromEntries(Object.entries(KIND4).map(([name, k]) => [k, name]));
+  let tabIds = [], tabKinds = [], tabNext = 0;
+  const tabsNow = () => {
+    const kinds = view?.tabs ?? [], ids = [];
+    let from = 0;
+    for (const k of kinds) {
+      const at = tabKinds.indexOf(k, from);
+      if (at >= 0) {
+        ids.push(tabIds[at]);
+        from = at + 1;
+      } else ids.push(`tab-${++tabNext}`);
+    }
+    tabIds = ids;
+    tabKinds = [...kinds];
+    return ids;
+  };
+  const tabAt = (id) => tabsNow().indexOf(typeof id === "string" ? id : "");
+  const native = () => globalThis.__TAURI_INTERNALS__?.invoke ?? null;
+  const ACT_MOST = 16;
+  let acting = 0;
+  const askOpen = (id, url) => {
+    const key = `open-${id}-${url}`;
+    if (waiting.has(key) || waiting.size >= 4) return;
+    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
+    const card2 = el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q asks to open this page") }, el("strong", { text: words("Q asks to open this page") }), el("code", { text: url }), el("div", { class: "acts" }, no, yes));
+    const done = () => {
+      waiting.delete(key);
+      card2.remove();
+    };
+    yes.addEventListener("click", () => {
+      done();
+      native()?.("browser_open", { body: { id, url } }).catch(() => {
+      });
+    });
+    no.addEventListener("click", done);
+    waiting.set(key, card2);
+    cards.append(card2);
+    yes.focus();
+  };
+  const doAct = async (name, input) => {
+    if (name === "tab.list") {
+      const ids = tabsNow();
+      return { ok: true, result: [{ id: "home", kind: "home", title: words("Home"), current: !view?.tab }, ...(view?.tabs ?? []).map((k, i) => ({ id: ids[i], kind: KIND_NAME[k] ?? "tab", title: say(view.kinds[k - 1]), current: view.tab === i + 1 }))] };
+    }
+    if (name === "tab.focus") {
+      if (input.id === "home") {
+        goHome();
+        return { ok: true, result: { id: "home" } };
+      }
+      const at = tabAt(input.id);
+      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
+      send(ON.tab, at + 1);
+      await chain2;
+      return { ok: true, result: { id: input.id } };
+    }
+    if (name === "tab.close") {
+      if (input.id === "home") return { ok: false, error: "Home is never closed" };
+      const at = tabAt(input.id);
+      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
+      send(ON.closeTab, at + 1);
+      await chain2;
+      tabsNow();
+      return { ok: true, result: { id: input.id } };
+    }
+    if (name === "tab.open") {
+      const kind = input.kind;
+      if (kind === "home") {
+        goHome();
+        return { ok: true, result: { id: "home" } };
+      }
+      if (kind === "projects" || kind === "apps") {
+        scope = words(kind === "apps" ? "Apps" : "Projects");
+        send(ON.palette);
+        await chain2;
+        return { ok: true, result: { shown: kind } };
+      }
+      const k = kind === "browser" ? KIND4.browser : kind === "linux" || kind === "machines" ? KIND4.linux : 0;
+      if (!k) return { ok: false, error: "no such kind of tab" };
+      const before2 = new Set(tabsNow());
+      send(ON.addTab, k);
+      await chain2;
+      const made = tabsNow().find((t) => !before2.has(t));
+      return made ? { ok: true, result: { id: made } } : { ok: false, error: "the tab did not open" };
+    }
+    if (name === "browser.open" || name === "browser.read") {
+      const call = native();
+      if (!call) return { ok: false, error: "no browser here" };
+      const id = typeof input.id === "string" && /^[a-z0-9-]{1,40}$/.test(input.id) ? input.id : "q-reading";
+      try {
+        if (name === "browser.read") {
+          const p2 = await call("browser_snapshot", { body: { id } });
+          return { ok: true, result: { id, url: text3(p2?.url, 2048), title: text3(p2?.title, 300), page: text3(p2?.yaml, 2e5) } };
+        }
+        const url = text3(input.url, 2048);
+        const p = await call("browser_navigate", { body: { id, url, who: "q", granted: false, tainted: false } });
+        return { ok: true, result: { id, url: text3(p?.url, 2048) } };
+      } catch (e) {
+        if (e?.code === "browser.ask") {
+          askOpen(id, text3(input.url, 2048));
+          return { ok: false, error: "ask" };
+        }
+        return { ok: false, error: text3(e?.message ?? String(e), 300) || "refused" };
+      }
+    }
+    return { ok: false, error: `refused: ${text3(name, 40)} is not a frame action` };
+  };
+  const actHears = async (m) => {
+    const id = typeof m.id === "string" && m.id.length <= 64 ? m.id : "";
+    if (!id) return;
+    if (acting >= ACT_MOST) {
+      post({ type: "acted", id, ok: false, error: "too many frame actions are waiting" });
+      return;
+    }
+    const name = typeof m.name === "string" ? m.name : "";
+    const input = m.input && typeof m.input === "object" && !Array.isArray(m.input) ? m.input : {};
+    acting += 1;
+    let done;
+    try {
+      done = ACTS.includes(name) ? await doAct(name, input) : { ok: false, error: `refused: ${text3(name, 40)} is not a frame action` };
+    } catch (e) {
+      done = { ok: false, error: text3(e?.message ?? String(e), 300) || "refused" };
+    } finally {
+      acting -= 1;
+    }
+    post(done.ok ? { type: "acted", id, ok: true, result: done.result ?? null } : { type: "acted", id, ok: false, error: done.error });
   };
   if (q) {
     q.addEventListener("load", () => {
@@ -13361,12 +13497,14 @@ ${state}`));
         card2.remove();
         waiting.delete(id);
       }
+      post({ type: "acts", version: 1 });
     });
     new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
     addEventListener("message", (event) => {
       if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) {
         if (event.data.type === "back") send(ON.back);
         else if (event.data.type === "menu") send(ON.column, 1);
+        else if (event.data.type === "act") actHears(event.data);
         else bridgeHears(event.data);
       }
     });

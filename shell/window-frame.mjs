@@ -334,18 +334,113 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
     })) : null;
     named();
+    // Two more powers, each the person's own tick, both off until ticked: control of Linux, and calls without a yes each.
+    const tick = (t) => { const c = el("input", { type: "checkbox" }); c.checked = false; return [c, el("label", { class: "opt" }, c, el("span", { text: words(t) }))]; };
+    const [controls, controlsRow] = m.type === "pair" ? tick("Control Linux (type, keys, pointer)") : [null, null];
+    const [unasked, unaskedRow] = m.type === "pair" ? tick("Run without asking each time") : [null, null];
+    const ticks = m.type === "pair" ? el("div", { class: "pick" }, controlsRow, unaskedRow) : null;
     const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
-    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed } : { ok: true }));
-    no.addEventListener("click", () => answer(id, back, { ok: false }));
+    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed, controls: controls.checked === true, unasked: unasked.checked === true } : { ok: true }));
+    no.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: false, controls: false, unasked: false } : { ok: false }));
     const card = m.type === "pair"
-      ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text(m.fingerprint, 200) }), choice, el("div", { class: "acts" }, no, yes))
+      ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text(m.fingerprint, 200) }), choice, ticks, el("div", { class: "acts" }, no, yes))
       : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text(m.tool, 80) }), el("code", { text: text(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
     waiting.set(id, card); cards.append(card); yes.focus();
   };
+  // The frame's actions, for Q's session (agent-frame-tools.mjs): that session decides each call first; the frame does
+  // only a name on this list, and nothing else. Sign-in, the account, keys, grants, settings, payments, the kernels and
+  // the pairing are not on it. A tab's id holds while the tab is open; Home is "home".
+  const ACTS = ["tab.list", "tab.focus", "tab.open", "tab.close", "browser.open", "browser.read"];
+  const KIND_NAME = Object.fromEntries(Object.entries(KIND).map(([name, k]) => [k, name]));
+  let tabIds = [], tabKinds = [], tabNext = 0;
+  const tabsNow = () => {
+    const kinds = view?.tabs ?? [], ids = [];
+    let from = 0;
+    for (const k of kinds) {
+      const at = tabKinds.indexOf(k, from);
+      if (at >= 0) { ids.push(tabIds[at]); from = at + 1; } else ids.push(`tab-${++tabNext}`);
+    }
+    tabIds = ids; tabKinds = [...kinds];
+    return ids;
+  };
+  const tabAt = (id) => tabsNow().indexOf(typeof id === "string" ? id : "");
+  const native = () => globalThis.__TAURI_INTERNALS__?.invoke ?? null;
+  const ACT_MOST = 16;
+  let acting = 0;
+  // Q asked to open a page and the Browser's judge asks the person: their card, and only their press opens it.
+  const askOpen = (id, url) => {
+    const key = `open-${id}-${url}`;
+    if (waiting.has(key) || waiting.size >= 4) return;
+    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
+    const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q asks to open this page") }, el("strong", { text: words("Q asks to open this page") }), el("code", { text: url }), el("div", { class: "acts" }, no, yes));
+    const done = () => { waiting.delete(key); card.remove(); };
+    yes.addEventListener("click", () => { done(); native()?.("browser_open", { body: { id, url } }).catch(() => {}); });
+    no.addEventListener("click", done);
+    waiting.set(key, card); cards.append(card); yes.focus();
+  };
+  const doAct = async (name, input) => {
+    if (name === "tab.list") {
+      const ids = tabsNow();
+      return { ok: true, result: [{ id: "home", kind: "home", title: words("Home"), current: !view?.tab }, ...(view?.tabs ?? []).map((k, i) => ({ id: ids[i], kind: KIND_NAME[k] ?? "tab", title: say(view.kinds[k - 1]), current: view.tab === i + 1 }))] };
+    }
+    if (name === "tab.focus") {
+      if (input.id === "home") { goHome(); return { ok: true, result: { id: "home" } }; }
+      const at = tabAt(input.id);
+      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
+      send(ON.tab, at + 1); await chain; return { ok: true, result: { id: input.id } };
+    }
+    if (name === "tab.close") {
+      if (input.id === "home") return { ok: false, error: "Home is never closed" };
+      const at = tabAt(input.id);
+      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
+      send(ON.closeTab, at + 1); await chain; tabsNow(); return { ok: true, result: { id: input.id } };
+    }
+    if (name === "tab.open") {
+      const kind = input.kind;
+      if (kind === "home") { goHome(); return { ok: true, result: { id: "home" } }; }
+      if (kind === "projects" || kind === "apps") { scope = words(kind === "apps" ? "Apps" : "Projects"); send(ON.palette); await chain; return { ok: true, result: { shown: kind } }; }
+      const k = kind === "browser" ? KIND.browser : kind === "linux" || kind === "machines" ? KIND.linux : 0;
+      if (!k) return { ok: false, error: "no such kind of tab" };
+      const before = new Set(tabsNow());
+      send(ON.addTab, k); await chain;
+      const made = tabsNow().find((t) => !before.has(t));
+      return made ? { ok: true, result: { id: made } } : { ok: false, error: "the tab did not open" };
+    }
+    if (name === "browser.open" || name === "browser.read") {
+      const call = native();
+      if (!call) return { ok: false, error: "no browser here" };
+      const id = typeof input.id === "string" && /^[a-z0-9-]{1,40}$/.test(input.id) ? input.id : "q-reading";
+      try {
+        if (name === "browser.read") { const p = await call("browser_snapshot", { body: { id } }); return { ok: true, result: { id, url: text(p?.url, 2048), title: text(p?.title, 300), page: text(p?.yaml, 200000) } }; }
+        const url = text(input.url, 2048);
+        // Q's opening is put to the app's judge as Q's, granted by no host: the judge asks the person, never Q.
+        const p = await call("browser_navigate", { body: { id, url, who: "q", granted: false, tainted: false } });
+        return { ok: true, result: { id, url: text(p?.url, 2048) } };
+      } catch (e) {
+        if (e?.code === "browser.ask") { askOpen(id, text(input.url, 2048)); return { ok: false, error: "ask" }; }
+        return { ok: false, error: text(e?.message ?? String(e), 300) || "refused" };
+      }
+    }
+    return { ok: false, error: `refused: ${text(name, 40)} is not a frame action` };
+  };
+  const actHears = async (m) => {
+    const id = typeof m.id === "string" && m.id.length <= 64 ? m.id : "";
+    if (!id) return;
+    if (acting >= ACT_MOST) { post({ type: "acted", id, ok: false, error: "too many frame actions are waiting" }); return; }
+    const name = typeof m.name === "string" ? m.name : "";
+    const input = m.input && typeof m.input === "object" && !Array.isArray(m.input) ? m.input : {};
+    acting += 1;
+    let done;
+    try { done = ACTS.includes(name) ? await doAct(name, input) : { ok: false, error: `refused: ${text(name, 40)} is not a frame action` }; }
+    catch (e) { done = { ok: false, error: text(e?.message ?? String(e), 300) || "refused" }; }
+    finally { acting -= 1; }
+    post(done.ok ? { type: "acted", id, ok: true, result: done.result ?? null } : { type: "acted", id, ok: false, error: done.error });
+  };
   if (q) {
-    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); for (const [id, card] of waiting) { card.remove(); waiting.delete(id); } });
+    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); for (const [id, card] of waiting) { card.remove(); waiting.delete(id); } post({ type: "acts", version: 1 }); });
     new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
-    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); else bridgeHears(event.data); } });
+    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); else if (event.data.type === "act") actHears(event.data); else bridgeHears(event.data); } });
   }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
