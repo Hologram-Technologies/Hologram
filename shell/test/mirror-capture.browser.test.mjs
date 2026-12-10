@@ -12,7 +12,8 @@ const playwright = await import(pathToFileURL(moduleAt).href);
 const capture = await readFile(new URL("../mirror-capture.js", import.meta.url), "utf8");
 
 const PAGE = `<!doctype html><form id="f"><input name="attributes"><input name="childNodes"><input name="localName"></form>
-<div id="host"></div><p id="p">one</p>`;
+<div id="host"></div><p id="p">one</p>
+<img srcset="https://img.example/I/61R._AC_SX1500,QL54_.jpg 1500w, /b.jpg 2x,https://img.example/c,d.jpg,">`;
 
 test("capture reads past the document, clobbered forms and shadow roots", async () => {
   const browser = await playwright.chromium.launch();
@@ -24,6 +25,11 @@ test("capture reads past the document, clobbered forms and shadow roots", async 
     const form = Object.values(first.changed).find((r) => r[1] === "form");
     assert.deepEqual(form[2], [["id", "f"]], "the form's own attributes, not its fields");
     assert.equal(form[3].length, 3, "the form's own children");
+    const img = Object.values(first.changed).find((r) => r[1] === "img");
+    const srcset = Object.fromEntries(img[2]).srcset;
+    assert.equal(srcset.split(", ")[0], "https://img.example/I/61R._AC_SX1500,QL54_.jpg 1500w", "a comma inside an address stays in it");
+    assert.equal(srcset.split(", ").length, 3);
+    assert.ok(srcset.endsWith("https://img.example/c,d.jpg"));
 
     const next = await page.evaluate(() => {
       document.insertBefore(document.createComment("added beside html"), document.documentElement);

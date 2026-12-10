@@ -33,6 +33,21 @@
   watch(document);
 
   const abs = (v) => { try { return new URL(v, document.baseURI).href; } catch { return v; } };
+  // A srcset as the HTML spec reads it: an address runs to the next space (it may hold commas, as many image hosts' do),
+  // then its sizes run to the next comma. Each address is made absolute; the rest is kept.
+  const srcsetAbs = (s) => {
+    const out = []; let i = 0;
+    while (i < s.length) {
+      while (i < s.length && /[\s,]/.test(s[i])) i += 1;
+      if (i >= s.length) break;
+      let j = i; while (j < s.length && !/\s/.test(s[j])) j += 1;
+      let url = s.slice(i, j), desc = "";
+      if (/,+$/.test(url)) { url = url.replace(/,+$/, ""); i = j; }
+      else { let k = j, depth = 0; while (k < s.length && (s[k] !== "," || depth)) { if (s[k] === "(") depth += 1; else if (s[k] === ")") depth -= 1; k += 1; } desc = s.slice(j, k).trim(); i = k + 1; }
+      out.push(desc ? `${abs(url)} ${desc}` : abs(url));
+    }
+    return out.join(", ");
+  };
   const URL_ATTRS = new Set(["href", "src", "poster", "action", "background", "data"]);
   const rulesOf = (sheet) => { try { return [...sheet.cssRules].map((r) => r.cssText).join("\n"); } catch { return null; } };
   const kidsOf = (list) => [...list].filter((c) => c.nodeType === 1 || c.nodeType === 3);
@@ -50,7 +65,7 @@
       const a = { name, value: attrOf.call(n, name) ?? "" };
       let v = a.value;
       if (URL_ATTRS.has(a.name) && v && !v.startsWith("#") && !v.startsWith("data:")) v = abs(v);
-      else if (a.name === "srcset") v = v.split(",").map((s) => { const [u, ...rest] = s.trim().split(/\s+/); return [abs(u), ...rest].join(" "); }).join(", ");
+      else if (a.name === "srcset") v = srcsetAbs(v);
       attrs.push([a.name, v]);
     }
     // An image with a set of sizes keeps the set, so the screen that draws it picks its sharpest; one without keeps the
