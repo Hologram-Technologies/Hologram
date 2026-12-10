@@ -35,7 +35,9 @@ function namesFrame() {
   document.body.append(frame);
 }
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
-import { phraseBook } from "./agent-phrases.mjs";
+import { phraseBook , fixedWords } from "./agent-phrases.mjs";
+import { openSkills, skillSettings, withSkills } from "./q-skills.mjs";
+import { labelOf as skillLabelOf } from "./store.mjs";
 import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
@@ -307,9 +309,13 @@ async function projectFor(id, firstWords) {
   // read from their home settings at each run, so a phrase taught anywhere holds in every project at once.
   // Paired phrases (agent-pairs.mjs) join the taught ones; a miss, a model's tool use and each use are reported to it.
   const pairs = pairsOf(h);
-  const phrased = (s) => (s ? { ...s, browserInView: () => panel.isOpen() && panel.tabs().some((t) => t.active && t.kind === "web"),
+  // The person's skills on this device (q-skills.mjs): one list for every project, kept in this device's store.
+  const toolNames = { now: new Set() };
+  const skills = skillsKept(h, () => toolNames.now);
+  // A fresh device has no saved settings: its phrases and skills still answer, with no model (the model alone needs a grant).
+  const phrased = (s) => ({ ...(s ?? {}), browserInView: () => panel.isOpen() && panel.tabs().some((t) => t.active && t.kind === "web"),
     phrases: async () => phraseBook([...((await readSettings(h.store, HOME))?.phrases ?? []), ...(await pairs.records())]),
-    missed: (words) => pairs.missed(words), acted: () => pairs.acted(), used: (words, ok) => pairs.used(words, ok).catch(() => null) } : s);
+    missed: (words) => pairs.missed(words), acted: () => pairs.acted(), used: (words, ok) => pairs.used(words, ok).catch(() => null), keptSkills: skillSettings(skills) });
   const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return phrased(s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s); };
   // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
   // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
@@ -326,9 +332,9 @@ async function projectFor(id, firstWords) {
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
-    wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    wrap: (tools, settings) => withSkillNames(withSkills(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
-      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => document.querySelector("iframe.q-names"), open: namesFrame }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
+      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => document.querySelector("iframe.q-names"), open: namesFrame }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), { skills }), toolNames),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
@@ -934,3 +940,12 @@ if (linked) {
 shown();
 // The library is opened ahead, so the first message does not wait for it.
 library().then(() => { if (!linked) say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));
+
+// The person's skills, one store for the device, opened once (q-skills.mjs).
+const SKILLS = new WeakMap();
+function skillsKept(h, names) {
+  if (!SKILLS.has(h)) SKILLS.set(h, openSkills({ store: h.store, labelOf: skillLabelOf, tools: names, fixed: fixedWords }));
+  return SKILLS.get(h);
+}
+// Keeps the names of the tools Q has now, for a skill to be checked against.
+function withSkillNames(tools, into) { into.now = new Set(tools.list().map((t) => t.name)); return tools; }

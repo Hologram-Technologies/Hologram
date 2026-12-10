@@ -478,14 +478,54 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     const matched = asking ? (await settings.phrases?.())?.match(goal) ?? null : null;
     if (matched?.call) { settings.acted?.(); return phraseRun(goal, matched, options); }
     // Words the book does not know, said with the Browser in front, are noted for pairing (agent-pairs.mjs).
+    // A skill the person keeps (q-skills.mjs) whose words these are runs its calls with no model.
+    const fresh = runs === 0 && !options.resume && typeof goal === "string";
+    if (fresh && settings.keptSkills?.keepWords?.(goal)) { const kept = await settings.keptSkills.keepLast().catch((e) => ({ error: e })); const answer = kept?.error ? String(kept.error.message) : kept ? `Kept the skill: ${kept.said}.` : "No skill is waiting to be kept."; await t.append({ note: `skill: ${answer}`, said: await saidOf(options.chat ?? null, goal, answer) }); return { answer, turns: 0, calls: [], gates: 0, matched: { skill: kept?.label ?? null } }; }
+    const skill = fresh ? await settings.keptSkills?.match(goal).catch(() => null) : null;
+    if (skill) { settings.acted?.(); return skillRun(goal, skill, options); }
     if (asking) settings.missed?.(goal);
+    const taintedBefore = tools.session?.tainted === true;
     runs += 1;
     try {
       const out = await runModel(goal, options);
       // Q used tools on those words: the person's next open may follow from that, so they are not paired.
       if (asking && out?.calls?.length) settings.acted?.();
+      // What the model did on these words is offered to the skills: two runs of one shape make a skill (q-skills.mjs).
+      if (fresh && out?.calls?.length) await settings.keptSkills?.fromRun({ words: goal, calls: out.calls, from: options.from ?? "model", tainted: taintedBefore || tools.session?.tainted === true }).catch(() => null);
       return out;
     } finally { runs -= 1; }
+  }
+
+  // A kept skill's calls, one at a time, through the same tools, judges and grants as the model's calls; an act of a
+  // skill that came from a model, an agent or untrusted text is put to the person first; the first answer that is not
+  // ok stops the run.
+  async function skillRun(goal, { label, record, calls }, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const caller = await callerFor({ mode, use });
+    const shown = [];
+    let gates = 0, stopped = null;
+    for (const [i, c] of calls.entries()) {
+      const call = { id: `skill-${session}-${Date.now().toString(36)}-${phraseRuns}-${i}`, name: c.name, input: c.input };
+      if (settings.keptSkills?.asks?.(record, c.name)) {
+        gates += 1;
+        const yes = await askPerson([{ id: call.id, name: call.name, input: call.input, answer: "ask" }]);
+        if (!yes?.has?.(call.id)) { stopped = { ...call, answer: "refuse", result: { why: "the person said no" } }; shown.push(stopped); break; }
+      }
+      let [result] = await tools.call([call], caller);
+      if (result?.answer === "ask") {
+        gates += 1;
+        caller.consent = await askPerson([result]);
+        [result] = caller.consent.has(call.id) ? await tools.call([call], caller) : [{ id: call.id, name: call.name, answer: "refuse", result: { why: "the person said no" } }];
+      }
+      const one = { ...result, input: call.input };
+      shown.push(one);
+      if (result?.answer !== "ok" || result.result?.error) { stopped = one; break; }
+    }
+    onCalls?.(shown);
+    const answer = stopped ? `Stopped at ${stopped.name} (${stopped.answer === "ok" ? String(stopped.result?.message ?? stopped.result?.error) : stopped.answer}), from the skill "${goal}".` : `Done from the skill "${goal}": ${calls.map((c) => c.name).join(", ")}.`;
+    await t.append({ note: `skill ${label}: "${goal}" -> ${shown.map((r) => `${r.name} ${r.answer}`).join(", ")}`, tools: shown.map((r) => ({ id: r.id, name: r.name, answer: r.answer ?? null, label: r.label ?? null })), said: await saidOf(chatId, goal, answer) });
+    return { answer, turns: 0, calls: shown, gates, matched: { skill: label } };
   }
 
   async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
