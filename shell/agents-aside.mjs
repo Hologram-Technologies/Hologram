@@ -20,7 +20,7 @@ import { renderSurface } from "./surface-render.mjs";
 import { applyPatch, readSurface } from "./surface.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
-import { keepPage as ownPage } from "./mirror-own.mjs";
+import { keepPage as ownPage, upgradeKept } from "./mirror-own.mjs";
 import { captureKeeper } from "./capture-own.mjs";
 import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
 
@@ -599,7 +599,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const liveOK = (tab) => tab.mode !== "reader" && tab.publicRead !== true && Boolean(native || extension() || mirrorOK);
   // Ad stopping in the mirror, said openly: how many requests were stopped on this page, and a switch for this site.
   const KEPT_KEY = "hologram.kept";
-  const KEPT_PAGES = () => { try { return JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]"); } catch { return []; } };
+  // Kept pages, each in its current form (a record kept before is upgraded once it checks; one that does not is dropped).
+  const KEPT_PAGES = () => { try { return JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]").map(upgradeKept).filter(Boolean); } catch { return []; } };
   function switchCapture(tab, button) {
     const on = !tab.capturing;
     native.capture({ id: tab.id, on }).then((got) => {
