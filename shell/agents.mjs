@@ -120,7 +120,7 @@ if (FRAMED) $("chat").addEventListener("load", () => {
   const thread = $("chat").contentDocument?.querySelector(".thread");
   if (!thread) return;
   let was = null;
-  const tell = () => { const some = thread.childElementCount > 0; if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
+  const tell = () => { const some = thread.childElementCount > 0; document.documentElement.classList.toggle("chatting", some); if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
   new MutationObserver(tell).observe(thread, { childList: true });
   retell = () => { was = null; tell(); };
   tell();
@@ -170,6 +170,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "talk") { post({ type: "talk" }); return; }
   if (event.data.type === "home") {
     atHome = event.data.on === true;
+    document.documentElement.classList.toggle("athome", atHome); // the phone's floating header is not drawn on Home
     // Going Home closes the voice's card, as Not now does; nothing else in the chat is touched.
     if (atHome) post({ type: "dismiss" });
     $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); retell(); return;

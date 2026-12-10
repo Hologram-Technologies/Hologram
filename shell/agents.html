@@ -356,6 +356,8 @@
      the owner's reference shows. Back with the unread count, Q's name in a pill, and the menu; each a dark
      translucent fill. The chat's thread fades out under them (agents-panel.css, --chat-over-top). */
   #phone-head { display: none; }
+  /* Only while a chat shows: on Home, or over an empty chat, the frame's own header is the one header. */
+  html.phone:is(.athome, :not(.chatting)) #phone-head { display: none !important; }
   html.phone #phone-head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; pointer-events: none; }
   html.phone #phone-head > * { pointer-events: auto; }
   html.phone #where { display: none; }
