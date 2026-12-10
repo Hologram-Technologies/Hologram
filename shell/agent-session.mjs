@@ -459,7 +459,35 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
+  // Q's phrase book (agent-phrases.mjs): with the Browser in view (settings.browserInView) and no run under way, words
+  // that are exactly one Browser action run it as one tool call, through the same tools and judges as the model's
+  // calls, and no model is called. A refusal is said as it is and nothing more is tried; an ask goes to the person.
+  let runs = 0;
+  async function run(goal, options = {}) {
+    const matched = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true ? settings.phrases?.()?.match(goal) ?? null : null;
+    if (matched?.call) return phraseRun(goal, matched, options);
+    runs += 1;
+    try { return await runModel(goal, options); } finally { runs -= 1; }
+  }
+
+  async function phraseRun(goal, matched, { mode = "agent", ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
+    const call = { id: "phrase-1", ...matched.call };
+    const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: MODES[mode] ?? settings.allowed ?? "write", consent: new Set() };
+    let [result] = await tools.call([call], caller);
+    let gates = 0;
+    if (result?.answer === "ask") {
+      gates = 1;
+      caller.consent = await askPerson([result]);
+      [result] = caller.consent.has(call.id) ? await tools.call([call], caller) : [{ id: call.id, name: call.name, answer: "refuse", result: { why: "the person said no" } }];
+    }
+    const shown = { ...result, input: call.input, matched: { phrase: matched.phrase } };
+    onCalls?.([shown]);
+    const answer = result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call.name} was ${result?.answer ?? "not answered"}`}.`;
+    await t.append({ note: `phrase: "${matched.phrase}" -> ${call.name} ${result?.answer ?? "none"}`, tools: [{ id: call.id, name: call.name, answer: result?.answer ?? null, label: result?.label ?? null }], said: await saidOf(chatId, goal, answer), at: Date.now() });
+    return { answer, turns: 0, calls: [shown], gates, matched: { phrase: matched.phrase } };
+  }
+
+  async function runModel(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen = await modelFor(modelName);
     running = modelName && modelName !== "Auto" ? String(modelName) : null;
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
