@@ -82,6 +82,10 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // markup is parsed into an inert document, cut down to an allowlist of elements and attributes, and written back. Anything
 // else is dropped and counted (globalThis.__ttDropped). A second policy, "messenger-parse", exists only to hand the string
 // to that inert parser and is used nowhere else. This is a filter on top of the page's own escaping, not the rewrite.
+// The window frames this page will speak to, fixed when the page is built and never read from its own address. A release
+// build names the app's own two origins; MESSENGER_DEV_FRAMES (comma-separated) adds development origins to a development build.
+const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((process.env.MESSENGER_DEV_FRAMES || "").split(",").map((x) => x.trim()).filter((x) => /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/.test(x)));
+const FRAMES_JS = "var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");" + String.fromCharCode(10);
 const TRUSTED = `
 const __ttTags = new Set("div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
 const __ttShapes = new Set("path circle rect ellipse line polyline polygon g".split(" "));   // all an svg may hold here: no title, desc or foreign object, where markup could change meaning
@@ -165,15 +169,15 @@ function activity() { var l = actWaits(), rows = l.map(function (r) { var u = r.
     return '<button class="o" data-acgo="' + r.id + '"' + (t && !u ? ' data-th="1"' : "") + ">" + rav(r) + '<span class="grow"><b>' + slot(r.name) + '</b><small style="display:block">' + what + "</small></span></button>"; }).join("");
   choose("Activity", rows || '<p class="ex" style="padding:8px 16px">Nothing waits on you.</p>', onPick("[data-acgo]", function (b) { var id = b.dataset.acgo, th = b.dataset.th; closeOverlay(); openRoom(id); if (th) card("threads"); }), document.getElementById("actBtn")); }
 document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-activity]"); if (b) setTimeout(activity, 0); });
-// When framed: tell the window frame the conversations as plain facts, and open one when it asks. Same origin, parent only.
+// When framed: tell the window frame the conversations as plain facts, and open one when it asks. Only to and from the parent window, at one of the frame origins fixed at build.
 // The format is the frame owner's proposal and is not final: { hologramFrame: 1, type: "rooms", total, rooms: [{ id, name, section, unread, muted }] }.
 let frameSaid = "";
 function frameTell() { if (parent === window || !document.documentElement.classList.contains("framed")) return;
   const all = S.rooms.slice().sort((x, y) => columnSection(x) - columnSection(y) || listOrder(x, y)), ok = (r) => /^[a-z0-9.-]{1,64}$/.test(r.id);
   const rooms = all.filter(ok).slice(0, 50).map((r) => ({ id: r.id, name: String(r.name || "").slice(0, 80), section: columnSection(r) + 1, unread: unread(r), muted: muted(r) }));
   const msg = { hologramFrame: 1, type: "rooms", total: all.reduce((n, r) => n + (muted(r) ? 0 : unread(r)), 0), rooms }, text = JSON.stringify(msg);
-  if (text === frameSaid) return; frameSaid = text; parent.postMessage(msg, location.origin); }
-addEventListener("message", (e) => { if (e.source !== parent || parent === window || e.origin !== location.origin) return; const d = e.data;
+  if (text === frameSaid) return; frameSaid = text; for (const o of __frames) { try { parent.postMessage(msg, o); } catch (er) {} } }   // an engine may refuse a custom-scheme target as invalid (Chromium does); the others are still tried
+addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data;
   if (d && d.hologramFrame === 1 && d.type === "open" && typeof d.id === "string" && R(d.id)) openRoom(d.id); });
 // The access record of a room: who is in it and every decision about who may be, read from the room's own signed events.
 // accessDecision is a hand copy of Messenger.Record::accessDecision (model/src/Messenger/Record.lex.tex): joining, leaving,
@@ -234,12 +238,12 @@ function hologramRendezvous(base) { const root = base.endsWith("/") ? base : bas
 const FRAME = JSON.parse(await readFile(join(here, "..", "frame", "published", "current.json"), "utf8")).sha256;   // node shell/frame/build.mjs first
 // The frame's theme in place of the page's own: always Hologram's tokens (the page's .prism classes), dark unless told.
 // Listens for the window frame's message (shell/window-frame: { hologramFrame: 1, type: "theme", theme }) from its parent at
-// this origin only. ?theme=light|dark|immersive is for looking at the page alone.
+// one of the frame origins fixed at build only. ?theme=light|dark|immersive is for looking at the page alone.
 const THEME = `(() => { const root = document.documentElement, set = (t) => { if (t !== "light" && t !== "dark" && t !== "immersive") return;
     root.classList.add("prism"); root.classList.toggle("light", t === "light"); root.classList.toggle("dark", t !== "light"); root.classList.toggle("immersive", t === "immersive"); root.dataset.theme = t === "light" ? "light" : "dark"; };
   set(new URLSearchParams(location.search).get("theme") || "dark");
   if (new URLSearchParams(location.search).has("framed")) { root.classList.add("framed"); if (new URLSearchParams(location.search).get("framed") === "rows") root.classList.add("rows"); }
-  addEventListener("message", (e) => { if (e.source !== parent || e.origin !== location.origin) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") set(d.theme); });
+  addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") set(d.theme); });
 })();
 `;
 // Hologram's look over the page's: the window frame's ground, lines, text and accent (shell/window-frame.html at 46722bf).
@@ -363,8 +367,8 @@ for (const [find, put, why] of PATCHES) { const n = html.split(find).length - 1;
 const style = /<style>([\s\S]*?)<\/style>/.exec(html), scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (!style || scripts.length !== 2) throw new Error("the page is not one style and two scripts any more");
 await writeFile(join(here, "view", "messenger.css"), style[1] + String.fromCharCode(10) + LOOK);
-await writeFile(join(here, "view", "messenger-theme.js"), THEME);
-await writeFile(join(here, "view", "messenger.js"), TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot("));   // text put straight into a template goes in as a slot
+await writeFile(join(here, "view", "messenger-theme.js"), FRAMES_JS + THEME);
+await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot("));   // text put straight into a template goes in as a slot
 html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));
 
