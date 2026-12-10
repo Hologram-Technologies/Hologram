@@ -8,7 +8,10 @@
 //   d.show(canvas, seen)                              draws it there and sends touches: { keys(items), stop() }
 //                                                     keys([{ key, code, text, down }]): a phone keyboard's keys
 //   d.sharing                                         on a device with the app's machine (the holder): share(on),
-//                                                     control(device, on), state(); null elsewhere
+//                                                     control(device, on), forget(device), each giving state();
+//                                                     state() is { id, offered, share, shown, control: [device keys] },
+//                                                     kept in this browser; onSharing({ share, control }) hears each
+//                                                     change as it happens. null elsewhere
 //   d.on("peer", fn), d.stop()
 // Control is only ever the holder's own press (machine-share.mjs); nothing that arrives over the link reaches it.
 import { deviceSync } from "./device-sync.mjs";
@@ -23,7 +26,7 @@ import { labelOf } from "./store.mjs";
 
 export const MACHINE_IDS = Object.freeze(Object.values(IMAGES).map((image) => image.id));
 
-export async function machineDevices({ h, bridge = globalThis.hologramMachine ?? null, session = null, ids = MACHINE_IDS } = {}) {
+export async function machineDevices({ h, bridge = globalThis.hologramMachine ?? null, session = null, ids = MACHINE_IDS, onSharing = null } = {}) {
   const setting = await readRelay(h.store);
   if (setting.relay === null) throw Object.assign(new Error("relaying is off in this browser, so no other device can be reached"), { code: "sync.off" });
   const { identity, channel, expires } = session ?? (await frontSession());
@@ -31,7 +34,8 @@ export async function machineDevices({ h, bridge = globalThis.hologramMachine ??
   const admit = async (bytes, label) => (await h.kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
   const sync = deviceSync({ identity, channel, store: h.store, admit, net: netKernel(h.kernels), stun: stunOf(setting), relay: true, ports, skip: async (label) => label === (await relayLabel(h.store)) });
   await sync.start();
-  const sharings = bridge ? ids.map((id) => machineSharing({ ports, machine: bridge, id })) : null;
+  // Every image's machine is switched together; the first tells `onSharing` its state after each change.
+  const sharings = bridge ? ids.map((id, i) => machineSharing({ ports, machine: bridge, id, onChange: i === 0 && onSharing ? (state) => onSharing({ share: state.share, control: state.control }) : null })) : null;
   const sharing = sharings && {
     share: (on) => sharings.map((s) => s.share(on))[0],
     control: (device, on) => sharings.map((s) => s.control(device, on))[0],
