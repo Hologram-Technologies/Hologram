@@ -160,6 +160,8 @@ All of it is in `assemble.mjs`: style appended to the page's own, and the change
 - The identity frame in `view/frame/` is built for this page alone, from the shell's frame sources, with the host `./frame/`; the frame now reads its host against the page (`shell/frame/source/frame/frame.mjs` and `panels.mjs`), so it finds its panels and Prism ID beside the page at any origin. The page pins the frame's SHA-256, the frame pins its panels' and the panels pin Prism ID's. Tried once with only `view/` served at http://page.<κ>.localhost on a spare port: a Prism ID was made, and every part came from the page's own origin. With one byte added to the served panels file the page stopped with "the panels module is not the one this frame names"; restored, it ran again.
 - That frame change alters the bytes, and so the SHA-256, of the frame every holospace loads, even where its host stays absolute.
 
+- The light theme: the page saves the theme the window frame chose (not the system one) for the identity frame, so the root is never marked light and dark at once; the browser's own controls follow the theme (`color-scheme`); the thread's opening message is marked in the shell's muted tone; text fields and the thread's reply box use the shell's control corner. Looked at once in each theme with a one-person test group: thread pane, reply box, chat list and message box.
+
 Not done, and not to be read into the above:
 
 - The agent mark is kept in this browser only and covers only your own devices. The engine carries no such mark, so other people see that device's messages under your name, and you cannot tell another person's agent from that person.
