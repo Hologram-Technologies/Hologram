@@ -5,6 +5,8 @@
 //
 // `bridge` is window.hologramMachine. `screen(id)` gives the canvas the page draws machine `id` on, or null when it
 // is not on screen; the picture is that canvas as a PNG, so what an agent sees is what the person sees.
+/** The most pixels a look gives on its long side. */
+export const LOOK_MAX = 1600;
 export function machineDriver(bridge, { screen = () => null } = {}) {
   if (!bridge || typeof bridge.list !== "function" || typeof bridge.run !== "function") return null;
   const not = (what) => async () => { throw Object.assign(new Error(`this app does not ${what} yet`), { code: "cluster.unsupported" }); };
@@ -24,8 +26,18 @@ export function machineDriver(bridge, { screen = () => null } = {}) {
     async look(id) {
       const canvas = screen(id);
       if (!canvas || typeof canvas.toDataURL !== "function" || !canvas.width || !canvas.height) return null;
-      const url = canvas.toDataURL("image/png");
-      return { png: url.slice(url.indexOf(",") + 1), width: canvas.width, height: canvas.height };
+      // A screen larger than LOOK_MAX on its long side is drawn smaller first: a whole high-density screen as PNG text
+      // can pass what one message to the bridge may hold, and an agent's image reader shrinks it about that far anyway.
+      // `screen` then says the screen's own size, so a point in the picture can be put back on the screen.
+      const scale = Math.min(1, LOOK_MAX / Math.max(canvas.width, canvas.height));
+      const small = scale < 1 ? canvas.ownerDocument?.createElement?.("canvas") : null;
+      if (small) {
+        small.width = Math.max(1, Math.round(canvas.width * scale)); small.height = Math.max(1, Math.round(canvas.height * scale));
+        small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+      }
+      const shown = small ?? canvas;
+      const url = shown.toDataURL("image/png");
+      return { png: url.slice(url.indexOf(",") + 1), width: shown.width, height: shown.height, ...(small ? { screen: { width: canvas.width, height: canvas.height } } : {}) };
     },
     record: async () => null,
     keep: not("keep a cluster's record"),
