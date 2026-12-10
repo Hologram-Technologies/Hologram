@@ -134,22 +134,24 @@ const tstat = { records: 0, sent: 0, held: 0, refused: 0, drawMs: 0, drawer: "" 
 let drawPath = 1;
 const forcedDraw = Number(new URLSearchParams(location.search).get("draw")) || 0;
 // WebGL until the WebGPU drawer is checked here (it drew black in a test); ?draw=3 tries it.
-if (forcedDraw) drawPath = forcedDraw; else deviceOf().then((d) => { drawPath = d.gl ? 2 : 1; }).catch(() => {});
+const pathReady = forcedDraw ? Promise.resolve(drawPath = forcedDraw) : deviceOf({ frames: null }).then((d) => (drawPath = d.gl ? 2 : 1)).catch(() => drawPath);
 const bytesOf = (b64) => { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i); return out; };
 stream.addEventListener("tiles", (event) => {
   const m = JSON.parse(event.data);
-  if (m.regions) { for (const [id, r] of regions) if (!m.regions.includes(id)) { r.canvas.remove(); r.drawer?.stop?.(); regions.delete(id); } return; }
+  if (m.regions) { for (const [id, r] of regions) if (!m.regions.includes(id)) { r.canvas.remove(); r.drawer?.stop?.(); r.old?.canvas.remove(); regions.delete(id); } return; }
   const { id, x, y, w, h, pw, ph } = m.at;
   let r = regions.get(id);
   if (!r || r.pw !== pw || r.ph !== ph) {
-    if (r) { r.canvas.remove(); r.drawer?.stop?.(); }
+    // A new detail of the same region: the picture shown stays until the new one has drawn its first frame.
+    const old = r;
     const canvas = document.createElement("canvas");
-    canvas.style.cssText = "position:fixed;pointer-events:auto;image-rendering:auto";
+    canvas.style.cssText = `position:fixed;pointer-events:auto;image-rendering:auto;visibility:${old ? "hidden" : "visible"}`;
     layer.appendChild(canvas);
     const grid = gridOf(pw, ph);
-    r = { canvas, pw, ph, grid, receiver: null, drawer: null, chain: drawerFor(drawPath, canvas, pw, ph, grid, 4096).then((d) => { r.drawer = d; tstat.drawer = d.kind; }) };
+    r = { canvas, pw, ph, grid, old, receiver: null, drawer: null, chain: pathReady.then(() => drawerFor(drawPath, canvas, pw, ph, grid, 4096)).then((d) => { r.drawer = d; tstat.drawer = d.kind; }) };
     regions.set(id, r);
   }
+  if (r.old) Object.assign(r.old.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
   Object.assign(r.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
   if (!m.record) return;
   const bytes = bytesOf(m.record);
@@ -160,6 +162,7 @@ stream.addEventListener("tiles", (event) => {
       const out = r.receiver.take(bytes);
       for (const d of out.drawn) r.drawer.draw(d.index, d.tile);
       r.drawer.present?.();
+      if (r.old) { r.canvas.style.visibility = "visible"; r.old.canvas.remove(); r.old.drawer?.stop?.(); r.old = null; }
       tstat.records += 1; tstat.sent += out.sent; tstat.held += out.held; tstat.drawMs = performance.now() - t0;
     } catch (error) {
       tstat.refused += 1;

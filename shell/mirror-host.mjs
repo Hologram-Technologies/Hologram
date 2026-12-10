@@ -120,7 +120,8 @@ let density = 1; // the viewer's own pixels per CSS pixel: picture regions are r
 const tiles = mirrorTiles({
   regionsOf: () => page.evaluate(() => (window.__holoRegions ? window.__holoRegions() : [])),
   // Straight from the engine's compositor, encoded for speed; a PNG is lossless, so every pixel is the one drawn.
-  shoot: async (clip) => { cdp ??= await context.newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: density }, optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false }); return Buffer.from(data, "base64"); },
+  density: () => density,
+  shoot: async (clip, at = density) => { cdp ??= await context.newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: at }, optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false }); return Buffer.from(data, "base64"); },
   tell: (viewer, m) => viewer.res.write(`event: tiles\ndata: ${JSON.stringify(m)}\n\n`),
 });
 (async function tileLoop() {

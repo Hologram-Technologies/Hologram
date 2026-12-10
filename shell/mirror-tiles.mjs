@@ -4,6 +4,11 @@
 // into 64-pixel tiles, and only tiles whose name changed are sent; a tile the viewer already holds is sent by name only.
 // The view checks every tile's name and the region's root before drawing it (sceneReceiver), so a frame is drawn only
 // as the record names it.
+//
+// Detail follows motion, as a hologram's does: every part of it holds the whole at a lower detail, and more of it makes
+// it sharper. A region that changed in each of its last MOVING reads is read at one pixel per CSS pixel, so it streams
+// as often as the engine can give it; once it holds still it is read once more at the viewer's full density, and the
+// sharp picture replaces the coarse one. (The same order as Verdant Engine's LOD0 -> LOD4 progressive streams.)
 import { inflateSync } from "node:zlib";
 import { FORMAT, changedTiles, gridOf, sceneSender } from "./kappa-scene.mjs";
 
@@ -45,7 +50,8 @@ export function pngPixels(png) {
  * screen); `shoot(clip)` gives a PNG of that part at the device's density. `tell(viewer, json)` writes to one viewer.
  * Gives { step(viewers), reset(id?), stat }.
  */
-export function mirrorTiles({ regionsOf, shoot, tell }) {
+const MOVING = 2;
+export function mirrorTiles({ regionsOf, shoot, tell, density = () => 1 }) {
   const regions = new Map(); // id -> { w, h, sender, before, at }
   const stat = { regions: 0, frames: 0, tiles: 0, named: 0, sentBytes: 0, shootMs: 0, nameMs: 0 };
   let shown = "";
@@ -59,18 +65,24 @@ export function mirrorTiles({ regionsOf, shoot, tell }) {
     stat.regions = now.length;
     for (const r of now) {
       const t0 = performance.now();
+      const was = regions.get(r.id);
+      const sharp = density();
+      const scale = was && was.moves >= MOVING ? 1 : (was?.still ? sharp : (was ? was.scale : 1));
       let shot;
-      try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h })); } catch { continue; }
+      try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, scale)); } catch { continue; }
       const t1 = performance.now();
       let state = regions.get(r.id);
       if (!state || state.w !== shot.width || state.h !== shot.height) {
         const grid = gridOf(shot.width, shot.height);
-        state = { w: shot.width, h: shot.height, grid, sender: sceneSender(grid.cols, grid.rows, FORMAT.rgbx), before: null };
+        state = { w: shot.width, h: shot.height, grid, scale, moves: was?.moves ?? 0, still: false, sender: sceneSender(grid.cols, grid.rows, FORMAT.rgbx), before: null };
         regions.set(r.id, state);
       }
       const changes = changedTiles(shot.pixels, state.before, shot.width, shot.height, state.grid);
+      const first = !state.before;
       state.before = shot.pixels;
-      const where = { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, pw: shot.width, ph: shot.height };
+      // Moving: it changed again. Still: nothing changed at this detail, so the next read is at full density.
+      if (!first) { if (changes.length) { state.moves += 1; state.still = false; } else { state.moves = 0; state.still = state.scale !== sharp; } }
+      const where = { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, pw: shot.width, ph: shot.height, scale };
       if (!changes.length) { for (const v of viewers) tell(v, { at: where }); continue; }
       const frame = state.sender.frame(changes);
       const t2 = performance.now();
