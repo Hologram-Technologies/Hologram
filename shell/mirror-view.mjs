@@ -6,6 +6,7 @@
 // does it as the person's browser, and the change comes back as the next frame.
 import { labelOf } from "./store.mjs";
 import { deviceOf, drawerFor, gridOf, sceneReceiver, tileStore } from "./kappa-scene.mjs";
+import { openKeep } from "./mirror-keep.mjs";
 
 const enc = new TextEncoder();
 const SVG = "http://www.w3.org/2000/svg";
@@ -97,19 +98,56 @@ function draw() {
   labelOfNode.set(doc, top);
 }
 
+// ---- what this device already holds, by name (mirror-keep.mjs): the host is told, and sends only what is missing
+const keep = await openKeep().catch(() => null);
+for (const [label, json] of keep?.pieces ?? []) held.set(label, JSON.parse(json));
+const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
+const vid = toHexId();
+function toHexId() { const b = crypto.getRandomValues(new Uint8Array(16)); return [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+const tellHave = (which, filter) => fetch(`${location.origin}/mirror/have`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vid, [which]: { bits: filter.bits, bytes: b64(filter.bytes) } }) }).catch(() => {});
+if (keep && keep.pieces.size) await tellHave("pieces", keep.filters().pieces);
+stat.kept = keep?.pieces.size ?? 0;
+
+// The labels under the root that this view does not hold (the host's summary of what is held can be wrong, never the
+// other way): asked for by name, checked, and only then drawn.
+function missingUnder(top) {
+  const out = new Set(), stack = [top], seen = new Set();
+  while (stack.length) {
+    const l = stack.pop();
+    if (seen.has(l)) continue;
+    seen.add(l);
+    const rec = held.get(l);
+    if (!rec) { out.add(l); continue; }
+    if (rec[0] === "d") { if (rec[1]) stack.push(rec[1]); }
+    else if (rec[0] === "e") { stack.push(...rec[3]); if (rec[4]) stack.push(...rec[4][1]); }
+  }
+  return [...out];
+}
+async function fetchPieces(labels) {
+  const got = await (await fetch(`${location.origin}/mirror/pieces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ labels }) })).json();
+  const ok = [];
+  for (const [label, json] of Object.entries(got)) if (labelOf(enc.encode(json)) === label) { held.set(label, JSON.parse(json)); ok.push([label, json]); } else stat.refused += 1;
+  keep?.keepPieces(ok);
+  stat.asked = (stat.asked ?? 0) + labels.length;
+}
+
 // ---- the stream
 const sizeNow = () => `w=${innerWidth}&h=${innerHeight}&dpr=${devicePixelRatio}`;
-const stream = new EventSource(`${location.origin}/mirror/stream?url=${encodeURIComponent(want)}&${sizeNow()}`);
+const stream = new EventSource(`${location.origin}/mirror/stream?url=${encodeURIComponent(want)}&${sizeNow()}&vid=${vid}`);
 stream.addEventListener("refused", (event) => tell({ refused: JSON.parse(event.data) }));
-stream.onmessage = (event) => {
+let frames = Promise.resolve();
+stream.onmessage = (event) => { frames = frames.then(() => onFrame(event)).catch(() => {}); };
+async function onFrame(event) {
   const t0 = performance.now();
   const frame = JSON.parse(event.data);
   const fresh = [];
   for (const [label, json] of Object.entries(frame.nodes)) {
     if (labelOf(enc.encode(json)) !== label) { stat.refused += 1; return; }
-    fresh.push([label, JSON.parse(json)]);
+    fresh.push([label, JSON.parse(json), json]);
   }
   for (const [label, rec] of fresh) held.set(label, rec);
+  keep?.keepPieces(fresh.map(([l, , j]) => [l, j]));
+  if (stat.kept) { const lack = missingUnder(frame.root); if (lack.length) await fetchPieces(lack); }
   const t1 = performance.now();
   const moved = frame.url !== url;
   root = frame.root;
@@ -119,7 +157,7 @@ stream.onmessage = (event) => {
   const t2 = performance.now();
   stat.frames += 1; stat.pieces += fresh.length; stat.bytes += event.data.length; stat.checkMs = t1 - t0; stat.drawMs = t2 - t1;
   tell({ url, title: frame.title, frame: { pieces: fresh.length, bytes: event.data.length, checkMs: +stat.checkMs.toFixed(1), drawMs: +stat.drawMs.toFixed(1), captureMs: frame.captureMs, nameMs: frame.nameMs, behindMs: Date.now() - frame.at }, total: { ...stat, held: held.size } });
-};
+}
 const tell = (m) => { try { parent.postMessage({ type: "hologram.mirror", ...m }, location.origin); } catch {} };
 
 // ---- picture regions (canvas, video, frames from other sites) as tiles named by BLAKE3 (mirror-tiles.mjs). Each
@@ -129,6 +167,9 @@ const tell = (m) => { try { parent.postMessage({ type: "hologram.mirror", ...m }
 const layer = document.createElement("holo-tiles");
 layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647;display:block";
 const tileKeep = tileStore(4096);
+const keptTiles = new Set();
+// Tiles kept from before are read back (each checked against its name) and the host is told their names.
+keep?.tiles().then(async (list) => { for (const [name, pixels] of list) { tileKeep.put(name, pixels); keptTiles.add(name); } tstat.keptTiles = list.length; if (list.length) await tellHave("tiles", keep.filters().tiles); }).catch(() => {});
 const regions = new Map(); // id -> { canvas, pw, ph, receiver, drawer, chain }
 const tstat = { records: 0, sent: 0, held: 0, refused: 0, drawMs: 0, drawer: "" };
 let drawPath = 1;
@@ -164,6 +205,9 @@ stream.addEventListener("tiles", (event) => {
     try {
       const out = r.receiver.take(bytes);
       for (const d of out.drawn) r.drawer.draw(d.index, d.tile);
+      const newTiles = out.drawn.filter((d) => !keptTiles.has(d.name));
+      for (const d of newTiles) keptTiles.add(d.name);
+      if (newTiles.length) keep?.keepTiles(newTiles.map((d) => [d.name, d.tile.pixels]));
       r.drawer.present?.();
       if (r.old) { r.canvas.style.visibility = "visible"; r.old.canvas.remove(); r.old.drawer?.stop?.(); r.old = null; }
       tstat.records += 1; tstat.sent += out.sent; tstat.held += out.held; tstat.drawMs = performance.now() - t0;

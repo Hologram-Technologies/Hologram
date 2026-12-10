@@ -1,0 +1,102 @@
+// mirror-keep.mjs: what a mirror view has been sent, kept by name on the person's device, so a page opened again, or a
+// tile seen before, never travels twice. Pieces (BLAKE3-named records of the page) and tiles (BLAKE3-named 64-pixel
+// squares) are kept in the browser's own database under their names; every one is checked against its name again when
+// it is read back, so a kept copy that changed is dropped, never drawn.
+//
+// The host is told which names the view holds by a summary of them, a Bloom filter: a bit array with HASHES bits set
+// for each name. A BLAKE3 name is already uniformly random, so its own bytes give the bit positions and nothing is
+// hashed again. The summary can say "held" for a name that is not (about 1 in 100 at BITS_PER bits a name), never the
+// reverse: the view asks again for a piece it lacks, and a tile it lacks restarts that picture whole. The same
+// reconciliation of two sets of content names that hologram-compute's KappaSync does between peers.
+import { labelOf } from "./store.mjs";
+import { blake3, toHex } from "./hash.mjs";
+
+const DB = "hologram-mirror";
+const PIECES = "pieces";
+const TILES = "tiles";
+const MOST_PIECES = 200000;
+const MOST_TILES = 4096;
+export const BITS_PER = 10;
+export const HASHES = 7;
+const enc = new TextEncoder();
+
+/** The bit positions of a name (hex, with or without "blake3:") in a filter of `bits` bits: from its own bytes. */
+export function positionsOf(name, bits) {
+  const hex = name.startsWith("blake3:") ? name.slice(7) : name;
+  const out = [];
+  for (let i = 0; i < HASHES; i += 1) out.push(parseInt(hex.substr(i * 8, 8), 16) % bits);
+  return out;
+}
+
+/** A Bloom filter of `names`: { bits, bytes }. */
+export function filterOf(names) {
+  const bits = Math.max(1024, names.length * BITS_PER);
+  const bytes = new Uint8Array(Math.ceil(bits / 8));
+  for (const n of names) for (const p of positionsOf(n, bits)) bytes[p >> 3] |= 1 << (p & 7);
+  return { bits, bytes };
+}
+
+/** Whether a filter may hold a name (false means it surely does not). */
+export function mayHold(filter, name) {
+  if (!filter) return false;
+  for (const p of positionsOf(name, filter.bits)) if (!(filter.bytes[p >> 3] & (1 << (p & 7)))) return false;
+  return true;
+}
+
+const open = () => new Promise((done, fail) => {
+  const req = indexedDB.open(DB, 1);
+  req.onupgradeneeded = () => { req.result.createObjectStore(PIECES); req.result.createObjectStore(TILES); };
+  req.onsuccess = () => done(req.result);
+  req.onerror = () => fail(req.error);
+});
+const all = (db, name, what) => new Promise((done) => {
+  const req = db.transaction(name).objectStore(name)[what]();
+  req.onsuccess = () => done(req.result);
+  req.onerror = () => done([]);
+});
+
+/**
+ * The device's keep. Gives { pieces: Map label -> json, tileNames: string[], tileOf(name) -> pixels | null (async),
+ * keepPieces([[label, json]]), keepTiles([[name, pixels]]), filters() -> { pieces, tiles } }.
+ */
+export async function openKeep() {
+  let db = null;
+  try { db = await open(); } catch { db = null; }
+  const pieces = new Map();
+  let tileNames = [];
+  if (db) {
+    const [keys, values] = await Promise.all([all(db, PIECES, "getAllKeys"), all(db, PIECES, "getAll")]);
+    if (keys.length > MOST_PIECES) db.transaction(PIECES, "readwrite").objectStore(PIECES).clear();
+    else keys.forEach((k, i) => { if (labelOf(enc.encode(values[i])) === k) pieces.set(k, values[i]); });
+    tileNames = await all(db, TILES, "getAllKeys");
+    if (tileNames.length > MOST_TILES) { db.transaction(TILES, "readwrite").objectStore(TILES).clear(); tileNames = []; }
+  }
+  const pending = { pieces: [], tiles: [] };
+  let flushing = null;
+  const flush = () => {
+    flushing = null;
+    if (!db) return;
+    const tx = db.transaction([PIECES, TILES], "readwrite");
+    for (const [k, v] of pending.pieces.splice(0)) tx.objectStore(PIECES).put(v, k);
+    for (const [k, v] of pending.tiles.splice(0)) tx.objectStore(TILES).put(v, k);
+  };
+  const later = () => { flushing ??= setTimeout(flush, 500); };
+  return {
+    pieces,
+    tileNames,
+    async tileOf(name) {
+      if (!db) return null;
+      const got = await new Promise((done) => { const req = db.transaction(TILES).objectStore(TILES).get(name); req.onsuccess = () => done(req.result ?? null); req.onerror = () => done(null); });
+      return got && toHex(blake3(got)) === name ? got : null;
+    },
+    /** Every kept tile, each checked against its name: [[name, pixels]]. */
+    async tiles() {
+      if (!db) return [];
+      const [keys, values] = await Promise.all([all(db, TILES, "getAllKeys"), all(db, TILES, "getAll")]);
+      return keys.map((n, i) => [n, values[i]]).filter(([n, v]) => v && toHex(blake3(v)) === n);
+    },
+    keepPieces(entries) { pending.pieces.push(...entries); later(); },
+    keepTiles(entries) { pending.tiles.push(...entries); later(); },
+    filters: () => ({ pieces: filterOf([...pieces.keys()]), tiles: filterOf(tileNames) }),
+  };
+}

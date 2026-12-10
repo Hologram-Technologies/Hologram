@@ -39,7 +39,7 @@ setInterval(async () => {
   const fps = per("records"), tiles = per("sent") + per("held");
   rows("screen", [["Refreshes", host?.screenHz ? `${host.screenHz} a second` : "measuring"], ["Pixel density", `${devicePixelRatio}x`], ["Engine draws at", host?.engineHz ? `${host.engineHz} a second` : "60 a second"]]);
   rows("page", [
-    ["Frames so far", m.stat.frames], ["Pieces held", m.held.size], ["Named on the host", host?.named ?? "–"],
+    ["Frames so far", m.stat.frames], ["Pieces held", m.held.size], ["Kept on this device", m.stat.kept ?? 0], ["Not sent: already held", host?.reused ?? 0], ["Asked for again", m.stat.asked ?? 0], ["Named on the host", host?.named ?? "–"],
     ["Engine read", `${(host?.captureMs ?? 0).toFixed(1)} ms`], ["Naming", `${(host?.nameMs ?? 0).toFixed(1)} ms`],
     ["Checking", `${m.stat.checkMs.toFixed(1)} ms`], ["Drawing", `${m.stat.drawMs.toFixed(1)} ms`], ["Refused", m.stat.refused],
   ]);
@@ -48,7 +48,7 @@ setInterval(async () => {
     ["Regions", regions.length ? regions.map((r) => `${r.pw}x${r.ph}`).join(", ") : "none"], ["Drawn by", t.drawer || "–"],
     ["Frames a second", fps.toFixed(1)], ["Tiles a second", tiles.toFixed(0)],
     ["Sent with pixels", `${s ? (per("sent") / Math.max(fps, 1e-9)).toFixed(1) : 0} a frame`], ["Sent as a name only", `${s ? (per("held") / Math.max(fps, 1e-9)).toFixed(1) : 0} a frame`],
-    ["Bytes a second", `${(per("bytes") / 1e6).toFixed(1)} MB`], ["Tiles kept", `${m.tileKeep?.size ?? 0} of 4096`], ["Refused", t.refused],
+    ["Bytes a second", `${(per("bytes") / 1e6).toFixed(1)} MB`], ["Tiles kept", `${m.tileKeep?.size ?? 0} of 4096`], ["Tiles kept from before", t.keptTiles ?? 0], ["Refused", t.refused],
   ]);
   rows("ms", [["Taking the engine's screen", (host?.tiles?.castMs ?? 0).toFixed(1)], ["A sharp read when still", (host?.tiles?.shootMs ?? 0).toFixed(1)], ["Finding what changed and naming", (host?.tiles?.nameMs ?? 0).toFixed(2)], ["Checking and drawing", t.drawMs.toFixed(2)]]);
   was = now;

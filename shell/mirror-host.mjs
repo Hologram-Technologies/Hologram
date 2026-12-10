@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { labelOf } from "./store.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
 import { mirrorTiles } from "./mirror-tiles.mjs";
+import { mayHold } from "./mirror-keep.mjs";
 import { Worker } from "node:worker_threads";
 
 const port = Number(process.argv[2] ?? 8781);
@@ -135,6 +136,7 @@ async function startEngine(hz) {
 }
 let current = { root: null, rootId: null, url: "about:blank", title: "", at: 0 };
 const viewers = new Set();
+const haves = new Map(); // viewer id -> { pieces, tiles }: summaries of the names its device holds
 
 let cdp = null;
 let density = 1; // the viewer's own pixels per CSS pixel: picture regions are read at that sharpness, up to 3
@@ -211,6 +213,8 @@ function send(viewer) {
   while (stack.length) {
     const label = stack.pop();
     if (viewer.held.has(label)) continue;
+    // Held on the viewer's device from before (its summary says so): not sent; a piece it turns out to lack, it asks for.
+    if (mayHold(viewer.have?.pieces, label)) { viewer.held.add(label); stat.reused = (stat.reused ?? 0) + 1; continue; }
     viewer.held.add(label);
     const piece = pieces.get(label);
     nodes[label] = piece.json;
@@ -247,7 +251,7 @@ async function act(a) {
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
     case "screen": { stat.screenHz = Number(a.hz) || 0; const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
-    case "tiles-reset": { tiles.reset(); for (const v of viewers) v.tileNames?.clear(); return null; }
+    case "tiles-reset": { tiles.reset(); for (const v of viewers) { v.tileNames?.clear(); if (v.have) v.have.tiles = null; } return null; }
     case "fill": { const el = await element(a.path); if (!el) return null; return el.fill(String(a.value ?? ""), { timeout: 3000 }).catch(() => null); }
     default: throw Object.assign(new Error("not an act"), { status: 400 });
   }
@@ -259,7 +263,8 @@ const server = createServer(async (req, res) => {
   try {
     if (u.pathname === "/mirror/stream") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
-      const viewer = { res, held: new Set() };
+      const viewer = { res, held: new Set(), vid: u.searchParams.get("vid") ?? "" };
+      viewer.have = haves.get(viewer.vid) ?? null;
       viewers.add(viewer);
       tiles.reset();
       req.on("close", () => viewers.delete(viewer));
@@ -278,6 +283,25 @@ const server = createServer(async (req, res) => {
       await act(JSON.parse(body || "{}"));
       setTimeout(() => look(), 0);
       res.writeHead(204).end();
+      return;
+    }
+    if (u.pathname === "/mirror/have" && req.method === "POST") {
+      let body = "";
+      for await (const c of req) body += c;
+      const m = JSON.parse(body || "{}");
+      const have = haves.get(m.vid) ?? {};
+      for (const which of ["pieces", "tiles"]) if (m[which]) have[which] = { bits: m[which].bits, bytes: Buffer.from(m[which].bytes, "base64") };
+      haves.set(String(m.vid), have);
+      for (const v of viewers) if (v.vid === m.vid) v.have = have;
+      res.writeHead(204).end();
+      return;
+    }
+    if (u.pathname === "/mirror/pieces" && req.method === "POST") {
+      let body = "";
+      for await (const c of req) body += c;
+      const out = {};
+      for (const label of (JSON.parse(body || "{}").labels ?? []).slice(0, 20000)) { const p = pieces.get(label); if (p) out[label] = p.json; }
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(out));
       return;
     }
     if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, engineHz, named: pieces.size, url: current.url, tiles: tiles.stat })); return; }

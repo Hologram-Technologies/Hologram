@@ -11,7 +11,8 @@
 // once at the viewer's full density, and the sharp picture replaces the coarse one. (The same order as Verdant Engine's
 // LOD0 -> LOD4 progressive streams.)
 import { inflateSync } from "node:zlib";
-import { FORMAT, changedTiles, gridOf, sceneSender } from "./kappa-scene.mjs";
+import { mayHold } from "./mirror-keep.mjs";
+import { FORMAT, TILE, changedTiles, gridOf, sceneSender } from "./kappa-scene.mjs";
 
 /** RGBA pixels of a PNG (8 bits a channel, colour type 2 or 6, not interlaced): what a browser engine's screenshot is. */
 export function pngPixels(png) {
@@ -46,6 +47,22 @@ export function pngPixels(png) {
   return { width, height, pixels: out };
 }
 
+/**
+ * A shot of a region laid on a grid anchored at the element's own top-left corner, not at the edge of the screen: a
+ * region partly scrolled out of view is padded on its left and top with the part not shown, so as it scrolls its
+ * tiles keep their places within the element, keep their pixels and so keep their names. Gives the padded frame and
+ * the region's box in CSS pixels, grown by the padding (the pad lies outside the screen).
+ */
+export function anchored(shot, r, k) {
+  const mod = (a) => ((a % TILE) + TILE) % TILE;
+  const px = mod(Math.round(r.x * k) - Math.round((r.ex ?? r.x) * k)), py = mod(Math.round(r.y * k) - Math.round((r.ey ?? r.y) * k));
+  const box = { x: r.x - px / k, y: r.y - py / k, w: r.w + px / k, h: r.h + py / k };
+  if (!px && !py) return { shot, box };
+  const width = shot.width + px, height = shot.height + py, pixels = new Uint8Array(width * height * 4);
+  for (let row = 0; row < shot.height; row += 1) pixels.set(shot.pixels.subarray(row * shot.width * 4, (row + 1) * shot.width * 4), ((row + py) * width + px) * 4);
+  return { shot: { width, height, pixels }, box };
+}
+
 /** The part of a frame (four bytes a pixel) at x, y, w by h in its own pixels, as its own frame. */
 export function cropOf(frame, x, y, w, h) {
   x = Math.max(0, Math.min(frame.width, x)); y = Math.max(0, Math.min(frame.height, y));
@@ -67,8 +84,9 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
   const stat = { regions: 0, frames: 0, tiles: 0, named: 0, sentBytes: 0, shootMs: 0, nameMs: 0, castMs: 0, sharpShots: 0 };
   let shown = "";
 
-  function send(viewers, r, shot, scale) {
+  function send(viewers, r, raw, scale) {
     const t1 = performance.now();
+    const { shot, box } = anchored(raw, r, scale);
     let state = regions.get(r.id);
     if (!state || state.w !== shot.width || state.h !== shot.height) {
       const grid = gridOf(shot.width, shot.height);
@@ -77,14 +95,14 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
     }
     const changes = changedTiles(shot.pixels, state.before, shot.width, shot.height, state.grid);
     state.before = shot.pixels;
-    const where = { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, pw: shot.width, ph: shot.height, scale };
+    const where = { id: r.id, ...box, pw: shot.width, ph: shot.height, scale };
     if (!changes.length) { for (const v of viewers) tell(v, { at: where }); return; }
     const frame = state.sender.frame(changes);
     stat.nameMs = performance.now() - t1; stat.frames += 1; stat.named += changes.length;
     if (!frame.entries.length) { for (const v of viewers) tell(v, { at: where }); return; }
     for (const v of viewers) {
       v.tileNames ??= new Set();
-      const record = state.sender.record(frame, (name) => v.tileNames.has(name));
+      const record = state.sender.record(frame, (name) => v.tileNames.has(name) || mayHold(v.have?.tiles, name));
       for (const e of frame.entries) v.tileNames.add(e.name);
       if (v.tileNames.size > 4000) v.tileNames.clear(); // the view keeps 4096; past that, tiles are sent again
       stat.tiles += frame.entries.length; stat.sentBytes += record.length;

@@ -84,7 +84,7 @@
       if (w < 8 || h < 8) continue;
       const s = getComputedStyle(el);
       if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) continue;
-      out.push({ id: id(el), x, y, w, h });
+      out.push({ id: id(el), x, y, w, h, ex: r.left, ey: r.top });
       if (out.length >= 12) break;
     }
     return out;
