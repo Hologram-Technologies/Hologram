@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hologram: the desktop clock in the middle
+Exec=/usr/local/bin/holo-centre
+NoDisplay=true
+X-KDE-autostart-phase=2

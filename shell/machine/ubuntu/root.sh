@@ -76,7 +76,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc" && printf "LANG=C.UTF-8
 " > "$1/etc/default/locale"' \
   --customize-hook='sh "'"$here"'/look.sh" "$1"' \
-  --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
+  --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop" && install -D -m 755 "'"$here"'/holo-centre" "$1/usr/local/bin/holo-centre" && install -D -m 644 "'"$here"'/holo-centre.desktop" "$1/etc/xdg/autostart/holo-centre.desktop"' \
   --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \

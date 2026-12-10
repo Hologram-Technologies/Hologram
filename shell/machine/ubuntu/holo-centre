@@ -1,0 +1,35 @@
+#!/bin/sh
+# Keeps the large clock on the desktop in the middle of the screen, across its width, whatever the screen's size.
+# Plasma keeps a desktop widget where it was put, in pixels, for each screen size it has seen, so a clock centred on
+# the screen the desktop was first made on sits off centre once the screen is another size: a narrower pane, another
+# device, a scale. This runs in the person's session (autostart) and puts the clock back in the middle, once at start
+# and again after every change of the machine's screen (a drm uevent), through Plasma's own desktop scripting.
+# A desktop widget's place cannot be set from a script in Plasma 6, so a clock that is out of place is taken away and
+# the same clock, with the settings look.sh gives it, put back in the middle. A widget just taken away still holds its
+# place for a moment (Plasma keeps it to be undone), and a new one put over it is moved aside: hence the pause.
+# Plasma snaps widgets to its grid, so a clock within a few pixels of the middle is left alone. Nothing else is moved.
+js() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" 2>/dev/null; }
+OFF='var n = 0, all = desktops()
+for (var i = 0; i < all.length; i++) { var s = screenGeometry(all[i].screen), ws = all[i].widgets("org.kde.plasma.digitalclock")
+  for (var j = 0; j < ws.length; j++) if (Math.abs(ws[j].geometry.x - Math.round((s.width - ws[j].geometry.width) / 2)) > 4) n++ }
+print(n)'
+TAKE='var all = desktops()
+for (var i = 0; i < all.length; i++) { var ws = all[i].widgets("org.kde.plasma.digitalclock")
+  for (var j = 0; j < ws.length; j++) { all[i].currentConfigGroup = []; all[i].writeConfig("HoloClock", ws[j].geometry.width + "x" + ws[j].geometry.height); ws[j].remove() } }'
+PUT='var all = desktops()
+for (var i = 0; i < all.length; i++) { var d = all[i], s = screenGeometry(d.screen)
+  d.currentConfigGroup = []; var size = String(d.readConfig("HoloClock", "")).split("x")
+  if (size.length != 2 || d.widgets("org.kde.plasma.digitalclock").length) continue
+  var w = Number(size[0]), h = Number(size[1])
+  var c = d.addWidget("org.kde.plasma.digitalclock", Math.round((s.width - w) / 2), Math.round(s.height * 0.2), w, h)
+  c.currentConfigGroup = ["Appearance"]; c.writeConfig("showDate", false) }'
+centre() {
+  off=$(js "$OFF") || return 1
+  [ "${off:-0}" -gt 0 ] || return 0
+  js "$TAKE"; sleep 3; js "$PUT"
+}
+# Plasma's shell may not answer yet at autostart: try for half a minute.
+for i in $(seq 1 30); do centre && break; sleep 1; done
+udevadm monitor --udev --subsystem-match=drm | while read -r line; do
+  case "$line" in *change*) sleep 1; centre ;; esac
+done
