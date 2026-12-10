@@ -408,4 +408,10 @@ console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.
   await cp(join(here, "app.holo"), join(here, "view", "app.holo"));
   await cp(FRAME_OUT, join(here, "view", "frame"), { recursive: true }); await rm(FRAME_OUT, { recursive: true, force: true });   // the frame built above, its panels, Prism ID and backdrops
   if (/\.\.\/(engine|app\.holo|worker-runtime|\.\.\/frame)/.test(s)) throw new Error("view/ still names a part outside it");
+  // Inside Hologram the page is "Messenger", as the frame names it. The licence entry keeps the carried work's own name.
+  const keep = "g(\"Holo Messenger\"", held = "\u0000licence\u0000";
+  let named = s.split(keep).join(held).split("Holo Messenger").join("Messenger").split(held).join(keep);
+  if (named.split(keep).length !== 2) throw new Error("the licence entry was not found once");
+  await writeFile(js, named);
+  const page = join(here, "view", "index.html"); await writeFile(page, (await readFile(page, "utf8")).split("Holo Messenger").join("Messenger"));
 }

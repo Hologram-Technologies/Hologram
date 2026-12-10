@@ -162,6 +162,8 @@ All of it is in `assemble.mjs`: style appended to the page's own, and the change
 
 - The light theme: the page saves the theme the window frame chose (not the system one) for the identity frame, so the root is never marked light and dark at once; the browser's own controls follow the theme (`color-scheme`); the thread's opening message is marked in the shell's muted tone; text fields and the thread's reply box use the shell's control corner. Looked at once in each theme with a one-person test group: thread pane, reply box, chat list and message box.
 
+- The page calls itself "Messenger" everywhere it names itself (tab title, welcome, lock screen, notices, the identity frame's name for it), as the window frame's entry does. The licence entry keeps the carried work's name. The page's check for a newer copy of itself looked for the old title, so it never matched; it now looks for this one.
+
 Not done, and not to be read into the above:
 
 - The agent mark is kept in this browser only and covers only your own devices. The engine carries no such mark, so other people see that device's messages under your name, and you cannot tell another person's agent from that person.
