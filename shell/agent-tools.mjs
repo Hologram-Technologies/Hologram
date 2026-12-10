@@ -25,6 +25,8 @@ const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) =>
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const CLASS = Object.freeze(["read", "write", "network", "other"]);
+// Class 4: typing, keys and pointing in a machine. Not on the ladder above: a grant gives it on its own (caller.controls).
+const EFFECTS = Object.freeze(["read", "write", "network", "control"]);
 /** lexlean-mcp's selection of modules (its TOOLS.md): the project, and either the files named or all of them. */
 const SELECTION = {
   project: { type: "string", description: "the project folder, the one that holds prism.toml" },
@@ -121,7 +123,9 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
  * (`verb`: the line is a prism-code verb of these tools, whose writes are the toolchain's, not the agent's);
  * `store` keeps results. `session` is { tainted, offline } for the tool word.
  * `call(calls, caller)` decides and runs a turn's calls: calls [{ id, name, input }]; caller { granted, live, signed,
- * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to }.
+ * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to,
+ * controls?: true when the grant also gives control (typing, keys and pointing in a machine), mode?: the run mode for
+ * this caller's commands and control, in place of the person's own (a pairing's "without asking" is "everything") }.
  * Gives one { id, name, answer, result?, label? } per call, in order: answer "ok" ran, "ask" waits for the person, any
  * other answer is the tool word's refusal by name.
  */
@@ -435,9 +439,9 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       return ["tool", {
         granted: caller.granted ? "yes" : "no", live: caller.live ? "yes" : "no", signed: caller.signed ? "yes" : "no", bound: caller.bound ? "yes" : "no",
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
-        effect: ["read", "write", "network"].includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
+        effect: EFFECTS.includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
-        consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
+        consent: caller.consent?.has?.(c.id) ? "fresh" : "none", controls: caller.controls === true ? "yes" : "no",
       }];
     });
     const answers = await askAll(kernels, facts);
@@ -458,9 +462,16 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         answers[i] = said === "load" ? "ok" : said === "ask" ? "ask" : `extend ${said}`;
         continue;
       }
+      // Control in a machine is, like a command, the exec word's too: it acts inside the machine, which has a network.
+      const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
+      if (answers[i] === "ok" && effectOf(c.name) === "control") {
+        const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
+        continue;
+      }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];
