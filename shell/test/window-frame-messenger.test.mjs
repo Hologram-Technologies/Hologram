@@ -10,7 +10,8 @@ test("Messenger's κ is base32 of BLAKE3 of its name, so it cannot drift", () =>
 
 test("Messenger's page is at its own origin for each shell, and nowhere else", () => {
   const k = MESSENGER_KAPPA;
-  assert.deepEqual(messengerAt("hologram://localhost"), { origin: `hologram://page.${k}.localhost`, src: `hologram://page.${k}.localhost/index.html?framed=rows&theme=dark` });
+  assert.equal(messengerAt("hologram://localhost"), null, "off under the app's own scheme (macOS, Linux) until its storage is measured");
+  assert.deepEqual(messengerAt("hologram://localhost", "dark", { appScheme: true }), { origin: `hologram://page.${k}.localhost`, src: `hologram://page.${k}.localhost/index.html?framed=rows&theme=dark` });
   assert.deepEqual(messengerAt("http://hologram.localhost", "light"), { origin: `http://hologram.page.${k}.localhost`, src: `http://hologram.page.${k}.localhost/index.html?framed=rows&theme=light` });
   assert.deepEqual(messengerAt("http://localhost:4173", "immersive"), { origin: `http://page.${k}.localhost:4173`, src: `http://page.${k}.localhost:4173/index.html?framed=rows&theme=immersive` });
   assert.equal(messengerAt("http://localhost:4173", "<b>").src.endsWith("&theme=dark"), true, "an unknown look is dark");

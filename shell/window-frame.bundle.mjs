@@ -12891,8 +12891,9 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
 // window-frame-messenger.mjs
 var MESSENGER_KAPPA = "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca";
 var PATH = "/index.html?framed=rows";
-function messengerAt(shellOrigin, theme = "dark") {
-  const origin = shellOrigin === "hologram://localhost" ? `hologram://page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://hologram.localhost" ? `http://hologram.page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://localhost:4173" ? `http://page.${MESSENGER_KAPPA}.localhost:4173` : null;
+var MESSENGER_ON_APP_SCHEME = false;
+function messengerAt(shellOrigin, theme = "dark", { appScheme = MESSENGER_ON_APP_SCHEME } = {}) {
+  const origin = shellOrigin === "hologram://localhost" ? appScheme ? `hologram://page.${MESSENGER_KAPPA}.localhost` : null : shellOrigin === "http://hologram.localhost" ? `http://hologram.page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://localhost:4173" ? `http://page.${MESSENGER_KAPPA}.localhost:4173` : null;
   if (!origin) return null;
   const look = ["light", "dark", "immersive"].includes(theme) ? theme : "dark";
   return { origin, src: `${origin}${PATH}&theme=${look}` };
@@ -13190,7 +13191,7 @@ ${state}`));
     else send(ON.addTab, kind);
   };
   let scope = "";
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => {
+  const entries = ENTRIES.filter((t) => t !== words("Messenger") || messengerAt(location.origin)).map((t) => row(t, ICON_OF[t], () => {
     if (t === "New chat") newChat();
     else if (t === "Home") goHome();
     else if (t === "Search") {
