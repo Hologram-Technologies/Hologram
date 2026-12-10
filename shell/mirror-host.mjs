@@ -14,8 +14,7 @@ import { execSync } from "node:child_process";
 import { extname, join, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { cidOfBlock } from "./kappa-blocks.mjs";
-import { blockOfPiece } from "./mirror-keep.mjs";
+import { nameOfRecord } from "./mirror-keep.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
 import { mirrorTiles } from "./mirror-tiles.mjs";
 import { mayHold } from "./mirror-keep.mjs";
@@ -58,7 +57,7 @@ const pieces = new Map(); // label -> json
 function name(record) {
   const json = JSON.stringify(record);
   let label = named.get(json);
-  if (!label) { label = cidOfBlock(blockOfPiece(record)); named.set(json, label); pieces.set(label, { json, kids: record[0] === "d" ? (record[1] ? [record[1]] : []) : record[0] === "e" ? [...record[3], ...(record[4] ? record[4][1] : [])] : [] }); }
+  if (!label) { label = nameOfRecord(record); named.set(json, label); pieces.set(label, { json, kids: record[0] === "d" ? (record[1] ? [record[1]] : []) : record[0] === "e" ? [...record[3], ...(record[4] ? record[4][1] : [])] : [] }); }
   return label;
 }
 

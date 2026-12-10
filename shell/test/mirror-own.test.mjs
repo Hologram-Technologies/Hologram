@@ -68,3 +68,12 @@ test("a page kept in form 1 (JSON) is upgraded to form 2 once it checks; one tha
   assert.equal(upgradeKept({ record: { ...r1, title: "B" }, name: name1 }), null);
   assert.equal(upgradeKept(up), up, "a form 2 page is kept as it is");
 });
+
+test("a piece whose block is over 262144 bytes is named by the first block of its chain", async () => {
+  const { nameOfRecord, blockOfPiece } = await import("../mirror-keep.mjs");
+  const { toBlocks, cidOfBlock } = await import("../kappa-blocks.mjs");
+  const small = ["t", "hello"], big = ["t", "x".repeat(300000)];
+  assert.equal(nameOfRecord(small), cidOfBlock(blockOfPiece(small)));
+  assert.equal(nameOfRecord(big), toBlocks(blockOfPiece(big)).root);
+  assert.throws(() => keepPage({ url: `https://example.com/${"a".repeat(270000)}`, root }), { code: "own.size" });
+});

@@ -10,14 +10,17 @@
 // reconciliation of two sets of content names that hologram-compute's KappaSync does between peers.
 import { blake3, toHex } from "./hash.mjs";
 import { asLabel } from "./kappa-cid.mjs";
-import { encode, cidOfBlock, Link } from "./kappa-blocks.mjs";
+import { encode, cidOfBlock, toBlocks, Link, PAYLOAD } from "./kappa-blocks.mjs";
 
 // A piece is one canonical DAG-CBOR block whose children are CID links, named by the block's CIDv1 (UOR Containers,
 // afflom/containers at b859324443a6e43c3d3f19560a063127d60d33aa, as reference only); the wire carries it as JSON.
 const linked = (kids) => kids.map((k) => new Link(k));
 export const blockOfPiece = (r) => encode(r[0] === "d" ? ["d", r[1] ? new Link(r[1]) : null, r[2] ?? []] : r[0] === "e" ? ["e", r[1], r[2], linked(r[3]), ...(r[4] ? [[r[4][0], linked(r[4][1]), r[4][2] ?? null]] : [])] : r);
+/** A piece's name: its block's CID, or, for a block over 262144 bytes (a long text or style), the CID of the first block
+ * of its { data, next } chain, so no block is ever larger than the spec allows. */
+export const nameOfRecord = (r) => { const b = blockOfPiece(r); return b.length > PAYLOAD ? toBlocks(b).root : cidOfBlock(b); };
 /** The name of a piece from its JSON, or null when it is not a piece. */
-export const nameOfPiece = (json) => { try { return cidOfBlock(blockOfPiece(JSON.parse(json))); } catch { return null; } };
+export const nameOfPiece = (json) => { try { return nameOfRecord(JSON.parse(json)); } catch { return null; } };
 
 const DB = "hologram-mirror";
 const PIECES = "pieces";
