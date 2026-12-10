@@ -1,0 +1,13 @@
+// Hologram's Browser has one canonical model, browser/app/src/. Until the desktop core's judge is projected from
+// there (projections.yml, window-judge), ui/app/src/ keeps a copy of the two modules the core links; they must stay
+// the same text, so the judge the core obeys is the one browser/ proves.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+for (const name of ["HologramBrowser", "QHands", "QHandsProofs"]) {
+  test(`ui/'s ${name} is the Browser's own`, async () => {
+    assert.equal(await read(`../../ui/app/src/${name}.lex.tex`), await read(`../../browser/app/src/${name}.lex.tex`));
+  });
+}

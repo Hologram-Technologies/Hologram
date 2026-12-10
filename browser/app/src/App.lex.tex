@@ -1,0 +1,44 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{BrowserAct}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: byteNat,
+  parameters: [value : Bytes, offset : Nat],
+  result: Nat,
+  body: (match (Foundation.Bytes::byteAt value offset)
+    | Option.none => 0
+    | Option.some b => (prim to_nat b : Nat)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: answerByte,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x00 else (if (n =? 1) then 0x01 else (if (n =? 2) then 0x02 else 0x03)))
+}
+
+definition{name: refusedShape, parameters: [], result: Bytes, body: 0x726566757365643a2061207265717565737420697320666976652062797465733a2077686f2c20616374696f6e2c20686f7374206772616e7465642c207061676520756e747275737465642c20736e617073686f742063757272656e74}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (not ((Foundation.Bytes::byteLength request) =? 5)) then (refusedShape) else (answerByte (BrowserAct::actJudge (byteNat request 0) (byteNat request 1) (byteNat request 2) (byteNat request 3) (byteNat request 4)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "Browser", cargoName := "prism-browser", cargoVersion := "0.1.0", cargoDescription := "Hologram's Browser: one set of actions on any web page for people and agents, each decided by a proved rule.", cargoRepository := "https://github.com/Hologram-Technologies/Hologram", cargoHomepage := "https://gethologram.ai/", libraryRoots := (cons "PrismBrowser.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0000000000, response := 0x00}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0101010101, response := 0x00}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0100000101, response := 0x02}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0109010001, response := 0x01}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0105010000, response := 0x03}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0105010101, response := 0x01}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0100010101, response := 0x01}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x000b010001, response := 0x02}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x01050101, response := 0x726566757365643a2061207265717565737420697320666976652062797465733a2077686f2c20616374696f6e2c20686f7374206772616e7465642c207061676520756e747275737465642c20736e617073686f742063757272656e74}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))), entryRoot := "PrismBrowser.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (64 : UInt32), responseMaximum := (128 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "Browser", heading := "Browser: may this action go ahead?", inputLabel := "Who (0 person, 1 agent), action (0-10), host granted, page untrusted, snapshot current", submitLabel := "Decide", outputLabel := "0 go, 1 ask the person, 2 refused, 3 snapshot again", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

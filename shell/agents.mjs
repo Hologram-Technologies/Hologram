@@ -24,7 +24,20 @@ import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
+// Q's names page (names.html, this origin): kept out of sight, since the Browser tab shows only Hologram's home page or
+// the site itself. Made on Q's first ask and reused; sandboxed as the Browser tab's frames are.
+function namesFrame() {
+  if (document.querySelector("iframe.q-names")) return;
+  const frame = document.createElement("iframe");
+  frame.className = "q-names"; frame.title = "Q's names page"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0;visibility:hidden";
+  frame.src = new URL("./names.html", location.href).href;
+  document.body.append(frame);
+}
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
+import { phraseBook } from "./agent-phrases.mjs";
+import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck, editorSnapshot, latestOnly } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
@@ -65,6 +78,18 @@ export const HOME = labelOf(enc.encode("holospace/home/1"));
 const PROJECTS = "holospace-home-projects";
 const PROJECT_ID = /^[0-9a-f]{64}$/;
 const say = (text) => { $("status").textContent = text; };
+// Words paired with the person's own Browser opens (agent-pairs.mjs): one record for the person, in this browser's store.
+const pairsOf = (h) => (state.pairs ??= openPairs({ store: h.store, kernels: h.kernels, where: () => (panel.isOpen() ? panel.tabs().find((t) => t.active && t.kind === "web")?.url ?? null : null) }));
+// The status line with an Undo for a pair just made.
+const sayPaired = (h, event) => {
+  const host = (() => { try { return new URL(event.action.url).host; } catch { return event.action.url; } })();
+  const undo = document.createElement("button");
+  undo.type = "button";
+  undo.className = "status-undo";
+  undo.textContent = "Undo";
+  undo.addEventListener("click", async () => { await pairsOf(h).remove(event.words); say(`"${event.words}" no longer opens ${host}.`); });
+  $("status").replaceChildren(document.createTextNode(`"${event.words}" now opens ${host}. `), undo);
+};
 const newId = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
 /** A project's name from the person's first words: what `init --name` takes (lowercase letters, digits, dashes). */
 export const nameOf = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").filter(Boolean).slice(0, 4).join("-").slice(0, 40) || "app";
@@ -509,7 +534,14 @@ async function projectFor(id, firstWords) {
   const named = entry?.agent ? await space.workspace.readFile(pathOf(entry.name)).then((bytes) => readAgent(new TextDecoder().decode(bytes)), () => null) : null;
   // Read from the project each time it is asked: a change of the agent's details counts from its next request.
   const box = { agent: named };
-  const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s; };
+  // Q's phrase book (agent-phrases.mjs): asked only while the Browser tab is in front, with the person's taught phrases
+  // read from their home settings at each run, so a phrase taught anywhere holds in every project at once.
+  // Paired phrases (agent-pairs.mjs) join the taught ones; a miss, a model's tool use and each use are reported to it.
+  const pairs = pairsOf(h);
+  const phrased = (s) => (s ? { ...s, browserInView: () => panel.isOpen() && panel.tabs().some((t) => t.active && t.kind === "web"),
+    phrases: async () => phraseBook([...((await readSettings(h.store, HOME))?.phrases ?? []), ...(await pairs.records())]),
+    missed: (words) => pairs.missed(words), acted: () => pairs.acted(), used: (words, ok) => pairs.used(words, ok).catch(() => null) } : s);
+  const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return phrased(s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s); };
   // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
   // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
   const projectOf = async (path) => {
@@ -528,7 +560,7 @@ async function projectFor(id, firstWords) {
     // In the frame, its tabs and Browser are Q's tools too (agent-frame-tools.mjs), each decided by the tool word first.
     wrap: (tools, settings) => ((t) => (FRAMED ? withFrameTools(t, { act: frameAct, kernels: h.kernels, offline: () => navigator.onLine === false, ready: () => frameActs }) : t))(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
-      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] })),
+      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => document.querySelector("iframe.q-names"), open: namesFrame }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] })),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
@@ -1008,6 +1040,13 @@ function tellPanel() {
 }
 const panel = aside({
   root: $("aside"),
+  // The person's own open in the Browser: noted after command words that matched no phrase; the second time, the words
+  // are paired with that page, and the status line says so with an Undo.
+  onPersonDid: async (action) => {
+    const h = await library().catch(() => null);
+    const event = h && await pairsOf(h).personDid(action).catch(() => null);
+    if (event?.kind === "pair") sayPaired(h, event);
+  },
   project: () => state.open,
   toolchain: () => state.toolchain,
   check: (path) => door("ai.check", { path }),
@@ -1176,7 +1215,7 @@ $("customize").addEventListener("click", async () => {
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
-    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
+    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, pairs: pairsOf(h), plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});

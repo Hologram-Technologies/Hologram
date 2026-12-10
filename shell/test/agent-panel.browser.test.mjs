@@ -167,7 +167,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(redrawn.intro, "Changed by the model.");
       assert.deepEqual(redrawn.headings, ["Agents", "Customize", "Models", "Publishing"]);
       assert.ok(redrawn.order, "the page's elements are in the model's order");
-      assert.match(redrawn.titles, /^Agents \| Approvals and execution \| (Outside agents \| )?Customize \| MCP servers \| Plugins \| Skills \| Web pages \| Web search \| Models \| Keys \| Models \| Publishing$/);
+      assert.match(redrawn.titles, /^Agents \| Approvals and execution \| (Outside agents \| )?Customize \| MCP servers \| Plugins \| Skills \| Web pages \| Web search \| Models \| Keys \| Models \| Your phrases \| Publishing$/);
       assert.equal(redrawn.value, "half-typed");
       assert.equal(redrawn.focused, "agent-model-id");
       assert.equal(redrawn.drawn.created, 0, "nothing made again: the screen was changed in place");

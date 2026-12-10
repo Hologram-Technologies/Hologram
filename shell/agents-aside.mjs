@@ -20,6 +20,8 @@ import { renderSurface } from "./surface-render.mjs";
 import { applyPatch, readSurface } from "./surface.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { keepPage as ownPage } from "./mirror-own.mjs";
+import { captureKeeper } from "./capture-own.mjs";
 import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
 
 /** A Browser tab's history entry for the names page about some words: this, then the words. */
@@ -58,7 +60,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
-  extension = () => null, keepPage = async () => {},
+  extension = () => null, keepPage = async () => {}, onPersonDid = () => {},
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
@@ -143,6 +145,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   function travel(by) {
     const tab = tabs[active];
     if (native && tab?.kind === "web" && tab.url && liveOK(tab) && (by < 0 ? tab.nav?.back : tab.nav?.forward) !== false) { (by < 0 ? native.back : native.forward)({ id: tab.id }).catch(() => {}); return; }
+    if (viaMirror() && tab?.kind === "web" && tab.url && liveOK(tab) && FRAMES.has(tab.id)) { mirrorAct(tab, { kind: by < 0 ? "back" : "forward" }); return; }
     const to = (tab?.at ?? -1) + by;
     if (!tab || to < 0 || to >= tab.history.length) return;
     tab.at = to;
@@ -408,29 +411,46 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (said && tabs[active] === tab) { said.textContent = `Loading ${url}…`; said.classList.add("loading"); }
     draw();
   }
-  // Words typed in a Browser tab, and a new tab, show Hologram's names page (names.html#<words>; its start with none),
-  // drawn here on Hologram's own origin, where its own policy holds; a tab's webview shows only the web's pages. The
-  // search engine is one click away. The names page asks for a site it cannot read to open in this tab by posting
-  // { type: "hologram.open", url } to this page (`opened` below).
+  // A new tab opens on Hologram's home page (page/index.html, framed: it starts without sound), drawn here on
+  // Hologram's own origin. Words typed go to the web's search page, as a browser does. Where the home page is not
+  // served, the new tab is empty, with only the address box.
+  const HOME = "./page/index.html?home&framed";
+  let homeServed = null; // null not asked, then true or false
+  const homeAsked = fetch(new URL(HOME, location.href), { method: "HEAD" }).then((r) => { homeServed = r.ok; }, () => { homeServed = false; });
   function showWords(tab, words) {
-    tab.url = undefined; tab.words = words; tab.path = `${NAMES}${words}`; tab.title = words || "New tab";
+    if (words) { navigate(tab, addressOf(words)); return; }
+    tab.url = undefined; tab.words = ""; tab.path = ""; tab.title = "New tab";
     draw();
   }
-  const WORDS = new Map(); // tab id -> { words, frame }
+  const WORDS = new Map(); // tab id -> { frame }
   function wordsTab(tab) {
-    const words = tab.words ?? "";
+    if (homeServed === null) { homeAsked.then(() => { if (tabs[active] === tab && !tab.url) draw(); }); return el("div", { class: "aside-preview aside-words" }); }
+    if (!homeServed) return el("div", { class: "aside-preview aside-words" }, el("div", { class: "aside-path", role: "status", text: "Type an address, or words to search the web." }));
     let kept = WORDS.get(tab.id);
-    if (!kept || kept.words !== words) {
-      const frame = el("iframe", { class: "aside-names", title: words ? `Hologram's page for ${words}` : "Hologram's names page", src: new URL(`./names.html${words ? `#${encodeURIComponent(words)}` : ""}`, location.href).href });
+    if (!kept) {
+      const frame = el("iframe", { class: "aside-names", title: "Hologram", src: new URL(HOME, location.href).href });
       // Hologram's own page, from its own origin: scripts and its own storage, no navigating Hologram, popups as links.
       frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
-      kept = { words, frame };
+      kept = { frame };
       WORDS.set(tab.id, kept);
     }
-    const said = el("div", { class: "aside-path", role: "status" });
-    if (words) said.append(el("a", { href: `${SEARCH}${encodeURIComponent(words)}`, text: `Search the web for “${words}”`, on: { click: (event) => { event.preventDefault(); navigate(tab, addressOf(words)); } } }));
-    else said.textContent = "Type an address, or words for Hologram's page about them.";
-    return el("div", { class: "aside-preview aside-words" }, said, kept.frame);
+    const holder = el("div", { class: "aside-preview aside-words" }, kept.frame);
+    // The home page always in its wide layout (side columns, film in the middle): in a tab narrower than the width that
+    // layout needs, the page is laid out at that width and drawn scaled to fit.
+    kept.fit?.disconnect();
+    kept.fit = new ResizeObserver(() => fitHome(holder, kept.frame));
+    kept.fit.observe(holder);
+    return holder;
+  }
+  const HOME_WIDE = 1200;
+  function fitHome(holder, frame) {
+    const w = holder.clientWidth, h = holder.clientHeight;
+    if (!w || !h) return;
+    const wide = w < HOME_WIDE, k = wide ? w / HOME_WIDE : 1;
+    holder.classList.toggle("wide", wide);
+    frame.style.width = wide ? `${HOME_WIDE}px` : "";
+    frame.style.height = wide ? `${Math.ceil(h / k)}px` : "";
+    frame.style.transform = wide ? `scale(${k})` : "";
   }
   globalThis.addEventListener("message", (event) => {
     const m = event.data;
@@ -484,7 +504,112 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // In Hologram's desktop app the page is the system's own engine (desktop-tauri/src-tauri/src/browser.rs), a webview of
   // its own placed over this area; in a browser with the router extension it is a frame here; else the reader view.
   const native = globalThis.hologramBrowser ?? null;
-  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension());
+  // Served by the mirror host (mirror-host.mjs), with no native engine or extension: a page is drawn by the mirror, as
+  // its own HTML streamed by BLAKE3 name from the host's engine, with pictures as named tiles (mirror.html). The host
+  // has one engine page, so one mirror frame is open at a time: the tab in front.
+  let mirrorOK = false;
+  if (!native) fetch(`${location.origin}/mirror/stat`, { cache: "no-store" }).then((res) => { if (res.ok && !extension()) { mirrorOK = true; draw(); } }).catch(() => {});
+  const viaMirror = () => !native && !extension() && mirrorOK;
+  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension() || mirrorOK);
+  // Ad stopping in the mirror, said openly: how many requests were stopped on this page, and a switch for this site.
+  const KEPT_KEY = "hologram.kept";
+  const KEPT_PAGES = () => { try { return JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]"); } catch { return []; } };
+  function switchCapture(tab, button) {
+    const on = !tab.capturing;
+    native.capture({ id: tab.id, on }).then((got) => {
+      tab.capturing = got?.on ? String(got.host ?? "this site") : null;
+      if (!tab.capturing) { tab.keeper = null; tab.root = null; }
+      if (tabs[active] === tab) paintBar();
+    }).catch((error) => {
+      if (error?.code === "browser.refuse" || /refuse/.test(String(error?.message ?? error))) tab.captureRefused = true;
+      else button.title = String(error?.message ?? error);
+      if (tabs[active] === tab) paintBar();
+    });
+  }
+  function keepThis(tab, button) {
+    try {
+      const k = ownPage({ url: tab.url, title: tab.title, root: tab.root });
+      const all = KEPT_PAGES().filter((x) => x.name !== k.name);
+      all.unshift(k);
+      localStorage.setItem(KEPT_KEY, JSON.stringify(all.slice(0, 500)));
+      button.textContent = "Kept"; button.title = `Kept on this device as ${k.name}`;
+    } catch (error) { button.title = String(error?.message ?? error); }
+  }
+  function paintAds(tab) {
+    const bar = body.querySelector(".aside-path.live");
+    if (!bar || !viaMirror()) return;
+    let b = bar.querySelector(".aside-ads");
+    if (!b) { b = el("button", { type: "button", class: "aside-mode aside-ads", on: { click: () => { const a = tab.ads ?? {}; mirrorAct(tab, { kind: "block", allowHere: !a.allowedHere }); } } }); bar.querySelector(".spacer")?.after(b); }
+    const a = tab.ads ?? { on: true, allowedHere: false, stopped: 0 };
+    b.textContent = !a.on ? "Ads shown" : a.allowedHere ? "Ads shown here" : `${a.stopped} ad${a.stopped === 1 ? "" : "s"} stopped`;
+    // A consent banner answered by rule (MirrorConsent): what was pressed, said here.
+    let c = bar.querySelector(".aside-consent");
+    if (tab.consent && !c) { c = el("span", { class: "aside-consent" }); b.before(c); }
+    if (c) { c.textContent = tab.consent ? "Cookies declined" : ""; c.title = tab.consent ? `The cookie banner’s “${tab.consent.pressed}” was pressed by rule; accept is never pressed` : ""; }
+    // A site that refuses an automated browser is said plainly, with the page one click away in the person's own browser.
+    let w = bar.querySelector(".aside-refused");
+    if (!tab.walled) w?.remove();
+    else if (!w) { w = el("a", { class: "aside-mode aside-refused", href: tab.url, target: "_blank", rel: "noopener" }); b.before(w); }
+    if (w) {
+      w.textContent = tab.walled === "unreached" ? "This site did not answer the engine · open in your browser" : "This site refuses automated browsers · open in your browser";
+      w.title = tab.walled === "unreached" ? "The site cut the engine's connection. Hologram does not work around it." : "The site answered the engine with a refusal or a check. Hologram does not work around it.";
+    }
+    if (w) w.href = tab.url ?? "";
+    // Capture, in the desktop app only: off by default, switched on for this tab's site by the person. The app refuses
+    // it for a tab Q has opened. What is captured stays on this device; nothing typed is read.
+    let cap = bar.querySelector(".aside-capture");
+    const canCapture = Boolean(native?.capture) && tab.kind === "web" && /^https?:/.test(tab.url ?? "");
+    if (!canCapture) cap?.remove();
+    else {
+      if (!cap) { cap = el("button", { type: "button", class: "aside-mode aside-capture", on: { click: () => switchCapture(tabs[active], cap) } }); b.before(cap); }
+      cap.textContent = tab.capturing ? `Capturing ${tab.capturing}` : tab.captureRefused ? "Capture: not in Q's tab" : "Capture";
+      cap.title = tab.capturing ? "Click to stop. Pages of this site are read as you see them, kept on this device; nothing typed is read." : "Read this site as you see it, so Keep and Q's reading work here. Off until you switch it on; nothing typed is read.";
+      cap.disabled = Boolean(tab.captureRefused);
+    }
+    // Own: the page as drawn, kept on this device as one record named by its own bytes (mirror-own.mjs). The person's
+    // wallet can then sign the record's name; Q never signs.
+    let k = bar.querySelector(".aside-keep");
+    if (!k) { k = el("button", { type: "button", class: "aside-mode aside-keep", on: { click: () => keepThis(tab, k) } }); b.before(k); }
+    const kept = KEPT_PAGES().find((x) => x.record.url === tab.url && x.record.root === tab.root);
+    k.textContent = kept ? "Kept" : "Keep";
+    k.title = kept ? `Kept on this device as ${kept.name}` : "Keep this page as drawn, on this device, named by its own bytes";
+    // A download is held until the person says save or discard.
+    let d = bar.querySelector(".aside-download");
+    if (!tab.download) d?.remove();
+    else {
+      if (!d) { d = el("span", { class: "aside-download" }); b.before(d); }
+      const size = tab.download.bytes == null ? "" : ` (${tab.download.bytes < 1e6 ? Math.round(tab.download.bytes / 1024) + " KB" : (tab.download.bytes / 1e6).toFixed(1) + " MB"})`;
+      d.replaceChildren(el("span", { text: `Save ${tab.download.name}${size} from ${tab.download.host}? ` }),
+        el("button", { type: "button", class: "aside-mode", text: "Save to Downloads", on: { click: () => mirrorAct(tab, { kind: "download", save: true }) } }),
+        el("button", { type: "button", class: "aside-mode", text: "Discard", on: { click: () => mirrorAct(tab, { kind: "download", save: false }) } }));
+    }
+    b.title = a.allowedHere ? "Stop ad requests on this site again" : "Show this site's ads: its ad requests are let through and the page reloads";
+  }
+  const mirrorAct = (tab, act) => FRAMES.get(tab.id)?.contentWindow?.postMessage({ type: "hologram.mirror.act", act }, location.origin);
+  // What the mirror says of its page: the address and title as the engine has them.
+  globalThis.addEventListener("message", (event) => {
+    const m = event.data;
+    if (event.origin !== location.origin || m?.type !== "hologram.mirror") return;
+    const entry = [...FRAMES].find(([, f]) => f.contentWindow === event.source);
+    const tab = entry && tabs.find((t) => t.id === entry[0]);
+    if (!tab) return;
+    if (m.refused && tabs[active] === tab) {
+      const said = body.querySelector(".aside-path.live > span");
+      if (said) said.replaceChildren(`Not shown: ${m.refused} · `, el("a", { href: tab.url ?? "", target: "_blank", rel: "noopener", text: "open in your browser" }));
+      return;
+    }
+    if (!m.url) return;
+    let first = !tab.live;
+    // A page the person moved to inside the tab (a link, back, forward): its own time is not known here, so none is shown.
+    const moved = Boolean(tab.url) && m.url !== tab.url && !first;
+    if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
+    if (moved) { tab.live = { ms: null }; first = true; }
+    if (m.title) tab.title = String(m.title).slice(0, 80);
+    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.walled = m.walled || false; tab.root = m.root ?? tab.root; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
+    if (first && !tab.live) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
+    if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = tab.live.ms == null ? "live · mirrored" : `live · ${tab.live.ms} ms · mirrored`; }
+    paintStrip();
+  });
   const placeNative = () => {
     const tab = tabs[active];
     const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden;
@@ -500,8 +625,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       if (m.type === "popup") { openKind("web", { fresh: true }); const t = tabs[active]; t.url = m.url; t.path = m.url; draw(); return; }
       if (!tab) return;
       if (m.type === "failed") { if (tabs[active] === tab) { const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `not shown: ${m.description}`; } return; }
+      // Capture in the app's own webview (capture-own.mjs): untrusted, checked record by record, named by κ for Keep.
+      if (m.type === "captured") {
+        if (!tab.capturing) return;
+        const was = tab.root;
+        if ((tab.keeper ??= captureKeeper()).take(m)) tab.root = tab.keeper.root();
+        if (tabs[active] === tab && tab.root !== was) paintBar();
+        return;
+      }
       if (m.type !== "page" || !m.url) return;
       const first = !tab.live || tab.url !== m.url;
+      if (first) { tab.keeper = null; tab.root = null; }
       tab.url = m.url; tab.path = m.url; tab.nativeUrl = m.url; tab.nav = { back: m.back, forward: m.forward };
       tab.title = String(m.title || new URL(m.url).host).slice(0, 80);
       if (!m.loading && (first || !tab.live)) tab.live = { ms: m.ms ?? Math.round(performance.now() - (tab.loading ?? performance.now())) };
@@ -522,7 +656,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       FRAMES.set(tab.id, frame);
       frames.append(frame);
     }
-    if (frame.dataset.src !== tab.url) { frame.dataset.src = tab.url; frame.src = tab.url; tab.loading = performance.now(); }
+    if (frame.dataset.src !== tab.url) {
+      frame.dataset.src = tab.url; tab.loading = performance.now(); tab.live = null;
+      frame.src = viaMirror() ? new URL(`./mirror.html?url=${encodeURIComponent(tab.url)}`, location.href).href : tab.url;
+    }
     return frame;
   }
   function showFrame(tab) {
@@ -536,15 +673,15 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const live = tab?.kind === "web" && tab.url && liveOK(tab);
     for (const [id, frame] of FRAMES) frame.hidden = !(live && id === tab.id);
     frames.hidden = !live;
-    // A tab closed takes its page with it.
-    for (const [id, frame] of FRAMES) if (!tabs.some((t) => t.id === id)) { frame.remove(); FRAMES.delete(id); }
+    // A tab closed takes its page with it; with the mirror, so does a tab not in front (the host has one engine page).
+    for (const [id, frame] of FRAMES) if (!tabs.some((t) => t.id === id) || (viaMirror() && !(live && id === tab.id))) { frame.remove(); FRAMES.delete(id); }
   }
   function liveTab(tab) {
     const frame = frameOf(tab);
-    if (tab.fresh) { tab.fresh = false; tab.live = null; tab.loading = performance.now(); if (native) native.reload({ id: tab.id }).catch(() => {}); else frame.src = tab.url; }
+    if (tab.fresh) { tab.fresh = false; tab.live = null; tab.loading = performance.now(); if (native) native.reload({ id: tab.id }).catch(() => {}); else if (viaMirror()) frame.src = frame.src; else frame.src = tab.url; }
     showFrame(tab);
     const said = el("div", { class: "aside-path live", role: "status" },
-      el("span", { text: tab.live ? `live · ${tab.live.ms} ms` : "loading…" }), el("span", { class: "spacer" }),
+      el("span", { text: !tab.live ? "loading…" : tab.live.ms == null ? "live" : `live · ${tab.live.ms} ms` }), el("span", { class: "spacer" }),
       el("button", { type: "button", class: "aside-mode", title: "Read this page as Hologram draws it: Q can rewrite it for you", text: "Reader view", on: { click: () => { tab.mode = "reader"; draw(); } } }));
     if (frame) frame.title = tab.title ?? "Web page";
     return el("div", { class: "aside-preview aside-live-tab" }, said);
@@ -951,7 +1088,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (tab?.kind === "web") {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
       const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed); if (to) { navigate(tab, to); onPersonDid({ verb: "open", url: to }); } } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);

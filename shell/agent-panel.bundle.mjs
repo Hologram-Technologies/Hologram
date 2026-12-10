@@ -12081,7 +12081,7 @@ function el(tag, props = {}, ...children) {
 var select = (id, options, value) => el("select", { id }, options.map(([v, t]) => el("option", { value: v, text: t, selected: v === value })));
 var field = (id, label, input) => el("label", { for: id, class: "agent-field" }, el("span", { text: label }), input);
 var nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 62) || "key";
-async function agentPanel({ root, secrets: secrets2, store, space, connect = (server) => remoteMcp({ vault: secrets2, server }), bridge = null, surface: surface2 = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, ask: ask2 = openPanel() }) {
+async function agentPanel({ root, secrets: secrets2, store, space, connect = (server) => remoteMcp({ vault: secrets2, server }), bridge = null, surface: surface2 = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, pairs = null, ask: ask2 = openPanel() }) {
   let settings = await readSettings(store, space) ?? structuredClone(EMPTY);
   const $ = (id) => root.querySelector(`#${id}`);
   const value = (id) => $(id)?.value ?? "";
@@ -12089,6 +12089,32 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
   const keyList = el("ul", { id: "agent-keys" });
   const modelList = el("ul", { id: "agent-models" });
   const modelSuggest = el("datalist", { id: "agent-model-suggest" });
+  const phraseList = el("ul", { id: "agent-phrases" });
+  const phrasePart = el("section", { id: "agent-phrases-part" }, el("h3", { text: "Your phrases" }), el("p", { text: "Words that make Q do one thing in the Browser, with no model. Short words you say twice, each time followed by your own open of one site, are paired with that site. A pairing ends after two failed uses, or when you remove it." }), phraseList);
+  const doesOf = (a) => a?.verb === "open" ? `opens ${(() => {
+    try {
+      return new URL(a.url).host;
+    } catch {
+      return a.url;
+    }
+  })()}` : a?.verb === "read" ? "reads the page" : a?.verb === "snapshot" ? "takes a snapshot" : "does nothing";
+  const paintPhrases = async () => {
+    const taught = (settings.phrases ?? []).map((p) => ({ ...p, paired: false }));
+    const paired = pairs ? await pairs.records().catch(() => []) : [];
+    const items = [...taught, ...paired];
+    phraseList.replaceChildren(...items.length ? items.map((p) => el(
+      "li",
+      {},
+      el("span", { text: `"${p.words}" ${doesOf(p.action)}${p.paired ? ` (paired${p.uses ? `, used ${p.uses} time${p.uses === 1 ? "" : "s"}` : ""})` : " (taught)"}` }),
+      el("button", { type: "button", text: "Remove", "data-phrase": p.words, on: { click: async () => {
+        if (p.paired) {
+          await pairs.remove(p.words);
+          tell(`"${p.words}" removed.`);
+          paintPhrases();
+        } else save({ ...settings, phrases: (settings.phrases ?? []).filter((x) => x.words !== p.words) }, `"${p.words}" removed.`);
+      } } })
+    )) : [el("li", { text: "None yet." })]);
+  };
   const mcpList = el("div", { id: "agent-mcp" });
   const webList = el("ul", { id: "agent-web" });
   const ipfsNow = el("p", { id: "agent-ipfs-now" });
@@ -12434,6 +12460,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     set("agent-ipfs-api", settings.publish?.ipfs ?? "");
     set("agent-self-improve", settings.selfImprove ? "on" : "off");
     paintSkills();
+    paintPhrases();
     set("agent-privacy", settings.privacy);
     set("agent-allowed", settings.allowed);
     set("agent-budget", String(settings.budget.perDay));
@@ -12499,7 +12526,7 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     bridgeStatus,
     bridgeOff
   ] : [];
-  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
+  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList, phrasePart], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
   const put = (elements) => {
     const drawn = renderSurface(root, elements, { onAction: (line) => {
       if (REQUESTS[line]) send(ON.request, [REQUESTS[line], bit(kit), bit(plugins)], { fill: { name: "surface-kit" } });

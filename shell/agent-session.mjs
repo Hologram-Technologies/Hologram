@@ -6,6 +6,7 @@
 // through the tool word; every edit lands on the branch; nothing reaches the live tree until the person promotes it.
 // A model's reply is data: it can propose a tool call, never authorise one.
 import { buildPack, kappaOf } from "./agent-context.mjs";
+import { withoutPhrases } from "./agent-phrases.mjs";
 import { callModel, transcript } from "./agent-model.mjs";
 import { openReview } from "./agent-review.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
@@ -238,7 +239,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // tools as the page makes Q's (with a Prism shell when there is one); a helper starts no helpers of its own.
   const helpers = settings.scope ? null : openHelpers({
     kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), canRun: async () => (settings.models === undefined && typeof settings.modelsNow !== "function") || (await granted()).length > 0, prefer: settings.helperModels ?? null, onChange: onHelpers, current: () => running, slots: typeof budget.start === "function" ? budget : null,
-    sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
+    sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...withoutPhrases(settings), allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
       const projects = [...prismProjects(filesOf(own(hs), root))];
@@ -459,14 +460,64 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
    */
   // `resume` takes up a run where another stopped (agent-move.mjs: the messages it had sent and been answered);
   // `stopAfter` stops this one after that many turns, giving its messages so another tab can take it up.
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
+  // Q's phrase book (agent-phrases.mjs): with the Browser in view (settings.browserInView) and no run under way, words
+  // that are exactly one Browser action run it as one tool call, through the same tools and judges as the model's
+  // calls, and no model is called. A refusal is said as it is and nothing more is tried; an ask goes to the person.
+  let runs = 0;
+  let phraseRuns = 0;
+  // What every tool call is asked under, built in one place for the model's calls and for a phrase's: the run mode's
+  // class, a custom agent marked readonly, the helper's scope. Whatever the model path carries, a phrase carries too.
+  async function callerFor({ mode = "agent", use = [] } = {}) {
+    const named = usedBy(use);
+    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
+    const allowed = readonly ? "read" : MODES[mode] ?? settings.allowed ?? "write";
+    return { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed, consent: new Set() };
+  }
+  async function run(goal, options = {}) {
+    const asking = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true;
+    const matched = asking ? (await settings.phrases?.())?.match(goal) ?? null : null;
+    if (matched?.call) { settings.acted?.(); return phraseRun(goal, matched, options); }
+    // Words the book does not know, said with the Browser in front, are noted for pairing (agent-pairs.mjs).
+    if (asking) settings.missed?.(goal);
+    runs += 1;
+    try {
+      const out = await runModel(goal, options);
+      // Q used tools on those words: the person's next open may follow from that, so they are not paired.
+      if (asking && out?.calls?.length) settings.acted?.();
+      return out;
+    } finally { runs -= 1; }
+  }
+
+  async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const call = { id: `phrase-${session}-${Date.now().toString(36)}-${phraseRuns}`, ...matched.call };
+    const caller = await callerFor({ mode, use });
+    let [result] = await tools.call([call], caller);
+    let gates = 0;
+    if (result?.answer === "ask") {
+      gates = 1;
+      caller.consent = await askPerson([result]);
+      [result] = caller.consent.has(call.id) ? await tools.call([call], caller) : [{ id: call.id, name: call.name, answer: "refuse", result: { why: "the person said no" } }];
+    }
+    const shown = { ...result, input: call.input, matched: { phrase: matched.phrase } };
+    onCalls?.([shown]);
+    // A tool that ran but could not do it (a site that does not let a page read it) answers ok with an error: not done.
+    const failed = result?.answer === "ok" && result.result?.error ? String(result.result.message ?? result.result.error) : null;
+    // A paired phrase is kept while it works: each use is counted, and two failures in a row end the pairing.
+    await settings.used?.(matched.phrase, result?.answer === "ok" && !failed);
+    const answer = failed ? `Not done from your words "${matched.phrase}": ${failed.replace(/\.$/, "")}.` : result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call.name} was ${result?.answer ?? "not answered"}`}.`;
+    await t.append({ note: `phrase: "${matched.phrase}" -> ${call.name} ${result?.answer ?? "none"}`, tools: [{ id: call.id, name: call.name, answer: result?.answer ?? null, label: result?.label ?? null }], said: await saidOf(chatId, goal, answer), at: Date.now() });
+    return { answer, turns: 0, calls: [shown], gates, matched: { phrase: matched.phrase } };
+  }
+
+  async function runModel(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen = await modelFor(modelName);
     running = modelName && modelName !== "Auto" ? String(modelName) : null;
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     // A custom agent the person named that is marked readonly reads and does not write, whatever the mode.
     const named = usedBy(use);
-    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
-    const classOf = readonly ? "read" : MODES[mode] ?? settings.allowed ?? "write";
+    const classOf = (await callerFor({ mode, use })).allowed;
     const messages = resume ? structuredClone(resume) : withMessage(said(chatId), goal);
     const calls = [];
     const compacted = [];
@@ -526,7 +577,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         return { answer: text, turns: turn + 1, calls, gates, ...(until ? { built: built(), pushed } : {}), ...(grounding ? { grounding } : {}), ...(compacted.length ? { compacted } : {}) };
       }
       // A helper's session holds only its role's tools (settings.scope): the tool word refuses any other by name.
-      const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: new Set() };
+      const caller = await callerFor({ mode, use });
       // A turn runs at most maxCalls calls; the rest are refused as capped, and the model is told so.
       const within = wanted.slice(0, maxCalls);
       let results = await tools.call(within, caller);

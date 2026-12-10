@@ -15533,6 +15533,20 @@ function createMemo({ kernels, max = 1024 } = {}) {
 // agent-session.mjs
 init_agent_context();
 
+// agent-phrases.mjs
+var FIXED = Object.freeze({
+  "read this page": { verb: "read" },
+  "read the page": { verb: "read" },
+  "read this": { verb: "read" },
+  "take a snapshot": { verb: "snapshot" },
+  "snapshot the page": { verb: "snapshot" }
+});
+var withoutPhrases = (settings) => {
+  if (!settings) return settings;
+  const { browserInView, phrases, missed, acted, used, ...rest } = settings;
+  return rest;
+};
+
 // agent-model.mjs
 init_agent_kernel();
 init_agent_context();
@@ -16702,7 +16716,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     onChange: onHelpers,
     current: () => running,
     slots: typeof budget.start === "function" ? budget : null,
-    sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
+    sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model, session: name, root, settings: { ...withoutPhrases(settings), allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
       const projects = [...prismProjects(filesOf(own(hs), root))];
@@ -16890,13 +16904,57 @@ Predict their next edit in this file, usually the same change carried on somewhe
     const span2 = e.old.split("\n").length;
     return lines.slice(e.line - 1, e.line - 1 + span2).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
   }
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume: resume2 = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
+  let runs = 0;
+  let phraseRuns = 0;
+  async function callerFor({ mode = "agent", use = [] } = {}) {
+    const named2 = usedBy(use);
+    const readonly = named2.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named2.person.has(a.name));
+    const allowed = readonly ? "read" : MODES2[mode] ?? settings.allowed ?? "write";
+    return { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed, consent: /* @__PURE__ */ new Set() };
+  }
+  async function run(goal, options = {}) {
+    const asking = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true;
+    const matched = asking ? (await settings.phrases?.())?.match(goal) ?? null : null;
+    if (matched?.call) {
+      settings.acted?.();
+      return phraseRun(goal, matched, options);
+    }
+    if (asking) settings.missed?.(goal);
+    runs += 1;
+    try {
+      const out = await runModel(goal, options);
+      if (asking && out?.calls?.length) settings.acted?.();
+      return out;
+    } finally {
+      runs -= 1;
+    }
+  }
+  async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask2, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES2, mode)) refuse24("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const call2 = { id: `phrase-${session}-${Date.now().toString(36)}-${phraseRuns}`, ...matched.call };
+    const caller = await callerFor({ mode, use });
+    let [result] = await tools.call([call2], caller);
+    let gates = 0;
+    if (result?.answer === "ask") {
+      gates = 1;
+      caller.consent = await askPerson([result]);
+      [result] = caller.consent.has(call2.id) ? await tools.call([call2], caller) : [{ id: call2.id, name: call2.name, answer: "refuse", result: { why: "the person said no" } }];
+    }
+    const shown = { ...result, input: call2.input, matched: { phrase: matched.phrase } };
+    onCalls?.([shown]);
+    const failed = result?.answer === "ok" && result.result?.error ? String(result.result.message ?? result.result.error) : null;
+    await settings.used?.(matched.phrase, result?.answer === "ok" && !failed);
+    const answer = failed ? `Not done from your words "${matched.phrase}": ${failed.replace(/\.$/, "")}.` : result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call2.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call2.name} was ${result?.answer ?? "not answered"}`}.`;
+    await t.append({ note: `phrase: "${matched.phrase}" -> ${call2.name} ${result?.answer ?? "none"}`, tools: [{ id: call2.id, name: call2.name, answer: result?.answer ?? null, label: result?.label ?? null }], said: await saidOf(chatId, goal, answer), at: Date.now() });
+    return { answer, turns: 0, calls: [shown], gates, matched: { phrase: matched.phrase } };
+  }
+  async function runModel(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume: resume2 = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen2 = await modelFor(modelName);
     running = modelName && modelName !== "Auto" ? String(modelName) : null;
     if (!Object.hasOwn(MODES2, mode)) refuse24("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const named2 = usedBy(use);
-    const readonly = named2.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named2.person.has(a.name));
-    const classOf = readonly ? "read" : MODES2[mode] ?? settings.allowed ?? "write";
+    const classOf = (await callerFor({ mode, use })).allowed;
     const messages = resume2 ? structuredClone(resume2) : withMessage(said(chatId), goal);
     const calls = [];
     const compacted = [];
@@ -16958,7 +17016,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
         last = { goal: typeof goal === "string" ? goal : "", calls };
         return { answer: text2, turns: turn + 1, calls, gates, ...until ? { built: built(), pushed } : {}, ...grounding ? { grounding } : {}, ...compacted.length ? { compacted } : {} };
       }
-      const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: /* @__PURE__ */ new Set() };
+      const caller = await callerFor({ mode, use });
       const within2 = wanted.slice(0, maxCalls);
       let results = await tools.call(within2, caller);
       const asked = results.filter((r) => r.answer === "ask" && !r.within);
@@ -18583,7 +18641,7 @@ var refuse26 = (code, message) => {
   throw Object.assign(new Error(message), { code });
 };
 function underGrants(settings, grants) {
-  return narrowed(settings, { schema: POLICY_SCHEMA, allowed: grants.allowed, ...grants.models ? { models: grants.models } : {}, ...grants.hosts ? { hosts: grants.hosts } : {} }).settings;
+  return narrowed(withoutPhrases(settings), { schema: POLICY_SCHEMA, allowed: grants.allowed, ...grants.models ? { models: grants.models } : {}, ...grants.hosts ? { hosts: grants.hosts } : {} }).settings;
 }
 function agentInbox({ kernels, store: local, sync, identity, verify: verify4, origin, me, peers = () => /* @__PURE__ */ new Set(), settings, sessionFor, root = "/workspace" }) {
   const items = /* @__PURE__ */ new Map();

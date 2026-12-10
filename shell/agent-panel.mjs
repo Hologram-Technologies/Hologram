@@ -101,7 +101,7 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  * vault by default). `ask` is the panel word (the ui kernel's, by default). Gives { settings(), refresh(),
  * surface(elements), state() }.
  */
-export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, ask = openPanel() }) {
+export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, pairs = null, ask = openPanel() }) {
   // The person's settings, as the store keeps them (agent-grants.mjs): the data this panel edits, not its UI state.
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
   // The screen and its forms are Hologram's interface model (ui/app/src/AiSettingsSurface.lex.tex, projected into
@@ -117,6 +117,21 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const keyList = el("ul", { id: "agent-keys" });
   const modelList = el("ul", { id: "agent-models" });
   const modelSuggest = el("datalist", { id: "agent-model-suggest" });
+  // Your phrases: the words that do one Browser action with no model, taught (settings.phrases) or paired with the
+  // person's own opens (agent-pairs.mjs); each says what it does, and Remove ends it.
+  const phraseList = el("ul", { id: "agent-phrases" });
+  const phrasePart = el("section", { id: "agent-phrases-part" }, el("h3", { text: "Your phrases" }), el("p", { text: "Words that make Q do one thing in the Browser, with no model. Short words you say twice, each time followed by your own open of one site, are paired with that site. A pairing ends after two failed uses, or when you remove it." }), phraseList);
+  const doesOf = (a) => (a?.verb === "open" ? `opens ${(() => { try { return new URL(a.url).host; } catch { return a.url; } })()}` : a?.verb === "read" ? "reads the page" : a?.verb === "snapshot" ? "takes a snapshot" : "does nothing");
+  const paintPhrases = async () => {
+    const taught = (settings.phrases ?? []).map((p) => ({ ...p, paired: false }));
+    const paired = pairs ? await pairs.records().catch(() => []) : [];
+    const items = [...taught, ...paired];
+    phraseList.replaceChildren(...(items.length ? items.map((p) => el("li", {}, el("span", { text: `"${p.words}" ${doesOf(p.action)}${p.paired ? ` (paired${p.uses ? `, used ${p.uses} time${p.uses === 1 ? "" : "s"}` : ""})` : " (taught)"}` }),
+      el("button", { type: "button", text: "Remove", "data-phrase": p.words, on: { click: async () => {
+        if (p.paired) { await pairs.remove(p.words); tell(`"${p.words}" removed.`); paintPhrases(); }
+        else save({ ...settings, phrases: (settings.phrases ?? []).filter((x) => x.words !== p.words) }, `"${p.words}" removed.`);
+      } } }))) : [el("li", { text: "None yet." })]));
+  };
   const mcpList = el("div", { id: "agent-mcp" });
   const webList = el("ul", { id: "agent-web" });
   const ipfsNow = el("p", { id: "agent-ipfs-now" });
@@ -408,6 +423,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     set("agent-ipfs-api", settings.publish?.ipfs ?? "");
     set("agent-self-improve", settings.selfImprove ? "on" : "off");
     paintSkills();
+    paintPhrases();
     set("agent-privacy", settings.privacy); set("agent-allowed", settings.allowed); set("agent-budget", String(settings.budget.perDay));
     set("agent-run-mode", settings.runMode ?? "ask"); set("agent-allowlist", (settings.allowlist ?? []).join(" "));
     mcpList.replaceChildren(...settings.mcp.map((m) => el("fieldset", { "data-server": m.name }, el("legend", { text: `${m.name}: ${m.url}` }),
@@ -451,7 +467,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   ] : [];
 
   // What the model places and this module draws into: the regions of the screen.
-  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
+  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList, phrasePart], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
   const put = (elements) => {
     const drawn = renderSurface(root, elements, { onAction: (line) => { if (REQUESTS[line]) send(ON.request, [REQUESTS[line], bit(kit), bit(plugins)], { fill: { name: "surface-kit" } }); } });
     for (const [id, nodes] of Object.entries(mounts)) {
