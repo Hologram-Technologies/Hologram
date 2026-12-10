@@ -2,16 +2,13 @@
 // the internet. The publisher signs with Node's own Ed25519; the helper finds, checks and republishes without the key.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { existsSync } from "node:fs";
-// The DHT library is loaded only on use, so whether it is installed is asked of the bridge folder itself.
-const dhtInstalled = existsSync(new URL("../mcp-bridge/node_modules/bittorrent-dht/package.json", import.meta.url));
 import { generateKeyPairSync, sign } from "node:crypto";
 // The DHT library is the bridge's own dependency (mcp-bridge/package.json); where it is not installed, this is skipped.
 const bridge = await import("../mcp-bridge/pointer.mjs").catch(() => null);
 const { openNode, ready, getPointer, republish, targetOf } = bridge ?? {};
 import { pointerValue, signedBytes, bytesHex } from "../kappa-pointer.mjs";
 
-test("found by key on a loopback DHT, checked, ignored under another key, and republished without the key", { skip: bridge && dhtInstalled ? false : "npm ci in shell/mcp-bridge first" }, async () => {
+test("found by key on a loopback DHT, checked, ignored under another key, and republished without the key", { skip: bridge ? false : "npm ci in shell/mcp-bridge first" }, async () => {
   const first = await openNode({ bootstrap: false, host: "127.0.0.1" });
   await ready(first, "127.0.0.1");
   const nodes = [first];
