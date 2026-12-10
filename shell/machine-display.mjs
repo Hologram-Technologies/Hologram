@@ -222,7 +222,9 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   let backend = null;
   // The next frame asked for is the whole screen: the first, and the first after the way of drawing changed.
   let whole = true;
-  const stats = { frames: 0, bytes: 0, requests: 0 };
+  const stats = { frames: 0, bytes: 0, requests: 0, failures: 0, error: "" };
+  // A frame that could not be had or drawn is dropped, and counted with its reason, for a page with no console.
+  const lost = (error) => { stats.failures++; stats.error = String(error?.message ?? error).slice(0, 200); return null; };
   const flat = () => {
     drawer?.destroy();
     drawer = flatDrawer(canvas);
@@ -260,13 +262,14 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
       stats.requests++;
       const full = whole;
       whole = false;
-      display.frame(full ? { full } : undefined).catch(() => null).then((frame) => {
+      display.frame(full ? { full } : undefined).catch(lost).then((frame) => {
         waiting = false;
         if (!frame || stopped) return;
         if (!drawer.sizesCanvas && (canvas.width !== frame.width || canvas.height !== frame.height)) [canvas.width, canvas.height] = [frame.width, frame.height];
         try {
           drawer.draw(frame);
-        } catch {
+        } catch (error) {
+          lost(error);
           // What this frame changed is drawn by the whole screen the 2D canvas asks for first.
           if (backend === "webgpu") flat();
           return;
@@ -289,6 +292,8 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     get frames() { return stats.frames; },
     get bytes() { return stats.bytes; },
     get requests() { return stats.requests; },
+    get failures() { return stats.failures; },
+    get error() { return stats.error; },
     get bytesPerFrame() { return stats.frames ? Math.round(stats.bytes / stats.frames) : 0; },
     get canvas() { return canvas; },
     stop() {

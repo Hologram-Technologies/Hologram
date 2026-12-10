@@ -79,3 +79,16 @@ test("the IDE control is shown at every width: on a phone, full screen gives up 
   assert.match(phone, /#github, #fullscreen, \.address \.sep \{ display: none; \}/);
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /#ide[^{]*\{[^}]*display:\s*none/, "nothing hides the IDE control");
 });
+
+test("the frame finds its parts against the page, and runs each only if its SHA-256 is the one baked in", async () => {
+  const frame = await readFile(at("source/frame/frame.mjs"), "utf8"), panels = await readFile(at("source/frame/panels.mjs"), "utf8");
+  for (const [name, text] of [["frame.mjs", frame], ["panels.mjs", panels]]) {
+    assert.match(text, /const FRAME_BASE = new URL\(FRAME_HOST, typeof document === "undefined" \? FRAME_HOST : document\.baseURI\);/, `${name} reads its host against the page, and loads outside one`);
+    assert.doesNotMatch(text, /new URL\([^)]*, FRAME_HOST\)/, `${name} never resolves a part against the bare host`);
+  }
+  // The panels module is fetched, hashed and compared before it is imported; Prism ID likewise inside the panels module.
+  const p = frame.indexOf("prism-panels.mjs`, FRAME_BASE"), pc = frame.indexOf('throw new Error("the panels module is not the one this frame names")', p), pi = frame.indexOf("import(", p);
+  assert.ok(p > 0 && pc > p && (pi < 0 || pi > pc), "the panels module is compared before it is imported");
+  const q = panels.indexOf("prism-id.mjs`, FRAME_BASE"), qc = panels.indexOf('throw new Error("Prism id is not the module this frame names")', q), qi = panels.indexOf("import(", q);
+  assert.ok(q > 0 && qc > q && (qi < 0 || qi > qc), "Prism ID is compared before it is imported");
+});
