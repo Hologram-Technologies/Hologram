@@ -23,8 +23,10 @@ const describe = (path, text) => (path === "SKILL.md" ? (/^description:\s*(.+)$/
 export function mcpServe({ name, version = "0.1.0", instructions, list, call, skill = async () => null, resources = [] }) {
   // Tools are shown under their wire names (agent-surface.mjs) and called by either name.
   let names = [];
-  const listed = async () => { const tools = await list(); names = tools.map((t) => t.name); return tools.map((t) => ({ ...t, name: wireName(t.name), description: wireText(t.description) })); };
-  const own = async (wire) => { if (!names.length) await listed().catch(() => {}); return ownName(wire, names); };
+  const listed = async (fresh = false) => { const tools = await list(fresh); names = tools.map((t) => t.name); return tools.map((t) => ({ ...t, name: wireName(t.name), description: wireText(t.description) })); };
+  // A name not in the list held is looked up once more in a fresh one (a plugin installed, the frame's tools offered).
+  const known = (wire) => names.some((n) => wireName(n) === wire || n === wire);
+  const own = async (wire) => { if (!names.length || !known(wire)) await listed(names.length > 0).catch(() => {}); return ownName(wire, names); };
   return async function handle(message) {
     const { id, method, params } = message ?? {};
     const ok = (result) => ({ jsonrpc: "2.0", id, result });
@@ -46,7 +48,7 @@ export function mcpServe({ name, version = "0.1.0", instructions, list, call, sk
       if (args === null || typeof args !== "object" || Array.isArray(args)) return fail(-32602, "a tool's arguments are an object");
       let out;
       try { out = await call(await own(params.name), args); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
-      const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+      const text = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
 
 Q: ${out.q}` : ""}`;
       // A tool the kernel let run can still refuse ({ error, message }: a path that is not a LexLean module, a file not

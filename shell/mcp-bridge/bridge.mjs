@@ -101,6 +101,8 @@ function send(socket, data, op) {
 export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(), account = null, answerMs = 120000 }) {
   const fp = await fingerprint(await rawPublic(keys.publicKey));
   let tab = null, tabKey = null, tabOrigin = "", waiting = new Map(), next = 1;
+  // The paired tab's tool list, asked once per pairing and again only when a name is not in it (mcp-serve.mjs).
+  let listed = null, listedFor = null;
   const ready = { resolve: null }; let readyP = new Promise((r) => { ready.resolve = r; });
   log(`holospace-mcp-bridge key ${fp}: compare it with the fingerprint your holospace shows before you say yes`);
 
@@ -163,7 +165,13 @@ export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(),
   const refusal = (e) => ({ body: { answer: "refused", reason: e.message } });
   const handleMcp = mcpServe({
     name: "holospace-mcp-bridge", instructions: INSTRUCTIONS,
-    list: async () => { const a = await toTab("list", {}).catch(refusal); if (!a.body?.tools) throw new Error(`the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`); return a.body.tools; },
+    list: async (fresh = false) => {
+      if (!fresh && listed && listedFor === tabKey) return listed;
+      const a = await toTab("list", {}).catch(refusal);
+      if (!a.body?.tools) throw new Error(`the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`);
+      listed = a.body.tools; listedFor = tabKey;
+      return listed;
+    },
     call: async (tool, args) => (await toTab("call", { tool, args }).catch(refusal)).body ?? {},
     skill: async () => { const a = await toTab("skill", {}).catch(refusal); if (a.t !== "skill") throw new Error(`the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`); return a.body?.skill ?? null; },
   });
