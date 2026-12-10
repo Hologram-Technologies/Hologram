@@ -60,7 +60,7 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
     return next;
   };
   // A fact read back: null when its object is gone or is not a fact, never thrown.
-  const factAt = async (s, label) => { const o = label ? await s.getObject(label) : null; return o?.artifactType === FACT_TYPE ? readFact(o.bytes) : null; };
+  const factAt = async (s, label) => { let o = null; try { o = label ? await s.getObject(label) : null; } catch { o = null; } return o?.artifactType === FACT_TYPE ? readFact(o.bytes) : null; };
   // A look's structure (machine-tree.mjs) is stored as the bytes the guest gave, under their κ, and the fact names it.
   const blob = async (s, text) => { const bytes = enc.encode(String(text)); await s.putBlob(bytes); return labelOf(bytes); };
 

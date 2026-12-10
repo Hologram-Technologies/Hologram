@@ -86,3 +86,9 @@ test("a head whose object is gone starts the chain again, prev null and count 0,
   assert.deepEqual(chain.map((f) => [f.count, f.prev === null]), [[1, false], [0, true]]);
   assert.equal(facts.counts().failed, 0);
 });
+
+test("a head that cannot be read at all also starts the chain again", async () => {
+  const facts = qFacts({ open: async () => ({ getTag: async () => root(6), getObject: async () => { throw new Error("store.manifest"); }, putBlob: async () => {}, putObject: async () => ({ manifest: root(8) }), setTag: async () => {} }), lock: null });
+  assert.equal(await facts.note("ubuntu", "machine.run", { command: "ls" }), root(8));
+  assert.deepEqual(await facts.walk("ubuntu"), []);
+});
