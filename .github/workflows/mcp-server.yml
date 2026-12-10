@@ -57,6 +57,8 @@ jobs:
         # it is merged and published. Each request is given 90 seconds, and the whole check five minutes.
         timeout-minutes: 5
         run: |
+          # The bundles are built, never committed (agent.html loads agent-tab.bundle.mjs).
+          (cd shell && node bundle.mjs)
           (cd shell && python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &)
           docker run -d --name mcp --network host --shm-size=2g -e HOLOGRAM_SITE=http://127.0.0.1:8099 hologram-mcp:${{ github.sha }}
           for i in $(seq 1 20); do curl -sf --max-time 90 -X POST localhost:8787/mcp -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' > tools.json && break; sleep 3; done
