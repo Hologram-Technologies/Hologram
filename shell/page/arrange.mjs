@@ -101,23 +101,108 @@ export function createArrange(frame) {
     for (const s of ["left", "right", "off"]) record[s] = record[s].filter((x) => x !== id);
     const list = record[side]; list.splice(Math.max(0, Math.min(at ?? list.length, list.length)), 0, id);
     if (!sound(record)) record = copy(DEFAULT);
-    stat.moves++; keep(); soon();
+    stat.moves++; keep(); glideNext(); soon();
   }
   const reset = () => { record = copy(DEFAULT); stat.moves++; keep(); soon(); };
 
   // ---- the edit mode: one grip over each block, a tray for blocks put away ----
   const grips = new Map(), layer = el("div"); layer.id = "arrange-layer"; layer.hidden = true; frame.append(layer);
   const tray = el("div"); tray.id = "arrange-tray"; tray.hidden = true; tray.setAttribute("role", "toolbar"); tray.setAttribute("aria-label", "Arrange the page"); document.body.append(tray);
-  const opener = el("button"); opener.id = "arrange-open"; opener.type = "button"; opener.setAttribute("aria-label", "Customise this page: move, remove or add its cards"); document.body.append(opener);
   const says = el("div"); says.id = "arrange-says"; says.setAttribute("role", "status"); says.setAttribute("aria-live", "polite"); document.body.append(says);
   const say = (text) => { says.textContent = text; };
-  queueMicrotask(() => opener.append(icon("M2.5 4.5h5M11.5 4.5h2M2.5 11.5h2M8.5 11.5h5M9.5 2.75v3.5M6.5 9.75v3.5"), el("span", "", "Customise")));
 
   // an icon: one stroked path on a 16 by 16 grid, drawn by the browser at any size without blur
   const icon = (d, cls) => {
     const NS = "http://www.w3.org/2000/svg", v = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
     v.setAttribute("viewBox", "0 0 16 16"); v.setAttribute("aria-hidden", "true"); if (cls) v.setAttribute("class", cls); path.setAttribute("d", d); v.append(path); return v;
   };
+  // ---- moving a block by hand: the same in the edit mode and from a block's own menu button ----
+  function grab(id, e, by) {
+    const s = seats.get(id); if (!s) return false;
+    const f = frame.getBoundingClientRect(); drag = { id, dx: e.clientX - f.left - s.x, dy: e.clientY - f.top - s.y, x: s.x, y: s.y };
+    by.setPointerCapture(e.pointerId); document.body.classList.add("arr-dragging"); soon(); return true;
+  }
+  function hold(id, e) {
+    if (drag?.id !== id) return;
+    const f = frame.getBoundingClientRect(), s = seats.get(id); drag.x = e.clientX - f.left - drag.dx; drag.y = e.clientY - f.top - drag.dy;
+    // the column is the nearer one; the place in it is before the first block whose middle is below the held block's middle
+    const grid = document.querySelector("#page .grid").getBoundingClientRect(), mid = drag.x + (s?.w ?? 300) / 2, side = mid < (grid.left - f.left + grid.width / 2) ? "left" : "right", my = drag.y + (s?.h ?? 100) / 2;
+    const others = record[side].filter((x) => x !== id); let at = others.length;
+    for (let i = 0; i < others.length; i++) { const o = seats.get(others[i]); if (o && my < o.y + o.h / 2) { at = i; break; } }
+    if (sideOf(id) !== side || record[side].indexOf(id) !== at) { for (const k of ["left", "right", "off"]) record[k] = record[k].filter((x) => x !== id); record[side].splice(at, 0, id); }
+    soon();
+  }
+  function drop(id) {
+    if (drag?.id !== id) return;
+    drag = null; document.body.classList.remove("arr-dragging"); stat.moves++; keep(); glideNext(); soon();
+    say(`${BLOCKS[id]} placed in the ${sideOf(id)} column, position ${record[sideOf(id)].indexOf(id) + 1}.`);
+  }
+  // A change of seats glides: the blocks move to their new places instead of jumping there.
+  let glideTimer = 0;
+  const glideNext = () => { document.body.classList.add("arr-gliding"); clearTimeout(glideTimer); glideTimer = setTimeout(() => document.body.classList.remove("arr-gliding"), 420); };
+
+  // ---- every block's own menu: three dots in its top right corner. Press it for the menu; press and drag it to move
+  // the block. The menu moves the block up, down or to the other column, hides it, or brings back a hidden block
+  // under it. There is no separate mode to enter: each block carries its own controls. ----
+  const dotsLayer = el("div"); dotsLayer.id = "arrange-dots"; frame.append(dotsLayer);
+  const menu = el("div"); menu.id = "arrange-menu"; menu.setAttribute("role", "menu"); menu.hidden = true; frame.append(menu);
+  const dotsOf = new Map();
+  let menuFor = null;
+  function dotsFor(id) {
+    let b = dotsOf.get(id); if (b) return b;
+    b = el("button", "arr-dots"); b.type = "button"; b.setAttribute("aria-label", `${BLOCKS[id]}: options`); b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false");
+    b.append(icon("M3.5 8h.01M8 8h.01M12.5 8h.01"));
+    let start = null;
+    b.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; start = { x: e.clientX, y: e.clientY, e }; b.setPointerCapture(e.pointerId); });
+    b.addEventListener("pointermove", (e) => {
+      if (start && !drag && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) { close(); grab(id, start.e, b); b.classList.add("held"); }
+      hold(id, e);
+    });
+    const up = () => { const moved = drag?.id === id; start = null; b.classList.remove("held"); if (moved) { drop(id); b.dataset.moved = "1"; } };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.moved) { delete b.dataset.moved; return; } if (menuFor === id) close(); else open(id, e.detail === 0); });
+    dotsLayer.append(b); dotsOf.set(id, b); return b;
+  }
+  function paintDots() {
+    const on = stat.active && !editing; dotsLayer.hidden = !on;
+    if (!on) { close(); return; }
+    for (const id of Object.keys(BLOCKS)) {
+      const s = seats.get(id), b = dotsFor(id); b.hidden = !s || !s.h; if (b.hidden) continue;
+      b.style.left = `${s.x + s.w - 34}px`; b.style.top = `${s.y + 10}px`;
+    }
+    if (menuFor) place(menuFor);
+  }
+  const item = (text, act, cls) => { const m = el("button", `arr-item${cls ? ` ${cls}` : ""}`, text); m.type = "button"; m.setAttribute("role", "menuitem"); m.tabIndex = -1; m.onclick = (e) => { e.stopPropagation(); const id = menuFor; close(); act(); requestAnimationFrame(() => dotsOf.get(id)?.focus({ preventScroll: true })); }; return m; };
+  function open(id, byKey) {
+    const side = sideOf(id), at = record[side].indexOf(id), other = side === "left" ? "right" : "left", rows = [];
+    if (at > 0) rows.push(item("Move up", () => { put(id, side, at - 1); say(`${BLOCKS[id]} moved up.`); }));
+    if (at < record[side].length - 1) rows.push(item("Move down", () => { put(id, side, at + 1); say(`${BLOCKS[id]} moved down.`); }));
+    rows.push(item(`Move to the ${other} column`, () => { put(id, other, Math.min(at, record[other].length)); say(`${BLOCKS[id]} moved to the ${other} column.`); }));
+    rows.push(item("Hide", () => { put(id, "off"); say(`${BLOCKS[id]} hidden. Bring it back from any card's menu.`); }, "arr-hide"));
+    if (record.off.length) {
+      rows.push(el("div", "arr-sep"), el("div", "arr-label", "Show here"));
+      for (const back of record.off) rows.push(item(BLOCKS[back], () => { put(back, side, at + 1); say(`${BLOCKS[back]} shown under ${BLOCKS[id]}.`); }, "arr-show"));
+    }
+    rows.push(el("div", "arr-sep"), item("Reset the page", () => { reset(); say("The page is as it first was."); }, "arr-quiet"));
+    menu.replaceChildren(...rows); menu.hidden = false; menuFor = id;
+    for (const [k, b] of dotsOf) { b.setAttribute("aria-expanded", String(k === id)); b.classList.toggle("open", k === id); }
+    place(id); menu.animate([{ opacity: 0, transform: "translateY(-4px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(.2,.8,.2,1)" });
+    if (byKey) menu.querySelector(".arr-item")?.focus();
+  }
+  function place(id) {
+    const s = seats.get(id); if (!s) return close();
+    const w = menu.offsetWidth || 208, left = Math.max(8, s.x + s.w - w - 8);
+    menu.style.left = `${left}px`; menu.style.top = `${s.y + 40}px`;
+  }
+  function close() { if (!menuFor) return; menu.hidden = true; menuFor = null; for (const b of dotsOf.values()) { b.setAttribute("aria-expanded", "false"); b.classList.remove("open"); } }
+  addEventListener("pointerdown", (e) => { if (menuFor && !menu.contains(e.target) && !e.target.closest?.(".arr-dots")) close(); }, true);
+  menu.addEventListener("keydown", (e) => {
+    const items = [...menu.querySelectorAll(".arr-item")], i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") items[(i + 1) % items.length]?.focus(); else if (e.key === "ArrowUp") items[(i - 1 + items.length) % items.length]?.focus();
+    else if (e.key === "Escape") { const id = menuFor; close(); dotsOf.get(id)?.focus(); } else if (e.key === "Tab") close(); else return;
+    e.preventDefault();
+  });
+
   function gripFor(id) {
     let g = grips.get(id); if (g) return g;
     g = el("div", "arr-grip"); g.tabIndex = 0; g.setAttribute("role", "button"); g.setAttribute("aria-label", `${BLOCKS[id]}: drag to move, arrow keys to move, Delete to remove`);
@@ -127,22 +212,9 @@ export function createArrange(frame) {
     bar.append(handle, el("span", "arr-rule"), off); g.append(bar); layer.append(g); grips.set(id, g);
     off.addEventListener("pointerdown", (e) => e.stopPropagation());
     off.onclick = (e) => { e.stopPropagation(); put(id, "off"); say(`${BLOCKS[id]} removed. It is in the tray below.`); };
-    g.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return; const s = seats.get(id); if (!s) return;
-      const f = frame.getBoundingClientRect(); drag = { id, dx: e.clientX - f.left - s.x, dy: e.clientY - f.top - s.y, x: s.x, y: s.y }; g.setPointerCapture(e.pointerId); document.body.classList.add("arr-dragging"); e.preventDefault(); soon();
-    });
-    g.addEventListener("pointermove", (e) => {
-      if (drag?.id !== id) return;
-      const f = frame.getBoundingClientRect(), s = seats.get(id); drag.x = e.clientX - f.left - drag.dx; drag.y = e.clientY - f.top - drag.dy;
-      // the column is the nearer one; the place in it is before the first block whose middle is below the held block's middle
-      const grid = document.querySelector("#page .grid").getBoundingClientRect(), mid = drag.x + (s?.w ?? 300) / 2, side = mid < (grid.left - f.left + grid.width / 2) ? "left" : "right", my = drag.y + (s?.h ?? 100) / 2;
-      const others = record[side].filter((x) => x !== id); let at = others.length;
-      for (let i = 0; i < others.length; i++) { const o = seats.get(others[i]); if (o && my < o.y + o.h / 2) { at = i; break; } }
-      if (sideOf(id) !== side || record[side].indexOf(id) !== at) { for (const k of ["left", "right", "off"]) record[k] = record[k].filter((x) => x !== id); record[side].splice(at, 0, id); }
-      soon();
-    });
-    const drop = () => { if (drag?.id !== id) return; drag = null; document.body.classList.remove("arr-dragging"); stat.moves++; keep(); soon(); say(`${BLOCKS[id]} placed in the ${sideOf(id)} column, position ${record[sideOf(id)].indexOf(id) + 1}.`); };
-    g.addEventListener("pointerup", drop); g.addEventListener("pointercancel", drop);
+    g.addEventListener("pointerdown", (e) => { if (e.button === 0 && grab(id, e, g)) e.preventDefault(); });
+    g.addEventListener("pointermove", (e) => hold(id, e));
+    g.addEventListener("pointerup", () => drop(id)); g.addEventListener("pointercancel", () => drop(id));
     g.addEventListener("keydown", (e) => {
       const side = sideOf(id), at = record[side].indexOf(id);
       if (e.key === "ArrowUp") put(id, side, at - 1); else if (e.key === "ArrowDown") put(id, side, at + 1);
@@ -154,7 +226,7 @@ export function createArrange(frame) {
     return g;
   }
   function paintEdit() {
-    opener.hidden = !stat.active || editing; layer.hidden = !(editing && stat.active); tray.hidden = !(editing && stat.active);
+    paintDots(); layer.hidden = !(editing && stat.active); tray.hidden = !(editing && stat.active);
     document.body.classList.toggle("arranging", editing && stat.active);
     if (layer.hidden) return;
     for (const id of Object.keys(BLOCKS)) {
@@ -170,9 +242,8 @@ export function createArrange(frame) {
       tray.replaceChildren(el("span", "arr-hint", adds.length ? "Add:" : "Drag a card to move it. Press its cross to remove it."), ...adds, again, done);
     }
   }
-  function edit(on) { editing = !!on; delete tray.dataset.sig; if (!editing) { drag = null; say(""); } soon(); if (!editing) requestAnimationFrame(() => opener.focus()); }
-  opener.onclick = () => edit(true);
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && editing && !drag) edit(false); });
+  function edit(on) { editing = !!on; delete tray.dataset.sig; if (!editing) { drag = null; say(""); } soon(); }
+  addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (menuFor) { const id = menuFor; close(); dotsOf.get(id)?.focus(); } else if (editing && !drag) edit(false); });
 
   lab.arrange.record = () => copy(record); lab.arrange.put = put; lab.arrange.reset = reset; lab.arrange.edit = edit; lab.arrange.seats = () => Object.fromEntries(seats);
   soon();
