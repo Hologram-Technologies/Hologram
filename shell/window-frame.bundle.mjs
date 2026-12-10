@@ -13228,11 +13228,38 @@ ${state}`));
       if (view) draw();
     }
   });
+  const post = (message) => q?.contentWindow?.postMessage({ hologramFrame: 1, ...message }, location.origin);
+  let phoneSaid = null, unreadSaid = null;
+  const tellPhone = (force = false) => {
+    const on = document.documentElement.dataset.size === "1";
+    if (force || on !== phoneSaid) {
+      phoneSaid = on;
+      post({ type: "phone", on });
+    }
+  };
+  const tellUnread = (force = false) => {
+    const count = chats.filter((p) => p.unread).length;
+    if (force || count !== unreadSaid) {
+      unreadSaid = count;
+      post({ type: "unread", count });
+    }
+  };
+  if (q) {
+    q.addEventListener("load", () => {
+      tellPhone(true);
+      tellUnread(true);
+    });
+    new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
+    addEventListener("message", (event) => {
+      if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "back") send(ON.back);
+    });
+  }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
     wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    tellUnread();
     drawChats();
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted);
     else if (view) draw();
@@ -14861,6 +14888,7 @@ ${state}`));
     }
     talk.classList.toggle("welcome", v.welcome);
     const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
+    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden);
     home.hidden = !atHome || keysOpen;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);

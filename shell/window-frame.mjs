@@ -279,11 +279,23 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // whatever put something there, so the two are never drawn one over the other.
   let begun = false;
   if (q) addEventListener("message", (event) => { if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "begun" && event.data.type !== "empty")) return; const now = event.data.type === "begun"; if (now !== begun) { begun = now; if (view) draw(); } });
+  // On a phone the chat page draws its own floating header (Core's agents.html): it is told it is on a phone, how many
+  // chats have unread replies (its badge), and its back button comes here as the model's back.
+  const post = (message) => q?.contentWindow?.postMessage({ hologramFrame: 1, ...message }, location.origin);
+  let phoneSaid = null, unreadSaid = null;
+  const tellPhone = (force = false) => { const on = document.documentElement.dataset.size === "1"; if (force || on !== phoneSaid) { phoneSaid = on; post({ type: "phone", on }); } };
+  const tellUnread = (force = false) => { const count = chats.filter((p) => p.unread).length; if (force || count !== unreadSaid) { unreadSaid = count; post({ type: "unread", count }); } };
+  if (q) {
+    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); });
+    new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
+    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "back") send(ON.back); });
+  }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
     wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    tellUnread();
     drawChats();
     // The open chat is that page's to say: the model is told, so the title and the current row follow it.
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted); else if (view) draw();
@@ -1295,6 +1307,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     talk.classList.toggle("welcome", v.welcome);
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
     const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
+    // A chat showing on a phone has the chat page's own floating header: the frame's top row gives way to it.
+    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden);
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
