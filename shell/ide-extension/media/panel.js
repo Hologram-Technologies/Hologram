@@ -49,11 +49,12 @@
     { id: "ask", name: "Ask", icon: "ask", hint: "", does: "Answer questions without making edits", placeholder: "Ask about your code. Nothing is changed." },
   ];
   const COMMANDS = [
-    { name: "/check", text: "Run prism.check on the app and fix what it reports until every theorem is proved." },
-    { name: "/build", text: "Run prism.build on the app and report the holo it writes." },
-    { name: "/verify", text: "Run prism.verify on the app: prove it again with Lean's kernel and report the verdict." },
-    { name: "/vectors", text: "Replay the app's acceptance vectors with prism.vectors and report any that fail." },
-    { name: "/init", text: "Start a Prism app with prism.init in app/, then run prism.check." },
+    // These name one tool each: sent as they are, the tool is called directly, with no model (agent-session direct).
+    { name: "/check", tool: "prism.check", text: "Run prism.check on the app and fix what it reports until every theorem is proved." },
+    { name: "/build", tool: "prism.build", text: "Run prism.build on the app and report the holo it writes." },
+    { name: "/verify", tool: "prism.verify", text: "Run prism.verify on the app: prove it again with Lean's kernel and report the verdict." },
+    { name: "/vectors", tool: "prism.vectors", text: "Replay the app's acceptance vectors with prism.vectors and report any that fail." },
+    { name: "/init", tool: "prism.init", text: "Start a Prism app with prism.init in app/, then run prism.check." },
     { name: "/review", text: null },
     { name: "/side", side: true, text: null },
     { name: "/btw", side: true, text: null },
@@ -448,6 +449,8 @@
     if (c.side) return sideChat();
     if (c.use) { state.tabs[state.tab].use = c.use; paint(); input.focus(); return; }
     if (!c.text) return vscode.postMessage({ type: "review" });
+    // A command that names a tool is sent as it is, and so runs that tool directly.
+    if (c.tool) { input.value = c.name; return submit(); }
     input.value = c.text; paint(); input.focus();
   } }));
   function stripTrigger(ch) { const v = input.value, at = v.lastIndexOf(ch, input.selectionStart); if (at >= 0) input.value = v.slice(0, at) + v.slice(input.selectionStart); }
@@ -538,6 +541,9 @@
     const id = state.next++;
     const pills = state.pills.slice();
     const busy = state.running != null;
+    // Exactly a command that names a tool: that tool, called directly, judged by the kernel, with no model.
+    const direct = COMMANDS.find((c) => c.tool && c.name === text);
+    if (direct && busy) { notice(`${direct.name} runs when the agent is not working: stop it, or wait.`); return; }
     const steer = busy && now ? "now" : "queue";
     state.thread.push({ role: "user", text, pills, id, mode: state.mode, ...(busy ? { waits: steer } : {}) });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
@@ -548,7 +554,8 @@
       for (const first of state.queue.slice()) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       for (const x of state.queue) { const u = tabOf(x)?.thread.find((m) => m.role === "user" && m.id === x); if (u) u.waits = "queue"; }
     } else if (steer === "queue") state.queue.push(id);
-    vscode.postMessage({ type: "send", id, text, voice, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, ...(state.tabs[state.tab].use ? { use: [state.tabs[state.tab].use.name] } : {}), context: pills.map((p) => mentionOf(p, text)) });
+    if (direct) vscode.postMessage({ type: "call", id, tool: direct.tool, input: {}, mode: state.mode, chat: state.tabs[state.tab].id });
+    else vscode.postMessage({ type: "send", id, text, voice, mode: state.mode, model: state.model, steer, chat: state.tabs[state.tab].id, ...(state.tabs[state.tab].use ? { use: [state.tabs[state.tab].use.name] } : {}), context: pills.map((p) => mentionOf(p, text)) });
     paint(); drawThread();
   }
   // The answer's sources from the knowledge base and the cite word's judgement (HK-67), as one quiet line: the badge,
