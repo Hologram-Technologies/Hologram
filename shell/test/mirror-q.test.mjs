@@ -38,7 +38,10 @@ test("a link is named by its words; ties between targets are said, not guessed",
   assert.ok(matchLinks("weather", items).none);
   assert.ok(matchLinks("", items).none);
   const tie = matchLinks("news", [{ text: "Local news", href: "/a" }, { text: "Business news", href: "/b" }]);
-  assert.equal(tie.several.length, 2);
+  assert.equal(tie.several.length, 2, "partial matches to different places are said, not guessed");
+  const exact = matchLinks("World", [{ text: "World", href: "/footer-world", inView: false }, { text: "World", href: "/world", inView: true }]);
+  assert.equal(exact.pick, 1, "the exact match on screen is pressed");
+  assert.equal(exact.others, 1);
 });
 
 test("a page becomes parts with a brief of first sentences", () => {

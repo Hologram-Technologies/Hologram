@@ -191,7 +191,10 @@ async function outlineNow() {
     });
     // A page whose text sits in plain boxes, not paragraphs, is read as its visible lines.
     if (out.reduce((n, b) => n + b.text.length, 0) < 400) {
-      const lines = (document.body?.innerText ?? "").split(/\n+/).map((s) => s.trim()).filter((s) => s.length > 1);
+      // Menus, headers and footers are left out: their lines are known and taken away from the page's.
+      const linesOf = (el) => (el?.innerText ?? "").split(/\n+/).map((s) => s.trim()).filter((s) => s.length > 1);
+      const chrome = new Set([...document.querySelectorAll("nav, header, footer, aside, [role=navigation], [role=banner], [role=contentinfo], [role=menu], [aria-hidden=true]")].flatMap(linesOf));
+      const lines = linesOf(document.querySelector("main, article, [role=main]") ?? document.body).filter((s) => !chrome.has(s));
       return lines.map((text) => ({ heading: 0, text: text.slice(0, 20000) }));
     }
     return out;
@@ -436,13 +439,15 @@ async function act(a) {
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
     case "follow": {
       // The link or button the person's words name (mirror-q.mjs matchLinks): one is pressed; several or none are said.
-      const items = await page.evaluate(() => [...document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")].map((el, i) => { const r = el.getBoundingClientRect(); return { i, text: (el.innerText || el.value || el.getAttribute("aria-label") || el.title || "").trim().slice(0, 200), href: el.href || null, shown: r.width > 0 && r.height > 0 }; }).filter((x) => x.shown && x.text)).catch(() => []);
+      const items = await page.evaluate(() => [...document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")].map((el, i) => { const r = el.getBoundingClientRect(); return { i, text: (el.innerText || el.value || el.getAttribute("aria-label") || el.title || "").trim().slice(0, 200), href: el.href || null, shown: r.width > 0 && r.height > 0, inView: r.bottom > 0 && r.top < innerHeight }; }).filter((x) => x.shown && x.text)).catch(() => []);
       const m = matchLinks(String(a.words ?? ""), items);
       if (m.pick === undefined) return m;
       const it = items[m.pick];
       const el = await page.evaluateHandle((i) => document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")[i], it.i);
-      await el.asElement()?.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click()));
-      return { followed: it.text, href: it.href };
+      // A press that opens the next page at once ends the old page's context: that is the press working.
+      const gone = (error) => /context was destroyed|navigat|Target closed|has been closed/i.test(String(error?.message));
+      await el.asElement()?.click({ timeout: 3000 }).catch((error) => (gone(error) ? null : el.evaluate((e) => e.click()))).catch((error) => { if (!gone(error)) throw error; });
+      return { followed: it.text, href: it.href, ...(m.others ? { others: m.others } : {}) };
     }
     case "consent": { block.consent = a.on !== false; saveBlock(); if (block.consent) await consentPass(); return { on: block.consent }; }
     case "download": return settleDownload(a.save === true);

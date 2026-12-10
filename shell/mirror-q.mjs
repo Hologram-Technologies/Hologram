@@ -8,8 +8,8 @@ export const wordsOf = (s) => String(s ?? "").toLowerCase().normalize("NFKD").re
 
 /**
  * The link or button the words name, among items { text, href }. Scores: the same words 3, starting with them 2,
- * holding all of them 1. Gives { pick, score } for one best, { several: [...] } when the best are different targets,
- * or { none: true }.
+ * holding all of them 1. Gives { pick, score } for one best; several with exactly the words give the first on screen
+ * ({ pick, others }); several only partly matching give { several: [...] }; or { none: true }.
  */
 export function matchLinks(words, items) {
   const want = wordsOf(words);
@@ -24,6 +24,9 @@ export function matchLinks(words, items) {
   const best = Math.max(...scored.map((x) => x.score));
   const top = scored.filter((x) => x.score === best);
   const targets = new Set(top.map((x) => x.it.href || `#${wordsOf(x.it.text)}`));
+  // Several links with exactly these words (a menu's "World" and a footer's): the first one on screen is pressed, as
+  // a person would, and how many others there were is said.
+  if (targets.size > 1 && best === 3) { const first = top.find((x) => x.it.inView) ?? top[0]; return { pick: first.i, score: best, text: first.it.text, href: first.it.href ?? null, others: top.length - 1 }; }
   if (targets.size > 1) return { several: top.slice(0, 8).map((x) => ({ index: x.i, text: x.it.text, href: x.it.href ?? null })) };
   return { pick: top[0].i, score: best, text: top[0].it.text, href: top[0].it.href ?? null };
 }
