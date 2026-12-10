@@ -47,3 +47,14 @@ test("every call a driver may give reaches Q; one this app's driver lacks is ref
   for (const name of ["changed", "type", "key", "point"]) assert.equal(typeof d[name], "function", name);
   await assert.rejects(d.type("ubuntu", "hi"), (e) => e.code === "machines.unsupported" && /type/.test(e.message));
 });
+
+test("what Q sees and does through the frame's machines is noted as facts: looks by root, commands, typing, keys, pointer", async () => {
+  const noted = [];
+  const bridge = { list: async () => ({ machines: [{ id: "ubuntu" }] }), state: async () => ({ state: "awake" }), run: async () => ({ stdout: "hi", stderr: "", code: 0 }) };
+  const machines = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: { note: async (...a) => { noted.push(a); } } });
+  await machines.run("ubuntu", "echo hi");
+  await machines.list();
+  assert.deepEqual(noted, [["ubuntu", "machine.run", { command: "echo hi", out: "hi", err: "", code: 0 }]], "a run is noted; a list is not");
+  const off = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
+  assert.equal((await off.run("ubuntu", "true")).status, 0, "with no facts, calls are as before");
+});

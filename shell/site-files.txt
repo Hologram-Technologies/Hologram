@@ -136,6 +136,7 @@ process.mjs
 project.html
 project.mjs
 q
+q-facts.mjs
 q.mjs
 qr.mjs
 receipt.mjs
