@@ -12,7 +12,7 @@ import { later, listed } from "../precache.mjs";
 // agents-start.mjs asks for agents.bundle.mjs and, only in a checkout that has not built it, for agents.mjs as it is.
 // A release always has the bundle, so the unbuilt source is rightly not in it.
 const UNBUILT_ONLY = new Set(["agents.mjs"]);
-const PAGES = ["home.mjs", "agents-start.mjs", "space-start.mjs", "linux-entry.mjs", "linux-agent.mjs", "machine-native-display.mjs", "machine-display.mjs"];
+const PAGES = ["home.mjs", "agents-start.mjs", "space-start.mjs", "linux-view.mjs", "linux-entry.mjs", "linux-agent.mjs", "machine-native-display.mjs", "machine-display.mjs"];
 
 test("every module a page of the app loads when asked is in the release", async () => {
   // later() gives only the files this checkout has, and a bundle is made by bundle.mjs, which a test run may not have

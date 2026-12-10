@@ -31,8 +31,10 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // starts, so it is listed here too.
 // names.html (names-page.mjs, the names kernel) is opened only by a person who goes to it, so it is under `later` too:
 // the page, each module only it loads and its kernel are kept when first asked, and a first visit fetches none of them.
-const LATER_PAGES = ["names.html", "machines.html"];
-const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs"];
+// linux-view.html (linux-view.mjs) is the Linux view alone, which the window frame holds in the app: opened only when a
+// person opens the Linux tab, so it is kept when first asked, with its style sheet.
+const LATER_PAGES = ["names.html", "machines.html", "linux-view.html", "linux-view.css"];
+const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs", "linux-view.mjs"];
 const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
 // An outside agent and the Linux machine (home.mjs, "Connect an agent to Linux…"): the bridge's modules are one bundle,
 // agent-page.bundle.mjs, loaded only when the person asks. The app's release is exactly these lists, so a file a page

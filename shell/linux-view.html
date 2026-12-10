@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' ws://127.0.0.1:* ipc: http://ipc.localhost; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<title>Linux · Hologram</title>
+<link rel="stylesheet" href="./linux-view.css">
+</head>
+<body>
+<div id="linux-entry" hidden></div>
+<p id="linux-none" hidden>Linux runs in the Hologram app. There is no machine on this page.</p>
+<div id="linux-agent" role="dialog" aria-label="Agent and your Linux machine" hidden></div>
+<script type="module" src="./linux-view.mjs"></script>
+</body>
+</html>
