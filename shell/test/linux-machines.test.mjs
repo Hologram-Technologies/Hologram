@@ -40,3 +40,10 @@ test("the bridge is looked up at each call: one the app defines after the sessio
   assert.deepEqual(await d.list(), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
   assert.equal(await d.look("ubuntu"), null);
 });
+
+test("every call a driver may give reaches Q; one this app's driver lacks is refused by name", async () => {
+  const page = { document: doc(canvas), hologramMachine: bridge };
+  const d = frameMachines(page);
+  for (const name of ["changed", "type", "key", "point"]) assert.equal(typeof d[name], "function", name);
+  await assert.rejects(d.type("ubuntu", "hi"), (e) => e.code === "machines.unsupported" && /type/.test(e.message));
+});

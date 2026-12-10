@@ -40,6 +40,12 @@ export function frameMachines(here = globalThis) {
     if (!held) throw Object.assign(new Error("the app's machines are not ready yet: try again in a moment"), { code: "machines.none" });
     return held;
   };
-  return Object.freeze(Object.fromEntries(["list", "run", "look", "record", "keep", "create", "remove", "node", "token"]
-    .map((name) => [name, async (...args) => now()[name](...args)])));
+  // Every call a driver may give (machine-driver.mjs): the watch and the keyboard and pointer too. One this app's
+  // driver does not have is refused by name when called, not left out, since the driver is made only when asked.
+  const call = (name) => async (...args) => {
+    const driver = now();
+    if (typeof driver[name] !== "function") throw Object.assign(new Error(`this app cannot ${name} a machine yet`), { code: "machines.unsupported" });
+    return driver[name](...args);
+  };
+  return Object.freeze(Object.fromEntries(["list", "run", "look", "changed", "type", "key", "point", "record", "keep", "create", "remove", "node", "token"].map((name) => [name, call(name)])));
 }
