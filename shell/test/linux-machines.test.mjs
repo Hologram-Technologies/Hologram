@@ -139,3 +139,17 @@ test("a point by ref aims at the thing's centre in the structure it was read fro
   screen = tree([[0, "application", "Settings", 0, 0, 1000, 500, 0], [1, "password text", "Password", 100, 100, 100, 50, 0]]);
   assert.equal(await code(m.point("ubuntu", { ref: apply.ref, tree: look.tree.kappa })), "machine.look-again", "a ref from a screen that changed looks again, never lands on what is there now");
 });
+
+test("a look sends the structure only when it changed: one the agent holds is named by its κ alone", async () => {
+  let screen = JSON.stringify({ nodes: [[0, "application", "Settings", 0, 0, 100, 100, 0], [1, "push button", "Apply", 10, 10, 20, 10, 0]], schema: "hologram/screen-tree/1", screen: [100, 100] });
+  const bridge = { list: async () => ({ machines: [{ id: "ubuntu" }] }), state: async () => ({ state: "awake" }), run: async ({ command }) => (command.includes("holo-tree") ? { stdout: screen, stderr: "", code: 0 } : { stdout: "", stderr: "", code: 0 }) };
+  const canvas = { width: 100, height: 100, toDataURL: () => "data:image/png;base64,AAAA" };
+  const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => canvas } }, { facts: null });
+  const first = await m.look("ubuntu");
+  assert.equal(first.tree.nodes.length, 2, "the first look sends it whole");
+  const again = await m.look("ubuntu");
+  assert.deepEqual(again.tree, { kappa: first.tree.kappa, same: true }, "unchanged: its κ alone");
+  screen = screen.replace("Apply", "Save");
+  const changed = await m.look("ubuntu");
+  assert.ok(changed.tree.nodes && changed.tree.kappa !== first.tree.kappa, "changed: whole again, under its new κ");
+});

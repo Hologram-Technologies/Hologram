@@ -125,10 +125,12 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
     if (name in VERB) await judged(driver, name, args);
     // A look reads the structure beside the picture, at the same time, so the agent's next act is judged against it.
     const [answer, tree] = await Promise.all([driver[name](...args), name === "look" ? treeNow(driver, args[0]) : null]);
+    // Only the delta crosses: a structure the agent already holds (same κ) is named, not sent again.
+    const held = tree && seen.get(args[0]) === tree.kappa;
     if (tree) seen.set(args[0], tree.kappa);
     // What Q saw and did is kept as a fact (q-facts.mjs), after the call and without holding it up.
     if (facts) noted(name, args, answer, tree);
-    return tree && answer && typeof answer === "object" ? { ...answer, tree: { kappa: tree.kappa, screen: tree.screen, nodes: tree.nodes.map(({ ref, depth, role, name: n, x, y, w, h, focused }) => ({ ref, depth, role, name: n, x, y, w, h, ...(focused ? { focused } : {}) })) } } : answer;
+    return tree && answer && typeof answer === "object" ? { ...answer, tree: held ? { kappa: tree.kappa, same: true } : { kappa: tree.kappa, screen: tree.screen, nodes: tree.nodes.map(({ ref, depth, role, name: n, x, y, w, h, focused }) => ({ ref, depth, role, name: n, x, y, w, h, ...(focused ? { focused } : {}) })) } } : answer;
   };
   const enc = new TextEncoder();
   const noted = (name, [id, ...rest], answer, tree) => {
