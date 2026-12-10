@@ -6,6 +6,9 @@
 // is the same space on every commit, so what it stored is still there; a fork is another source; two people on one
 // device are two spaces. A guest's key has no person. "Start clean" adds fresh: n (a whole number from 1, absent when
 // there has been none), kept on this device per person and source, so the same list gives the same space again.
+// What two people on one device do share is the page's content store (the BLAKE3 cache of packages and imported files):
+// it is keyed by content, so it holds no one's data and gives each the same bytes; their spaces, and so their origins and
+// what each app stored, are apart.
 import { ARCHITECTURES, identityOf } from "./host.mjs";
 import { base32 } from "./origin.mjs";
 
