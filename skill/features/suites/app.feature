@@ -22,7 +22,7 @@ Feature: app
     Then two runs of one shape make one skill, and only where their words differ; a value that changes without the words, another tool, another shape, or one run twice make none
 
   @SKILL-04 @build
-  Scenario: A skill that only reads runs unseen; one with an act never does, each act of one from a model, an agent or untrusted text asks, a hole in a write target is confirmed, and a skill runs with the least of its runs' callers
+  Scenario: A skill that only reads runs unseen; one with an act, or a tool not known to read, never does, each act of one from a model, an agent or untrusted text asks, a hole in a write target is confirmed, and a skill runs with the least of its runs' callers
     Given the model in app/src/QSkill.lex.tex
-    When prism-code check has Lean's kernel prove QSkill.a_read_skill_runs_unseen_whatever_runs_it_came_from_and_an_act_skill_never_does, QSkill.every_act_of_a_skill_from_a_model_an_agent_or_untrusted_text_asks, QSkill.a_hole_in_a_write_target_is_confirmed_by_the_person, QSkill.a_skill_runs_with_the_least_of_its_two_callers, QSkill.a_caller_is_never_raised_by_the_other, QSkill.a_skill_with_an_act_is_act_class
-    Then a skill that only reads runs unseen; one with an act never does, each act of one from a model, an agent or untrusted text asks, a hole in a write target is confirmed, and a skill runs with the least of its runs' callers
+    When prism-code check has Lean's kernel prove QSkill.a_read_skill_runs_unseen_whatever_runs_it_came_from_and_an_act_skill_never_does, QSkill.every_act_of_a_skill_from_a_model_an_agent_or_untrusted_text_asks, QSkill.a_hole_in_a_write_target_is_confirmed_by_the_person, QSkill.a_skill_runs_with_the_least_of_its_two_callers, QSkill.a_caller_is_never_raised_by_the_other, QSkill.a_skill_with_an_act_is_act_class, QSkill.a_tool_not_known_to_read_is_an_act
+    Then a skill that only reads runs unseen; one with an act, or a tool not known to read, never does, each act of one from a model, an agent or untrusted text asks, a hole in a write target is confirmed, and a skill runs with the least of its runs' callers

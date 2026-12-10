@@ -282,7 +282,7 @@ definition{
   name: callsAct,
   parameters: [acts : (List Nat), cs : (List Call)],
   result: Bool,
-  body: (match cs | List.nil => false | List.cons k r => ((match k | Call.c t as => (has acts t)) || (callsAct acts r))),
+  body: (match cs | List.nil => false | List.cons k r => ((match k | Call.c t as => (not (has acts t))) || (callsAct acts r))),
   recursive_argument: cs,
   executable: true
 }
@@ -342,7 +342,7 @@ definition{
   name: callAsks,
   parameters: [acts : (List Nat), from : Nat, tainted : Bool, tool : Nat],
   result: Bool,
-  body: ((has acts tool) && ((0 <? from) || tainted)),
+  body: ((not (has acts tool)) && ((0 <? from) || tainted)),
   executable: true
 }
 
@@ -384,7 +384,7 @@ theorem{
 theorem{
   name: a_read_skill_runs_unseen_whatever_runs_it_came_from_and_an_act_skill_never_does,
   parameters: [],
-  statement: (((silentOk (cons 3 (cons 4 (nil Nat))) 0 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((silentOk (cons 3 (cons 4 (nil Nat))) 2 true (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((not (silentOk (cons 3 (cons 4 (nil Nat))) 0 false (ctor Skill.s (cons (ctor Slot.lit 12) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 4 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))) && (not (silentOk (cons 3 (cons 4 (nil Nat))) 2 true (ctor Skill.s (cons (ctor Slot.lit 12) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 4 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))))))) = true),
+  statement: (((silentOk (cons 1 (cons 2 (cons 5 (nil Nat)))) 0 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((silentOk (cons 1 (cons 2 (cons 5 (nil Nat)))) 2 true (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((not (silentOk (cons 1 (cons 2 (cons 5 (nil Nat)))) 0 false (ctor Skill.s (cons (ctor Slot.lit 12) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 4 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))) && (not (silentOk (cons 1 (cons 2 (cons 5 (nil Nat)))) 2 true (ctor Skill.s (cons (ctor Slot.lit 12) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 4 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -392,7 +392,7 @@ theorem{
 theorem{
   name: every_act_of_a_skill_from_a_model_an_agent_or_untrusted_text_asks,
   parameters: [],
-  statement: (((callAsks (cons 3 (cons 4 (nil Nat))) 1 false 4) && ((callAsks (cons 3 (cons 4 (nil Nat))) 2 false 3) && ((callAsks (cons 3 (cons 4 (nil Nat))) 0 true 4) && ((not (callAsks (cons 3 (cons 4 (nil Nat))) 0 false 4)) && (not (callAsks (cons 3 (cons 4 (nil Nat))) 2 true 1)))))) = true),
+  statement: (((callAsks (cons 1 (cons 2 (cons 5 (nil Nat)))) 1 false 4) && ((callAsks (cons 1 (cons 2 (cons 5 (nil Nat)))) 2 false 3) && ((callAsks (cons 1 (cons 2 (cons 5 (nil Nat)))) 0 true 4) && ((not (callAsks (cons 1 (cons 2 (cons 5 (nil Nat)))) 0 false 4)) && (not (callAsks (cons 1 (cons 2 (cons 5 (nil Nat)))) 2 true 1)))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -400,7 +400,7 @@ theorem{
 theorem{
   name: a_hole_in_a_write_target_is_confirmed_by_the_person,
   parameters: [],
-  statement: (((needsConfirm (cons 3 (cons 4 (nil Nat))) (cons 4 (nil Nat)) 0 false (ctor Skill.s (cons (ctor Slot.lit 12) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 4 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((not (needsConfirm (cons 3 (cons 4 (nil Nat))) (cons 4 (nil Nat)) 0 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))) && (not (needsConfirm (cons 3 (cons 4 (nil Nat))) (cons 4 (nil Nat)) 2 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))))) = true),
+  statement: (((needsConfirm (cons 1 (cons 2 (cons 5 (nil Nat)))) (cons 4 (nil Nat)) 0 false (ctor Skill.s (cons (ctor Slot.lit 12) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 4 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((not (needsConfirm (cons 1 (cons 2 (cons 5 (nil Nat)))) (cons 4 (nil Nat)) 0 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))) && (not (needsConfirm (cons 1 (cons 2 (cons 5 (nil Nat)))) (cons 4 (nil Nat)) 2 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -486,9 +486,17 @@ theorem{
 }
 
 theorem{
+  name: a_tool_not_known_to_read_is_an_act,
+  parameters: [],
+  statement: (((actClass (cons 1 (cons 2 (cons 5 (nil Nat)))) (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 9 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call)))) && ((callAsks (cons 1 (cons 2 (cons 5 (nil Nat)))) 1 false 9) && (not (silentOk (cons 1 (cons 2 (cons 5 (nil Nat)))) 0 false (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 9 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
   name: a_skill_with_an_act_is_act_class,
   parameters: [],
-  statement: (((actClass (cons 3 (cons 4 (nil Nat))) (fromRuns (cons 12 (cons 40 (nil Nat))) (cons (ctor Call.c 4 (cons (ctor Slot.lit 40) (nil Slot))) (nil Call)) (cons 12 (cons 41 (nil Nat))) (cons (ctor Call.c 4 (cons (ctor Slot.lit 41) (nil Slot))) (nil Call)))) && (not (actClass (cons 3 (cons 4 (nil Nat))) (fromRuns (cons 10 (cons 21 (nil Nat))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 21) (nil Slot))) (nil Call)) (cons 10 (cons 22 (nil Nat))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 22) (nil Slot))) (nil Call)))))) = true),
+  statement: (((actClass (cons 1 (cons 2 (cons 5 (nil Nat)))) (fromRuns (cons 12 (cons 40 (nil Nat))) (cons (ctor Call.c 4 (cons (ctor Slot.lit 40) (nil Slot))) (nil Call)) (cons 12 (cons 41 (nil Nat))) (cons (ctor Call.c 4 (cons (ctor Slot.lit 41) (nil Slot))) (nil Call)))) && (not (actClass (cons 1 (cons 2 (cons 5 (nil Nat)))) (fromRuns (cons 10 (cons 21 (nil Nat))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 21) (nil Slot))) (nil Call)) (cons 10 (cons 22 (nil Nat))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 22) (nil Slot))) (nil Call)))))) = true),
   proof: reflexivity{},
   axioms: []
 }
