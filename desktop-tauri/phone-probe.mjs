@@ -12,6 +12,13 @@
 //   node desktop-tauri/phone-probe.mjs --ios --app <Hologram.app> [--udid <simulator>] [--proxy <http://127.0.0.1:9222>]
 //   node desktop-tauri/phone-probe.mjs [--ios] --planted --expect <a wrong address>    must fail the load check; exits 0 only then
 //   node desktop-tauri/phone-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port
+//
+// Real phones (Firebase Test Lab, mobile.yml's android-phones job): no debugger reaches a phone in Test Lab, so the same
+// questions are put by the page itself. --emit-page writes them as one script, added to a probe build's agents.html only
+// (never to the release); the page writes each answer to the console, which the phone's log keeps, and --logcat reads
+// them back from that log into the same table.
+//   node desktop-tauri/phone-probe.mjs --emit-page <file.js>
+//   node desktop-tauri/phone-probe.mjs --logcat <logcat file> --device <"Pixel 8, Android 14"> [--apk <file>] [--out <folder>]
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -32,7 +39,9 @@ const PORT = Number(arg("port", "9222"));
 const PLANTED = flag("planted");
 const CDP_ONLY = arg("cdp");
 const WAIT = Number(arg("wait", PLANTED ? "15" : "120")) * 1000;
-const EMULATOR = IOS ? "a simulator's answer, not a phone's" : "an emulator's answer, not a phone's";
+const EMIT = arg("emit-page");
+const LOGCAT = arg("logcat");
+const EMULATOR = LOGCAT ? "a real phone's answer" : IOS ? "a simulator's answer, not a phone's" : "an emulator's answer, not a phone's";
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const measured = (value, note) => ({ measured: true, value, ...(note ? { note } : {}) });
@@ -336,6 +345,60 @@ async function startAndFindPage(answers) {
   throw new Error(last);
 }
 
+// --- Real phones: the questions as the page's own script, and its answers read back from the phone's log.
+// Each answer is sent as soon as it is known, as base64 in parts short enough for one log line, so an answer the page
+// gave before the system closed it (the memory question may) is still read.
+function emitPage(file) {
+  const questions = { isolation: Q_ISOLATION, agent: Q_AGENT, gpu: Q_GPU, rtc: Q_RTC, passkey: Q_PASSKEY, machine: Q_MACHINE, memory: Q_MEMORY, memoryTouched: Q_MEMORY_TOUCHED };
+  writeFileSync(file, `// Made by desktop-tauri/phone-probe.mjs --emit-page, for a probe build only (mobile.yml, real phones); never in a release.
+(async () => {
+  const say = (key, value) => {
+    const text = btoa(unescape(encodeURIComponent(JSON.stringify(value)))), size = 700, n = Math.max(1, Math.ceil(text.length / size));
+    for (let i = 0; i < n; i++) console.log("hologram-probe-answer " + key + " " + (i + 1) + "/" + n + " " + text.slice(i * size, (i + 1) * size));
+  };
+  const ask = async (key, question) => {
+    try { say(key, { measured: true, value: await question() }); } catch (e) { say(key, { measured: false, reason: String((e && e.message) || e).slice(0, 600) }); }
+  };
+  const began = Math.round(performance.now());
+  for (let i = 0; i < 120 && !document.getElementById("new-chat"); i++) await new Promise((done) => setTimeout(done, 500));
+  await ask("page", async () => Object.assign(${Q_PAGE}, { msToScript: began, msToBooted: Math.round(performance.now()) }));
+  ${Object.entries(questions).map(([key, q]) => `await ask(${JSON.stringify(key)}, () => ${q});`).join("\n  ")}
+  say("done", { measured: true, value: true });
+})();
+`);
+  console.log(`the questions, as a page script: ${file}`);
+}
+
+function fromLogcat(file) {
+  const parts = {};
+  for (const m of readFileSync(file, "utf8").matchAll(/hologram-probe-answer (\w+) (\d+)\/(\d+) ([A-Za-z0-9+/=]+)/g)) (parts[m[1]] ??= { n: Number(m[3]), got: {} }).got[m[2]] = m[4];
+  const read = (key, otherwise) => {
+    const p = parts[key];
+    if (!p) return notMeasured(otherwise);
+    const all = Array.from({ length: p.n }, (_, i) => p.got[i + 1]);
+    if (all.some((x) => x === undefined)) return notMeasured(`only ${all.filter(Boolean).length} of ${p.n} parts of the answer are in the log`);
+    try { return JSON.parse(Buffer.from(all.join(""), "base64").toString("utf8")); } catch (e) { return notMeasured(`the answer in the log does not read: ${e.message}`); }
+  };
+  answers.device = measured({ named: arg("device", "a phone in Firebase Test Lab"), where: "Firebase Test Lab, a real phone" });
+  const apk = arg("apk");
+  if (apk) answers.apk = { file: apk.replaceAll("\\", "/"), bytes: statSync(apk).size, kappa: kappa(readFileSync(apk)), sha256: createHash("sha256").update(readFileSync(apk)).digest("hex"), manifest: apkFacts(apk) };
+  const never = "the page wrote no answers to the phone's log: the probe page never ran";
+  answers.page = read("page", never);
+  if (!answers.page.measured) throw new Error(answers.page.reason);
+  const p = answers.page.value;
+  answers.load = measured({ url: p.url, msToPage: p.msToScript });
+  for (const key of ["isolation", "agent", "gpu", "rtc", "passkey", "machine", "memory"]) answers[key] = read(key, "not in the phone's log: the page stopped before it answered");
+  answers.memoryTouched = read("memoryTouched", "not in the phone's log: the page stopped while writing memory (the system may have closed it)");
+  answers.memoryTouchedSystem = notMeasured("not counted on a Test Lab phone");
+  answers.finished = Boolean(parts.done);
+  const chrome = answers.agent.measured ? answers.agent.value.userAgent.match(/Chrome\/[\d.]+/)?.[0] : null;
+  answers.webview = chrome ? measured({ browser: chrome, package: null }) : notMeasured("no Chrome version in the user agent");
+  const notAsked = notMeasured("not asked on a Test Lab phone: Test Lab's robot drives the app there, not this probe");
+  answers.door = { went: notAsked };
+  answers.machinePlace = { guest: notAsked };
+  if (!p.url.startsWith(EXPECT)) throw new Error(`the page is not the release's: ${p.url}`);
+}
+
 // --- The run.
 const answers = { schema: "hologram/phone-probe/1", platform: IOS ? "ios" : "android", at: new Date().toISOString(), package: PACKAGE, expected: EXPECT };
 let failure = null;
@@ -546,9 +609,9 @@ function summary() {
   rows.push(["8. The door word (LexLean, proved), in as a guest", word(a.machinePlace?.word)]);
   const d = a.device?.measured ? a.device.value : null;
   return [
-    IOS ? "### ios, the app on a simulator" : "### android, the app on an emulator",
+    LOGCAT ? "### android, the app on a real phone (Firebase Test Lab)" : IOS ? "### ios, the app on a simulator" : "### android, the app on an emulator",
     "",
-    IOS ? (d ? `Device: ${d.model}, ${d.runtime}, a simulator on this Mac (${d.udid}).` : "Device: not measured.") : d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
+    LOGCAT ? `Device: ${d ? d.named : "not named"}, a real phone in Firebase Test Lab. The answers were written by the page itself to the phone's log (a probe build: agents.html with --emit-page's script).` : IOS ? (d ? `Device: ${d.model}, ${d.runtime}, a simulator on this Mac (${d.udid}).` : "Device: not measured.") : d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
     IOS && a.bundle?.measured ? `App: ${a.bundle.value.file.split("/").at(-1)}, a debug build for the simulator, signed by no team.` : "",
     a.apk ? `APK: ${a.apk.file.split("/").at(-1)}, ${a.apk.bytes} bytes, sha256 ${a.apk.sha256}. Debug build, unsigned by any release key.` : "",
     `Record: inputs κ ${a.inputsKappa}; app κ ${a.inputs?.app}; probe κ ${a.inputs?.probe}.`,
@@ -563,7 +626,8 @@ function summary() {
   ].join("\n");
 }
 
-try { await (IOS ? runIos() : run()); } catch (e) { failure = e.message; }
+if (EMIT) { emitPage(EMIT); process.exit(0); }
+try { await (LOGCAT ? fromLogcat(LOGCAT) : IOS ? runIos() : run()); } catch (e) { failure = e.message; }
 // The proved word is a gate: a page that did other than the table says, on any device, fails the run.
 // A word that could not be checked is no pass: the run says why and fails.
 const updatePage = answers.oldWebview?.measured && answers.oldWebview.value.shown;
@@ -572,7 +636,7 @@ if (!failure && !PLANTED && Boolean(process.env.HOLOGRAM_UPDATE_PAGE) !== Boolea
   failure = updatePage ? `the update page was shown where the shell should run: ${answers.oldWebview.value.says}` : "the update page was not shown on a webview too old for the shell";
 }
 for (const [where, w] of [["before coming in", answers.door?.word], ["in as a guest", answers.machinePlace?.word]]) {
-  if (failure || PLANTED || updatePage) break;
+  if (failure || PLANTED || updatePage || LOGCAT) break;
   if (!w?.measured) failure = `the door word was not checked ${where}: ${w?.reason ?? "not reached"}`;
   else if (!w.value.agrees) failure = `the page did "${w.value.did}" ${where} where the proved door word answers "${w.value.proved}" for request ${w.value.request}`;
 }
@@ -582,7 +646,7 @@ answers.inputs = inputs;
 answers.inputsKappa = kappa(JSON.stringify(inputs));
 if (PLANTED) { if (failure) console.error(failure); process.exit(failure ? 1 : 0); }
 if (failure) answers.failed = failure;
-if (!CDP_ONLY && !IOS) { try { writeFileSync(join(OUT, "logcat.txt"), adb(["logcat", "-d", "-t", "4000"])); } catch { /* the device is gone */ } }
+if (!CDP_ONLY && !IOS && !LOGCAT) { try { writeFileSync(join(OUT, "logcat.txt"), adb(["logcat", "-d", "-t", "4000"])); } catch { /* the device is gone */ } }
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, IOS ? "ios-probe.json" : "android-probe.json"), JSON.stringify(answers, null, 2) + "\n");
 writeFileSync(join(OUT, "summary.md"), summary());
