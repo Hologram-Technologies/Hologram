@@ -18496,14 +18496,23 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     if (state.at !== "off") set({ at: "off" });
   }
   function close() {
+    stopKeeping();
+    drop();
+  }
+  async function connect(port, opts) {
+    stopKeeping();
+    await link(port, opts);
+    if (remembered()) keep2(port, { confirm: opts?.confirm ?? null, now: false });
+  }
+  function stopKeeping() {
     if (keeping) {
       keeping.stop = true;
       clearTimeout(keeping.timer);
+      keeping.release?.();
       keeping = null;
     }
-    drop();
   }
-  async function connect(port, { approve, confirm = null }) {
+  async function link(port, { approve, confirm = null }) {
     const at2 = Number(port);
     if (!Number.isInteger(at2) || at2 < 1024 || at2 > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
     const held = tools();
@@ -18565,19 +18574,22 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
       }, { once: true });
     });
   }
-  function keep2(port = Number(store?.getItem?.(PORT_KEY) ?? 7358), { confirm = null } = {}) {
+  function keep2(port = Number(store?.getItem?.(PORT_KEY) ?? 7358), { confirm = null, now = true } = {}) {
     if (!remembered()) return false;
-    close();
-    const me = { stop: false, wait: 1e3, timer: null };
+    stopKeeping();
+    if (now) drop();
+    const me = { stop: false, wait: 1e3, timer: null, since: 0, release: null };
     keeping = me;
     const again = () => {
       if (me.stop || keeping !== me || !remembered()) return;
+      if (me.since && Date.now() - me.since > 1e4) me.wait = 1e3;
+      me.since = 0;
       me.timer = setTimeout(dial, me.wait);
       me.wait = Math.min(me.wait * 2, 3e4);
     };
     const off = onState((s) => {
       if (keeping !== me) return off();
-      if (s.at === "paired") me.wait = 1e3;
+      if (s.at === "paired") me.since = Date.now();
       if (s.at === "off" || s.at === "unreachable") again();
       if (s.at === "refused") {
         me.stop = true;
@@ -18588,11 +18600,18 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
       if (me.stop || keeping !== me) return;
       if (!tools()) return again();
       try {
-        await connect(port, { approve: async () => null, confirm });
+        await link(port, { approve: async () => null, confirm });
       } catch {
       }
     }
-    dial();
+    const locks = globalThis.navigator?.locks;
+    if (now && locks?.request) locks.request("holo.agent-bridge/1", () => new Promise((resolve) => {
+      if (me.stop) return resolve();
+      me.release = resolve;
+      dial();
+    })).catch(() => {
+    });
+    else if (now) dial();
     return true;
   }
   function onState(listener) {

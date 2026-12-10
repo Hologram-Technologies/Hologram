@@ -65,9 +65,18 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
     if (state.at !== "off") set({ at: "off" });
   }
   // The person's Disconnect or the page ending: no reconnecting after it.
-  function close() { if (keeping) { keeping.stop = true; clearTimeout(keeping.timer); keeping = null; } drop(); }
+  function close() { stopKeeping(); drop(); }
 
-  async function connect(port, { approve, confirm = null }) {
+  // The person's Connect: the keeper (if any) stops first, so the two never take the one bridge from each other; once
+  // this link is up, the keeper watches it and dials again only when it ends.
+  async function connect(port, opts) {
+    stopKeeping();
+    await link(port, opts);
+    if (remembered()) keep(port, { confirm: opts?.confirm ?? null, now: false });
+  }
+  function stopKeeping() { if (keeping) { keeping.stop = true; clearTimeout(keeping.timer); keeping.release?.(); keeping = null; } }
+
+  async function link(port, { approve, confirm = null }) {
     const at = Number(port);
     if (!Number.isInteger(at) || at < 1024 || at > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
     const held = tools();
@@ -111,16 +120,22 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
    * person: a bridge key not already paired is refused with no card (its pairing waits for the person's Connect).
    * Gives false when nothing is remembered. close() ends it.
    */
-  function keep(port = Number(store?.getItem?.(PORT_KEY) ?? 7358), { confirm = null } = {}) {
+  function keep(port = Number(store?.getItem?.(PORT_KEY) ?? 7358), { confirm = null, now = true } = {}) {
     if (!remembered()) return false;
-    close();
-    const me = { stop: false, wait: 1000, timer: null };
+    stopKeeping();
+    if (now) drop();
+    const me = { stop: false, wait: 1000, timer: null, since: 0, release: null };
     keeping = me;
-    const again = () => { if (me.stop || keeping !== me || !remembered()) return; me.timer = setTimeout(dial, me.wait); me.wait = Math.min(me.wait * 2, 30000); };
-    const off = onState((s) => { if (keeping !== me) return off(); if (s.at === "paired") me.wait = 1000; if (s.at === "off" || s.at === "unreachable") again(); if (s.at === "refused") { me.stop = true; off(); } });
+    // Backoff starts again only after a link that held for 10 s: a link another page takes at once is not a reason to
+    // dial fast again.
+    const again = () => { if (me.stop || keeping !== me || !remembered()) return; if (me.since && Date.now() - me.since > 10000) me.wait = 1000; me.since = 0; me.timer = setTimeout(dial, me.wait); me.wait = Math.min(me.wait * 2, 30000); };
+    const off = onState((s) => { if (keeping !== me) return off(); if (s.at === "paired") me.since = Date.now(); if (s.at === "off" || s.at === "unreachable") again(); if (s.at === "refused") { me.stop = true; off(); } });
     // No project open yet (the page is still opening one): try again shortly rather than give up.
-    async function dial() { if (me.stop || keeping !== me) return; if (!tools()) return again(); try { await connect(port, { approve: async () => null, confirm }); } catch { /* unreachable: the state change dials again */ } }
-    dial();
+    async function dial() { if (me.stop || keeping !== me) return; if (!tools()) return again(); try { await link(port, { approve: async () => null, confirm }); } catch { /* unreachable: the state change dials again */ } }
+    // One page of this origin keeps the bridge at a time (a Web Lock where there is one); another waits its turn.
+    const locks = globalThis.navigator?.locks;
+    if (now && locks?.request) locks.request("holo.agent-bridge/1", () => new Promise((resolve) => { if (me.stop) return resolve(); me.release = resolve; dial(); })).catch(() => {});
+    else if (now) dial();
     return true;
   }
   function onState(listener) { heard.add(listener); return () => heard.delete(listener); }

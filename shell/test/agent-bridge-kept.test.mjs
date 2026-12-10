@@ -67,3 +67,25 @@ test("keep waits for a project: with none open yet it dials once one is", async 
   assert.equal(dials.length, 1, "dialled once the project opened");
   link.close();
 });
+
+test("the person's Connect takes the bridge from the keeper: no second link, no fight, and it is watched afterwards", async () => {
+  const { bridgeLink } = await import("../agent-bridge.mjs");
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
+  const kept = keptPairings(storage);
+  await kept.set("fp1", { fp: "fp1", allowed: "network", live: true });
+  const sockets = [];
+  const socket = (url) => { const t = new EventTarget(); t.send = () => {}; t.close = () => t.dispatchEvent(new Event("close")); sockets.push(t); queueMicrotask(() => t.dispatchEvent(new Event("open"))); return t; };
+  const link = bridgeLink({ kernels: {}, tools: () => ({}), socket, pairings: kept });
+  link.keep(7358);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(sockets.length, 1);
+  await link.connect(7358, { approve: async () => null });
+  await new Promise((r) => setTimeout(r, 2500));
+  assert.equal(sockets.length, 2, "the keeper's link gave way to the person's, and nothing dialled again");
+  // The person's link ends: the keeper that now watches it dials again.
+  sockets[1].close();
+  await new Promise((r) => setTimeout(r, 1300));
+  assert.equal(sockets.length, 3);
+  link.close();
+});
