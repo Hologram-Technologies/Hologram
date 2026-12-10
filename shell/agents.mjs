@@ -135,7 +135,12 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "keys") { $("customize").click(); return; }
   // Q's mark pressed in the frame: the person's own press, so the panel presses its microphone button as they would.
   if (event.data.type === "talk") { post({ type: "talk" }); return; }
-  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); retell(); return; }
+  if (event.data.type === "home") {
+    atHome = event.data.on === true;
+    // Going Home closes the voice's card, as Not now does; nothing else in the chat is touched.
+    if (atHome) post({ type: "dismiss" });
+    $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); retell(); return;
+  }
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
