@@ -58,6 +58,7 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
           BASE: ${{ github.event.pull_request.base.ref }}
           REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
         run: bash .github/ci-plan.sh
 
   shell:

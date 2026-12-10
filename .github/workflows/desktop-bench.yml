@@ -25,7 +25,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # What this run does, decided before a runner that costs anything starts (.github/actions/kappa-pass): inputs (the
+  # paths the pull_request filter above names) that a run of this workflow already passed whole run nothing again, on
+  # a pull request or a push to main. A request always runs.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/desktop-bench.yml
+          scope: desktop-bench
+
   bench:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     name: bench, ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
@@ -123,3 +148,20 @@ jobs:
             desktop-bench.json
             sizes.json
           if-no-files-found: warn
+
+  # The mark of a whole pass on these inputs: any later run on them, a re-push, a rebased head, main after a squash
+  # merge, finds it (plan) and runs nothing.
+  mark:
+    name: mark the whole pass
+    needs: [plan, bench]
+    if: ${{ needs.bench.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

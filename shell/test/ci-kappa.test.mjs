@@ -48,3 +48,32 @@ test("another scope or another image is another κ, and a malformed id is refuse
   assert.throws(() => scopedKappa({ scope: "desktop", entries: [["app", "HEAD"]], image: "x" }));
   assert.throws(() => scopedKappa({ scope: "Desktop!", entries, image: "x" }));
 });
+
+// The κ's paths are read from each workflow's own pull_request filter (filterPaths), so the two cannot drift apart.
+import { readFileSync, readdirSync } from "node:fs";
+import { filterPaths } from "../../.github/ci-kappa.mjs";
+
+const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+
+test("a filter's globs are cut to their directory, negations dropped, both YAML forms read", () => {
+  assert.deepEqual(filterPaths('on:\n  pull_request:\n    paths: ["shell/**", "!shell/**/*.md", "a/b/app*.json", "prism.toml"]\n'), ["shell", "a/b", "prism.toml"]);
+  assert.deepEqual(filterPaths('on:\n  workflow_dispatch:\n  pull_request:\n    types: [opened]\n    paths:\n      - "app/**"\n      - ".github/workflows/x.yml"\njobs:\n'), ["app", ".github/workflows/x.yml"]);
+  assert.throws(() => filterPaths("on:\n  push:\n    paths: [\"a\"]\n"), /no pull_request/);
+});
+
+test("every workflow that asks kappa-pass names a pull_request filter it can read", () => {
+  const dir = join(repoRoot, ".github/workflows");
+  const users = readdirSync(dir).filter((f) => readFileSync(join(dir, f), "utf8").includes("./.github/actions/kappa-pass"));
+  assert.ok(users.length >= 5, `kappa-pass is used by ${users.join(", ")}`);
+  for (const f of users) {
+    const text = readFileSync(join(dir, f), "utf8");
+    assert.ok(filterPaths(text).length > 0, f);
+    assert.ok(text.includes(`workflow: .github/workflows/${f}`), `${f} hands kappa-pass its own filter`);
+  }
+});
+
+test("a mark counts only from a run of this repository's own code, never a fork's", () => {
+  const action = readFileSync(join(repoRoot, ".github/actions/kappa-pass/action.yml"), "utf8");
+  assert.match(action, /\.workflow_run\.head_repository_id == \$REPO_ID/);
+  assert.match(action, /REPO_ID: \$\{\{ github\.repository_id \}\}/);
+});

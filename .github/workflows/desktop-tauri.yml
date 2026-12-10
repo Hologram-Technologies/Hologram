@@ -60,28 +60,19 @@ jobs:
       - id: all
         uses: ./.github/actions/kappa-pass
         with:
+          workflow: .github/workflows/desktop-tauri.yml
           scope: desktop-tauri
-          paths: |
-            desktop-tauri
-            shell
-            ui/app/src/HologramWindow.lex.tex
-            ui/app/src/HologramBrowser.lex.tex
-            .github/workflows/desktop-tauri.yml
-            .github/ci-kappa.mjs
       - id: native
         uses: ./.github/actions/kappa-pass
         with:
+          workflow: .github/workflows/desktop-tauri.yml
           scope: desktop-native
-          paths: |
-            desktop-tauri
-            ui/app/src/HologramWindow.lex.tex
-            ui/app/src/HologramBrowser.lex.tex
-            .github/workflows/desktop-tauri.yml
-            .github/ci-kappa.mjs
+          without: shell
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          SKIP: ${{ steps.all.outputs.skip }}
           PASSED: ${{ steps.all.outputs.passed }}
           NATIVE_PASSED: ${{ steps.native.outputs.passed }}
         # `stable` is the name the site downloads; `probe` is whether the runner can run what was built.
@@ -92,9 +83,7 @@ jobs:
             {"os":"macos","runner":"macos-latest","bundles":"dmg","target":"universal-apple-darwin","stable":"Hologram-mac-universal.dmg","probe":true},
             '"$linux"',
             {"os":"linux-arm64","runner":"ubuntu-24.04-arm","bundles":"appimage","target":"aarch64-unknown-linux-gnu","stable":"Hologram-linux-arm64.AppImage","probe":true}]'
-          skippable=false
-          if [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; then skippable=true; fi
-          if [ "$skippable" = true ] && [ -n "$PASSED" ]; then
+          if [ "$SKIP" = true ]; then
             build=false; whole=false; matrix="[$linux]"; why="These inputs were built whole on all five platforms in run $PASSED: nothing is built again."
           elif [ "$EVENT" = pull_request ] && [ -n "$NATIVE_PASSED" ]; then
             build=true; whole=false; matrix="[$linux]"; why="The native code was built whole in run $NATIVE_PASSED; only the shell release changed: Linux x86-64 alone."
@@ -200,17 +189,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - run: mkdir -p pass && echo "${{ needs.plan.outputs.mark }}" > pass/mark
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          name: ${{ needs.plan.outputs.mark }}
-          path: pass/mark
-          retention-days: 90
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
         with:
-          name: ${{ needs.plan.outputs.native-mark }}
-          path: pass/mark
-          retention-days: 90
+          mark: ${{ needs.plan.outputs.mark }}
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.native-mark }}
 
   release:
     name: attach to the release

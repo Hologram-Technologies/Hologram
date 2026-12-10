@@ -37,7 +37,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      build: ${{ steps.plan.outputs.build }}
+      skip: ${{ steps.k.outputs.skip }}
       mark: ${{ steps.k.outputs.mark }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -46,23 +46,12 @@ jobs:
       - id: k
         uses: ./.github/actions/kappa-pass
         with:
+          workflow: .github/workflows/mobile.yml
           scope: mobile
-          paths: |
-            desktop-tauri
-            .github/workflows/mobile.yml
-            .github/ci-kappa.mjs
-      - id: plan
-        env:
-          EVENT: ${{ github.event_name }}
-          PASSED: ${{ steps.k.outputs.passed }}
-        run: |
-          if [ "$EVENT" != workflow_dispatch ] && [ -n "$PASSED" ]; then
-            echo build=false >> "$GITHUB_OUTPUT"; echo "These inputs were built whole in run $PASSED: nothing is built again." | tee -a "$GITHUB_STEP_SUMMARY"
-          else echo build=true >> "$GITHUB_OUTPUT"; fi
 
   android:
     needs: [plan]
-    if: ${{ needs.plan.outputs.build == 'true' }}
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     name: android, the app
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -154,7 +143,7 @@ jobs:
   ios:
     name: ios, the core
     needs: [plan]
-    if: ${{ needs.plan.outputs.build == 'true' }}
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
@@ -190,9 +179,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - run: mkdir -p pass && echo "${{ needs.plan.outputs.mark }}" > pass/mark
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          name: ${{ needs.plan.outputs.mark }}
-          path: pass/mark
-          retention-days: 90
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

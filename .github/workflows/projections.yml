@@ -38,7 +38,32 @@ env:
   CARGO_TERM_COLOR: never
 
 jobs:
+  # What this run does, decided before a runner that costs anything starts (.github/actions/kappa-pass): inputs (the
+  # paths the pull_request filter above names) that a run of this workflow already passed whole run nothing again, on
+  # a pull request or a push to main. A request always runs.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/projections.yml
+          scope: projections
+
   certify:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     steps:
@@ -180,6 +205,8 @@ jobs:
   # byte that output. The output is kept as the run's artifact, so a new or changed model's crate is taken from it and
   # committed. The core's own tests (desktop-tauri.yml) hold every request of each judge to the model's answers.
   window-judge:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     name: judge, ${{ matrix.module }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -282,3 +309,20 @@ jobs:
           name: ${{ matrix.crate }}-wasm
           path: out/
           if-no-files-found: error
+
+  # The mark of a whole pass on these inputs: any later run on them, a re-push, a rebased head, main after a squash
+  # merge, finds it (plan) and runs nothing.
+  mark:
+    name: mark the whole pass
+    needs: [plan, certify, window-judge]
+    if: ${{ needs.certify.result == 'success' && needs.window-judge.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

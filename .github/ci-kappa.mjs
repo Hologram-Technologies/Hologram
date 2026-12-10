@@ -35,6 +35,32 @@ export const scopedKappa = ({ scope, entries, image }) => {
   return `blake3:${blake3Hex(new TextEncoder().encode(`${SCOPED_SCHEME}\nscope ${scope}\nimage ${image}\n${lines.join("")}`))}`;
 };
 
+/**
+ * The paths a workflow's `pull_request` filter names, as the κ reads them: read from the workflow file itself, so the κ
+ * and the filter cannot drift apart. A glob is cut to the directory before its first wildcard ("shell/**" is shell,
+ * "shell/test/specs/app*.json" is shell/test/specs), which holds the κ to at least what the filter can start on. A
+ * negated entry is dropped, which only widens it. Reads the inline form (paths: ["a", "b"]) and the block form.
+ */
+export const filterPaths = (text) => {
+  const lines = text.split(/\r?\n/);
+  const at = lines.findIndex((l) => /^ {2}pull_request:\s*$/.test(l));
+  if (at < 0) throw new Error("no pull_request trigger");
+  const out = [];
+  for (let i = at + 1; i < lines.length && !/^ {0,2}\S/.test(lines[i]); i++) {
+    const inline = lines[i].match(/^ {4}paths:\s*\[(.*)\]\s*$/);
+    if (inline) { out.push(...JSON.parse(`[${inline[1]}]`)); break; }
+    if (/^ {4}paths:\s*$/.test(lines[i])) {
+      for (let j = i + 1; j < lines.length && /^ {6}- /.test(lines[j]); j++) out.push(JSON.parse(lines[j].replace(/^ {6}- /, "").trim()));
+      break;
+    }
+  }
+  if (out.length === 0) throw new Error("the pull_request trigger names no paths");
+  return [...new Set(out.filter((p) => !p.startsWith("!")).map((p) => {
+    const cut = p.search(/[*?[{]/);
+    return (cut < 0 ? p : p.slice(0, cut)).replace(/\/[^/]*$/, (m) => (cut < 0 ? m : "")).replace(/\/$/, "") || ".";
+  }))];
+};
+
 /** git's content address of `path` at `rev`, or "absent" when the commit holds no such path. */
 const objectId = (rev, path) => {
   try {
@@ -47,7 +73,18 @@ const objectId = (rev, path) => {
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop())) {
   const image = `${process.env.ImageOS ?? "local"} ${process.env.ImageVersion ?? "local"}`;
   //   node .github/ci-kappa.mjs --scope <name> <path>...   the κ of only those paths (files or directories) at HEAD
-  if (process.argv[2] === "--scope") {
+  //   node .github/ci-kappa.mjs --workflow <file> <scope> [--without <path>...]
+  //   the κ of the paths that workflow's pull_request filter names (less any --without), the workflow, this script and
+  //   the kappa-pass action that judges a pass
+  if (process.argv[2] === "--workflow") {
+    const [file, scope, ...rest] = process.argv.slice(3);
+    const without = rest[0] === "--without" ? rest.slice(1) : [];
+    const { readFileSync } = await import("node:fs");
+    const paths = [...new Set([...filterPaths(readFileSync(file, "utf8")), file, ".github/ci-kappa.mjs", ".github/actions/kappa-pass"])]
+      .filter((p) => !without.includes(p));
+    process.stdout.write(`${scopedKappa({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image })}\n`);
+    process.stderr.write(`κ paths: ${paths.join(" ")}\n`);
+  } else if (process.argv[2] === "--scope") {
     const [scope, ...paths] = process.argv.slice(3);
     if (!scope || paths.length === 0) throw new Error("usage: ci-kappa.mjs --scope <name> <path>...");
     process.stdout.write(`${scopedKappa({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image })}\n`);
