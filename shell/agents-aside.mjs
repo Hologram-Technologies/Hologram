@@ -203,10 +203,14 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); items[(at + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus(); }
   });
   /** A tab of `kind`: the one already showing it, or a new one. The App opens in the editor. */
-  function openKind(kind, { fresh = false } = {}) {
+  // A tab the agent brings forward does not take the keyboard: the person may be typing in the chat at that moment.
+  let quietNext = false;
+  // quiet: opened for the chat or the agent, not by the person's press, so the keyboard stays where it is.
+  function openKind(kind, { fresh = false, quiet = false } = {}) {
     if (kind === "app" && !appView) { globalThis.open(ideLink(), "_blank", "noopener"); return; }
     const at = fresh ? -1 : tabs.findIndex((tab) => tab.kind === kind);
     if (at >= 0) active = at; else { tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" }); active = tabs.length - 1; }
+    quietNext = quiet;
     if (root.hidden) show(true); else draw();
   }
 
@@ -969,8 +973,6 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     part("panel-open").disabled = !project();
   }
   let drawing = 0;
-  // A tab the agent brings forward does not take the keyboard: the person may be typing in the chat at that moment.
-  let quietNext = false;
   async function draw() {
     const focus = !quietNext;
     quietNext = false;
