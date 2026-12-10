@@ -23,7 +23,9 @@ const HEADER = 52;
  * text (a page whose policy does not admit the app's own address), the same bytes come as a list of numbers, which is
  * read too, slower. Anything else is refused by name. */
 export function bytesOf(given) {
-  if (given instanceof ArrayBuffer) return given;
+  // By its tag as well as by instanceof: a buffer made in another realm (the window's top page handing a page it frames
+  // the machine's answers) is no instance of this page's ArrayBuffer, and its tag is the same in every realm.
+  if (given instanceof ArrayBuffer || Object.prototype.toString.call(given) === "[object ArrayBuffer]") return given;
   if (ArrayBuffer.isView(given)) return given.buffer.slice(given.byteOffset, given.byteOffset + given.byteLength);
   if (Array.isArray(given)) return Uint8Array.from(given).buffer;
   throw new Error("the screen came in a form this page cannot read");

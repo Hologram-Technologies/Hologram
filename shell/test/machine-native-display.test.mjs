@@ -3,6 +3,7 @@
 // canvas's evdev tuples sent as the app's input events.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import { bytesOf, eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
 
 /** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
@@ -337,6 +338,16 @@ test("a watch begun anew waits for the last one's end, so a late end never ends 
   assert.equal(await asked, null);
   const frame = await display.frame();
   assert.equal(new Uint8Array(frame.pixels)[0], 5, "the ended watch's look is left");
+});
+
+test("a screen made in another realm is read as one made here: a framed page may be handed the top page's machine", () => {
+  const here = look({ width: 128, height: 64, frames: 3, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 5 }] });
+  const there = runInNewContext("(bytes) => { const b = new ArrayBuffer(bytes.length); new Uint8Array(b).set(bytes); return b; }")(Array.from(new Uint8Array(bytesOf(here))));
+  assert.equal(there instanceof ArrayBuffer, false, "the other realm's buffer is no instance of this one's");
+  assert.equal(bytesOf(there), there);
+  assert.deepEqual(readLook(there), readLook(here));
+  const view = runInNewContext("(b) => new Uint8Array(b, 4, 8)")(there);
+  assert.equal(bytesOf(view).byteLength, 8);
 });
 
 test("a watch that sends nothing is not waited on for ever: the whole screen is asked for, and it is counted", async () => {
