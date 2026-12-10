@@ -62,6 +62,8 @@ const PATCHES = [
   ["${row(0, `<div class=\"pr\">", "${row(0, '<div class=\"sect scope\">Seen by the people in your chats</div>')}${row(0, `<div class=\"pr\">", "your name and picture are under the heading that says who sees them"],
   ["<div class=\"ybody\">${youSub(t)}</div>", "<div class=\"ybody\">${youScope(t)}${youSub(t)}</div>", "each settings screen opens with one line saying where its settings are kept and who sees them"],
   ["localStorage.setItem(\"prism-theme\", S.set.theme === \"dark\" || S.set.theme === \"system\" && matchMedia(\"(prefers-color-scheme: dark)\").matches ? \"dark\" : \"light\");", "localStorage.setItem(\"prism-theme\", document.documentElement.classList.contains(\"prism\") ? (document.documentElement.dataset.theme === \"light\" ? \"light\" : \"dark\") : S.set.theme === \"dark\" || S.set.theme === \"system\" && matchMedia(\"(prefers-color-scheme: dark)\").matches ? \"dark\" : \"light\");", "the identity frame is told the theme the window frame chose, not the system one, so the page is never marked light and dark at once"],
+  ["if (mod && !e.shiftKey && k.toLowerCase() === \"k\") { e.preventDefault(); switcher(); return; }", "if (mod && !e.shiftKey && k.toLowerCase() === \"k\") { e.preventDefault(); if (framedHere()) framePalette(); else switcher(); return; }", "inside the window frame, Ctrl+K (Cmd+K) is the frame's Search: the page tells the frame and opens nothing of its own"],
+  ["<button class=\"icon\" data-find aria-label=\"Search messages\"", "${framedHere() ? `<button class=\"icon\" data-activity aria-label=\"Activity\" title=\"Activity\">${I.bell}</button>` : \"\"}<button class=\"icon\" data-find aria-label=\"Search messages\"", "inside the window frame the page's own column is hidden, so Activity sits in the conversation's header"],
   ['["files", "Links"], u &&', '["files", "Links"], ["access", "Access record"], u &&', "the room menu offers the access record"],
   ['a === "info" ? (S.panel = true, drawPanel()) :', 'a === "access" ? accessRecord(r) : a === "info" ? (S.panel = true, drawPanel()) :', "and opens it"],
   ['await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);', () => `await (async () => { const b = new Uint8Array(await (await fetch(new URL("../app.holo", HOME), { cache: "no-store" })).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); if (h !== ${JSON.stringify(named.sha256)}) throw new Error("the rules holo is not the one this page pins"); return (await import("../worker-runtime/index.mjs")).loadArchive(b); })();`, "the rules holo is checked against the page's pin before it is opened"],
@@ -202,6 +204,9 @@ const SCOPE = { profile: "People in your chats see your name and picture.", acco
   privacy: "Kept in this browser. Read receipts and typing, when on, are seen by the people in your chats.", chats: "Kept in this browser only.", storage: "Kept in this browser only.", keys: "Kept in this browser only.",
   notify: "Kept in this browser. A chat's own level, set in its details, also goes to your other devices." };
 function youScope(t) { return SCOPE[t] ? '<p class="scopel">' + SCOPE[t] + "</p>" : ""; }
+// Inside the window frame (Hologram's): the page's column is the frame's, and Ctrl+K is the frame's Search.
+function framedHere() { return parent !== window && document.documentElement.classList.contains("framed"); }
+function framePalette() { for (const o of __frames) { try { parent.postMessage({ hologramFrame: 1, type: "palette" }, o); } catch (er) {} } }
 function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.room === "string" ? L.ev.unhex(r.room) : r.room;
   const who = (h) => h === EN.me.hex ? "You" : ((Object.values(U).find((u) => u.eid === h) || {}).n || h.slice(0, 8) + "…");
   const STATUS = ["Not in the room", "Invited", "Joined", "Left", "Banned"], DID = ["joined", "left", "invited", "removed", "banned", "lifted the ban on", "", "changed the power of", "", "created the room"];
@@ -252,7 +257,10 @@ const THEME = `(() => { const root = document.documentElement, set = (t) => { if
     root.classList.add("prism"); root.classList.toggle("light", t === "light"); root.classList.toggle("dark", t !== "light"); root.classList.toggle("immersive", t === "immersive"); root.dataset.theme = t === "light" ? "light" : "dark"; };
   set(new URLSearchParams(location.search).get("theme") || "dark");
   if (new URLSearchParams(location.search).has("framed")) { root.classList.add("framed"); if (new URLSearchParams(location.search).get("framed") === "rows") root.classList.add("rows"); }
-  addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") set(d.theme); });
+  const TONE = { talk: "--bg", column: "--panel", card: "--raise", line: "--line", row: "--sel", rowover: "--hover", box: "--box", boxedge: "--boxedge" };
+  const tones = (t, v) => { for (const k in TONE) root.style.removeProperty(TONE[k]); if (t === "light" || !v || typeof v !== "object") return;
+    for (const k in TONE) { const x = v[k]; if (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x)) root.style.setProperty(TONE[k], x); } };
+  addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") { set(d.theme); tones(d.theme, d.tones); } });
 })();
 `;
 // Hologram's look over the page's: the window frame's ground, lines, text and accent (shell/window-frame.html at 46722bf).
@@ -311,6 +319,10 @@ const LOOK = `:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r
 /* An agent's message: its own author line, a plain mark, squarer corners. */
 .ag{font-style:normal;font-size:11px;line-height:14px;padding:0 6px;border-radius:5px;border:1px solid var(--line);color:var(--ink2)} :root.prism .msg.agent .bub{border-radius:4px}
 .agb{margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--ink)} .agb:hover{background:var(--hover)}
+/* The message box takes the window frame's box tones when it sends them (dark only); otherwise the page's own. */
+:root.prism .cbox{background:var(--box,var(--raise));border-color:var(--boxedge,var(--line))}
+/* Inside the window frame its column replaces the page's rail and list: the conversation takes the width, the side panel its own. */
+:root.framed.rows #app{grid-template-columns:minmax(0,1fr) auto!important} :root.framed.rows #room{grid-column:1} :root.framed.rows #panel{grid-column:2;width:340px}
 /* Light and dark as the browser draws its own controls; the highlight in the shell's muted tone; fields and the thread reply box on the shell's corners. */
 :root.prism.dark{color-scheme:dark;--hl:#282624} :root.prism.light{color-scheme:light;--hl:#eae9e1}
 :root.prism .dlg input[type=text],:root.prism .pin,:root.prism .pk input,:root.prism .onb input,:root.prism .search input{border-radius:var(--r-ctl)}

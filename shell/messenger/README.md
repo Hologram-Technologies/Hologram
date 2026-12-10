@@ -164,6 +164,8 @@ All of it is in `assemble.mjs`: style appended to the page's own, and the change
 
 - The page calls itself "Messenger" everywhere it names itself (tab title, welcome, lock screen, notices, the identity frame's name for it), as the window frame's entry does. The licence entry keeps the carried work's name. The page's check for a newer copy of itself looked for the old title, so it never matched; it now looks for this one.
 
+- Inside the window frame (`?framed=rows`): the conversation takes the width the page's rail and list left; Activity sits in the conversation's header; Ctrl+K (Cmd+K) posts `{ hologramFrame: 1, type: "palette" }` to the parent for the frame's Search and opens nothing of the page's own; the frame's `tones` (eight `#rrggbb` values) are taken for the dark and immersive themes only, each checked as a colour, and dropped for light. Tried once in a browser with a test host at a trusted origin: the rooms list reached the host, a palette post arrived on Ctrl+K and the page's finder stayed closed, tones applied and malformed ones were dropped, light cleared them. With the host at an origin the page does not trust, every message was refused. In a frame at another origin the browser keeps the page's storage apart, so the page there has its own identity and chats.
+
 Not done, and not to be read into the above:
 
 - The agent mark is kept in this browser only and covers only your own devices. The engine carries no such mark, so other people see that device's messages under your name, and you cannot tell another person's agent from that person.
