@@ -173,6 +173,19 @@ jobs:
             --app 'free -m | sed -n 2p; echo small-done' > small.txt 2> small.log || echo "hv_screen_exit $?" >> small.txt
           grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|idle_guest_resident_bytes|idle_host_cpu_percent|app\||hv_)" small.txt
           sudo chown "$USER" small*.png 2>/dev/null || true
+      # A phone-shaped screen, from a cold start (holo-session chooses when the session starts): 432x960, a phone's
+      # 2.2:1 in whole multiples of 8. Which session came up, the scale it drew at, and whether Android's binder is
+      # there for Waydroid: Canonical's module loaded and binderfs mounted, nothing installed.
+      - name: A phone-shaped screen, and Android's binder
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          sudo env HV_SECCOMP=kill timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
+            --screen 432x960 --mem "$MEM_MIB" --cpus "$CPUS" --png "$RUNNER_TEMP/ubuntu/phone" --measure 2 \
+            --app 'journalctl -b -u holo-desktop --no-pager -o cat | grep -m1 "holo-session:"; echo "phone_shell $(pgrep -a plasmashell | grep -c -i mobile) $(pgrep -a -f plasmashell | head -2 | tr "\n" " ")"; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 kscreen-doctor -o 2>&1 | sed "s/\x1b\[[0-9;]*m//g" | grep -i -m2 -E "scale|geometry"; modprobe binder_linux && echo binder_module_loaded; mkdir -p /dev/binderfs && mount -t binder binder /dev/binderfs && echo "binderfs $(ls /dev/binderfs | tr "\n" " ")"; free -m | sed -n 2p' \
+            > phone.txt 2> phone.log || echo "hv_screen_exit $?" >> phone.txt
+          grep -E "^(first_frame_s|desktop_settled_s|app\||hv_)" phone.txt
+          sudo chown "$USER" phone*.png 2>/dev/null || true
       # The same base booted again (the first run's writes are gone with its overlay): apt and snap through the
       # named hosts only, and a name that is not listed refused.
       - name: apt and snap through the named hosts
@@ -219,6 +232,8 @@ jobs:
             echo "| 3840x2160 at 2x: window drag, frames a second / key to frame, ms | $(v drag_guest_fps uhd.txt) / $(v key_to_frame_ms_median uhd.txt) |"
             echo "| 3840x2160: size taken by the guest, s | $(v size_adopted_s uhd.txt) |"
             echo "| small size (2 processors, 2048 MiB): desktop settled, s | $(v desktop_settled_s small.txt) |"
+            echo "| phone 432x960: session, settled s | $(sed -n 's/^app| holo-session: //p' phone.txt | head -n 1), $(v desktop_settled_s phone.txt) |"
+            echo "| binder for Waydroid: module, binderfs | $(grep -c '^app| binder_module_loaded' phone.txt 2>/dev/null), $(sed -n 's/^app| binderfs //p' phone.txt | head -n 1) |"
             echo "| pieces: all, zero, distinct / also in Alpine | $(v ubuntu_pieces kappa.txt), $(v ubuntu_zero_pieces kappa.txt), $(v ubuntu_distinct_pieces kappa.txt) / $(v pieces_in_both kappa.txt) |"
             echo "| guest memory resident, idle, bytes | $(v idle_guest_resident_bytes screen.txt) |"
             echo "| idle host processor, % of one | $(v idle_host_cpu_percent screen.txt) |"

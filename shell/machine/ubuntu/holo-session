@@ -1,0 +1,24 @@
+#!/bin/sh
+# Which Plasma the machine's screen gets, chosen when the session starts: Plasma Mobile on a phone-shaped screen,
+# Plasma's desktop on any other. Both are KDE's own sessions from Canonical's packages, started the way their own
+# session files start them; this only picks one, so the look follows the device as the image does.
+#
+# A person's choice wins: /etc/holo/shell holding `mobile` or `desktop` (one word) names the session, whatever the
+# screen. Otherwise the screen decides: taller than wide by 1.7 or more is a phone (phones are 16:9 to 2.3:1, a
+# tablet held upright 1.33 to 1.6, so a tablet keeps the desktop, as postmarketOS's tablets do). The shape is
+# read from the machine's screen at the moment the session starts; a window resized later keeps its session
+# (Plasma Mobile and the desktop each take a new size themselves), and the next start chooses again.
+choice=$(tr -d ' \n' < /etc/holo/shell 2>/dev/null)
+if [ "$choice" != mobile ] && [ "$choice" != desktop ]; then
+  mode=$(cat /sys/class/drm/card*-Virtual-*/modes 2>/dev/null | head -n 1)
+  w=${mode%%x*}; h=${mode#*x}
+  choice=desktop
+  # h >= 1.7 * w, in whole numbers
+  [ -n "$w" ] && [ "${w:-0}" -gt 0 ] && [ "$((h * 10))" -ge "$((w * 17))" ] && choice=mobile
+fi
+if [ "$choice" = mobile ] && command -v startplasmamobile >/dev/null; then
+  echo "holo-session: Plasma Mobile (screen ${mode:-named in /etc/holo/shell})"
+  exec startplasmamobile
+fi
+echo "holo-session: Plasma desktop (screen ${mode:-named in /etc/holo/shell})"
+exec startplasma-wayland

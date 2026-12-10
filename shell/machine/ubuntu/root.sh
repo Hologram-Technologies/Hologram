@@ -26,6 +26,13 @@
 # - The wait for the desktop shows Hologram's mark, drawn by Ubuntu's own plymouthd with Hologram's theme
 #   (splash.sh, holo-splash.service), from the moment the screen's driver loads until KWin draws.
 # - The timers that would wake an idle machine to maintain a disk it does not own are masked, as for Debian.
+# - On a phone-shaped screen the session is KDE's Plasma Mobile, on any other Plasma's desktop (holo-session picks
+#   at the start, /etc/holo/shell lets a person name one). Plasma Mobile is Canonical's own package from universe,
+#   the same Plasma release as the desktop, so the two share every library and the image grows only by its shell.
+# - WAYDROID=1 adds Waydroid, Android in a container on this kernel (Canonical's kernel has binder as the module
+#   binder_linux, with binderfs). Waydroid is not in Ubuntu's archive: it comes from its project's own repository,
+#   repo.waydro.id, its key checked against the fingerprint below. Off by default: what it brings and the Android
+#   system it downloads at `waydroid init` (LineageOS, from the project's own servers) are the owner's to allow.
 #
 # writes <out-folder>/vmlinuz, disk.img, root.tar, modules/<release>/ (the kernel's modules and modules.dep, for
 # `hv import --modules`), kernel-config.txt, packages.txt and SHA256SUMS.
@@ -43,6 +50,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 net=$here/../debian/net
 uuid=0f0e0d0c-0b0a-4908-8706-0504030201a0
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+waydroid=${WAYDROID:-}
+# The key repo.waydro.id signs with (its Release file's SignWith), as https://repo.waydro.id/waydroid.gpg serves it.
+waydroid_key=7CE0331F71E0A238
 mirror=https://snapshot.ubuntu.com/ubuntu/$snapshot
 # Hologram's plymouth theme: the folder SPLASH_THEME names (frames made for a screen by plymouth/build.mjs --size),
 # or the website's own files.
@@ -50,9 +60,21 @@ theme=${SPLASH_THEME:-$here/../../plymouth/hologram}
 [ -f "$theme/hologram.plymouth" ] || { echo "no hologram.plymouth in $theme (SPLASH_THEME names the theme's folder)"; exit 66; }
 root=$(mktemp -d)
 mkdir -p "$out"
+extra=
+if [ -n "$waydroid" ]; then
+  # Waydroid's own repository, as its install script adds it, with its key checked before anything is read from it.
+  wkey=$(mktemp)
+  curl -fsSL --retry 5 https://repo.waydro.id/waydroid.gpg -o "$wkey"
+  gpg --show-keys --with-colons "$wkey" | grep -q "^fpr:.*$waydroid_key:" || { echo "repo.waydro.id's key is not $waydroid_key"; exit 66; }
+  extra="deb [signed-by=$wkey] https://repo.waydro.id resolute main"
+  mobile=$mobile,waydroid
+fi
 
 # apt is named: mmdebstrap's smallest variant of resolute does not bring it (measured: the first root had none).
 base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
+# Plasma Mobile's shell, its tweaks, and plasma-keyboard, the on-screen keyboard Plasma Mobile's own settings name
+# for KWin (Ubuntu's package still recommends the older maliit-keyboard, a Qt 5 one, which is left out).
+mobile=plasma-mobile,plasma-mobile-tweaks,plasma-keyboard
 desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core,plymouth,plymouth-label,plymouth-theme-spinner
 
 # Documentation, manual pages and translations other than English are left out, as Debian's own slim images do.
@@ -64,7 +86,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --dpkgopt='path-include=/usr/share/locale/locale.alias' \
   --aptopt='Acquire::Check-Valid-Until "false"' \
   --aptopt='Acquire::Retries "8"' --aptopt='Acquire::https::Timeout "60"' \
-  --include="$base,$desktop" \
+  --include="$base,$desktop,$mobile" \
   --customize-hook='echo holo-ubuntu > "$1/etc/hostname"' \
   --customize-hook='printf "127.0.0.1 localhost\n127.0.1.1 holo-ubuntu\n" > "$1/etc/hosts"' \
   --customize-hook='printf "UUID='"$uuid"' / ext4 rw,relatime,errors=remount-ro 0 1\n" > "$1/etc/fstab"' \
@@ -76,18 +98,21 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc" && printf "LANG=C.UTF-8
 " > "$1/etc/default/locale"' \
   --customize-hook='sh "'"$here"'/look.sh" "$1"' \
+  --customize-hook='install -D -m 755 "'"$here"'/holo-session" "$1/usr/local/bin/holo-session"' \
+  --customize-hook='if [ -n "'"$waydroid"'" ]; then echo binder_linux > "$1/etc/modules-load.d/waydroid.conf"; install -D -m 644 "'"${wkey:-}"'" "$1/usr/share/keyrings/waydroid.gpg"; fi' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
   --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
-  --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
+  --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM|ANDROID_BINDER_IPC|ANDROID_BINDERFS|PSI|MEMFD_CREATE)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
   --customize-hook='mkdir -p "'"$out"'/modules" && cp -a "$1"/usr/lib/modules/* "'"$out"'/modules/"' \
   --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
   resolute "$root" \
   "deb [check-valid-until=no signed-by=$keyring] $mirror resolute main universe" \
   "deb [check-valid-until=no signed-by=$keyring] $mirror resolute-updates main universe" \
-  "deb [check-valid-until=no signed-by=$keyring] $mirror resolute-security main universe"
+  "deb [check-valid-until=no signed-by=$keyring] $mirror resolute-security main universe" \
+  ${extra:+"$extra"}
 set +f
 
 cat "$out/kernel-config.txt"
@@ -102,6 +127,7 @@ deb http://archive.ubuntu.com/ubuntu resolute-updates main universe
 deb http://security.ubuntu.com/ubuntu resolute-security main universe
 LIST
 rm -f "$root"/etc/apt/sources.list.d/*
+[ -z "$waydroid" ] || echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id resolute main" > "$root/etc/apt/sources.list.d/waydroid.list"
 
 # The disk from a tarball with sorted names and one time, by the root's own mke2fs (see debian/root.sh for why).
 tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --numeric-owner --format=pax \
@@ -120,4 +146,4 @@ mv "$root/run/disk/disk.img" "$out/disk.img"
 mv "$root/run/disk/root.tar" "$out/root.tar"
 rm -rf "$root"
 ls -l "$out"
-( cd "$out" && sha256sum vmlinuz disk.img root.tar > SHA256SUMS && cat SHA256SUMS && cat kernel-release.txt && grep -E "^linux-image|^systemd |^snapd |^plasma-desktop |^kwin-wayland |^libgl1-mesa-dri" packages.txt )
+( cd "$out" && sha256sum vmlinuz disk.img root.tar > SHA256SUMS && cat SHA256SUMS && cat kernel-release.txt && grep -E "^linux-image|^systemd |^snapd |^plasma-desktop |^kwin-wayland |^plasma-mobile |^waydroid |^libgl1-mesa-dri" packages.txt )

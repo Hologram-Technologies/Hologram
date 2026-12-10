@@ -2,12 +2,17 @@
 # How large Plasma draws on the machine's screen: `holo-scale 2` draws everything twice as large, so a screen that
 # has every pixel of a dense display stays sharp and readable. KWin scales each window itself (fractions too), which
 # is Plasma's own way; nothing is stretched. With no number, the scale is chosen from the screen's width, since the
-# machine's screen carries no physical size to choose from: 3000 pixels or more is 2, 2400 or more is 1.5, else 1.
-# The app, which knows the display's own ratio, names the number. Run as root (the agent) or as the desktop's user.
+# machine's screen carries no physical size to choose from: 3000 pixels or more is 2, 2400 or more is 1.5, else 1,
+# and a phone-shaped screen as below. The app, which knows the display's own ratio, names the number. Run as root (the agent) or as the desktop's user.
 f=${1:-}
+# A phone-shaped screen (holo-session's test: 1.7 times as tall as wide) is drawn as a phone of about 412 points
+# across, the width phones' own browsers report, in steps of a quarter, never below 1.
 if [ -z "$f" ]; then
-  w=$(cat /sys/class/drm/card*-Virtual-*/modes 2>/dev/null | head -n 1 | cut -dx -f1)
-  if [ "${w:-0}" -ge 3000 ]; then f=2; elif [ "${w:-0}" -ge 2400 ]; then f=1.5; else f=1; fi
+  mode=$(cat /sys/class/drm/card*-Virtual-*/modes 2>/dev/null | head -n 1)
+  w=${mode%%x*}; h=${mode#*x}
+  if [ "${w:-0}" -gt 0 ] && [ "$((h * 10))" -ge "$((w * 17))" ]; then
+    f=$(awk -v w="$w" 'BEGIN { s = int(w / 412 * 4 + 0.5) / 4; if (s < 1) s = 1; print s }')
+  elif [ "${w:-0}" -ge 3000 ]; then f=2; elif [ "${w:-0}" -ge 2400 ]; then f=1.5; else f=1; fi
 fi
 run="env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 kscreen-doctor output.1.scale.$f"
 if [ "$(id -u)" = 0 ]; then exec runuser -u holo -- $run; else exec $run; fi
