@@ -1,5 +1,8 @@
-// kappa-cid.mjs: one κ, two spellings. A κ label ("blake3:<64 hex>", as prism-code and the κ registry write it) and a
-// CIDv1 whose multihash is BLAKE3-256 name the same 32-byte digest; this converts between them, both ways, exactly.
+// kappa-cid.mjs: one digest, two spellings. A store label ("blake3:<64 hex>": the plain BLAKE3 of an object's bytes, as
+// store.mjs labelOf and prism-registry write it) and a CIDv1 whose multihash is BLAKE3-256 name the same 32-byte digest;
+// this converts between them, both ways, exactly. It is NOT for LexLean's own κ-labels, which are framed hashes over
+// LexLean's canonical carriers and differ from a CID over a DAG-CBOR block: a block that carries a LexLean object keeps
+// LexLean's label inside it as a field, to be checked against LexLean's output.
 // Built from the public CID, multihash and multibase specifications only.
 //   CIDv1 bytes = varint(1) varint(codec) varint(0x1e BLAKE3) varint(32) digest; text = "b" + base32 (RFC 4648, lower,
 //   no padding).
