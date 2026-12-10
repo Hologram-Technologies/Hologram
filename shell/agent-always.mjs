@@ -53,3 +53,22 @@ export const withRules = (rules, more) => {
   const seen = new Set();
   return all.filter((r) => { const k = `${r.tool} ${r.prefix ?? ""}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(-RULES_MOST);
 };
+
+// Whether a command in a Linux machine may bring in text from outside: any part that fetches, downloads or connects
+// (curl, wget, git clone, apt, pip, ssh and the like), and any command this cannot read (holding $( ) or backticks).
+// Only such a command marks the session as having read untrusted content; echo, ls or touch do not.
+const FETCHERS = new Set(["curl", "wget", "aria2c", "apt", "apt-get", "aptitude", "dnf", "yum", "apk", "pacman", "zypper", "snap", "flatpak", "pip", "pip3", "pipx", "npm", "npx", "pnpm", "yarn", "bun", "deno", "cargo", "gem", "go", "docker", "podman", "ssh", "scp", "sftp", "rsync", "ftp", "nc", "ncat", "netcat", "telnet", "lynx", "w3m", "links", "http", "https", "xh", "gh", "brew", "conda", "uv", "rclone", "torsocks", "socat"]);
+export function fetches(command) {
+  const text = String(command ?? "");
+  if (/\$\(|`/.test(text)) return true;
+  const parts = text.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
+  return parts.some((words) => {
+    // What runs: past sudo and the like, env assignments and a path's directory.
+    let i = 0;
+    while (i < words.length && (PRIVILEGE.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || words[i] === "env" || words[i] === "nohup" || words[i] === "timeout" || words[i] === "nice")) i += 1;
+    const first = (words[i] ?? "").split("/").pop();
+    if (FETCHERS.has(first)) return true;
+    if (first === "git" && /^(clone|fetch|pull|submodule|remote|ls-remote|push)$/.test(words[i + 1] ?? "")) return true;
+    return false;
+  });
+}

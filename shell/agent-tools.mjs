@@ -17,6 +17,7 @@ import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surfac
 import { reachOf } from "./agent-plugins.mjs";
 import { applies, rewriteText, stepsWith } from "./skill.mjs";
 import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
+import { fetches } from "./agent-always.mjs";
 import { fleetKernel } from "./fleet.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
@@ -523,7 +524,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         if (repaired) { result = repaired; out.push(...sub); }
       }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")))) await taintBy("remote");
+      // What may bring in outside text marks the session: a network tool, a project command that fetches, and a command
+      // in a Linux machine only when it fetches (agent-always.mjs fetches), never echo, ls or a click.
+      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")));
+      if (brought) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer, result, label });
     }
     return out;

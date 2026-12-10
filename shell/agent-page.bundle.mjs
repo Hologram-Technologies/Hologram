@@ -15136,6 +15136,65 @@ function machineTools({ fleet, machines = null }) {
   return Object.freeze({ run });
 }
 
+// agent-always.mjs
+var COMMANDS = /* @__PURE__ */ new Set(["run_command", "machine.run"]);
+var CONTROL2 = /* @__PURE__ */ new Set(["machine.type", "machine.key", "machine.point"]);
+var PRIVILEGE = /* @__PURE__ */ new Set(["sudo", "su", "doas", "pkexec", "run0"]);
+var SHELLS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "dash", "fish", "ksh", "eval", "source", ".", "exec", "xargs", "env", "nohup", "timeout", "nice"]);
+var SUBCOMMANDS = /* @__PURE__ */ new Set(["git", "npm", "npx", "pnpm", "yarn", "apt", "apt-get", "dnf", "apk", "pip", "pip3", "cargo", "go", "docker", "podman", "kubectl", "systemctl", "flatpak", "snap", "prism-code", "lake"]);
+var RULES_MOST = 64;
+function partsOf(command) {
+  const text2 = String(command ?? "");
+  if (text2.trim() === "" || /\$\(|`/.test(text2)) return null;
+  const parts = text2.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
+  for (const words of parts) {
+    const first = words[0];
+    if (PRIVILEGE.has(first) || SHELLS.has(first) || /=/.test(first)) return null;
+  }
+  return parts.length ? parts : null;
+}
+var prefixOf2 = (words) => (SUBCOMMANDS.has(words[0]) && /^[a-z][a-z0-9-]*$/.test(words[1] ?? "") ? words.slice(0, 2) : words.slice(0, 1)).join(" ");
+function rulesFor2(tool, args = {}) {
+  if (CONTROL2.has(tool)) return [{ tool }];
+  if (!COMMANDS.has(tool)) return null;
+  const parts = partsOf(args?.command);
+  if (!parts) return null;
+  return [...new Set(parts.map(prefixOf2))].map((prefix) => ({ tool, prefix }));
+}
+function covered(rules, tool, args = {}) {
+  const mine = (Array.isArray(rules) ? rules : []).filter((r) => r?.tool === tool);
+  if (!mine.length) return false;
+  if (CONTROL2.has(tool)) return true;
+  if (!COMMANDS.has(tool)) return false;
+  const parts = partsOf(args?.command);
+  if (!parts) return false;
+  return parts.every((words) => mine.some((r) => typeof r.prefix === "string" && r.prefix.split(" ").every((w, i) => words[i] === w)));
+}
+var withRules = (rules, more) => {
+  const all = [...Array.isArray(rules) ? rules : [], ...more];
+  const seen = /* @__PURE__ */ new Set();
+  return all.filter((r) => {
+    const k = `${r.tool} ${r.prefix ?? ""}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(-RULES_MOST);
+};
+var FETCHERS = /* @__PURE__ */ new Set(["curl", "wget", "aria2c", "apt", "apt-get", "aptitude", "dnf", "yum", "apk", "pacman", "zypper", "snap", "flatpak", "pip", "pip3", "pipx", "npm", "npx", "pnpm", "yarn", "bun", "deno", "cargo", "gem", "go", "docker", "podman", "ssh", "scp", "sftp", "rsync", "ftp", "nc", "ncat", "netcat", "telnet", "lynx", "w3m", "links", "http", "https", "xh", "gh", "brew", "conda", "uv", "rclone", "torsocks", "socat"]);
+function fetches(command) {
+  const text2 = String(command ?? "");
+  if (/\$\(|`/.test(text2)) return true;
+  const parts = text2.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
+  return parts.some((words) => {
+    let i = 0;
+    while (i < words.length && (PRIVILEGE.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || words[i] === "env" || words[i] === "nohup" || words[i] === "timeout" || words[i] === "nice")) i += 1;
+    const first = (words[i] ?? "").split("/").pop();
+    if (FETCHERS.has(first)) return true;
+    if (first === "git" && /^(clone|fetch|pull|submodule|remote|ls-remote|push)$/.test(words[i + 1] ?? "")) return true;
+    return false;
+  });
+}
+
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
 var enc17 = new TextEncoder();
@@ -15650,7 +15709,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         }
       }
       const label = store ? (await store.putBlob(enc17.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
+      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""));
+      if (brought) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer, result, label });
     }
     return out;
@@ -16113,7 +16173,7 @@ var compactTable = async ({ item, fill, original, call }) => (item === "turn" ||
 var FENCE = Object.freeze(["<earlier-steps-summary>", "</earlier-steps-summary>"]);
 var SUMMARY = /^\[Summary of \d+ earlier steps? of this run, written by a model, not by the person\. /;
 var blocksOf2 = (message) => typeof message.content === "string" ? [{ type: "text", text: message.content }] : message.content;
-function partsOf({ system = "", files = "", tools = [], messages = [] }) {
+function partsOf2({ system = "", files = "", tools = [], messages = [] }) {
   const parts = { rules: estimate(system), files: estimate(files), tools: tools.length ? estimate(tools) : 0, pinned: 0, turns: 0, results: 0, summaries: 0 };
   for (const message of messages) {
     for (const block of blocksOf2(message)) {
@@ -16827,7 +16887,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     const out = await callModel({ kernels, vault, store, provider: chosen2.provider, grant: chosen2.grant, pack: p, system, messages, tools: offered, budget, maxTokens, onEvent });
     budget.left -= out.usage.input + out.usage.output;
     if (p.pack.untrusted) await tools.taintBy?.("remote");
-    out.context = { used: out.usage.held || out.usage.input, window: WINDOW, parts: partsOf({ system, files: p.text ?? "", tools: offered, messages }) };
+    out.context = { used: out.usage.held || out.usage.input, window: WINDOW, parts: partsOf2({ system, files: p.text ?? "", tools: offered, messages }) };
     return out;
   }
   const CHATS_MOST = 64;
@@ -18247,53 +18307,6 @@ async function verify3(publicKey, kind, body2, signature, crypto2 = globalThis.c
 
 // agent-mcp.mjs
 init_store();
-
-// agent-always.mjs
-var COMMANDS = /* @__PURE__ */ new Set(["run_command", "machine.run"]);
-var CONTROL2 = /* @__PURE__ */ new Set(["machine.type", "machine.key", "machine.point"]);
-var PRIVILEGE = /* @__PURE__ */ new Set(["sudo", "su", "doas", "pkexec", "run0"]);
-var SHELLS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "dash", "fish", "ksh", "eval", "source", ".", "exec", "xargs", "env", "nohup", "timeout", "nice"]);
-var SUBCOMMANDS = /* @__PURE__ */ new Set(["git", "npm", "npx", "pnpm", "yarn", "apt", "apt-get", "dnf", "apk", "pip", "pip3", "cargo", "go", "docker", "podman", "kubectl", "systemctl", "flatpak", "snap", "prism-code", "lake"]);
-var RULES_MOST = 64;
-function partsOf2(command) {
-  const text2 = String(command ?? "");
-  if (text2.trim() === "" || /\$\(|`/.test(text2)) return null;
-  const parts = text2.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
-  for (const words of parts) {
-    const first = words[0];
-    if (PRIVILEGE.has(first) || SHELLS.has(first) || /=/.test(first)) return null;
-  }
-  return parts.length ? parts : null;
-}
-var prefixOf2 = (words) => (SUBCOMMANDS.has(words[0]) && /^[a-z][a-z0-9-]*$/.test(words[1] ?? "") ? words.slice(0, 2) : words.slice(0, 1)).join(" ");
-function rulesFor2(tool, args = {}) {
-  if (CONTROL2.has(tool)) return [{ tool }];
-  if (!COMMANDS.has(tool)) return null;
-  const parts = partsOf2(args?.command);
-  if (!parts) return null;
-  return [...new Set(parts.map(prefixOf2))].map((prefix) => ({ tool, prefix }));
-}
-function covered(rules, tool, args = {}) {
-  const mine = (Array.isArray(rules) ? rules : []).filter((r) => r?.tool === tool);
-  if (!mine.length) return false;
-  if (CONTROL2.has(tool)) return true;
-  if (!COMMANDS.has(tool)) return false;
-  const parts = partsOf2(args?.command);
-  if (!parts) return false;
-  return parts.every((words) => mine.some((r) => typeof r.prefix === "string" && r.prefix.split(" ").every((w, i) => words[i] === w)));
-}
-var withRules = (rules, more) => {
-  const all = [...Array.isArray(rules) ? rules : [], ...more];
-  const seen = /* @__PURE__ */ new Set();
-  return all.filter((r) => {
-    const k = `${r.tool} ${r.prefix ?? ""}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  }).slice(-RULES_MOST);
-};
-
-// agent-mcp.mjs
 var dec24 = new TextDecoder();
 var grantOf2 = (record) => ({ controls: record.controls === true, ...record.unasked === true ? { mode: "everything" } : {} });
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null, confirm = null }) {

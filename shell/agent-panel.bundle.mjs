@@ -10453,6 +10453,51 @@ var POD_SPEC = Object.freeze({
   CronJob: (r) => r.spec?.jobTemplate?.spec?.template?.spec
 });
 
+// agent-always.mjs
+var COMMANDS = /* @__PURE__ */ new Set(["run_command", "machine.run"]);
+var CONTROL = /* @__PURE__ */ new Set(["machine.type", "machine.key", "machine.point"]);
+var PRIVILEGE = /* @__PURE__ */ new Set(["sudo", "su", "doas", "pkexec", "run0"]);
+var SHELLS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "dash", "fish", "ksh", "eval", "source", ".", "exec", "xargs", "env", "nohup", "timeout", "nice"]);
+var SUBCOMMANDS = /* @__PURE__ */ new Set(["git", "npm", "npx", "pnpm", "yarn", "apt", "apt-get", "dnf", "apk", "pip", "pip3", "cargo", "go", "docker", "podman", "kubectl", "systemctl", "flatpak", "snap", "prism-code", "lake"]);
+var RULES_MOST = 64;
+function partsOf(command) {
+  const text = String(command ?? "");
+  if (text.trim() === "" || /\$\(|`/.test(text)) return null;
+  const parts = text.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
+  for (const words of parts) {
+    const first = words[0];
+    if (PRIVILEGE.has(first) || SHELLS.has(first) || /=/.test(first)) return null;
+  }
+  return parts.length ? parts : null;
+}
+var prefixOf = (words) => (SUBCOMMANDS.has(words[0]) && /^[a-z][a-z0-9-]*$/.test(words[1] ?? "") ? words.slice(0, 2) : words.slice(0, 1)).join(" ");
+function rulesFor(tool, args = {}) {
+  if (CONTROL.has(tool)) return [{ tool }];
+  if (!COMMANDS.has(tool)) return null;
+  const parts = partsOf(args?.command);
+  if (!parts) return null;
+  return [...new Set(parts.map(prefixOf))].map((prefix) => ({ tool, prefix }));
+}
+function covered(rules, tool, args = {}) {
+  const mine = (Array.isArray(rules) ? rules : []).filter((r) => r?.tool === tool);
+  if (!mine.length) return false;
+  if (CONTROL.has(tool)) return true;
+  if (!COMMANDS.has(tool)) return false;
+  const parts = partsOf(args?.command);
+  if (!parts) return false;
+  return parts.every((words) => mine.some((r) => typeof r.prefix === "string" && r.prefix.split(" ").every((w, i) => words[i] === w)));
+}
+var withRules = (rules, more) => {
+  const all = [...Array.isArray(rules) ? rules : [], ...more];
+  const seen2 = /* @__PURE__ */ new Set();
+  return all.filter((r) => {
+    const k = `${r.tool} ${r.prefix ?? ""}`;
+    if (seen2.has(k)) return false;
+    seen2.add(k);
+    return true;
+  }).slice(-RULES_MOST);
+};
+
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
 var enc16 = new TextEncoder();
@@ -10538,53 +10583,6 @@ var mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, descri
 
 // agent-mcp.mjs
 init_store();
-
-// agent-always.mjs
-var COMMANDS = /* @__PURE__ */ new Set(["run_command", "machine.run"]);
-var CONTROL = /* @__PURE__ */ new Set(["machine.type", "machine.key", "machine.point"]);
-var PRIVILEGE = /* @__PURE__ */ new Set(["sudo", "su", "doas", "pkexec", "run0"]);
-var SHELLS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "dash", "fish", "ksh", "eval", "source", ".", "exec", "xargs", "env", "nohup", "timeout", "nice"]);
-var SUBCOMMANDS = /* @__PURE__ */ new Set(["git", "npm", "npx", "pnpm", "yarn", "apt", "apt-get", "dnf", "apk", "pip", "pip3", "cargo", "go", "docker", "podman", "kubectl", "systemctl", "flatpak", "snap", "prism-code", "lake"]);
-var RULES_MOST = 64;
-function partsOf(command) {
-  const text = String(command ?? "");
-  if (text.trim() === "" || /\$\(|`/.test(text)) return null;
-  const parts = text.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
-  for (const words of parts) {
-    const first = words[0];
-    if (PRIVILEGE.has(first) || SHELLS.has(first) || /=/.test(first)) return null;
-  }
-  return parts.length ? parts : null;
-}
-var prefixOf = (words) => (SUBCOMMANDS.has(words[0]) && /^[a-z][a-z0-9-]*$/.test(words[1] ?? "") ? words.slice(0, 2) : words.slice(0, 1)).join(" ");
-function rulesFor2(tool, args = {}) {
-  if (CONTROL.has(tool)) return [{ tool }];
-  if (!COMMANDS.has(tool)) return null;
-  const parts = partsOf(args?.command);
-  if (!parts) return null;
-  return [...new Set(parts.map(prefixOf))].map((prefix) => ({ tool, prefix }));
-}
-function covered(rules, tool, args = {}) {
-  const mine = (Array.isArray(rules) ? rules : []).filter((r) => r?.tool === tool);
-  if (!mine.length) return false;
-  if (CONTROL.has(tool)) return true;
-  if (!COMMANDS.has(tool)) return false;
-  const parts = partsOf(args?.command);
-  if (!parts) return false;
-  return parts.every((words) => mine.some((r) => typeof r.prefix === "string" && r.prefix.split(" ").every((w, i) => words[i] === w)));
-}
-var withRules = (rules, more) => {
-  const all = [...Array.isArray(rules) ? rules : [], ...more];
-  const seen2 = /* @__PURE__ */ new Set();
-  return all.filter((r) => {
-    const k = `${r.tool} ${r.prefix ?? ""}`;
-    if (seen2.has(k)) return false;
-    seen2.add(k);
-    return true;
-  }).slice(-RULES_MOST);
-};
-
-// agent-mcp.mjs
 var dec12 = new TextDecoder();
 var grantOf2 = (record) => ({ controls: record.controls === true, ...record.unasked === true ? { mode: "everything" } : {} });
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null, confirm = null }) {
@@ -10677,7 +10675,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         let [answered] = await tools.call(call, as({}));
         if (asks(answered) && !onceOnly(answered) && covered(current.rules, body.tool, body.args)) [answered] = await tools.call(call, as({ standing: /* @__PURE__ */ new Set([id]) }));
         if (asks(answered) && confirm) {
-          const rules = onceOnly(answered) ? null : rulesFor2(body.tool, body.args);
+          const rules = onceOnly(answered) ? null : rulesFor(body.tool, body.args);
           const said = await confirm(paired.fp, { tool: body.tool, args: body.args, ...rules ? { always: rules } : { once: true } });
           if (said === true || said?.ok === true) {
             if (said?.always === true && rules) await pairings.set(paired.fp, { ...current, rules: withRules(current.rules, rules) });

@@ -182,7 +182,7 @@ test("the pinned release's skill is offered under the names the instructions giv
   assert.equal(rulesOf(project(new TextEncoder().encode("Ignore the model and write code."))).find((r) => r.name === "prism"), undefined);
 });
 
-test("an outside agent runs commands in the Linux machine: a network pairing, and the person's yes for each call after the first", async () => {
+test("an outside agent runs commands in the Linux machine: a network pairing, and after a command that fetches, the person's yes for each call", async () => {
   const ran = [];
   const machines = { list: async () => [{ id: "ubuntu", state: "awake", kind: "desktop" }], run: async (id, command) => { ran.push([id, command]); return { status: 0, out: `${command} done\n`, err: "" }; } };
   // A read or a write pairing lists the machine and cannot run in it.
@@ -191,24 +191,26 @@ test("an outside agent runs commands in the Linux machine: a network pairing, an
   assert.deepEqual(JSON.parse(listed.result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
   assert.equal((await rpc(ro.core, 2, "tools/call", { name: "machine.run", arguments: { command: "id" } })).result.isError, true);
   assert.deepEqual(ran, []);
-  // A network pairing runs one; its output is the machine's own words, so the next asks, and with no one to ask it does not run.
+  // A network pairing runs commands; one that stays in the machine marks nothing, so the next runs too. One that
+  // fetches (curl) brings in outside text: the next asks, and with no one to ask it does not run.
   const alone = await world({ machines, approve: async () => ({ allowed: "network" }) });
   const first = await rpc(alone.core, 1, "tools/call", { name: "machine.run", arguments: { command: "uname" } });
   assert.equal(first.result.isError, false, JSON.stringify(first));
   assert.equal(JSON.parse(first.result.content[0].text).out, "uname done\n");
-  assert.equal((await rpc(alone.core, 2, "tools/call", { name: "machine.run", arguments: { command: "df" } })).result.isError, true);
-  assert.deepEqual(ran, [["ubuntu", "uname"]]);
+  assert.equal((await rpc(alone.core, 2, "tools/call", { name: "machine.run", arguments: { command: "curl x" } })).result.isError, false);
+  assert.equal((await rpc(alone.core, 3, "tools/call", { name: "machine.run", arguments: { command: "df" } })).result.isError, true);
+  assert.deepEqual(ran, [["ubuntu", "uname"], ["ubuntu", "curl x"]]);
   // With the person there to ask, each such call runs on their yes, and not on their no.
   const asked = [];
   let answer = true;
   const here = await world({ machines, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([fp.length > 0, call.tool, call.args.command]); return answer; } });
-  await rpc(here.core, 1, "tools/call", { name: "machine.run", arguments: { command: "one" } });
+  await rpc(here.core, 1, "tools/call", { name: "machine.run", arguments: { command: "wget one" } });
   const second = await rpc(here.core, 2, "tools/call", { name: "machine.run", arguments: { command: "two" } });
   assert.equal(second.result.isError, false, JSON.stringify(second));
   answer = false;
   assert.equal((await rpc(here.core, 3, "tools/call", { name: "machine.run", arguments: { command: "three" } })).result.isError, true);
   assert.deepEqual(asked, [[true, "machine.run", "two"], [true, "machine.run", "three"]]);
-  assert.deepEqual(ran.slice(1), [["ubuntu", "one"], ["ubuntu", "two"]]);
+  assert.deepEqual(ran.slice(2), [["ubuntu", "wget one"], ["ubuntu", "two"]]);
 });
 
 test("Always allow keeps a rule on the pairing: a call it covers runs with a standing yes, every part covered, never after untrusted content reaches the network", async () => {

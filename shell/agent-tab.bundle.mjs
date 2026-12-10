@@ -24658,6 +24658,28 @@ var init_agent_machines = __esm({
   }
 });
 
+// agent-always.mjs
+function fetches(command) {
+  const text2 = String(command ?? "");
+  if (/\$\(|`/.test(text2)) return true;
+  const parts = text2.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w2) => w2.length);
+  return parts.some((words) => {
+    let i = 0;
+    while (i < words.length && (PRIVILEGE.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || words[i] === "env" || words[i] === "nohup" || words[i] === "timeout" || words[i] === "nice")) i += 1;
+    const first = (words[i] ?? "").split("/").pop();
+    if (FETCHERS.has(first)) return true;
+    if (first === "git" && /^(clone|fetch|pull|submodule|remote|ls-remote|push)$/.test(words[i + 1] ?? "")) return true;
+    return false;
+  });
+}
+var PRIVILEGE, FETCHERS;
+var init_agent_always = __esm({
+  "agent-always.mjs"() {
+    PRIVILEGE = /* @__PURE__ */ new Set(["sudo", "su", "doas", "pkexec", "run0"]);
+    FETCHERS = /* @__PURE__ */ new Set(["curl", "wget", "aria2c", "apt", "apt-get", "aptitude", "dnf", "yum", "apk", "pacman", "zypper", "snap", "flatpak", "pip", "pip3", "pipx", "npm", "npx", "pnpm", "yarn", "bun", "deno", "cargo", "gem", "go", "docker", "podman", "ssh", "scp", "sftp", "rsync", "ftp", "nc", "ncat", "netcat", "telnet", "lynx", "w3m", "links", "http", "https", "xh", "gh", "brew", "conda", "uv", "rclone", "torsocks", "socat"]);
+  }
+});
+
 // agent-graph.mjs
 function entitiesOf(text2, path = "") {
   const found = /* @__PURE__ */ new Map();
@@ -27407,7 +27429,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         }
       }
       const label3 = store ? (await store.putBlob(enc34.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""))) await taintBy("remote");
+      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || c.name === "run_command" && NETWORK.test(String(c.input?.command ?? ""));
+      if (brought) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer: answer2, result, label: label3 });
     }
     return out;
@@ -27433,6 +27456,7 @@ var init_agent_tools = __esm({
     init_agent_plugins();
     init_skill();
     init_agent_machines();
+    init_agent_always();
     init_fleet();
     COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
     enc34 = new TextEncoder();
