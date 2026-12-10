@@ -97,8 +97,48 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   let marksOpen = false;
   const MARKS_KEY = "Ctrl+Shift+M";
   const marksButton = el("button", { type: "button", class: "aside-icon aside-markup", "aria-pressed": "false", "aria-keyshortcuts": "Control+Shift+M Meta+Shift+M", "aria-label": `Mark the screen for Q (${MARKS_KEY})`, title: `Mark the screen for Q (${MARKS_KEY})`, on: { click: () => act("panel marks") } },
-    glyph("M3 21l3.5-.8L18.2 8.5a2 2 0 0 0 0-2.8l-.9-.9a2 2 0 0 0-2.8 0L2.8 16.5 2 20z|M13.5 6.5l4 4|M15 21h6"));
-  part("panel-bar").append(marksButton);
+    glyph(ICON.pick));
+  // More: what the page can be asked for, each one a thing the panel already does (copy its address, keep it as drawn,
+  // read it as Hologram draws it or as its site does, open it in the person's own browser, mark it for Q).
+  const moreButton = el("button", { type: "button", class: "aside-icon aside-more", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "More for this page", title: "More for this page", on: { click: () => moreOpen(more.hidden) } },
+    glyph("M6 12h.01|M12 12h.01|M18 12h.01"));
+  part("panel-bar").append(marksButton, moreButton);
+  const more = el("div", { class: "aside-menu aside-more-menu", role: "menu", "aria-label": "More for this page", hidden: true });
+  const MORE = [
+    ["copy", "Copy link", "M9 9h10v10H9z|M5 15V5h10", "", (t) => Boolean(t?.url)],
+    ["keep", "Keep this page", "M6 3h12v18l-6-4-6 4z", "", (t) => Boolean(t?.url)],
+    ["reader", null, "M4 5h16|M4 10h16|M4 15h10", "", (t) => Boolean(t?.url)],
+    ["open", "Open in your browser", ICON.open, "", (t) => Boolean(t?.url)],
+    null,
+    ["marks", "Mark the screen for Q", ICON.pick, MARKS_KEY, () => canMark()],
+  ];
+  function moreOpen(on) {
+    const tab = tabs[active];
+    more.hidden = !on;
+    moreButton.setAttribute("aria-expanded", String(on));
+    if (native) placeNative();
+    if (!on) return;
+    more.replaceChildren(...MORE.map((m) => {
+      if (!m) return el("hr");
+      const [what, name, icon, keys, ok] = m;
+      const text = what === "reader" ? (tab?.mode === "reader" ? "Show as its site draws it" : "Reader view") : what === "keep" && KEPT_PAGES().some((x) => x.record.url === tab?.url && x.record.root === tab?.root) ? "Kept on this device" : name;
+      const b = el("button", { type: "button", role: "menuitem", on: { click: () => { moreOpen(false); act(`panel ${what === "open" ? "open" : what === "marks" ? "marks" : what}`); } } }, glyph(icon), el("span", { text }));
+      b.disabled = !ok(tab);
+      return el("li", {}, b, keys ? el("span", { "data-slot": "badge", text: keys }) : null);
+    }));
+    const at = moreButton.getBoundingClientRect(), box = root.getBoundingClientRect();
+    more.style.left = `${Math.max(8, Math.min(at.right - box.left - 256, box.width - 264))}px`;
+    more.style.top = `${at.bottom - box.top + 6}px`;
+    more.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (event) => { if (!more.hidden && !more.contains(event.target) && !moreButton.contains(event.target)) moreOpen(false); });
+  more.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); moreOpen(false); moreButton.focus({ preventScroll: true }); return; }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = [...more.querySelectorAll("button:not(:disabled)")], i = items.indexOf(document.activeElement);
+    items[(i + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  });
   const canMark = () => ["preview", "web"].includes(tabs[active]?.kind) && !(native && tabs[active]?.kind === "web" && tabs[active].url && liveOK(tabs[active]));
   function marks(on) {
     marksOpen = Boolean(on) && canMark();
@@ -143,7 +183,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     widthTo(root.getBoundingClientRect().width + by);
   });
   root.replaceChildren(grip, chrome);
-  queueMicrotask(() => root.append(menu));
+  queueMicrotask(() => root.append(menu, more));
   const widen = (on) => { document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); };
   function act(line) {
     const tab = tabs[active];
@@ -157,6 +197,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (line === "panel pick" || line === "panel draw" || line === "panel box" || line === "panel note") markMode(line.slice("panel ".length));
     else if (line === "panel unpick") marks(false);
     else if (line === "panel marks") marks(!marksOpen);
+    else if (line === "panel more") moreOpen(more.hidden);
+    else if (line === "panel copy") { if (tab?.url) navigator.clipboard?.writeText(tab.url).catch(() => {}); }
+    else if (line === "panel keep") { if (tab?.url) keepThis(tab, document.querySelector(".aside-keep") ?? el("button")); }
+    else if (line === "panel reader") { if (tab?.kind === "web") { tab.mode = tab.mode === "reader" ? undefined : "reader"; draw(); } }
   }
   // Back and forward walk what this tab showed (a file, a card, a surface), as a browser's history does.
   const visit = (tab) => {
@@ -654,7 +698,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   });
   const placeNative = () => {
     const tab = tabs[active];
-    const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden;
+    const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden && more.hidden;
     if (!live) { native?.hide({}).catch(() => {}); return; }
     const r = frames.getBoundingClientRect();
     native.show({ id: tab.id, bounds: { x: r.left, y: r.top, width: r.width, height: r.height } }).catch(() => {});
@@ -1128,7 +1172,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (key === stripKey) return;
     stripKey = key;
     strip.replaceChildren(...tabs.map((tab, i) => el("div", { class: `aside-tab${i === active ? " active" : ""}` },
-      el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, text: tab.title, on: { click: () => { active = i; draw(); } } }),
+      el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, on: { click: () => { active = i; draw(); } } }, glyph(ICON[tab.kind] ?? ICON.dot), el("span", { text: tab.title })),
       el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => close(i) } }, glyph(ICON.close)))));
   }
   // The bar names what the tab shows, as an address: the project, then the file or surface.
@@ -1161,6 +1205,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (picking) pickMode(false);
     // A real Chromium view is drawn above this page, so nothing can float over it: its marks are Q's snapshot instead.
     marksButton.hidden = !canMark();
+    moreButton.hidden = tab?.kind !== "web";
     if (!canMark()) marksOpen = false;
     tools.hidden = !marksOpen;
     marksButton.setAttribute("aria-pressed", String(marksOpen));
