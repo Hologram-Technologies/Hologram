@@ -10822,7 +10822,14 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     if (had && state.bridge === fp) close();
     return had;
   };
-  return Object.freeze({ connect, close, pairings, forget, state: () => state, onState: (listener) => {
+  const unrule = async (fp, id) => {
+    const r = await kept.get(String(fp));
+    if (!r) return false;
+    const rules = (r.rules ?? []).filter((x) => `${x.tool} ${x.prefix ?? ""}`.trim() !== String(id));
+    await kept.set(String(fp), { ...r, rules });
+    return rules.length !== (r.rules ?? []).length;
+  };
+  return Object.freeze({ connect, close, pairings, forget, unrule, state: () => state, onState: (listener) => {
     heard.add(listener);
     return () => heard.delete(listener);
   } });
