@@ -126,3 +126,12 @@ test("a phone finds the machine among the person's devices, views it, and types 
   assert.equal(machine.calls.input.length, 1);
   await assert.rejects(openFromDevices(syncTo(ports, { path: "relay" })("phone-a"), "ubuntu"), { code: "machine-share.none" });
 });
+
+test("a phone keyboard's keys: text typed whole with Shift where a US keyboard needs it, keys by code, the rest left out", async () => {
+  const { keyEventsOf } = await import("../machine-display.mjs");
+  const said = (r) => r.events.map((e) => `${e.code}${e.down ? "v" : "^"}`).join(" ");
+  const typed = keyEventsOf([{ text: "Hi!\n" }]);
+  assert.equal(said(typed), "42v 35v 35^ 42^ 23v 23^ 42v 2v 2^ 42^ 28v 28^");
+  assert.equal(said(keyEventsOf([{ code: "ArrowLeft", down: true }, { key: "Backspace", down: false }])), "105v 14^");
+  assert.deepEqual(keyEventsOf([{ text: "é" }, { code: "NoSuchKey", down: true }, { key: "a" }]), { events: [], skipped: "é" });
+});

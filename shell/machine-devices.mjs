@@ -5,7 +5,8 @@
 //   const d = await machineDevices({ h });            h: the Holospace runtime (store, kernels)
 //   d.peers()                                         the person's devices reached now: [{ device, path }]
 //   await d.see(device)                               { device, id, machine } of that device's shared Linux
-//   d.show(canvas, seen)                              draws it there and sends touches: { stop() }
+//   d.show(canvas, seen)                              draws it there and sends touches: { keys(items), stop() }
+//                                                     keys([{ key, code, text, down }]): a phone keyboard's keys
 //   d.sharing                                         on a device with the app's machine (the holder): share(on),
 //                                                     control(device, on), state(); null elsewhere
 //   d.on("peer", fn), d.stop()
@@ -13,7 +14,7 @@
 import { deviceSync } from "./device-sync.mjs";
 import { frontSession } from "./front-session.mjs";
 import { IMAGES } from "./linux-entry.mjs";
-import { attachDisplay } from "./machine-display.mjs";
+import { attachDisplay, keyEventsOf } from "./machine-display.mjs";
 import { nativeDisplay } from "./machine-native-display.mjs";
 import { machineSharing, openFromDevices } from "./machine-share.mjs";
 import { netKernel } from "./net-kernel.mjs";
@@ -49,7 +50,15 @@ export async function machineDevices({ h, bridge = globalThis.hologramMachine ??
       const box = canvas.getBoundingClientRect();
       machine.screen({ width: Math.floor(box.width * ratio / 8) * 8, height: Math.floor(box.height * ratio / 8) * 8 }).catch(() => {});
       const view = attachDisplay(canvas, nativeDisplay(machine, id));
-      return { stop() { view.stop?.(); machine.close(); } };
+      return {
+        /** Keys from a keyboard that is not the canvas's (machine-display.mjs keyEventsOf): { sent, skipped }. */
+        async keys(items) {
+          const { events, skipped } = keyEventsOf(items);
+          for (let at = 0; at < events.length; at += 256) await machine.input({ events: events.slice(at, at + 256) });
+          return { sent: events.length, skipped };
+        },
+        stop() { view.stop?.(); machine.close(); },
+      };
     },
     stop() { for (const s of sharings ?? []) s.stop(); sync.stop(); },
   };
