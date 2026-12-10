@@ -42,3 +42,11 @@ test("an object becomes a chain cut from its end; read back block by block, each
   await assert.rejects(fromBlocks(root, async (c) => tampered.get(c)), (e) => e.code === "blocks.kappa");
   assert.equal(cidOfBlock(blocks.get(root)), root);
 });
+
+test("a block cut from a larger buffer at any offset decodes the same", () => {
+  const { blocks } = toBlocks(Uint8Array.from({ length: PAYLOAD + 99 }, (_, i) => (i * 31) & 255));
+  for (const block of blocks.values()) for (const at of [1, 2, 3, 5]) {
+    const big = new Uint8Array(block.length + 8); big.set(block, at);
+    assert.deepEqual(decode(big.subarray(at, at + block.length)), decode(block));
+  }
+});
