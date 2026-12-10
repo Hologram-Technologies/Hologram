@@ -59,14 +59,13 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
     turns.set(hex, next.catch(() => {}));
     return next;
   };
-  // The screen each machine's newest fact names, so a look that changed nothing is known without reading the store.
-  const lastScreen = new Map();
+  // A fact read back: null when its object is gone or is not a fact, never thrown.
+  const factAt = async (s, label) => { const o = label ? await s.getObject(label) : null; return o?.artifactType === FACT_TYPE ? readFact(o.bytes) : null; };
   const blob = async (s, text) => { const bytes = enc.encode(String(text)); await s.putBlob(bytes); return labelOf(bytes); };
 
   async function note(id, kind, detail = {}) {
     try {
       const machine = machineKappa(id), hex = tagOf(machine);
-      if (kind === "machine.look" && detail.screen && lastScreen.get(hex) === detail.screen) { counts.still += 1; return null; }
       const s = await storeNow();
       if (!s) return null;
       return await alone(hex, async () => {
@@ -74,15 +73,19 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
         if (kind === "machine.look") fields.screen = String(detail.screen);
         else if (kind === "machine.run") Object.assign(fields, { cmd: await blob(s, detail.command ?? ""), out: await blob(s, `${detail.out ?? ""}${detail.err ? `\n${detail.err}` : ""}`), code: detail.code ?? null });
         else if (kind === "machine.type") fields.text = await blob(s, detail.text ?? "");
-        else if (kind === "machine.key") fields.keys = String(detail.keys ?? "");
+        else if (kind === "machine.key") fields.keys = await blob(s, detail.keys ?? "");
         else if (kind === "machine.point") Object.assign(fields, { action: String(detail.action ?? "click"), to: detail.to ?? null });
         else if (kind === "machine.list") fields.machines = (detail.machines ?? []).map((m) => ({ id: String(m.id), state: String(m.state) }));
-        const prev = await s.getTag(FACT_REPOSITORY, hex);
-        const before = prev ? readFact((await s.getObject(prev)).bytes) : null;
-        const fact = { at: now(), count: before ? before.count + 1 : 0, kind, machine, prev: prev ?? null, ...fields };
-        const { manifest } = await s.putObject(factBytes(fact), { artifactType: FACT_TYPE, config: { schema: FACT_SCHEMA, prev: prev ?? null } });
-        await s.setTag(FACT_REPOSITORY, hex, manifest, { expect: prev ?? null });
-        if (kind === "machine.look") lastScreen.set(hex, fields.screen);
+        const head = await s.getTag(FACT_REPOSITORY, hex);
+        const before = await factAt(s, head);
+        // A look of the screen the newest fact already shows writes nothing: decided here, under the lock, against
+        // the store, so two looks at once or a reloaded page never write the same screen twice.
+        if (kind === "machine.look" && before?.kind === "machine.look" && before.screen === fields.screen) { counts.still += 1; return null; }
+        // A head whose object is gone starts the chain again (prev null, count 0) rather than blocking the machine.
+        const prev = before ? head : null;
+        const fact = { at: now(), count: before ? before.count + 1 : 0, kind, machine, prev, ...fields };
+        const { manifest } = await s.putObject(factBytes(fact), { artifactType: FACT_TYPE, config: { schema: FACT_SCHEMA, prev } });
+        await s.setTag(FACT_REPOSITORY, hex, manifest, { expect: head ?? null });
         counts.written += 1;
         return manifest;
       });
@@ -103,7 +106,7 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
       const out = [];
       let at = s ? await s.getTag(FACT_REPOSITORY, tagOf(machineKappa(id))) : null;
       while (at && out.length < most) {
-        const fact = readFact((await s.getObject(at)).bytes);
+        const fact = await factAt(s, at);
         if (!fact) break;
         out.push({ label: at, ...fact });
         at = fact.prev;

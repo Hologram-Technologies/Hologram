@@ -38,11 +38,13 @@ test("looks, commands and typing chain per machine; a still screen writes nothin
   const run = chain[2];
   assert.equal(run.cmd, labelOf(enc.encode("echo hunter2 | sudo -S true")));
   assert.ok(!JSON.stringify(chain).includes("hunter2") && !JSON.stringify(chain).includes("my password"));
+  await facts.note("ubuntu", "machine.key", { keys: "KeyS+KeyE+KeyC" });
+  assert.ok(!dec.decode(factBytes(await facts.walk("ubuntu", 1).then(([f]) => f))).includes("KeyS"), "a key is never in a fact's bytes");
   assert.equal(dec.decode(await store.getBlob(run.cmd)), "echo hunter2 | sudo -S true");
   // Machines keep their own chains, under the hex of their κ (the store refuses a colon in a tag).
   assert.equal((await facts.walk("desktop")).length, 1);
   assert.ok(await store.getTag(FACT_REPOSITORY, machineKappa("desktop").slice(7)));
-  assert.deepEqual(facts.counts(), { written: 5, still: 1, failed: 0, error: "" });
+  assert.deepEqual(facts.counts(), { written: 6, still: 1, failed: 0, error: "" });
 });
 
 test("writes at once to one machine all land, in one chain, none lost", async () => {
@@ -61,4 +63,26 @@ test("with no store, or a store that refuses, the call recorded goes on: nothing
   assert.equal(await broken.note("ubuntu", "machine.run", { command: "ls" }), null);
   assert.equal(broken.counts().failed, 1);
   assert.match(broken.counts().error, /full/);
+});
+
+test("two looks of the same new screen at once write one fact; a reloaded page does not rewrite a still screen", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const facts = qFacts({ open: async () => store, lock: null });
+  await Promise.all([facts.note("ubuntu", "machine.look", { screen: root(3) }), facts.note("ubuntu", "machine.look", { screen: root(3) })]);
+  assert.equal((await facts.walk("ubuntu")).length, 1);
+  const reloaded = qFacts({ open: async () => store, lock: null });
+  assert.equal(await reloaded.note("ubuntu", "machine.look", { screen: root(3) }), null);
+  assert.equal((await reloaded.walk("ubuntu")).length, 1);
+});
+
+test("a head whose object is gone starts the chain again, prev null and count 0, and never blocks the machine", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  await store.setTag(FACT_REPOSITORY, machineKappa("ubuntu").slice(7), root(5));
+  const facts = qFacts({ open: async () => store, lock: null });
+  assert.deepEqual(await facts.walk("ubuntu"), [], "walk stops, it does not throw");
+  assert.ok(await facts.note("ubuntu", "machine.run", { command: "ls" }));
+  assert.ok(await facts.note("ubuntu", "machine.run", { command: "pwd" }));
+  const chain = await facts.walk("ubuntu");
+  assert.deepEqual(chain.map((f) => [f.count, f.prev === null]), [[1, false], [0, true]]);
+  assert.equal(facts.counts().failed, 0);
 });
