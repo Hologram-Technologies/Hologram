@@ -183,3 +183,13 @@ Not done, and not to be read into the above:
 ## Dependencies
 
 - DOMPurify 3.5.1, (c) Cure53 and other contributors, MPL-2.0 OR Apache-2.0 (used under Apache-2.0); licence texts in `licences/`.
+
+## Fewer steps
+
+- The limits (device to device, both online, the relay sees the network address) are no longer a notice to dismiss on first open; the same words stand under the empty view.
+- The empty view holds one button, New chat, which already offers a new group, an invite and opening an invite. The empty chat list no longer repeats those, and the empty view does not repeat "No chats yet."
+- A message's menu is reached one way: More in the bar over it, or a long press. The second arrow inside the bubble is gone.
+- A new group shows one line, that it was created; the line that its name changed as it was made is not shown.
+- Enter in a thread sends, by the same rule as in the chat (Shift+Enter for a new line; on a touch screen the button sends).
+- A dialog opens with the cursor in the field it asks for first, not on its Close button.
+- Tried once in the browser (2026-12-10) from a fresh profile: Prism ID, name, empty view, New chat, New group typed and made with Enter, a message, its bar, a thread reply sent with Enter.
