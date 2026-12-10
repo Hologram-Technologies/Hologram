@@ -4,10 +4,16 @@
 // function of sources: when two branches both change them, the merge takes the base's and this derives them again.
 //
 //   node tools/derive.mjs [--base origin/main] [--resolve] [--check]
+//   node tools/derive.mjs --compose <manifest.json> [--base origin/main] [--into <dir>]
 //
 //   --resolve  in a merge that stopped: take the base's side of every conflicted derived file (its sources are what
 //              decide it, not either side's bytes), and stop if a conflict remains in a source a person must resolve.
 //   --check    derive nothing; exit 1 naming each kernel whose sources differ from the base's while its pin does not.
+//   --compose  a combined test build of many branches: a new worktree at the base (--into, or one beside this checkout
+//              named by the manifest's κ), each listed commit merged into it in turn, sources only. A derived file that
+//              conflicts is taken from the base, and when every branch is in, the composed tree's own derive writes them
+//              all again. A branch whose sources conflict is left out, and its conflicting paths are reported. The
+//              manifest is { "<branch or ref>": "<head commit>", ... }; exit 1 when a branch was left out.
 //
 // A kernel whose folder is the base's, byte for byte, keeps the base's holo and pin (the same sources build the same
 // holo); any other kernel is rendered, built and verified by the pinned prism-code, and pinned. Building is fast when
@@ -16,7 +22,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArchive } from "../shell/vendor/prism-code/src/archive.mjs";
 import { blake3Hex } from "../shell/vendor/prism-code/src/blake3.mjs";
@@ -53,7 +59,7 @@ export const DERIVED = Object.freeze([
   "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex", "fleet/app/src/HolospaceFleet.lex.tex",
   "names/app/src/HolospaceNames.lex.tex",
 ]);
-const derived = (path) => DERIVED.some((glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`).test(path));
+export const derived = (path) => DERIVED.some((glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`).test(path));
 
 const pins = () => JSON.parse(readFileSync(join(ROOT, "shell/kernels/kernel.json"), "utf8"));
 const entryOf = (json, name) => (name === "launch" ? json : json.onDemand.find((k) => k.name === name));
@@ -197,7 +203,74 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
   console.log("derived: pins, module labels and bundles written; commit them with the sources.");
 }
 
+// The base's kernel.json with every kernel either side adds beside it, so a kernel a branch adds keeps its entry (where
+// its holo lives, its words) and derive builds and pins it; every pin of a kernel the base has is the base's, derived again.
+export function mergedPins(baseJson, ...sides) {
+  const json = structuredClone(baseJson);
+  for (const side of sides) for (const k of side?.onDemand ?? []) if (!json.onDemand.some((t) => t.name === k.name)) json.onDemand.push(k);
+  return json;
+}
+
+/**
+ * A combined test build: a worktree at `base` with each listed commit merged in, in the manifest's order. Derived files
+ * are never merged by hand: a conflicted one is taken from the base, and `derive(dir)` writes them all again once every
+ * branch is in, committed as one more commit. Returns { into, merged: [ref], left: [{ ref, commit, paths }], head }.
+ */
+// The combined tree is a local test build: its commits are not signed and name no person.
+const WHO = ["-c", "user.name=compose", "-c", "user.email=compose@localhost", "-c", "commit.gpgsign=false"];
+export function compose({ repo = ROOT, base: at = base, refs, into, derive: deriveIn }) {
+  const git = (argv, cwd = into) => execFileSync("git", argv, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const tryGit = (argv, cwd = into) => spawnSync("git", argv, { cwd, encoding: "utf8" });
+  const baseCommit = git(["rev-parse", "--verify", `${at}^{commit}`], repo).trim();
+  git(["worktree", "add", "--detach", into, baseCommit], repo);
+  const merged = [], left = [];
+  for (const [ref, commit] of Object.entries(refs)) {
+    const named = tryGit(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).stdout.trim();
+    if (named && !named.startsWith(commit) && !commit.startsWith(named)) console.warn(`${ref} is at ${named.slice(0, 12)} here; merging the manifest's ${commit}`);
+    const m = tryGit([...WHO, "merge", "--no-ff", "--no-edit", "-m", `compose: ${ref} (${commit.slice(0, 12)})`, commit]);
+    if (m.status === 0) { merged.push(ref); continue; }
+    const conflicted = git(["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
+    if (!conflicted.length) { tryGit(["merge", "--abort"]); throw new Error(`${ref}: git merge failed:\n${m.stderr}`); }
+    const sources = conflicted.filter((p) => !derived(p));
+    if (sources.length) {
+      tryGit(["merge", "--abort"]);
+      left.push({ ref, commit, paths: sources });
+      continue;
+    }
+    for (const path of conflicted) {
+      if (path === "shell/kernels/kernel.json") {
+        const side = (n) => { const r = tryGit(["show", `:${n}:${path}`]); return r.status === 0 ? JSON.parse(r.stdout) : null; };
+        const json = mergedPins(JSON.parse(git(["show", `${baseCommit}:${path}`])), side(2), side(3));
+        writeFileSync(join(into, path), `${JSON.stringify(json, null, 1)}\n`);
+      } else if (tryGit(["cat-file", "-e", `${baseCommit}:${path}`]).status === 0) git(["checkout", baseCommit, "--", path]);
+      else git(["checkout", "--ours", "--", path]); // new on both sides: either, since it is derived again below
+      git(["add", "--", path]);
+    }
+    git([...WHO, "commit", "--no-edit", "--quiet"]);
+    console.log(`${ref}: derived, taken from the base to be derived again: ${conflicted.join(", ")}`);
+    merged.push(ref);
+  }
+  deriveIn(into, baseCommit);
+  git(["add", "-A"]); // what derive writes and git keeps is what derive means to be committed
+  if (tryGit(["diff", "--cached", "--quiet"]).status !== 0) git([...WHO, "commit", "--quiet", "-m", "compose: derived again"]);
+  return { into, merged, left, head: git(["rev-parse", "HEAD"]).trim() };
+}
+
+function composeMain() {
+  const manifestPath = args[args.indexOf("--compose") + 1];
+  const refs = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const kappa = blake3Hex(new TextEncoder().encode(JSON.stringify({ base, refs })));
+  const into = resolvePath(args.includes("--into") ? args[args.indexOf("--into") + 1] : join(ROOT, "..", `${basename(resolvePath(ROOT))}-compose-${kappa.slice(0, 12)}`));
+  if (existsSync(into)) { console.error(`${into} exists: this manifest was composed there already, or pass --into`); process.exit(2); }
+  const started = Date.now();
+  const result = compose({ refs, into, derive: (dir, baseCommit) => run("node", ["tools/derive.mjs", "--base", baseCommit], dir) });
+  console.log(`composed in ${into} at ${result.head.slice(0, 12)} (${((Date.now() - started) / 1000).toFixed(1)} s): merged ${result.merged.join(", ") || "none"}`);
+  for (const l of result.left) console.error(`left out ${l.ref} (${l.commit.slice(0, 12)}): its sources conflict in\n  ${l.paths.join("\n  ")}`);
+  process.exit(result.left.length ? 1 : 0);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  if (args.includes("--compose")) composeMain();
   if (args.includes("--check")) check();
   if (args.includes("--resolve")) resolve();
   derive();

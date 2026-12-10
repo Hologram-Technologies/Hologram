@@ -117,6 +117,9 @@
   },
   "settings_set": {
    "capability": "settings"
+  },
+  "browser_capture": {
+   "capability": "browser.live-tab"
   }
  },
  "capabilities": [
@@ -195,6 +198,9 @@
  "hostModules": {
   "machine-native.mjs": {
    "fallback": "nativeMachine() gives null outside the app or when the plugin does not answer native, and the tab's emulator runs (Hologram-Technologies/holospace#143)"
+  },
+  "window-frame.mjs": {
+   "fallback": "native() gives null outside the app: Q's frame acts browser.open and browser.read answer \"no browser here\", and the Browser tab is the page's own form (agents-aside.mjs)"
   }
  }
 }

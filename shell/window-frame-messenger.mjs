@@ -14,8 +14,14 @@ export const MESSENGER_PAGE = "/index.html";
  * scheme on macOS and Linux (hologram://localhost), its http form on Windows and Android (http://hologram.localhost),
  * and the development server (http://localhost:4173).
  */
-export function messengerAt(shellOrigin, theme = "dark") {
-  const origin = shellOrigin === "hologram://localhost" ? `hologram://page.${MESSENGER_KAPPA}.localhost`
+/**
+ * Whether Messenger runs under the app's own scheme (macOS and Linux, hologram://). Off until a page there is measured
+ * to keep its storage when its origin reads "null" (the coordinator's gate); Windows, Android and development run it.
+ */
+export const MESSENGER_ON_APP_SCHEME = false;
+
+export function messengerAt(shellOrigin, theme = "dark", { appScheme = MESSENGER_ON_APP_SCHEME } = {}) {
+  const origin = shellOrigin === "hologram://localhost" ? (appScheme ? `hologram://page.${MESSENGER_KAPPA}.localhost` : null)
     : shellOrigin === "http://hologram.localhost" ? `http://hologram.page.${MESSENGER_KAPPA}.localhost`
       : shellOrigin === "http://localhost:4173" ? `http://page.${MESSENGER_KAPPA}.localhost:4173`
         : null;

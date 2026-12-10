@@ -242,7 +242,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); else if (t === "Messenger") { if (view && view.panelMode === MODE.instead) send(ON.panel); showMessenger(true); } }));
+  // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
+  const entries = ENTRIES.filter((t) => t !== words("Messenger") || messengerAt(location.origin)).map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); else if (t === "Messenger") { if (view && view.panelMode === MODE.instead) send(ON.panel); showMessenger(true); } }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -279,7 +280,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // chat) is told again, rather than the frame following the slower answer.
   // Messenger, from the column's entry: its page at its own origin (window-frame-messenger.mjs), framed once and kept,
   // shown in place of the chat. Leaving it for a chat, New chat or Home hides it. Where the shell has no Messenger
-  // origin the entry says so.
+  // origin there is no entry.
   const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
   let messengerFrame = null, messengerNull = false;
   // Only names, counts and fixed words go to it; where its origin reads "null" (the app's scheme only), to "*".
