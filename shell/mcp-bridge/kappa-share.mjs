@@ -54,14 +54,28 @@ export async function announce(dht, labels, port) {
 
 /** A block by its CID, fetched on the gateway path from whoever the DHT says holds it, checked against its digest. */
 export const pullBlock = async (dht, cid, options) => (await pull(dht, cid, { ...options, path: `/ipfs/${cid}?format=raw` })).bytes;
+/** Like pullBlock, and keeps who served it in `known`, so the next blocks of the same object are asked of them first. */
+export const pullBlockFrom = async (dht, cid, known, options) => { const got = await pull(dht, cid, { ...options, known, path: `/ipfs/${cid}?format=raw` }); known.add(got.from); return got.bytes; };
 /** A whole object by the CID of its first block: each block pulled by CID through the DHT and checked. */
-export const pullObject = (dht, root, options) => fromBlocks(root, (cid) => pullBlock(dht, cid, options));
+// A device that held one block of an object usually holds the rest, so each next block is first asked of the holders
+// that served the ones before it, and the DHT is asked only when none of them has it.
+export const pullObject = (dht, root, options) => { const known = new Set(); return fromBlocks(root, (cid) => pullBlockFrom(dht, cid, known, options)); };
 
 /** The bytes of `κ`, from whoever the DHT says holds them, checked against the κ; refused when no holder gives them. */
 // reach(host:port) gives the address to fetch from; a test on one machine maps its own public address to 127.0.0.1.
-export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) => at } = {}) {
+// known: holders to ask first, with no DHT lookup (those that served this object's other blocks).
+export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) => at, known = null } = {}) {
   await hashReady;
   const label = asLabel(kappa), hex = label.slice("blake3:".length);
+  const fetchFrom = async (at, ms) => {
+    const r = await fetch(`http://${reach(at)}${path ?? `/kappa/${hex}`}`, { signal: AbortSignal.timeout(ms) });
+    if (!r.ok) throw new Error(String(r.status));
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes.length > MOST) throw new Error("too big");
+    if (labelOfBytes(bytes) !== label) throw new Error("bytes are not this κ");
+    return bytes;
+  };
+  for (const at of [...(known ?? [])].slice(-3).reverse()) { try { return { bytes: await fetchFrom(at, 3000), from: at, holders: 1, direct: true }; } catch {} }
   const peers = new Set();
   const onPeer = (peer, infoHash) => { if (infoHash.equals(infoHashOf(label))) peers.add(`${peer.host}:${peer.port}`); };
   dht.on("peer", onPeer);
@@ -71,14 +85,7 @@ export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) 
   dht.removeListener("peer", onPeer);
   const tried = [];
   for (const at of peers) {
-    try {
-      const r = await fetch(`http://${reach(at)}${path ?? `/kappa/${hex}`}`, { signal: AbortSignal.timeout(10000) });
-      if (!r.ok) { tried.push(`${at}: ${r.status}`); continue; }
-      const bytes = new Uint8Array(await r.arrayBuffer());
-      if (bytes.length > MOST) { tried.push(`${at}: too big`); continue; }
-      if (labelOfBytes(bytes) !== label) { tried.push(`${at}: bytes are not this κ`); continue; }
-      return { bytes, from: at, holders: peers.size };
-    } catch (error) { tried.push(`${at}: ${error.message}`); }
+    try { return { bytes: await fetchFrom(at, 10000), from: at, holders: peers.size }; } catch (error) { tried.push(`${at}: ${error.message}`); }
   }
   refuse("kappa.unfound", peers.size ? `no holder gave bytes of ${label} (${tried.join("; ")})` : `no holder of ${label} was found`);
 }
@@ -99,7 +106,8 @@ export async function openHolder(dht, { host = "0.0.0.0", port = 0, every = 15 *
     const hex = toHex(blake3(bytes));
     if (objects.has(hex)) return `blake3:${hex}`;
     objects.set(hex, bytes);
-    await announce(dht, [`blake3:${hex}`], served.port);
+    // Announced in the background: the block is already served, and readers who know this holder ask it directly.
+    announce(dht, [`blake3:${hex}`], served.port).catch(() => {});
     return `blake3:${hex}`;
   }
   const keepPointer = async (record) => { pointers.set(record.key, record); return republish ? republish(dht, record) : 0; };
