@@ -107,7 +107,11 @@ await mkdir(profile, { recursive: true });
 const scale = Math.max(1, Math.min(3, Number(process.env.HOLOGRAM_MIRROR_SCALE ?? 2)));
 const context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale,
   // The device's own GPU draws the engine's pages (WebGL, video), as it does in the person's browser.
-  args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", "--enable-gpu-rasterization", "--enable-zero-copy"] });
+  args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", "--enable-gpu-rasterization", "--enable-zero-copy",
+  // HOLOGRAM_MIRROR_UNCAPPED=1 lifts the engine's 60 frames a second, for a screen that refreshes faster. Measured on
+  // one machine: a light page streamed at 99 a second but spun at about 3800, and a heavy WebGL page fell from 59.5 to
+  // 49.5, so it is off unless asked for.
+  ...(process.env.HOLOGRAM_MIRROR_UNCAPPED === "1" ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])] });
 await context.addInitScript(capture);
 const page = context.pages()[0] ?? (await context.newPage());
 // Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
