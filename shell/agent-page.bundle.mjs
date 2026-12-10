@@ -18286,7 +18286,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         }
         seen.set(body2.nonce, now());
         if (msg.t === "list") {
-          await reply("tools", { id: body2.id, tools: tools.mcpList?.() ?? mcpToolList() });
+          await reply("tools", { id: body2.id, tools: tools.mcpList?.() ?? listOf(tools) });
           return;
         }
         if (msg.t === "skill") {
@@ -18332,6 +18332,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
   }
   return Object.freeze({ attach, revoke });
 }
+var listOf = (tools) => typeof tools.list === "function" ? tools.list().map((t) => ({ name: t.name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: tools.effectOf?.(t.name) === "read", openWorldHint: tools.effectOf?.(t.name) === "network" } })) : mcpToolList();
 
 // agent-bridge.mjs
 var coded = (code, message) => Object.assign(new Error(message), { code });
