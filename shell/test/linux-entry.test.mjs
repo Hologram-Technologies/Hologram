@@ -362,3 +362,38 @@ test("with no choice the entry decides at its first start, and a choice made bef
     for (const [k, d] of had) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
   }
 });
+
+test("the whole screen always shows: drawn smaller, its shape kept, while larger than the view, and fitted again when the view alone narrows", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, ro: globalThis.ResizeObserver, mo: globalThis.MutationObserver };
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; this.querySelector = () => more[0] ?? null; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const observed = [];
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 1;
+  globalThis.ResizeObserver = class { constructor(fn) { this.fn = fn; observed.push(this); } observe() {} disconnect() { this.off = true; } };
+  globalThis.MutationObserver = class { constructor(fn) { this.fn = fn; observed.push(this); } observe() {} disconnect() { this.off = true; } };
+  try {
+    let box = { width: 1000, height: 600 };
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => box };
+    const asked = [];
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (s) => { asked.push(s); } }, manifest: async () => ({ base: "blake3:ab" }), start: async () => ({ display: {}, stop: async () => {} }), attach: () => ({ stop() {} }), image: "alpine" });
+    await entry.enter();
+    const canvas = layer.children[0];
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "600px"], "the size asked fits exactly");
+    canvas.width = 1920; canvas.height = 1080; // the machine woke at the size it slept with
+    observed.find((o) => o instanceof globalThis.MutationObserver).fn();
+    assert.deepEqual([canvas.style.width, canvas.style.height, canvas.style.marginTop], ["1000px", "562px", "19px"], "drawn smaller, whole, centred");
+    box = { width: 500, height: 600 }; // the panel narrowed: no window resize
+    observed.find((o) => o instanceof globalThis.ResizeObserver).fn();
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["500px", "281px"]);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(asked.at(-1), { id: "desktop", width: 496, height: 600 }, "and the machine is asked for the view's new size");
+    canvas.width = 496; canvas.height = 600;
+    observed.find((o) => o instanceof globalThis.MutationObserver).fn();
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["496px", "600px"], "one pixel for one again once it has it");
+    entry.leave();
+    assert.ok(observed.every((o) => o.off), "leaving stops watching");
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, ResizeObserver: saved.ro, MutationObserver: saved.mo });
+  }
+});

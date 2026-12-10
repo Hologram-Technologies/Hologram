@@ -228,19 +228,46 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
   const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
-  // The canvas is exactly the machine's screen: one device pixel for each of its pixels, so nothing is scaled or blurred.
-  // It sits on whole device pixels too: half a pixel off and every edge is smeared over two.
-  const fit = (canvas, [width, height]) => {
+  // The canvas shows the machine's whole screen, never cut: one device pixel for each of its pixels when it fits,
+  // drawn smaller (its shape kept) while it is larger than the view, as when the view has just narrowed and the
+  // machine has not yet taken its new size. Its size is the screen the frames give (canvas.width and height), else
+  // the one asked. It sits on whole device pixels too: half a pixel off and every edge is smeared over two.
+  const fit = (canvas, [asked, askedHigh] = [canvas.width, canvas.height]) => {
     const box = layer.getBoundingClientRect(), r = ratio();
+    const width = canvas.width || asked, height = canvas.height || askedHigh;
+    if (!width || !height) return;
+    const scale = Math.min(1, (box.width * r) / width, (box.height * r) / height);
+    const wide = Math.max(1, Math.floor(width * scale)), high = Math.max(1, Math.floor(height * scale));
     const edge = (room, used) => `${Math.max(0, Math.floor((room * r - used) / 2)) / r}px`;
-    Object.assign(canvas.style, { width: `${width / r}px`, height: `${height / r}px`, marginLeft: edge(box.width, width), marginTop: edge(box.height, height) });
+    Object.assign(canvas.style, { width: `${wide / r}px`, height: `${high / r}px`, marginLeft: edge(box.width, wide), marginTop: edge(box.height, high) });
   };
+  // The view's own size is watched, not only the window's: the frame's panel narrows and widens (the chat shown or
+  // hidden, the tab made whole) with no window resize at all. A screen whose frames change size is fitted again.
+  let watchers = [];
+  const watch = (canvas) => {
+    unwatch();
+    addEventListener("resize", resize);
+    if (typeof ResizeObserver === "function") { const o = new ResizeObserver(() => resize()); o.observe(layer); watchers.push(() => o.disconnect()); }
+    if (typeof MutationObserver === "function") { const o = new MutationObserver(() => fit(canvas)); o.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] }); watchers.push(() => o.disconnect()); }
+  };
+  const unwatch = () => { removeEventListener("resize", resize); for (const stop of watchers) stop(); watchers = []; };
   let waitBox = null, waitEnd = null;
   const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
   const hide = () => { waitOver(); layer.hidden = true; layer.replaceChildren(); };
+  // The picture is fitted at once; the machine is asked for the new size when the view has stopped changing, and only
+  // when that size is not the one asked last.
+  let askedSize = "";
   const resize = () => {
+    const canvas = layer.querySelector("canvas");
+    if (canvas && state.phase === "linux") fit(canvas);
     clearTimeout(resizing);
-    resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); const canvas = layer.querySelector("canvas"); if (canvas) fit(canvas, [width, height]); bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {}); } }, 150);
+    resizing = setTimeout(() => {
+      if (state.phase !== "linux") return;
+      const [width, height] = size(), said = `${width}x${height}`;
+      if (said === askedSize) return;
+      askedSize = said;
+      bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {});
+    }, 150);
   };
   const note = (words, ...rest) => {
     const box = el("div", { className: "linux-note" });
@@ -273,7 +300,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const unseen = (error) => {
     broken = error;
     if (state.phase !== "linux") return;
-    removeEventListener("resize", resize);
+    unwatch();
     clearTimeout(resizing);
     view?.stop();
     machine?.stop();
@@ -312,7 +339,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       layer.replaceChildren(canvas);
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();
-      addEventListener("resize", resize);
+      askedSize = `${width}x${height}`;
+      watch(canvas);
       state.phase = "linux";
       if (broken) unseen(broken);
     } catch (error) {
@@ -327,7 +355,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     get can() { return entryPlan({ bridge, later: kept(LATER) }) === "linux"; },
     enter,
     leave() {
-      removeEventListener("resize", resize);
+      unwatch();
       clearTimeout(resizing);
       view?.stop();
       const slept = machine?.stop();
