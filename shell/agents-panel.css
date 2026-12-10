@@ -147,6 +147,17 @@ html.framed.athome .suggest { display: none !important; }
    The box is one pill, 52px tall with a 26px radius: +, the words, the microphone and send in one row. The mode and
    model pickers sit just over it at the left, and the model's name and the ring at the right, so the pill stays whole.
    The frame docks the pill above the home indicator and the keyboard; only its shape is set here. */
+/* The reference's messages, on a phone in the frame: the person's on the right in a lighter bubble, Q's on the left in
+   a darker one, each at most 80% of the width, 17px text, 16px side margins. */
+html.framed.phone .thread { padding-left: 16px; padding-right: 16px; }
+html.framed.phone .msg { font-size: 17px; line-height: 1.45; }
+html.framed.phone .msg.user, html.framed.phone .thread > .msg.user { max-width: 80%; margin: 14px 0 14px auto; padding: 9px 14px; border-radius: 20px; background: #3a3a3c; }
+html.framed.phone .msg.user .bubble { background: transparent; }
+html.framed.phone .msg.assistant { width: fit-content; max-width: 80%; margin: 14px auto 14px 0; padding: 9px 14px; border-radius: 18px; background: #262628; }
+html.framed.phone .msg.assistant > p:first-child { margin-top: 0; }
+html.framed.phone .msg.assistant > p:last-child { margin-bottom: 0; }
+html.framed.phone[data-theme="light"] .msg.user { background: #e9e9eb; }
+html.framed.phone[data-theme="light"] .msg.assistant { background: #f2f2f4; }
 @media (max-width: 600px) {
   html.framed { --chat-over-top: 0px; }
   html.framed .thread {

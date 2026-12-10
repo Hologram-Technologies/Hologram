@@ -159,7 +159,9 @@
     composer.dataset.mode = mode.id;
     suggest.hidden = !(state.thread.length === 0 && mode.id === "agent" && !state.running);
     modelBtn.replaceChildren(el("span", { text: state.model }), icon("chev"));
-    input.placeholder = state.running ? "Enter to queue, Ctrl+Enter to send now" : state.thread.length ? "Add a follow-up" : mode.placeholder;
+    // On a phone (the host's "phone" class) the box reads as the reference does: Ask Q.
+    const onPhone = document.documentElement.classList.contains("phone");
+    input.placeholder = state.running ? (onPhone ? `Message ${AGENT}` : "Enter to queue, Ctrl+Enter to send now") : onPhone ? `Ask ${AGENT}` : state.thread.length ? "Add a follow-up" : mode.placeholder;
     paintRing();
     send.replaceChildren(icon(state.running ? "stop" : "up"));
     send.classList.toggle("stop", Boolean(state.running));
