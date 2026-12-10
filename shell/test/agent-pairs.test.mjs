@@ -59,9 +59,66 @@ test("a pair ends after two failed uses in a row, or the person's Remove; the re
   assert.equal((await pairs.records()).length, 0, "ended");
   const events = await pairs.events();
   assert.deepEqual(events.map((e) => e.kind), ["note", "pair", "use", "use", "use", "use", "end"]);
+  assert.equal(events[0].words, undefined, "a note holds no words");
   for (let i = 1; i < events.length; i += 1) assert.ok(events[i].prev, "each names the one before");
   await twice(pairs, "my news", { verb: "open", url: "https://news.example/" }, clock);
   assert.equal((await pairs.records()).length, 1, "paired again after an end only by two more opens");
   await pairs.remove("My news!");
   assert.equal((await pairs.records()).length, 0);
+});
+
+test("a note keeps the words' BLAKE3 label and the host, never the words", async () => {
+  const { store, clock } = fresh();
+  const pairs = openPairs({ store, kernels, now: clock.now });
+  pairs.missed("my secret is hunter2");
+  await pairs.personDid({ verb: "open", url: "https://example.org/" });
+  const [note] = await pairs.events();
+  assert.equal(note.kind, "note");
+  assert.equal(JSON.stringify(note).includes("hunter2"), false);
+  assert.match(note.note, /^blake3:[0-9a-f]{64} open example\.org$/);
+});
+
+test("two windows writing at once both keep their pairs", async () => {
+  const { store, clock } = fresh();
+  const a = openPairs({ store, kernels, now: clock.now });
+  const b = openPairs({ store, kernels, now: clock.now });
+  await a.load(); await b.load();
+  await twice(a, "alpha", { verb: "open", url: "https://a.example/" }, clock);
+  await twice(b, "beta", { verb: "open", url: "https://b.example/" }, clock);
+  const words = (await openPairs({ store, kernels, now: clock.now }).records()).map((r) => r.words).sort();
+  assert.deepEqual(words, ["alpha", "beta"]);
+});
+
+test("a checkpoint keeps every pair and note count after many uses, and reading stops at it", async () => {
+  const { store, clock } = fresh();
+  const pairs = openPairs({ store, kernels, now: clock.now, check: 10 });
+  await twice(pairs, "my news", { verb: "open", url: "https://news.example/" }, clock);
+  pairs.missed("half way"); await pairs.personDid({ verb: "open", url: "https://h.example/" });
+  for (let i = 0; i < 25; i += 1) await pairs.used("my news", true);
+  const again = openPairs({ store, kernels, now: clock.now, check: 10 });
+  const read = await again.events();
+  assert.equal(read[0].kind, "checkpoint");
+  assert.ok(read.length <= 10);
+  const [r] = await again.records();
+  assert.equal(r.words, "my news");
+  assert.equal(r.uses, 25);
+  again.missed("half way");
+  assert.equal((await again.personDid({ verb: "open", url: "https://h.example/x" })).kind, "pair", "the note survived the checkpoint");
+});
+
+test("the person's own open within 30 seconds of a use counts it as failed; two end the pairing", async () => {
+  const { store, clock } = fresh();
+  const pairs = openPairs({ store, kernels, now: clock.now });
+  await twice(pairs, "the weather", { verb: "open", url: "https://bbc.example/" }, clock);
+  for (let i = 0; i < 2; i += 1) {
+    await pairs.used("the weather", true);
+    clock.step(5000);
+    await pairs.personDid({ verb: "open", url: "https://weather.example/" });
+  }
+  assert.equal((await pairs.records()).length, 0);
+  await twice(pairs, "the news", { verb: "open", url: "https://n.example/" }, clock);
+  await pairs.used("the news", true);
+  clock.step(60000);
+  assert.equal(await pairs.personDid({ verb: "open", url: "https://other.example/" }), null, "later is not counted");
+  assert.equal((await pairs.records()).length, 1);
 });

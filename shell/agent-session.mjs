@@ -6,6 +6,7 @@
 // through the tool word; every edit lands on the branch; nothing reaches the live tree until the person promotes it.
 // A model's reply is data: it can propose a tool call, never authorise one.
 import { buildPack, kappaOf } from "./agent-context.mjs";
+import { withoutPhrases } from "./agent-phrases.mjs";
 import { callModel, transcript } from "./agent-model.mjs";
 import { openReview } from "./agent-review.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
@@ -238,7 +239,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // tools as the page makes Q's (with a Prism shell when there is one); a helper starts no helpers of its own.
   const helpers = settings.scope ? null : openHelpers({
     kernels, store, branch, root, allowed: settings.allowed ?? "write", granted: () => granted(), prefer: settings.helperModels ?? null, onChange: onHelpers, current: () => running, slots: typeof budget.start === "function" ? budget : null,
-    sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
+    sessionFor: ({ name, branch: own, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own), memo, model, session: name, root, settings: { ...withoutPhrases(settings), allowed, scope, skills: false }, ask: async () => new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
       const projects = [...prismProjects(filesOf(own(hs), root))];
@@ -475,7 +476,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   async function run(goal, options = {}) {
     const asking = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true;
     const matched = asking ? (await settings.phrases?.())?.match(goal) ?? null : null;
-    if (matched?.call) return phraseRun(goal, matched, options);
+    if (matched?.call) { settings.acted?.(); return phraseRun(goal, matched, options); }
     // Words the book does not know, said with the Browser in front, are noted for pairing (agent-pairs.mjs).
     if (asking) settings.missed?.(goal);
     runs += 1;

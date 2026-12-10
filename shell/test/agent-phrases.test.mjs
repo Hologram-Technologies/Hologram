@@ -145,3 +145,9 @@ test("stored records are checked as teaching checks them: a bad one is left out 
   assert.doesNotThrow(() => book.match("anything at all"));
   assert.equal(phraseBook("not a list").refused(), 0);
 });
+
+test("a helper's or another device's settings carry no phrase book and no pairing hooks", async () => {
+  const { withoutPhrases } = await import("../agent-phrases.mjs");
+  const s = withoutPhrases({ allowed: "network", browserInView: () => true, phrases: () => null, missed() {}, acted() {}, used() {} });
+  assert.deepEqual(Object.keys(s), ["allowed"]);
+});

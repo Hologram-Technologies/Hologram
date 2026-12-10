@@ -77,3 +77,13 @@ export function phraseBook(taught = []) {
     refused: () => refused,
   });
 }
+
+/**
+ * Settings without the phrase book and the pairing hooks: for a session that is not the person's own chat (a helper Q
+ * starts, a task from another device), so its goals are never noted for pairing and never run as a phrase.
+ */
+export const withoutPhrases = (settings) => {
+  if (!settings) return settings;
+  const { browserInView, phrases, missed, acted, used, ...rest } = settings;
+  return rest;
+};
