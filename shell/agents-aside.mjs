@@ -500,11 +500,16 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     let b = bar.querySelector(".aside-ads");
     if (!b) { b = el("button", { type: "button", class: "aside-mode aside-ads", on: { click: () => { const a = tab.ads ?? {}; mirrorAct(tab, { kind: "block", allowHere: !a.allowedHere }); } } }); bar.querySelector(".spacer")?.after(b); }
     const a = tab.ads ?? { on: true, allowedHere: false, stopped: 0 };
-    b.textContent = !a.on ? "Ads shown" : a.allowedHere ? "Ads shown here · stop them" : `${a.stopped} ad request${a.stopped === 1 ? "" : "s"} stopped · show ads here`;
+    b.textContent = !a.on ? "Ads shown" : a.allowedHere ? "Ads shown here" : `${a.stopped} ad${a.stopped === 1 ? "" : "s"} stopped`;
     // A consent banner answered by rule (MirrorConsent): what was pressed, said here.
     let c = bar.querySelector(".aside-consent");
     if (tab.consent && !c) { c = el("span", { class: "aside-consent" }); b.before(c); }
     if (c) { c.textContent = tab.consent ? "Cookies declined" : ""; c.title = tab.consent ? `The cookie banner’s “${tab.consent.pressed}” was pressed by rule; accept is never pressed` : ""; }
+    // A site that refuses an automated browser is said plainly, with the page one click away in the person's own browser.
+    let w = bar.querySelector(".aside-refused");
+    if (!tab.walled) w?.remove();
+    else if (!w) { w = el("a", { class: "aside-mode aside-refused", href: tab.url, target: "_blank", rel: "noopener", text: "This site refuses automated browsers · open in your browser", title: "The site answered the engine with a refusal or a check. Hologram does not work around it." }); b.before(w); }
+    if (w) w.href = tab.url ?? "";
     // A download is held until the person says save or discard.
     let d = bar.querySelector(".aside-download");
     if (!tab.download) d?.remove();
@@ -530,7 +535,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const first = !tab.live;
     if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
     if (m.title) tab.title = String(m.title).slice(0, 80);
-    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
+    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.walled = m.walled === true; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
     if (first) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
     if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = `live · ${tab.live.ms} ms · mirrored`; }
     paintStrip();

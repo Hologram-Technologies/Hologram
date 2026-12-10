@@ -77,3 +77,12 @@ export function outlineOf(blocks, { most = 600 } = {}) {
   const done = out.map((p) => ({ heading: p.heading, level: p.level, words: p.text.split(/\s+/).filter(Boolean).length, first: p.text ? sentenceOf(p.text) : "", text: p.text }));
   return { parts: done, brief: done.filter((p) => p.first).slice(0, 12).map((p) => (p.heading ? `${p.heading}: ${p.first}` : p.first)) };
 }
+
+// ---- a site that refuses an automated browser
+const WALL = /^(pardon our interruption|just a moment|attention required|access denied|403 forbidden|forbidden|are you a robot|verify you are human|performing security verification|please verify you are a human|bot or not|robot check|security check|request blocked|you have been blocked)$/;
+/** Whether the page is a site's refusal of an automated browser, by the answer's status, or a title that is only a refusal or a check. Such a
+ * page is said plainly and opened in the person's own browser; it is never worked around. */
+export function refusedHere({ status = 200, title = "" }) {
+  if (status === 401 || status === 403 || status === 429) return true;
+  return WALL.test(wordsOf(title));
+}

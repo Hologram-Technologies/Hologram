@@ -19,6 +19,21 @@ const labelOfNode = new WeakMap(); // drawn node -> label
 let root = null;
 let url = "";
 let drawnSheets = "";
+// A new page is first shown once its stylesheets have loaded, as a browser waits for them before its first paint, so it
+// never flashes unstyled; a sheet slower than WAIT_MS is not waited for.
+const WAIT_MS = 1500;
+const waitSheet = new CSSStyleSheet();
+waitSheet.replaceSync("html { visibility: hidden !important; }");
+let pageSheets = [];
+let waitingUntil = 0;
+const setSheets = () => { document.adoptedStyleSheets = performance.now() < waitingUntil ? [...pageSheets, waitSheet] : pageSheets; };
+function holdForSheets() {
+  const pending = [...document.querySelectorAll('link[rel~="stylesheet"]')].filter((l) => !l.sheet && !l.disabled && !l.dataset.holoDone && (!l.media || matchMedia(l.media).matches));
+  if (!pending.length) { waitingUntil = 0; setSheets(); return; }
+  for (const l of pending) if (!l.dataset.holoWatch) { l.dataset.holoWatch = "1"; const done = () => { l.dataset.holoDone = "1"; holdForSheets(); }; l.addEventListener("load", done, { once: true }); l.addEventListener("error", done, { once: true }); }
+  setSheets();
+}
+const startWaiting = () => { waitingUntil = performance.now() + WAIT_MS; setTimeout(() => { waitingUntil = 0; setSheets(); }, WAIT_MS); };
 const stat = { frames: 0, pieces: 0, bytes: 0, checkMs: 0, drawMs: 0, refused: 0 };
 
 // ---- building and patching by name
@@ -95,7 +110,8 @@ function draw() {
   patchChildren(doc, kids, null);
   if (doc.lastChild !== layer) doc.appendChild(layer); // last, so no drawn node's place moves
   const sheets = JSON.stringify(adopted);
-  if (sheets !== drawnSheets) { drawnSheets = sheets; document.adoptedStyleSheets = adopted.map((css) => { const s = new CSSStyleSheet(); try { s.replaceSync(css); } catch {} return s; }); }
+  if (sheets !== drawnSheets) { drawnSheets = sheets; pageSheets = adopted.map((css) => { const s = new CSSStyleSheet(); try { s.replaceSync(css); } catch {} return s; }); setSheets(); }
+  if (waitingUntil) holdForSheets();
   labelOfNode.set(doc, top);
 }
 
@@ -191,11 +207,12 @@ async function onFrame(event) {
   root = frame.root;
   url = frame.url;
   rememberRoot(url, root);
+  if (moved) startWaiting();
   draw();
   if (moved) scrollTo(0, 0);
   const t2 = performance.now();
   stat.frames += 1; stat.pieces += fresh.length; stat.bytes += event.data.length; stat.checkMs = t1 - t0; stat.drawMs = t2 - t1;
-  tell({ url, title: frame.title, ads: frame.ads, consent: frame.consent, download: frame.download, saved: frame.saved, frame: { pieces: fresh.length, bytes: event.data.length, checkMs: +stat.checkMs.toFixed(1), drawMs: +stat.drawMs.toFixed(1), captureMs: frame.captureMs, nameMs: frame.nameMs, behindMs: Date.now() - frame.at }, total: { ...stat, held: held.size } });
+  tell({ url, title: frame.title, ads: frame.ads, walled: frame.walled, consent: frame.consent, download: frame.download, saved: frame.saved, frame: { pieces: fresh.length, bytes: event.data.length, checkMs: +stat.checkMs.toFixed(1), drawMs: +stat.drawMs.toFixed(1), captureMs: frame.captureMs, nameMs: frame.nameMs, behindMs: Date.now() - frame.at }, total: { ...stat, held: held.size } });
 }
 const tell = (m) => { try { parent.postMessage({ type: "hologram.mirror", ...m }, location.origin); } catch {} };
 

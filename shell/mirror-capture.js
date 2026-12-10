@@ -10,12 +10,18 @@
   const nodeOf = new Map(); // id -> WeakRef(node)
   let dirty = new Set();
   let full = true;
+  const stat = { skipped: 0 };
   const id = (n) => { let i = idOf.get(n); if (!i) { i = next++; idOf.set(n, i); nodeOf.set(i, new WeakRef(n)); dirty.add(n); } return i; };
-  const owner = (n) => (n instanceof ShadowRoot ? n.host : n);
+  // A change is kept on the element that holds it: one inside a shadow root on its host, one beside <html> (a comment
+  // or node added to the document itself) on <html>.
+  const owner = (n) => (n instanceof ShadowRoot ? n.host : n.nodeType === 9 ? n.documentElement : n);
   const observer = new MutationObserver((records) => { for (const r of records) dirty.add(owner(r.target)); });
   const watch = (root) => { try { observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true }); } catch {} };
   const touch = (event) => { const t = event.composedPath?.()[0] ?? event.target; if (t && t.nodeType === 1) dirty.add(t); };
   for (const e of ["load", "input", "change"]) addEventListener(e, touch, true);
+  // Attaching a shadow root changes no node the observer sees, so the host is marked here and its root watched.
+  const attach = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (...args) { const root = attach.apply(this, args); dirty.add(this); if (!idOf.has(root)) { idOf.set(root, -1); watch(root); } return root; };
   // Rules a script inserts into a sheet change no node; the sheet's node is read again when they change.
   for (const m of ["insertRule", "deleteRule", "replace", "replaceSync"]) {
     const was = CSSStyleSheet.prototype[m];
@@ -30,12 +36,18 @@
   const URL_ATTRS = new Set(["href", "src", "poster", "action", "background", "data"]);
   const rulesOf = (sheet) => { try { return [...sheet.cssRules].map((r) => r.cssText).join("\n"); } catch { return null; } };
   const kidsOf = (list) => [...list].filter((c) => c.nodeType === 1 || c.nodeType === 3);
+  // A form's named fields can hide its own properties (a field named "attributes" or "childNodes"), so these are read
+  // through the prototypes, which a page cannot shadow on one element.
+  const attrNames = Element.prototype.getAttributeNames, attrOf = Element.prototype.getAttribute;
+  const childrenOf = Object.getOwnPropertyDescriptor(Node.prototype, "childNodes").get;
+  const nameOf = Object.getOwnPropertyDescriptor(Element.prototype, "localName").get;
 
   function record(n) {
     if (n.nodeType === 3) return ["t", n.data];
-    const tag = n.localName;
+    const tag = nameOf.call(n);
     const attrs = [];
-    for (const a of n.attributes) {
+    for (const name of attrNames.call(n)) {
+      const a = { name, value: attrOf.call(n, name) ?? "" };
       let v = a.value;
       if (URL_ATTRS.has(a.name) && v && !v.startsWith("#") && !v.startsWith("data:")) v = abs(v);
       else if (a.name === "srcset") v = v.split(",").map((s) => { const [u, ...rest] = s.trim().split(/\s+/); return [abs(u), ...rest].join(" "); }).join(", ");
@@ -47,7 +59,7 @@
     if ((tag === "input" || tag === "textarea") && n.type !== "password" && typeof n.value === "string") attrs.push(["value", n.value]);
     if (tag === "input" && (n.type === "checkbox" || n.type === "radio") && n.checked) attrs.push(["checked", ""]);
     if (tag === "style") return ["e", tag, attrs, [], null, (n.sheet && rulesOf(n.sheet)) ?? n.textContent];
-    const out = ["e", tag, attrs, kidsOf(n.childNodes).map(id), null];
+    const out = ["e", tag, attrs, kidsOf(childrenOf.call(n)).map(id), null];
     if (n.shadowRoot) {
       if (!idOf.has(n.shadowRoot)) { idOf.set(n.shadowRoot, -1); watch(n.shadowRoot); }
       out[4] = ["s", kidsOf(n.shadowRoot.childNodes).map(id), (n.shadowRoot.adoptedStyleSheets ?? []).map(rulesOf).filter(Boolean)];
@@ -65,9 +77,13 @@
     while (dirty.size) {
       const batch = dirty;
       dirty = new Set();
-      for (const n of batch) if (n.isConnected || n === d) changed[id(n)] = record(n);
+      for (const n of batch) {
+        if (!n || (n.nodeType !== 1 && n.nodeType !== 3) || !(n.isConnected || n === d)) continue;
+        // One node a page has made unreadable is left out; the rest of the page still streams.
+        try { changed[id(n)] = record(n); } catch { stat.skipped = (stat.skipped ?? 0) + 1; }
+      }
     }
-    const out = { full, root, changed, url: location.href, title: document.title };
+    const out = { full, root, changed, url: location.href, title: document.title, skipped: stat.skipped };
     if (sheetsChanged) { out.adopted = (document.adoptedStyleSheets ?? []).map(rulesOf).filter(Boolean); sheetsChanged = false; }
     full = false;
     return out;

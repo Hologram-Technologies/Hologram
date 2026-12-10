@@ -21,7 +21,7 @@ import { mayHold } from "./mirror-keep.mjs";
 import { deflateRawSync } from "node:zlib";
 import { writeFileSync, readFileSync as readSync } from "node:fs";
 import { requestKind, stopRequest } from "./mirror-block.mjs";
-import { BANNER, buttonKind, matchLinks, outlineOf, pressConsent } from "./mirror-q.mjs";
+import { BANNER, buttonKind, matchLinks, outlineOf, pressConsent, refusedHere } from "./mirror-q.mjs";
 import { stat as fileStat } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
 
@@ -128,7 +128,7 @@ await mkdir(profile, { recursive: true });
 const scale = Math.max(1, Math.min(3, Number(process.env.HOLOGRAM_MIRROR_SCALE ?? 2)));
 const FAST_HZ = 75;
 const pace = await readFile(new URL("./mirror-pace.js", import.meta.url), "utf8");
-let context = null, page = null, engineHz = 0;
+let context = null, page = null, engineHz = 0, closing = false, reviving = false;
 
 // ---- consent banners (mirror-q.mjs, after the model MirrorConsent.lex.tex): once a page has loaded, each frame's
 // consent banner, if any, is looked at; only a button whose words decline (reject, necessary only) is pressed, never
@@ -189,6 +189,11 @@ async function outlineNow() {
       if (!m && el.querySelector("p, li, h1, h2, h3, h4, h5, h6")) return; // a block holding blocks is read through them
       out.push({ heading: m ? Number(m[1]) : 0, text: text.slice(0, 20000) });
     });
+    // A page whose text sits in plain boxes, not paragraphs, is read as its visible lines.
+    if (out.reduce((n, b) => n + b.text.length, 0) < 400) {
+      const lines = (document.body?.innerText ?? "").split(/\n+/).map((s) => s.trim()).filter((s) => s.length > 1);
+      return lines.map((text) => ({ heading: 0, text: text.slice(0, 20000) }));
+    }
     return out;
   }).catch(() => []);
   return { url: page.url(), title: await page.title().catch(() => ""), ...outlineOf(blocks) };
@@ -199,7 +204,7 @@ async function startEngine(hz) {
   if (context && want === engineHz) return false;
   const at = page?.url();
   const size = page?.viewportSize() ?? { width: 1280, height: 800 };
-  if (context) await context.close().catch(() => {});
+  if (context) { closing = true; await context.close().catch(() => {}); closing = false; }
   engineHz = want;
   context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: size, deviceScaleFactor: scale,
     // The device's own GPU draws the engine's pages (WebGL, video), as it does in the person's browser.
@@ -212,6 +217,14 @@ async function startEngine(hz) {
   page.on("framenavigated", (f) => { if (f === page.mainFrame()) { stat.stopped = 0; stat.consent = null; blockFor(f.url()); } });
   page.on("load", () => { setTimeout(() => consentPass().then(() => look(true)).catch(() => {}), 800); setTimeout(() => consentPass().catch(() => {}), 3000); });
   page.on("download", (d) => takeDownload(d).catch(() => {}));
+  page.on("response", (res) => { if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) stat.status = res.status(); });
+  // A page that crashes (a heavy page running the engine out of memory) or closes on its own is opened again at the same
+  // address, in a new engine, so the person sees the page come back rather than a frozen one.
+  const mine = page;
+  const revive = (why) => { if (closing || page !== mine || reviving) return; reviving = true; stat.revived = (stat.revived ?? 0) + 1; stat.lookError = why;
+    const hz = engineHz; engineHz = -1; startEngine(hz).then(() => { tiles.reset(); setTimeout(() => look(true), 300); }).catch(() => {}).finally(() => { reviving = false; }); };
+  page.on("crash", () => revive("the page crashed; opened again"));
+  page.on("close", () => revive("the page closed; opened again"));
   await blockFor(page.url());
   // Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
   // it has loaded, the whole page is read again (unchanged parts keep their names, so the frame carries only what differs).
@@ -319,6 +332,7 @@ async function look(force = false) {
   // A read that has not answered in 2 s is given up (the page may be busy or gone), so the next one can start.
   stat.lookAt = Date.now();
   try { got = await Promise.race([page.evaluate((f) => (window.__holoCapture ? window.__holoCapture(f) : null), force), new Promise((_, no) => setTimeout(() => no(new Error("read took over 2 s")), 2000))]); } catch (error) { stat.lookError = String(error?.message ?? error).slice(0, 120); return; }
+  stat.lookError = null;
   if (!got?.changed) return;
   const t1 = performance.now();
   take(got);
@@ -347,7 +361,7 @@ function send(viewer) {
     stack.push(...piece.kids);
   }
   const host = hostOf(current.url);
-  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, consent: stat.consent ?? null, download: held ? { name: held.name, host: held.host, bytes: held.bytes } : null, saved: stat.saved ?? null, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
+  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, walled: refusedHere({ status: stat.status, title: current.title }), consent: stat.consent ?? null, download: held ? { name: held.name, host: held.host, bytes: held.bytes } : null, saved: stat.saved ?? null, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
   stat.frames += 1; stat.pieces += Object.keys(nodes).length; stat.bytes += frame.length;
   viewer.res.write(`data: ${frame}\n\n`);
 }

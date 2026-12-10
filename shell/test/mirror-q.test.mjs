@@ -49,3 +49,13 @@ test("a page becomes parts with a brief of first sentences", () => {
   const long = outlineOf([{ heading: 2, text: "Long" }, { heading: 0, text: Array(1300).fill("word").join(" ") }], { most: 600 });
   assert.deepEqual(long.parts.map((p) => p.words), [600, 600, 100]);
 });
+
+test("a site's refusal of an automated browser is known by status or a title that is only a refusal", async () => {
+  const { refusedHere } = await import("../mirror-q.mjs");
+  assert.equal(refusedHere({ status: 403, title: "IMDb" }), true);
+  assert.equal(refusedHere({ status: 429, title: "" }), true);
+  assert.equal(refusedHere({ status: 200, title: "Pardon Our Interruption..." }), true);
+  assert.equal(refusedHere({ status: 200, title: "Just a moment..." }), true);
+  assert.equal(refusedHere({ status: 200, title: "Access denied: how a court ruled on data" }), false);
+  assert.equal(refusedHere({ status: 200, title: "The Verge" }), false);
+});
