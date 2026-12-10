@@ -84,5 +84,6 @@ const WALL = /^(pardon our interruption|just a moment|attention required|access 
  * page is said plainly and opened in the person's own browser; it is never worked around. */
 export function refusedHere({ status = 200, title = "" }) {
   if (status === 401 || status === 403 || status === 429) return true;
-  return WALL.test(wordsOf(title));
+  // The check may carry the site's name beside it ("Bloomberg - Are you a robot?"): each part is tried alone.
+  return String(title).split(/\s[-|–—:]\s/).some((part) => WALL.test(wordsOf(part)));
 }

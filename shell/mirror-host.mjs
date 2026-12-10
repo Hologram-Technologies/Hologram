@@ -199,7 +199,9 @@ async function outlineNow() {
   return { url: page.url(), title: await page.title().catch(() => ""), ...outlineOf(blocks) };
 }
 const engineOf = (hz) => (hz > FAST_HZ ? Math.min(240, Math.round(hz)) : 60);
-async function startEngine(hz) {
+let starting = Promise.resolve();
+function startEngine(hz) { const run = startEngineNow(hz); starting = run.catch(() => {}); return run; }
+async function startEngineNow(hz) {
   const want = engineOf(hz);
   if (context && want === engineHz) return false;
   const at = page?.url();
@@ -361,7 +363,10 @@ function send(viewer) {
     stack.push(...piece.kids);
   }
   const host = hostOf(current.url);
-  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, walled: refusedHere({ status: stat.status, title: current.title }), consent: stat.consent ?? null, download: held ? { name: held.name, host: held.host, bytes: held.bytes } : null, saved: stat.saved ?? null, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
+  // A page the engine could not reach lands on the engine's own error page; the person's address is kept, and the
+  // Browser says the site did not answer.
+  const unreached = current.url.startsWith("chrome-error:");
+  const frame = JSON.stringify({ root: current.root, nodes, url: unreached ? (wanted ?? current.url) : current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, walled: unreached ? "unreached" : refusedHere({ status: stat.status, title: current.title }) ? "refused" : false, consent: stat.consent ?? null, download: held ? { name: held.name, host: held.host, bytes: held.bytes } : null, saved: stat.saved ?? null, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
   stat.frames += 1; stat.pieces += Object.keys(nodes).length; stat.bytes += frame.length;
   viewer.res.write(`data: ${frame}\n\n`);
 }
@@ -370,12 +375,25 @@ let looking = false;
 setInterval(async () => { if (looking || !viewers.size) return; looking = true; try { await look(); } finally { looking = false; } }, EVERY_MS);
 
 const https = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : null; } catch { return null; } };
+// A failed opening, said plainly: the network's own code, without the engine's call log.
+const plainly = (error) => { const m = String(error?.message ?? error); const code = /net::(ERR_[A-Z0-9_]+)/.exec(m)?.[1]; return Object.assign(new Error(code ? `the site did not answer (${code})` : m.split("\n")[0]), { status: error?.status }); };
+// An opening cut short because the engine was restarting (a new screen rate, or a crashed page coming back) is made
+// again once the engine is up.
 async function open(url) {
+  try { return await openOnce(url); }
+  catch (error) {
+    if (!/has been closed|Target closed/.test(String(error?.message))) throw plainly(error);
+    await starting;
+    try { return await openOnce(url); } catch (again) { throw plainly(again); }
+  }
+}
+async function openOnce(url) {
   const to = https(url);
   if (!to) throw Object.assign(new Error("only a web address opens"), { status: 400 });
   // The newest address asked for wins. An opening cut short (ERR_ABORTED: another opening began, or the page went
   // elsewhere on its own) is tried once more if it is still the newest asked for.
   const mine = (opening += 1);
+  wanted = to;
   stat.stopped = 0;
   await blockFor(to);
   try { await page.goto(to, { waitUntil: "commit", timeout: 30000 }); }
@@ -388,6 +406,7 @@ async function open(url) {
   }
 }
 let opening = 0;
+let wanted = null; // the address last asked for
 let screenDecided = false;
 async function element(drawnPath) {
   const id = idAt(drawnPath, current.rootId);

@@ -508,7 +508,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     // A site that refuses an automated browser is said plainly, with the page one click away in the person's own browser.
     let w = bar.querySelector(".aside-refused");
     if (!tab.walled) w?.remove();
-    else if (!w) { w = el("a", { class: "aside-mode aside-refused", href: tab.url, target: "_blank", rel: "noopener", text: "This site refuses automated browsers · open in your browser", title: "The site answered the engine with a refusal or a check. Hologram does not work around it." }); b.before(w); }
+    else if (!w) { w = el("a", { class: "aside-mode aside-refused", href: tab.url, target: "_blank", rel: "noopener" }); b.before(w); }
+    if (w) {
+      w.textContent = tab.walled === "unreached" ? "This site did not answer the engine · open in your browser" : "This site refuses automated browsers · open in your browser";
+      w.title = tab.walled === "unreached" ? "The site cut the engine's connection. Hologram does not work around it." : "The site answered the engine with a refusal or a check. Hologram does not work around it.";
+    }
     if (w) w.href = tab.url ?? "";
     // A download is held until the person says save or discard.
     let d = bar.querySelector(".aside-download");
@@ -530,14 +534,21 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const entry = [...FRAMES].find(([, f]) => f.contentWindow === event.source);
     const tab = entry && tabs.find((t) => t.id === entry[0]);
     if (!tab) return;
-    if (m.refused && tabs[active] === tab) { const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `not shown: ${m.refused}`; return; }
+    if (m.refused && tabs[active] === tab) {
+      const said = body.querySelector(".aside-path.live > span");
+      if (said) said.replaceChildren(`Not shown: ${m.refused} · `, el("a", { href: tab.url ?? "", target: "_blank", rel: "noopener", text: "open in your browser" }));
+      return;
+    }
     if (!m.url) return;
-    const first = !tab.live;
+    let first = !tab.live;
+    // A page the person moved to inside the tab (a link, back, forward): its own time is not known here, so none is shown.
+    const moved = Boolean(tab.url) && m.url !== tab.url && !first;
     if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
+    if (moved) { tab.live = { ms: null }; first = true; }
     if (m.title) tab.title = String(m.title).slice(0, 80);
-    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.walled = m.walled === true; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
-    if (first) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
-    if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = `live · ${tab.live.ms} ms · mirrored`; }
+    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.walled = m.walled || false; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
+    if (first && !tab.live) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
+    if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = tab.live.ms == null ? "live · mirrored" : `live · ${tab.live.ms} ms · mirrored`; }
     paintStrip();
   });
   const placeNative = () => {
@@ -602,7 +613,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (tab.fresh) { tab.fresh = false; tab.live = null; tab.loading = performance.now(); if (native) native.reload({ id: tab.id }).catch(() => {}); else if (viaMirror()) frame.src = frame.src; else frame.src = tab.url; }
     showFrame(tab);
     const said = el("div", { class: "aside-path live", role: "status" },
-      el("span", { text: tab.live ? `live · ${tab.live.ms} ms` : "loading…" }), el("span", { class: "spacer" }),
+      el("span", { text: !tab.live ? "loading…" : tab.live.ms == null ? "live" : `live · ${tab.live.ms} ms` }), el("span", { class: "spacer" }),
       el("button", { type: "button", class: "aside-mode", title: "Read this page as Hologram draws it: Q can rewrite it for you", text: "Reader view", on: { click: () => { tab.mode = "reader"; draw(); } } }));
     if (frame) frame.title = tab.title ?? "Web page";
     return el("div", { class: "aside-preview aside-live-tab" }, said);

@@ -58,4 +58,6 @@ test("a site's refusal of an automated browser is known by status or a title tha
   assert.equal(refusedHere({ status: 200, title: "Just a moment..." }), true);
   assert.equal(refusedHere({ status: 200, title: "Access denied: how a court ruled on data" }), false);
   assert.equal(refusedHere({ status: 200, title: "The Verge" }), false);
+  assert.equal(refusedHere({ status: 200, title: "Bloomberg - Are you a robot?" }), true);
+  assert.equal(refusedHere({ status: 200, title: "Robots - Are you a robot fan? | Blog" }), false);
 });
