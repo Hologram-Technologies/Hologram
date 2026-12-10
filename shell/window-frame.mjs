@@ -1101,11 +1101,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // that page, which shows them over itself. The frame's own dialog closes first.
   // While that page shows its settings, the home's clock and tiles are not drawn over them.
   let keysOpen = false;
+  // The frame's tab kinds the chat page shows itself, by that page's own name for each.
+  const REAL = { Changes: "changes", Files: "file", Terminal: "terminal" };
+  let qReady = false, realTold = false;
   window.addEventListener("message", (event) => {
-    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "settings") return;
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "keys" && event.data.type !== "chats")) return;
+    // The chat page's first word says it listens: what it should show is said again then.
+    if (event.data.type === "chats") { if (!qReady) { qReady = true; if (view) draw(); } return; }
     keysOpen = event.data.open === true; if (view) draw();
   });
-  const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "settings" }, location.origin); q?.focus(); };
+  const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin); q?.focus(); };
   const askQ = (text) => { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin); q?.focus(); };
   const notice = (iconName, heading, text, actions = []) => {
     const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
@@ -1195,6 +1200,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
     if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
+    // A tab whose view the chat page has for real (its changes, files and terminal) is shown by that page, beside the
+    // chat or instead of it: the frame gives it the whole of the main region and says which kind.
+    const real = q && kind && v.panelMode !== MODE.beside ? REAL[kindSay(kind)] ?? null : null;
+    app.toggleAttribute("data-real", Boolean(real));
+    if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind; askPage.classList.toggle("named", browsingNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));

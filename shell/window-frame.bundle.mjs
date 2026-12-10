@@ -14499,14 +14499,23 @@ ${state}`));
   const pages = /* @__PURE__ */ new Map();
   const here2 = /* @__PURE__ */ new Set();
   let keysOpen = false;
+  const REAL = { Changes: "changes", Files: "file", Terminal: "terminal" };
+  let qReady = false, realTold = false;
   window.addEventListener("message", (event) => {
-    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "settings") return;
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "keys" && event.data.type !== "chats") return;
+    if (event.data.type === "chats") {
+      if (!qReady) {
+        qReady = true;
+        if (view) draw();
+      }
+      return;
+    }
     keysOpen = event.data.open === true;
     if (view) draw();
   });
   const openKeys2 = () => {
     send(ON.close);
-    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "settings" }, location.origin);
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin);
     q?.focus();
   };
   const askQ = (text3) => {
@@ -14667,6 +14676,12 @@ ${state}`));
     const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named3 = kind ? titleOf(heldNow()) : "";
     if (differs3("address", place, named3)) addrText.replaceChildren(...named3 && named3.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named3] : [place]);
     tellSubject();
+    const real = q && kind && v.panelMode !== MODE.beside ? REAL[kindSay(kind)] ?? null : null;
+    app.toggleAttribute("data-real", Boolean(real));
+    if (q && (differs3("real", real, v.panelMode) || !realTold)) {
+      realTold = qReady;
+      q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin);
+    }
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind;

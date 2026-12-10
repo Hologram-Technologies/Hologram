@@ -348,8 +348,12 @@
     .aside-hold { flex-wrap: wrap; }
   }
   /* Framed by Hologram's window frame (agents.mjs FRAMED): the chat alone; the frame draws the column, the strip and the panel. */
-  body.framed, body.framed.aside-open, body.framed.aside-wide, body.framed.side-hidden { grid-template-columns: minmax(0, 1fr); background: var(--tone-talk, #181818); }
-  body.framed #side, body.framed #top, body.framed #aside { display: none; }
+  body.framed, body.framed.aside-wide, body.framed.side-hidden { grid-template-columns: minmax(0, 1fr); background: var(--tone-talk, #181818); }
+  body.framed.aside-open { grid-template-columns: minmax(0, 1fr) minmax(20rem, var(--aside-w, 50%)); }
+  body.framed.aside-open.aside-wide { grid-template-columns: minmax(0, 1fr); }
+  body.framed #side, body.framed #top { display: none; }
+  /* Framed, the frame's strip is the one tab strip: the panel's own is not shown. */
+  body.framed #aside .aside-tabs { display: none; }
   /* Framed, the settings fill the page: the column they stand beside elsewhere is not shown. */
   body.framed #settings { inset: 0; }
   html[data-theme="light"] { --bg: #ffffff; --surface: #f6f5f1; --surface-2: #eeece6; --surface-3: #e4e1d9; --line: #e2dfd6; --line-strong: #cfcbc0; --text: #1b1b19; --text-2: #55534d; --muted: #8d8a82; --faint: #a9a69e; --accent: #2f6fde; color-scheme: light; }

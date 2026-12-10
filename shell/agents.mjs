@@ -118,7 +118,10 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
   // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
   // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
-  if (event.data.type === "settings") { $("customize").click(); return; }
+  if (event.data.type === "keys") { $("customize").click(); return; }
+  // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
+  // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
+  if (event.data.type === "panel") { const kind = event.data.kind; if (["changes", "file", "terminal", "session", "preview"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
@@ -980,7 +983,7 @@ $("pick-back").addEventListener("pointerdown", closePick);
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
 // Framed, the frame is told while the settings are shown, so nothing of its own is drawn over them.
-const tellSettings = (open) => { if (FRAMED) window.parent.postMessage({ hologramFrame: 1, type: "settings", open }, location.origin); };
+const tellSettings = (open) => { if (FRAMED) window.parent.postMessage({ hologramFrame: 1, type: "keys", open }, location.origin); };
 $("customize").addEventListener("click", async () => {
   $("settings").hidden = false; tellSettings(true);
   settingsOpened ??= (async () => {
