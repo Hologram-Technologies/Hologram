@@ -32,6 +32,7 @@ api.mjs
 asked.mjs
 backing.mjs
 blocking.mjs
+bundle-fresh.mjs
 cluster.mjs
 console.html
 derived.mjs
