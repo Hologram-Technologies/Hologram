@@ -1,6 +1,0 @@
-name = "PrismHolospaceSkillKernel"
-version = "0.1.0"
-defaultTargets = ["PrismHolospaceSkillKernel"]
-
-[[lean_lib]]
-name = "PrismHolospaceSkillKernel"

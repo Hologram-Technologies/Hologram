@@ -366,8 +366,7 @@
         if (!m.streamed && !m.says?.length) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
         thread.append(live);
       }
-      // An error the host can mend in one step (no model chosen yet) carries that step as one button.
-      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert" }, m.text, m.action ? [" ", el("button", { class: "btn action", text: m.action.label, on: { click: () => vscode.postMessage({ type: m.action.type }) } })] : []));
+      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert", text: m.text }));
       else if (m.role === "note") thread.append(el("div", { class: "notice restored", text: m.text }));
     }
     const helping = helpersCard();
@@ -577,7 +576,7 @@
       const at = tabOf(m.id) ?? state.tabs[state.tab]; // the chat that asked, in front or not
       const user = [...at.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
       if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
-      const said = m.type === "error" ? { role: "error", text: m.message, ...(m.action && typeof m.action.label === "string" && typeof m.action.type === "string" ? { action: { label: m.action.label, type: m.action.type } } : {}) }
+      const said = m.type === "error" ? { role: "error", text: m.message }
         : { role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null };
       // The answer goes where its progress was: under its own question, above anything queued after it.
       const was = at.thread.findIndex((x) => x.role === "thinking" && x.id === m.id);

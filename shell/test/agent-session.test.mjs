@@ -167,7 +167,7 @@ test("a model granted after the session began is the one Auto calls", async () =
   const branch = await openBranch({ kernels, store, live, session: "s9" });
   const granted = [];
   const s = agentSession({ kernels, vault, store, live, branch, tools: agentTools({ kernels, branch, store }), memo: createMemo({ kernels }), model: { provider: null, grant: null }, session: "s9", settings: { allowed: "read", budget: { left: 1e9 }, modelsNow: async () => granted } });
-  await assert.rejects(s.chat("Hello?"), (e) => e.code === "agent.model" && /No model is chosen yet/.test(e.message));
+  await assert.rejects(s.chat("Hello?"), (e) => e.code === "agent.model" && /No model is granted yet/.test(e.message));
   granted.push({ model: "claude-opus-5-5", provider: "anthropic", secret: "anthropic", providerClass: "standard" });
   const out = await s.chat("Hello?");
   assert.equal(out.answer, "Granted and answering.");

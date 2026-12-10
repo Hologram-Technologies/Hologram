@@ -36,13 +36,11 @@ export async function callModel({ kernels, vault, store, provider, grant, pack, 
   // The refusal says what to do next. With no model granted the word's answer alone ("invalid") told a person on
   // their first message nothing: it is said in plain words first, and the word's answer after it.
   if (answer !== "call") {
-    // The word's answer is kept on the error (answer), not put in the person's words.
-    const none = !(grant && grant.model);
-    const why = none ? "No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again."
-      : within === "over" ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow."
+    const why = !(grant && grant.model) ? "No model is granted yet, so nothing was sent. Open Customize and grant the model that runs in this tab (no key, fetched once), or seal a key for a provider and grant one of its models; then send this again"
+      : within === "over" ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow"
       : null;
     const recovery = typeof budget.refusal === "function" && within === "over" ? budget.refusal() : null;
-    refuse("agent.model", why ?? `the model word answered ${answer}`, { answer, ...(none ? { need: "model" } : {}), ...(recovery ? { recovery } : {}) });
+    refuse("agent.model", why ? `${why} (the model word answered ${answer}).` : `the model word answered ${answer}`, { answer, ...(recovery ? { recovery } : {}) });
   }
   // The system text and the pack go as two parts, the stable one first, and the stable prefix (tools, instructions,
   // rules) is named by its κ, so a provider's prefix cache holds it across packs (agent-prefix.mjs). The model in the
