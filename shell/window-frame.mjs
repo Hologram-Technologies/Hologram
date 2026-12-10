@@ -758,7 +758,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
   const home = el("div", { id: "home", hidden: "" },
     el("div", { class: "top" }, dial, greet),
-    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND.browser)), quick(words("Machines"), () => openKind(KIND.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))), tiles, dots);
+    el("div", { class: "quicks" }), tiles, dots);
   // Q's orb, on the desktop only: pressed, it puts the caret in Q's box. The person can drag it anywhere on the
   // desktop, and hide it with the small button that shows on it; hidden, a round button beside the others brings it
   // back. Where it is, and whether it is hidden, are kept on this device.
