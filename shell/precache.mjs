@@ -34,7 +34,13 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 const LATER_PAGES = ["names.html", "machines.html"];
 const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs"];
 const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
-const LATER = [...LATER_PAGES, ...LATER_KERNELS, "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+// An outside agent and the Linux machine (home.mjs, "Connect an agent to Linux…"): the bridge's modules are one bundle,
+// agent-page.bundle.mjs, loaded only when the person asks. The app's release is exactly these lists, so a file a page
+// loads later and that is named in none of them is not in the app at all: the app answered "Failed to fetch
+// dynamically imported module" for this one (test/release-imports.test.mjs holds every such import to these lists).
+// holospace.bundle.mjs is the same kind: the library's bundle (bundle.mjs), which home.mjs loads for its boot check and
+// the desk's runtime only when asked. It is 1.2 MB, so it is kept when first used and not fetched before the page is up.
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
