@@ -10,7 +10,6 @@
 // style sheet's.
 import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
-import { savedTheme } from "./wallpaper.mjs";
 import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet, openFit, openKeys } from "./desk-kernel.mjs";
 import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
@@ -1380,6 +1379,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
 
   send(ON.sized, Math.round(width()), host);
   // The look kept on this device, by name; none kept is Immersive, as on the home page.
-  send(ON.theme, THEME[savedTheme()] ?? THEME.dark);
+  // The look a person chose is kept; until they choose, the frame is dark and plain. The picture is a choice, not the start.
+  let keptTheme = null;
+  try { keptTheme = localStorage.getItem(KEPT); } catch { /* no store: dark */ }
+  send(ON.theme, THEME[keptTheme] ?? THEME.dark);
   return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
