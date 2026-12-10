@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hologram: the screen's scale
+Exec=/usr/local/bin/holo-scale
+NoDisplay=true
+X-KDE-autostart-phase=1

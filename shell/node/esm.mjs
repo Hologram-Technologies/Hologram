@@ -61,14 +61,37 @@ export function esmLoader({ resolver, core, requireFile, readFile, keepAlive = (
   // path -> { url, names: [[exported, local]] }: the shell a cycle imports in place of a module still being written.
   const shells = new Map();
   const quote = (name) => (IDENTIFIER.test(name) ? name : JSON.stringify(name));
+  // `export * from` (not `export * as name from`).
+  const isStar = (source, i) => i.d === -1 && /^export\s*\*(?!\s*as\b)/.test(source.slice(i.ss, i.se));
+  // Every name a module exports, its `export *` followed: read from the text, nothing run but a CommonJS module re-exported.
+  function starNames(path, seen = new Set()) {
+    if (seen.has(path)) return [];
+    seen.add(path);
+    const source = readFile(path);
+    const [imports, exports] = parse(source, path);
+    const out = new Set(exports.map((x) => x.n));
+    for (const i of imports) {
+      if (!isStar(source, i)) continue;
+      let names = [];
+      try {
+        const found = resolved(i.n, path);
+        if (found.kind === "builtin") names = Object.keys(core(found.name.replace(/^node:/, "")) ?? {});
+        else if (found.format === "module") names = starNames(found.path, seen);
+        else if (found.format === "commonjs") names = exportable(Object.keys(requireFile(found.path) ?? {}));
+      } catch { /* a module that cannot be read gives no names here; loading it reports the failure */ }
+      for (const n of names) if (n !== "default") out.add(n);
+    }
+    return [...out];
+  }
   function shellOf(path, stack) {
     if (shells.has(path)) return shells.get(path).url;
     const source = readFile(path);
     const [imports, exports] = parse(source, path);
-    if (imports.some((i) => i.d === -1 && /^export\s*\*/.test(source.slice(i.ss, i.se)))) throw failure("ERR_ESM_CYCLE", `${path} imports itself through ${[...stack].slice([...stack].indexOf(path)).join(" -> ")}, and re-exports with export *; that cycle is not run here yet`);
-    const names = exports.map((x, i) => [x.n, x.ln, `e${i}`]);
+    const own = new Set(exports.map((x) => x.n));
+    const starred = starNames(path).filter((n) => !own.has(n));
+    const names = [...exports.map((x, i) => [x.n, x.ln, `e${i}`]), ...starred.map((n, i) => [n, null, `s${i}`])];
     const text = `let ${names.length ? names.map(([, , v]) => v).join(", ") : "_"};\n${names.length ? `export { ${names.map(([n, , v]) => `${v} as ${quote(n)}`).join(", ")} };\n` : ""}export function __holospaceSet(m) { ${names.map(([n, , v]) => `if (${JSON.stringify(n)} in m) ${v} = m[${JSON.stringify(n)}];`).join(" ")} }\n//# sourceURL=${path}?cycle`;
-    const shell = { url: urlOf(text), names: names.filter(([, local]) => local) };
+    const shell = { url: urlOf(text), names: names.filter(([, local]) => local), starred };
     shells.set(path, shell);
     return shell.url;
   }
@@ -83,10 +106,13 @@ export function esmLoader({ resolver, core, requireFile, readFile, keepAlive = (
       const source = readFile(path);
       const [imports] = parse(source, path);
       const edits = [];
+      const starUrls = [];
       const next = new Set(stack).add(path);
       for (const i of imports) {
         if (i.d === -1) {
-          edits.push([i.s, i.e, target(resolved(i.n, path), next)]);
+          const to = target(resolved(i.n, path), next);
+          edits.push([i.s, i.e, to]);
+          if (isStar(source, i)) starUrls.push(to);
           // An import attribute (with { type: "json" }) goes: what the specifier now names is a JavaScript module.
           if (i.a > -1) { const close = source.indexOf("}", i.a); if (close > i.e) edits.push([i.e + 1, close + 1, ""]); }
         }
@@ -99,9 +125,11 @@ export function esmLoader({ resolver, core, requireFile, readFile, keepAlive = (
       // not yet initialised is left), and again as it ends.
       const shell = shells.get(path);
       if (shell) {
-        const sync = `function __holospaceSync() { const m = {}; ${shell.names.map(([n, local]) => `try { m[${JSON.stringify(n)}] = ${local}; } catch {}`).join(" ")} __holospaceSet(m); }`;
+        const stars = shell.starred.length ? starUrls : [];
+        const fromStars = stars.map((_, k) => `for (const n of ${JSON.stringify(shell.starred)}) { try { if (n in __holospaceStar${k}) m[n] = __holospaceStar${k}[n]; } catch {} }`).join(" ");
+        const sync = `function __holospaceSync() { const m = {}; ${fromStars} ${shell.names.map(([n, local]) => `try { m[${JSON.stringify(n)}] = ${local}; } catch {}`).join(" ")} __holospaceSet(m); }`;
         const at = text.startsWith("#!") ? text.indexOf("\n") + 1 : 0;
-        text = `${text.slice(0, at)}import { __holospaceSet } from ${JSON.stringify(shell.url)}; __holospaceSync();\n${text.slice(at)}\n;__holospaceSync();\n${sync}`;
+        text = `${text.slice(0, at)}import { __holospaceSet } from ${JSON.stringify(shell.url)}; ${stars.map((u, k) => `import * as __holospaceStar${k} from ${JSON.stringify(u)};`).join(" ")} __holospaceSync();\n${text.slice(at)}\n;__holospaceSync();\n${sync}`;
       }
       text += `\n//# sourceURL=${path}`;
     }

@@ -102,3 +102,10 @@ Feature: holospace
     When prism-code check proves its 8 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with appapi are answered by the runtime kernel, by HolospaceAppapi
+
+  @HK-41 @build
+  Scenario: A module file is read as an ES module only when it is .mjs, or .js under a package whose type is module; as JSON only when it is .json; and as CommonJS otherwise, as Node reads it
+    Given the model in app/src/HolospaceFormatProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with format are answered by the runtime kernel, by HolospaceFormat

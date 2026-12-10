@@ -13,7 +13,7 @@ import { decisionTable } from "../resolve.mjs";
 import { createVfs } from "../vfs.mjs";
 import { kernels } from "./helpers.mjs";
 
-const table = await decisionTable((line) => kernels.resolve.decide(line));
+const table = await decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
 
 async function ours(files, argv) {
   const vfs = createVfs();
@@ -40,6 +40,16 @@ test("the vendored lexer is the file VENDOR.md names, by its BLAKE3 label", () =
 });
 
 const PROGRAMS = {
+  "a default export named inside an export list, required from CommonJS": {
+    "main.cjs": `const m = require("./m.mjs");\nconsole.log(typeof m.default, new m.default().name, m.other, Object.keys(m).sort().join());`,
+    "m.mjs": `class Thing { get name() { return "thing"; } }\nconst other = 2;\nexport { other, Thing as default };`,
+  },
+  "an import cycle back to a module that re-exports with export *": {
+    "main.mjs": `import { viaB, one, fa, two } from "./index.mjs";\nconsole.log(viaB(), one, fa(), two);`,
+    "index.mjs": `export * from "./a.mjs";\nexport * from "./b.mjs";\nexport const two = 2;`,
+    "a.mjs": `export const one = 1;\nexport function fa() { return "a"; }`,
+    "b.mjs": `import { fa, one, two } from "./index.mjs";\nexport const viaB = () => fa() + one + typeof two;`,
+  },
   "imports, exports, re-exports, top-level await": {
     "main.mjs": `
 import greet, { name, twice } from "./lib.mjs";
@@ -116,8 +126,4 @@ test("an import cycle among ES modules runs as Node runs it: evaluation order, h
   }, ["main.mjs"]);
   assert.equal(cycle.code, 0, cycle.err);
   assert.equal(cycle.out, "odd runs\neven runs\nmain true true 3 even:odd3\n");
-  // A cycle back to a module that re-exports with export * is still refused.
-  const star = await ours({ "main.mjs": `import "./a.mjs";`, "a.mjs": `import "./b.mjs";\nexport * from "./c.mjs";`, "b.mjs": `import "./a.mjs";`, "c.mjs": `export const c = 1;` }, ["main.mjs"]);
-  assert.equal(star.code, 1);
-  assert.match(star.err, /ERR_ESM_CYCLE|export \*/);
 });

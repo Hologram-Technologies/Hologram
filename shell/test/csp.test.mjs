@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { listed } from "../precache.mjs";
+import { siteFiles } from "./site-files.mjs";
 import { VIEW_POLICY } from "../view.mjs";
 import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
@@ -20,7 +21,7 @@ const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html",
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
   const workflow = await text("../.github/workflows/pages.yml");
-  const copied = [...workflow.matchAll(/^\s*(?:mkdir -p \S+ && )?cp -r (.+) _site\/\S*$/gm)].flatMap(([, list]) => list.trim().split(/\s+/));
+  const copied = [...siteFiles(), ...[...workflow.matchAll(/^\s*(?:mkdir -p \S+ && )?cp -r (.+) _site\/\S*$/gm)].flatMap(([, list]) => list.trim().split(/\s+/))];
   const pages = [];
   const walk = async (path) => {
     for (const entry of await readdir(join(root, path), { withFileTypes: true })) {
@@ -58,9 +59,13 @@ test("every page the site publishes opens its head with its policy", async () =>
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
-    // The charset is still in the first 1024 bytes, where a browser looks for it before it parses.
-    const at = Buffer.from(html).indexOf(Buffer.from('<meta charset="utf-8">'));
-    assert.ok(at >= 0 && at < 1024, `${page}: its charset is within its first 1024 bytes`);
+    // A browser settles the encoding before it parses: from a byte-order mark at the very start of the file (which
+    // the HTML standard puts before everything else), or else from a charset in the first 1024 bytes. A page whose
+    // policy is too long for the second begins with the first; either way the charset is still written.
+    const bytes = await readFile(join(root, page));
+    const at = bytes.indexOf(Buffer.from('<meta charset="utf-8">'));
+    const marked = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+    assert.ok(at >= 0 && (marked || at < 1024), `${page}: its encoding is settled by a byte-order mark, or by a charset within its first 1024 bytes`);
   }
 });
 

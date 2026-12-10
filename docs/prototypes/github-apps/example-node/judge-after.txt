@@ -1,0 +1,11 @@
+ kernel opened in 2078 ms; judged in 80 ms; refusal: null
+proved  Demo.Model.a_page_app_starts_no_machine [decide] proved, on fewer axioms than declared
+proved  Demo.Model.an_unknown_kind_is_refused [decide] proved, on fewer axioms than declared
+proved  Demo.Model.a_folder_with_only_a_page_is_a_page_app [decide] proved, on fewer axioms than declared
+proved  Demo.Model.a_grant_never_passes_the_cap [linear_arithmetic] proved
+proved  Demo.Model.a_build_step_names_no_host [decide] proved, on fewer axioms than declared
+proved  Demo.Model.a_step_naming_a_host_outside_the_list_is_not_listed [decide] proved, on fewer axioms than declared
+proved  Demo.Model.a_shell_program_runs_in_the_machine [decide] proved, on fewer axioms than declared
+proved  Demo.Model.a_shell_program_plan_names_no_host [decide] proved, on fewer axioms than declared
+proved  Demo.Model.every_kind_reaches_only_its_listed_hosts_and_only_while_it_installs [decide] proved, on fewer axioms than declared
+proved  Demo.Model.this_plan_reaches_only_listed_hosts [decide] proved, on fewer axioms than declared

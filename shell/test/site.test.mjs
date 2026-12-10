@@ -1,4 +1,4 @@
-// What the site publishes (.github/workflows/pages.yml copies the shell's files by name) holds every module its pages
+// What the site publishes (.github/workflows/pages.yml copies the shell's files site-files.txt names) holds every module its pages
 // and public modules reach: each relative import, static or dynamic, followed from the entries below, must be a file
 // the workflow copies or one inside a folder it copies. A module left off the list loads in every test here and
 // fails only on the published site.
@@ -7,11 +7,12 @@ import { readFileSync, existsSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { siteFiles } from "./site-files.mjs";
 
 const shell = fileURLToPath(new URL("../", import.meta.url));
 const workflow = readFileSync(join(shell, "..", ".github", "workflows", "pages.yml"), "utf8");
-// Every `cp -r <names> _site/...` of the assemble step: what it names is published.
-const copied = new Set([...workflow.matchAll(/cp -r ([^\n]*?) _site\/\S*/g)].flatMap((m) => m[1].split(/\s+/)));
+// What site-files.txt lists, and every `cp -r <names> _site/...` of the assemble step: what they name is published.
+const copied = new Set([...siteFiles(), ...[...workflow.matchAll(/cp -r ([^\n]*?) _site\/\S*/g)].flatMap((m) => m[1].split(/\s+/))]);
 // ide-voice.mjs is an entry of its own: the home (agents.mjs) loads it at the first press, by an address its bundle
 // does not carry, so no import names it there.
 const ENTRIES = ["index.html", "console.html", "space.html", "project.html", "api.mjs", "sdk.mjs", "project.mjs", "ide-voice.mjs"];
@@ -37,7 +38,7 @@ test("every module the published pages and public modules reach is published", (
     for (const next of importsOf(file)) walk(next);
   };
   for (const entry of ENTRIES) walk(entry);
-  assert.deepEqual(missing.sort(), [], `left off pages.yml's list: ${missing.join(", ")}`);
+  assert.deepEqual(missing.sort(), [], `left off site-files.txt: ${missing.join(", ")}`);
   assert.ok(seen.has("node-host.mjs") && seen.has("jsh.mjs") && seen.has("network.mjs"), "the walk reaches the Node runtime's modules");
   // The voice (ide-voice.mjs) is reached from space.html, and its pinned files are fetched by the piece tables in
   // models/, which no import names: without the folder the weights word never answers run on the published site.

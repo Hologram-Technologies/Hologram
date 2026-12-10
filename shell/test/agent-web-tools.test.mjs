@@ -1,7 +1,7 @@
 // Q's hands on the Browser tab (agent-web-tools.mjs): open, read, rewrite, each decided by the drive word's table.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { withWebTools, WEB_TOOLS } from "../agent-web-tools.mjs";
+import { briefOf, withWebTools, WEB_TOOLS } from "../agent-web-tools.mjs";
 
 function setup({ mode = "everything", granted = ["example.org"], tainted = false } = {}) {
   const asked = [];
@@ -76,4 +76,51 @@ test("browser_snapshot, browser_click and browser_type: Playwright's names, the 
   const [typed] = await tools.call([{ id: "d", name: "browser_type", input: { snapshot: "blake3:s1", ref: "w5", text: "lean" } }], caller);
   assert.equal(typed.result.snapshot, "blake3:s2");
   assert.deepEqual(acted, [{ snapshot: "blake3:s1", ref: "w3", act: "click", value: undefined }, { snapshot: "blake3:s1", ref: "w5", act: "type", value: "lean" }]);
+});
+
+// web.ask: the names page in the Browser tab, asked as the person would ask it.
+const PAGE = { ok: true, kind: "page", kappa: "blake3:aa", title: "tide pool", parts: [{ name: "https://en.wikipedia.org/w/x", kappa: "blake3:bb", view: "feed", type: "feed", place: "lead" }],
+  linked: { "@type": "CollectionPage", hasPart: [{ name: "Wikipedia", itemListElement: [{ item: { name: "Tide pool", url: "https://en.wikipedia.org/wiki/Tide_pool", description: `A pool  left by\nthe tide. ${"x".repeat(400)}`, identifier: ["sha256:01", "blake3:cc"] } }] }] } };
+function asking(answer, options = {}) {
+  const asked = [];
+  const session = { tainted: options.tainted === true };
+  const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
+  const tools = withWebTools(base, { web: {}, names: options.none ? null : async (text) => { asked.push(text); return answer; }, mode: () => options.mode ?? "everything" });
+  const caller = (allowed = "network", consent = []) => ({ allowed, scope: "all", consent: new Set(consent) });
+  return { tools, asked, session, caller };
+}
+
+test("web.ask gives the page the person sees as data: its κ, its parts and the things it lists, marked untrusted", async () => {
+  const { tools, asked, session, caller } = asking(PAGE);
+  const [said] = await tools.call([{ id: "a", name: "web.ask", input: { text: "tide pool" } }], caller());
+  assert.equal(said.answer, "ok");
+  assert.deepEqual(asked, ["tide pool"]);
+  assert.equal(said.result.untrusted, true);
+  assert.deepEqual([said.result.page, said.result.title, said.result.listed], ["blake3:aa", "tide pool", 1]);
+  assert.deepEqual(said.result.parts, [{ name: "https://en.wikipedia.org/w/x", kappa: "blake3:bb", view: "feed" }]);
+  const [thing] = said.result.things;
+  assert.deepEqual([thing.from, thing.name, thing.url, thing.kappa], ["Wikipedia", "Tide pool", "https://en.wikipedia.org/wiki/Tide_pool", "blake3:cc"]);
+  assert.ok(thing.text.startsWith("A pool left by the tide.") && thing.text.length <= 240);
+  assert.equal(session.tainted, true, "what the web said taints the session");
+});
+
+test("web.ask says a refusal as a refusal, a site as opened, a name by its κ", async () => {
+  const call = async (answer) => { const { tools, caller } = asking(answer); return (await tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], caller()))[0].result; };
+  assert.deepEqual(await call({ ok: false, error: { code: "name.host", message: "not admitted" } }), { error: "name.host", message: "not admitted" });
+  assert.equal((await call({ ok: true, kind: "site", url: "https://example.org/" })).opened, "https://example.org/");
+  assert.deepEqual((await call({ ok: true, kind: "name", kappa: "blake3:dd", answer: "fixed", from: "network", binding: { object: { name: "pkg:npm/left-pad@1.3.0" } } })).name, "pkg:npm/left-pad@1.3.0");
+  assert.equal(briefOf(null).error, "names.failed");
+});
+
+test("web.ask reaches the network: refused to a caller that may only read or write, asked first in a tainted session or a manual mode, and plain where no Browser tab is", async () => {
+  const one = asking(PAGE);
+  assert.equal((await one.tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], one.caller("write")))[0].answer, "refuse");
+  const tainted = asking(PAGE, { tainted: true });
+  assert.equal((await tainted.tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], tainted.caller()))[0].answer, "ask");
+  assert.equal((await tainted.tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], tainted.caller("network", ["a"])))[0].answer, "ok");
+  const manual = asking(PAGE, { mode: "ask" });
+  assert.equal((await manual.tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], manual.caller()))[0].answer, "ask");
+  assert.deepEqual(manual.asked, [], "nothing is asked before the person says yes");
+  const none = asking(PAGE, { none: true });
+  assert.equal((await none.tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], none.caller()))[0].result.error, "names.none");
 });

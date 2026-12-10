@@ -1,0 +1,226 @@
+[
+ {
+  "address": "fixture express-hello",
+  "commit": "0000000000000000000000000000000000000000",
+  "manifest": "blake3:b1ed8faa98cb8efe0d5400b77a463374ce1ca7e55721f453a17319242b276398",
+  "model": "blake3:468d6e496f15840e4ee931ef806ce6b59045b4d93e52fd03172c76364c628992",
+  "rules": "blake3:a77aef06051b8f89b5d35658aad727185735cad78484ba454ec9ba3fd704aa69",
+  "startKey": "blake3:61f7977e9f128e1eb83797cc29c24bc720d88c69a161b7ed2556e3fef457b736",
+  "kind": 3,
+  "lane": 2,
+  "hosts": [
+   "registry.npmjs.org"
+  ],
+  "plan": [
+   {
+    "step": "hold",
+    "fields": [
+     "blake3:b1ed8faa98cb8efe0d5400b77a463374ce1ca7e55721f453a17319242b276398"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     1,
+     "npm install"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     0,
+     "true"
+    ]
+   },
+   {
+    "step": "keep",
+    "fields": [
+     "built"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     0,
+     "npm start"
+    ]
+   },
+   {
+    "step": "port",
+    "fields": [
+     0
+    ]
+   }
+  ],
+  "port": 3000,
+  "status": 200,
+  "body": "Hello from a Hologram Node app",
+  "steps": [
+   {
+    "step": "hold",
+    "ms": 0
+   },
+   {
+    "step": "npm install",
+    "ms": 1158
+   },
+   {
+    "step": "run (nothing to do)",
+    "ms": 0
+   },
+   {
+    "step": "keep",
+    "ms": 0
+   },
+   {
+    "step": "npm start",
+    "ms": 148
+   },
+   {
+    "step": "port",
+    "ms": 0
+   }
+  ],
+  "resolutionLent": false,
+  "outside": {
+   "requests": 136,
+   "bytes": 728140
+  },
+  "timesMs": {
+   "decide": 1,
+   "boot": 2,
+   "mount": 28,
+   "plan": 1306,
+   "firstAnswer": 10,
+   "total": 1348
+  },
+  "repeats": [
+   {
+    "totalMs": 131,
+    "bootAndRestoreMs": 15,
+    "status": 200,
+    "same": true,
+    "outside": 0
+   },
+   {
+    "totalMs": 126,
+    "bootAndRestoreMs": 10,
+    "status": 200,
+    "same": true,
+    "outside": 0
+   },
+   {
+    "totalMs": 130,
+    "bootAndRestoreMs": 13,
+    "status": 200,
+    "same": true,
+    "outside": 0
+   }
+  ]
+ },
+ {
+  "address": "fixture express-other",
+  "commit": "0000000000000000000000000000000000000000",
+  "manifest": "blake3:27b1195af89c7999cd7c7fbfb34eced5288824204949657bee4d31bb0b53bb0a",
+  "model": "blake3:e6b1a816b13f127324c5a277099af192a9a798263ee311620a8f87b08e1acaf0",
+  "rules": "blake3:a77aef06051b8f89b5d35658aad727185735cad78484ba454ec9ba3fd704aa69",
+  "startKey": "blake3:71e3079c37f1e088fa6fb9253acbc6182469bacbab4ac6e32b14d6021eb15796",
+  "kind": 3,
+  "lane": 2,
+  "hosts": [
+   "registry.npmjs.org"
+  ],
+  "plan": [
+   {
+    "step": "hold",
+    "fields": [
+     "blake3:27b1195af89c7999cd7c7fbfb34eced5288824204949657bee4d31bb0b53bb0a"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     1,
+     "npm install"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     0,
+     "true"
+    ]
+   },
+   {
+    "step": "keep",
+    "fields": [
+     "built"
+    ]
+   },
+   {
+    "step": "run",
+    "fields": [
+     0,
+     "npm start"
+    ]
+   },
+   {
+    "step": "port",
+    "fields": [
+     0
+    ]
+   }
+  ],
+  "port": 3000,
+  "status": 200,
+  "body": "A second app, same packages",
+  "steps": [
+   {
+    "step": "hold",
+    "ms": 0
+   },
+   {
+    "step": "npm install",
+    "ms": 42
+   },
+   {
+    "step": "run (nothing to do)",
+    "ms": 0
+   },
+   {
+    "step": "keep",
+    "ms": 0
+   },
+   {
+    "step": "npm start",
+    "ms": 129
+   },
+   {
+    "step": "port",
+    "ms": 0
+   }
+  ],
+  "resolutionLent": true,
+  "outside": {
+   "requests": 0,
+   "bytes": 0
+  },
+  "timesMs": {
+   "decide": 0,
+   "boot": 0,
+   "mount": 0,
+   "plan": 170,
+   "firstAnswer": 5,
+   "total": 177
+  },
+  "repeats": [
+   {
+    "totalMs": 133,
+    "bootAndRestoreMs": 10,
+    "status": 200,
+    "same": true,
+    "outside": 0
+   }
+  ]
+ }
+]

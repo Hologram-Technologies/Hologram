@@ -1,6 +1,7 @@
 # Compute and Kubernetes, Phase B: what was measured and built
 
-Status: Phase B open, 2026-12-07. Two of its four exit tests are met, one in part, and one is not built. The plan
+Status: 2026-12-08. Its four exit tests are met; the fourth is met over a test's driver of real machines, not
+over the desktop app, which gives the tools no driver yet. The plan
 is `docs/prompts/COMPUTE-KUBERNETES-PLAN.md`; Phase A's record is `docs/COMPUTE-KUBERNETES-PHASE-A.md`. Every
 number here was read from a run on real machines; nothing is estimated.
 
@@ -8,8 +9,8 @@ number here was read from a run on real machines; nothing is estimated.
 |---|---|
 | Three nodes Ready; one killed; its Pods rescheduled; the times stated | **passed**: three nodes Ready in 25.8 s; a killed node's Pods running on the others 57.5 s later; a replacement node Ready in 11.5 s |
 | A Deployment scaled past capacity makes the autoscaler create a machine, and scaled down removes it | **passed** on the second run: scaled from 2 to 5 Pods, the autoscaler asked for one machine and five Pods were running 22.9 s later; scaled back to 2, it emptied a node and its machine was stopped 43.3 s later. The first run added two machines where one would do; that defect is fixed |
-| A volume's data survives its Pod moving nodes | **not built**: the engine has no second disk yet |
-| An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **in part**: the tools, their classes and both halves pass over a stand-in driver; no host offers real machines to the tools yet |
+| A volume's data survives its Pod moving nodes | **passed**: a file written by a Pod on node 2 was read by its replacement on node 3, 12.1 s after node 2 was killed |
+| An MCP client with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods; with a read grant every changing call is refused by name | **passed over real machines** through a test's driver: the four changing tools are each refused `effectBeyondGrant` with a read grant, and with a network grant a cluster of two is formed, a Deployment applied and its Pods read. The desktop app offers the tools no driver yet, so no MCP client outside the test can do this |
 
 Two decisions of the owner changed this phase after the plan was written, both on 2026-12-07.
 
@@ -83,6 +84,65 @@ autoscaler set the pool's size to 2, one machine was started, and three machines
 removed node 2, the older node, once the two remaining Pods were on node 3. The five-Pod time is shorter because
 one node had to come up, not two. Times are from the host's clock and one run each; they are not a benchmark.
 
+## Measured: a volume, an upgrade, Alpine's own kernel, the tools (2026-12-08)
+
+One run each, on the development PC (KVM under WSL2), every machine 1024 MiB and 2 processors, woken from a
+snapshot of its node image. The runs are `shell/test/real-machines/run.mjs`; they are not in CI, since they need
+KVM and the engine built from hologram-compute PR 216 (a volume, and `hv attend`), which is not merged. Two node
+images were built for them from `shell/machine/alpine-node/build.sh`: image A, Alpine 3.24 on the Debian 6.12.118
+kernel as before, and image B, the same with Alpine's own kernel, `linux-virt` 6.18.67.
+
+**A volume.** The engine gives a machine a second disk, `/dev/vdb`, kept in a file of the owner's and not in the
+machine's snapshot. `holo-node` formats it only when it is all zeros and unlabelled, mounts it, and labels the
+node; the cluster sees a local PersistentVolume tied to that label.
+
+| Measured | Result |
+|---|---|
+| A 256 MiB volume attached to node 2; a Pod there writes a file to it | written and read back |
+| The kernel asked to attach the same volume to node 1 while node 2 holds it | refused: `fleet.attach` (held) |
+| Node 2 killed with no word to its guest; the record frees its seat and its volume; node 3 started with the same file | node 3 Ready 11.7 s after the kill |
+| The Pod's replacement on node 3 reads the file | the same bytes, 12.1 s after the kill |
+| The file on the host afterwards | ext4, labelled `data` |
+
+**A rolling upgrade**, from image A to image B. The server's state is on a volume, so the server can be replaced.
+
+| Measured | Result |
+|---|---|
+| Before: both nodes | kernel 6.12.118+deb13-amd64 |
+| The agent drained, forgotten and stopped; a machine from image B takes its seat; two Pods running again | 13.5 s |
+| The server stopped cleanly; a machine from image B is given its volume at its seat; the API answers | 7.2 s |
+| Both nodes Ready on the new image and two Pods running, from the server's stop | 17.0 s |
+| After: both nodes | kernel 6.18.67-0-virt |
+| The Deployment made before the upgrade | the same object (same uid), two Pods running |
+
+The API is down while the server is replaced; with one server there is no upgrade without that gap.
+
+**k3s on Alpine's own kernel** (image B, two nodes). Alpine's kernel has no `ip_tables` modules; `iptables` there
+is the nft one, and kube-proxy and flannel work through it.
+
+| Measured | Result |
+|---|---|
+| Cold boot to the engine's agent answering | 0.51 s |
+| Two nodes Ready, from the node commands | 21 s |
+| `iptables` | v1.8.13 (nf_tables); 0 legacy table modules loaded, 3 nft modules, 68 `KUBE-` chains |
+| A Service asked from each node until both Pods, one on each node, had answered | both answered, from both nodes |
+| The Service's name resolved from a Pod | yes |
+| Memory in use on the server | 555 MiB |
+
+**The agent's tools over real machines** (image A, three machines at most).
+
+| Measured | Result |
+|---|---|
+| With a read grant: `cluster.create`, `cluster.add`, `cluster.remove`, `cluster.apply` | each refused `effectBeyondGrant`; no machine made |
+| With a network grant: `cluster.create` of two nodes | machines up in 1.9 s; both nodes Ready 21.8 s from the call |
+| `cluster.apply` of a Deployment of two; `cluster.pods` reads them Running | 2.5 s |
+| `cluster.apply` of a privileged container | refused: `fleet.workload` (privileged); nothing applied |
+| `cluster.add` to node 3 Ready | 11.3 s |
+| `cluster.remove` of node 2 to both Pods running elsewhere | 45.3 s |
+
+The driver under the tools is the test's, `shell/test/real-machines/driver.mjs`: each machine is an engine
+process on the development PC. It stands where the desktop app's machine plugin will stand, and is not the app.
+
 ## Built in this repository
 
 - `shell/machine/alpine-node/`: the node image's build (`build.sh`), k3s as an OpenRC service, and `holo-node`, the
@@ -98,8 +158,19 @@ one node had to come up, not two. Times are from the host's clock and one run ea
 - Its ninth word, `sleep` (HK-999): a machine's running state is kept only when the machine is the person's own,
   it is not a spot node, and the storage budget has room. `maySleep` in `shell/cluster.mjs` asks it.
 - Its tenth word, `size` (HK-1000): the size a machine is given is chosen from the device, so no person picks
-  processors or memory (see Phase C's record). With the four words the kernel has 81 of 81 theorems proved and
-  135 vectors.
+  processors or memory (see Phase C's record).
+- Its eleventh word, `attach` (HK-1041): a volume is given to a machine only when both are the same person's, the
+  volume is held by no machine, and the machine is a node of the cluster. With the five words the kernel has 87
+  of 87 theorems proved and 145 vectors.
+- Volumes and upgrades in `shell/cluster.mjs`. `withVolume` names a volume and its size; `attach` asks the word
+  first and gives a machine at most one volume; `leave` frees a lost node's volume; `volumeManifest` is the
+  PersistentVolume the cluster is given. `reimage` names a new node image; `stale` lists the nodes still on the old
+  one, agents first and the server last; `replace` puts a machine from the new image at a node's seat, asking
+  `join` with that seat left out.
+- `holo-node` takes a volume's name: the server keeps k3s's state on it, an agent mounts it for a Pod. It formats
+  a volume only when the disk is all zeros and has no label, and refuses a disk labelled otherwise.
+- `build.sh <out> <k3s files> alpine` builds the node image on Alpine's own kernel and puts the kernel beside the
+  disk.
 - Node pools in `shell/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
   `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
   cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests
@@ -126,17 +197,22 @@ one node had to come up, not two. Times are from the host's clock and one run ea
 - **Spot, on real machines.** A spot pool is taken back first under memory pressure (`scale`) and its nodes'
   running state is never kept (`sleep`): both are decisions, proved and tested. No host asks `sleep` before it
   keeps a machine yet, because no host runs these machines yet; until one does, nothing enforces it.
-- **A rolling upgrade.** Not built. The server's state is on its one disk, so the server cannot be replaced by a
-  machine from a new image until a cluster's state can live on a volume.
-- **Volumes.** The engine has no second disk, so there is no `attach` word and no volume test. It is one engine
-  change of its own: a new device slot, which changes a machine's layout and so needs care with existing snapshots.
+- **The engine's side of a volume is not merged.** It is hologram-compute PR 216: KVM only, off unless asked
+  for, and a machine without a volume is as it was. A snapshot taken before it wakes on it; a snapshot wakes with
+  a volume only if it slept with one of the same length. Until it is merged and pinned, no released engine has it.
+- **A volume has one holder and no copy.** One volume per machine. The engine does not lock the file; the record
+  and the `attach` word are what keep it to one machine. A volume's file is on one computer and is not in the κ
+  store, so a lost disk is a lost volume.
+- **An upgrade with no gap.** One server, so the API is down while it is replaced (7.2 s here). A drain's limits,
+  a failed upgrade's way back and an upgrade of k3s itself were not tried: the two images carry the same k3s.
 - **Several machines in one process.** Not built and not needed by anything here: each node is a process.
-- **Real machines behind the tools.** The tools run over a driver the host gives. No host gives one yet: the
-  desktop app's machine plugin and the Windows backend are open change requests of other sessions. Until they land
-  the MCP exit test is met only over a stand-in, and the tools are not in any MCP list.
+- **The desktop app behind the tools.** The tools run over a driver the host gives. The test's driver gives
+  them real machines; the desktop app does not yet, since its machine plugin takes no link, seat or volume. Until
+  it does the tools are in no MCP list and no person can use them.
 - **What a write grant covers for machines.** Not ruled. Every changing tool is class network until it is.
-- **Alpine's own kernel**, a pinned and reproducible Alpine node image, and Phase A's Podman and resume-by-κ tests
-  run again on Alpine.
+- **A pinned and reproducible Alpine node image**, and Phase A's Podman and resume-by-κ tests run again on
+  Alpine. Alpine's own kernel runs k3s (above) but the image is still built from the day's packages, so no disk
+  hash is pinned and the app ships none.
 - **`profile`'s tab rule.** The word still names the tab's engine. It is shared with the Linux desktop work and is
   left as it is here.
 
@@ -145,3 +221,20 @@ one node had to come up, not two. Times are from the host's clock and one run ea
 - The engine's benchmark waits 80 s for a console login and a Bash workload that the Alpine node image does not
   have. The machine itself is ready in under a second; the snapshot it takes is good.
 - BusyBox's `ip` has no brief output; only the test's own printing was affected.
+- The first import of image B did not boot: an older build of the engine's guest agent could not load Alpine's
+  packed kernel modules. The agent built from the same engine source as `hv` loads them.
+- `holo-kube` refused the right k3s on a real machine: a comment line in the baked list of hashes that names k3s
+  was read as its hash. Fixed, and the unit test's list now carries such a line. The images used here were baked
+  before the fix, so the run put the fixed script on the machine.
+- **An engine finding: a store has one writer.** Any number of machines may wake from one store. But each engine
+  appends to a store from where the store ended when that engine opened it, so when three machines slept into one
+  store, one after another, its index was left naming the wrong bytes. The engine gave no error at sleep: each
+  machine printed a snapshot's name. What was lost: those three snapshots (one failed to wake with `the manifest
+  is not what its name names`), and then every later snapshot taken in that store, because a later sleep reuses a
+  piece the index already names. Those woke with wrong memory and the guest's kernel faulted. Snapshots taken
+  before the fault were unharmed, and the pack itself was whole: deleting the index, which the engine rebuilds
+  from the pack, made the store good again. The rule: one store for each machine that can sleep. The engine now
+  refuses a second writer by name before it writes (hologram-compute PR 216). It still does not check a piece's
+  hash when it reads one, which would have named the fault at the first wake.
+- The engine's rule that a snapshot wakes with a volume only if it slept with one was written down but not held:
+  a snapshot that slept with a volume woke without it. The engine now refuses, by name, each mismatch.

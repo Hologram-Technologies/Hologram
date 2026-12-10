@@ -40,7 +40,7 @@ test("packages from the registry run in the tab as they run in Node", { skip }, 
     vfs.fs.writeFile("/w/main.js", PROGRAM);
     const report = await install({ fs: vfs.fs, cwd: "/w", semver: semverResolver((l) => kernels.semver.decide(l)), decide: (l) => kernels.install.decide(l), tree: (l) => kernels.tree.decide(l) });
     let out = "";
-    const run = await spawnNode({ vfs, argv: ["main.js"], cwd: "/w", root: "/w", table: await decisionTable((l) => kernels.resolve.decide(l)), onOutput: (fd, text) => { if (fd === 1) out += text; } });
+    const run = await spawnNode({ vfs, argv: ["main.js"], cwd: "/w", root: "/w", table: await decisionTable((l) => kernels.resolve.decide(l), (l) => kernels.format.decide(l)), onOutput: (fd, text) => { if (fd === 1) out += text; } });
     const code = await run.exit;
     assert.equal(code, 0, out);
     assert.equal(out, node.replace(/\r\n/g, "\n"));

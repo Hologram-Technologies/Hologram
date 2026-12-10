@@ -50,6 +50,8 @@ definition{name: extendConsentNone, parameters: [], result: Nat, body: 0}
 
 definition{name: extendConsentFresh, parameters: [], result: Nat, body: 1}
 
+definition{name: extendConsentStanding, parameters: [], result: Nat, body: 2}
+
 definition{name: extendAnswerLoad, parameters: [], result: Nat, body: 0}
 
 definition{name: extendAnswerAsk, parameters: [], result: Nat, body: 1}
@@ -127,7 +129,7 @@ definition{
   name: extendParseConsent,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (extendConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (extendConsentFresh)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (extendConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (extendConsentFresh)) else (if (prim equal value 0x7374616e64696e67 : Bool) then (ctor Option.some [Nat] (extendConsentStanding)) else (ctor Option.none [Nat]))))
 }
 
 definition{
@@ -296,11 +298,18 @@ definition{
   name: extendRule11,
   parameters: [request : ExtendRequest],
   result: Bool,
-  body: (((project request origin) =? (extendOriginAgent)) && ((project request consent) =? (extendConsentNone)))
+  body: (((project request kind) =? (extendKindPlugin)) && ((project request consent) =? (extendConsentStanding)))
 }
 
 definition{
   name: extendRule12,
+  parameters: [request : ExtendRequest],
+  result: Bool,
+  body: (((project request origin) =? (extendOriginAgent)) && ((project request consent) =? (extendConsentNone)))
+}
+
+definition{
+  name: extendRule13,
   parameters: [request : ExtendRequest],
   result: Bool,
   body: ((project request trust) =? (extendTrustNot))
@@ -310,7 +319,7 @@ definition{
   name: extendJudge,
   parameters: [request : ExtendRequest],
   result: Nat,
-  body: (if (extendRule1 request) then (extendAnswerRefuse) else (if (extendRule2 request) then (extendAnswerRefuse) else (if (extendRule3 request) then (extendAnswerRefuse) else (if (extendRule4 request) then (extendAnswerRefuse) else (if (extendRule5 request) then (extendAnswerRefuse) else (if (extendRule6 request) then (extendAnswerRefuse) else (if (extendRule7 request) then (extendAnswerRefuse) else (if (extendRule8 request) then (extendAnswerRefuse) else (if (extendRule9 request) then (extendAnswerRefuse) else (if (extendRule10 request) then (extendAnswerAsk) else (if (extendRule11 request) then (extendAnswerAsk) else (if (extendRule12 request) then (extendAnswerAsk) else (extendAnswerLoad)))))))))))))
+  body: (if (extendRule1 request) then (extendAnswerRefuse) else (if (extendRule2 request) then (extendAnswerRefuse) else (if (extendRule3 request) then (extendAnswerRefuse) else (if (extendRule4 request) then (extendAnswerRefuse) else (if (extendRule5 request) then (extendAnswerRefuse) else (if (extendRule6 request) then (extendAnswerRefuse) else (if (extendRule7 request) then (extendAnswerRefuse) else (if (extendRule8 request) then (extendAnswerRefuse) else (if (extendRule9 request) then (extendAnswerRefuse) else (if (extendRule10 request) then (extendAnswerAsk) else (if (extendRule11 request) then (extendAnswerAsk) else (if (extendRule12 request) then (extendAnswerAsk) else (if (extendRule13 request) then (extendAnswerAsk) else (extendAnswerLoad))))))))))))))
 }
 
 definition{

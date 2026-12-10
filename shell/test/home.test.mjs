@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { home, decide, logLine } from "../home.mjs";
+import { siteFiles } from "./site-files.mjs";
 
 const text = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -32,7 +33,7 @@ test("a link written for the kernel console, which the root was before, still op
   assert.equal(home({ search: "", hash: "#%E0%A4%A" }), "./space.html#%E0%A4%A");
 });
 
-test("index.html runs home.mjs and nothing else, under a policy that allows only that, with a link for a browser that runs no script", async () => {
+test("index.html runs home.mjs and nothing else (after old-webview.js, the update page for an engine too old for it), under a policy that allows only that, with a link for a browser that runs no script", async () => {
   const html = await text("index.html");
   const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
   const directives = Object.fromEntries(policy.split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
@@ -40,9 +41,16 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   // WebAssembly, workers and blob: for the runtime that verifies the boot app after first paint; beyond this site, only
   // the frame's Unsplash proxy, for the wallpaper's photos, and the default relay and this machine's loopback, which
   // relay.mjs lets a person choose for linking their devices (as space.html admits them).
-  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "frame-src": ["'self'"], "media-src": ["'self'"], "font-src": ["'self'"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://relay.gethologram.ai", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://raw.githubusercontent.com", "http://127.0.0.1:*", "http://localhost:*"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
-  assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
+  // ipc: and http://ipc.localhost are the app's own channel to its core (Tauri: ipc: on macOS and Linux, http://ipc.localhost on
+  // Windows and Android). Without them the app falls back to passing messages as text, and a screen of the Linux machine
+  // comes as a list of numbers instead of bytes. In a browser tab neither address leads anywhere.
+  assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "frame-src": ["'self'"], "media-src": ["'self'"], "font-src": ["'self'"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://relay.gethologram.ai", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://raw.githubusercontent.com", "http://127.0.0.1:*", "ws://127.0.0.1:*", "http://localhost:*", "ipc:", "http://ipc.localhost"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
+  assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['src="./old-webview.js"', ""], ['src="./modern-syntax.js"', ""], ['type="module" src="./home.mjs"', ""]]);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
+  // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
+  assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
+  assert.match(html, /<a class="download get-app-link" [^>]*>.*<span>Download<\/span><\/a>/);
+  assert.doesNotMatch(html, /id="cta-app"/);
   assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
   assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
@@ -64,7 +72,7 @@ test("the pages carry Hologram's mark as their icon and its name as their title;
   assert.ok(favicon.includes(`<g>${mark}</g>`), "the icon is the loading screen's mark");
   assert.ok(!/<script|href=|url\(/i.test(favicon), "the icon loads nothing and runs nothing");
   assert.ok((await text("precache.mjs")).includes('"favicon.svg"'), "kept for offline");
-  assert.match(await text("../.github/workflows/pages.yml"), /cp -r index\.html [^\n]*\bfavicon\.svg /, "published");
+  assert.ok(siteFiles().includes("favicon.svg"), "published");
   // A new project opens the starter, whose own name is "app": the tab is not renamed for it.
   assert.match(await text("space.mjs"), /if \(!asked\.has\("new"\)\) document\.title = opened\.name;/);
 });

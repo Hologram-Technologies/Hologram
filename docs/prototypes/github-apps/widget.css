@@ -1,0 +1,21 @@
+/* For the card standing alone only: a copy of the home page's shared card rules (home.css, `:is(#games, #video)`),
+   so the test shows the card as the home page will. The home page does not take this file. */
+body { margin: 0; background: #0b0c0e; }
+#frame { position: relative; width: 320px; margin: 24px; }
+#github { --ink: #f4f5f7; --soft: #a3a9b3; --faint: #727883; --card: #16181d; --lift: #1f232a; --accent: #5aa2ff; position: static; box-sizing: border-box; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-content: start; align-items: center; gap: 8px 8px; padding: 13px; border-radius: 21px; background: var(--card); color: var(--ink); font: 14.1px/1.382 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+#github[hidden] { display: none; }
+#github .g-open { grid-area: open; width: 44px; height: 44px; border: 0; border-radius: 13px; background: var(--lift); color: inherit; cursor: pointer; position: relative; }
+#github .g-open::before { content: ""; position: absolute; inset: 9px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+#github .g-what { grid-area: what; min-width: 0; }
+#github .g-title { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+#github .g-by { color: var(--soft); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#github .g-list { grid-area: list; display: flex; flex-direction: column; gap: 2px; margin: 0 -5px -5px; }
+#github .g-list:empty { display: none; }
+#github .g-row { display: grid; grid-template-columns: 13px 64px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; padding: 5px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+#github .g-row:hover, #github .g-row:focus-visible { background: rgb(255 255 255 / .07); outline: none; }
+#github .g-rank { font-size: 12.5px; font-weight: 600; color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
+#github .g-pic { width: 64px; height: 36px; border-radius: 8px; background: var(--lift); display: block; object-fit: cover; }
+#github .g-pic:not([src]) { visibility: hidden; }
+#github .g-game { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+#github .g-game b { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#github .g-game i { font-style: normal; font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

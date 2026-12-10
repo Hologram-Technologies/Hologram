@@ -1,0 +1,10 @@
+{
+ "rulesModel": "blake3:fd50016d193bbeed58bb21f0ea99af519f8eb3c5d5ca710a918c32f4599f03b7",
+ "code": "blake3:d8e7944d4ec6e2830d5ea654cc58940681fa38e12e95d0beaa401d6b37f3c90e",
+ "bytes": 26150,
+ "projectOnceMs": 172,
+ "kindsHeld": 24,
+ "kinds": 24,
+ "longMsPerApp": 33.1,
+ "shortMsPerApp": 0.122
+}

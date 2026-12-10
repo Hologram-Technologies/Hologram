@@ -3,7 +3,7 @@
 // canvas's evdev tuples sent as the app's input events.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
+import { bytesOf, eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
 
 /** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
 function look({ width, height, frames = 1, tiles = [] }) {
@@ -61,6 +61,47 @@ test("the display gives attachDisplay whole rows, the unchanged ones kept from b
   assert.deepEqual(asked, [{ id: "debian", whole: true }, { id: "debian", whole: false }, { id: "debian", whole: false }]);
 });
 
+test("a frame names the tiles that changed, in the look's own bytes, and copies no rows unless they are read", async () => {
+  const one = look({ width: 128, height: 128, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 2 }] });
+  const display = nativeDisplay({ look: async () => one }, "alpine");
+  const frame = await display.frame();
+  const [{ data, ...tile }] = frame.tiles;
+  assert.deepEqual([frame.tiles.length, tile], [1, { x: 64, y: 64, w: 64, h: 64, offset: 52 + 16 }]);
+  assert.equal(data.buffer, one, "the look's bytes, not a copy");
+  assert.equal(frame.bytes, 64 * 64 * 4);
+  assert.equal(data[tile.offset], 2);
+  assert.equal(frame.pixels, frame.pixels, "the band is made once");
+});
+
+test("where the app pushes looks, a frame hands over what came since the last, the later tile for a place pushed twice", async () => {
+  let push = null, off = 0;
+  const asked = [];
+  const machine = { watch: async (body, onLook) => { asked.push(["watch", body]); push = onLook; return () => { off++; push = null; }; }, look: async (body) => { asked.push(["look", body]); return look({ width: 128, height: 128, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 7 }] }); } };
+  const display = nativeDisplay(machine, "alpine");
+  assert.equal(await display.frame(), null, "nothing pushed yet, and nothing asked for");
+  push(look({ width: 128, height: 128, frames: 1, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 1 }] }));
+  push(look({ width: 128, height: 128, frames: 2, tiles: [{ x: 64, y: 64, w: 64, h: 64, fill: 2 }, { x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const frame = await display.frame();
+  assert.deepEqual(frame.tiles.map((t) => [t.x, t.y, t.data[t.offset]]), [[64, 64, 2], [0, 0, 3]]);
+  assert.deepEqual([frame.y0, frame.rows, frame.frames], [0, 128, 2]);
+  assert.equal(await display.frame(), null, "handed over once");
+  const again = display.frame({ full: true });
+  await new Promise((r) => setTimeout(r));
+  assert.equal(off, 1, "the whole screen again is a new watch, never a look beside the pushed ones");
+  push(look({ width: 128, height: 128, frames: 3, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 7 }] }));
+  assert.equal(await again, null, "it came after this frame was asked");
+  assert.equal((await display.frame()).tiles[0].data[52 + 16], 7);
+  assert.deepEqual(asked, [["watch", { id: "alpine" }], ["watch", { id: "alpine" }]]);
+  display.stop();
+  assert.equal(off, 2);
+});
+
+test("a refused watch falls back to asking for each look", async () => {
+  const machine = { watch: async () => { throw Object.assign(new Error("no such command"), { code: "machine.call" }); }, look: async () => look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 4 }] }) };
+  const frame = await nativeDisplay(machine, "alpine").frame();
+  assert.equal(frame.tiles[0].data[frame.tiles[0].offset], 4);
+});
+
 test("evdev tuples become the app's input events, the tablet's axes one move, in one call", async () => {
   const at = { x: 0, y: 0 };
   assert.deepEqual(eventsOf([[1, 3, 0, 100], [1, 3, 1, 200], [1, 0, 0, 0]], at), [{ kind: "move", x: 100, y: 200 }]);
@@ -98,6 +139,10 @@ test("a native machine gives startMachine's interface: woken, its console heard,
   const m = await startNativeMachine(bridge, { id: "alpine", base: "blake3:b", width: 5120, height: 2880, allow: ["dl-cdn.alpinelinux.org"] });
   assert.deepEqual(calls[0], ["wake", { id: "alpine", base: "blake3:b", allow: ["dl-cdn.alpinelinux.org"], width: 3840, height: 2160 }]);
   assert.equal(m.restored, true);
+  // The wake is in the page's record: asked, then answered with the engine's own time beside the page's clock.
+  const marks = performance.getEntriesByType("mark").filter((e) => e.name.startsWith("holo:linux:wake-") && e.detail?.id === "alpine");
+  assert.deepEqual(marks.slice(-2).map((e) => [e.name, e.detail]), [["holo:linux:wake-asked", { id: "alpine" }], ["holo:linux:wake-answered", { id: "alpine", restored: true, engineMs: 480 }]]);
+  assert.ok(marks.at(-1).startTime >= marks.at(-2).startTime);
   assert.deepEqual(await m.ready, { answered: true });
   assert.equal(await m.run("uname"), "Linux\n");
   const heard = [];
@@ -148,6 +193,65 @@ test("a refused prepare is the refusal, and nothing wakes", async () => {
   assert.equal(woke, false);
 });
 
+test("after a look of no size the whole screen is asked for, since this viewer has nothing", async () => {
+  const asked = [];
+  const answers = [look({ width: 0, height: 0, tiles: [] }), look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 5 }] }), look({ width: 64, height: 64, tiles: [] })];
+  const display = nativeDisplay({ look: async (body) => { asked.push(body.whole); return answers.shift(); } }, "alpine");
+  assert.equal(await display.frame({ full: true }), null);
+  assert.equal((await display.frame()).tiles.length, 1);
+  await display.frame();
+  assert.deepEqual(asked, [true, true, false]);
+});
+
+test("a watch whose first look had no size is begun anew when the screen comes, never drawn from what changed", async () => {
+  let push, watches = 0;
+  const display = nativeDisplay({ watch: async (_, onLook) => { watches++; push = onLook; return () => {}; } }, "alpine");
+  assert.equal(await display.frame({ full: true }), null);
+  push(look({ width: 0, height: 0, tiles: [] }));
+  assert.equal(await display.frame(), null);
+  push(look({ width: 128, height: 64, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
+  assert.equal(await display.frame(), null, "what changed is not drawn: the rest of the screen was never sent");
+  assert.equal(watches, 2);
+  push(look({ width: 128, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 2 }, { x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
+  assert.equal((await display.frame()).tiles.length, 2);
+});
+
+test("pieces that overlap are handed over in the order they came, so the later is drawn on top", async () => {
+  let push;
+  const display = nativeDisplay({ watch: async (_, onLook) => { push = onLook; return () => {}; } }, "alpine");
+  await display.frame({ full: true });
+  push(look({ width: 256, height: 64, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 1 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 192, h: 64, fill: 2 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const { tiles } = await display.frame();
+  assert.deepEqual(tiles.map((t) => [t.x, t.w, t.data[t.offset]]), [[0, 192, 2], [64, 64, 3]]);
+});
+
+test("a narrow piece never takes the place of a wider one that began where it does", async () => {
+  let push;
+  const display = nativeDisplay({ watch: async (_, onLook) => { push = onLook; return () => {}; } }, "alpine");
+  await display.frame({ full: true });
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 256, h: 64, fill: 1 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 2 }] }));
+  push(look({ width: 256, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const { tiles } = await display.frame();
+  assert.deepEqual(tiles.map((t) => [t.x, t.w, t.data[t.offset]]), [[0, 256, 1], [0, 64, 3]]);
+});
+
+test("looks that wait undrawn past two screens become the kept screen, whole, with later pieces over it", async () => {
+  let push;
+  const display = nativeDisplay({ watch: async (_, onLook) => { push = onLook; return () => {}; } }, "alpine");
+  await display.frame({ full: true });
+  const one = (x, w, fill) => push(look({ width: 192, height: 64, tiles: [{ x, y: 0, w, h: 64, fill }] }));
+  for (const [x, w] of [[0, 192], [0, 64], [64, 64], [128, 64], [0, 128], [64, 128]]) one(x, w, 4);
+  one(0, 64, 7);
+  const { tiles } = await display.frame();
+  assert.deepEqual(tiles.map((t) => [t.x, t.w, t.h, t.offset]), [[0, 192, 64, 0], [64, 128, 64, 52 + 16], [0, 64, 64, 52 + 16]]);
+  assert.equal(tiles[0].data.length, 192 * 64 * 4, "the kept screen");
+  assert.equal(tiles[0].data[64 * 4], 4);
+  assert.equal(tiles[2].data[tiles[2].offset], 7);
+});
+
 test("a first cold boot of a disk that needs its warm-up gets it once the desktop session is up, and the first sleep waits for it", async () => {
   const { WARM_UPS } = await import("../machine-native-display.mjs");
   const disk = Object.keys(WARM_UPS)[0];
@@ -176,4 +280,105 @@ test("a wake from a sleep, or a disk with no warm-up, runs nothing", async () =>
   const cold = await startNativeMachine({ ...bridge, wake: async () => ({ restored: false }) }, { id: "desktop", manifest: { base: "blake3:" + "1a".repeat(32), parts: { disk: "blake3:" + "00".repeat(32) } } });
   assert.equal((await cold.warmed).ran, false);
   assert.equal(runs.length, 0);
+});
+
+test("a look that comes as a list of numbers, the app's channel fallen back to text, is read as the same bytes", async () => {
+  const bytes = look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 7 }] });
+  const listed = Array.from(new Uint8Array(bytes));
+  assert.deepEqual(new Uint8Array(bytesOf(listed)), new Uint8Array(bytes));
+  assert.equal(bytesOf(bytes), bytes, "bytes are handed on as they are, not copied");
+  const within = new Uint8Array(bytes.byteLength + 8);
+  within.set(new Uint8Array(bytes), 8);
+  assert.deepEqual(new Uint8Array(bytesOf(within.subarray(8))), new Uint8Array(bytes), "a view is read from where it begins");
+  const frame = await nativeDisplay({ look: async () => listed }, "alpine").frame({ full: true });
+  assert.deepEqual([frame.width, frame.height, new Uint8Array(frame.pixels)[0]], [64, 64, 7]);
+});
+
+test("a look that is not bytes is told once, by name, pushed or asked for, and draws nothing", async () => {
+  const told = [];
+  const asked = nativeDisplay({ look: async () => ({ not: "bytes" }) }, "alpine", { onFail: (error) => told.push(error.message) });
+  assert.equal(await asked.frame({ full: true }), null);
+  assert.equal(await asked.frame(), null);
+  assert.deepEqual(told, ["the screen came in a form this page cannot read"]);
+  let push;
+  const pushed = nativeDisplay({ watch: async (body, onLook) => { push = onLook; return () => {}; } }, "alpine", { onFail: (error) => told.push(error.message) });
+  await pushed.frame();
+  push("text");
+  push(new ArrayBuffer(8));
+  assert.equal(await pushed.frame(), null);
+  assert.deepEqual(told.slice(1), ["the screen came in a form this page cannot read"], "the page that pushed it is not thrown at");
+});
+
+test("a native machine hands its display the page's word for a screen that cannot be read", async () => {
+  const told = [];
+  const machine = { wake: async () => ({ restored: true, ms: 1 }), look: async () => "text", sleep: async () => ({}) };
+  const started = await startNativeMachine(machine, { id: "alpine", onFail: (error) => told.push(error.message) });
+  assert.equal(await started.display.frame({ full: true }), null);
+  assert.deepEqual(told, ["the screen came in a form this page cannot read"]);
+});
+
+test("a watch begun anew waits for the last one's end, so a late end never ends the new watch", async () => {
+  // The app as it is: one watch a machine, ended by the machine's name, and an end that is answered late.
+  let live = null, watches = 0;
+  const machine = {
+    watch: async (_, onLook) => { watches++; live = onLook; return () => new Promise((done) => setTimeout(() => { live = null; done(); }, 5)); },
+  };
+  const display = nativeDisplay(machine, "ubuntu");
+  await display.frame();
+  const first = live;
+  first(look({ width: 0, height: 0 }));
+  first(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const asked = display.frame();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(watches, 2);
+  assert.ok(live && live !== first, "the new watch is the one the app holds");
+  first(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 9 }] }));
+  live(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 5 }] }));
+  assert.equal(await asked, null);
+  const frame = await display.frame();
+  assert.equal(new Uint8Array(frame.pixels)[0], 5, "the ended watch's look is left");
+});
+
+test("a watch that sends nothing is not waited on for ever: the whole screen is asked for, and it is counted", async () => {
+  const asked = [];
+  const machine = {
+    watch: async () => () => {},
+    look: async (body) => { asked.push(body); return look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 9 }] }); },
+  };
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const display = nativeDisplay(machine, "alpine");
+    assert.equal(await display.frame(), null, "a watch just begun is given its time");
+    assert.equal(asked.length, 0);
+    now += 3001;
+    const frame = await display.frame();
+    assert.deepEqual(asked, [{ id: "alpine", whole: true }]);
+    assert.equal(frame.tiles[0].data[frame.tiles[0].offset], 9);
+    assert.equal(await display.frame(), null, "and not asked again at every refresh");
+    assert.equal(asked.length, 1);
+    assert.deepEqual(display.counts, { looks: 1, pushed: 0, askedLate: 1, error: "" });
+  } finally { Date.now = real; }
+});
+
+test("a watch that sends is never asked beside; what goes wrong in a pushed look is kept in words", async () => {
+  let push = null;
+  const asked = [];
+  const machine = { watch: async (_body, onLook) => { push = onLook; return () => {}; }, look: async (body) => { asked.push(body); return new ArrayBuffer(0); } };
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const display = nativeDisplay(machine, "alpine");
+    await display.frame();
+    push(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+    now += 60_000;
+    assert.equal((await display.frame()).tiles.length, 1);
+    await display.frame();
+    assert.equal(asked.length, 0);
+    push("not bytes");
+    assert.equal(display.counts.pushed, 1);
+    assert.match(display.counts.error, /cannot read/);
+  } finally { Date.now = real; }
 });
