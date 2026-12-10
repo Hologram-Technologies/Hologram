@@ -86,22 +86,50 @@ export function editorCheck({ lexlean, explain, projectOf }) {
 }
 
 /**
- * LexLean's semantic snapshot of the project that holds `path`, with `text` laid over that file when given: the
- * model as LexLean checked it, which the live projection draws from (projection.mjs; docs/prompts/TAURI-GPUI-PROMPT.md
- * step 1c). One LexLean run gives both its word and the model, since `snapshot` is `check`'s own pipeline. Resolves
- * the snapshot, null when LexLean refuses the model (the page keeps its last good drawing), or undefined when no
- * project holds the path.
+ * LexLean's semantic snapshot for `path`, with `text` laid over that file when given: the model as LexLean checked
+ * it, which the live projection draws from (projection.mjs; docs/prompts/TAURI-GPUI-PROMPT.md step 1c). One LexLean
+ * run gives both its word and the model, since `snapshot` is `check`'s own pipeline. With `modelOf(dir)` (the
+ * project's model folder, "app" in a template workspace) the snapshot is of that one module and what it imports, not
+ * of the whole project: a surface is drawn from its own module, and on Hologram's own model that is about a thirtieth
+ * of the work and of the answer. Without it, or for a file outside the model folder, the whole project is taken.
+ * Resolves the snapshot, null when LexLean refuses the model (the page keeps its last good drawing), or undefined
+ * when no project holds the path.
  */
-export function editorSnapshot({ lexlean, projectOf }) {
+export function editorSnapshot({ lexlean, projectOf, modelOf = null }) {
   return async function snapshot({ path, text = null }) {
     const rel = String(path ?? "").replace(/^\/+/, "");
     if (!rel.endsWith(".lex.tex") || rel.split("/").some((part) => part === ".." || part === ".")) return undefined;
     const dir = await projectOf(rel);
     if (dir === null || dir === undefined) return undefined;
     const inProject = dir === "" ? rel : rel.slice(dir.length + 1);
-    const ran = await lexlean({ dir, args: ["snapshot", "--all"], overlay: typeof text === "string" ? [[inProject, enc.encode(text)]] : [] });
+    const model = modelOf ? await Promise.resolve(modelOf(dir)).catch(() => null) : null;
+    const inModel = typeof model !== "string" ? null : model === "" ? inProject : inProject.startsWith(`${model}/`) ? inProject.slice(model.length + 1) : null;
+    const ran = await lexlean({ dir, args: ["snapshot", inModel ?? "--all"], overlay: typeof text === "string" ? [[inProject, enc.encode(text)]] : [] });
     if (!ran) return undefined;
     if (ran.code !== 0) return null;
     try { return JSON.parse(typeof ran.stdout === "string" ? ran.stdout : new TextDecoder().decode(ran.stdout)); } catch { return null; }
   };
+}
+
+/**
+ * `run(request)` asked for the latest request only, and never while another job waits: the toolchain runs one job at
+ * a time, so a drawing's snapshot queued in front of a check holds the check back. A request made while `busy()` is
+ * held until `settled()`; a newer request replaces a held one, whose answer is undefined (its drawing is stale). So a
+ * run of patches costs one snapshot, of the last, after whatever was asked for has run.
+ */
+export function latestOnly(run, { busy = () => false, settled = async () => {} } = {}) {
+  let held = null, going = false;
+  const pump = async () => {
+    if (going) return;
+    going = true;
+    try {
+      while (held) {
+        if (busy()) { await settled(); await null; continue; }
+        const now = held;
+        held = null;
+        try { now.resolve(await run(now.request)); } catch (error) { now.reject(error); }
+      }
+    } finally { going = false; }
+  };
+  return (request) => new Promise((resolve, reject) => { held?.resolve(undefined); held = { request, resolve, reject }; pump(); });
 }

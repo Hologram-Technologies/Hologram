@@ -93,7 +93,6 @@ html.framed .composer .send { grid-column: 5; grid-row: 2; width: 28px; height: 
 html.framed .composer .controls > .pick:not(.mode):not(.use) { position: absolute; right: 30px; top: calc(100% + 8px); color: var(--muted); }
 html.framed .composer .ring { position: absolute; right: 6px; top: calc(100% + 10px); }
 html.framed .app.fresh .composer { border-radius: 14px; }
-html.framed .suggest { display: none !important; }
 html.framed .composer, html.framed .app.fresh .composer { width: 100%; }
 /* The box as one card, when it is not beside a page: the words on top, and under them one row: the + and the pickers
    at the left, the model's name, the ring, the microphone and send at the right. Every length is a step of one
@@ -140,3 +139,5 @@ html.framed.beside .composer, html.framed.beside .app.fresh .composer { width: c
 html.framed.beside .composer .subject { left: 4px; right: auto; max-width: 90%; padding: 3px 6px 3px 26px; border: 0; font-size: 13px; opacity: 0.8; }
 html.framed.beside .composer .subject::before { content: ""; position: absolute; left: 4px; top: 50%; width: 14px; height: 14px; translate: 0 -50%; border: 1.5px solid currentColor; border-radius: 4px; opacity: 0.8; }
 html.framed.beside .composer .controls > .pick:not(.mode):not(.use), html.framed.beside .composer .ring { display: none; }
+/* Framed, with the home drawn over the chat: the plan button would stand under the home's tiles. */
+html.framed.athome .suggest { display: none !important; }
