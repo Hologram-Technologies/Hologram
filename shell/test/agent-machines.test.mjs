@@ -260,3 +260,18 @@ test("a place is in the last look's picture: no look, no pointing; outside it is
   assert.deepEqual(d.state.done.at(-1), ["point", "ubuntu", { to: { x: 32767, y: 0 }, from: null, button: "left", action: "click" }]);
   assert.equal((await t.call([{ id: "k", name: "machine.key", input: { keys: "Nope+KeyC" } }], by({ controls: true, mode: "everything" })))[0].result.error, "machine.keys");
 });
+
+test("a look since an earlier root: same when nothing changed, else the changed rectangle with its place", async () => {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  const asked = [];
+  d.look = async (id, o = {}) => { asked.push(o); return o.since === "r1" ? { width: 800, height: 600, root: "r1", same: true } : o.since === "r0" ? { png: "QUJD", width: 800, height: 600, root: "r2", since: "r0", rect: { x: 0, y: 64, width: 448, height: 128 }, tiles: 8 } : { png: "QUJD", width: 800, height: 600, root: "r1" }; };
+  const t = await tools(d);
+  const whole = await one(t, "machine.look", {}, "read");
+  assert.deepEqual([whole.result.root, whole.result.png], ["r1", "QUJD"]);
+  const same = await one(t, "machine.look", { since: "r1" }, "read");
+  assert.deepEqual(same.result, { id: "ubuntu", width: 800, height: 600, root: "r1", same: true });
+  const part = await one(t, "machine.look", { since: "r0" }, "read");
+  assert.deepEqual([part.result.root, part.result.since, part.result.rect.width, part.result.tiles, part.result.untrusted], ["r2", "r0", 448, 8, true]);
+  assert.deepEqual(asked, [{}, { since: "r1" }, { since: "r0" }]);
+});
