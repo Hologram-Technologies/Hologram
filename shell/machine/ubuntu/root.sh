@@ -29,6 +29,7 @@
 # - On a phone-shaped screen the session is KDE's Plasma Mobile, on any other Plasma's desktop (holo-session picks
 #   at the start, /etc/holo/shell lets a person name one). Plasma Mobile is Canonical's own package from universe,
 #   the same Plasma release as the desktop, so the two share every library and the image grows only by its shell.
+#   Its network panel (plasma-nm) brings NetworkManager, which is masked: systemd-networkd keeps the machine's link.
 # - WAYDROID=1 adds Waydroid, Android in a container on this kernel (Canonical's kernel has binder as the module
 #   binder_linux, with binderfs). Waydroid is not in Ubuntu's archive: it comes from its project's own repository,
 #   repo.waydro.id, its key checked against the fingerprint below. Off by default: what it brings and the Android
@@ -99,6 +100,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
 " > "$1/etc/default/locale"' \
   --customize-hook='sh "'"$here"'/look.sh" "$1"' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-session" "$1/usr/local/bin/holo-session"' \
+  --customize-hook='! [ -e "$1/usr/lib/systemd/system/NetworkManager.service" ] || chroot "$1" systemctl mask NetworkManager.service NetworkManager-wait-online.service' \
   --customize-hook='if [ -n "'"$waydroid"'" ]; then echo binder_linux > "$1/etc/modules-load.d/waydroid.conf"; install -D -m 644 "'"${wkey:-}"'" "$1/usr/share/keyrings/waydroid.gpg"; fi' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
   --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
