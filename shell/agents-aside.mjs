@@ -390,10 +390,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const PAGES = new Map();   // url -> label of the bytes last read there
   const SURFACE_OF = new Map(); // label -> { elements, title, forms, via, url }
   const REWRITES = new Map(); // label -> patches Q made to how the page is drawn
-  async function pageAt(url, { fresh = false } = {}) {
+  async function pageAt(url, { fresh = false, hop = null } = {}) {
     const known = !fresh && PAGES.get(url);
     if (known && SURFACE_OF.has(known)) return { label: known, ...SURFACE_OF.get(known), cached: true };
-    const got = await webFetch(url, { extension: extension(), routerFetch });
+    const got = await webFetch(url, hop ? { hop } : { extension: extension(), routerFetch });
     const label = labelOf(got.bytes);
     PAGES.set(url, label); if (got.url !== url) PAGES.set(got.url, label);
     if (!SURFACE_OF.has(label)) SURFACE_OF.set(label, { ...surfaceOfPage(got), via: got.via, url: got.url });
@@ -404,7 +404,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // The hosts the person opened themselves (typed, followed, searched): Q may open those too (agent-web-tools.mjs).
   const OPENED = new Set();
   function navigate(tab, url) {
-    tab.words = undefined;
+    tab.words = undefined; tab.hop = undefined; // the person's own move: followed as a browser follows it
     tab.url = url; tab.path = url; tab.title = new URL(url).host; OPENED.add(new URL(url).host.toLowerCase());
     // The page on screen stays until the next is drawn (as a browser keeps it), and says at once that it is going.
     const said = body.querySelector(".aside-path");
@@ -468,7 +468,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     said.textContent = `Loading ${tab.url}…`;
     const from = performance.now();
     try {
-      const page = await pageAt(tab.url, { fresh: tab.fresh === true });
+      const page = await pageAt(tab.url, { fresh: tab.fresh === true, hop: tab.hop ?? null });
       tab.fresh = false;
       tab.page = page;
       tab.title = page.title || new URL(tab.url).host;
@@ -786,13 +786,14 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   };
   const web = {
     hosts: () => [...OPENED],
-    async open(url) {
+    // `hop(host)`: the grant each redirect is judged by, for a page Q opens (agent-web-tools.mjs); none for the person's.
+    async open(url, { hop = null } = {}) {
       const to = addressOf(url);
       if (!to) throw Object.assign(new Error("not an address"), { code: "web.address" });
       let tab = webTabNow();
       if (!tab) { tabs.push(tab = { id: (seq += 1), kind: "web", title: TITLES.web }); }
       active = tabs.indexOf(tab);
-      tab.url = to; tab.path = to;
+      tab.url = to; tab.path = to; tab.hop = hop ?? undefined;
       tab.page = null;
       if (liveOK(tab)) {
         // Live: the page is shown as Chrome draws it; what Q reads of it is its snapshot, once it has said it is shown.
@@ -809,6 +810,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       if (!tab.page) throw Object.assign(new Error(body.querySelector(".aside-path")?.textContent ?? "not read"), { code: body.querySelector(".aside-path")?.dataset.code || "web.unreadable" });
       return { url: tab.page.url, title: tab.page.title, label: tab.page.label, via: tab.page.via, page: outline(drawnOf(tab.page)) };
     },
+    // Back and forward in the Browser tab, as its buttons take them; the page is then read as web.read reads it.
+    async back() { travel(-1); await draw(); return web.read(); },
+    async forward() { travel(1); await draw(); return web.read(); },
     async read() {
       const tab = webTabNow();
       if (tab?.url && liveOK(tab) && tab.live) { const now = await liveSnapshot(tab); return { url: now.url, title: now.title, live: true, snapshot: now.label, page: now.yaml }; }

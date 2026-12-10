@@ -6,18 +6,21 @@
 // A request: who (person or agent), the action, whether the person granted the site, whether the agent has read text
 // it cannot trust, and whether the agent's snapshot of the page is current. The answer: go, ask the person, refused,
 // or take a new snapshot first.
-export const VERBS = Object.freeze(["open", "read", "snapshot", "extract", "screenshot", "click", "type", "scroll", "pdf", "download", "upload"]);
+export const VERBS = Object.freeze(["open", "read", "snapshot", "extract", "screenshot", "click", "type", "scroll", "pdf", "download", "upload", "submit"]);
 export const ANSWERS = Object.freeze(["go", "ask", "refuse", "snapshot again"]);
 
 const READS = new Set([1, 2, 3, 4, 8]);
 const ACTS = new Set([5, 6, 7]);
 const FILES = new Set([9, 10]);
+const SUBMIT = 11;
 
 /** The model's actJudge on its five numbers: 0 go, 1 ask, 2 refused, 3 snapshot again. */
 export function actJudge(who, verb, granted, tainted, fresh) {
-  if (verb >= 11) return 2;
+  if (verb >= 12) return 2;
   if (who === 0) return 0;
   if (granted === 0) return 2;
+  // A form sent is the person's word to a site: always theirs to give, and only on the page as the snapshot saw it.
+  if (verb === SUBMIT) return fresh === 0 ? 3 : 1;
   if (FILES.has(verb)) return 1;
   if (READS.has(verb)) return 0;
   if (ACTS.has(verb) && fresh === 0) return 3;
@@ -28,7 +31,7 @@ export function actJudge(who, verb, granted, tainted, fresh) {
 /** The same, in words: { who: "person"|"agent", verb: one of VERBS, granted, tainted, fresh } → one of ANSWERS. */
 export function browserAct({ who, verb, granted, tainted, fresh }) {
   const n = VERBS.indexOf(verb);
-  return ANSWERS[actJudge(who === "person" ? 0 : 1, n < 0 ? 11 : n, granted ? 1 : 0, tainted ? 1 : 0, fresh ? 1 : 0)];
+  return ANSWERS[actJudge(who === "person" ? 0 : 1, n < 0 ? 12 : n, granted ? 1 : 0, tainted ? 1 : 0, fresh ? 1 : 0)];
 }
 
 /** The app's dispatch: five bytes in, one answer byte out, or the refusal text. */

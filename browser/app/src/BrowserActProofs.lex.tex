@@ -8,7 +8,7 @@
 theorem{
   name: the_person_is_never_refused_their_own_browser,
   parameters: [verb : Nat, granted : Nat, tainted : Nat, fresh : Nat],
-  statement: (((11 <=? verb) || ((BrowserAct::actJudge 0 verb granted tainted fresh) =? 0)) = true),
+  statement: (((12 <=? verb) || ((BrowserAct::actJudge 0 verb granted tainted fresh) =? 0)) = true),
   proof: linear_arithmetic{definitions: [BrowserAct::actJudge]},
   axioms: [Quot.sound, propext]
 }
@@ -78,9 +78,25 @@ theorem{
 }
 
 theorem{
+  name: an_agent_never_submits_a_form_without_asking,
+  parameters: [tainted : Nat],
+  statement: (((BrowserAct::actJudge 1 11 1 tainted 1) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_submits_a_page_it_has_not_seen_as_it_is,
+  parameters: [tainted : Nat],
+  statement: (((BrowserAct::actJudge 1 11 1 tainted 0) =? 3) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
   name: an_action_outside_the_set_is_refused,
   parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat],
-  statement: (((verb <? 11) || ((BrowserAct::actJudge who verb granted tainted fresh) =? 2)) = true),
+  statement: (((verb <? 12) || ((BrowserAct::actJudge who verb granted tainted fresh) =? 2)) = true),
   proof: linear_arithmetic{definitions: [BrowserAct::actJudge]},
   axioms: [Quot.sound, propext]
 }
