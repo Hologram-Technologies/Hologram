@@ -118,7 +118,8 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
     keeping = me;
     const again = () => { if (me.stop || keeping !== me || !remembered()) return; me.timer = setTimeout(dial, me.wait); me.wait = Math.min(me.wait * 2, 30000); };
     const off = onState((s) => { if (keeping !== me) return off(); if (s.at === "paired") me.wait = 1000; if (s.at === "off" || s.at === "unreachable") again(); if (s.at === "refused") { me.stop = true; off(); } });
-    async function dial() { if (me.stop || keeping !== me) return; try { await connect(port, { approve: async () => null, confirm }); } catch { /* unreachable: the state change dials again */ } }
+    // No project open yet (the page is still opening one): try again shortly rather than give up.
+    async function dial() { if (me.stop || keeping !== me) return; if (!tools()) return again(); try { await connect(port, { approve: async () => null, confirm }); } catch { /* unreachable: the state change dials again */ } }
     dial();
     return true;
   }

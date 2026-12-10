@@ -48,3 +48,22 @@ test("a remembered pairing is dialled again on its own, with backoff, and never 
   await new Promise((r) => setTimeout(r, 2200));
   assert.equal(dials.length, 2, "close() ends the dialling");
 });
+
+test("keep waits for a project: with none open yet it dials once one is", async () => {
+  const { bridgeLink } = await import("../agent-bridge.mjs");
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
+  const kept = keptPairings(storage);
+  await kept.set("fp1", { fp: "fp1", allowed: "network", live: true });
+  const dials = [];
+  const socket = (url) => { const t = new EventTarget(); t.send = () => {}; t.close = () => {}; dials.push(url); queueMicrotask(() => t.dispatchEvent(new Event("open"))); return t; };
+  let open = null;
+  const link = bridgeLink({ kernels: {}, tools: () => open, socket, pairings: kept });
+  assert.equal(link.keep(7358), true);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(dials.length, 0, "no project: not dialled yet");
+  open = {};
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.equal(dials.length, 1, "dialled once the project opened");
+  link.close();
+});

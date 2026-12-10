@@ -18586,6 +18586,7 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     });
     async function dial() {
       if (me.stop || keeping !== me) return;
+      if (!tools()) return again();
       try {
         await connect(port, { approve: async () => null, confirm });
       } catch {
