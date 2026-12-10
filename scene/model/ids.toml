@@ -59,8 +59,8 @@ theorems = ["Scene.a_clipped_layer_never_starts_before_the_screen", "Scene.a_cli
 id = "SCENE-04"
 level = "build"
 suite = "app"
-statement = "How a window is divided is a value the model holds: a short list of splits, each of a region already made, gives regions that fill the window and never overlap, and a change of one split's share is taken only when the result is sound"
-theorems = ["Panes.the_first_part_of_a_split_never_passes_its_region", "Panes.the_two_parts_of_a_split_fill_its_region_with_no_overlap", "Panes.a_change_of_share_never_leaves_an_unsound_share", "Panes.two_splits_of_a_screen_give_three_regions_that_fill_it", "Panes.a_sound_change_of_share_moves_the_split_and_the_regions_with_it", "Panes.a_refused_change_leaves_the_layout_as_it_was_and_says_so", "Panes.a_change_to_a_split_that_is_not_there_is_refused", "Panes.a_layout_that_splits_a_region_not_yet_made_is_not_taken"]
+statement = "How a window is divided is a value the model holds: a short list of splits, each of a region already made, gives regions that share their edges and none of which is empty, and a change of one split's share is taken only when the result is sound"
+theorems = ["Panes.the_first_part_of_a_split_never_passes_its_region", "Panes.the_edge_a_split_makes_lies_inside_its_region", "Panes.a_change_of_share_never_leaves_an_unsound_share", "Panes.two_splits_of_a_screen_give_three_regions_that_fill_it", "Panes.a_sound_change_of_share_moves_the_split_and_the_regions_with_it", "Panes.a_refused_change_leaves_the_layout_as_it_was_and_says_so", "Panes.a_change_to_a_split_that_is_not_there_is_refused", "Panes.a_layout_that_splits_a_region_not_yet_made_is_not_taken", "Panes.four_halvings_of_a_small_screen_leave_every_region_with_room", "Panes.a_fifth_halving_would_leave_an_empty_region_and_is_not_taken", "Panes.a_change_of_share_that_would_empty_a_region_is_refused", "Panes.an_ask_shorter_than_its_five_numbers_is_not_taken"]
 
 [[id]]
 id = "SCENE-05"

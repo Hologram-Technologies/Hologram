@@ -22,10 +22,6 @@ definition{name: rawPart, parameters: [size : Nat, p : Nat], result: Nat, body: 
 
 definition{name: clampTo, parameters: [n : Nat, size : Nat], result: Nat, body: (if (n <? size) then n else size), executable: true}
 
-definition{name: restOf, parameters: [one : Nat, size : Nat], result: Nat, body: (if (one <? size) then (prim subtract size one : Nat) else 0), executable: true}
-
-definition{name: firstPart, parameters: [size : Nat, p : Nat], result: Nat, body: (clampTo (rawPart size p) size), executable: true}
-
 definition{name: spanOf, parameters: [l : Nat, r : Nat], result: Nat, body: (if (l <? r) then (prim subtract r l : Nat) else 0), executable: true}
 
 definition{
@@ -65,7 +61,9 @@ definition{
   executable: true
 }
 
-definition{name: midOf, parameters: [lo : Nat, hi : Nat, p : Nat], result: Nat, body: (lo + (firstPart (spanOf lo hi) p)), executable: true}
+definition{name: midRaw, parameters: [l : Nat, r : Nat, raw : Nat], result: Nat, body: (l + (clampTo raw (spanOf l r))), executable: true}
+
+definition{name: midOf, parameters: [lo : Nat, hi : Nat, p : Nat], result: Nat, body: (midRaw lo hi (rawPart (spanOf lo hi) p)), executable: true}
 
 definition{name: firstQuad, parameters: [l : Nat, t : Nat, r : Nat, b : Nat, dir : Nat, p : Nat], result: (List Nat), body: (if (dir =? 0) then (quad l t (midOf l r p) b) else (quad l t r (midOf t b p))), executable: true}
 
@@ -106,19 +104,36 @@ definition{
   executable: true
 }
 
+definition{
+  name: regionsSound,
+  parameters: [regs : (List Nat), fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ f => ((((Nums::nthOr regs 0) <? (Nums::nthOr regs 2)) && ((Nums::nthOr regs 1) <? (Nums::nthOr regs 3))) && (regionsSound (dropNums regs 4) f))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: regionsFrom, parameters: [w : Nat, h : Nat, splits : (List Nat), count : Nat], result: (List Nat), body: (regionsOf splits (quad 0 0 w h) 1 count), executable: true}
+
+definition{name: noneEmpty, parameters: [w : Nat, h : Nat, splits : (List Nat), count : Nat], result: Bool, body: (regionsSound (regionsFrom w h splits count) (count + 1)), executable: true}
+
 definition{name: splitsCount, parameters: [list : (List Nat)], result: Nat, body: (prim quotient (prim subtract (Nums::numsLength list) 5 : Nat) 3 0 : Nat), executable: true}
 
 definition{name: patchOk, parameters: [kind : Nat, idx : Nat, p : Nat, count : Nat], result: Bool, body: ((kind =? 0) || (((kind =? 1) && (idx <? count)) && (shareOk p))), executable: true}
 
-definition{name: splitsAfter, parameters: [splits : (List Nat), kind : Nat, idx : Nat, p : Nat, count : Nat], result: (List Nat), body: (if ((patchOk kind idx p count) && (kind =? 1)) then (shareSet splits idx p count) else splits), executable: true}
+definition{name: changeOk, parameters: [w : Nat, h : Nat, splits : (List Nat), kind : Nat, idx : Nat, p : Nat, count : Nat], result: Bool, body: ((patchOk kind idx p count) && ((kind =? 0) || (noneEmpty w h (shareSet splits idx p count) count))), executable: true}
 
-definition{name: codeOf, parameters: [kind : Nat, idx : Nat, p : Nat, count : Nat], result: Nat, body: (if (patchOk kind idx p count) then 0 else 1), executable: true}
+definition{name: splitsAfter, parameters: [w : Nat, h : Nat, splits : (List Nat), kind : Nat, idx : Nat, p : Nat, count : Nat], result: (List Nat), body: (if ((changeOk w h splits kind idx p count) && (kind =? 1)) then (shareSet splits idx p count) else splits), executable: true}
 
-definition{name: layoutFor, parameters: [w : Nat, h : Nat, kind : Nat, idx : Nat, p : Nat, splits : (List Nat), count : Nat], result: (List Nat), body: (cons (codeOf kind idx p count) (cons count (appendNums (splitsAfter splits kind idx p count) (regionsOf (splitsAfter splits kind idx p count) (quad 0 0 w h) 1 count)))), executable: true}
+definition{name: codeOf, parameters: [w : Nat, h : Nat, splits : (List Nat), kind : Nat, idx : Nat, p : Nat, count : Nat], result: Nat, body: (if (changeOk w h splits kind idx p count) then 0 else 1), executable: true}
+
+definition{name: layoutFor, parameters: [w : Nat, h : Nat, kind : Nat, idx : Nat, p : Nat, splits : (List Nat), count : Nat], result: (List Nat), body: (cons (codeOf w h splits kind idx p count) (cons count (appendNums (splitsAfter w h splits kind idx p count) (regionsFrom w h (splitsAfter w h splits kind idx p count) count)))), executable: true}
 
 definition{name: layoutNums, parameters: [list : (List Nat)], result: (List Nat), body: (layoutFor (Nums::nthOr list 0) (Nums::nthOr list 1) (Nums::nthOr list 2) (Nums::nthOr list 3) (Nums::nthOr list 4) (dropNums list 5) (splitsCount list)), executable: true}
 
-definition{name: layoutOk, parameters: [list : (List Nat)], result: Bool, body: (((((((5 <=? (Nums::numsLength list)) && ((5 + (prim multiply 3 (splitsCount list) : Nat)) =? (Nums::numsLength list))) && ((splitsCount list) <=? (splitsMost))) && (1 <=? (Nums::nthOr list 0))) && ((Nums::nthOr list 0) <=? (sideMost))) && (1 <=? (Nums::nthOr list 1))) && (((Nums::nthOr list 1) <=? (sideMost)) && (splitsOk (dropNums list 5) 1 (splitsCount list)))), executable: true}
+definition{name: layoutOk, parameters: [list : (List Nat)], result: Bool, body: (((((((5 <=? (Nums::numsLength list)) && ((5 + (prim multiply 3 (splitsCount list) : Nat)) =? (Nums::numsLength list))) && ((splitsCount list) <=? (splitsMost))) && (1 <=? (Nums::nthOr list 0))) && ((Nums::nthOr list 0) <=? (sideMost))) && (1 <=? (Nums::nthOr list 1))) && (((Nums::nthOr list 1) <=? (sideMost)) && ((splitsOk (dropNums list 5) 1 (splitsCount list)) && (noneEmpty (Nums::nthOr list 0) (Nums::nthOr list 1) (dropNums list 5) (splitsCount list))))), executable: true}
 
 definition{name: layoutRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206c61796f757420776974682069747320736f756e64206e756d62657273, executable: true}
 
@@ -142,14 +157,14 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
-definition{name: breaksFill, parameters: [raw : Nat, size : Nat], result: Bool, body: (not (((clampTo raw size) + (restOf (clampTo raw size) size)) =? size)), executable: true}
+definition{name: breaksMid, parameters: [l : Nat, r : Nat, raw : Nat], result: Bool, body: ((l <=? r) && (not ((l <=? (midRaw l r raw)) && ((midRaw l r raw) <=? r)))), executable: true}
 
 theorem{
-  name: the_two_parts_of_a_split_fill_its_region_with_no_overlap,
-  parameters: [raw : Nat, size : Nat],
-  statement: ((breaksFill raw size) = false),
+  name: the_edge_a_split_makes_lies_inside_its_region,
+  parameters: [l : Nat, r : Nat, raw : Nat],
+  statement: ((breaksMid l r raw) = false),
   proof: linear_arithmetic{
-    definitions: [breaksFill, clampTo, restOf]
+    definitions: [breaksMid, clampTo, midRaw, spanOf]
   },
   axioms: [Quot.sound, propext]
 }
@@ -202,6 +217,38 @@ theorem{
   name: a_layout_that_splits_a_region_not_yet_made_is_not_taken,
   parameters: [],
   statement: ((layoutOk (cons 1000 (cons 600 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 30 (nil Nat)))))))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: four_halvings_of_a_small_screen_leave_every_region_with_room,
+  parameters: [],
+  statement: ((layoutOk (cons 16 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (nil Nat))))))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_fifth_halving_would_leave_an_empty_region_and_is_not_taken,
+  parameters: [],
+  statement: ((layoutOk (cons 16 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 50 (nil Nat)))))))))))))))))))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_change_of_share_that_would_empty_a_region_is_refused,
+  parameters: [],
+  statement: ((layoutNums (cons 5 (cons 600 (cons 1 (cons 0 (cons 10 (cons 0 (cons 0 (cons 50 (nil Nat)))))))))) = (cons 1 (cons 1 (cons 0 (cons 0 (cons 50 (cons 0 (cons 0 (cons 2 (cons 600 (cons 2 (cons 0 (cons 5 (cons 600 (nil Nat))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_shorter_than_its_five_numbers_is_not_taken,
+  parameters: [],
+  statement: ((layoutOk (cons 1000 (cons 600 (cons 0 (cons 0 (nil Nat)))))) = false),
   proof: reflexivity{},
   axioms: []
 }

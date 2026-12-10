@@ -25,9 +25,9 @@ Feature: app
     And prism-code build replays an ask answered with the model's numbers
 
   @SCENE-04 @build
-  Scenario: How a window is divided is a value the model holds: a short list of splits, each of a region already made, gives regions that fill the window and never overlap, and a change of one split's share is taken only when the result is sound
+  Scenario: How a window is divided is a value the model holds: a short list of splits, each of a region already made, gives regions that share their edges and none of which is empty, and a change of one split's share is taken only when the result is sound
     Given the model in app/src/Panes.lex.tex
-    When prism-code check has Lean's kernel prove its 8 theorems
+    When prism-code check has Lean's kernel prove its 12 theorems
     Then the layout word's answer is the splits as they are after the change and the regions they give
     And prism-code build replays an ask answered with the model's numbers
 
