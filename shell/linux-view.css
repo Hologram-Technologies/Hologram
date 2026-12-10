@@ -3,22 +3,25 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--ground, #000); color: #f2f2f7; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
 #linux-entry { position: fixed; inset: 0; display: grid; place-items: center; background: var(--ground, #000); }
 #linux-entry[hidden] { display: none; }
-/* One screen pixel per machine pixel: linux-entry.mjs gives the canvas the machine's own size, so it is never stretched. */
-#linux-entry .linux-screen { display: block; place-self: start; outline: none; image-rendering: pixelated; }
+/* linux-entry.mjs sizes and places the canvas: one device pixel per machine pixel when it fits, drawn smaller (smoothly,
+   never cut) while the machine has not yet taken the view's size. */
+#linux-entry .linux-screen { display: block; place-self: start; outline: none; }
 #linux-entry .linux-note { max-width: min(480px, calc(100vw - 40px)); text-align: center; font-size: 16px; }
 #linux-entry .linux-row { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
-#linux-entry .linux-row button, #linux-agent button { padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 9px; background: none; color: inherit; font: inherit; cursor: pointer; }
+#linux-entry .linux-row button, #linux-agent button { padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+#linux-entry .linux-row button:hover, #linux-agent button:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.3); }
+#linux-entry .linux-row button:focus-visible, #linux-agent button:focus-visible { outline: 2px solid rgba(100, 210, 255, 0.8); outline-offset: 2px; }
 #linux-entry .linux-row button:first-child { border-color: transparent; background: #f2f2f7; color: #111; font-weight: 600; }
 #linux-none { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; font-size: 16px; }
 #linux-none[hidden] { display: none; }
 /* An outside agent and the Linux machine (linux-agent.mjs): the page's own card, above the machine's screen. */
-#linux-agent { position: fixed; top: 12px; right: 16px; z-index: 60; width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 12px; background: #16161a; }
+#linux-agent { position: fixed; top: 12px; right: 16px; z-index: 60; width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(18, 18, 22, 0.94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5); font-size: 13px; }
 #linux-agent[hidden] { display: none; }
 #linux-agent p { margin: 0 0 10px; }
 #linux-agent code { display: block; margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: #000; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
 #linux-agent .linux-agent-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-/* Said when Linux runs and nothing is drawn, or something went wrong on this page: over the screen, at the foot. */
-#linux-blank { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; margin: 0; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: #16161a; font-size: 13px; overflow-wrap: anywhere; }
+/* Said when Linux runs and nothing is drawn for a while: one quiet line, centred at the foot, its detail in the tooltip. */
+#linux-blank { position: fixed; left: 50%; bottom: 14px; z-index: 50; transform: translateX(-50%); max-width: calc(100vw - 28px); margin: 0; padding: 7px 14px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(18, 18, 22, 0.72); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); color: rgba(242, 242, 247, 0.9); font-size: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 #linux-blank[hidden] { display: none; }
 
 /* Paired, with nothing to answer: a small mark in the corner (linux-agent.mjs `quiet`), the card one click away. */

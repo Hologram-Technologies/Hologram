@@ -70,10 +70,13 @@ export function stateSaid({ machine, linux, agent, seen = null, error = "" }) {
   return said;
 }
 
-/** What a person is told when Linux runs and nothing is drawn: what arrived, how it draws, and what went wrong. */
-export function blankWords(stats, seen, wrong = "") {
+/** What a person is told when Linux runs and nothing is drawn: one plain sentence. */
+export const BLANK = "Linux is running, but its screen has not arrived yet.";
+
+/** The same, for whoever looks closer (the line's tooltip; the frame is told it too): what arrived, how it draws, what went wrong. */
+export function blankDetail(stats, seen, wrong = "") {
   const why = wrong || stats.drawError || stats.lookError || seen.error || "";
-  return `Linux is running but no picture is drawn yet. Drawing by ${stats.backend ?? "nothing"}; pictures pushed ${seen.pushed}, asked for ${seen.looked}, asked late ${stats.askedLate ?? 0}, draws tried ${stats.requests ?? 0}, failed ${stats.failures ?? 0}.${why ? ` ${String(why).slice(0, 200)}` : ""}`;
+  return `Drawing by ${stats.backend ?? "nothing"}; pictures pushed ${seen.pushed}, asked for ${seen.looked}, asked late ${stats.askedLate ?? 0}, draws tried ${stats.requests ?? 0}, failed ${stats.failures ?? 0}.${why ? ` ${String(why).slice(0, 200)}` : ""}`;
 }
 
 /** The ground the frame names in the address (?ground=rrggbb), or null. */
@@ -123,8 +126,8 @@ function start() {
   // The agent's card says nothing of its own changes (paired, refused, gone), so the bridge's state is read twice a
   // second and told only when it differs. The entry's phase needs no such look: it says each change itself.
   setInterval(tell, 500);
-  // Linux said to be on screen with no picture drawn for five seconds is told to the person in words, on this page:
-  // an installed app has no console, and a blank pane says nothing. The line goes when a frame is drawn.
+  // Linux said to be on screen with no picture drawn for five seconds is told to the person in one sentence, on this
+  // page: a blank pane says nothing. The line goes when a frame is drawn.
   const none = document.getElementById("linux-blank");
   let since = 0;
   setInterval(() => {
@@ -132,8 +135,9 @@ function start() {
     const blank = linux.state.phase === "linux" && stats && !(stats.frames > 0);
     since = blank ? since || Date.now() : 0;
     const late = blank && Date.now() - since > 5000;
-    none.hidden = !late && !wrong;
-    if (!none.hidden) none.textContent = late ? blankWords(stats, seen, wrong) : `Linux: ${wrong}`;
+    // Only a screen that stays blank is said, in one sentence; an error while Linux draws is the frame's to hear.
+    none.hidden = !late;
+    if (late) { none.textContent = BLANK; none.title = blankDetail(stats, seen, wrong); }
   }, 1000);
   if (machine) settled(linux.enter());
   else { document.getElementById("linux-none").hidden = false; tell(); }
