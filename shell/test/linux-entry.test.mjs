@@ -102,9 +102,12 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     const start = async (bridge, options) => { starts.push(options); return { display: {}, run: async (command) => { ran.push([options.id, command]); }, stop: async () => { slept.push(options.id); } }; };
     const manifest = async (get, file) => ({ base: "blake3:ab", file });
     const size = async () => { asked.push("size"); return { name: "medium", processors: 4, memoryMiB: 3072 }; };
-    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
+    const screens = [];
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (ask) => { screens.push(ask); } }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
     await entry.enter();
     assert.equal(entry.state.phase, "linux");
+    // A machine found awake at another size is asked for this box's size, so it is not drawn stretched.
+    assert.deepEqual(screens, [{ id: "desktop", width: 2560, height: 1440 }]);
     assert.equal(starts[0].id, "desktop");
     assert.equal(starts[0].manifest.file, "./machine/native-base.json");
     assert.deepEqual(starts[0].allow, []);
