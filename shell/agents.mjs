@@ -178,6 +178,14 @@ const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
 /** What a call does, as text for the person: a command as written, else its arguments; at most 300 characters. */
 const callSummary = (call) => String(typeof call?.args?.command === "string" ? call.args.command : JSON.stringify(call?.args ?? {})).slice(0, 300);
 async function connectBridge(port) {
+  // The agent works in a chat's project. With none open, the one used last is opened for it; with none at all the
+  // person is told to start a chat, in words the frame shows.
+  if (!state.open) {
+    const last = remembered().find((p) => !p.agent);
+    if (!last) throw Object.assign(new Error("Start a chat first: an agent works in a chat's project, and there is none yet."), { code: "bridge.agent" });
+    await choose(last.id);
+    if (!state.open) throw Object.assign(new Error(`The project ${readableName(last)} did not open, so there is nothing for an agent to work in.`), { code: "bridge.agent" });
+  }
   bridge ??= (() => {
     const link = bridgeLink({ kernels: state.h.kernels, tools: () => state.open?.ai?.tools ?? null, skill: () => state.toolchain?.skill?.().catch(() => null) ?? null });
     link.onState((s) => {
