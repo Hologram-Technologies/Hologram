@@ -45,3 +45,16 @@ test("calls of the session's own tools pass through unchanged, in order with the
   const out = await t.call([{ id: "a", name: "read_file", input: {} }, { id: "b", name: "tab.list", input: {} }], by("read"));
   assert.deepEqual(out.map((r) => [r.id, r.answer]), [["a", "ok"], ["b", "ok"]]);
 });
+
+test("until the frame says it answers acts, its tools are not listed and a call is answered at once", async () => {
+  let on = false;
+  const posted = [];
+  const base = { session: { tainted: false }, list: () => [{ name: "read_file" }], call: async (calls) => calls.map((c) => ({ id: c.id, name: c.name, answer: "ok" })) };
+  const t = withFrameTools(base, { kernels, act: async (name) => { posted.push(name); return { ok: true, result: [] }; }, ready: () => on });
+  assert.deepEqual(t.list().map((x) => x.name), ["read_file"]);
+  assert.equal((await one(t, "tab.list", {}, "read")).result.error, "frame.none");
+  on = true;
+  assert.equal(t.list().length, 1 + Object.keys(FRAME_TOOLS).length);
+  assert.equal((await one(t, "tab.list", {}, "read")).answer, "ok");
+  assert.deepEqual(posted, ["tab.list"]);
+});

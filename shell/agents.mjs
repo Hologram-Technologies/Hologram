@@ -169,6 +169,8 @@ let bridge = null, frameAsks = 0;
 // The frame's actions, as Q's tools: one act per call the tool word allowed, answered by the frame. At most 16 wait,
 // as the frame takes; one unanswered in a minute is given up.
 let acts = 0;
+// The frame says it answers acts ({ type: "acts", version: 1 }); until then its tools are neither listed nor posted.
+let frameActs = false;
 const actWaits = new Map();
 function frameAct(name, input) {
   if (actWaits.size >= 16) return Promise.resolve({ ok: false, error: "too many frame actions are waiting" });
@@ -225,6 +227,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
     if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, allowed: event.data.allowed, controls: event.data.controls === true, unasked: event.data.unasked === true }); }
     return;
   }
+  if (event.data.type === "acts") { frameActs = event.data.version === 1; return; }
   // The frame's answer to one act Q's session decided (agent-frame-tools.mjs).
   if (event.data.type === "acted") {
     const w = actWaits.get(event.data.id);
@@ -503,7 +506,7 @@ async function projectFor(id, firstWords) {
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
     // In the frame, its tabs and Browser are Q's tools too (agent-frame-tools.mjs), each decided by the tool word first.
-    wrap: (tools, settings) => ((t) => (FRAMED ? withFrameTools(t, { act: frameAct, kernels: h.kernels, offline: () => navigator.onLine === false }) : t))(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    wrap: (tools, settings) => ((t) => (FRAMED ? withFrameTools(t, { act: frameAct, kernels: h.kernels, offline: () => navigator.onLine === false, ready: () => frameActs }) : t))(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
       { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] })),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
