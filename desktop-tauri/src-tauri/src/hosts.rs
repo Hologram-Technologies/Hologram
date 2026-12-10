@@ -7,15 +7,19 @@
 //! it open (`Open`): the shell says which names are open, this file holds the list and decides nothing. Any other
 //! host is refused.
 //!
-//! A name is a κ and the kind of thing the κ names: `<κ>--<kind>`, or `<κ>--<kind>--<part>` (a port, or `check`, as
-//! the preview host writes it). Two kinds of κ are never equated, so a name with no kind is refused. The one kind
-//! today is `space`: a project's space, the same across its edits, so a preview's storage lasts as long as the project.
-//! The κ is in the shell's own form for a host name (shell/origin.mjs): the 32 bytes of the BLAKE3 label in lowercase
-//! base32, unpadded, 52 characters, which fits a DNS label where the 64 hex digits do not.
+//! A host is a κ and the kind of thing the κ names, each in a label of its own: `<kind>.<κ>.localhost`, or
+//! `<kind>--<part>.<κ>.localhost` (a port, or `check`, as the preview host writes it). It is read from the right: the
+//! label before `localhost` is the κ, the one before that the kind, never the other way. Two kinds of κ are never
+//! equated, so a host with no kind is refused. The one kind today is `space`: a project's space, the same across its
+//! edits, so a preview's storage lasts as long as the project. The κ is in the shell's own form for a host name
+//! (shell/origin.mjs, `<κ>.<domain>`): the 32 bytes of the BLAKE3 label in lowercase base32, unpadded, 52 characters.
+//! Every label is 63 characters or fewer and the whole host 253 or fewer, as a host name must be: a longer label is
+//! never reached by the webview, so none is answered. The name the shell opens is the kind and the κ with no part,
+//! `<kind>.<κ>`, and every part of it is answered while it is open.
 //!
-//! As a page writes it, such an address is `hologram://<name>.localhost/` on macOS and Linux and
-//! `http://hologram.<name>.localhost/` on Windows and Android, where the webview reaches the scheme through
-//! `http://hologram.` (wry's custom-protocol form); the handler sees the host `<name>.localhost` on each.
+//! As a page writes it, such an address is `hologram://<host>/` on macOS and Linux and `http://hologram.<host>/`
+//! on Windows and Android, where the webview reaches the scheme through `http://hologram.` (wry's custom-protocol
+//! form); the handler sees `<host>` on each.
 //!
 //! This file uses the standard library only, so its tests run without building the app.
 
@@ -23,17 +27,20 @@ use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 /// Whose address a host is.
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
-pub enum Host<'a> {
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub enum Host {
     /// The shell's own address.
     Shell,
-    /// An address of its own: the name's κ and kind (`<κ>--<kind>`), without any part after them.
-    Name(&'a str),
+    /// An address of its own: the name it is under (`<kind>.<κ>`), without any part.
+    Name(String),
     /// No address Hologram answers at.
     Refused,
 }
 
 const KAPPA_LEN: usize = 52;
+/// The longest label and the longest host a host name may have.
+const LABEL_MOST: usize = 63;
+const HOST_MOST: usize = 253;
 /// The kinds of κ a name may carry.
 const KINDS: [&str; 1] = ["space"];
 /// The most names open at once.
@@ -50,21 +57,29 @@ fn is_part(text: &str) -> bool {
     (1..=10).contains(&text.len()) && text.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
 }
 
-/// The κ and kind of a name (`<κ>--<kind>` or `<κ>--<kind>--<part>`), or None when it is not one.
-pub fn base_of(name: &str) -> Option<&str> {
-    let mut parts = name.split("--");
-    let (kappa, kind, part) = (parts.next()?, parts.next()?, parts.next());
-    if parts.next().is_some() || !is_kappa(kappa) || !KINDS.contains(&kind) || !part.map_or(true, is_part) {
+/// The name a host is under (`<kind>.<κ>`), from `<kind>.<κ>` or `<kind>--<part>.<κ>`, or None when it is not one.
+/// Read from the right: the κ first, then the kind.
+pub fn name_of(host: &str) -> Option<String> {
+    if host.len() + ".localhost".len() > HOST_MOST || host.split('.').any(|label| label.is_empty() || label.len() > LABEL_MOST) {
         return None;
     }
-    Some(&name[..kappa.len() + 2 + kind.len()])
+    let (rest, kappa) = host.rsplit_once('.')?;
+    if !is_kappa(kappa) || rest.contains('.') {
+        return None;
+    }
+    let mut words = rest.split("--");
+    let (kind, part) = (words.next()?, words.next());
+    if words.next().is_some() || !KINDS.contains(&kind) || !part.map_or(true, is_part) {
+        return None;
+    }
+    Some(format!("{kind}.{kappa}"))
 }
 
-/// Whose address `host` is, as the scheme's handler sees it (`localhost`, or `<name>.localhost`).
-pub fn of(host: Option<&str>) -> Host<'_> {
+/// Whose address `host` is, as the scheme's handler sees it (`localhost`, or `<host>.localhost`).
+pub fn of(host: Option<&str>) -> Host {
     match host {
         Some("localhost") => Host::Shell,
-        Some(host) => host.strip_suffix(".localhost").and_then(base_of).map_or(Host::Refused, Host::Name),
+        Some(host) => host.strip_suffix(".localhost").and_then(name_of).map_or(Host::Refused, Host::Name),
         None => Host::Refused,
     }
 }
@@ -76,10 +91,10 @@ pub struct Open(Mutex<BTreeSet<String>>);
 // On a phone no page can open a name yet, so two of these are unused there.
 #[allow(dead_code)]
 impl Open {
-    /// Opens `name` (a κ and its kind, no part). False when it is not such a name, or too many are open.
+    /// Opens `name` (a kind and its κ, `<kind>.<κ>`, no part). False when it is not such a name, or too many are open.
     pub fn open(&self, name: &str) -> bool {
         let mut names = self.0.lock().unwrap();
-        if base_of(name) != Some(name) || (names.len() >= MOST_OPEN && !names.contains(name)) {
+        if name_of(name).as_deref() != Some(name) || (names.len() >= MOST_OPEN && !names.contains(name)) {
             return false;
         }
         names.insert(name.to_string());
@@ -146,40 +161,57 @@ mod tests {
     }
 
     #[test]
-    fn a_name_is_a_kappa_and_its_kind() {
+    fn a_host_is_a_kind_and_a_kappa_each_in_its_own_label() {
         assert_eq!(K.len(), 52);
-        let base = format!("{K}--space");
-        assert_eq!(of(Some(&format!("{base}.localhost"))), Host::Name(&base));
-        assert_eq!(of(Some(&format!("{base}--3000.localhost"))), Host::Name(&base));
-        assert_eq!(of(Some(&format!("{base}--check.localhost"))), Host::Name(&base));
+        let name = format!("space.{K}");
+        assert_eq!(of(Some(&format!("space.{K}.localhost"))), Host::Name(name.clone()));
+        assert_eq!(of(Some(&format!("space--3000.{K}.localhost"))), Host::Name(name.clone()));
+        assert_eq!(of(Some(&format!("space--8080.{K}.localhost"))), Host::Name(name.clone()));
+        assert_eq!(of(Some(&format!("space--check.{K}.localhost"))), Host::Name(name));
+    }
+
+    #[test]
+    fn every_label_is_63_or_fewer_and_the_host_253_or_fewer() {
+        for host in [format!("space--1234567890.{K}.localhost"), format!("space--check.{K}.localhost")] {
+            assert!(host.split('.').all(|label| label.len() <= LABEL_MOST), "{host}");
+            assert!(host.len() <= HOST_MOST, "{host}");
+            assert!(matches!(of(Some(&host)), Host::Name(_)), "{host}");
+        }
+        // The old form put the κ and the kind in one label, over 63: never answered.
+        for host in [format!("{K}--space.localhost"), format!("{K}--space--8080.localhost"), format!("{K}--space--check.localhost")] {
+            assert_eq!(of(Some(&host)), Host::Refused, "{host}");
+        }
+        assert_eq!(name_of(&format!("{}.{K}", "a".repeat(64))), None);
     }
 
     #[test]
     fn a_name_with_no_kind_or_an_unknown_one_is_refused() {
         for host in [
             format!("{K}.localhost"),
-            format!("{K}--3000.localhost"),
-            format!("{K}--check.localhost"),
-            format!("{K}--app.localhost"),
-            format!("{K}--spaces.localhost"),
-            format!("{K}--SPACE.localhost"),
-            format!("{K}--space--.localhost"),
-            format!("{K}--space--a-b.localhost"),
-            format!("{K}--space--3000--1.localhost"),
-            format!("{K}--space--12345678901.localhost"),
-            format!("{K}-space.localhost"),
+            format!("3000.{K}.localhost"),
+            format!("check.{K}.localhost"),
+            format!("app.{K}.localhost"),
+            format!("spaces.{K}.localhost"),
+            format!("SPACE.{K}.localhost"),
+            format!("space--.{K}.localhost"),
+            format!("space--a-b.{K}.localhost"),
+            format!("space--3000--1.{K}.localhost"),
+            format!("space--12345678901.{K}.localhost"),
+            format!("space-3000.{K}.localhost"),
+            format!("{K}.space.localhost"),
+            format!("x.space.{K}.localhost"),
+            format!("space..{K}.localhost"),
             "app.localhost".to_string(),
             "space.localhost".to_string(),
             "evil.com".to_string(),
             "localhost.evil.com".to_string(),
-            format!("{K}--space.evil.com"),
-            format!("{K}--space.localhost.evil.com"),
-            format!("x.{K}--space.localhost"),
-            format!("{}--space.localhost", &K[1..]),
-            format!("{K}a--space.localhost"),
-            format!("{}b--space.localhost", &K[..51]),
-            format!("{}--space.localhost", K.to_uppercase()),
-            format!("{}1--space.localhost", &K[..51]),
+            format!("space.{K}.evil.com"),
+            format!("space.{K}.localhost.evil.com"),
+            format!("space.{}.localhost", &K[1..]),
+            format!("space.{K}a.localhost"),
+            format!("space.{}b.localhost", &K[..51]),
+            format!("space.{}.localhost", K.to_uppercase()),
+            format!("space.{}1.localhost", &K[..51]),
         ] {
             assert_eq!(of(Some(&host)), Host::Refused, "{host}");
         }
@@ -188,10 +220,11 @@ mod tests {
     #[test]
     fn only_a_name_the_shell_opened_is_open() {
         let open = Open::default();
-        let base = format!("{K}--space");
+        let base = format!("space.{K}");
         assert!(!open.has(&base));
         assert!(!open.open(K), "no kind");
-        assert!(!open.open(&format!("{base}--3000")), "a part is not a name to open");
+        assert!(!open.open(&format!("{K}--space")), "the old form");
+        assert!(!open.open(&format!("space--3000.{K}")), "a part is not a name to open");
         assert!(!open.open("localhost"));
         assert!(open.open(&base));
         assert!(open.open(&base), "again");
@@ -205,7 +238,7 @@ mod tests {
     fn no_more_than_the_most_are_open() {
         let open = Open::default();
         let letters = "abcdefghijklmnopqrstuvwxyz234567";
-        let name = |i: usize| format!("{}{}{}q--space", &K[..49], &letters[i / 32..i / 32 + 1], &letters[i % 32..i % 32 + 1]);
+        let name = |i: usize| format!("space.{}{}{}q", &K[..49], &letters[i / 32..i / 32 + 1], &letters[i % 32..i % 32 + 1]);
         for i in 0..MOST_OPEN {
             assert!(open.open(&name(i)), "{i}");
         }

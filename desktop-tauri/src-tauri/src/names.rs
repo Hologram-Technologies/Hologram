@@ -1,5 +1,5 @@
 //! The shell says which names are open (src/hosts.rs holds the list): `names_open` and `names_close`, for Hologram's
-//! own page alone. A name is a κ and its kind (`<κ>--space`); once open, the scheme answers at its address with the
+//! own page alone. A name is a kind and its κ (`space.<κ>`); once open, the scheme answers at its address with the
 //! preview site, and at no other name. What may be opened is decided by the shell's guard, not here.
 
 use crate::browser::{fail, Failure};

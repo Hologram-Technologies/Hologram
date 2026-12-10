@@ -136,7 +136,7 @@ fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) ->
 fn serve_host(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, url_path: &str, open: impl Fn(&str) -> bool) -> Response<Vec<u8>> {
     match hosts::of(host) {
         hosts::Host::Shell => serve_release(resolver, url_path),
-        hosts::Host::Name(name) if open(name) => {
+        hosts::Host::Name(name) if open(&name) => {
             let answer = hosts::route(url_path);
             let mut response = serve_checked(resolver, answer.file);
             if response.status() != StatusCode::OK {
