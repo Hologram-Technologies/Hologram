@@ -21,6 +21,7 @@ import { applyPatch, readSurface } from "./surface.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
 import { keepPage as ownPage } from "./mirror-own.mjs";
+import { captureKeeper } from "./capture-own.mjs";
 import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
 
 /** A Browser tab's history entry for the names page about some words: this, then the words. */
@@ -497,6 +498,18 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // Ad stopping in the mirror, said openly: how many requests were stopped on this page, and a switch for this site.
   const KEPT_KEY = "hologram.kept";
   const KEPT_PAGES = () => { try { return JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]"); } catch { return []; } };
+  function switchCapture(tab, button) {
+    const on = !tab.capturing;
+    native.capture({ id: tab.id, on }).then((got) => {
+      tab.capturing = got?.on ? String(got.host ?? "this site") : null;
+      if (!tab.capturing) { tab.keeper = null; tab.root = null; }
+      if (tabs[active] === tab) paintBar();
+    }).catch((error) => {
+      if (error?.code === "browser.refuse" || /refuse/.test(String(error?.message ?? error))) tab.captureRefused = true;
+      else button.title = String(error?.message ?? error);
+      if (tabs[active] === tab) paintBar();
+    });
+  }
   function keepThis(tab, button) {
     try {
       const k = ownPage({ url: tab.url, title: tab.title, root: tab.root });
@@ -526,6 +539,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       w.title = tab.walled === "unreached" ? "The site cut the engine's connection. Hologram does not work around it." : "The site answered the engine with a refusal or a check. Hologram does not work around it.";
     }
     if (w) w.href = tab.url ?? "";
+    // Capture, in the desktop app only: off by default, switched on for this tab's site by the person. The app refuses
+    // it for a tab Q has opened. What is captured stays on this device; nothing typed is read.
+    let cap = bar.querySelector(".aside-capture");
+    const canCapture = Boolean(native?.capture) && tab.kind === "web" && /^https?:/.test(tab.url ?? "");
+    if (!canCapture) cap?.remove();
+    else {
+      if (!cap) { cap = el("button", { type: "button", class: "aside-mode aside-capture", on: { click: () => switchCapture(tabs[active], cap) } }); b.before(cap); }
+      cap.textContent = tab.capturing ? `Capturing ${tab.capturing}` : tab.captureRefused ? "Capture: not in Q's tab" : "Capture";
+      cap.title = tab.capturing ? "Click to stop. Pages of this site are read as you see them, kept on this device; nothing typed is read." : "Read this site as you see it, so Keep and Q's reading work here. Off until you switch it on; nothing typed is read.";
+      cap.disabled = Boolean(tab.captureRefused);
+    }
     // Own: the page as drawn, kept on this device as one record named by its own bytes (mirror-own.mjs). The person's
     // wallet can then sign the record's name; Q never signs.
     let k = bar.querySelector(".aside-keep");
@@ -585,8 +609,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       if (m.type === "popup") { openKind("web", { fresh: true }); const t = tabs[active]; t.url = m.url; t.path = m.url; draw(); return; }
       if (!tab) return;
       if (m.type === "failed") { if (tabs[active] === tab) { const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `not shown: ${m.description}`; } return; }
+      // Capture in the app's own webview (capture-own.mjs): untrusted, checked record by record, named by κ for Keep.
+      if (m.type === "captured") {
+        if (!tab.capturing) return;
+        const was = tab.root;
+        if ((tab.keeper ??= captureKeeper()).take(m)) tab.root = tab.keeper.root();
+        if (tabs[active] === tab && tab.root !== was) paintBar();
+        return;
+      }
       if (m.type !== "page" || !m.url) return;
       const first = !tab.live || tab.url !== m.url;
+      if (first) { tab.keeper = null; tab.root = null; }
       tab.url = m.url; tab.path = m.url; tab.nativeUrl = m.url; tab.nav = { back: m.back, forward: m.forward };
       tab.title = String(m.title || new URL(m.url).host).slice(0, 80);
       if (!m.loading && (first || !tab.live)) tab.live = { ms: m.ms ?? Math.round(performance.now() - (tab.loading ?? performance.now())) };
