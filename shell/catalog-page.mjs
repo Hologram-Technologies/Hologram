@@ -66,8 +66,16 @@ stage.hidden = true; stage.setAttribute("role", "dialog"); stage.setAttribute("a
 const ends = el("span", "gc-ends"); clean.type = "button"; clean.title = "Open this repository in a new, empty space: what it stored before stays in the old one"; ends.append(clean, close); bar.append(name, ends); stage.append(bar, app); document.body.append(stage);
 let back = null, running = "";
 const shut = () => { if (stage.hidden) return; stage.hidden = true; app.src = "about:blank"; (back ?? field).focus(); };
+// Inside the app's frame, on an origin of its own, a repository opens as a tab of the frame, not in this page: its storage
+// and the person's session are then the shell's, not a partition under this origin. Only the name is sent, to the
+// parent at the shell's exact origin; the frame checks it and opens or reuses that repository's tab.
+const framed = apart && parent !== window;
 function open(row, from) {
   const address = row.address;
+  if (framed) {
+    if (addressOf(address) !== address) { note.textContent = `${String(address).slice(0, 80)} is not a repository address.`; return false; }
+    parent.postMessage({ hologramFrame: 1, type: "repo", repo: address }, SHELL); remember(row); from?.classList.add("is-held"); stat.opens.push({ address, posted: true }); return true;
+  }
   const to = runOf(address, zonesOf(params.get("zones")), apart ? SHELL : null); if (!to) { note.textContent = `${String(address).slice(0, 80)} is not a repository address.`; return false; }
   back = from ?? null; name.textContent = address; app.src = to; running = to; stage.hidden = false; remember(row); from?.classList.add("is-held"); stat.opens.push({ address, at: to, ms: Math.round(performance.now() - t0) }); close.focus(); return true;
 }
