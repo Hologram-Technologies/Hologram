@@ -81,3 +81,41 @@ test("pullTree: a block list read from several holders at once, each block check
     assert.deepEqual(part, bytes.subarray(262140, 262150));
   } finally { for (const s of servers) await s.close(); }
 });
+
+test("pullTree: a source that answers 429 or 503 is paused and asked again, not dropped", async () => {
+  const { ready: r } = await import("../hash.mjs"); await r;
+  const { toTree } = await import("../kappa-tree.mjs");
+  const { pullTree } = await import("../mcp-bridge/kappa-share.mjs");
+  const { createServer } = await import("node:http");
+  const bytes = new Uint8Array(6 * 262144 + 9); for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 7 + (i >> 9)) & 255;
+  const { root, blocks } = toTree(bytes);
+  let asked = 0, refused = 0;
+  const s = createServer((q, res) => {
+    asked += 1;
+    if (asked % 3 !== 0) { refused += 1; res.writeHead(asked % 2 ? 429 : 503, asked % 2 ? { "retry-after": "0" } : {}); return res.end(); }
+    const b = blocks.get(/\/ipfs\/([a-z0-9]+)/.exec(q.url)[1]); res.writeHead(b ? 200 : 404); res.end(b);
+  });
+  await new Promise((ok) => s.listen(0, "127.0.0.1", ok));
+  try {
+    const got = await pullTree(null, root, { parallel: 8, perHolder: 4, sources: [`http://127.0.0.1:${s.address().port}`] });
+    assert.deepEqual(got, bytes);
+    assert.ok(refused > blocks.size, "most first answers were refusals, and every block still came");
+  } finally { s.close(); }
+});
+
+test("pullTree: a source that never recovers is dropped after its retries, and the read is refused, not stalled", async () => {
+  const { ready: r } = await import("../hash.mjs"); await r;
+  const { toTree } = await import("../kappa-tree.mjs");
+  const { pullTree } = await import("../mcp-bridge/kappa-share.mjs");
+  const { createServer } = await import("node:http");
+  const { root } = toTree(new Uint8Array(3 * 262144).fill(5));
+  let asked = 0;
+  const s = createServer((q, res) => { asked += 1; res.writeHead(503, { "retry-after": "0" }); res.end(); });
+  await new Promise((ok) => s.listen(0, "127.0.0.1", ok));
+  try {
+    const t0 = Date.now();
+    await assert.rejects(pullTree(null, root, { sources: [`http://127.0.0.1:${s.address().port}`], retries: 4 }), (e) => e.code === "kappa.unfound");
+    assert.equal(asked, 4, "asked exactly `retries` times");
+    assert.ok(Date.now() - t0 < 5000);
+  } finally { s.close(); }
+});

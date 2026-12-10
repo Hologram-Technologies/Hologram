@@ -74,7 +74,7 @@ export async function fetchDirect(at, cid, { reach = (x) => x, ms = 30000 } = {}
   const label = asLabel(cid);
   const base = /^https?:\/\//.test(at) ? at.replace(/\/+$/, "") : `http://${reach(at)}`;
   const r = await fetch(`${base}/ipfs/${cid}?format=raw`, { signal: AbortSignal.timeout(ms), headers: { accept: "application/vnd.ipld.raw" } });
-  if (!r.ok) throw Object.assign(new Error(`${at}: ${r.status}`), { status: r.status });
+  if (!r.ok) { const wait = Number(r.headers.get("retry-after")); throw Object.assign(new Error(`${at}: ${r.status}`), { status: r.status, retryAfter: Number.isFinite(wait) ? wait * 1000 : null }); }
   const bytes = new Uint8Array(await r.arrayBuffer());
   if (bytes.length > MOST || labelOfBytes(bytes) !== label) throw new Error(`${at}: bytes are not this κ`);
   return bytes;
@@ -88,24 +88,44 @@ export async function fetchDirect(at, cid, { reach = (x) => x, ms = 30000 } = {}
  * Gives the bytes from `start` to `end` (default: all), each block checked. keep(bytes, cid, kind), if given, gets
  * every block fetched (kind "block" or "node"): chain blocks as they come, and the index nodes only once the whole
  * object is held, so a device that keeps and announces them is never pointed to before it can serve every block.
+ * A source that answers "too many requests" or "unavailable" (429, 502, 503, 504) or does not answer in time is not
+ * dropped at once: its limit of requests in flight is halved, it is left alone for its Retry-After (at most 30 s) or a
+ * doubling pause (0.5 s up to 10 s), each with random spread so many readers do not ask again in step, and the block is
+ * asked again. A source is dropped for a block after `retries` such answers (default 6), and a block given by no source
+ * within `maxWait` (default 60 s) is refused. Each answer a source gives raises its limit by one, back up to perHolder.
  */
 // sources: base URLs (gateways, buckets, mirrors) to use beside the holders the DHT finds; all are asked in turn.
-export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start, end, holders = new Set(), sources = [], keep = null, ...options } = {}) {
+export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start, end, holders = new Set(), sources = [], keep = null, retries = 6, maxWait = 60000, ...options } = {}) {
   for (const s of sources) holders.add(s);
   const busy = new Map(), load = (h) => busy.get(h) ?? 0, nodes = [];
+  const cap = new Map(), limit = (h) => cap.get(h) ?? perHolder, resting = new Map(), strikes = new Map();
+  const later = (e) => [429, 502, 503, 504].includes(e?.status) || e?.name === "TimeoutError";
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let waiters = [];
   const freed = () => { const w = waiters; waiters = []; for (const f of w) f(); };
   const get = async (cid, kind) => {
-    const failed = new Set();
+    const failed = new Set(), tries = new Map(), until = Date.now() + maxWait;
     for (;;) {
-      const free = [...holders].filter((h) => !failed.has(h));
-      if (!free.length) break;
-      const h = free.reduce((x, y) => (load(y) < load(x) ? y : x));
-      if (load(h) >= perHolder) { await new Promise((r) => waiters.push(r)); continue; }
+      const live = [...holders].filter((h) => !failed.has(h));
+      if (!live.length || Date.now() > until) break;
+      const now = Date.now(), free = live.filter((h) => (resting.get(h) ?? 0) <= now);
+      if (!free.length) { await sleep(Math.max(20, Math.min(until, ...live.map((h) => resting.get(h))) - now)); continue; }
+      const h = free.reduce((x, y) => (load(y) / limit(y) < load(x) / limit(x) ? y : x));
+      if (load(h) >= limit(h)) { await new Promise((r) => waiters.push(r)); continue; }
       busy.set(h, load(h) + 1);
-      try { const bytes = await fetchDirect(h, cid, { reach: options.reach }); return kept(cid, bytes, kind); }
-      catch { failed.add(h); }
-      finally { busy.set(h, load(h) - 1); freed(); }
+      try {
+        const bytes = await fetchDirect(h, cid, { reach: options.reach });
+        cap.set(h, Math.min(perHolder, limit(h) + 1)); strikes.set(h, 0);
+        return kept(cid, bytes, kind);
+      } catch (e) {
+        const t = (tries.get(h) ?? 0) + 1; tries.set(h, t);
+        if (!later(e) || t >= retries) failed.add(h);
+        else {
+          const k = (strikes.get(h) ?? 0) + 1; strikes.set(h, k); cap.set(h, Math.max(1, limit(h) >> 1));
+          const pause = e.retryAfter !== null && e.retryAfter !== undefined ? Math.min(30000, e.retryAfter) : Math.min(10000, 250 * 2 ** k);
+          resting.set(h, Math.max(resting.get(h) ?? 0, Date.now() + pause * (0.75 + Math.random() / 2) + Math.random() * 100));
+        }
+      } finally { busy.set(h, load(h) - 1); freed(); }
     }
     if (!dht) refuse("kappa.unfound", `no source gave ${cid}`);
     const got = await pull(dht, cid, { ...options, path: `/ipfs/${cid}?format=raw` });
