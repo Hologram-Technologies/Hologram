@@ -193,6 +193,9 @@ function dropFrameAsks() {
 }
 const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
 /** What a call does, as text for the person: a command as written, else its arguments; at most 300 characters. */
+// The words of "Always allow" rules, as the card and Settings → Agents show them.
+const RULE_WORDS = { "machine.type": "typing in Linux", "machine.key": "key presses in Linux", "machine.point": "clicks and pointing in Linux" };
+const scopeOf = (rules) => `for ${rules.map((r) => RULE_WORDS[r.tool] ?? `'${String(r.prefix ?? r.tool).slice(0, 40)}' commands${r.tool === "machine.run" ? " in Linux" : ""}`).join(", ")} from this agent`.slice(0, 120);
 async function connectBridge(port) {
   // The agent works in a chat's project. With none open, the one used last is opened for it; with none at all the
   // person is told to start a chat, in words the frame shows.
@@ -216,7 +219,13 @@ async function connectBridge(port) {
       // Control and "without asking" are only ever the person's ticks on that card; anything else is no.
       return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed, controls: answer.controls === true, unasked: answer.unasked === true } : null;
     },
-    confirm: async (fp, call) => (await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSentence(call) })).ok === true,
+    // The card is told what "Always allow" would keep (its words, as scope), or once: true when it may not be offered;
+    // the rules themselves are kept by the tab on the pairing (agent-mcp.mjs), never by the frame.
+    confirm: async (fp, call) => {
+      const always = Array.isArray(call?.always) && call.always.length > 0;
+      const answer = await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSentence(call), ...(always ? { scope: scopeOf(call.always) } : { once: true }) });
+      return answer.ok === true ? { ok: true, always: always && answer.always === true } : false;
+    },
   });
 }
 if (FRAMED) window.addEventListener("message", (event) => {
@@ -224,10 +233,21 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // The person's answer on the frame's card, for the one card it names.
   if (event.data.type === "paired" || event.data.type === "confirmed") {
     const w = frameWaits.get(event.data.id);
-    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, allowed: event.data.allowed, controls: event.data.controls === true, unasked: event.data.unasked === true }); }
+    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, always: event.data.always === true, allowed: event.data.allowed, controls: event.data.controls === true, unasked: event.data.unasked === true }); }
     return;
   }
   if (event.data.type === "acts") { frameActs = event.data.version === 1; return; }
+  // Settings → Agents: the pairings kept on this device and their "Always allow" rules; Disconnect drops a pairing
+  // with its rules, and a rule taken back asks again for calls of its kind. Only the person's frame sends these.
+  if (event.data.type === "agents" || event.data.type === "unrule" || event.data.type === "agentForget") {
+    (async () => {
+      if (event.data.type === "unrule") await bridge?.unrule?.(String(event.data.fp ?? ""), String(event.data.id ?? ""));
+      if (event.data.type === "agentForget") bridge?.forget?.(String(event.data.fp ?? ""));
+      const list = (bridge?.pairings?.() ?? []).filter((p) => p.live).map((p) => ({ fp: p.fp, allowed: p.allowed, controls: p.controls, unasked: p.unasked, rules: p.rules.map((r) => ({ id: `${r.tool} ${r.prefix ?? ""}`.trim(), tool: r.tool, scope: scopeOf([r]) })) }));
+      window.parent.postMessage({ hologramFrame: 1, type: "agents", list }, location.origin);
+    })().catch(() => {});
+    return;
+  }
   // The frame's answer to one act Q's session decided (agent-frame-tools.mjs).
   if (event.data.type === "acted") {
     const w = actWaits.get(event.data.id);
