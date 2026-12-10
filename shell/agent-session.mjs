@@ -491,7 +491,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       const hit = await settings.keptSkills?.byLabel?.(pick.label, "").catch(() => null);
       if (!hit) { const answer = `"${pick.words}" has blanks: say it with your words in them.`; await t.append({ note: "skill: pick needs words", said: await saidOf(options.chat ?? null, goal, answer) }); return { answer, turns: 0, calls: [], gates: 0, matched: {} }; }
       await settings.keptSkills?.alias?.(asked, pick.label, "").catch(() => null);
-      return skillRun(goal, { ...hit, loose: `your pick, kept as other words for "${pick.words}"` }, options);
+      return skillRun(goal, { ...hit, loose: `your pick: "${asked}" is kept as other words for "${pick.words}"`, said: true }, options);
     }
     const skill = fresh ? await settings.keptSkills?.match(goal).catch(() => null) : null;
     if (skill) { settings.acted?.(); return skillRun(goal, skill, options); }
@@ -528,7 +528,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // A kept skill's calls, one at a time, through the same tools, judges and grants as the model's calls; an act of a
   // skill that came from a model, an agent or untrusted text is put to the person first; the first answer that is not
   // ok stops the run.
-  async function skillRun(goal, { label, record, calls, loose = null }, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
+  async function skillRun(goal, { label, record, calls, loose = null, said: whole = false }, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     phraseRuns += 1;
     const caller = await callerFor({ mode, use });
@@ -553,7 +553,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     }
     onCalls?.(shown);
     // The result in words, by rule (q-skills.mjs sayResult): what the last call gave, read out, with no model.
-    const which = loose ? ` (${loose}: "${skillSaid(record).split(" -> ")[0]}")` : "";
+    const which = loose ? (whole ? ` (${loose})` : ` (${loose}: "${skillSaid(record).split(" -> ")[0]}")`) : "";
     const body = shown.filter((r) => r.answer === "ok" && !r.result?.error).map((r) => sayResult(r.result)).filter(Boolean).join("\n\n");
     const answer = stopped ? `Stopped at ${stopped.name} (${stopped.answer === "ok" ? String(stopped.result?.message ?? stopped.result?.error) : stopped.answer}), from the skill "${goal}"${which}.` : `${body || "Done."}${which ? `\n\n(${which.slice(2, -1)})` : ""}`;
     await t.append({ note: `skill ${label}: "${goal}" -> ${shown.map((r) => `${r.name} ${r.answer}`).join(", ")}`, tools: shown.map((r) => ({ id: r.id, name: r.name, answer: r.answer ?? null, label: r.label ?? null })), said: await saidOf(chatId, goal, answer) });
