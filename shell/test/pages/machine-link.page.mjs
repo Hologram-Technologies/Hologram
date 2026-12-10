@@ -10,7 +10,8 @@ import { link } from "../../link.mjs";
 import { netKernel } from "../../net-kernel.mjs";
 import { nativeDisplay } from "../../machine-native-display.mjs";
 import { attachDisplay } from "../../machine-display.mjs";
-import { remoteMachine, shareMachine } from "../../machine-link.mjs";
+import { remoteMachine } from "../../machine-link.mjs";
+import { machineSharing } from "../../machine-share.mjs";
 
 const $ = (id) => document.getElementById(id);
 const said = (words) => { $("said").textContent = words; };
@@ -152,8 +153,15 @@ function standIn() {
   };
 }
 const machine = standIn();
-// Two of one person's own devices, with "control from this device" turned on for the viewer.
-shareMachine(ports, machine, "ubuntu").control(viewerDevice, true);
+// The computer's own switches (machine-share.mjs), as its Your devices panel presses them: shared, and control for
+// this phone off until the switch at the top (standing in for the press on the computer) is turned on.
+const memory = new Map();
+const sharing = machineSharing({ ports, machine, id: "ubuntu", keep: { get: (k) => memory.get(k) ?? null, set: (k, v) => memory.set(k, v) } });
+sharing.share(true);
+$("control").checked = false;
+$("control").addEventListener("change", () => { sharing.control(viewerDevice, $("control").checked); paintBar(); });
+const paintBar = () => { $("mode").textContent = sharing.state().control.includes(viewerDevice) ? "Seeing and controlling" : "Seeing only: touches stay here"; };
+paintBar();
 
 // --- the viewer: the phone's side ---------------------------------------------------------------------------------
 const remote = await remoteMachine(viewerLink, "ubuntu");
@@ -170,7 +178,7 @@ const counted = remote.watch.bind(remote);
 remote.watch = (args, fn) => counted(args, (bytes) => { stats.pushed++; fn(bytes); });
 const display = nativeDisplay(remote, "ubuntu");
 const attached = attachDisplay(screen, display, { onFrame: (f) => { stats.frames++; stats.tiles += f?.tiles?.length ?? 0; } });
-globalThis.machineLink = { machine, remote, display, attached };
+globalThis.machineLink = { machine, remote, display, attached, sharing };
 
 const row = (name, value) => { const d = document.createElement("div"); d.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: value })); return d; };
 setInterval(() => {
