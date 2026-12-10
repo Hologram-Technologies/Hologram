@@ -17,6 +17,7 @@
 // when the kernel's IDE boundary (HK-09) and the capability gate allow it. An app's own View runs in
 // a sandboxed frame, as ever.
 import { adoptedView } from "./adopt.mjs";
+import { openSkills, withSkills } from "./q-skills.mjs";
 import { sourceOf } from "./source.mjs";
 import { devMode, followDisk, mirroredWorkspace, readProject } from "./dev.mjs";
 import { STORE_LOCK, appStore, emitter, errorDiagnostics, liveProcesses, memoryBacking, openHolospace, labelOf, viewDocument, viewFiles, serveHeight, serveIntents, serveOpens, driveView, serveStore, serveTheme, servePrism, serveViewErrors, hostedName } from "./holospace.mjs";
@@ -503,7 +504,6 @@ async function begin() {
     const wrapped = (tools, settings) => (withDriveTools ? withDriveTools(withNet(tools), { view: viewNow, mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }) : withNet(tools));
     // The person's skills (q-skills.mjs): an outside agent may ask to keep one (skill.save), shown to the person first;
     // kept in this device's store, so Q's chat runs it too.
-    const { openSkills, withSkills } = await import("./q-skills.mjs");
     const skillsHere = openSkills({ store: h.store, tools: () => skillNames.now });
     const skillNames = { now: new Set() };
     const wrap = (tools, settings) => { const out = withSkills(wrapped(tools, settings), { skills: skillsHere }); skillNames.now = new Set(out.list().map((t) => t.name)); return out; };
