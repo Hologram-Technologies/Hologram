@@ -1,0 +1,210 @@
+diff -u -r a/shell/install.mjs b/shell/install.mjs
+--- a/shell/install.mjs	2026-12-09 07:53:49.682248600 +0000
++++ b/shell/install.mjs	2026-12-09 07:53:49.723328800 +0000
+@@ -263,7 +263,7 @@
+     // locked as npm locks another platform's optional package, and left out when the tree is written (install, below).
+     for (const want of out) {
+       const answer = await judge(want);
+-      if (answer === "wasm") want.spec = `npm:${substitutes[want.name]}@${want.spec}`;
++      if (answer === "wasm" && !(want.name === "rollup" && Number(/(\d+)/.exec(String(want.spec))?.[1]) < 4)) want.spec = `npm:${substitutes[want.name]}@${want.spec}`;   // holo-apps copy: Rollup 1 to 3 kept as itself
+       else if (answer === "companion") want.companion = companions[want.name];
+     }
+     if (companion && !out.some((d) => d.name === companion)) out.push({ name: companion, spec: pkg.version, optional: false });
+@@ -372,6 +372,9 @@
+           throw error;
+         }
+         const at = await placeOf(from, existing, want.name, chosen);
++        // holo-apps copy: a peer that wants another version than the one already there is left unmet and said so, as npm 6 and
++        // `npm install --legacy-peer-deps` do; anything that is not a peer is still refused.
++        if (tree.has(at) && want.peer) { skipped.push({ name: want.name, spec: want.spec, reason: `peer wanted as ${range}; ${tree.get(at).version} is installed at ${at}` }); continue; }
+         if (tree.has(at)) refuse("install.version", `${want.name} is needed as ${range} and as ${tree.get(at).version} at ${at}`);
+         const entry = { name: aliasOf(want.spec)?.name ?? want.name, version: chosen.version, resolved: chosen.dist?.tarball, integrity: chosen.dist?.integrity ?? (chosen.dist?.shasum ? `sha1-${btoa(String.fromCharCode(...chosen.dist.shasum.match(/../g).map((h) => parseInt(h, 16))))}` : undefined) };
+         for (const key of ["dependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta", "bin", "engines", "os", "cpu", "license", "hasInstallScript", "deprecated"]) if (chosen[key] !== undefined) entry[key] = chosen[key];
+@@ -451,9 +454,25 @@
+   const manifest = JSON.parse(fs.readFile(at("package.json"), "utf8"));
+   let lock = null;
+   try { lock = JSON.parse(fs.readFile(at("package-lock.json"), "utf8")); } catch { /* none */ }
++  // holo-apps copy: a lockfile written by npm on a desktop names esbuild and rollup as their native selves, which no tab can run.
++  // Such a lockfile is not installed as it stands: the tree is resolved again from package.json, where the substitute word applies.
++  const nativeInLock = (l) => Object.entries(l?.packages ?? {}).some(([location, entry]) => { const name = location.slice(location.lastIndexOf("node_modules/") + 13); return location && Object.hasOwn(substitutes, name) && (entry.name ?? name) === name && !(name === "rollup" && Number(/([0-9]+)/.exec(String(entry.version))?.[1]) < 4); });
+   const fromLockfile = lockfileMatches(manifest, lock);
+   let packages, skipped = [];
+-  if (fromLockfile) packages = Object.fromEntries(Object.entries(lock.packages).map(([location, entry]) => [location, { name: entry.name ?? location.slice(location.lastIndexOf("node_modules/") + 13), ...entry }]));
++  if (fromLockfile) {
++    packages = Object.fromEntries(Object.entries(lock.packages).map(([location, entry]) => [location, { name: entry.name ?? location.slice(location.lastIndexOf("node_modules/") + 13), ...entry }]));
++    // holo-apps copy: the lockfile keeps every version it names, but a package the runtime kernel's substitute word answers
++    // "wasm" for (esbuild, rollup 4 and later) is taken as its WebAssembly build at the same version, as in a fresh resolve.
++    if (nativeInLock(lock) && typeof substitute === "function") for (const [location, entry] of Object.entries(packages)) {
++      const name = location.slice(location.lastIndexOf("node_modules/") + 13);
++      if (!location || !Object.hasOwn(substitutes, name) || entry.name !== name || (name === "rollup" && Number(/([0-9]+)/.exec(String(entry.version))?.[1]) < 4)) continue;
++      if (String(await substitute(`${name} range`)).trim() !== "wasm") continue;
++      const answer = await f(`${registry.replace(/[/]$/, "")}/${substitutes[name].replace("/", "%2f")}/${entry.version}`); if (!answer.ok) refuse("install.version", `no ${substitutes[name]}@${entry.version} in the registry (${answer.status})`);
++      const meta = await answer.json(); if (!meta?.dist?.tarball || !meta.dist.integrity) refuse("install.version", `${substitutes[name]}@${entry.version} has no tarball or integrity`);
++      const { optionalDependencies: _left, hasInstallScript: _script, ...rest } = entry;
++      packages[location] = { ...rest, name: substitutes[name], resolved: meta.dist.tarball, integrity: meta.dist.integrity, ...(meta.bin ? { bin: meta.bin } : {}), ...(meta.dependencies ? { dependencies: meta.dependencies } : {}) };
++    }
++  }
+   else {
+     if (!semver) refuse("install.semver", "resolving needs the kernel's semver word; give `semver` (semver.mjs's semverResolver)");
+     ({ packages, skipped } = await resolveTree(manifest, { semver, decide, registry, fetch: f, platform, dev, concurrency, substitutes, companions, substitute }));
+diff -u -r a/shell/node/builtins.mjs b/shell/node/builtins.mjs
+--- a/shell/node/builtins.mjs	2026-12-09 07:53:49.784954300 +0000
++++ b/shell/node/builtins.mjs	2026-12-09 07:53:49.826193500 +0000
+@@ -17,7 +17,7 @@
+ import { descriptors, O } from "./fs-fd.mjs";
+ import { diagnosticsChannelModule, dnsModule, http2Module, inspectorModule, perfHooksModule, querystringModule, v8Module } from "./more.mjs";
+ import { workerThreadsModule } from "./worker-threads.mjs";
+-import { md5Hex, sha512Hex } from "./digests.mjs";
++import { md5Hex, sha512Hex, md4Hex } from "./digests.mjs";
+ import { cpSync, cryptoExtras, parseArgs } from "./extras.mjs";
+ import { bind as bindContext, current as currentContext, enter as enterContext, leave as leaveContext, whenSettled } from "./async-context.mjs";
+ // The engine's crypto, taken when this module loads, before any program runs: a package that replaces globalThis.crypto
+@@ -542,7 +542,7 @@
+ 
+ // ---- crypto (what can be answered synchronously here) ----
+ function cryptoModule(buffer) {
+-  const hashes = { sha256: (b) => sha256HexSync(b), sha512: (b) => sha512Hex(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b), md5: (b) => md5Hex(b) };
++  const hashes = { sha256: (b) => sha256HexSync(b), sha512: (b) => sha512Hex(b), blake3: (b) => blake3Hex(b), sha1: (b) => sha1Hex(b), md5: (b) => md5Hex(b), md4: (b) => md4Hex(b) };   // holo-apps copy: md4, for webpack 4
+   const cryptoApi = {
+     // getRandomValues fills at most 65536 bytes a call.
+     randomBytes(n, cb) { const out = buffer.Buffer.alloc(n); for (let at = 0; at < n; at += 65536) engineCrypto.getRandomValues(out.subarray(at, Math.min(n, at + 65536))); if (cb) { queueMicrotask(() => cb(null, out)); return undefined; } return out; },
+@@ -565,6 +565,11 @@
+       const hash = {
+         update(data, encoding) { parts.push(typeof data === "string" ? buffer.Buffer.from(data, encoding) : new Uint8Array(data.buffer ?? data, data.byteOffset ?? 0, data.byteLength)); return hash; },
+         digest(encoding) { const hex = hashes[algorithm](buffer.Buffer.concat(parts)); const out = buffer.Buffer.from(hex, "hex"); return encoding ? out.toString(encoding) : out; },
++        // holo-apps copy: the stream form old packages use (loader-fs-cache: hash.end(text); hash.read()).
++        write(data, encoding) { hash.update(data, typeof encoding === "string" ? encoding : undefined); return true; },
++        end(data, encoding) { if (data !== undefined && typeof data !== "function") hash.update(data, typeof encoding === "string" ? encoding : undefined); return hash; },
++        read() { return hash.digest(); },
++        setEncoding() { return hash; }, on() { return hash; }, once() { return hash; },
+       };
+       return hash;
+     },
+@@ -636,6 +641,8 @@
+     [Symbol.asyncIterator]() { return this.entries(); }
+   }
+   sync.opendirSync = (p) => new Dir(String(p), sync.readdirSync(p, { withFileTypes: true }));
++  // holo-apps copy: owners and link modes mean nothing in this file system; old fs-extra reads these names when it loads.
++  for (const name of ["chownSync", "lchownSync", "lchmodSync", "fchownSync", "fchmodSync"]) sync[name] ??= () => undefined;
+   // Callback and promise forms of every synchronous one: the work is done at once, the answer given after it.
+   const callbacks = {}, promises = {};
+   for (const [name, fn] of Object.entries(sync)) {
+@@ -644,6 +651,7 @@
+     callbacks[base] = (...args) => { const cb = typeof args[args.length - 1] === "function" ? args.pop() : null; let result, error = null; try { result = fn(...args); } catch (e) { error = e; } if (base === "exists") { cb?.(result); return; } if (cb) queueMicrotask(() => (error ? cb(error) : cb(null, result))); };
+     if (base !== "exists") promises[base] = async (...args) => fn(...args);
+   }
++  callbacks.realpath.native = callbacks.realpath;   // holo-apps copy: fs-extra reads fs.realpath.native when it loads
+   promises.rm = async (p, options) => { try { sync.rmSync(p, options); } catch (error) { if (!(options?.force && error.code === "ENOENT")) throw error; } };
+   sync.cpSync = (src, dest, options) => cpSync(vfs, at, src, dest, options);
+   callbacks.cp = (src, dest, options, cb) => { if (typeof options === "function") [cb, options] = [options, {}]; try { sync.cpSync(src, dest, options); queueMicrotask(() => cb(null)); } catch (e) { queueMicrotask(() => cb(e)); } };
+diff -u -r a/shell/node/digests.mjs b/shell/node/digests.mjs
+--- a/shell/node/digests.mjs	2026-12-09 07:53:49.903722800 +0000
++++ b/shell/node/digests.mjs	2026-12-09 07:53:49.970984400 +0000
+@@ -90,3 +90,24 @@
+   }
+   return h.map(([hi, lo]) => hi.toString(16).padStart(8, "0") + lo.toString(16).padStart(8, "0")).join("");
+ }
++
++// holo-apps copy: MD4 (RFC 1320). webpack 4 names its modules by it; Node 17 and later refuse it without a flag.
++// Not for anything that needs collision resistance. Held to RFC 1320's test values by a check in holo-apps (md4-test.mjs).
++export function md4Hex(bytes) {
++  const length = bytes.length, padded = new Uint8Array((((length + 8) >> 6) + 1) * 64);
++  padded.set(bytes); padded[length] = 0x80;
++  const view = new DataView(padded.buffer); view.setUint32(padded.length - 8, (length << 3) >>> 0, true); view.setUint32(padded.length - 4, Math.floor(length / 2 ** 29), true);
++  let a = 0x67452301, b = 0xefcdab89, c = 0x98badcfe, d = 0x10325476;
++  const rol = (x, n) => (x << n) | (x >>> (32 - n)), X = new Uint32Array(16);
++  const R2 = [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15], R3 = [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15], S1 = [3, 7, 11, 19], S2 = [3, 5, 9, 13], S3 = [3, 9, 11, 15];
++  for (let at = 0; at < padded.length; at += 64) {
++    for (let i = 0; i < 16; i += 1) X[i] = view.getUint32(at + i * 4, true);
++    let A = a, B = b, C = c, D = d, t;
++    for (let i = 0; i < 16; i += 1) { t = rol((A + ((B & C) | (~B & D)) + X[i]) | 0, S1[i % 4]); A = D; D = C; C = B; B = t; }
++    for (let i = 0; i < 16; i += 1) { t = rol((A + ((B & C) | (B & D) | (C & D)) + X[R2[i]] + 0x5a827999) | 0, S2[i % 4]); A = D; D = C; C = B; B = t; }
++    for (let i = 0; i < 16; i += 1) { t = rol((A + (B ^ C ^ D) + X[R3[i]] + 0x6ed9eba1) | 0, S3[i % 4]); A = D; D = C; C = B; B = t; }
++    a = (a + A) | 0; b = (b + B) | 0; c = (c + C) | 0; d = (d + D) | 0;
++  }
++  const out = new Uint8Array(16), o = new DataView(out.buffer); o.setUint32(0, a, true); o.setUint32(4, b, true); o.setUint32(8, c, true); o.setUint32(12, d, true);
++  return hex(out);
++}
+diff -u -r a/shell/node/more.mjs b/shell/node/more.mjs
+--- a/shell/node/more.mjs	2026-12-09 07:53:50.168978300 +0000
++++ b/shell/node/more.mjs	2026-12-09 07:53:50.214616500 +0000
+@@ -115,6 +115,38 @@
+ 
+ //   v8             heap figures as far as the engine tells a page (performance.memory where it exists, else zeros);
+ //                  serialize, deserialize, snapshots and flags are refused
++// Values that hold each other (a circle, or one object in two places) are written once and named by number after that.
++const packWith = (seen) => function pack(v) {
++  if (v === undefined) return { $: "u" }; if (v === null || typeof v === "boolean" || typeof v === "string") return v;
++  if (typeof v === "number") return Number.isFinite(v) && !Object.is(v, -0) ? v : { $: "n", v: String(v) };
++  if (typeof v === "bigint") return { $: "b", v: String(v) };
++  if (typeof v === "function" || typeof v === "symbol") throw Object.assign(new Error(`${typeof v} could not be cloned.`), { code: "ERR_DATA_CLONE" });
++  if (seen.has(v)) return { $: "ref", v: seen.get(v) };
++  const id = seen.size; seen.set(v, id);
++  if (v instanceof Date) return { $: "d", i: id, v: v.getTime() }; if (v instanceof RegExp) return { $: "r", i: id, v: [v.source, v.flags] };
++  if (v instanceof Map) return { $: "m", i: id, v: [...v].map(([k, x]) => [pack(k), pack(x)]) }; if (v instanceof Set) return { $: "s", i: id, v: [...v].map(pack) };
++  if (ArrayBuffer.isView(v)) { const by = new Uint8Array(v.buffer, v.byteOffset, v.byteLength); let t = ""; for (let i = 0; i < by.length; i += 0x8000) t += String.fromCharCode(...by.subarray(i, i + 0x8000)); return { $: "t", i: id, k: globalThis.Buffer?.isBuffer?.(v) ? "Buffer" : v.constructor.name, v: btoa(t) }; }
++  if (v instanceof Error) return { $: "e", i: id, v: [v.name, v.message, v.stack ?? ""] };
++  if (Array.isArray(v)) return { $: "a", i: id, v: v.map(pack) };
++  const o = {}; for (const k of Object.keys(v)) o[k] = pack(v[k]); return { $: "o", i: id, v: o };
++};
++const pack = (v) => packWith(new Map())(v);
++const unpackWith = (made) => function unpack(p) {
++  if (p === null || typeof p !== "object") return p;
++  const keep = (x) => { made.set(p.i, x); return x; };
++  switch (p.$) {
++    case "u": return undefined; case "n": return Number(p.v); case "b": return BigInt(p.v); case "ref": return made.get(p.v);
++    case "d": return keep(new Date(p.v)); case "r": return keep(new RegExp(p.v[0], p.v[1]));
++    case "m": { const m = keep(new Map()); for (const [k, x] of p.v) m.set(unpack(k), unpack(x)); return m; }
++    case "s": { const set = keep(new Set()); for (const x of p.v) set.add(unpack(x)); return set; }
++    case "a": { const arr = keep([]); for (const x of p.v) arr.push(unpack(x)); return arr; }
++    case "e": { const e = keep(new Error(p.v[1])); e.name = p.v[0]; e.stack = p.v[2]; return e; }
++    case "t": { const t = atob(p.v), by = new Uint8Array(t.length); for (let i = 0; i < t.length; i += 1) by[i] = t.charCodeAt(i); if (p.k === "Buffer" && globalThis.Buffer?.from) return keep(globalThis.Buffer.from(by)); const C = globalThis[p.k]; return keep(typeof C === "function" && C.BYTES_PER_ELEMENT ? new C(by.buffer, 0, by.length / C.BYTES_PER_ELEMENT) : by); }
++    default: { const o = keep({}); for (const k of Object.keys(p.v ?? {})) o[k] = unpack(p.v[k]); return o; }
++  }
++};
++const unpack = (p) => unpackWith(new Map())(p);
++const v8Held = new WeakMap(), v8Named = new Map(); let v8Count = 0;
+ export function v8Module() {
+   const memory = () => globalThis.performance?.memory ?? {};
+   return {
+@@ -123,8 +155,25 @@
+     getHeapCodeStatistics: () => ({ code_and_metadata_size: 0, bytecode_and_metadata_size: 0, external_script_source_size: 0, cpu_profiler_metadata_size: 0 }),
+     cachedDataVersionTag: () => 0,
+     setFlagsFromString: () => { throw notProvided("v8.setFlagsFromString"); },
+-    serialize: () => { throw notProvided("v8.serialize"); },
+-    deserialize: () => { throw notProvided("v8.deserialize"); },
++    // holo-apps copy: a value written to bytes and read back by this same runtime. NOT V8's wire format: bytes written here
++    // cannot be read by Node, nor Node's here. Enough for a build tool that keeps a value in a cache or hands it to its own worker.
++    // Second form: the engine's own structured clone does the copying (it is the same serializer V8 uses, and it does not
++    // run out of stack on a deep tree as the JSON form above did on Babel's syntax trees). The bytes returned only NAME the
++    // copy, which is kept beside them; a caller that hands the same bytes back (Babel's deep clone does) gets a fresh copy.
++    // Bytes that were written away and come back later are found by name among the last 256 copies, or refused.
++    serialize: (value) => {
++      if (typeof globalThis.structuredClone !== "function") { const bytes = new TextEncoder().encode("holo-v8/1" + JSON.stringify(pack(value))); return globalThis.Buffer?.from ? globalThis.Buffer.from(bytes) : bytes; }
++      const copy = globalThis.structuredClone(value), name = `holo-v8/2${(v8Count += 1).toString(36)}-${Math.random().toString(36).slice(2, 10)}`, raw = new TextEncoder().encode(name), bytes = globalThis.Buffer?.from ? globalThis.Buffer.from(raw) : raw;
++      v8Held.set(bytes, copy); v8Named.set(name, copy); if (v8Named.size > 256) v8Named.delete(v8Named.keys().next().value);
++      return bytes;
++    },
++    deserialize: (bytes) => {
++      if (v8Held.has(bytes)) return globalThis.structuredClone(v8Held.get(bytes));
++      const text = new TextDecoder().decode(bytes);
++      if (text.startsWith("holo-v8/2")) { if (!v8Named.has(text)) throw notProvided("v8.deserialize of bytes whose value this runtime no longer holds"); return globalThis.structuredClone(v8Named.get(text)); }
++      if (!text.startsWith("holo-v8/1")) throw notProvided("v8.deserialize of bytes this runtime did not write");
++      return unpack(JSON.parse(text.slice(9)));
++    },
+     getHeapSnapshot: () => { throw notProvided("v8.getHeapSnapshot"); },
+     writeHeapSnapshot: () => { throw notProvided("v8.writeHeapSnapshot"); },
+     takeCoverage() {}, stopCoverage() {}, isStringOneByteRepresentation: (s) => !/[^\u0000-ÿ]/.test(String(s)),
+diff -u -r a/shell/node/runtime.mjs b/shell/node/runtime.mjs
+--- a/shell/node/runtime.mjs	2026-12-09 07:53:50.059846500 +0000
++++ b/shell/node/runtime.mjs	2026-12-09 07:53:50.105099400 +0000
+@@ -145,7 +145,8 @@
+     umask: () => 0o22, getuid: () => 1000, getgid: () => 1000, geteuid: () => 1000, getegid: () => 1000,
+     emitWarning(warning, type = "Warning") { const message = warning instanceof Error ? warning.message : warning; write(2, `(node:1) ${typeof type === "string" ? type : type?.type ?? "Warning"}: ${message}\n(Use \`node --trace-warnings ...\` to show where the warning was created)\n`); },
+     kill: () => { throw Object.assign(new Error("process.kill is not provided here"), { code: "ERR_NOT_PROVIDED" }); },
+-    binding: (name) => { throw Object.assign(new Error(`process.binding("${name}") is not provided here`), { code: "ERR_NOT_PROVIDED" }); },
++    // holo-apps copy: old packages (tmp 0.0.x) read a few numbers from process.binding("constants") when fs.constants or os.constants is missing. Linux's values.
++    binding: (name) => { if (name === "constants") { const f = { O_RDONLY: 0, O_WRONLY: 1, O_RDWR: 2, O_CREAT: 64, O_EXCL: 128, O_TRUNC: 512, O_APPEND: 1024 }, e = { ENOENT: 2, EBADF: 9, EEXIST: 17, ENOTEMPTY: 39 }; return { ...f, ...e, fs: f, os: { errno: e, signals: { SIGINT: 2, SIGTERM: 15 } } }; } throw Object.assign(new Error(`process.binding("${name}") is not provided here`), { code: "ERR_NOT_PROVIDED" }); },
+   });
+   // stdout and stderr are Writables; stdin a Readable of what the process is given (input()), ended by endInput().
+   const { Writable, Readable } = coreModules({})("stream");

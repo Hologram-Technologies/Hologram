@@ -1,0 +1,10 @@
+{
+ "blake3:68e3a748bacc395a65c651aaa6ce2299b7a8c883fcb3463273839273c66868a9": {
+  "address": "dylanaraps/pfetch",
+  "snapshot": "blake3:0253d1f9db6710a15ad11a8a0cc3453afe9cb32a37038f9b846882f07be4b3ee",
+  "entry": "pfetch",
+  "manifest": "blake3:dd803ef0be092e99ffb36be56623efdd5cd07f45d6cf09456795d2875c0435f8",
+  "model": "blake3:480278e4128e86bcc2b6942a650a8e2795568ea98859c5bdfa3907d9a3b453be",
+  "base": "blake3:d8d371fe3265185d81158fcbe212ae764efafc2927c364b5e46edf72aa5004ef"
+ }
+}

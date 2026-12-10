@@ -1,0 +1,23 @@
+/* The GitHub card's own parts: the field, the note and the stage. The card's shared look (g-open, g-what, g-title,
+   g-by, g-list, g-row, g-rank, g-pic, g-game) is the home page's: add #github to its `:is(#games, #video)` rules. */
+#github { grid-template-areas: "open what" "field field" "list list" "note note"; cursor: default; }
+#github:hover { background: var(--card, #16181d); }
+#github button.g-open::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%225%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2219%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%228%22%20r%3D%222.5%22/%3E%3Cpath%20d%3D%22M6%207.5v9M18%2010.5c0%204-6%203-12%205%22/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%225%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2219%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%228%22%20r%3D%222.5%22/%3E%3Cpath%20d%3D%22M6%207.5v9M18%2010.5c0%204-6%203-12%205%22/%3E%3C/svg%3E"); }
+#github .gh-field { grid-area: field; box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 13px; border: 0; border-radius: 13px; background: var(--lift, #1f232a); color: inherit; font: inherit; }
+#github .gh-field::placeholder { color: var(--faint, #727883); }
+#github .gh-field:focus-visible, .gh-close:focus-visible { outline: 2px solid var(--accent, #5aa2ff); outline-offset: 2px; }
+#github button.g-row { grid-template-columns: 13px 36px minmax(0, 1fr); }
+#github img.gh-pic { width: 36px; height: 36px; object-fit: contain; }
+#github .gh-note { grid-area: note; color: var(--soft, #a3a9b3); font-size: 12.5px; }
+#github .gh-note:empty { display: none; }
+.gh-stage { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr; background: #0c0d10; color: #f4f5f7; font: 14.1px/1.382 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.gh-stage[hidden] { display: none; }
+.gh-bar { display: flex; gap: 13px; align-items: center; padding: 8px 13px; border-bottom: 1px solid #1f232a; }
+.gh-name { font-weight: 650; }
+.gh-facts { color: #a3a9b3; font-size: 12.5px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-close { padding: 5px 13px; border: 0; border-radius: 999px; background: #1f232a; color: inherit; font: 600 12.5px/1.382 Inter, system-ui, sans-serif; cursor: pointer; }
+.gh-app { width: 100%; height: 100%; border: 0; background: #fff; }
+.gh-app[hidden], .gh-plan[hidden] { display: none; }
+.gh-plan { margin: 0; padding: 21px 21px 21px 44px; max-width: 720px; }
+.gh-plan li { margin: 5px 0; }
+.gh-plan .gh-why { list-style: none; margin-left: -21px; font-weight: 650; margin-bottom: 13px; }

@@ -107,7 +107,7 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
 
   return {
     spawn, exec, execFile, fork, ChildProcess,
-    spawnSync: notProvided("spawnSync"), execSync: notProvided("execSync"), execFileSync: notProvided("execFileSync"),
+    spawnSync: (command, args) => { const error = Object.assign(new Error(`spawnSync ${command} ENOENT`), { code: "ENOENT", errno: -2, syscall: `spawnSync ${command}`, path: String(command), spawnargs: Array.isArray(args) ? args : [] }); return { error, status: null, signal: null, pid: 0, output: [null, "", ""], stdout: "", stderr: "" }; }, execSync: notProvided("execSync"), execFileSync: notProvided("execFileSync"),
   };
 }
 

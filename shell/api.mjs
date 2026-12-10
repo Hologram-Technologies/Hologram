@@ -485,7 +485,7 @@ export class WebContainer {
     const path = String(await kernels.builtin.decide("js yes no no")).trim();
     if (path !== "runtime") throw failure("api.node", `the runtime kernel answered ${path} to "builtin js yes no no"`);
     const { decisionTable } = await import("./resolve.mjs");
-    this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line));
+    this.#resolveTable ??= decisionTable((line) => kernels.resolve.decide(line), (line) => kernels.format.decide(line));
     return this.#resolveTable;
   }
 

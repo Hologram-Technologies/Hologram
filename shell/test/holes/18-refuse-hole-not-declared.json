@@ -1,0 +1,31 @@
+{
+ "kind": "minus",
+ "note": "b is used and not declared",
+ "skill": {
+  "module": "RefusedMinusRepairSkill",
+  "when": "LexLean's diagnostics hold the words llp2001, operator, operand",
+  "words": [
+   "llp2001",
+   "operator",
+   "operand"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"body: (({{?a}}) - {{?b}}),\",\"replace\":\"body: (prim subtract ({{?a}}) {{?b}} : Nat),\",\"holes\":{\"a\":\"token\"}}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llp2001 operator operand here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "refuse": "skill.holes",
+ "when": "written"
+}

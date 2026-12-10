@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // the page's own modules and the machine's worker are few and stay as they are.
 // index.html is the root, the homepage that boots on a Plymouth theme (home.mjs, plymouth/hologram); console.html is the kernel console, the shell page.
 // view.html is the page a View is mounted in (view.mjs, mountView); trusted-types.mjs the pages' Trusted Types policy.
-const ROOT_FILES = ["index.html", "home.mjs", "home.css", "desktop.mjs", "get-app.mjs", "front-app.mjs", "wallpaper.mjs", "account.mjs", "login.mjs", "qr.mjs", "wm.mjs", "desk.mjs", "q.mjs", "q/orb.mjs", "q/commands.mjs", "q/orb-192.webp", "q/orb-512.webp", "device.mjs", "panels.mjs", "lockscreen.mjs", "polite-locks.mjs", "enterprise.mjs", "feedback.mjs", "frame/source/identity/prism-id.mjs", "plymouth.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs"];
+const ROOT_FILES = ["index.html", "home.mjs", "home.css", "desktop.mjs", "get-app.mjs", "front-app.mjs", "linux-entry.mjs", "linux-agent.mjs", "machine/native-base.json", "machine/ubuntu-base.json", "machine-display.mjs", "machine-native-display.mjs", "wallpaper.mjs", "account.mjs", "login.mjs", "qr.mjs", "wm.mjs", "desk.mjs", "q.mjs", "q/orb.mjs", "q/commands.mjs", "q/orb-192.webp", "q/orb-512.webp", "device.mjs", "panels.mjs", "lockscreen.mjs", "polite-locks.mjs", "enterprise.mjs", "feedback.mjs", "frame/source/identity/prism-id.mjs", "plymouth.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs"];
 const TREES = ["kernels", "vendor/xterm", "plymouth/hologram", "page"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
@@ -21,7 +21,8 @@ const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.m
 // The agent-first home (agents.html), which the root opens: its page as one module, the chat panel it frames (the
 // editor extension's own panel files) and the secret worker it starts by address.
 const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
-const HOST_ENTRIES = ["space.mjs"];
+// linux-entry.mjs asks the fleet kernel for a machine's size (api.mjs, fleet.mjs), loaded when first asked.
+const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // What runs a program (the WASI host's worker and jco) and the terminal (terminal.mjs and xterm): loaded only when
 // first used, so a first visit keeps none of it. They are listed apart, under `later`, with their sums: a release does
 // not fetch them, keeps each as it is first asked, and takes from a held release each whose bytes it already has, so a

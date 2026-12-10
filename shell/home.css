@@ -83,6 +83,7 @@ body.up #greeter::before { opacity: 1; }
 .pop-menu .menu b { font-size: 13.5px; font-weight: 450; }
 .pop-menu .menu a, .pop-menu .menu button { padding: 6px 10px; flex-direction: row; justify-content: space-between; align-items: center; }
 .pop-menu .menu button:disabled { opacity: 0.4; pointer-events: none; }
+.pop-menu .menu button[data-linux][aria-pressed="true"]::after { content: "✓"; }
 .pop-menu .menu .front b::after { content: " •"; color: var(--ok); }
 #apps.pop-menu { width: 300px; }
 #apps.pop-menu .menu a { flex-direction: column; align-items: flex-start; }
@@ -714,6 +715,24 @@ body:not(.in-session) .win.max .panel-about { display: flex; padding: 32px 40px 
 #front-app .front-step { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: rgba(242, 242, 247, 0.75); }
 #front-app .front-later { margin-top: 16px; padding: 6px 10px; border: 0; background: none; color: rgba(242, 242, 247, 0.6); font: inherit; font-size: 13px; cursor: pointer; }
 #front-app .front-later:hover { color: #f2f2f7; }
+
+/* Straight into Linux, inside the app (linux-entry.mjs): the machine's screen over the page, under the top bar. */
+#linux-entry { position: fixed; inset: 32px 0 0; z-index: 5; display: grid; place-items: center; background: #000; color: #f2f2f7; }
+#linux-entry[hidden] { display: none; }
+/* One screen pixel per machine pixel: linux-entry.mjs gives the canvas the machine's own size, so it is never stretched. */
+#linux-entry .linux-screen { display: block; place-self: start; outline: none; image-rendering: pixelated; }
+#linux-entry .linux-note { max-width: min(480px, calc(100vw - 40px)); text-align: center; font-size: 16px; line-height: 1.45; }
+#linux-entry .linux-row { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+#linux-entry .linux-row button { padding: 9px 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+#linux-entry .linux-row button:first-child { border-color: transparent; background: #f2f2f7; color: #111; font-weight: 600; }
+
+/* An outside agent and the Linux machine (linux-agent.mjs): the page's own card, above the machine's screen. */
+#linux-agent { position: fixed; top: 44px; right: 16px; z-index: 60; width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 12px; background: #1c1c1e; color: #f2f2f7; font-size: 14px; line-height: 1.45; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); }
+#linux-agent[hidden] { display: none; }
+#linux-agent p { margin: 0 0 10px; }
+#linux-agent code { display: block; margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: #000; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
+#linux-agent .linux-agent-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+#linux-agent button { padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 9px; background: none; color: inherit; font: inherit; cursor: pointer; }
 
 /* The steps between the click and the open app (get-app.mjs), kept in place while the file arrives. */
 .get-steps { position: fixed; top: 64px; right: 20px; z-index: 50; width: min(400px, calc(100vw - 40px)); padding: 22px 24px 20px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; background: rgba(6, 6, 9, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: rgba(240, 240, 250, 0.92); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6); animation: get-app-in 0.2s ease-out; }

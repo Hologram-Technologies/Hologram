@@ -29,6 +29,8 @@ permissions:
   contents: read
 
 env:
+  # prism-code records and sends the gaps it meets unless this is off (prism-code src/gaps.mjs): nothing leaves CI.
+  PRISM_TELEMETRY: "0"
   LEXLEAN_REV: fa271080652887976ae25d0aef84edc7472b0276 # v0.4.3, the LexLean prism-code 0.11.14 runs
   ELAN_VERSION: v4.2.4
   ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63

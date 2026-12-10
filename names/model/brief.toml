@@ -23,8 +23,8 @@ replace = "(if (bindRule2 request) then (bindAnswerFixed)"
 guarantee = "HK-1001"
 defect = "A bare URL, which can change, is bound as fixed"
 file = "app/src/HolospaceBind.lex.tex"
-find = "(if (bindRule10 request) then (bindAnswerMovable)"
-replace = "(if (bindRule10 request) then (bindAnswerFixed)"
+find = "(if (bindRule11 request) then (bindAnswerMovable)"
+replace = "(if (bindRule11 request) then (bindAnswerFixed)"
 
 [[defect]]
 guarantee = "HK-1001"
@@ -74,3 +74,10 @@ defect = "A name refused for a mismatch is shown the line that says it is ready 
 file = "app/src/HolospaceSay.lex.tex"
 find = "(if (index =? 25) then 0x54686520627974657320617265206e6f74207468652064696765737420746865206e616d652063617272696573"
 replace = "(if (index =? 25) then 0x526561647920746f20757365"
+
+[[defect]]
+guarantee = "HK-1007"
+defect = "A URL followed by a digest of its data is read as the bare URL, the digest dropped"
+file = "app/src/HolospaceKind.lex.tex"
+find = "(if (kindRule9 request) then (kindAnswerData)"
+replace = "(if (kindRule9 request) then (kindAnswerUrl)"

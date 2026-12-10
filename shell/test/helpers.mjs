@@ -60,6 +60,7 @@ export const SPECS = {
   pin: "./specs/pin.json",
   extend: "./specs/extend.json",
   improve: "./specs/improve.json",
+  repair: "./specs/repair.json",
   roster: "./specs/roster.json",
   voice: "./specs/voice.json",
   turn: "./specs/turn.json",

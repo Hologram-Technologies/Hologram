@@ -5,6 +5,7 @@ import test from "node:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { listed } from "../precache.mjs";
+import { siteFiles } from "./site-files.mjs";
 
 const root = new URL("../", import.meta.url);
 const text = (path) => readFile(new URL(path, root), "utf8");
@@ -33,12 +34,13 @@ test("every file the release lists is one the site build publishes: a listed fil
   const lines = (await text("../.github/workflows/pages.yml")).split("\n");
   // Every `cp -r <names> _site/<dir>/` that keeps each name's place: into _site/ itself, or into the folder the name is
   // already in (the frame into _site/frame/, Prism ID into _site/frame/source/identity/).
-  const copied = lines.filter((entry) => entry.includes("cp -r ")).flatMap((entry) => {
+  // site-files.txt's names are copied into _site/ itself.
+  const copied = siteFiles().concat(lines.filter((entry) => entry.includes("cp -r ")).flatMap((entry) => {
     const words = entry.split("cp -r ")[1].trim().split(/\s+/);
     const into = words.at(-1);
     if (!into.startsWith("_site/")) return [];
     const dir = into.slice("_site/".length);
     return words.slice(0, -1).filter((name) => dir === "" || `${name.split("/").slice(0, -1).join("/")}/` === dir);
-  });
+  }));
   for (const file of files.filter((name) => name !== "./").map((name) => name.slice(2))) assert.ok(copied.some((entry) => file === entry || file.startsWith(`${entry}/`)), `${file} is listed and not published`);
 });

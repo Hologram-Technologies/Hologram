@@ -32,7 +32,6 @@
     "blocking",
     "builtin",
     "resolve",
-    "semver",
     "tree",
     "install",
     "substitute",
@@ -42,11 +41,13 @@
     "appfetch",
     "appexternal",
     "appipc",
-    "appapi"
+    "appapi",
+    "format",
+    "semver"
    ],
-   "blake3": "blake3:03f1e493eb7c78925ae6dbb81904fc3f98414b5190de4f35cd9cee7abea675d4",
-   "sha256": "sha256:64115e4737067f0039cd5910a95a4ad7afbb8f170f24ce1534fb20ae25b32530",
-   "vectors": 988,
+   "blake3": "blake3:c513018ce7350d9df1662bcfeb6276ebc49cf189ed19bebf12de5eb5e878d81b",
+   "sha256": "sha256:036dbd8124ba4cd14c25e1e0556d138d10cf54e0b5f36d2f11e8c7ddab836fde",
+   "vectors": 1000,
    "source": "https://gethologram.ai/runtime/app.holo"
   },
   {
@@ -84,19 +85,16 @@
     "door",
     "extend",
     "improve",
+    "repair",
     "roster",
     "hold",
     "budget",
     "account",
-    "arrive",
-    "field",
-    "frame",
-    "beside",
-    "pin"
+    "arrive"
    ],
-   "blake3": "blake3:684849985a36e2f789d38787c4d5a822b35830f168be79bc056112a77d649571",
-   "sha256": "sha256:bb71434e5ae504f663367d081c1e2f099b7fcf2f9c355a5e9b18ccd5d45ab6ea",
-   "vectors": 598,
+   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
+   "sha256": "sha256:a28f98ab3e239b1ca03fee52d835d48c9f67f9a6b28fe878f9d11b7aaabf0311",
+   "vectors": 594,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
@@ -146,11 +144,13 @@
     "scale",
     "sleep",
     "size",
-    "attach"
+    "attach",
+    "cores",
+    "container"
    ],
-   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
-   "sha256": "sha256:eaf201fef894eaafd95d203f469ad9b588d72059fe74789c4dd3f2c86f0a0482",
-   "vectors": 145,
+   "blake3": "blake3:53b26c0e4c86becd2b08896efba967c89c1413624b688e870f621dfef4f8982c",
+   "sha256": "sha256:fcf92d5c85cce776716037061bce0256983c2a273952c53fe76630a70f4851fa",
+   "vectors": 185,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
@@ -164,9 +164,9 @@
     "same",
     "say"
    ],
-   "blake3": "blake3:24e977889ad982deb0a1b65a1c40d4c730a13076bfb1ca9192f49c9a0975127d",
-   "sha256": "sha256:3d631e31747956f8ee34f1a922482be0deb1166d6b494a3ad7396a4997f5e6df",
-   "vectors": 133,
+   "blake3": "blake3:475c4dd8a9e98e48d0d0c25b851292b7c909396a208e4d30e00aa3bb6275035c",
+   "sha256": "sha256:737ab8ba17a1708cea3b9e3f8de52e0b023d950687cc35e0345d4cab17a01210",
+   "vectors": 145,
    "source": "https://gethologram.ai/names/app.holo"
   }
  ]

@@ -1,0 +1,289 @@
+\begin{lexlean}{HolospaceFormatProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceFormat}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: formatBreaksInv001,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: (((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtMjs))) && (not ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerModule))))
+}
+
+theorem{
+  name: formatInv001Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv002,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: (((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtCjs))) && (not ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerCommonjs))))
+}
+
+theorem{
+  name: formatInv002Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv003,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: (((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtJson))) && (not ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerJson))))
+}
+
+theorem{
+  name: formatInv003Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv004,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: ((((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtJs))) && ((project request type) =? (HolospaceFormat::formatTypeModule))) && (not ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerModule))))
+}
+
+theorem{
+  name: formatInv004Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv005,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: ((((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtJs))) && ((project request type) =? (HolospaceFormat::formatTypeCommonjs))) && ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerModule)))
+}
+
+theorem{
+  name: formatInv005Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv006,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: ((((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtJs))) && ((project request type) =? (HolospaceFormat::formatTypeNone))) && ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerModule)))
+}
+
+theorem{
+  name: formatInv006Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv007,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: (((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtOther))) && ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerModule)))
+}
+
+theorem{
+  name: formatInv007Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: formatBreaksInv008,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  result: Bool,
+  body: (((((project request ext) <? 5) && ((project request type) <? 3)) && ((project request ext) =? (HolospaceFormat::formatExtJs))) && ((HolospaceFormat::formatJudge request) =? (HolospaceFormat::formatAnswerJson)))
+}
+
+theorem{
+  name: formatInv008Holds,
+  parameters: [request : HolospaceFormat::FormatRequest],
+  statement: ((formatBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceFormat::formatAnswerCommonjs,
+      HolospaceFormat::formatAnswerJson,
+      HolospaceFormat::formatAnswerModule,
+      HolospaceFormat::formatExtCjs,
+      HolospaceFormat::formatExtJs,
+      HolospaceFormat::formatExtJson,
+      HolospaceFormat::formatExtMjs,
+      HolospaceFormat::formatExtOther,
+      HolospaceFormat::formatJudge,
+      HolospaceFormat::formatRule1,
+      HolospaceFormat::formatRule2,
+      HolospaceFormat::formatRule3,
+      HolospaceFormat::formatRule4,
+      HolospaceFormat::formatTypeCommonjs,
+      HolospaceFormat::formatTypeModule,
+      HolospaceFormat::formatTypeNone,
+      formatBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

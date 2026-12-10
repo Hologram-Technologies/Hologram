@@ -43,6 +43,7 @@ export function partsOf(answer) {
   if (kind === "label" && parts.length === 1) return { kind, label: parts[0] };
   if (kind === "package" && parts.length === 3) return { kind, package: parts[0], version: parts[1], digest: parts[2] === "none" ? null : { algorithm: parts[2].slice(0, 6), hex: parts[2].slice(7) } };
   if (kind === "pinned" && parts.length === 3) return { kind, host: parts[0], url: parts[1], digest: { algorithm: "sha256", hex: parts[2] } };
+  if (kind === "data" && parts.length === 3) return { kind, host: parts[0], url: parts[1], digest: { algorithm: "sha256", of: "structure", hex: parts[2] } };
   if (kind === "url" && parts.length === 2) return { kind, host: parts[0], url: parts[1] };
   return null;
 }
@@ -91,7 +92,7 @@ export function namesKernel(kernels) {
       // What the kernel would refuse unread is refused here by the same name, so nothing that long is sent to it.
       if (name === "" || enc.encode(name).length > NAME_MAXIMUM) refuse("name.form", name === "" ? "there is no name to read" : `a name is at most ${NAME_MAXIMUM} bytes`, { answer: "form" });
       const answer = await put(`name ${name}`, "name", name);
-      return partsOf(answer) ?? refuse("name.form", `${JSON.stringify(name)} is not a name the names kernel reads: a package (pkg:npm/name@version), an https URL, an https URL followed by #sha256-<hex>, or a blake3:<hex> label`, { answer });
+      return partsOf(answer) ?? refuse("name.form", `${JSON.stringify(name)} is not a name the names kernel reads: a package (pkg:npm/name@version), an https URL, an https URL followed by #sha256-<hex> (its bytes) or #data-sha256-<hex> (its data), or a blake3:<hex> label`, { answer });
     },
   };
   return asker;

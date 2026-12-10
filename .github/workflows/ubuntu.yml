@@ -1,0 +1,315 @@
+name: ubuntu machine
+# Ubuntu 26.04 on hologram-hv, stage one: the disk is made from Canonical's archive (shell/machine/ubuntu/root.sh),
+# imported by κ with `hv import`, and booted on this runner's own KVM: no emulator takes part. What is kept is what
+# the boot printed, the screen as PNGs, and the measurements; the disk itself is not kept or published (whether
+# Hologram may redistribute an Ubuntu image is an open owner decision, docs/qortara/governance-actions/
+# linux-desktop-decisions.json). Run by hand or by a push to ubuntu/**.
+on:
+  workflow_dispatch:
+    inputs:
+      screen:
+        description: "The machine's screen, WxH (each a multiple of 8)"
+        default: "1920x1080"
+      mem_mib:
+        description: "The machine's RAM, MiB (hologram-hv holds at most 3072)"
+        default: "3072"
+      cpus:
+        description: "The machine's processors (the runner has 4)"
+        default: "4"
+      publish:
+        description: "Make a release of the image if everything holds (yes or no)"
+        default: "no"
+  push:
+    branches: ["ubuntu/**"]
+    paths: ["shell/machine/ubuntu/**", "shell/machine/debian/net/**", ".github/workflows/ubuntu.yml"]
+# Writing is for the one step that makes a release, which runs only when asked for by hand.
+permissions:
+  contents: write
+env:
+  # hologram-compute's commit: the one holospace PR 183 pins for the app (Alpine's kernel, look_tiles, read-ahead).
+  HV_COMMIT: eba76f8c47b2c080b37396a16235b2c0cbd17f8e
+  SCREEN: ${{ inputs.screen || '1920x1080' }}
+  MEM_MIB: ${{ inputs.mem_mib || '3072' }}
+  CPUS: ${{ inputs.cpus || '4' }}
+  # The names Ubuntu's apt and snapd need (Canonical's own lists); hologram-hv lets a listed name's subdomains through.
+  ALLOW: archive.ubuntu.com,security.ubuntu.com,api.snapcraft.io,dashboard.snapcraft.io,login.ubuntu.com,snapcraftcontent.com
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Room on the runner, and its hypervisor
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / "$RUNNER_TEMP" | cat
+          ls -l /dev/kvm
+          grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
+      - name: The tools that make an Ubuntu root
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap ubuntu-keyring e2fsprogs zstd xz-utils b3sum jq
+      - name: Ubuntu 26.04's root and kernel
+        working-directory: shell
+        run: |
+          # The splash's frames at a plymouthd screen's size, from the same source as the website's.
+          node plymouth/build.mjs --size 176 --out "$RUNNER_TEMP/splash"
+          cp plymouth/hologram/hologram.plymouth "$RUNNER_TEMP/splash/"
+          sudo SPLASH_THEME="$RUNNER_TEMP/splash" sh machine/ubuntu/root.sh "$RUNNER_TEMP/ubuntu"
+          sudo chown -R "$USER" "$RUNNER_TEMP/ubuntu"
+          du -h --apparent-size "$RUNNER_TEMP/ubuntu/disk.img" "$RUNNER_TEMP/ubuntu/root.tar"
+          du -h "$RUNNER_TEMP/ubuntu/disk.img"
+      - name: hologram-hv at the app's pin
+        uses: actions/checkout@v4
+        with:
+          repository: Hologram-Technologies/hologram-compute
+          ref: ${{ env.HV_COMMIT }}
+          path: hc
+      - name: Build hv and its guest agent
+        working-directory: hc
+        run: |
+          rustup toolchain install 1.95 --profile minimal
+          cargo +1.95 build --release --locked -p hologram-hv --bin hv
+          RUSTFLAGS="-C target-feature=+crt-static" cargo +1.95 build --release --locked -p hologram-hv-agent --target x86_64-unknown-linux-gnu
+          install -D target/release/hv "$RUNNER_TEMP/bin/hv"
+          install -D target/x86_64-unknown-linux-gnu/release/hologram-hv-agent "$RUNNER_TEMP/bin/agent"
+          ls -l "$RUNNER_TEMP/bin"
+      - name: Import by κ
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          rel=$(cat kernel-release.txt)
+          sudo "$RUNNER_TEMP/bin/hv" import --store "$RUNNER_TEMP/store" --vmlinuz vmlinuz --agent "$RUNNER_TEMP/bin/agent" \
+            --modules "modules/$rel/kernel" --disk disk.img | tee import.txt
+          grep -q '^base blake3:' import.txt
+      # How the disk packs: as one zstd stream (how the Alpine image is published today) and as one independent
+      # frame per 1 MiB piece (what a download that resumes, and a fetch of only the pieces read, both need).
+      - name: The disk's size, packed two ways
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          one=$(zstd -12 --long=27 -T0 -c disk.img | wc -c)
+          mkdir pieces && split -b 1M -d -a 5 disk.img pieces/
+          n=$(ls pieces | wc -l)
+          ( cd pieces && ls | xargs b3sum --no-names ) > ubuntu.b3
+          ls pieces | xargs -P "$(nproc)" -I{} zstd -q -12 --rm "pieces/{}"
+          framed=$(du -sb --apparent-size pieces | cut -f1)
+          rm -rf pieces
+          printf 'disk_bytes %s\npieces %s\nzstd12_one_stream_bytes %s\nzstd12_one_frame_per_piece_bytes %s\n' \
+            "$(stat -c %s disk.img)" "$n" "$one" "$framed" | tee pack.txt
+      # What κ naming gives and does not give, counted: a piece is 1 MiB of the disk named by its BLAKE3. Pieces
+      # of all zeros are never fetched or kept; pieces the Alpine image (the published one) also has would be kept
+      # once in a store both images share. Alpine's disk is read as a stream and only its names are kept.
+      - name: The disk's pieces by κ, against Alpine's
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          zero=$(head -c 1048576 /dev/zero | b3sum --no-names)
+          curl -sSL --fail --retry 3 "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-1a0b8a37/disk-ae25c1a393be0c07376bd3af2a4047a54784019eed1af59adc7d7e7a80f1eafb.img.zst" \
+            | zstd -dc --long=27 | split -b 1M --filter='b3sum --no-names' - > alpine.b3 || echo "alpine_fetch_failed" >> kappa.txt
+          grep -v "^$zero" ubuntu.b3 | sort -u > u.set
+          grep -v "^$zero" alpine.b3 | sort -u > a.set
+          {
+            echo "ubuntu_pieces $(wc -l < ubuntu.b3)"
+            echo "ubuntu_zero_pieces $(grep -c "^$zero" ubuntu.b3)"
+            echo "ubuntu_distinct_pieces $(wc -l < u.set)"
+            echo "alpine_pieces $(wc -l < alpine.b3)"
+            echo "alpine_distinct_pieces $(wc -l < a.set)"
+            echo "pieces_in_both $(comm -12 u.set a.set | wc -l)"
+          } | tee -a kappa.txt
+          rm -f u.set a.set
+      # The image as the app's machine_prepare reads one (desktop-tauri's native-base.json), without the places the
+      # files would be fetched from: nothing is published until the owner has confirmed Canonical's terms.
+      - name: The manifest the app would read
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          v() { sed -n "s/^$1 //p" import.txt; }
+          jq -n --arg base "$(v base)" --arg kernel "$(v kernel)" --arg initrd "$(v initrd)" --arg disk "$(v disk)" \
+            --arg rel "$(cat kernel-release.txt)" --arg sha "$(sed -n 's/  disk.img$//p' SHA256SUMS)" --argjson bytes "$(stat -c %s disk.img)" \
+            '{comment: "Ubuntu 26.04 for hologram-hv, as built by this run. Not published: no file has a place to be fetched from.", base: $base, arch: "x86_64", system: ("Ubuntu 26.04 LTS, KDE Plasma 6.6, linux " + $rel), parts: {kernel: $kernel, initrd: $initrd, disk: $disk}, files: {disk: {unpacked: {bytes: $bytes, sha256: $sha}}}}' \
+            | tee ubuntu-native-base.json
+      # Cold boot to the desktop with nothing else asked of the machine: these are the stage's timings. The command
+      # after the measurement says what drew the screen and opens a terminal for the second picture.
+      - name: Boot to the desktop, measure
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          sudo env HV_SECCOMP=kill timeout 900 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
+            --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --echo --png "$RUNNER_TEMP/ubuntu/shot" --measure 4 --sleep \
+            --app 'systemctl is-system-running; systemctl --failed --no-legend; systemctl list-jobs --no-legend | head -5; systemd-analyze 2>&1 | head -3; systemd-analyze blame 2>/dev/null | head -6; systemd-analyze critical-chain holo-desktop.service 2>&1 | tail -7; echo "kwin_maps_software_gl $(grep -c -E "libgallium|libLLVM" /proc/$(pgrep -x kwin_wayland)/maps)"; free -m | sed -n 2p; journalctl -b -u holo-desktop --no-pager -o cat | tail -12; echo "splash_unit $(systemctl is-active holo-splash) $(systemctl show -p ExecMainStatus --value holo-splash)"; echo "splash_theme $(plymouth-set-default-theme 2>/dev/null || sed -n s/^Theme=//p /etc/plymouth/plymouthd.conf)"; echo "splash_started_s $(systemd-analyze blame 2>/dev/null | sed -n "s/ holo-splash.service//p" | tr -d " ")"; journalctl -b -u holo-splash --no-pager -o cat | tail -6; echo "splash_log_lines $(wc -l < /run/plymouth-debug.log 2>/dev/null)"; echo "splash_shown $(grep -q "Using ./usr/share/plymouth/themes/hologram. as working directory" /run/plymouth-debug.log && ! grep -q "can.t show splash" /run/plymouth-debug.log && grep -q "showing splash screen" /run/plymouth-debug.log && echo 1 || echo 0)"; grep -E "showing splash screen|can.t show|Trying old|got quit|quitting|idle|deactivat|hiding|retain" /run/plymouth-debug.log 2>/dev/null | cut -c1-150 | tail -16; journalctl -b -u holo-desktop -u holo-splash --no-pager -o short-monotonic | cut -c1-170 | head -14; journalctl -b --no-pager -o short-monotonic | grep -i -E "kwin|drm|plymouth" | cut -c1-170 | head -24; journalctl -b --no-pager -o short-monotonic | grep -m1 -i "virtio_gpu\|virtio-gpu"; pgrep -a kwin_wayland; pgrep -c plasmashell; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 SHELL=/bin/bash setsid -f konsole >/dev/null 2>&1 </dev/null; echo terminal-asked; echo seen_cpus $(nproc); echo seen_$(grep MemTotal /proc/meminfo)' \
+            > screen.txt 2> console.log || echo "hv_screen_exit $?" >> screen.txt
+          cat screen.txt
+          tail -n 60 console.log
+          sudo chown "$USER" shot* 2>/dev/null || true
+      # What every start after the first is: the machine woken from the snapshot the run above slept to, read from
+      # the store by κ as the guest touches it. Twice: the second has the store in the host's file cache.
+      - name: Wake from the snapshot
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          snap=$(sed -n 's/^snapshot //p' screen.txt)
+          [ -n "$snap" ] || { echo "no snapshot was taken"; exit 0; }
+          for n in 1 2; do
+            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 300 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap" \
+              --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/wake$n" > "wake$n.txt" 2> "wake$n.log" || echo "hv_screen_exit $?" >> "wake$n.txt"
+            cat "wake$n.txt"
+          done
+          sudo chown "$USER" wake*.png 2>/dev/null || true
+      # A dense display: the machine's screen at 3840x2160 with Plasma drawing at twice the size (holo-scale 2), so
+      # text is as sharp as the display allows. The woken machine takes the new size by itself (KWin, no rule of
+      # ours). The drawing is still Mesa's software renderer, and these are its frame rates at that size.
+      - name: 3840x2160 at twice the size
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          snap=$(sed -n 's/^snapshot //p' screen.txt)
+          [ -n "$snap" ] || { echo "no snapshot was taken"; exit 0; }
+          sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap" \
+            --disk disk.img --screen 3840x2160 --setup 'holo-scale 2; sleep 2; runuser -u holo -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 kscreen-doctor -o 2>&1 | sed "s/\x1b\[[0-9;]*m//g" | head -12' \
+            --png "$RUNNER_TEMP/ubuntu/uhd" --measure 4 > uhd.txt 2> uhd.log || echo "hv_screen_exit $?" >> uhd.txt
+          cat uhd.txt
+          sudo chown "$USER" uhd*.png 2>/dev/null || true
+      # The smallest size the fleet kernel's size word may give a desktop (shell/fleet.mjs, SIZES.small): 2 processors
+      # and 2048 MiB. Whether Ubuntu's desktop comes up in it, and how long it takes.
+      - name: The small size, 2 processors and 2048 MiB
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          sudo env HV_SECCOMP=kill timeout 600 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
+            --screen "$SCREEN" --mem 2048 --cpus 2 --png "$RUNNER_TEMP/ubuntu/small" --measure 2 \
+            --app 'free -m | sed -n 2p; echo small-done' > small.txt 2> small.log || echo "hv_screen_exit $?" >> small.txt
+          grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|idle_guest_resident_bytes|idle_host_cpu_percent|app\||hv_)" small.txt
+          sudo chown "$USER" small*.png 2>/dev/null || true
+      # The same base booted again (the first run's writes are gone with its overlay): apt and snap through the
+      # named hosts only, and a name that is not listed refused.
+      - name: apt and snap through the named hosts
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          sudo env HV_SECCOMP=kill timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" \
+            --screen "$SCREEN" --mem "$MEM_MIB" --cpus "$CPUS" --allow "$ALLOW" \
+            --setup 'export DEBIAN_FRONTEND=noninteractive; uname -r; . /etc/os-release; echo "$PRETTY_NAME"; t=$(date +%s); apt-get update -q 2>&1 | tail -2; apt-get install -y -q hello 2>&1 | tail -1; echo "apt_s $(( $(date +%s) - t ))"; hello && echo APT-OK; t=$(date +%s); (cd /tmp && apt-get download -q libreoffice-core 2>&1 | tail -1; ls -l /tmp/*.deb | cut -d" " -f5); echo "apt_download_s $(( $(date +%s) - t ))"; t=$(date +%s); snap wait system seed.loaded 2>&1 | tail -1; echo "snap_seed_s $(( $(date +%s) - t ))"; t=$(date +%s); snap install hello-world 2>&1 | tail -1; echo "snap_s $(( $(date +%s) - t ))"; snap list 2>&1 | tail -4; snap changes 2>&1 | tail -3; /snap/bin/hello-world && echo SNAP-OK; aa-status 2>/dev/null | head -2; if timeout 8 bash -c "exec 3<>/dev/tcp/example.com/80" 2>/dev/null; then echo UNLISTED-REACHED; else echo UNLISTED-REFUSED; fi' \
+            > net.txt 2> net-console.log || echo "hv_screen_exit $?" >> net.txt
+          cat net.txt
+      # Headless, as hologram-hv's own bench does it: kernel to agent, to a login prompt, and how much of the base
+      # disk a boot and the workload read (what a fetch of only the pieces read would have to bring).
+      - name: hv bench
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          sudo env HV_SECCOMP=kill timeout 600 "$RUNNER_TEMP/bin/hv" bench --store "$RUNNER_TEMP/store" --base "$base" --mem "$MEM_MIB" --cpus "$CPUS" \
+            > bench.txt 2> bench-console.log || echo "hv_bench_exit $?" >> bench.txt
+          cat bench.txt
+      - name: What stage one asks, answered
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          v() { sed -n "s/^$1 //p" "$2" 2>/dev/null | head -n 1; }
+          settled=$(v desktop_settled_s screen.txt)
+          seen_cpus=$(sed -n 's/^app| seen_cpus //p' screen.txt | head -n 1)
+          seen_kib=$(sed -n 's/^app| seen_MemTotal: *\([0-9]*\) kB.*/\1/p' screen.txt | head -n 1)
+          {
+            echo "## Ubuntu 26.04 on hologram-hv (KVM on this runner)"
+            echo
+            echo "| what | value |"
+            echo "|---|---|"
+            echo "| kernel | $(cat kernel-release.txt 2>/dev/null) |"
+            echo "| disk, bytes | $(v disk_bytes pack.txt) |"
+            echo "| disk packed, one zstd stream | $(v zstd12_one_stream_bytes pack.txt) |"
+            echo "| disk packed, one frame per 1 MiB piece | $(v zstd12_one_frame_per_piece_bytes pack.txt) |"
+            echo "| kernel to agent, s | $(v agent_ready_s screen.txt) |"
+            echo "| first frame, s | $(v first_frame_s screen.txt) |"
+            echo "| desktop settled, s (bar: 15) | $settled |"
+            echo "| sleep: seconds, bytes written | $(v sleep_s screen.txt), $(v sleep_bytes_written screen.txt) |"
+            echo "| wake to first frame, s (first, again) | $(v first_frame_s wake1.txt), $(v first_frame_s wake2.txt) |"
+            echo "| wake: agent answers, s (first, again) | $(v agent_ready_s wake1.txt), $(v agent_ready_s wake2.txt) |"
+            echo "| 3840x2160 at 2x: window drag, frames a second / key to frame, ms | $(v drag_guest_fps uhd.txt) / $(v key_to_frame_ms_median uhd.txt) |"
+            echo "| 3840x2160: size taken by the guest, s | $(v size_adopted_s uhd.txt) |"
+            echo "| small size (2 processors, 2048 MiB): desktop settled, s | $(v desktop_settled_s small.txt) |"
+            echo "| pieces: all, zero, distinct / also in Alpine | $(v ubuntu_pieces kappa.txt), $(v ubuntu_zero_pieces kappa.txt), $(v ubuntu_distinct_pieces kappa.txt) / $(v pieces_in_both kappa.txt) |"
+            echo "| guest memory resident, idle, bytes | $(v idle_guest_resident_bytes screen.txt) |"
+            echo "| idle host processor, % of one | $(v idle_host_cpu_percent screen.txt) |"
+            echo "| apt install | $(grep -c '^setup| APT-OK' net.txt 2>/dev/null) |"
+            echo "| apt download of one package, s | $(v 'setup| apt_download_s' net.txt) |"
+            echo "| snap seed wait, s / snap install, s | $(v 'setup| snap_seed_s' net.txt) / $(v 'setup| snap_s' net.txt) |"
+            echo "| processors asked, seen in the guest | $CPUS, $seen_cpus |"
+            echo "| memory asked MiB, seen in the guest MiB | $MEM_MIB, $((${seen_kib:-0} / 1024)) |"
+            echo "| key press to frame, ms median | $(v key_to_frame_ms_median screen.txt) |"
+            echo "| window drag, guest frames a second | $(v drag_guest_fps screen.txt) |"
+            echo "| snap install | $(grep -c '^setup| SNAP-OK' net.txt 2>/dev/null) |"
+            echo "| unlisted name refused | $(grep -c '^setup| UNLISTED-REFUSED' net.txt 2>/dev/null) |"
+            echo "| base disk bytes read by a boot and the workload | $(v base_disk_bytes_read bench.txt) |"
+          } | tee summary.md >> "$GITHUB_STEP_SUMMARY"
+          # What was asked is what the guest sees: the engine once gave less than was asked without saying so. Processors
+          # exactly; memory no more than asked and no less than 93% of it (the kernel keeps some for itself: 2966 of 3072).
+          echo "asked $CPUS processors and $MEM_MIB MiB; the guest sees ${seen_cpus:-none} and ${seen_kib:-none} kB"
+          [ "$seen_cpus" = "$CPUS" ] && [ "${seen_kib:-0}" -le $((MEM_MIB * 1024)) ] && [ "${seen_kib:-0}" -ge $((MEM_MIB * 1024 * 93 / 100)) ] || { echo "the guest does not see what was asked"; exit 1; }
+          # The stage holds only if the desktop drew, apt and snap installed, and an unlisted name was refused.
+          grep -q '^app| splash_shown 1' screen.txt && grep -q '^app| splash_unit active' screen.txt && [ -n "$settled" ] && grep -q '^setup| APT-OK' net.txt && grep -q '^setup| SNAP-OK' net.txt && grep -q '^setup| UNLISTED-REFUSED' net.txt
+      # Asked for by the owner (2026-12-08, "Yes, publish"); only by hand or by a commit that says
+      # "[publish ubuntu image]" (a workflow not yet on main cannot be started by hand), and only after everything above
+      # held: the image as a release, in the shape of the Alpine one (linux-image-1a0b8a37). Every file carries
+      # the BLAKE3 name `hv import` gives it, and the boot files are imported again from what is published, so
+      # a release whose import gives another base is never made.
+      - name: Publish the image as a release
+        if: inputs.publish == 'yes' || contains(github.event.head_commit.message, '[publish ubuntu image]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          rel=$(cat kernel-release.txt)
+          k() { sed -n "s/^$1 blake3://p" import.txt; }
+          base=$(k base); disk=$(k disk)
+          [ -n "$base" ] && [ -n "$disk" ]
+          mkdir -p "boot/lib/modules/$rel"
+          cp vmlinuz boot/vmlinuz && cp "$RUNNER_TEMP/bin/agent" boot/agent
+          cp "modules/$rel/modules.dep" "boot/lib/modules/$rel/"
+          # hologram-hv's boot::NEEDED, each with what modules.dep says it depends on (a built-in has no line).
+          for m in crc32c_generic ext4 virtio_mmio virtio_blk vmw_vsock_virtio_transport 9p 9pnet_virtio virtio_net; do
+            pat=$(echo "$m" | sed 's/_/[_-]/g')
+            grep -E "/$pat\.ko[^:]*:" "modules/$rel/modules.dep" || true
+          done | tr -d ':' | tr ' ' '\n' | sort -u | while read -r f; do
+            [ -z "$f" ] || install -D "modules/$rel/$f" "boot/lib/modules/$rel/$f"
+          done
+          find boot -type f | sort
+          sudo "$RUNNER_TEMP/bin/hv" import --store "$RUNNER_TEMP/store" --vmlinuz boot/vmlinuz --agent boot/agent \
+            --modules "boot/lib/modules/$rel/kernel" --disk disk.img > import-published.txt
+          cmp import.txt import-published.txt
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "boot-$base.tar" -C boot .
+          zstd -q -15 --long=27 -T0 disk.img -o "disk-$disk.img.zst"
+          cp packages.txt "packages-$base.txt"
+          sha() { sha256sum "$1" | cut -d' ' -f1; }
+          tag="linux-image-ubuntu-$(echo "$base" | cut -c1-8)"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+          jq --arg url "$url" --arg rel "$rel" --arg boot "boot-$base.tar" --arg bootsha "$(sha "boot-$base.tar")" --argjson bootbytes "$(stat -c %s "boot-$base.tar")" \
+            --arg dz "disk-$disk.img.zst" --arg dzsha "$(sha "disk-$disk.img.zst")" --argjson dzbytes "$(stat -c %s "disk-$disk.img.zst")" \
+            '.comment = "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image." | .files.boot = {url: ($url + "/" + $boot), bytes: $bootbytes, sha256: $bootsha, holds: {vmlinuz: "vmlinuz", agent: "agent", modules: ("lib/modules/" + $rel + "/kernel")}} | .files.disk = {url: ($url + "/" + $dz), bytes: $dzbytes, sha256: $dzsha, packed: "zstd, window 2^27", unpacked: .files.disk.unpacked}' \
+            ubuntu-native-base.json > "ubuntu-native-base-$base.json"
+          cat > notes.md <<NOTES
+          Ubuntu 26.04 LTS with KDE Plasma 6.6 on Ubuntu's own kernel $rel, x86-64, for Hologram's app to boot on the computer's own hypervisor (hologram-hv). Alpine stays the default image; this is a second one a person can choose.
+
+          This is not an official Ubuntu image and Canonical has not certified or approved it. Ubuntu is a trademark of Canonical Ltd. The disk is built from Canonical's own packages as they were on 2026-12-01 (snapshot.ubuntu.com), none rebuilt or patched; Hologram adds settings, one user, a Plasma arrangement and its boot splash theme for Ubuntu's own plymouth (shell/machine/ubuntu in this repository at $GITHUB_SHA).
+
+          Base record: blake3:$base
+
+          | File | What it is | Check |
+          |---|---|---|
+          | boot-$base.tar | the kernel (vmlinuz), hologram-hv's guest agent (agent) and the kernel modules the import needs, with modules.dep | SHA-256 $(sha "boot-$base.tar") |
+          | disk-$disk.img.zst | the root disk, a raw ext4 image of $(stat -c %s disk.img) bytes, compressed with zstd (--long=27) | decompressed SHA-256 $(sha disk.img) |
+          | packages-$base.txt | every Ubuntu package in the disk, with its version | |
+          | ubuntu-native-base-$base.json | the same, as the app reads it | |
+
+          hv import --vmlinuz vmlinuz --agent agent --modules lib/modules/$rel/kernel --disk disk.img on these files gives kernel blake3:$(k kernel), initrd blake3:$(k initrd), disk blake3:$disk and the base record above; a copy whose import gives other names is not this image.
+
+          The disk logs one user in (holo) with no password and is meant to run only inside hologram-hv. Each package is under its own licence; sources are Ubuntu's archive for 26.04 at the versions listed.
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "$tag" "boot-$base.tar" "disk-$disk.img.zst" "packages-$base.txt" "ubuntu-native-base-$base.json" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Linux image ubuntu $(echo "$base" | cut -c1-8) (Ubuntu 26.04 with KDE Plasma, for hologram-hv)" --notes-file notes.md
+          echo "published $url" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the pictures and what was printed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-machine
+          path: |
+            ${{ runner.temp }}/ubuntu/*.png
+            ${{ runner.temp }}/ubuntu/*.txt
+            ${{ runner.temp }}/ubuntu/*.log
+            ${{ runner.temp }}/ubuntu/summary.md
+            ${{ runner.temp }}/ubuntu/ubuntu-native-base.json
+            ${{ runner.temp }}/ubuntu/SHA256SUMS

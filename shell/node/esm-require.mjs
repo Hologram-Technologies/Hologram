@@ -79,7 +79,9 @@ export function esmToCommonJS(source, filename) {
   const removed = new Set();
   for (const e of [...exported].sort((a, b) => a.s - b.s)) {
     if (insideReexport(e.s)) continue;
-    if (e.n === "default") {
+    // `export { a, b as default, c }`: the default is one name of a list, exported like the others, not `export default <expression>`.
+    const inList = e.n === "default" && Boolean(e.ln) && /^export\s*\{[^}]*$/.test(source.slice(source.lastIndexOf("export", e.s - 1), e.s));
+    if (e.n === "default" && !inList) {
       const at = source.lastIndexOf("export", e.s - 1);
       if (e.ln && e.ls >= 0 && e.ls > e.e) { edits.push([at, e.e, ""]); getters.push(["default", e.ln]); }
       else { edits.push([at, e.e, "const __default ="]); getters.push(["default", "__default"]); }

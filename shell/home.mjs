@@ -13,6 +13,8 @@ import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
+import { sizeHere, startLinuxEntry } from "./linux-entry.mjs";
+import { startLinuxAgent } from "./linux-agent.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -316,6 +318,22 @@ function boot() {
   });
   const frontApp = startFrontApp({ layer: document.getElementById("front-app") });
   globalThis.hologramFrontApp = frontApp;
+  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), size: sizeHere, onImage: () => marks() });
+  globalThis.hologramLinuxEntry = linux;
+  // Which Linux: Alpine or Ubuntu, in the View menu, only where the app's machine is (linux-entry.mjs keeps the choice).
+  const marks = () => { for (const b of document.querySelectorAll("[data-linux]")) b.setAttribute("aria-pressed", String(b.dataset.linux === linux.state.image)); };
+  for (const item of document.querySelectorAll("[data-linux-image]")) item.hidden = !globalThis.hologramMachine;
+  for (const button of document.querySelectorAll("[data-linux]")) button.addEventListener("click", () => { document.getElementById("m-view")?.hidePopover?.(); linux.choose(button.dataset.linux).then(marks, marks); });
+  marks();
+  // An outside agent and the Linux machine (linux-agent.mjs, linux-bridge.mjs): only in the app, only when the person
+  // asks in the View menu. The agent's modules come from their bundle, the kernels from the pinned release.
+  const agentButton = document.getElementById("linux-agent-btn");
+  agentButton?.addEventListener("click", () => document.getElementById("m-view")?.hidePopover?.());
+  globalThis.hologramLinuxAgent = startLinuxAgent({ card: document.getElementById("linux-agent"), button: agentButton, open: async () => {
+    if (!globalThis.hologramMachine) return null;
+    const [{ linuxBridge }, { openPinnedKernels }] = await Promise.all([import("./agent-page.bundle.mjs"), import("./api.mjs")]);
+    return linuxBridge({ kernels: await openPinnedKernels(), machine: globalThis.hologramMachine, screen: () => document.querySelector("#linux-entry canvas.linux-screen") });
+  } });
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {
@@ -333,7 +351,10 @@ function boot() {
       if (earth) { if (inSession || matchMedia("(prefers-reduced-motion: reduce)").matches) earth.pause(); else earth.play().catch(() => {}); }
       document.body.classList.toggle("in-session", inSession);
       // The Linux desktop is the app's: someone who comes in is handed over to it, or told how to get it (front-app.mjs).
-      if (inSession) frontApp.enter(justIn); else frontApp.leave();
+      // Inside the app, coming in leads straight to Linux, the machine's own screen over the page (linux-entry.mjs).
+      if (!inSession) { linux.leave(); frontApp.leave(); }
+      else if (linux.can) linux.enter();
+      else frontApp.enter(justIn);
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();
