@@ -12,6 +12,7 @@
 // same door the editor's extension uses). The chat is the editor extension's own panel (ide-extension/media/panel.js),
 // framed from this origin (agents-panel.html) and served here as extension.js serves it there.
 import { openHolospace, labelOf } from "./holospace.mjs";
+import { callSentence } from "./agent-summary.mjs";
 import { pageAgent } from "./agent-host.mjs";
 import { prismExec } from "./agent-prism.mjs";
 import { answer } from "./ide-bridge.mjs";
@@ -192,7 +193,6 @@ function dropFrameAsks() {
 }
 const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
 /** What a call does, as text for the person: a command as written, else its arguments; at most 300 characters. */
-const callSummary = (call) => String(typeof call?.args?.command === "string" ? call.args.command : JSON.stringify(call?.args ?? {})).slice(0, 300);
 async function connectBridge(port) {
   // The agent works in a chat's project. With none open, the one used last is opened for it; with none at all the
   // person is told to start a chat, in words the frame shows.
@@ -216,7 +216,7 @@ async function connectBridge(port) {
       // Control and "without asking" are only ever the person's ticks on that card; anything else is no.
       return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed, controls: answer.controls === true, unasked: answer.unasked === true } : null;
     },
-    confirm: async (fp, call) => (await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSummary(call) })).ok === true,
+    confirm: async (fp, call) => (await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSentence(call) })).ok === true,
   });
 }
 if (FRAMED) window.addEventListener("message", (event) => {
