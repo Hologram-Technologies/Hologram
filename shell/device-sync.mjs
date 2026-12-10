@@ -187,9 +187,12 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // has one: machine-link.mjs's input port is allowed only to the devices the person turned control on for).
   const portAllows = (port, device) => { const handler = ports.get(port); return Boolean(handler) && (typeof handler.allows !== "function" || handler.allows(device) === true); };
   const shared = given ?? (async ({ kind, label, port, device }) => ({ within: kind === "object" ? "yes" : portAllows(port, device) ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
-  // `device` here is always the peers map's key: the device key the frame's verifySession proved signed that device's
-  // signals (checkSignal: who.key === s.from, its session key's signature checked), never a name the device sends. A
-  // link's requests are made here from local values (link.mjs), and `device` is put last, so nothing can name another.
+  // `device` here is always the peers map's key, never a name the device sends. A key enters the map only from a signal
+  // checkSignal passed: the frame's verifySession proved the session is the Prism ID's and its device is `s.from`
+  // (who.key === s.from), and that session's key signed the signal. The offer and answer are such signals, and their
+  // SDP carries the DTLS fingerprint, so the data channel the link runs on ends at the holder of that device's key; a
+  // party without it fails DTLS and no link is made. A link's requests are made here from local values (link.mjs),
+  // and `device` is put last, so nothing can name another.
   // Each device's link sees the ports through this: a stream's handler is told which device opened it, and the
   // facts asked of the serve word name that device, so a port can be shared with one device and not another.
   const portsOf = (device) => ({ get: (name) => { const handler = ports.get(name); return handler ? (duplex) => handler(duplex, { device }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } });
