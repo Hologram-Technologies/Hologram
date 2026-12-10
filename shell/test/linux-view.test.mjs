@@ -1,7 +1,7 @@
 // The Linux view alone (linux-view.mjs): whose machine it uses, which words it takes from the frame, what it tells it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SAYS, asked, counted, groundOf, machineOf, stateSaid } from "../linux-view.mjs";
+import { SAYS, asked, blankWords, counted, groundOf, machineOf, stateSaid } from "../linux-view.mjs";
 
 const here = "http://hologram.localhost";
 
@@ -56,7 +56,8 @@ test("the ground is six hex digits or it is not taken", () => {
 test("the machine is counted as it sends the screen, and every other call is its own", async () => {
   const heard = [];
   const real = { name: "m", watch: async (ask, hear) => { hear("a"); hear("b"); return () => "off"; }, look: async ({ whole }) => (whole ? "whole" : "part"), input: async function () { return this.name; }, run: async () => { throw new Error("no"); } };
-  const { machine, seen } = counted(real);
+  // Frozen, as the app's machine is: every call must still be reachable.
+  const { machine, seen } = counted(Object.freeze(real));
   const off = await machine.watch({ id: "ubuntu" }, (buffer) => heard.push(buffer));
   assert.deepEqual(heard, ["a", "b"]);
   assert.equal(off(), "off");
@@ -71,4 +72,12 @@ test("the machine is counted as it sends the screen, and every other call is its
   assert.equal(counted(null).machine, null);
   const said = stateSaid({ machine: {}, linux: { state: { image: "ubuntu", phase: "linux", reason: "" } }, agent: { state: () => ({ at: "off" }) }, seen: { pushed: 3, looked: 1, failed: 0, error: "" }, error: "y".repeat(400) });
   assert.deepEqual([said.pushed, said.looked, said.failed, said.error.length], [3, 1, 0, 200]);
+});
+
+test("a blank screen is said in words: what arrived, how it draws, what went wrong", () => {
+  const words = blankWords({ backend: "webgpu", askedLate: 1, requests: 300, failures: 2, drawError: "lost device", lookError: "" }, { pushed: 0, looked: 1, error: "" });
+  assert.match(words, /no picture is drawn yet/);
+  assert.match(words, /by webgpu; pictures pushed 0, asked for 1, asked late 1, draws tried 300, failed 2\. lost device$/);
+  assert.match(blankWords({ backend: null }, { pushed: 0, looked: 0, error: "" }, "x".repeat(400)), /by nothing/);
+  assert.ok(blankWords({ backend: null }, { pushed: 0, looked: 0, error: "" }, "x".repeat(400)).length < 400);
 });

@@ -17,3 +17,6 @@ body { background: var(--ground, #000); color: #f2f2f7; font: 14px/1.45 system-u
 #linux-agent p { margin: 0 0 10px; }
 #linux-agent code { display: block; margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: #000; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
 #linux-agent .linux-agent-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+/* Said when Linux runs and nothing is drawn, or something went wrong on this page: over the screen, at the foot. */
+#linux-blank { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; margin: 0; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: #16161a; font-size: 13px; overflow-wrap: anywhere; }
+#linux-blank[hidden] { display: none; }

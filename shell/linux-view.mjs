@@ -47,13 +47,16 @@ export function asked(event, { parent, origin }) {
 export function counted(machine, seen = { pushed: 0, looked: 0, failed: 0, error: "" }) {
   if (!machine) return { machine, seen };
   const failed = (error) => { seen.failed += 1; seen.error = String(error?.message ?? error).slice(0, 200); throw error; };
-  const wrapped = new Proxy(machine, { get(target, name) {
-    const value = target[name];
-    if (typeof value !== "function") return value;
-    if (name === "watch") return (ask, hear, ...rest) => { try { return Promise.resolve(value.call(target, ask, (...given) => { seen.pushed += 1; return hear(...given); }, ...rest)).catch(failed); } catch (error) { return failed(error); } };
-    if (name === "look") return (...asks) => { try { return Promise.resolve(value.apply(target, asks)).then((answer) => { seen.looked += 1; return answer; }, failed); } catch (error) { return failed(error); } };
-    return value.bind(target);
-  } });
+  // A plain object of the machine's own calls, each bound to it: the app's machine is frozen, and a proxy may not
+  // answer a frozen object's property with anything but the property itself.
+  const wrapped = {};
+  for (const name of Object.keys(machine)) {
+    const value = machine[name];
+    if (typeof value !== "function") { wrapped[name] = value; continue; }
+    if (name === "watch") wrapped[name] = (ask, hear, ...rest) => { try { return Promise.resolve(value.call(machine, ask, (...given) => { seen.pushed += 1; return hear(...given); }, ...rest)).catch(failed); } catch (error) { return failed(error); } };
+    else if (name === "look") wrapped[name] = (...asks) => { try { return Promise.resolve(value.apply(machine, asks)).then((answer) => { seen.looked += 1; return answer; }, failed); } catch (error) { return failed(error); } };
+    else wrapped[name] = value.bind(machine);
+  }
   return { machine: wrapped, seen };
 }
 
@@ -65,6 +68,12 @@ export function stateSaid({ machine, linux, agent, seen = null, error = "" }) {
   const stats = typeof linux.stats === "function" ? linux.stats() : null;
   if (seen && stats && typeof stats === "object") said.stats = Object.fromEntries(Object.entries(stats).slice(0, 16).filter(([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean").map(([k, v]) => [String(k).slice(0, 24), typeof v === "string" ? v.slice(0, 200) : v]));
   return said;
+}
+
+/** What a person is told when Linux runs and nothing is drawn: what arrived, how it draws, and what went wrong. */
+export function blankWords(stats, seen, wrong = "") {
+  const why = wrong || stats.drawError || stats.lookError || seen.error || "";
+  return `Linux is running but no picture is drawn yet. Drawing by ${stats.backend ?? "nothing"}; pictures pushed ${seen.pushed}, asked for ${seen.looked}, asked late ${stats.askedLate ?? 0}, draws tried ${stats.requests ?? 0}, failed ${stats.failures ?? 0}.${why ? ` ${String(why).slice(0, 200)}` : ""}`;
 }
 
 /** The ground the frame names in the address (?ground=rrggbb), or null. */
@@ -114,6 +123,18 @@ function start() {
   // The agent's card says nothing of its own changes (paired, refused, gone), so the bridge's state is read twice a
   // second and told only when it differs. The entry's phase needs no such look: it says each change itself.
   setInterval(tell, 500);
+  // Linux said to be on screen with no picture drawn for five seconds is told to the person in words, on this page:
+  // an installed app has no console, and a blank pane says nothing. The line goes when a frame is drawn.
+  const none = document.getElementById("linux-blank");
+  let since = 0;
+  setInterval(() => {
+    const stats = typeof linux.stats === "function" ? linux.stats() : null;
+    const blank = linux.state.phase === "linux" && stats && !(stats.frames > 0);
+    since = blank ? since || Date.now() : 0;
+    const late = blank && Date.now() - since > 5000;
+    none.hidden = !late && !wrong;
+    if (!none.hidden) none.textContent = late ? blankWords(stats, seen, wrong) : `Linux: ${wrong}`;
+  }, 1000);
   if (machine) settled(linux.enter());
   else { document.getElementById("linux-none").hidden = false; tell(); }
 }
