@@ -41,7 +41,9 @@
       else if (a.name === "srcset") v = v.split(",").map((s) => { const [u, ...rest] = s.trim().split(/\s+/); return [abs(u), ...rest].join(" "); }).join(", ");
       attrs.push([a.name, v]);
     }
-    if (tag === "img" && n.currentSrc) { const i = attrs.findIndex(([k]) => k === "src"); if (i >= 0) attrs[i] = ["src", n.currentSrc]; else attrs.push(["src", n.currentSrc]); }
+    // An image with a set of sizes keeps the set, so the screen that draws it picks its sharpest; one without keeps the
+    // address the engine resolved.
+    if (tag === "img" && n.currentSrc && !n.hasAttribute("srcset") && n.parentElement?.localName !== "picture") { const i = attrs.findIndex(([k]) => k === "src"); if (i >= 0) attrs[i] = ["src", n.currentSrc]; else attrs.push(["src", n.currentSrc]); }
     if ((tag === "input" || tag === "textarea") && n.type !== "password" && typeof n.value === "string") attrs.push(["value", n.value]);
     if (tag === "input" && (n.type === "checkbox" || n.type === "radio") && n.checked) attrs.push(["checked", ""]);
     if (tag === "style") return ["e", tag, attrs, [], null, (n.sheet && rulesOf(n.sheet)) ?? n.textContent];
