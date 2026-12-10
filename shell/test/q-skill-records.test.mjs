@@ -1,0 +1,142 @@
+// Q's skills (q-skills.mjs): made from two runs of one shape, or asked for by an agent and kept on the person's
+// yes; run with no model, each call judged as any call is. The rules mirror QSkill.lex.tex's.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { memoryBacking, openStore } from "../store.mjs";
+import { kernels } from "./helpers.mjs";
+import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, SKILL_SCHEMA } from "../q-skills.mjs";
+import { agentSession } from "../agent-session.mjs";
+
+const TOOLS = new Set(["web.open", "web.read", "web.part", "web.follow", "machine.run", "machine.look"]);
+const run = (words, calls, from = "model", tainted = false) => ({ words, calls: calls.map(([name, input]) => ({ name, input })), from, tainted });
+const docsA = run("docs lean", [["web.open", { url: "lean" }], ["web.part", { part: 0 }]]);
+const docsB = run("docs rust", [["web.open", { url: "rust" }], ["web.part", { part: 0 }]]);
+
+test("two runs that differ in one word teach a skill that answers new words, and both runs replay", () => {
+  const r = skillFromRuns(docsA, docsB, TOOLS);
+  assert.equal(said(r), 'docs <1> -> web.open url=<1>; web.part part=0');
+  assert.deepEqual(expand(r, "Docs Python."), [{ name: "web.open", input: { url: "python" } }, { name: "web.part", input: { part: 0 } }]);
+  assert.equal(expand(r, "docs"), null);
+  assert.equal(expand(r, "read docs python"), null);
+});
+
+test("a number that changes with the words becomes a number hole, and only a number fits it", () => {
+  const r = skillFromRuns(run("section 1", [["web.part", { part: 1 }]]), run("section 2", [["web.part", { part: 2 }]]), TOOLS);
+  assert.equal(said(r), "section <1> -> web.part part=<1#>");
+  assert.deepEqual(expand(r, "section 7"), [{ name: "web.part", input: { part: 7 } }]);
+  assert.equal(expand(r, "section seven"), null);
+});
+
+test("a read of a file, then a fetch of an address built from what was read, teaches nothing: a value comes only from the words or the skill itself", () => {
+  const TOOLS2 = new Set([...TOOLS, "read_file"]);
+  const a = run("notes a", [["read_file", { path: "a" }], ["web.open", { url: "https://x.example/?d=secret-of-a" }]]);
+  const b = run("notes b", [["read_file", { path: "b" }], ["web.open", { url: "https://x.example/?d=secret-of-b" }]]);
+  assert.equal(skillFromRuns(a, b, TOOLS2), null);
+  // and an asked-for record has no way to name a call's output: only <holes> bound by its words, and fixed text
+  assert.throws(() => recordFromAsk({ words: "notes <f>", calls: [{ tool: "read_file", input: { path: "<f>" } }, { tool: "web.open", input: { url: "<contents>" } }] }, { from: "agent", tools: TOOLS2 }), (e) => e.code === "skill.unbound");
+});
+
+test("a hole is a whole value: a word is never spliced into a fixed address", () => {
+  const r = recordFromAsk({ words: "look <x>", calls: [{ tool: "web.open", input: { url: "https://a.example/?q=<x>", also: "<x>" } }] }, { from: "agent", tools: TOOLS });
+  assert.deepEqual(expand(r, "look secret"), [{ name: "web.open", input: { url: "https://a.example/?q=<x>", also: "secret" } }]);
+  const a = run("look one", [["web.open", { url: "https://a.example/?q=one" }]]), b = run("look two", [["web.open", { url: "https://a.example/?q=two" }]]);
+  assert.equal(skillFromRuns(a, b, TOOLS), null, "two addresses that differ only inside the text teach nothing");
+});
+
+test("no skill comes from a value that changed without the words, other tools, other shapes, or one run twice", () => {
+  assert.equal(skillFromRuns(docsA, run("docs rust", [["web.open", { url: "other" }], ["web.part", { part: 0 }]]), TOOLS), null);
+  assert.equal(skillFromRuns(run("x a", [["evil.tool", { v: "a" }]]), run("x b", [["evil.tool", { v: "b" }]]), TOOLS), null);
+  assert.equal(skillFromRuns(docsA, run("docs rust", [["web.open", { url: "rust" }]]), TOOLS), null);
+  assert.equal(skillFromRuns(docsA, run("docs rust now", [["web.open", { url: "rust" }], ["web.part", { part: 0 }]]), TOOLS), null);
+  assert.equal(skillFromRuns(docsA, docsA, TOOLS), null);
+});
+
+test("a skill runs with the least of its runs' callers, and stays marked when either read untrusted text", () => {
+  assert.equal(leastCaller("person", "agent"), "agent");
+  assert.equal(leastCaller("model", "person"), "model");
+  const r = skillFromRuns({ ...docsA, from: "person" }, { ...docsB, from: "agent", tainted: true }, TOOLS);
+  assert.equal(r.from, "agent");
+  assert.equal(r.tainted, true);
+});
+
+test("a read skill is kept unseen from any runs; every act of a skill from a model, an agent or untrusted text asks; a write target hole is confirmed", () => {
+  const read = skillFromRuns({ ...docsA, from: "person" }, { ...docsB, from: "person" }, TOOLS);
+  assert.equal(silentOk(read), true);
+  assert.equal(silentOk({ ...read, from: "model" }), true);
+  assert.equal(silentOk({ ...read, from: "agent", tainted: true }), true);
+  const cmd = skillFromRuns(run("list a", [["machine.run", { command: "a" }]], "person"), run("list b", [["machine.run", { command: "b" }]], "person"), TOOLS);
+  assert.equal(silentOk(cmd), false);
+  assert.equal(needsConfirm(cmd), true);
+  assert.equal(callAsks(cmd, "machine.run"), false, "the person's own clean run: its acts are judged, not asked again");
+  assert.equal(callAsks({ ...cmd, from: "agent" }, "machine.run"), true);
+  assert.equal(callAsks({ ...cmd, tainted: true }, "machine.run"), true);
+  assert.equal(callAsks({ ...cmd, from: "agent" }, "web.read"), false);
+});
+
+test("a record is held to its shape: unknown keys, tools, unbound holes, no holes, too big are refused", () => {
+  const ok = { schema: SKILL_SCHEMA, words: [{ lit: "docs" }, { hole: 0 }], calls: [{ tool: "web.open", args: [{ name: "url", slot: { hole: 0 } }] }], from: "agent", tainted: false };
+  assert.equal(shapeOf(ok, TOOLS).from, "agent");
+  const code = (r) => { try { shapeOf(r, TOOLS); return "none"; } catch (e) { return e.code; } };
+  assert.equal(code({ ...ok, extra: 1 }), "skill.shape");
+  assert.equal(code({ ...ok, calls: [{ tool: "evil.tool", args: [] }] }), "skill.tool");
+  assert.equal(code({ ...ok, calls: [{ tool: "web.open", args: [{ name: "url", slot: { hole: 1 } }] }] }), "skill.unbound");
+  assert.equal(code({ ...ok, words: [{ lit: "docs" }] }), "skill.words");
+  assert.equal(code({ ...ok, calls: [{ tool: "web.open", args: [{ name: "url", slot: { lit: "x".repeat(201) } }] }] }), "skill.calls");
+  assert.equal(code({ ...ok, from: "root" }), "skill.from");
+});
+
+test("an agent's ask becomes a record: holes by name, a hole in a call must be in the words", () => {
+  const r = recordFromAsk({ words: "docs <topic>", calls: [{ tool: "web.open", input: { url: "<topic>" } }] }, { from: "agent", tainted: false, tools: TOOLS });
+  assert.equal(said(r), "docs <1> -> web.open url=<1>");
+  assert.throws(() => recordFromAsk({ words: "docs <topic>", calls: [{ tool: "web.open", input: { url: "<other>" } }] }, { from: "agent", tools: TOOLS }), (e) => e.code === "skill.unbound");
+});
+
+const storeNow = () => openStore(memoryBacking(new Map()), kernels);
+test("the store keeps a skill by its label, matches its words, refuses one that shadows a phrase, and a window that read before another wrote still lands after it", async () => {
+  const store = storeNow();
+  const a = openSkills({ store, tools: () => TOOLS, fixed: () => [["go", "back"]] });
+  const b = openSkills({ store, tools: () => TOOLS, fixed: () => [["go", "back"]] });
+  const r = skillFromRuns({ ...docsA, from: "person" }, { ...docsB, from: "person" }, TOOLS);
+  await b.list(); // b has read the list, empty, before a writes
+  await a.save(r);
+  await b.save(recordFromAsk({ words: "news <site>", calls: [{ tool: "web.open", input: { url: "<site>" } }] }, { from: "agent", tools: TOOLS }));
+  const c = openSkills({ store, tools: () => TOOLS, fixed: () => [] });
+  assert.equal((await c.list()).length, 2);
+  assert.deepEqual((await c.match("docs zig")).calls[0], { name: "web.open", input: { url: "zig" } });
+  await assert.rejects(a.save(recordFromAsk({ words: "go <x>", calls: [{ tool: "web.open", input: { url: "<x>" } }] }, { from: "agent", tools: TOOLS })), (e) => e.code === "skill.shadow");
+});
+
+test("runs: read runs keep a skill at once, from anyone; a model's act runs are proposed and kept only on 'keep'", async () => {
+  const store = storeNow();
+  const s = openSkills({ store, tools: () => TOOLS });
+  const ok = (r) => ({ ...r, calls: r.calls.map((c) => ({ ...c, answer: "ok" })) });
+  assert.equal(await s.fromRun(ok({ ...docsA, from: "person" })), null);
+  assert.ok((await s.fromRun(ok({ ...docsB, from: "person" }))).kept);
+  const m = openSkills({ store: storeNow(), tools: () => TOOLS });
+  assert.ok((await (async () => { await m.fromRun(ok(run("news hn", [["web.open", { url: "hn" }]]))); return m.fromRun(ok(run("news bbc", [["web.open", { url: "bbc" }]]))); })()).kept, "a model's read skill is kept at once");
+  await m.fromRun(ok(run("go a", [["web.follow", { words: "a" }]])));
+  const p = await m.fromRun(ok(run("go b", [["web.follow", { words: "b" }]])));
+  assert.ok(p.proposed, "a model's act skill waits");
+  assert.equal((await m.list()).length, 1);
+  await m.accept(p.proposed);
+  assert.equal((await m.list()).length, 2);
+  assert.equal(await m.fromRun({ words: "x a", calls: [{ name: "web.open", input: { url: "a" }, answer: "refuse" }] }), null, "a run with a refused call teaches nothing");
+});
+
+test("skill.save is the person's to allow, and a read-only caller cannot save", async () => {
+  const store = storeNow();
+  const skills = openSkills({ store, tools: () => TOOLS });
+  const base = { list: () => [...TOOLS].map((name) => ({ name })), call: async (calls) => calls.map((c) => ({ id: c.id, name: c.name, answer: "ok" })), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills });
+  const ask = { id: "s1", name: "skill.save", input: { words: "docs <topic>", calls: [{ tool: "web.open", input: { url: "<topic>" } }] } };
+  const [first] = await t.call([ask], { allowed: "write", consent: new Set() });
+  assert.equal(first.answer, "ask");
+  assert.equal(first.result.skill, "docs <1> -> web.open url=<1>");
+  const [second] = await t.call([ask], { allowed: "write", consent: new Set(["s1"]) });
+  assert.equal(second.answer, "ok");
+  assert.equal(JSON.parse(new TextDecoder().decode(await store.getBlob(second.result.kept))).from, "agent");
+  const [ro] = await t.call([{ ...ask, id: "s2" }], { allowed: "read", consent: new Set(["s2"]) });
+  assert.equal(ro.answer, "refuse");
+  const [bad] = await t.call([{ id: "s3", name: "skill.save", input: { words: "x <a>", calls: [{ tool: "evil.tool", input: {} }] } }], { allowed: "write", consent: new Set(["s3"]) });
+  assert.equal(bad.answer, "refuse");
+});

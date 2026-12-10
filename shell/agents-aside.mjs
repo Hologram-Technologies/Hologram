@@ -91,6 +91,70 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   expand.setAttribute("aria-pressed", "false");
   const tools = part("panel-tools");
   tools.classList.add("aside-tools");
+  // The marks (point Q at a part, draw, box, note) are out of sight until asked for: one button in the bar, which says
+  // what it does, or Ctrl+Shift+M (Cmd on a Mac), or the line "panel marks" that Q and the panel's own commands send.
+  // Escape, or the toolbar's own close, puts them away again and clears what was marked.
+  let marksOpen = false;
+  const MARKS_KEY = "Ctrl+Shift+M";
+  const marksButton = el("button", { type: "button", class: "aside-icon aside-markup", "aria-pressed": "false", "aria-keyshortcuts": "Control+Shift+M Meta+Shift+M", "aria-label": `Mark the screen for Q (${MARKS_KEY})`, title: `Mark the screen for Q (${MARKS_KEY})`, on: { click: () => act("panel marks") } },
+    glyph(ICON.pick));
+  // More: what the page can be asked for, each one a thing the panel already does (copy its address, keep it as drawn,
+  // read it as Hologram draws it or as its site does, open it in the person's own browser, mark it for Q).
+  const moreButton = el("button", { type: "button", class: "aside-icon aside-more", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "More for this page", title: "More for this page", on: { click: () => moreOpen(more.hidden) } },
+    glyph("M6 12h.01|M12 12h.01|M18 12h.01"));
+  part("panel-bar").append(marksButton, moreButton);
+  const more = el("div", { class: "aside-menu aside-more-menu", role: "menu", "aria-label": "More for this page", hidden: true });
+  const MORE = [
+    ["copy", "Copy link", "M9 9h10v10H9z|M5 15V5h10", "", (t) => Boolean(t?.url)],
+    ["keep", "Keep this page", "M6 3h12v18l-6-4-6 4z", "", (t) => Boolean(t?.url)],
+    ["reader", null, "M4 5h16|M4 10h16|M4 15h10", "", (t) => Boolean(t?.url)],
+    ["open", "Open in your browser", ICON.open, "", (t) => Boolean(t?.url)],
+    null,
+    ["marks", "Mark the screen for Q", ICON.pick, MARKS_KEY, () => canMark()],
+  ];
+  function moreOpen(on) {
+    const tab = tabs[active];
+    more.hidden = !on;
+    moreButton.setAttribute("aria-expanded", String(on));
+    if (native) placeNative();
+    if (!on) return;
+    more.replaceChildren(...MORE.map((m) => {
+      if (!m) return el("hr");
+      const [what, name, icon, keys, ok] = m;
+      const text = what === "reader" ? (tab?.mode === "reader" ? "Show as its site draws it" : "Reader view") : what === "keep" && KEPT_PAGES().some((x) => x.record.url === tab?.url && x.record.root === tab?.root) ? "Kept on this device" : name;
+      const b = el("button", { type: "button", role: "menuitem", on: { click: () => { moreOpen(false); act(`panel ${what === "open" ? "open" : what === "marks" ? "marks" : what}`); } } }, glyph(icon), el("span", { text }));
+      b.disabled = !ok(tab);
+      return el("li", {}, b, keys ? el("span", { "data-slot": "badge", text: keys }) : null);
+    }));
+    const at = moreButton.getBoundingClientRect(), box = root.getBoundingClientRect();
+    more.style.left = `${Math.max(8, Math.min(at.right - box.left - 256, box.width - 264))}px`;
+    more.style.top = `${at.bottom - box.top + 6}px`;
+    more.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (event) => { if (!more.hidden && !more.contains(event.target) && !moreButton.contains(event.target)) moreOpen(false); });
+  more.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); moreOpen(false); moreButton.focus({ preventScroll: true }); return; }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = [...more.querySelectorAll("button:not(:disabled)")], i = items.indexOf(document.activeElement);
+    items[(i + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  });
+  const canMark = () => ["preview", "web"].includes(tabs[active]?.kind) && !(native && tabs[active]?.kind === "web" && tabs[active].url && liveOK(tabs[active]));
+  function marks(on) {
+    marksOpen = Boolean(on) && canMark();
+    if (!marksOpen) { markMode(null); clearMarks(); }
+    const was = tools.hidden;
+    tools.hidden = !marksOpen;
+    marksButton.setAttribute("aria-pressed", String(marksOpen));
+    if (marksOpen && was) {
+      tools.animate([{ opacity: 0, transform: "translate(-50%, 10px) scale(.96)", filter: "blur(4px)" }, { opacity: 1, transform: "translate(-50%, 0) scale(1)", filter: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+      tools.querySelector("button")?.focus({ preventScroll: true });
+    }
+  }
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "m") { if (canMark() || marksOpen) { event.preventDefault(); act("panel marks"); } return; }
+    if (event.key === "Escape" && marksOpen && !mode) { event.preventDefault(); marks(false); marksButton.focus({ preventScroll: true }); }
+  });
   // The splitter between the chat and the panel: dragged, or moved by the arrow keys; its width is kept for next time.
   const grip = el("div", { class: "aside-grip", role: "separator", "aria-orientation": "vertical", "aria-label": "Resize the panel", tabindex: "0" });
   const WIDTH = "holospace.aside.width";
@@ -119,7 +183,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     widthTo(root.getBoundingClientRect().width + by);
   });
   root.replaceChildren(grip, chrome);
-  queueMicrotask(() => root.append(menu));
+  queueMicrotask(() => root.append(menu, more));
   const widen = (on) => { document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); };
   function act(line) {
     const tab = tabs[active];
@@ -131,7 +195,12 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (line === "panel reload") { if (tab?.kind === "preview" && tab.paint) tab.paint(); else if (tab?.kind === "web") { tab.fresh = true; draw(); } else draw(); }
     else if (line === "panel open") globalThis.open(tab?.kind === "web" && tab.url ? tab.url : ideLink(), "_blank", "noopener");
     else if (line === "panel pick" || line === "panel draw" || line === "panel box" || line === "panel note") markMode(line.slice("panel ".length));
-    else if (line === "panel unpick") { markMode(null); clearMarks(); }
+    else if (line === "panel unpick") marks(false);
+    else if (line === "panel marks") marks(!marksOpen);
+    else if (line === "panel more") moreOpen(more.hidden);
+    else if (line === "panel copy") { if (tab?.url) navigator.clipboard?.writeText(tab.url).catch(() => {}); }
+    else if (line === "panel keep") { if (tab?.url) keepThis(tab, document.querySelector(".aside-keep") ?? el("button")); }
+    else if (line === "panel reader") { if (tab?.kind === "web") { tab.mode = tab.mode === "reader" ? undefined : "reader"; draw(); } }
   }
   // Back and forward walk what this tab showed (a file, a card, a surface), as a browser's history does.
   const visit = (tab) => {
@@ -390,10 +459,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const PAGES = new Map();   // url -> label of the bytes last read there
   const SURFACE_OF = new Map(); // label -> { elements, title, forms, via, url }
   const REWRITES = new Map(); // label -> patches Q made to how the page is drawn
-  async function pageAt(url, { fresh = false } = {}) {
+  async function pageAt(url, { fresh = false, hop = null, pub = false } = {}) {
     const known = !fresh && PAGES.get(url);
     if (known && SURFACE_OF.has(known)) return { label: known, ...SURFACE_OF.get(known), cached: true };
-    const got = await webFetch(url, { extension: extension(), routerFetch });
+    const got = pub ? await publicPage(url, hop) : await webFetch(url, hop ? { hop } : { extension: extension(), routerFetch });
     const label = labelOf(got.bytes);
     PAGES.set(url, label); if (got.url !== url) PAGES.set(got.url, label);
     if (!SURFACE_OF.has(label)) SURFACE_OF.set(label, { ...surfaceOfPage(got), via: got.via, url: got.url });
@@ -404,7 +473,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // The hosts the person opened themselves (typed, followed, searched): Q may open those too (agent-web-tools.mjs).
   const OPENED = new Set();
   function navigate(tab, url) {
-    tab.words = undefined;
+    tab.words = undefined; tab.hop = undefined; tab.publicRead = undefined; // the person's own move: followed as a browser follows it
     tab.url = url; tab.path = url; tab.title = new URL(url).host; OPENED.add(new URL(url).host.toLowerCase());
     // The page on screen stays until the next is drawn (as a browser keeps it), and says at once that it is going.
     const said = body.querySelector(".aside-path");
@@ -460,6 +529,23 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const to = tab && addressOf(m.url, null);
     if (to) { active = tabs.indexOf(tab); navigate(tab, to); }
   });
+  // A page Q opens on a site the person did not grant (public read, at their highest run mode) is read with none of the
+  // person's sign-ins: fetched with no cookies, else by the engine's own cookieless reader (/mirror/public, a fresh
+  // context each time), never by the person's live view or the engine's kept profile. What it read is written out as
+  // a plain page and named by the BLAKE3 of those bytes, as any page is.
+  async function publicPage(url, hop) {
+    try { return await webFetch(url, { hop: hop ?? (() => true) }); } catch (direct) {
+      if (!mirrorOK || native) throw direct;
+      const res = await fetch(`${location.origin}/mirror/public?url=${encodeURIComponent(url)}`, { cache: "no-store", credentials: "omit" });
+      const o = await res.json();
+      if (o.error) throw Object.assign(new Error(o.message || o.error), { code: o.error });
+      if (o.walled) throw Object.assign(new Error("the site refused a public reader"), { code: "public.walled" });
+      const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+      const blocks = (o.parts ?? o.blocks ?? []).map((p) => (p.heading ? `<h${Math.min(6, p.heading)}>${esc(p.text)}</h${Math.min(6, p.heading)}>` : `<p>${esc(p.text)}</p>`)).join("");
+      const html = `<!doctype html><title>${esc(o.title)}</title><body>${blocks}</body>`;
+      return { url: o.url || url, bytes: new TextEncoder().encode(html), via: "public reader", type: "text/html" };
+    }
+  }
   async function webTab(tab) {
     if (tab.url && liveOK(tab)) return liveTab(tab);
     if (!tab.url) return wordsTab(tab);
@@ -468,7 +554,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     said.textContent = `Loading ${tab.url}…`;
     const from = performance.now();
     try {
-      const page = await pageAt(tab.url, { fresh: tab.fresh === true });
+      const page = await pageAt(tab.url, { fresh: tab.fresh === true, hop: tab.hop ?? null, pub: tab.publicRead === true });
       tab.fresh = false;
       tab.page = page;
       tab.title = page.title || new URL(tab.url).host;
@@ -510,7 +596,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   let mirrorOK = false;
   if (!native) fetch(`${location.origin}/mirror/stat`, { cache: "no-store" }).then((res) => { if (res.ok && !extension()) { mirrorOK = true; draw(); } }).catch(() => {});
   const viaMirror = () => !native && !extension() && mirrorOK;
-  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension() || mirrorOK);
+  const liveOK = (tab) => tab.mode !== "reader" && tab.publicRead !== true && Boolean(native || extension() || mirrorOK);
   // Ad stopping in the mirror, said openly: how many requests were stopped on this page, and a switch for this site.
   const KEPT_KEY = "hologram.kept";
   const KEPT_PAGES = () => { try { return JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]"); } catch { return []; } };
@@ -612,7 +698,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   });
   const placeNative = () => {
     const tab = tabs[active];
-    const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden;
+    const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden && more.hidden;
     if (!live) { native?.hide({}).catch(() => {}); return; }
     const r = frames.getBoundingClientRect();
     native.show({ id: tab.id, bounds: { x: r.left, y: r.top, width: r.width, height: r.height } }).catch(() => {});
@@ -786,13 +872,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   };
   const web = {
     hosts: () => [...OPENED],
-    async open(url) {
+    // `hop(host)`: the grant each redirect is judged by, for a page Q opens (agent-web-tools.mjs); none for the person's.
+    // `pub(host)`: whether this page is a public read (a site not granted, read with no sign-in: publicPage).
+    async open(url, { hop = null, pub = null } = {}) {
       const to = addressOf(url);
       if (!to) throw Object.assign(new Error("not an address"), { code: "web.address" });
       let tab = webTabNow();
       if (!tab) { tabs.push(tab = { id: (seq += 1), kind: "web", title: TITLES.web }); }
       active = tabs.indexOf(tab);
-      tab.url = to; tab.path = to;
+      tab.url = to; tab.path = to; tab.hop = hop ?? undefined;
+      let host = ""; try { host = new URL(to).host.toLowerCase(); } catch {}
+      tab.publicRead = pub?.(host) === true ? true : undefined;
       tab.page = null;
       if (liveOK(tab)) {
         // Live: the page is shown as Chrome draws it; what Q reads of it is its snapshot, once it has said it is shown.
@@ -809,6 +899,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       if (!tab.page) throw Object.assign(new Error(body.querySelector(".aside-path")?.textContent ?? "not read"), { code: body.querySelector(".aside-path")?.dataset.code || "web.unreadable" });
       return { url: tab.page.url, title: tab.page.title, label: tab.page.label, via: tab.page.via, page: outline(drawnOf(tab.page)) };
     },
+    // Back and forward in the Browser tab, as its buttons take them; the page is then read as web.read reads it.
+    async back() { travel(-1); await draw(); return web.read(); },
+    async forward() { travel(1); await draw(); return web.read(); },
     async read() {
       const tab = webTabNow();
       if (tab?.url && liveOK(tab) && tab.live) { const now = await liveSnapshot(tab); return { url: now.url, title: now.title, live: true, snapshot: now.label, page: now.yaml }; }
@@ -1079,7 +1172,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (key === stripKey) return;
     stripKey = key;
     strip.replaceChildren(...tabs.map((tab, i) => el("div", { class: `aside-tab${i === active ? " active" : ""}` },
-      el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, text: tab.title, on: { click: () => { active = i; draw(); } } }),
+      el("button", { type: "button", role: "tab", "aria-selected": String(i === active), title: tab.path ?? tab.title, on: { click: () => { active = i; draw(); } } }, glyph(ICON[tab.kind] ?? ICON.dot), el("span", { text: tab.title })),
       el("button", { type: "button", class: "x", "aria-label": `Close ${tab.title}`, on: { click: () => close(i) } }, glyph(ICON.close)))));
   }
   // The bar names what the tab shows, as an address: the project, then the file or surface.
@@ -1111,7 +1204,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const tab = tabs[active];
     if (picking) pickMode(false);
     // A real Chromium view is drawn above this page, so nothing can float over it: its marks are Q's snapshot instead.
-    tools.hidden = (tab?.kind !== "preview" && tab?.kind !== "web") || Boolean(native && tab?.kind === "web" && tab.url && liveOK(tab));
+    marksButton.hidden = !canMark();
+    moreButton.hidden = tab?.kind !== "web";
+    if (!canMark()) marksOpen = false;
+    tools.hidden = !marksOpen;
+    marksButton.setAttribute("aria-pressed", String(marksOpen));
     paintBar();
     showFrame(tab);
     if (!tab) { for (const c of [...body.children]) if (c !== frames) c.remove(); return; }

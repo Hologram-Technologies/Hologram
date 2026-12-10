@@ -18,7 +18,8 @@ definition{name: verbScroll, parameters: [], result: Nat, body: 7}
 definition{name: verbPdf, parameters: [], result: Nat, body: 8}
 definition{name: verbDownload, parameters: [], result: Nat, body: 9}
 definition{name: verbUpload, parameters: [], result: Nat, body: 10}
-definition{name: verbCount, parameters: [], result: Nat, body: 11}
+definition{name: verbSubmit, parameters: [], result: Nat, body: 11}
+definition{name: verbCount, parameters: [], result: Nat, body: 12}
 
 definition{name: answerAllow, parameters: [], result: Nat, body: 0}
 definition{name: answerAsk, parameters: [], result: Nat, body: 1}
@@ -50,18 +51,26 @@ definition{
 }
 
 definition{
+  name: submits,
+  parameters: [verb : Nat],
+  result: Bool,
+  body: (verb =? 11),
+  executable: true
+}
+
+definition{
   name: agentAnswer,
-  parameters: [verb : Nat, granted : Nat, tainted : Nat, fresh : Nat],
+  parameters: [verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
   result: Nat,
-  body: (if (granted =? 0) then 2 else (if (files verb) then 1 else (if (reads verb) then 0 else (if ((acts verb) && (fresh =? 0)) then 3 else (if (tainted =? 1) then 1 else 0))))),
+  body: (if (granted =? 0) then (if ((publicRead =? 1) && ((verb =? 0) || (reads verb))) then (if ((verb =? 0) && (tainted =? 1)) then 1 else 0) else 2) else (if (submits verb) then (if (fresh =? 0) then 3 else 1) else (if (files verb) then 1 else (if (reads verb) then 0 else (if ((acts verb) && (fresh =? 0)) then 3 else (if (tainted =? 1) then 1 else 0)))))),
   executable: true
 }
 
 definition{
   name: actJudge,
-  parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat],
+  parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
   result: Nat,
-  body: (if (11 <=? verb) then 2 else (if (who =? 0) then 0 else (agentAnswer verb granted tainted fresh))),
+  body: (if (12 <=? verb) then 2 else (if (who =? 0) then 0 else (agentAnswer verb granted tainted fresh publicRead))),
   executable: true
 }
 \end{semanticmodule}

@@ -159,6 +159,12 @@
   /* The + menu (AgentsPanelMenuSurface): each tab a row with its icon, its name and its keys. */
   .aside-menu { position: absolute; z-index: 6; width: 16rem; margin: 0; padding: 0.3rem; list-style: none; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
   .aside-menu[hidden] { display: none; }
+  .aside-menu hr { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0.4rem; }
+  .aside-menu button:disabled { opacity: 0.4; cursor: default; }
+  .aside-more-menu { width: 16rem; }
+  .aside-tab button[role=tab] { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .aside-tab button[role=tab] svg { width: 14px; height: 14px; flex: none; opacity: 0.85; }
+  .aside-tab button[role=tab] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .aside-menu ul { margin: 0; padding: 0; list-style: none; }
   .aside-menu li { display: flex; align-items: center; border-radius: 6px; }
   .aside-menu li:hover, .aside-menu li:focus-within { background: var(--surface-2); }

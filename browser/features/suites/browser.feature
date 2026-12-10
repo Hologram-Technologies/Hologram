@@ -55,14 +55,28 @@ Feature: browser
     Then the desktop app's Browser tab loads web pages only, grants no device, and opens popups as tabs
 
   @BROWSER-08 @build
-  Scenario: An action outside the eleven is refused
+  Scenario: An action outside the twelve is refused
     Given the model in app/src/BrowserAct.lex.tex
     When prism-code check has Lean's kernel prove BrowserActProofs.an_action_outside_the_set_is_refused
-    Then action 11 or above is refused
+    Then action 12 or above is refused
     And prism-code build replays the person asking for action 11, answered refused
 
+  @BROWSER-10 @build
+  Scenario: An agent never submits a form without asking the person, and only on a page it has seen as it is now
+    Given the model in app/src/BrowserAct.lex.tex
+    When prism-code check has Lean's kernel prove BrowserActProofs.an_agent_never_submits_a_form_without_asking and BrowserActProofs.an_agent_never_submits_a_page_it_has_not_seen_as_it_is
+    Then an agent's submit on a granted page is put to the person, or sent back for a new snapshot
+    And prism-code build replays an agent's submit, answered ask, and a stale one, answered snapshot again
+
+  @BROWSER-11 @build
+  Scenario: With public read on, an agent opens and reads any site, still never acts on one the person did not grant, and an open after untrusted text still asks
+    Given the model in app/src/BrowserAct.lex.tex
+    When prism-code check has Lean's kernel prove the four public read theorems of BrowserActProofs
+    Then reads go on any site, acts and files on a site not granted are refused, and a tainted open asks
+    And prism-code build replays a public read, answered go, a click on a site not granted, refused, and a tainted open, answered ask
+
   @BROWSER-09 @build @rejects
-  Scenario: A request that is not five bytes is refused
+  Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex
     When the request is four bytes
-    Then the answer is the refusal that names the five bytes a request is
+    Then the answer is the refusal that names the six bytes a request is

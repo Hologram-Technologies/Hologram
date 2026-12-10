@@ -15539,7 +15539,15 @@ var FIXED = Object.freeze({
   "read the page": { verb: "read" },
   "read this": { verb: "read" },
   "take a snapshot": { verb: "snapshot" },
-  "snapshot the page": { verb: "snapshot" }
+  "snapshot the page": { verb: "snapshot" },
+  "go back": { verb: "back" },
+  "back": { verb: "back" },
+  "go forward": { verb: "forward" },
+  "forward": { verb: "forward" },
+  "outline": { verb: "part", part: 0 },
+  "outline this page": { verb: "part", part: 0 },
+  "next part": { verb: "part", next: true },
+  "read the next part": { verb: "part", next: true }
 });
 var withoutPhrases = (settings) => {
   if (!settings) return settings;
@@ -16919,15 +16927,64 @@ Predict their next edit in this file, usually the same change carried on somewhe
       settings.acted?.();
       return phraseRun(goal, matched, options);
     }
+    const fresh = runs === 0 && !options.resume && typeof goal === "string";
+    if (fresh && settings.keptSkills?.keepWords?.(goal)) {
+      const kept = await settings.keptSkills.keepLast().catch((e) => ({ error: e }));
+      const answer = kept?.error ? String(kept.error.message) : kept ? `Kept the skill: ${kept.said}.` : "No skill is waiting to be kept.";
+      await t.append({ note: `skill: ${answer}`, said: await saidOf(options.chat ?? null, goal, answer) });
+      return { answer, turns: 0, calls: [], gates: 0, matched: { skill: kept?.label ?? null } };
+    }
+    const skill = fresh ? await settings.keptSkills?.match(goal).catch(() => null) : null;
+    if (skill) {
+      settings.acted?.();
+      return skillRun(goal, skill, options);
+    }
     if (asking) settings.missed?.(goal);
+    const taintedBefore = tools.session?.tainted === true;
     runs += 1;
     try {
       const out = await runModel(goal, options);
       if (asking && out?.calls?.length) settings.acted?.();
+      if (fresh && out?.calls?.length) await settings.keptSkills?.fromRun({ words: goal, calls: out.calls, from: options.from ?? "model", tainted: taintedBefore || tools.session?.tainted === true }).catch(() => null);
       return out;
     } finally {
       runs -= 1;
     }
+  }
+  async function skillRun(goal, { label, record, calls }, { mode = "agent", use = [], ask: askPerson = ask2, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES2, mode)) refuse24("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const caller = await callerFor({ mode, use });
+    const shown = [];
+    let gates = 0, stopped = null;
+    for (const [i, c] of calls.entries()) {
+      const call2 = { id: `skill-${session}-${Date.now().toString(36)}-${phraseRuns}-${i}`, name: c.name, input: c.input };
+      if (settings.keptSkills?.asks?.(record, c.name)) {
+        gates += 1;
+        const yes = await askPerson([{ id: call2.id, name: call2.name, input: call2.input, answer: "ask" }]);
+        if (!yes?.has?.(call2.id)) {
+          stopped = { ...call2, answer: "refuse", result: { why: "the person said no" } };
+          shown.push(stopped);
+          break;
+        }
+      }
+      let [result] = await tools.call([call2], caller);
+      if (result?.answer === "ask") {
+        gates += 1;
+        caller.consent = await askPerson([result]);
+        [result] = caller.consent.has(call2.id) ? await tools.call([call2], caller) : [{ id: call2.id, name: call2.name, answer: "refuse", result: { why: "the person said no" } }];
+      }
+      const one = { ...result, input: call2.input };
+      shown.push(one);
+      if (result?.answer !== "ok" || result.result?.error) {
+        stopped = one;
+        break;
+      }
+    }
+    onCalls?.(shown);
+    const answer = stopped ? `Stopped at ${stopped.name} (${stopped.answer === "ok" ? String(stopped.result?.message ?? stopped.result?.error) : stopped.answer}), from the skill "${goal}".` : `Done from the skill "${goal}": ${calls.map((c) => c.name).join(", ")}.`;
+    await t.append({ note: `skill ${label}: "${goal}" -> ${shown.map((r) => `${r.name} ${r.answer}`).join(", ")}`, tools: shown.map((r) => ({ id: r.id, name: r.name, answer: r.answer ?? null, label: r.label ?? null })), said: await saidOf(chatId, goal, answer) });
+    return { answer, turns: 0, calls: shown, gates, matched: { skill: label } };
   }
   async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask2, onCalls, chat: chatId = null } = {}) {
     if (!Object.hasOwn(MODES2, mode)) refuse24("agent.mode", `${JSON.stringify(mode)} is not a mode`);
@@ -18130,13 +18187,14 @@ var DRIVE_TOOLS = Object.freeze({
 var driveTable = async ({ target, action, destination, mode, listed, session, secret }) => {
   if (target === "other") return "refuse";
   if (secret === "yes") return "refuse";
+  if (mode === "own") return "do";
   if (action === "navigate" && destination === "other") return "refuse";
   if (action === "navigate" && destination === "granted" && session === "tainted") return "ask";
   if (mode === "manual") return "ask";
   if (mode === "allowlist" && listed === "no") return "ask";
   return "do";
 };
-var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual";
+var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" ? "auto" : runMode === "everything" ? "own" : "manual";
 function withDriveTools(tools, { decide = driveTable, view, mode = () => "ask", allowlist = () => [], isSecret = () => false }) {
   const own = (name) => Object.hasOwn(DRIVE_TOOLS, name);
   let lastRead = null;

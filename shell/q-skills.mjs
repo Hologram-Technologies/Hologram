@@ -1,0 +1,270 @@
+// q-skills.mjs: skills for Q made of its own tools, run with no model. A skill is a record (hologram.skill/1): words
+// with holes, and the tool calls they stand for, with the same holes. It adds no power: each call it expands to goes
+// through the same tools, judges and grants as any other call, one at a time, stopping at the first that is not ok.
+//
+// Where a skill comes from:
+//   - skillFromRuns(a, b): two runs (the words asked, the calls made) with the same shape, differing only where the words
+//     differ, give one record with a hole there. A call value that differs must be the differing word itself.
+//   - an agent asks for one with skill.save { words, calls }: holes written <name>.
+// The rules here are a HAND-WRITTEN MIRROR of QSkill.lex.tex (admitRecord, leastCaller, silentOk, callAsks,
+// needsConfirm), NOT PROVED: the proofs cover the model, not this file. test/q-skill-records.test.mjs checks the
+// model's named cases against it; checking it against QSkill's own evaluator on every vector and on generated records
+// is still to do, and the aim is to have the evaluator decide.
+//
+// A hole is always a whole value: a word is never spliced into fixed text. So a skill cannot put a word into the
+// query or host of a fixed address; an address either is fixed in the skill or is wholly the words of the request.
+//
+// Every record is kept as a blob named by its BLAKE3 label; one tag names the newest list, written only if it still
+// names the list read (two windows never lose a save). Nothing here sends anything anywhere.
+
+export const SKILL_SCHEMA = "hologram.skill/1";
+export const SKILL_REPOSITORY = "holospace/skills";
+export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
+// Tools whose calls act (anything else here reads); and those whose first value is a target written to.
+export const ACTS = Object.freeze(new Set(["web.follow", "browser_click", "browser_type", "web.patch", "machine.point", "machine.type", "machine.key", "machine.run"]));
+export const WRITES = Object.freeze(new Set(["browser_type", "machine.run", "machine.type"]));
+const FROM = Object.freeze(["person", "model", "agent"]);
+const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+/** Words as compared: lower case, spaces collapsed, ends trimmed, one end mark dropped (as agent-phrases.mjs). */
+export const wordsOf = (text) => String(text ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/[.!?]$/, "").trim().split(" ").filter(Boolean);
+const isHole = (s) => s && typeof s === "object" && Number.isInteger(s.hole);
+const holeText = /^<([a-z][a-z0-9-]{0,15})>$/;
+
+/** The least standing of two callers: person > model > agent; the record keeps the lower. */
+export const leastCaller = (a, b) => FROM[Math.max(FROM.indexOf(a), FROM.indexOf(b))];
+
+/** A record's shape, held to its bounds; anything else, or a key not listed, is refused. Gives the record as kept. */
+export function shapeOf(r, tools) {
+  const keys = new Set(["schema", "words", "calls", "from", "tainted", "traces", "received"]);
+  if (!r || typeof r !== "object" || Array.isArray(r)) refuse("skill.shape", "a skill is an object");
+  for (const k of Object.keys(r)) if (!keys.has(k)) refuse("skill.shape", `a skill has no ${k}`);
+  if (r.schema !== SKILL_SCHEMA) refuse("skill.shape", `a skill is ${SKILL_SCHEMA}`);
+  if (!Array.isArray(r.words) || r.words.length < 1 || r.words.length > MOST.words) refuse("skill.words", `a skill has 1 to ${MOST.words} words`);
+  let holes = 0;
+  for (const s of r.words) {
+    if (isHole(s)) { if (s.hole !== holes) refuse("skill.words", "holes are numbered in order"); holes += 1; }
+    else if (!(s && typeof s.lit === "string" && /^[^\s]{1,40}$/.test(s.lit) && s.lit === s.lit.toLowerCase())) refuse("skill.words", "a word is 1 to 40 characters, lower case, with no space");
+  }
+  if (holes < 1 || holes > MOST.holes) refuse("skill.words", `a skill has 1 to ${MOST.holes} holes`);
+  if (!Array.isArray(r.calls) || r.calls.length < 1 || r.calls.length > MOST.calls) refuse("skill.calls", `a skill has 1 to ${MOST.calls} calls`);
+  for (const c of r.calls) {
+    if (!c || typeof c.tool !== "string" || c.tool.length < 1 || c.tool.length > MOST.tool) refuse("skill.calls", "a call names a tool");
+    if (!tools.has(c.tool)) refuse("skill.tool", `${c.tool} is not one of Q's tools`);
+    if (!Array.isArray(c.args) || c.args.length > MOST.args) refuse("skill.calls", `a call has at most ${MOST.args} values`);
+    for (const a of c.args) {
+      if (!a || typeof a.name !== "string" || !/^[a-z_][a-z0-9_]{0,31}$/i.test(a.name)) refuse("skill.calls", "a value has a name");
+      if (isHole(a.slot)) { if (a.slot.hole >= holes) refuse("skill.unbound", "a call uses a hole its words do not bind"); if (a.slot.as !== undefined && a.slot.as !== "number") refuse("skill.calls", "a hole is a word, or a number"); }
+      else if (!(a.slot && ["string", "number", "boolean"].includes(typeof a.slot.lit) && String(a.slot.lit).length <= MOST.value)) refuse("skill.calls", `a value is at most ${MOST.value} characters`);
+    }
+  }
+  if (!FROM.includes(r.from)) refuse("skill.from", "a skill says who it came from: person, model or agent");
+  if (typeof r.tainted !== "boolean") refuse("skill.tainted", "a skill says whether untrusted text was read");
+  const kept = { schema: SKILL_SCHEMA, words: r.words, calls: r.calls, from: r.from, tainted: r.tainted, received: r.received === true, ...(r.received === true || !r.traces ? {} : { traces: r.traces }) };
+  if (enc.encode(JSON.stringify(kept)).length > MOST.bytes) refuse("skill.size", `a skill is at most ${MOST.bytes} bytes`);
+  return kept;
+}
+
+/** Whether the words would also be one of `fixed` (word lists the phrase book answers): such a skill is not kept. */
+export const shadows = (record, fixed) => fixed.some((f) => fits(record.words, f));
+const fits = (slots, words) => slots.length === words.length && slots.every((s, i) => (isHole(s) ? words[i].length > 0 : s.lit === words[i]));
+
+/** The calls the words stand for, or null when they do not fit: { name, input } each. */
+export function expand(record, text) {
+  const words = Array.isArray(text) ? text : wordsOf(text);
+  if (!fits(record.words, words)) return null;
+  const bound = record.words.flatMap((s, i) => (isHole(s) ? [words[i]] : []));
+  const value = (slot) => (!isHole(slot) ? slot.lit : slot.as === "number" ? Number(bound[slot.hole]) : bound[slot.hole]);
+  const calls = record.calls.map((c) => ({ name: c.tool, input: Object.fromEntries(c.args.map((a) => [a.name, value(a.slot)])) }));
+  // A number hole takes only a number: other words do not fit.
+  return calls.some((c) => Object.values(c.input).some((v) => typeof v === "number" && !Number.isFinite(v))) ? null : calls;
+}
+
+/** Read-class or act-class, from the tool table, never from the record. */
+export const actClass = (record) => record.calls.some((c) => ACTS.has(c.tool));
+/** Kept and run with no one shown first when it only reads, whatever runs it came from: a read
+ * changes nothing, and each of its calls is still judged against the person's grants. */
+export const silentOk = (record) => !actClass(record);
+/** Each act of a skill from a model, an agent or untrusted text asks the person before it runs. */
+export const callAsks = (record, tool) => ACTS.has(tool) && (record.from !== "person" || record.tainted);
+/** A hole in what a call writes to (its first value) is the person's to confirm. */
+export const targetHoles = (record) => record.calls.some((c) => WRITES.has(c.tool) && c.args.length > 0 && isHole(c.args[0].slot));
+export const needsConfirm = (record) => !silentOk(record) || targetHoles(record);
+
+/**
+ * One record from two runs, { words, calls: [{ name, input }], from, tainted }, or null. The words must be as many,
+ * differing in at least one place; the calls the same tools in the same order with the same value names; and every
+ * value that differs must be the two runs' words at one differing place, which becomes that hole.
+ */
+export function skillFromRuns(a, b, tools) {
+  const wa = wordsOf(a.words), wb = wordsOf(b.words);
+  if (wa.length !== wb.length || wa.length === 0 || !Array.isArray(a.calls) || !Array.isArray(b.calls) || a.calls.length !== b.calls.length || a.calls.length === 0) return null;
+  const holeAt = new Map();
+  const words = wa.map((w, i) => (w === wb[i] ? { lit: w } : (holeAt.set(i, holeAt.size), { hole: holeAt.get(i) })));
+  if (holeAt.size === 0) return null;
+  const calls = [];
+  for (let i = 0; i < a.calls.length; i += 1) {
+    const x = a.calls[i], y = b.calls[i];
+    const keys = Object.keys(x.input ?? {}).sort();
+    if (x.name !== y.name || keys.join() !== Object.keys(y.input ?? {}).sort().join()) return null;
+    const args = [];
+    for (const k of keys) {
+      const u = x.input[k], v = y.input[k];
+      if (u === v) { args.push({ name: k, slot: { lit: u } }); continue; }
+      const at = [...holeAt.keys()].find((p) => wa[p] === String(u) && wb[p] === String(v));
+      if (at === undefined) return null; // a value that changed without the words: no skill
+      args.push({ name: k, slot: typeof u === "number" && typeof v === "number" ? { hole: holeAt.get(at), as: "number" } : { hole: holeAt.get(at) } });
+    }
+    calls.push({ tool: x.name, args });
+  }
+  let record;
+  try { record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: leastCaller(a.from ?? "model", b.from ?? "model"), tainted: Boolean(a.tainted || b.tainted) }, tools); } catch { return null; }
+  // Both runs must come back from the record exactly as they were made.
+  const same = (run, w) => JSON.stringify(expand(record, w)) === JSON.stringify(run.calls.map((c) => ({ name: c.name, input: Object.fromEntries(Object.keys(c.input ?? {}).sort().map((k) => [k, c.input[k]])) })));
+  return same(a, wa) && same(b, wb) ? record : null;
+}
+
+/** A record from an agent's ask: words with <holes>, and calls whose values may be "<hole>" exactly. */
+export function recordFromAsk({ words, calls }, { from, tainted, tools }) {
+  const names = [];
+  const slots = wordsOf(words).map((w) => { const m = holeText.exec(w); if (!m) return { lit: w }; if (names.includes(m[1])) refuse("skill.words", `<${m[1]}> is named twice`); names.push(m[1]); return { hole: names.length - 1 }; });
+  const shaped = (Array.isArray(calls) ? calls : []).map((c) => ({ tool: String(c?.tool ?? c?.name ?? ""), args: Object.entries(c?.input ?? c?.args ?? {}).map(([name, v]) => {
+    const m = typeof v === "string" ? holeText.exec(v) : null;
+    if (m && !names.includes(m[1])) refuse("skill.unbound", `<${m[1]}> is in a call but not in the words`);
+    return { name, slot: m ? { hole: names.indexOf(m[1]) } : { lit: v } };
+  }) }));
+  return shapeOf({ schema: SKILL_SCHEMA, words: slots, calls: shaped, from, tainted: Boolean(tainted) }, tools);
+}
+
+/** A record in words, as the person is shown it: "docs <1> -> web.open url=<1>; web.part part=0". */
+export function said(record) {
+  const w = record.words.map((s) => (isHole(s) ? `<${s.hole + 1}>` : s.lit)).join(" ");
+  const c = record.calls.map((x) => `${x.tool}${x.args.length ? " " : ""}${x.args.map((a) => `${a.name}=${isHole(a.slot) ? `<${a.slot.hole + 1}${a.slot.as === "number" ? "#" : ""}>` : JSON.stringify(a.slot.lit)}`).join(" ")}`).join("; ");
+  return `${w} -> ${c}`;
+}
+
+/**
+ * The person's skills on this device, in `store` (shell/store.mjs). `tools()` gives the names of Q's tools now;
+ * `fixed()` the word lists the phrase book answers. Gives { list, save, remove, match, fromRun, pending }.
+ */
+export function openSkills({ store, labelOf, tools = () => new Set(), fixed = () => [], name = "skills", locks = globalThis.navigator?.locks ?? null }) {
+  let head = null, list = null, writing = Promise.resolve();
+  const runs = []; // the last runs of this session, for making skills: { words, calls, from, tainted }
+  const proposed = new Map(); // label -> record, shown to the person before it is kept
+  async function load() {
+    if (list) return list;
+    head = (await store.getTag(SKILL_REPOSITORY, name)) ?? null;
+    if (!head) return (list = []);
+    try { const manifest = JSON.parse(dec.decode(await store.getBlob(head))); list = Array.isArray(manifest.skills) ? manifest.skills : []; } catch { list = []; }
+    return list;
+  }
+  // The store's conditional write reads, then writes: windows of one browser also take one lock, so they never race.
+  const locked = (fn) => (locks ? locks.request(`${SKILL_REPOSITORY}/${name}`, fn) : fn());
+  const put = (fn) => (writing = writing.then(() => locked(async () => {
+    for (let tries = 0; tries < 8; tries += 1) {
+      list = null; await load();
+      const next = await fn(list.slice());
+      if (!next) return list;
+      const { label } = await store.putBlob(enc.encode(JSON.stringify({ schema: "hologram.skills/1", prev: head, skills: next })));
+      try { await store.setTag(SKILL_REPOSITORY, name, label, { expect: head }); head = label; list = next; return list; }
+      catch (error) { if (error?.code !== "store.conflict") throw error; }
+    }
+    refuse("skill.busy", "another window kept changing the skills");
+  })));
+  async function recordOf(entry) { return JSON.parse(dec.decode(await store.getBlob(entry.label))); }
+  /** Keep a record (shaped again here, never trusted); gives its label. A record that shadows a phrase is refused. */
+  async function save(record) {
+    const kept = shapeOf(record, tools());
+    if (shadows(kept, fixed())) refuse("skill.shadow", "those words already do something: a skill needs other words");
+    const { label } = await store.putBlob(enc.encode(JSON.stringify(kept)));
+    await put((now) => (now.some((e) => e.label === label) ? null : [...now, { label, said: said(kept) }]));
+    return label;
+  }
+  async function remove(label) { await put((now) => (now.some((e) => e.label === label) ? now.filter((e) => e.label !== label) : null)); }
+  /** The one skill the words fit, with its calls; null for none, or for more than one (no guessing between skills). */
+  async function match(text) {
+    const words = wordsOf(text);
+    const found = [];
+    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (kept.received) continue; const calls = expand(kept, words); if (calls) found.push({ label: e.label, record: kept, calls }); }
+    return found.length === 1 ? found[0] : null;
+  }
+  /**
+   * A run Q just made (the words, the calls with their answers, who drove it, whether it read untrusted text). Only
+   * calls that ran (answer ok) count. When it and an earlier run teach one record, a record that only reads is kept at
+   * once, whoever drove the runs; one with an act waits for the person (pending / accept).
+   */
+  async function fromRun(run) {
+    const calls = (run.calls ?? []).filter((c) => c.answer === "ok").map((c) => ({ name: c.name, input: c.input ?? {} }));
+    if (!calls.length || calls.length !== (run.calls ?? []).length) return null;
+    const now = { words: run.words, calls, from: run.from ?? "model", tainted: Boolean(run.tainted) };
+    for (const before of runs) {
+      const record = skillFromRuns(before, now, tools());
+      if (!record || shadows(record, fixed())) continue;
+      if (silentOk(record) && !needsConfirm(record)) return { kept: await save(record), record };
+      const { label } = await store.putBlob(enc.encode(JSON.stringify(record)));
+      proposed.set(label, record);
+      return { proposed: label, record };
+    }
+    runs.unshift(now); runs.length = Math.min(runs.length, 32);
+    return null;
+  }
+  return {
+    list: async () => Promise.all((await load()).map(async (e) => ({ ...e, record: await recordOf(e).catch(() => null) }))),
+    save, remove, match, fromRun,
+    pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
+    async accept(label) { const r = proposed.get(label); if (!r) refuse("skill.none", "no such proposal"); proposed.delete(label); return save(r); },
+    decline(label) { proposed.delete(label); },
+  };
+}
+
+/** The words that keep the skill the last runs proposed. */
+export const KEEP = Object.freeze(["keep the skill", "keep that skill", "keep skill"]);
+
+/** What agent-session.mjs asks of the person's skills: match, fromRun, asks, keepWords, keepLast. */
+export function skillSettings(skills) {
+  return Object.freeze({
+    match: (text) => skills.match(text),
+    fromRun: (run) => skills.fromRun(run),
+    asks: (record, tool) => callAsks(record, tool),
+    keepWords: (text) => KEEP.includes(wordsOf(text).join(" ")),
+    async keepLast() { const last = skills.pending()[0]; if (!last) return null; const label = await skills.accept(last.label); return { label, said: last.said }; },
+  });
+}
+
+export const SKILL_TOOLS = Object.freeze({
+  "skill.save": { action: "act", description: "Keep a skill for Q: words with holes written <name> (\"docs <topic>\"), and the calls they stand for, as { tool, input } with \"<name>\" where a hole's word goes. The person is shown it and keeps it or not; once kept, those words run the calls with no model, each judged as any call is.", schema: { type: "object", properties: { words: { type: "string" }, calls: { type: "array", items: { type: "object", properties: { tool: { type: "string" }, input: { type: "object" } }, required: ["tool"] } } }, required: ["words", "calls"] } },
+  "skill.list": { action: "read", description: "The skills the person keeps on this device: each one's label and its words and calls.", schema: { type: "object", properties: {} } },
+});
+
+/**
+ * `tools` given back with skill.save and skill.list. A save is always the person's to allow (answered ask until
+ * they say yes, which shows them the skill); the record is shaped and checked here, never trusted from the caller.
+ * Who asked is the caller's: an outside agent through the bridge is "agent", the session's model "model".
+ */
+export function withSkills(tools, { skills, names = () => new Set(tools.list().map((t) => t.name)) }) {
+  const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
+  async function one(c, caller) {
+    try {
+      if (c.name === "skill.list") return { id: c.id, name: c.name, answer: "ok", result: { skills: (await skills.list()).map((e) => ({ label: e.label, said: e.said })) } };
+      if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping a skill writes: the person allows this caller only to read" } };
+      const from = caller?.from ?? (tools.session?.principal === "outside" ? "agent" : "model");
+      const record = recordFromAsk(c.input ?? {}, { from, tainted: tools.session?.tainted === true, tools: names() });
+      if (!caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(record) } };
+      return { id: c.id, name: c.name, answer: "ok", result: { kept: await skills.save(record), skill: said(record) } };
+    } catch (error) {
+      return { id: c.id, name: c.name, answer: "refuse", result: { why: String(error?.message ?? error), code: error?.code ?? "skill.error" } };
+    }
+  }
+  return Object.freeze({
+    ...tools,
+    list: () => [...tools.list(), ...Object.entries(SKILL_TOOLS).map(([name, t]) => ({ name, description: t.description, schema: t.schema }))],
+    async call(calls, caller) {
+      const others = calls.filter((c) => !own(c.name));
+      const theirs = others.length ? await tools.call(others, caller) : [];
+      const mine = []; for (const c of calls.filter((x) => own(x.name))) mine.push(await one(c, caller));
+      const by = new Map([...theirs, ...mine].map((r) => [r.id, r]));
+      return calls.map((c) => by.get(c.id)).filter(Boolean);
+    },
+  });
+}
