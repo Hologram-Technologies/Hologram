@@ -367,7 +367,7 @@
         thread.append(live);
       }
       // An error the host can mend in one step (no model chosen yet) carries that step as one button.
-      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert" }, m.text, m.action ? [" ", el("button", { class: "restore", text: m.action.label, on: { click: () => vscode.postMessage({ type: m.action.type }) } })] : []));
+      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert" }, m.text, m.action ? [" ", el("button", { class: "btn action", text: m.action.label, on: { click: () => vscode.postMessage({ type: m.action.type }) } })] : []));
       else if (m.role === "note") thread.append(el("div", { class: "notice restored", text: m.text }));
     }
     const helping = helpersCard();

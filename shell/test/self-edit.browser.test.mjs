@@ -552,7 +552,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const chat = page.frameLocator("#chat");
       await chat.locator("textarea").fill("Rename the Agents heading.");
       await chat.locator("textarea").press("Enter");
-      await chat.locator(".thread").getByText(/model/i).first().waitFor({ timeout: 120_000 });
+      await chat.locator(".thread .error").getByText(/No model is chosen yet/).waitFor({ timeout: 120_000 });
       const said = await chat.locator(".thread").innerText();
       assert.match(said, /No model is chosen yet, so nothing was sent/, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
       assert.match(said, /runs in this tab needs no key/, "and the model in the tab is named");
