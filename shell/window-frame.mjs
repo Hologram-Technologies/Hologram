@@ -1308,7 +1308,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
     const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
     // A chat showing on a phone has the chat page's own floating header: the frame's top row gives way to it.
-    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden);
+    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden && !listShown && !v.overlay);
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.

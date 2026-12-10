@@ -14888,7 +14888,7 @@ ${state}`));
     }
     talk.classList.toggle("welcome", v.welcome);
     const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
-    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden);
+    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden && !listShown && !v.overlay);
     home.hidden = !atHome || keysOpen;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
