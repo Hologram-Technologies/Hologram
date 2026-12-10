@@ -278,3 +278,20 @@ test("a look since an earlier root: same when nothing changed, else the changed 
   assert.equal(unknown.result.root, "r1");
   assert.deepEqual(asked.at(-1), {});
 });
+
+test("the person's yes to a call reaches the machine's own judge with that call only; a look carries the screen's structure", async () => {
+  const d = controlled();
+  const said = [];
+  d.type = async (id, text, o) => { said.push(["type", o?.yes === true]); return true; };
+  d.look = async () => ({ png: "iVBORw0KGgo=", width: 800, height: 600, screen: { width: 1600, height: 1200 }, tree: { kappa: "blake3:t", nodes: [{ ref: "n1", role: "push button", name: "Apply", x: 200, y: 100, w: 80, h: 40, focused: true }] } });
+  const t = await controlTools(d);
+  const call = async (id, consent) => (await t.call([{ id, name: "machine.type", input: { text: "hi" } }], by({ controls: true }, consent)))[0];
+  const asked = await call("a", []);
+  assert.equal(asked.answer, "ask");
+  const yes = await call("b", ["b"]);
+  assert.equal(yes.answer, "ok");
+  assert.deepEqual(said, [["type", true]]);
+  const look = (await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0];
+  assert.deepEqual(look.result.tree, { kappa: "blake3:t", nodes: [{ ref: "n1", role: "push button", name: "Apply", x: 100, y: 50, w: 40, h: 20, focused: true }] });
+  assert.equal(look.result.untrusted, true);
+});
