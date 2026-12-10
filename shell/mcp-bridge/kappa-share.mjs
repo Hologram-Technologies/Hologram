@@ -31,12 +31,17 @@ export async function serveObjects(objects, { host = "0.0.0.0", port = 0 } = {})
   const server = createServer((q, r) => {
     // GET /ipfs/<cid>?format=raw gives a block by its CID, as an IPFS trustless gateway does.
     const m = /^\/kappa\/([0-9a-f]{64})$/.exec(q.url ?? "");
-    const c = /^\/ipfs\/(baf[a-z2-7]+)\?format=raw$/.exec(q.url ?? "");
+    // The trustless gateway form: ?format=raw, or Accept: application/vnd.ipld.raw; GET and HEAD.
+    const raw = /(^|[,\s])application\/vnd\.ipld\.raw([;,\s]|$)/.test(q.headers.accept ?? "");
+    const c = /^\/ipfs\/(baf[a-z2-7]+)(\?format=raw)?$/.exec(q.url ?? "");
+    if (c && !c[2] && !raw) { r.writeHead(406).end(); return; }
     let hex = m?.[1] ?? null;
     if (c) { try { hex = labelOfCid(c[1]).label.slice(7); } catch { hex = null; } }
     const bytes = hex ? objects.get(hex) : null;
-    if (q.method !== "GET" || !bytes) { r.writeHead(404).end(); return; }
-    r.writeHead(200, { "content-type": "application/octet-stream", "content-length": bytes.length }).end(bytes);
+    if (!["GET", "HEAD"].includes(q.method) || !bytes) { r.writeHead(404).end(); return; }
+    const type = c ? "application/vnd.ipld.raw" : "application/octet-stream";
+    r.writeHead(200, { "content-type": type, "content-length": bytes.length, ...(c ? { "cache-control": "public, max-age=29030400, immutable", "x-content-type-options": "nosniff", etag: `"${c[1]}.raw"` } : {}) });
+    r.end(q.method === "HEAD" ? undefined : bytes);
   });
   await new Promise((done) => server.listen(port, host, done));
   return { port: server.address().port, close: () => new Promise((done) => server.close(done)) };
@@ -76,6 +81,31 @@ export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) 
     } catch (error) { tried.push(`${at}: ${error.message}`); }
   }
   refuse("kappa.unfound", peers.size ? `no holder gave bytes of ${label} (${tried.join("; ")})` : `no holder of ${label} was found`);
+}
+
+/**
+ * A holder: a device that keeps serving every block it holds, its own or pulled from others, and announces each on the
+ * DHT again before announces lapse, so an object stays reachable while any device that read it is online, not only
+ * while its publisher is. `hold(bytes)` keeps one more block (checked: it is named by its own digest). `keepPointer`
+ * puts signed pointers again as they are (BEP 44 lets any node do this without the key), before they lapse.
+ * Gives { port, hold, held, keepPointer, close }.
+ */
+export async function openHolder(dht, { host = "0.0.0.0", port = 0, every = 15 * 60 * 1000, republish = null } = {}) {
+  await hashReady;
+  const objects = new Map(), pointers = new Map();
+  const served = await serveObjects(objects, { host, port });
+  const announceAll = () => announce(dht, [...objects.keys()].map((h) => `blake3:${h}`), served.port).catch(() => {});
+  async function hold(bytes) {
+    const hex = toHex(blake3(bytes));
+    if (objects.has(hex)) return `blake3:${hex}`;
+    objects.set(hex, bytes);
+    await announce(dht, [`blake3:${hex}`], served.port);
+    return `blake3:${hex}`;
+  }
+  const keepPointer = async (record) => { pointers.set(record.key, record); return republish ? republish(dht, record) : 0; };
+  const timer = setInterval(() => { announceAll(); if (republish) for (const r of pointers.values()) republish(dht, r).catch(() => {}); }, every);
+  timer.unref?.();
+  return { port: served.port, hold, held: () => objects.size, keepPointer, close: async () => { clearInterval(timer); await served.close(); } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

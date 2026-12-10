@@ -37,3 +37,22 @@ test("an object pushed on one device is pulled by its κ on another, checked; a 
     console.log(`# pulled by κ through the loopback DHT in ${ms} ms`);
   } finally { for (const s of servers) await s.close(); for (const d of nodes) d.destroy(); }
 });
+
+test("blocks are served as an IPFS trustless gateway serves them: by CID, raw, immutable, GET and HEAD", async () => {
+  const { serveObjects } = await import("../mcp-bridge/kappa-share.mjs");
+  const { toBlocks } = await import("../kappa-blocks.mjs");
+  const { labelOfCid } = await import("../kappa-cid.mjs");
+  const { root, blocks } = toBlocks(new TextEncoder().encode("a skill's text"));
+  const objects = new Map([[labelOfCid(root).label.slice(7), blocks.get(root)]]);
+  const s = await serveObjects(objects, { host: "127.0.0.1" });
+  try {
+    const base = `http://127.0.0.1:${s.port}/ipfs/${root}`;
+    const a = await fetch(`${base}?format=raw`);
+    assert.equal(a.headers.get("content-type"), "application/vnd.ipld.raw");
+    assert.match(a.headers.get("cache-control"), /immutable/);
+    assert.deepEqual(new Uint8Array(await a.arrayBuffer()), blocks.get(root));
+    assert.equal((await fetch(base, { headers: { accept: "application/vnd.ipld.raw" } })).status, 200);
+    assert.equal((await fetch(base)).status, 406, "only the verifiable raw form is served");
+    assert.equal((await fetch(`${base}?format=raw`, { method: "HEAD" })).headers.get("content-length"), String(blocks.get(root).length));
+  } finally { await s.close(); }
+});
