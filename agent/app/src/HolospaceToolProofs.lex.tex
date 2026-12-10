@@ -9,7 +9,7 @@ definition{
   name: toolBreaksInv001,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -34,6 +34,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -48,6 +51,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -72,7 +76,7 @@ definition{
   name: toolBreaksInv002,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request live) =? (HolospaceTool::toolLiveNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request live) =? (HolospaceTool::toolLiveNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -97,6 +101,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -111,6 +118,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -135,7 +143,7 @@ definition{
   name: toolBreaksInv003,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request signed) =? (HolospaceTool::toolSignedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request signed) =? (HolospaceTool::toolSignedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -160,6 +168,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -174,6 +185,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -198,7 +210,7 @@ definition{
   name: toolBreaksInv004,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request bound) =? (HolospaceTool::toolBoundNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request bound) =? (HolospaceTool::toolBoundNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -223,6 +235,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -237,6 +252,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -261,7 +277,7 @@ definition{
   name: toolBreaksInv005,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request scoped) =? (HolospaceTool::toolScopedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request scoped) =? (HolospaceTool::toolScopedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -286,6 +302,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -300,6 +319,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -324,7 +344,7 @@ definition{
   name: toolBreaksInv006,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectOther))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectOther))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -349,6 +369,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -363,6 +386,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -387,7 +411,7 @@ definition{
   name: toolBreaksInv007,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectWrite))) && ((project request allowed) =? (HolospaceTool::toolAllowedRead))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectWrite))) && ((project request allowed) =? (HolospaceTool::toolAllowedRead))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -412,6 +436,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -426,6 +453,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -450,7 +478,7 @@ definition{
   name: toolBreaksInv008,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request allowed) =? (HolospaceTool::toolAllowedRead))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request allowed) =? (HolospaceTool::toolAllowedRead))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -475,6 +503,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -489,6 +520,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -513,7 +545,7 @@ definition{
   name: toolBreaksInv009,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request allowed) =? (HolospaceTool::toolAllowedWrite))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request allowed) =? (HolospaceTool::toolAllowedWrite))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -538,6 +570,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -552,6 +587,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -576,7 +612,7 @@ definition{
   name: toolBreaksInv010,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request offline) =? (HolospaceTool::toolOfflineYes))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request offline) =? (HolospaceTool::toolOfflineYes))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -601,6 +637,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -615,6 +654,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -639,7 +679,7 @@ definition{
   name: toolBreaksInv011,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request tainted) =? (HolospaceTool::toolTaintedYes))) && ((project request consent) =? (HolospaceTool::toolConsentNone))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
+  body: ((((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectNetwork))) && ((project request tainted) =? (HolospaceTool::toolTaintedYes))) && ((project request consent) =? (HolospaceTool::toolConsentNone))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -664,6 +704,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -678,6 +721,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -702,7 +746,7 @@ definition{
   name: toolBreaksInv012,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: (((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerAsk)))
+  body: (((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request effect) =? (HolospaceTool::toolEffectControl))) && ((project request controls) =? (HolospaceTool::toolControlsNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk)))
 }
 
 theorem{
@@ -727,6 +771,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -741,6 +788,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -765,7 +813,7 @@ definition{
   name: toolBreaksInv013,
   parameters: [request : HolospaceTool::ToolRequest],
   result: Bool,
-  body: ((((((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 4)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedYes))) && ((project request live) =? (HolospaceTool::toolLiveYes))) && ((project request signed) =? (HolospaceTool::toolSignedYes))) && ((project request bound) =? (HolospaceTool::toolBoundYes))) && ((project request scoped) =? (HolospaceTool::toolScopedYes))) && ((project request effect) =? (HolospaceTool::toolEffectRead))) && (not ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk))))
+  body: ((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedNo))) && ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerAsk)))
 }
 
 theorem{
@@ -790,6 +838,9 @@ theorem{
       HolospaceTool::toolBoundYes,
       HolospaceTool::toolConsentFresh,
       HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
       HolospaceTool::toolEffectNetwork,
       HolospaceTool::toolEffectOther,
       HolospaceTool::toolEffectRead,
@@ -804,6 +855,7 @@ theorem{
       HolospaceTool::toolRule1,
       HolospaceTool::toolRule10,
       HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
       HolospaceTool::toolRule2,
       HolospaceTool::toolRule3,
       HolospaceTool::toolRule4,
@@ -819,6 +871,73 @@ theorem{
       HolospaceTool::toolTaintedNo,
       HolospaceTool::toolTaintedYes,
       toolBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toolBreaksInv014,
+  parameters: [request : HolospaceTool::ToolRequest],
+  result: Bool,
+  body: (((((((((((((((((((project request granted) <? 2) && ((project request live) <? 2)) && ((project request signed) <? 2)) && ((project request bound) <? 2)) && ((project request scoped) <? 2)) && ((project request effect) <? 5)) && ((project request allowed) <? 3)) && ((project request offline) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request controls) <? 2)) && ((project request granted) =? (HolospaceTool::toolGrantedYes))) && ((project request live) =? (HolospaceTool::toolLiveYes))) && ((project request signed) =? (HolospaceTool::toolSignedYes))) && ((project request bound) =? (HolospaceTool::toolBoundYes))) && ((project request scoped) =? (HolospaceTool::toolScopedYes))) && ((project request effect) =? (HolospaceTool::toolEffectRead))) && (not ((HolospaceTool::toolJudge request) =? (HolospaceTool::toolAnswerOk))))
+}
+
+theorem{
+  name: toolInv014Holds,
+  parameters: [request : HolospaceTool::ToolRequest],
+  statement: ((toolBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTool::toolAllowedNetwork,
+      HolospaceTool::toolAllowedRead,
+      HolospaceTool::toolAllowedWrite,
+      HolospaceTool::toolAnswerAsk,
+      HolospaceTool::toolAnswerCallKeyNotBound,
+      HolospaceTool::toolAnswerCallUnsigned,
+      HolospaceTool::toolAnswerEffectBeyondGrant,
+      HolospaceTool::toolAnswerGrantRevoked,
+      HolospaceTool::toolAnswerNetworkRefusedOffline,
+      HolospaceTool::toolAnswerOk,
+      HolospaceTool::toolAnswerToolNotGranted,
+      HolospaceTool::toolAnswerToolOutOfScope,
+      HolospaceTool::toolBoundNo,
+      HolospaceTool::toolBoundYes,
+      HolospaceTool::toolConsentFresh,
+      HolospaceTool::toolConsentNone,
+      HolospaceTool::toolControlsNo,
+      HolospaceTool::toolControlsYes,
+      HolospaceTool::toolEffectControl,
+      HolospaceTool::toolEffectNetwork,
+      HolospaceTool::toolEffectOther,
+      HolospaceTool::toolEffectRead,
+      HolospaceTool::toolEffectWrite,
+      HolospaceTool::toolGrantedNo,
+      HolospaceTool::toolGrantedYes,
+      HolospaceTool::toolJudge,
+      HolospaceTool::toolLiveNo,
+      HolospaceTool::toolLiveYes,
+      HolospaceTool::toolOfflineNo,
+      HolospaceTool::toolOfflineYes,
+      HolospaceTool::toolRule1,
+      HolospaceTool::toolRule10,
+      HolospaceTool::toolRule11,
+      HolospaceTool::toolRule12,
+      HolospaceTool::toolRule2,
+      HolospaceTool::toolRule3,
+      HolospaceTool::toolRule4,
+      HolospaceTool::toolRule5,
+      HolospaceTool::toolRule6,
+      HolospaceTool::toolRule7,
+      HolospaceTool::toolRule8,
+      HolospaceTool::toolRule9,
+      HolospaceTool::toolScopedNo,
+      HolospaceTool::toolScopedYes,
+      HolospaceTool::toolSignedNo,
+      HolospaceTool::toolSignedYes,
+      HolospaceTool::toolTaintedNo,
+      HolospaceTool::toolTaintedYes,
+      toolBreaksInv014
     ]
   },
   axioms: [Quot.sound, propext]
