@@ -1117,11 +1117,21 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (!f || event.source !== f.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "linux.state") return;
     linuxImage = event.data.image === "alpine" || event.data.image === "ubuntu" ? event.data.image : "";
   });
-  let qReady = false, realTold = false, homeTold = false;
+  let qReady = false, realTold = false, homeTold = false, shownReal = null;
   window.addEventListener("message", (event) => {
-    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "keys" && event.data.type !== "chats")) return;
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "keys" && event.data.type !== "chats" && event.data.type !== "panel")) return;
     // The chat page's first word says it listens: what it should show is said again then.
     if (event.data.type === "chats") { if (!qReady) { qReady = true; if (view) draw(); } return; }
+    // A view the chat page opened or closed by itself becomes, or stops being, the frame's current tab.
+    if (event.data.type === "panel") {
+      if (!view) return;
+      const name = event.data.kind === "web" ? words("Browser") : Object.keys(REAL).find((k) => REAL[k] === event.data.kind);
+      const k = name ? view.kinds.findIndex((w) => say(w) === words(name)) + 1 : 0;
+      const now = view.tabs[view.tab - 1] ?? 0;
+      if (k && (k !== now || view.panelMode === MODE.hidden)) openKind(k);
+      else if (!event.data.kind && now && view.panelMode !== MODE.hidden && shownReal) send(ON.panel);
+      return;
+    }
     keysOpen = event.data.open === true; if (view) draw();
   });
   const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin); q?.focus(); };
@@ -1220,6 +1230,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The Browser tab is the projected home page where this checkout holds it, and the chat page's own browser until then.
     const realOf = (name) => (name === words("Browser") ? (here.has(name) ? null : "web") : REAL[name] ?? null);
     const real = q && kind && (v.panelMode !== MODE.beside || !here.has(kindSay(kind))) ? realOf(kindSay(kind)) : null;
+    shownReal = real;
+    // A view the chat page draws has its own address and its own way back: the frame does not show a second one.
+    if (real) addr.hidden = outside.hidden = navs.hidden = true;
+    // The editor is a whole workplace: it takes the main region, the chat a click away in its tab.
+    app.toggleAttribute("data-fill", Boolean(kind) && kindSay(kind) === words("Editor") && v.panelMode !== MODE.hidden);
     app.toggleAttribute("data-real", Boolean(real));
     if (real) talk.hidden = false;
     if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
