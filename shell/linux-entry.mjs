@@ -307,6 +307,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
       machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
+      // A machine already awake keeps the screen it had (the app's wake of an awake machine changes nothing), which may
+      // be another page's size: it is asked for this box's size, so its picture is never stretched over the canvas.
+      if (typeof bridge?.screen === "function") Promise.resolve(bridge.screen({ id: image.id, width, height })).catch(() => {});
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
       if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
       const canvas = el("canvas", { className: "linux-screen" });
