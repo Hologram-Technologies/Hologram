@@ -942,7 +942,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   veil.addEventListener("click", (e) => { if (e.target === veil) send(ON.close); });
   // The palette: the frame's commands in one list. Choosing one closes the palette, then sends that command's event.
   const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME.immersive], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]];
-  const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
+  // A kind of tab is offered only where pressing it shows something: a page held here, a view the chat page draws, a
+  // view that runs only in the app (which says so), or the editor. What is not built is not on any list.
+  const offeredKind = (k) => { const name = say(view.kinds[k - 1]); return Boolean(pages_[name] || REAL[name] || APP_ONLY[name] || name === words("Editor")); };
+  const commands = () => [...COMMANDS.filter(([, kind, a]) => kind !== ON.addTab || offeredKind(a)).map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => { send(ON.close); send(kind, a); };
@@ -1010,7 +1013,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     find.placeholder = scope || words("Search");
     if (scope && !typed) {
             const rows = scope === words("Apps")
-        ? [...Object.values(KIND).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+        ? [...Object.values(KIND).filter(offeredKind).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
           ...offered.map((w) => row(w.name, "app", () => { send(ON.close); goHome(); if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" }); }))]
         : [row(words("New chat"), "plus", () => { send(ON.close); newChat(); }), ...chats.map((p, i) => row(p.name, "folder", () => { send(ON.close); wanted = i + 1; send(ON.chat, i + 1); tell(p.id); }))];
       found.replaceChildren(...rows);
@@ -1221,7 +1224,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const launch = (k) => { const t = kindSay(k); const r = row(t, ICON_OF[t], () => send(ON.addTab, k)); r.setAttribute("role", "menuitem"); return r; };
     const adding = v.overlay === OVER.add;
     addMenu.hidden = !adding; addBtn.setAttribute("aria-expanded", String(adding));
-    if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => launch(i + 1))); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
+    if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch)); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const onLinux = Boolean(kind) && kindSay(kind) === words("Linux"); const place = !kind ? "" : onLinux ? (linuxImage === "ubuntu" ? words("Ubuntu") : linuxImage === "alpine" ? words("Alpine") : words("Linux")) : (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)), named = kind ? titleOf(heldNow()) : "";
@@ -1254,7 +1257,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       for (const [name, page] of pages) if (!open.has(name)) { page.remove(); pages.delete(name); }
       for (const page of pages.values()) { if (page === pictured?.page) continue; if (page.parentNode !== card) card.append(page); page.hidden = page !== held; }
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
-      if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]));
+      if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch))]));
     }
     // On a phone the list is a screen of its own, named by its tab; the account menu, which sits in the column, rises
     // from the bottom of the screen instead, since the column is hidden there.

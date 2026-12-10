@@ -14334,7 +14334,11 @@ ${state}`));
     if (e.target === veil) send(ON.close);
   });
   const COMMANDS = [["New chat", ON.newChat, 0], ["Settings", ON.settings, 0], ["Show or hide the column", ON.column, 0], ["Show or hide the panel", ON.panel, 0], ...Object.entries(KIND4).map(([, k]) => [null, ON.addTab, k]), ["Immersive", ON.theme, THEME.immersive], ["Dark", ON.theme, THEME.dark], ["Light", ON.theme, THEME.light]];
-  const commands = () => [...COMMANDS.map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
+  const offeredKind = (k) => {
+    const name = say(view.kinds[k - 1]);
+    return Boolean(pages_[name] || REAL[name] || APP_ONLY[name] || name === words("Editor"));
+  };
+  const commands = () => [...COMMANDS.filter(([, kind, a]) => kind !== ON.addTab || offeredKind(a)).map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => {
@@ -14425,7 +14429,7 @@ ${state}`));
     find.placeholder = scope || words("Search");
     if (scope && !typed2) {
       const rows2 = scope === words("Apps") ? [
-        ...Object.values(KIND4).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+        ...Object.values(KIND4).filter(offeredKind).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
         ...offered.map((w) => row(w.name, "app", () => {
           send(ON.close);
           goHome();
@@ -14763,7 +14767,7 @@ ${state}`));
     addMenu.hidden = !adding;
     addBtn.setAttribute("aria-expanded", String(adding));
     if (adding) {
-      addMenu.replaceChildren(...v.kinds.map((_, i) => launch(i + 1)));
+      addMenu.replaceChildren(...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch));
       const at = addBtn.getBoundingClientRect();
       addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236)));
       addMenu.style.top = px(at.bottom + 4);
@@ -14808,7 +14812,7 @@ ${state}`));
         page.hidden = page !== held2;
       }
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
-      if (!held2) card.prepend(...kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => launch(i + 1)))]);
+      if (!held2) card.prepend(...kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch))]);
     }
     const listShown = v.size === SIZE2.compact && v.columnMode !== MODE.hidden && !v.overlay;
     title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : chats[v.chat - 1]?.name ?? "";
