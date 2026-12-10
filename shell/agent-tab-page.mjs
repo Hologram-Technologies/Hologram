@@ -22,7 +22,7 @@ try {
       try {
         context.registerTool({ name: wireName(tool.name), description: tool.description, inputSchema: tool.inputSchema, execute: async (args) => {
           const out = await tab.call(tool.name, args ?? {});
-          const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${(out.reason ?? out.result?.why ?? out.result?.message) ? `: ${(out.reason ?? out.result?.why ?? out.result?.message)}` : ""}${(out.result?.error ? ` (${out.result.error})` : "")}`;
+          const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${(out.reason ?? out.result?.why ?? out.result?.message) ? `: ${(out.reason ?? out.result?.why ?? out.result?.message)}` : ""}${((out.result?.error ?? out.result?.code) ? ` (${out.result.error ?? out.result.code})` : "")}`;
           return { content: [{ type: "text", text }], isError: out.answer !== "ok" || typeof out.result?.error === "string" };
         } });
       } catch { /* a browser that refuses one tool refuses only that one */ }

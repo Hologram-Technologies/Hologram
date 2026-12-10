@@ -48,7 +48,7 @@ export function mcpServe({ name, version = "0.1.0", instructions, list, call, sk
       if (args === null || typeof args !== "object" || Array.isArray(args)) return fail(-32602, "a tool's arguments are an object");
       let out;
       try { out = await call(await own(params.name), args); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
-      const text = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${(out.reason ?? out.result?.why ?? out.result?.message) ? `: ${(out.reason ?? out.result?.why ?? out.result?.message)}` : ""}${(out.result?.error ? ` (${out.result.error})` : "")}${out.q ? `
+      const text = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${(out.reason ?? out.result?.why ?? out.result?.message) ? `: ${(out.reason ?? out.result?.why ?? out.result?.message)}` : ""}${((out.result?.error ?? out.result?.code) ? ` (${out.result.error ?? out.result.code})` : "")}${out.q ? `
 
 Q: ${out.q}` : ""}`;
       // A tool the kernel let run can still refuse ({ error, message }: a path that is not a LexLean module, a file not
