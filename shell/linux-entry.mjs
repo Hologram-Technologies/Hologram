@@ -220,10 +220,14 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * A splash that throws changes nothing: the plain sentence stays.
  * `image` null (no choice kept) has the image decided from the device at the first start (imageHere); `onImage`, when
  * given, is told the image then, so a menu can mark it.
+ * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
+ * away its watch of the screen is ended and the machine left running.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null }) {
   // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
   const state = { phase: "idle", reason: "", image: imageOf(first) };
+  // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
+  const phase = (next) => { state.phase = next; try { onState?.(next, state.reason); } catch { /* the holder's own concern */ } };
   let decided = first !== null && first !== undefined;
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
@@ -258,12 +262,12 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
 
   const refuse = (words) => {
-    state.phase = "refused";
     state.reason = words;
+    phase("refused");
     const row = el("div", { className: "linux-row" });
     row.append(
       el("button", { type: "button", textContent: "Try again", onclick: enter }),
-      el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); state.phase = "idle"; hide(); } }),
+      el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); phase("idle"); hide(); } }),
     );
     note(words, row);
   };
@@ -283,8 +287,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
 
   const enter = async () => {
     if (state.phase === "waking" || state.phase === "linux") return;
-    state.phase = "waking";
     state.reason = "";
+    phase("waking");
     broken = null;
     layer.hidden = false;
     waiting("Starting Linux");
@@ -313,13 +317,33 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();
       addEventListener("resize", resize);
-      state.phase = "linux";
+      phase("linux");
       if (broken) unseen(broken);
     } catch (error) {
       if (state.phase !== "waking") return;
       refuse(refusalWords(error));
     }
   };
+
+  // The page going away (closed, reloaded, or moved by a frame that holds it) ends this page's watch of the screen and
+  // nothing else: the machine runs on. The app keeps one record of what a screen's viewer has and ends a watch only
+  // when told, so a watch left behind would go on taking the looks the next page then never sees as changed. A page
+  // kept and shown again starts its view afresh, which begins with the whole screen.
+  const gone = () => {
+    if (state.phase !== "linux") return;
+    removeEventListener("resize", resize);
+    clearTimeout(resizing);
+    view?.stop();
+    machine?.display?.stop?.();
+  };
+  const back = (event) => {
+    if (!event?.persisted || state.phase !== "linux") return;
+    [view, machine] = [null, null];
+    phase("idle");
+    enter();
+  };
+  globalThis.addEventListener?.("pagehide", gone);
+  globalThis.addEventListener?.("pageshow", back);
 
   return {
     state,
@@ -332,7 +356,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       view?.stop();
       const slept = machine?.stop();
       [view, machine] = [null, null];
-      state.phase = "idle";
+      phase("idle");
       hide();
       return slept;
     },
