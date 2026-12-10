@@ -254,6 +254,10 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   // Once a display refresh, a frame is asked for, unless one asked for has not come yet; it is drawn as it comes.
   let tick = 0;
   let waiting = false;
+  // The machine's screen as its frames give it: what the canvas shows, whatever size the drawer gives the canvas
+  // itself (the WebGPU one sizes it from its box). Told to each `onScreen` when it changes.
+  let screen = null;
+  const screenWatchers = new Set();
   const ask = () => {
     tick = 0;
     if (stopped) return;
@@ -265,6 +269,10 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
       display.frame(full ? { full } : undefined).catch(lost).then((frame) => {
         waiting = false;
         if (!frame || stopped) return;
+        if (!screen || screen.width !== frame.width || screen.height !== frame.height) {
+          screen = Object.freeze({ width: frame.width, height: frame.height });
+          for (const fn of screenWatchers) { try { fn(screen); } catch { /* a watcher's own */ } }
+        }
         if (!drawer.sizesCanvas && (canvas.width !== frame.width || canvas.height !== frame.height)) [canvas.width, canvas.height] = [frame.width, frame.height];
         try {
           drawer.draw(frame);
@@ -296,6 +304,10 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     get error() { return stats.error; },
     get bytesPerFrame() { return stats.frames ? Math.round(stats.bytes / stats.frames) : 0; },
     get canvas() { return canvas; },
+    /** The machine's screen, { width, height }, from the last frame; null before the first. */
+    get screen() { return screen; },
+    /** `fn(screen)` each time the screen's size changes; gives back the call that stops it. */
+    onScreen(fn) { screenWatchers.add(fn); return () => screenWatchers.delete(fn); },
     stop() {
       stopped = true;
       cancelAnimationFrame(tick);
