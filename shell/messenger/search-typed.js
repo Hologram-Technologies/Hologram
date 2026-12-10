@@ -19,16 +19,28 @@ function sqParse(raw) {   // the words, the words left out, and the filters; a f
 }
 const sqReady = f => f.words.join("").length >= 2 || !!f.from || !!f.inr || f.lo > -Infinity || f.hi < Infinity;
 const sqWho = id => (id === "me" ? "you me" : String((U[id] && U[id].n) || "")).toLowerCase();
-// One decision per message, from five facts the page reads off it: in the time window, sent by the one asked for,
-// in the chat asked for, every word present, no left-out word present. SQRULE is that decision; the proved rule
-// replaces it when its archive is loaded (see the README, "Search").
-let SQRULE = (inTime, byWho, inChat, allWords, noneOut) => inTime && byWho && inChat && allWords && !noneOut ? 1 : 0;
-const sqFind = (f, rooms) => { const h = [];
-  for (const r of rooms) { const inChat = !f.inr || String(r.name || "").toLowerCase().includes(f.inr);
+// One decision per message, from five facts the page reads off it: in the time window (1), sent by the one asked for
+// (2), in the chat asked for (4), every word present (8), a left-out word present (16). The decision is the proved
+// search rule's (search-rule/): its archive, pinned by BLAKE3, is opened by the runtime, which refuses it unless it
+// verifies, and asked once for each of the 32 cases (a request of n bytes asks case n - 1). Search reads that table;
+// there is no second copy of the rule in this page. Until the table is read, search says so and finds nothing.
+const SQ_HOLO = "SEARCH_RULE_BLAKE3";
+let SQTABLE = null, SQWHY = "";
+const sqLoad = () => SQTABLE ? Promise.resolve(SQTABLE) : (sqLoad.p = sqLoad.p || (async () => {
+  const { loadArchive, blake3Hex } = await import("./worker-runtime/index.mjs");
+  const b = new Uint8Array(await (await fetch(new URL("search-rule.holo", document.baseURI), { cache: "force-cache" })).arrayBuffer());
+  if (blake3Hex(b) !== SQ_HOLO) throw new Error("the search rule is not the one this page pins");
+  const app = await loadArchive(b); if (!app.identities || !app.identities.verified) throw new Error("the search rule did not verify");
+  const t = new Uint8Array(32), dec = new TextDecoder();
+  for (let k = 0; k < 32; k++) { const a = dec.decode(await app.dispatch(new Uint8Array(k + 1).fill(46))); if (a !== "0" && a !== "1") throw new Error("the search rule answered " + a); t[k] = +a; }
+  return (SQTABLE = t); })().catch(e => { SQWHY = e.message || String(e); sqLoad.p = null; throw e; }));
+const sqFind = (f, rooms) => { if (!SQTABLE) throw new Error(SQWHY || "the search rule is still loading"); const T = SQTABLE, h = [];
+  for (const r of rooms) { const inChat = !f.inr || String(r.name || "").toLowerCase().includes(f.inr) ? 4 : 0;
     for (const e of r.ev) { if (e.t !== "m" || e.del) continue; const s = lc(e);
-      const byWho = !f.from || (f.from === "me" ? e.from === "me" : e.from !== "me" && sqWho(e.from).includes(f.from));
-      if (SQRULE(e.ts >= f.lo && e.ts < f.hi, byWho, inChat, f.words.every(w => s.includes(w)), f.not.some(w => s.includes(w))) === 1) h.push([r, e]); } }
+      const byWho = !f.from || (f.from === "me" ? e.from === "me" : e.from !== "me" && sqWho(e.from).includes(f.from)) ? 2 : 0;
+      if (T[(e.ts >= f.lo && e.ts < f.hi ? 1 : 0) | byWho | inChat | (f.words.every(w => s.includes(w)) ? 8 : 0) | (f.not.some(w => s.includes(w)) ? 16 : 0)] === 1) h.push([r, e]); } }
   return h.sort((a, b) => b[1].ts - a[1].ts); };
+setTimeout(() => sqLoad().catch(() => {}), 1500);   // read once, soon after the page starts, so the first search does not wait
 const sqSnip = (e, f) => f.words.length ? snip(e, f.words[0], 12) : esc(e.body.slice(0, 90));
 const sqBad = f => f.bad.length ? `<div class="note" role="status"><span>Not understood: ${esc(f.bad.join(" "))}. A day is today, yesterday or a date like 2026-12-10; during: takes today or a number of days, like 7d.</span></div>` : "";
 const sqHints = () => `<div class="sect" style="padding-left:0">Filters</div>` + SQF.map(([k, t, x]) => `<button class="o" data-sqf="${esc(k)}"><span class="grow" style="min-width:0"><b>${esc(t)}</b><span class="snip">${esc(x)}</span></span><code>${esc(k)}</code></button>`).join("")

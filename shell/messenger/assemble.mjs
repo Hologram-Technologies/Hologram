@@ -26,7 +26,9 @@ const STUN = "stun:stun.cloudflare.com:3478";            // shell/relay.mjs STUN
 const HOLO_SITE = "https://hologram-technologies.github.io/holo-messenger/";
 
 // Each change: what to find (exactly once), what to put, and the rule it serves.
-const SEARCH_JS = await readFile(join(here, "search-typed.js"), "utf8");
+// The search rule: a holo built by prism-code 0.11.14 from search-rule/ (model, ledger, scenarios), pinned by the BLAKE3 of its bytes.
+const SEARCH_RULE = { blake3: "aa56282b52b29e3c407e04a268edfb784a39e2cea830095b3c9b0d21e5097e5a", built: "prism-code 0.11.14 build, canonical template" };
+const SEARCH_JS = (await readFile(join(here, "search-typed.js"), "utf8")).replace("SEARCH_RULE_BLAKE3", SEARCH_RULE.blake3);
 const PATCHES = [
   ["function searchDlg(q0 = \"\") {", () => SEARCH_JS + "function searchDlg(q0 = \"\") {", "search takes typed filters (from:, in:, during:, before:, after:, on:, quoted words, -word), worked out on this device"],
   ['placeholder="Words to find"', 'placeholder="Words, or from: in: during: before: after: on:"', "the search field says what it takes"],
@@ -38,6 +40,7 @@ const PATCHES = [
   ['if (inp.value.trim().length < 2) { box.innerHTML = sqChips() + `<div class="empty">Type at least two letters.</div>`; return; }', 'if (!sqReady(sqParse(inp.value.trim()))) { box.innerHTML = sqChips() + sqHints(); $("#sqp", sc).innerHTML = ""; return; }', "an empty search shows the filters, each one press away"],
   ['No messages match.</div>`); };', 'No messages match.</div>`); const h0 = box.querySelector("[data-hit]"); if (h0) sqShow(sc, h0); else $("#sqp", sc).innerHTML = ""; };', "the preview starts on the newest message found"],
   ['sc.addEventListener("click", e => { let b = e.target.closest("[data-scope]");', 'sc.addEventListener("focusin", e => sqShow(sc, e.target)); sc.addEventListener("mouseover", e => sqShow(sc, e.target));\n    sc.addEventListener("click", e => { let b = e.target.closest("[data-sqf]"); if (b) { inp.value = (inp.value.trim() + " " + b.dataset.sqf).trimStart(); inp.focus(); lim = 30; draw(); return; }\n      b = e.target.closest("[data-scope]");', "a filter is added by pressing it; the preview follows the pointer and the focus"],
+  ["inp.oninput = () => { lim = 30; draw(); }; draw();", "inp.oninput = () => { lim = 30; draw(); }; draw(); if (!SQTABLE) sqLoad().then(draw, draw);", "search waits for the proved rule if it is not read yet, then answers"],
   ['const HOME = HS ? "https://hologram-technologies.github.io/holo-messenger/messenger/" : document.baseURI;', "const HOME = document.baseURI;", "rules, frame and emoji are read from this folder, never an outside site"],
   ['base: "https://uor-foundation.github.io/uor-comms/engine/" };', 'base: new URL("../engine/", document.baseURI).href };', "the engine is carried here, pinned and checked, not fetched from a public site"],
   ["function qRoom() { if (QR) return QR;", "function qRoom() { return null; if (QR) return QR;", "the page's own Q chat posted questions in clear to a server; Q is the frame's"],
@@ -457,6 +460,8 @@ await writeFile(join(here, "view", "messenger-theme.js"), FRAMES_JS + THEME);
 const __doorRoute = (t) => t.split(".innerHTML = ").join(".pageMarkup = ").split(".insertAdjacentHTML(").join(".addPageMarkup(");
 { const k = TRUSTED.indexOf("// ONE DOOR BEGIN"), e = TRUSTED.indexOf("// ONE DOOR END"); if (k < 0 || e < k) throw new Error("the one door is not marked"); }
 await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED.slice(0, TRUSTED.indexOf("// ONE DOOR BEGIN")) + TRUSTED.slice(TRUSTED.indexOf("// ONE DOOR BEGIN"), TRUSTED.indexOf("// ONE DOOR END")) + __doorRoute(TRUSTED.slice(TRUSTED.indexOf("// ONE DOOR END")) + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot(")));   // text put straight into a template goes in as a slot
+{ const h = await readFile(join(here, "search-rule", "search-rule.holo")), { blake3Hex } = await import(new URL("./worker-runtime/index.mjs", import.meta.url).href);
+  if (blake3Hex(new Uint8Array(h)) !== SEARCH_RULE.blake3) throw new Error("search-rule/search-rule.holo is not the pinned search rule"); await writeFile(join(here, "view", "search-rule.holo"), h); }
 { const p = await readFile(join(here, "dompurify", "purify.min.js")); if (createHash("sha256").update(p).digest("hex") !== PURIFY.sha256) throw new Error("dompurify/purify.min.js is not the pinned sanitiser release " + PURIFY.version); await writeFile(join(here, "view", "purify.min.js"), p); }
 html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="purify.min.js"></script><script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));
@@ -464,7 +469,7 @@ await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>
 const outside = [...new Set([...(html + scripts[1][1]).matchAll(/https?:\/\/[a-zA-Z0-9.-]+/g)].map((m) => m[0]))].sort();
 await writeFile(join(here, "carried.json"), JSON.stringify({ source: { repository: "Hologram-Technologies/holo-messenger", commit: "7ccd3b28cbfae4148ae02fba3a33a545fdb5e4f1", licence: "MIT OR Apache-2.0" },
   engine: { repository: "UOR-Foundation/uor-comms", ...pin, licence: "MIT OR Apache-2.0", vendored: "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)" },
-  runtime: { package: "prism-code", ...RUNTIME, licence: "MIT", files: "worker-runtime/packaging.json" }, rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
+  searchRule: { file: "search-rule/search-rule.holo", ...SEARCH_RULE, model: "search-rule/src/App.lex.tex" }, runtime: { package: "prism-code", ...RUNTIME, licence: "MIT", files: "worker-runtime/packaging.json" }, rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
 console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.slice(0, 12), hostsStillNamedInThePage: outside });
 
 // The page is served alone at an origin of its own, where only view/ is served. So view/ is made whole: the engine, the

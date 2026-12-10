@@ -130,13 +130,19 @@ if (checkouts["worker-runtime"]) { const root = checkouts["worker-runtime"];
     try { source = await readFile(join(root, "client", "emoji", rel)); } catch { /* reported next */ }
     if (source && Buffer.compare(source, await readFile(f)) === 0) equal += 1; else faults.push(`carried/emoji/${rel.split("\\").join("/")}: differs from its source or has none`); }
   compared.carried = { clientLinesDiffering: differ, emojiFilesEqual: equal }; }
-// Search: the page's keep-or-drop decision against the model Messenger.Search::keep, transcribed here from its
-// definition, on all 32 cases of its five facts. A changed rule in search-typed.js is a fault until the model changes too.
-{ const { runInNewContext } = await import("node:vm"); const src = await readFile(join(here, "search-typed.js"), "utf8");
-  const m = /let SQRULE = ([^;]+);/.exec(src); if (!m) faults.push("search-typed.js: SQRULE is not where the check reads it");
-  else { const rule = runInNewContext("(" + m[1] + ")");
-    const keep = (t, w, c, a, o) => t >= 1 ? (w >= 1 ? (c >= 1 ? (a >= 1 ? (o >= 1 ? 0 : 1) : 0) : 0) : 0) : 0;
-    let bad = 0; for (let n = 0; n < 32; n++) { const b = [0, 1, 2, 3, 4].map((i) => (n >> i) & 1); if (rule(...b.map(Boolean)) !== keep(...b)) bad += 1; }
-    if (bad) faults.push(`search-typed.js: SQRULE differs from Messenger.Search::keep in ${bad} of 32 cases`); } }
+// Search: the proved rule the page reads. The carried holo has the BLAKE3 carried.json pins, the runtime verifies it,
+// and its answers to the 32 cases equal Messenger's keep as the model in search-rule/src/App.lex.tex defines it
+// (transcribed here). The page holds no other copy of the rule: search-typed.js must not decide without the table.
+{ const pin = kept.searchRule && kept.searchRule.blake3, h = new Uint8Array(await readFile(join(here, "search-rule", "search-rule.holo")));
+  if (!pin || blake3Hex(h) !== pin) faults.push("search-rule/search-rule.holo: not the search rule carried.json pins");
+  else { const { loadArchive } = await import(new URL("./worker-runtime/index.mjs", import.meta.url).href); const app = await loadArchive(h);
+    if (!app.identities || !app.identities.verified) faults.push("search-rule/search-rule.holo: does not verify");
+    const keep = (k) => { const b = [0, 1, 2, 3, 4].map((i) => (k >> i) & 1); return b[0] && b[1] && b[2] && b[3] && !b[4] ? "1" : "0"; };
+    let bad = 0; for (let k = 0; k < 32; k++) if (new TextDecoder().decode(await app.dispatch(new Uint8Array(k + 1).fill(46))) !== keep(k)) bad += 1;
+    if (bad) faults.push(`search-rule: the holo answers otherwise than the model's keep in ${bad} of 32 cases`); }
+  const js = await readFile(join(here, "search-typed.js"), "utf8");
+  if (!js.includes('const SQ_HOLO = "SEARCH_RULE_BLAKE3";') || /SQRULE|inTime && byWho/.test(js)) faults.push("search-typed.js: decides without the proved rule's table");
+  let v = ""; try { v = await readFile(join(here, "view", "messenger.js"), "utf8"); } catch {}
+  if (v && !v.includes('const SQ_HOLO = "' + pin + '";')) faults.push("view/messenger.js: the search rule's pin is not carried.json's"); }
 console.log(JSON.stringify({ byTheEnginesManifest: Object.keys(manifest.files).length, recorded: { engine: Object.keys(want.engine.files).length, "worker-runtime": Object.keys(want["worker-runtime"].files).length, carried: Object.keys(want.carried.files).length }, compared, faults }, null, 2));
 process.exit(faults.length ? 1 : 0);

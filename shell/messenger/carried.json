@@ -11,6 +11,12 @@
     "licence": "MIT OR Apache-2.0",
     "vendored": "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)"
   },
+  "searchRule": {
+    "file": "search-rule/search-rule.holo",
+    "blake3": "aa56282b52b29e3c407e04a268edfb784a39e2cea830095b3c9b0d21e5097e5a",
+    "built": "prism-code 0.11.14 build, canonical template",
+    "model": "search-rule/src/App.lex.tex"
+  },
   "runtime": {
     "package": "prism-code",
     "version": "0.11.14",
@@ -46,6 +52,7 @@
     "an empty search shows the filters, each one press away",
     "the preview starts on the newest message found",
     "a filter is added by pressing it; the preview follows the pointer and the focus",
+    "search waits for the proved rule if it is not read yet, then answers",
     "rules, frame and emoji are read from this folder, never an outside site",
     "the engine is carried here, pinned and checked, not fetched from a public site",
     "the page's own Q chat posted questions in clear to a server; Q is the frame's",
