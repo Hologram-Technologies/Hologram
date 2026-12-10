@@ -84,7 +84,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
-  --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
+  --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM|USER_NS|CGROUPS|MEMCG|CGROUP_BPF|OVERLAY_FS|SECCOMP|SECCOMP_FILTER|NAMESPACES|PID_NS|NET_NS|ANDROID_BINDER_IPC|ANDROID_BINDERFS|SECURITY_SELINUX|SECURITY_APPARMOR)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
   --customize-hook='mkdir -p "'"$out"'/modules" && cp -a "$1"/usr/lib/modules/* "'"$out"'/modules/"' \
   --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
   resolute "$root" \

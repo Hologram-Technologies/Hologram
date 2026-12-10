@@ -48,7 +48,19 @@ jobs:
           grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
       - name: The tools that make an Ubuntu root
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap ubuntu-keyring e2fsprogs zstd xz-utils b3sum jq
+      # The root is the same for the same inputs (root.sh: Canonical's snapshot at one instant, fixed times and seeds),
+      # so a root already built from these files is taken back instead of built again: a run that changes only the
+      # engine, the tests or this file starts at the boot, and does not wait on snapshot.ubuntu.com. A run that makes
+      # a release always builds its own.
+      - name: A root already built from these inputs
+        id: root
+        if: ${{ !(inputs.publish == 'yes' || contains(github.event.head_commit.message, '[publish ubuntu image]')) }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ubuntu
+          key: ubuntu-root-${{ hashFiles('shell/machine/ubuntu/**', 'shell/machine/debian/net/**', 'shell/plymouth/**') }}
       - name: Ubuntu 26.04's root and kernel
+        if: steps.root.outputs.cache-hit != 'true'
         working-directory: shell
         run: |
           # The splash's frames at a plymouthd screen's size, from the same source as the website's.
@@ -58,13 +70,33 @@ jobs:
           sudo chown -R "$USER" "$RUNNER_TEMP/ubuntu"
           du -h --apparent-size "$RUNNER_TEMP/ubuntu/disk.img" "$RUNNER_TEMP/ubuntu/root.tar"
           du -h "$RUNNER_TEMP/ubuntu/disk.img"
+      - name: Keep the root for the next run with the same inputs
+        if: steps.root.outputs.cache-hit != 'true' && steps.root.outputs.cache-primary-key != ''
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ubuntu
+          key: ${{ steps.root.outputs.cache-primary-key }}
+      - name: Which root this run boots
+        run: |
+          echo "root taken back from an earlier run: ${{ steps.root.outputs.cache-hit == 'true' }}"
+          ls -l "$RUNNER_TEMP/ubuntu" | head -20
+      # The engine and its guest agent are named by the commit they are built from, so a run at a commit already built
+      # takes them back and builds nothing.
+      - name: An engine already built at this commit
+        id: hv
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/bin
+          key: hv-${{ runner.os }}-${{ runner.arch }}-rust1.95-${{ env.HV_COMMIT }}
       - name: hologram-hv at the app's pin
+        if: steps.hv.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with:
           repository: Hologram-Technologies/hologram-compute
           ref: ${{ env.HV_COMMIT }}
           path: hc
       - name: Build hv and its guest agent
+        if: steps.hv.outputs.cache-hit != 'true'
         working-directory: hc
         run: |
           rustup toolchain install 1.95 --profile minimal
@@ -73,6 +105,12 @@ jobs:
           install -D target/release/hv "$RUNNER_TEMP/bin/hv"
           install -D target/x86_64-unknown-linux-gnu/release/hologram-hv-agent "$RUNNER_TEMP/bin/agent"
           ls -l "$RUNNER_TEMP/bin"
+      - name: Keep the engine for the next run at the same commit
+        if: steps.hv.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/bin
+          key: ${{ steps.hv.outputs.cache-primary-key }}
       - name: Import by κ
         run: |
           cd "$RUNNER_TEMP/ubuntu"
