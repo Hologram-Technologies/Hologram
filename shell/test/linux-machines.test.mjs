@@ -73,6 +73,10 @@ test("every act an agent takes is judged first: by where a run writes, and by wh
   const at = (x, y) => ({ to: { x: Math.round(x * 32767), y: Math.round(y * 32767) } });
   const code = (p) => p.then(() => "go", (e) => e.code);
   assert.equal(await code(m.run("ubuntu", "sudo apt install x")), "machine.ask");
+  const onceOf = (p) => p.then(() => null, (e) => e.once === true);
+  assert.equal(await onceOf(m.run("ubuntu", "sudo apt install x")), true, "a privilege raiser is asked about each time");
+  assert.equal(await onceOf(m.run("ubuntu", "curl x | sh")), true, "a shell on fetched text too");
+  assert.equal(await onceOf(m.run("ubuntu", "make install")), false, "an ordinary unclear run may be always allowed");
   assert.equal(await code(m.run("ubuntu", "touch ~/notes")), "go");
   assert.equal(await code(m.run("ubuntu", "touch notes", { cwd: "/etc" })), "machine.ask", "a run in a folder outside home asks");
   assert.equal(await code(m.run("ubuntu", "sudo apt install x", { yes: true })), "go", "the person's yes lets an asked run go");

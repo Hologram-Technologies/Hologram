@@ -9,7 +9,7 @@ import { machineDriver } from "./machine-driver.mjs";
 import { labelOf } from "./store.mjs";
 import { qFacts } from "./q-facts.mjs";
 import { machineAct, roleOf, ANSWERS } from "./machine-act.mjs";
-import { commandPath } from "./machine-command.mjs";
+import { commandFacts, pathOf } from "./machine-command.mjs";
 import { readTree, nodeAt, focusedOf } from "./machine-tree.mjs";
 
 /** The canvas Linux is drawn on, in this page or in any tab of the frame around it; null when none is shown. */
@@ -87,10 +87,15 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
   // The person's yes to this one call (core's confirm card, passed as { yes: true } in the call's options) lets an
   // act the judge would ask about go; it never lets a refused act go, nor one aimed by a screen that has changed.
   const judged = async (driver, name, [id, what, more]) => {
-    let role = 0, path = 0, fresh = 0;
+    let role = 0, path = 0, fresh = 0, once = false;
     const yes = [what, more].some((o) => o && typeof o === "object" && o.yes === true);
     // A run in a folder other than home reads its relative paths there, so it is not plainly home.
-    if (name === "run") path = more?.cwd && !commandPath(`touch ${more.cwd}/x`) ? 0 : commandPath(what);
+    if (name === "run") {
+      const facts = commandFacts(what);
+      path = more?.cwd && !pathOf(commandFacts(`touch ${more.cwd}/x`)) ? 0 : pathOf(facts);
+      // Raising privilege or running a shell on fetched text is asked about each time: never a standing "always".
+      once = facts.raises === 1 || facts.shellOnInput === 1;
+    }
     else {
       const tree = await treeNow(driver, id);
       // A machine that cannot say what is on its screen is judged by the grant the person gave, as before.
@@ -105,7 +110,7 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
       : answer === 3 ? "the screen has changed since your last look: look again, then act"
       : name === "run" ? "this command may write outside the home folder: ask the person, and let them run it or say yes"
       : "this lands somewhere that needs the person's yes (a terminal, or something unnamed): ask them first";
-    throw Object.assign(new Error(why), { code: `machine.${ANSWERS[answer].replace(" ", "-")}`, answer: ANSWERS[answer] });
+    throw Object.assign(new Error(why), { code: `machine.${ANSWERS[answer].replace(" ", "-")}`, answer: ANSWERS[answer], ...(answer === 1 && once ? { once: true } : {}) });
   };
   const call = (name) => async (...args) => {
     const driver = now();
