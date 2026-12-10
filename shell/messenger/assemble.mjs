@@ -377,3 +377,21 @@ await writeFile(join(here, "carried.json"), JSON.stringify({ source: { repositor
   engine: { repository: "UOR-Foundation/uor-comms", ...pin, licence: "MIT OR Apache-2.0", vendored: "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)" },
   rules: named, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
 console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.slice(0, 12), hostsStillNamedInThePage: outside });
+
+// The page is served alone at an origin of its own, where only view/ is served. So view/ is made whole: the engine, the
+// rules archive, the runtime and the pinned identity frame are copied in beside the page, and the page names them there.
+// Each is still checked as before when the page loads them (the engine against its manifest, the archive and the frame
+// against their pinned hashes).
+{
+  const js = join(here, "view", "messenger.js"), moves = [['new URL("../engine/", document.baseURI)', 'new URL("./engine/", document.baseURI)'], ['new URL("../app.holo", HOME)', 'new URL("./app.holo", HOME)'],
+    ['import("../worker-runtime/index.mjs")', 'import("./worker-runtime/index.mjs")'], ["new URL(`../../frame/published/${PRFRAME}/prism-frame.mjs`, HOME)", "new URL(`./frame/${PRFRAME}/prism-frame.mjs`, HOME)"]];
+  let s = await readFile(js, "utf8");
+  for (const [a, b] of moves) { const n = s.split(a).length - 1; if (n < 1) throw new Error("view/ cannot be made whole: not found " + a); s = s.split(a).join(b); }
+  await writeFile(js, s);
+  for (const d of ["engine", "worker-runtime", "frame"]) await rm(join(here, "view", d), { recursive: true, force: true });
+  await cp(join(here, "engine"), join(here, "view", "engine"), { recursive: true });
+  await cp(join(here, "worker-runtime"), join(here, "view", "worker-runtime"), { recursive: true });
+  await cp(join(here, "app.holo"), join(here, "view", "app.holo"));
+  await cp(join(here, "..", "frame", "published"), join(here, "view", "frame"), { recursive: true });   // the frame, its panels, the Prism ID module and backdrops: the frame still fetches its panels from the host it was built for (see README)
+  if (/\.\.\/(engine|app\.holo|worker-runtime|\.\.\/frame)/.test(s)) throw new Error("view/ still names a part outside it");
+}
