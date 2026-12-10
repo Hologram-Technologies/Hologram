@@ -19,6 +19,11 @@ env:
   TAURI_CLI: 2.10.1
   CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
+# A pull request's newer head takes the place of the run of the head before it.
+concurrency:
+  group: desktop-bench-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   bench:
     name: bench, ${{ matrix.os }}

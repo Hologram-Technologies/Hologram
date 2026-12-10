@@ -16,13 +16,53 @@ on:
 permissions:
   contents: read
 
+# A pull request's newer head takes the place of the run of the head before it. On main every push finishes.
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: never
   RUST_TOOLCHAIN: 1.97.1
   TAURI_CLI: 2.10.1
 
 jobs:
+  # Inputs (the paths the filter above names) a run already built whole: nothing is built again, on a pull request or
+  # a push to main (.github/actions/kappa-pass). A request always builds.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          scope: mobile
+          paths: |
+            desktop-tauri
+            .github/workflows/mobile.yml
+            .github/ci-kappa.mjs
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PASSED: ${{ steps.k.outputs.passed }}
+        run: |
+          if [ "$EVENT" != workflow_dispatch ] && [ -n "$PASSED" ]; then
+            echo build=false >> "$GITHUB_OUTPUT"; echo "These inputs were built whole in run $PASSED: nothing is built again." | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo build=true >> "$GITHUB_OUTPUT"; fi
+
   android:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.build == 'true' }}
     name: android, the app
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -92,6 +132,8 @@ jobs:
 
   ios:
     name: ios, the core
+    needs: [plan]
+    if: ${{ needs.plan.outputs.build == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
@@ -119,3 +161,17 @@ jobs:
           cargo build --release --locked --lib --target aarch64-apple-ios
           cargo build --release --locked --lib --target aarch64-apple-ios-sim
           ls -l target/aarch64-apple-ios/release/libhologram_desktop_lib.a | tee -a "$GITHUB_STEP_SUMMARY"
+
+  mark:
+    name: mark the whole build
+    needs: [plan, android, ios]
+    if: ${{ needs.android.result == 'success' && needs.ios.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: mkdir -p pass && echo "${{ needs.plan.outputs.mark }}" > pass/mark
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ needs.plan.outputs.mark }}
+          path: pass/mark
+          retention-days: 90

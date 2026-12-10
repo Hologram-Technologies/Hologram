@@ -1,0 +1,41 @@
+# Whether a job's exact inputs already passed: the κ of the paths it reads (.github/ci-kappa.mjs --scope), and the run
+# that kept the mark of a whole pass on that κ, an artifact named <scope>-pass-<κ hex>. The same mark shell-test.yml
+# keeps for the whole tree, cut to the paths one workflow reads. Needs a checkout and `actions: read`.
+name: kappa pass
+description: The scoped κ of a job's inputs, and the run that already passed them whole, if any.
+inputs:
+  scope:
+    description: The job's name in the mark (lower case, digits, hyphens).
+    required: true
+  paths:
+    description: The paths it reads, one per line; the workflow's own path filter, without globs.
+    required: true
+outputs:
+  kappa:
+    description: blake3:<hex>
+    value: ${{ steps.k.outputs.kappa }}
+  mark:
+    description: The artifact name a whole pass keeps, <scope>-pass-<hex>.
+    value: ${{ steps.k.outputs.mark }}
+  passed:
+    description: The id of the run that kept the mark, or empty.
+    value: ${{ steps.k.outputs.passed }}
+runs:
+  using: composite
+  steps:
+    - id: k
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SCOPE: ${{ inputs.scope }}
+        PATHS: ${{ inputs.paths }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        mapfile -t paths < <(printf '%s\n' "$PATHS" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$')
+        kappa=$(node .github/ci-kappa.mjs --scope "$SCOPE" "${paths[@]}")
+        mark="$SCOPE-pass-${kappa#blake3:}"
+        passed=$(gh api "repos/$REPO/actions/artifacts?name=$mark&per_page=5" \
+          --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id // empty' || true)
+        printf 'kappa=%s\nmark=%s\npassed=%s\n' "$kappa" "$mark" "$passed" >> "$GITHUB_OUTPUT"
+        echo "κ of $SCOPE: $kappa${passed:+, passed whole in run $passed}" >> "$GITHUB_STEP_SUMMARY"

@@ -20,26 +20,100 @@ on:
 permissions:
   contents: read
 
+# A pull request's newer head takes the place of the run of the head before it: five installers for a head nobody
+# will merge hold five runners (one of them macOS) that other pull requests queue behind. On main every push finishes.
+concurrency:
+  group: desktop-tauri-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: never
   RUST_TOOLCHAIN: 1.97.1
   TAURI_CLI: 2.10.1
 
 jobs:
+  # What this run builds, decided before a runner that costs anything starts (.github/actions/kappa-pass):
+  # - inputs (every path the filter above names) a run already built whole on all five platforms: nothing, on a pull
+  #   request or a push to main. A tag or a request always builds, since a tag publishes what it builds.
+  # - a pull request whose native inputs (the Rust core, its window model, this workflow) all five platforms already
+  #   built whole, so only the shell release inside it changed: Linux x86-64 alone, which builds the release, the
+  #   installer and opens it. Platform-specific breakage lives in the native code, which did not change. Main builds
+  #   all five on merge.
+  # - anything else: all five.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      whole: ${{ steps.plan.outputs.whole }}
+      mark: ${{ steps.all.outputs.mark }}
+      native-mark: ${{ steps.native.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: all
+        uses: ./.github/actions/kappa-pass
+        with:
+          scope: desktop-tauri
+          paths: |
+            desktop-tauri
+            shell
+            ui/app/src/HologramWindow.lex.tex
+            ui/app/src/HologramBrowser.lex.tex
+            .github/workflows/desktop-tauri.yml
+            .github/ci-kappa.mjs
+      - id: native
+        uses: ./.github/actions/kappa-pass
+        with:
+          scope: desktop-native
+          paths: |
+            desktop-tauri
+            ui/app/src/HologramWindow.lex.tex
+            ui/app/src/HologramBrowser.lex.tex
+            .github/workflows/desktop-tauri.yml
+            .github/ci-kappa.mjs
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PASSED: ${{ steps.all.outputs.passed }}
+          NATIVE_PASSED: ${{ steps.native.outputs.passed }}
+        # `stable` is the name the site downloads; `probe` is whether the runner can run what was built.
+        run: |
+          linux='{"os":"linux","runner":"ubuntu-24.04","bundles":"appimage","target":"x86_64-unknown-linux-gnu","stable":"Hologram-linux-x86_64.AppImage","probe":true}'
+          all='[{"os":"windows","runner":"windows-latest","bundles":"nsis","target":"x86_64-pc-windows-msvc","stable":"Hologram-win-x64.exe","probe":true},
+            {"os":"windows-arm64","runner":"windows-latest","bundles":"nsis","target":"aarch64-pc-windows-msvc","stable":"Hologram-win-arm64.exe","probe":false},
+            {"os":"macos","runner":"macos-latest","bundles":"dmg","target":"universal-apple-darwin","stable":"Hologram-mac-universal.dmg","probe":true},
+            '"$linux"',
+            {"os":"linux-arm64","runner":"ubuntu-24.04-arm","bundles":"appimage","target":"aarch64-unknown-linux-gnu","stable":"Hologram-linux-arm64.AppImage","probe":true}]'
+          skippable=false
+          if [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; then skippable=true; fi
+          if [ "$skippable" = true ] && [ -n "$PASSED" ]; then
+            build=false; whole=false; matrix="[$linux]"; why="These inputs were built whole on all five platforms in run $PASSED: nothing is built again."
+          elif [ "$EVENT" = pull_request ] && [ -n "$NATIVE_PASSED" ]; then
+            build=true; whole=false; matrix="[$linux]"; why="The native code was built whole in run $NATIVE_PASSED; only the shell release changed: Linux x86-64 alone."
+          else
+            build=true; whole=true; matrix=$(printf '%s' "$all" | tr -d '\n'); why="All five platforms."
+          fi
+          { echo "build=$build"; echo "whole=$whole"; echo "matrix=$(printf '%s' "$matrix" | tr -d '\n ')"; } >> "$GITHUB_OUTPUT"
+          echo "$why" | tee -a "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.build == 'true' }}
     name: installer, ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # `stable` is the name the site downloads; `probe` is whether the runner can run what was built.
-          - { os: windows, runner: windows-latest, bundles: nsis, target: x86_64-pc-windows-msvc, stable: Hologram-win-x64.exe, probe: true }
-          - { os: windows-arm64, runner: windows-latest, bundles: nsis, target: aarch64-pc-windows-msvc, stable: Hologram-win-arm64.exe, probe: false }
-          - { os: macos, runner: macos-latest, bundles: dmg, target: universal-apple-darwin, stable: Hologram-mac-universal.dmg, probe: true }
-          - { os: linux, runner: ubuntu-24.04, bundles: appimage, target: x86_64-unknown-linux-gnu, stable: Hologram-linux-x86_64.AppImage, probe: true }
-          - { os: linux-arm64, runner: ubuntu-24.04-arm, bundles: appimage, target: aarch64-unknown-linux-gnu, stable: Hologram-linux-arm64.AppImage, probe: true }
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -116,6 +190,27 @@ jobs:
             desktop-tauri/src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
             desktop-tauri/src-tauri/stable/*
           if-no-files-found: error
+
+  # The mark of a build of all five platforms on these inputs, and on their native part: any later run on the same
+  # inputs, a re-push, a rebased head, main after a squash merge, finds it (plan) and builds nothing.
+  mark:
+    name: mark the whole build
+    needs: [plan, build]
+    if: ${{ needs.plan.outputs.whole == 'true' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: mkdir -p pass && echo "${{ needs.plan.outputs.mark }}" > pass/mark
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ needs.plan.outputs.mark }}
+          path: pass/mark
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ needs.plan.outputs.native-mark }}
+          path: pass/mark
+          retention-days: 90
 
   release:
     name: attach to the release
