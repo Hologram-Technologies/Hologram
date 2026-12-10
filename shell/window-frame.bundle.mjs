@@ -14025,7 +14025,7 @@ ${state}`));
     "div",
     { id: "home", hidden: "" },
     el("div", { class: "top" }, dial, greet),
-    el("div", { class: "quicks" }, quick(words("Browser"), () => openKind(KIND4.browser)), quick(words("Machines"), () => openKind(KIND4.linux)), quick(words("Search"), () => send(ON.palette)), quick(words("Settings"), () => send(ON.settings))),
+    el("div", { class: "quicks" }),
     tiles,
     dots
   );
