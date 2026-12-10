@@ -37,5 +37,9 @@ export const fromMessenger = (event, frame, origin) => Boolean(frame && origin &
 /** Where a post to the page may go: its exact origin, or "*" once it has been heard with origin "null" (only then). */
 export const messengerTarget = (origin, heardNull) => (heardNull && origin?.startsWith("hologram://") ? "*" : origin);
 
-/** The iframe's sandbox: scripts and its own origin (its storage and its workers), forms, and nothing that reaches the top. */
-export const MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms";
+/**
+ * The iframe's sandbox: scripts and its own origin (its storage and its workers), forms, and popups that leave the
+ * sandbox, so a message's link opens as a new window, which the app hands to the person's own browser (an https
+ * address; anything else is refused by the app's judge). Nothing reaches the top: the frame stays where it is.
+ */
+export const MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";

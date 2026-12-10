@@ -47,4 +47,6 @@ test("the frame's sandbox keeps the page's own storage and workers, and gives it
   const flags = MESSENGER_SANDBOX.split(" ");
   for (const f of ["allow-scripts", "allow-same-origin"]) assert.ok(flags.includes(f), f);
   assert.ok(!flags.some((f) => f.startsWith("allow-top-navigation")), "no top navigation");
+  for (const f of ["allow-popups", "allow-popups-to-escape-sandbox"]) assert.ok(flags.includes(f), `${f}: a message's link opens in a new window, which the app hands to the person's browser`);
+  assert.deepEqual(flags.filter((f) => !["allow-scripts", "allow-same-origin", "allow-forms", "allow-popups", "allow-popups-to-escape-sandbox"].includes(f)), [], "nothing more");
 });

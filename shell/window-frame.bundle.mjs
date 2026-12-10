@@ -12899,7 +12899,7 @@ function messengerAt(shellOrigin, theme = "dark") {
 }
 var fromMessenger = (event, frame2, origin) => Boolean(frame2 && origin && event?.source && event.source === frame2.contentWindow && (event.origin === origin || event.origin === "null" && origin.startsWith("hologram://")));
 var messengerTarget = (origin, heardNull) => heardNull && origin?.startsWith("hologram://") ? "*" : origin;
-var MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms";
+var MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";
 
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE, size: SIZE2 } = FRAME_CODES;
