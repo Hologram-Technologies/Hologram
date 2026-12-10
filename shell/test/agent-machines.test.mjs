@@ -75,7 +75,8 @@ test("with a network grant: a cluster is formed, a Deployment applied, its Pods 
 
 test("with a read or a write grant every changing call is refused by name, and nothing is made", async () => {
   const changing = Object.entries(MACHINE_TOOLS).filter(([, row]) => row.effect !== "read").map(([name]) => name);
-  assert.deepEqual(changing.sort(), ["cluster.add", "cluster.apply", "cluster.create", "cluster.remove", "machine.run"]);
+  // Control (machine.type, key, point) is refused by any class, with or without the person's yes: its own test is below.
+  assert.deepEqual(changing.sort(), ["cluster.add", "cluster.apply", "cluster.create", "cluster.remove", "machine.key", "machine.point", "machine.run", "machine.type"]);
   for (const allowed of ["read", "write"]) {
     const d = driver();
     const t = await tools(d);
