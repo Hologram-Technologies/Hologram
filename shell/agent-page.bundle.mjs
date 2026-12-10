@@ -18187,14 +18187,14 @@ var DRIVE_TOOLS = Object.freeze({
 var driveTable = async ({ target, action, destination, mode, listed, session, secret }) => {
   if (target === "other") return "refuse";
   if (secret === "yes") return "refuse";
-  if (mode === "own") return "do";
+  if (mode === "own") return action === "navigate" && session === "tainted" ? "ask" : "do";
   if (action === "navigate" && destination === "other") return "refuse";
   if (action === "navigate" && destination === "granted" && session === "tainted") return "ask";
   if (mode === "manual") return "ask";
   if (mode === "allowlist" && listed === "no") return "ask";
   return "do";
 };
-var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" ? "auto" : runMode === "everything" ? "own" : "manual";
+var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual";
 function withDriveTools(tools, { decide = driveTable, view, mode = () => "ask", allowlist = () => [], isSecret = () => false }) {
   const own = (name) => Object.hasOwn(DRIVE_TOOLS, name);
   let lastRead = null;

@@ -142,6 +142,7 @@ process.mjs
 project.html
 project.mjs
 q
+q-skills.mjs
 q.mjs
 qr.mjs
 receipt.mjs
