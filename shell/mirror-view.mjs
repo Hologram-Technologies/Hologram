@@ -5,6 +5,7 @@
 // this document's own policy allows only its own script. A press, typing or scrolling is sent to the engine, which
 // does it as the person's browser, and the change comes back as the next frame.
 import { labelOf } from "./store.mjs";
+import { deviceOf, drawerFor, gridOf, sceneReceiver, tileStore } from "./kappa-scene.mjs";
 
 const enc = new TextEncoder();
 const SVG = "http://www.w3.org/2000/svg";
@@ -68,7 +69,7 @@ function patch(node, label, ns) {
   return node;
 }
 function patchChildren(parent, kids, ns) {
-  const have = [...parent.childNodes];
+  const have = [...parent.childNodes].filter((n) => n !== layer);
   kids.forEach((label, i) => {
     const at = have[i];
     if (!at) parent.appendChild(build(label, ns));
@@ -90,13 +91,14 @@ function draw() {
   // The page's head and body (and any text between), in the same order the host counts them, so a press's path
   // names the same node in the engine. The first frame replaces this document's own head and body.
   patchChildren(doc, kids, null);
+  if (doc.lastChild !== layer) doc.appendChild(layer); // last, so no drawn node's place moves
   const sheets = JSON.stringify(adopted);
   if (sheets !== drawnSheets) { drawnSheets = sheets; document.adoptedStyleSheets = adopted.map((css) => { const s = new CSSStyleSheet(); try { s.replaceSync(css); } catch {} return s; }); }
   labelOfNode.set(doc, top);
 }
 
 // ---- the stream
-const sizeNow = () => `w=${innerWidth}&h=${innerHeight}`;
+const sizeNow = () => `w=${innerWidth}&h=${innerHeight}&dpr=${devicePixelRatio}`;
 const stream = new EventSource(`${location.origin}/mirror/stream?url=${encodeURIComponent(want)}&${sizeNow()}`);
 stream.addEventListener("refused", (event) => tell({ refused: JSON.parse(event.data) }));
 stream.onmessage = (event) => {
@@ -119,7 +121,54 @@ stream.onmessage = (event) => {
   tell({ url, title: frame.title, frame: { pieces: fresh.length, bytes: event.data.length, checkMs: +stat.checkMs.toFixed(1), drawMs: +stat.drawMs.toFixed(1), captureMs: frame.captureMs, nameMs: frame.nameMs, behindMs: Date.now() - frame.at }, total: { ...stat, held: held.size } });
 };
 const tell = (m) => { try { parent.postMessage({ type: "hologram.mirror", ...m }, location.origin); } catch {} };
-globalThis.mirror = { stat, held, get root() { return root; } };
+
+// ---- picture regions (canvas, video, frames from other sites) as tiles named by BLAKE3 (mirror-tiles.mjs). Each
+// region has its own receiver: a record is drawn only if every tile it sends hashes to its name and the region's root
+// after it is the one the record names. The tiles are kept by name, so a tile seen before comes as a name only. They
+// are drawn by the device's GPU where it has one (WebGPU, else WebGL), at the engine's full pixel density.
+const layer = document.createElement("holo-tiles");
+layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647;display:block";
+const tileKeep = tileStore(4096);
+const regions = new Map(); // id -> { canvas, pw, ph, receiver, drawer, chain }
+const tstat = { records: 0, sent: 0, held: 0, refused: 0, drawMs: 0, drawer: "" };
+let drawPath = 1;
+const forcedDraw = Number(new URLSearchParams(location.search).get("draw")) || 0;
+// WebGL until the WebGPU drawer is checked here (it drew black in a test); ?draw=3 tries it.
+if (forcedDraw) drawPath = forcedDraw; else deviceOf().then((d) => { drawPath = d.gl ? 2 : 1; }).catch(() => {});
+const bytesOf = (b64) => { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i); return out; };
+stream.addEventListener("tiles", (event) => {
+  const m = JSON.parse(event.data);
+  if (m.regions) { for (const [id, r] of regions) if (!m.regions.includes(id)) { r.canvas.remove(); r.drawer?.stop?.(); regions.delete(id); } return; }
+  const { id, x, y, w, h, pw, ph } = m.at;
+  let r = regions.get(id);
+  if (!r || r.pw !== pw || r.ph !== ph) {
+    if (r) { r.canvas.remove(); r.drawer?.stop?.(); }
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:fixed;pointer-events:auto;image-rendering:auto";
+    layer.appendChild(canvas);
+    const grid = gridOf(pw, ph);
+    r = { canvas, pw, ph, grid, receiver: null, drawer: null, chain: drawerFor(drawPath, canvas, pw, ph, grid, 4096).then((d) => { r.drawer = d; tstat.drawer = d.kind; }) };
+    regions.set(id, r);
+  }
+  Object.assign(r.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+  if (!m.record) return;
+  const bytes = bytesOf(m.record);
+  r.chain = r.chain.then(() => {
+    if (m.seq === 0 || !r.receiver) r.receiver = sceneReceiver(r.grid.cols, r.grid.rows, tileKeep);
+    const t0 = performance.now();
+    try {
+      const out = r.receiver.take(bytes);
+      for (const d of out.drawn) r.drawer.draw(d.index, d.tile);
+      r.drawer.present?.();
+      tstat.records += 1; tstat.sent += out.sent; tstat.held += out.held; tstat.drawMs = performance.now() - t0;
+    } catch (error) {
+      tstat.refused += 1;
+      r.receiver = null;
+      act({ kind: "tiles-reset" });
+    }
+  });
+});
+globalThis.mirror = { stat, held, tiles: tstat, tileKeep, regions, get root() { return root; } };
 
 // ---- the person's acts, sent to the engine
 const act = (a) => fetch(`${location.origin}/mirror/act`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) }).catch(() => {});
@@ -137,6 +186,7 @@ function pathOf(node) {
 const target = (event) => event.composedPath().find((n) => n.nodeType === 1) ?? event.target;
 document.addEventListener("click", (event) => {
   const el = target(event);
+  if (layer.contains(el)) { event.preventDefault(); act({ kind: "point", x: event.clientX, y: event.clientY }); return; }
   const field = el.closest?.("input, textarea, select, [contenteditable]");
   if (!field || el.type === "checkbox" || el.type === "radio" || el.type === "submit" || el.type === "button") event.preventDefault();
   const path = pathOf(el);

@@ -73,4 +73,20 @@
     return out;
   };
   window.__holoNode = (i) => nodeOf.get(i)?.deref() ?? null;
+  // The picture regions on screen: a canvas, a video, or a frame from another site, as much of each as is in view, in
+  // CSS pixels of the screen. They are sent as tiles (mirror-tiles.mjs), since what they show is not markup.
+  window.__holoRegions = () => {
+    const out = [];
+    for (const el of document.querySelectorAll('canvas, video, iframe, embed, object')) {
+      const r = el.getBoundingClientRect();
+      const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top));
+      const w = Math.min(innerWidth, Math.ceil(r.right)) - x, h = Math.min(innerHeight, Math.ceil(r.bottom)) - y;
+      if (w < 8 || h < 8) continue;
+      const s = getComputedStyle(el);
+      if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) continue;
+      out.push({ id: id(el), x, y, w, h });
+      if (out.length >= 12) break;
+    }
+    return out;
+  };
 })();

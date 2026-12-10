@@ -1,7 +1,8 @@
 // mirror-host.mjs: a real browser engine on the person's own machine, whose pages Hologram shows as they are drawn.
 // node mirror-host.mjs [port] [shell dir]. It serves the shell (so the mirror view and the stream share one origin) and:
 //   GET  /mirror/stream?url=…&w=…&h=…  a stream (server-sent events) of frames: { root, nodes, url, title, at }
-//   POST /mirror/act                    { kind: "open" | "click" | "fill" | "key" | "scroll" | "back" | "forward", … }
+//   POST /mirror/act                    { kind: "open" | "click" | "point" | "fill" | "key" | "scroll" | "back" | "forward", … }
+// Picture regions (canvas, video, frames from other sites) come on the same stream as "tiles" events (mirror-tiles.mjs).
 // The engine loads each page as the person's own browser would: its scripts run there, with its own profile (sign-ins
 // the person makes stay), under its ordinary name. Nothing here hides what it is, solves a challenge or gets past a
 // gate: a site that refuses it is shown refusing. The page as drawn is read by mirror-capture.js, cut to what may be
@@ -15,6 +16,7 @@ import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { labelOf } from "./store.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
+import { mirrorTiles } from "./mirror-tiles.mjs";
 
 const port = Number(process.argv[2] ?? 8781);
 const root = resolve(process.argv[3] ?? fileURLToPath(new URL(".", import.meta.url)));
@@ -99,7 +101,12 @@ function idAt(path, rootId) {
 
 // ---- the engine
 await mkdir(profile, { recursive: true });
-const context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 800 } });
+// The engine draws at twice the CSS pixel density (HOLOGRAM_MIRROR_SCALE to change it), so a picture region is read
+// as sharp as a high-density screen shows it.
+const scale = Math.max(1, Math.min(3, Number(process.env.HOLOGRAM_MIRROR_SCALE ?? 2)));
+const context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale,
+  // The device's own GPU draws the engine's pages (WebGL, video), as it does in the person's browser.
+  args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", "--enable-gpu-rasterization", "--enable-zero-copy"] });
 await context.addInitScript(capture);
 const page = context.pages()[0] ?? (await context.newPage());
 // Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
@@ -107,6 +114,22 @@ const page = context.pages()[0] ?? (await context.newPage());
 for (const e of ["domcontentloaded", "load"]) page.on(e, () => setTimeout(() => look(true), 0));
 let current = { root: null, rootId: null, url: "about:blank", title: "", at: 0 };
 const viewers = new Set();
+
+let cdp = null;
+let density = 1; // the viewer's own pixels per CSS pixel: picture regions are read at that sharpness, up to 3
+const tiles = mirrorTiles({
+  regionsOf: () => page.evaluate(() => (window.__holoRegions ? window.__holoRegions() : [])),
+  // Straight from the engine's compositor, encoded for speed; a PNG is lossless, so every pixel is the one drawn.
+  shoot: async (clip) => { cdp ??= await context.newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: density }, optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false }); return Buffer.from(data, "base64"); },
+  tell: (viewer, m) => viewer.res.write(`event: tiles\ndata: ${JSON.stringify(m)}\n\n`),
+});
+(async function tileLoop() {
+  for (;;) {
+    const t0 = performance.now();
+    try { await tiles.step(viewers); } catch {}
+    await new Promise((r) => setTimeout(r, Math.max(4, 16 - (performance.now() - t0))));
+  }
+})();
 
 async function look(force = false) {
   const t0 = performance.now();
@@ -165,6 +188,8 @@ async function act(a) {
     case "key": return page.keyboard.press(String(a.key));
     case "size": return page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) });
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
+    case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
+    case "tiles-reset": { tiles.reset(); for (const v of viewers) v.tileNames?.clear(); return null; }
     case "fill": { const el = await element(a.path); if (!el) return null; return el.fill(String(a.value ?? ""), { timeout: 3000 }).catch(() => null); }
     default: throw Object.assign(new Error("not an act"), { status: 400 });
   }
@@ -178,9 +203,11 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       const viewer = { res, held: new Set() };
       viewers.add(viewer);
+      tiles.reset();
       req.on("close", () => viewers.delete(viewer));
       const w = Number(u.searchParams.get("w")), h = Number(u.searchParams.get("h"));
       if (w && h) await act({ kind: "size", w, h });
+      density = Math.max(1, Math.min(3, Number(u.searchParams.get("dpr")) || 1));
       const want = u.searchParams.get("url");
       if (want && https(want) && want !== current.url) await open(want).catch((e) => res.write(`event: refused\ndata: ${JSON.stringify(String(e.message))}\n\n`));
       else if (current.root) send(viewer);
@@ -195,7 +222,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(204).end();
       return;
     }
-    if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, named: pieces.size, url: current.url })); return; }
+    if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, named: pieces.size, url: current.url, tiles: tiles.stat })); return; }
     const path = resolve(join(root, decodeURIComponent(u.pathname === "/" ? "/index.html" : u.pathname)));
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     const bytes = await readFile(path);
