@@ -9614,7 +9614,9 @@ var opening = (async () => {
   return kernel;
 })();
 opening.then(() => self.postMessage({ ready: true }), (error) => self.postMessage({ failed: failure(error) }));
-self.onmessage = async ({ data: { id, word = "desk", line } }) => {
+self.onmessage = async ({ data }) => {
+  if (data.open) return;
+  const { id, word = "desk", line } = data;
   try {
     self.postMessage({ id, answer: await (await opening).ask(word, line) });
   } catch (error) {
