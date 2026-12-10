@@ -124,6 +124,10 @@ async function start(project, { github = null } = {}) {
     const here = await fetch(`http://holospace-zone.${location.host}/__holospace-sw.js`, { cache: "no-cache", signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false);
     if (here) zones = [location.host];
   }
+  // Inside the desktop app the app itself answers every other name with the preview files: hologram://<name>.localhost
+  // on macOS and Linux, http://hologram.<name>.localhost on Windows and Android (desktop-tauri's hosts rule).
+  if (!zones.length && location.protocol === "hologram:" && location.hostname === "localhost") zones = [{ zone: "localhost", scheme: "hologram" }];
+  if (!zones.length && location.protocol === "http:" && location.host === "hologram.localhost") zones = [{ zone: "localhost", scheme: "http", prefix: "hologram." }];
   container = await WebContainer.boot(zones.length ? { preview: { zones } } : {});
   container.on("error", ({ message }) => say(`\n${message}\n`));
   container.on("server-ready", (port, url) => { ui.server = { port, url }; status.textContent = `server on port ${port}`; describePreview(); });
@@ -134,6 +138,7 @@ async function start(project, { github = null } = {}) {
     const report = await container.holospace.importGitHub(github);
     title.textContent = `${report.owner}/${report.repo}`;
     project = { title: title.textContent, template: "node", files: {} };
+    if (report.kappa) say(`κ ${report.kappa}\n`);
     say(`imported ${report.files} files of ${report.owner}/${report.repo} at ${report.via === "jsdelivr" ? `${report.commit}, read from jsDelivr (GitHub's hourly limit is used up)` : report.commit.slice(0, 7)}\n`);
   } else {
     title.textContent = project.title || "Holospace project";
