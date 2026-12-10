@@ -1583,6 +1583,7 @@ function devices(h, store, initial) {
     $("relay-url").value = setting.relay ?? "";
     $("stun-on").checked = setting.stun !== false;
     const reached = sync?.peers() ?? [];
+    machines?.paint();
     say("devices-state", sync === null ? "" : reached.length === 0 ? "No other device of yours is here now." : reached.map((p) => `${p.device.slice(7, 19)}… ${p.path === "direct" ? "direct" : p.path === "relay" ? "relayed" : p.path === "off" ? "not reached (relaying is off)" : "connecting"}`).join("; "));
   };
   const admit = async (bytes, label) => (await h.kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
@@ -1591,6 +1592,9 @@ function devices(h, store, initial) {
     sign: (bytes) => frame.sign(bytes),
     verify: async (delegation, options) => (await frame.panels()).verifySession(delegation, options),
   };
+  // Linux on the person's devices (machine-share-panel.mjs): drawn once sync has started, loaded only then.
+  let machines = null;
+  const machinesUp = () => { if (machines || !$("machine-share")) return; import("./machine-share-panel.mjs").then(({ startMachineSharePanel }) => { machines ??= startMachineSharePanel({ root: $("machine-share"), devices: { ports, peers: () => sync?.peers() ?? [], linkTo: (device) => sync?.linkTo(device) ?? null } }); }).catch(() => {}); };
   let syncFor = null; // the Prism ID the running sync is for: joining another id starts it again, on that id's channel
   // One start at a time: the frame's account change and the page's own start may come together.
   let starting = Promise.resolve(null);
@@ -1611,6 +1615,7 @@ function devices(h, store, initial) {
     made.on("peer", paint);
     made.on("received", (event) => { received.push(event); paint(); });
     try { await made.start(); } catch (error) { if (sync === made) { sync = null; syncFor = null; } throw error; }
+    machinesUp();
     paint();
     return made;
   };

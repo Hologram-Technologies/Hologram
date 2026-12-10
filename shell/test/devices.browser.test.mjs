@@ -137,8 +137,30 @@ const NO_ROUTE = () => {
 const PUBLISHED = "https://gethologram.ai/frame/published/";
 // The service worker is kept out: a request it answers is not one the context's route sees (Playwright), and opening
 // an app does not need it.
-async function device(browser, relayUrl) {
+// A stand-in for the app's machine bridge (machine.rs's calls, as machine-link.mjs carries them): a 64x64 screen in
+// machine.rs's look layout, a push every 50 ms while watched, and the input it is given kept in `__machineInputs`.
+const STAND_IN_MACHINE = () => {
+  const look = (shade) => {
+    const buffer = new ArrayBuffer(52 + 16 + 64 * 64 * 4), view = new DataView(buffer);
+    [64, 64, 2, 1, 0, 0, 0, 0, 0].forEach((v, i) => view.setUint32(i * 4, v, true));
+    [0, 0, 64, 64].forEach((v, i) => view.setUint32(52 + i * 4, v, true));
+    new Uint8Array(buffer, 68).fill(shade);
+    return buffer;
+  };
+  window.__machineInputs = [];
+  let n = 0;
+  window.hologramMachine = {
+    scenes: 0,
+    async watch(args, fn) { const every = setInterval(() => fn(look(n++ % 255)), 50); return () => clearInterval(every); },
+    async look() { return look(n % 255); },
+    async input(args) { window.__machineInputs.push(args); },
+    async screen() {},
+  };
+};
+
+async function device(browser, relayUrl, { machine = false } = {}) {
   const context = await browser.newContext({ serviceWorkers: "block" });
+  if (machine) await context.addInitScript(`(${STAND_IN_MACHINE})()`);
   await context.route(`${PUBLISHED}**`, async (route) => {
     const path = resolve(root, "frame/published", "." + new URL(route.request().url()).pathname.slice(new URL(PUBLISHED).pathname.length - 1));
     try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": types[extname(path)] ?? "application/octet-stream" }, body: await readFile(path) }); } catch { await route.fulfill({ status: 404, body: "" }); }
@@ -196,7 +218,7 @@ for (const name of (process.env.BROWSERS ?? process.env.ENGINES ?? "chromium,fir
     let finished = false; // the signal is also raised when the test ends as it should
     t.signal.addEventListener("abort", () => { if (finished) return; console.log(`# ${name}: the time limit passed at: ${at}`); browser.close().catch(() => {}); stub.close(); });
     try {
-      const a = await device(browser, relayUrl);
+      const a = await device(browser, relayUrl, { machine: true });
       const b = await device(browser, relayUrl);
       const id = await joinId(a.tab, b.tab);
       assert.notEqual((await account(a.tab)).key, (await account(b.tab)).key, "two devices");
@@ -266,6 +288,37 @@ for (const name of (process.env.BROWSERS ?? process.env.ENGINES ?? "chromium,fir
         t.diagnostic(`${name}: a 4 KiB object asked for by label, median of 5: ${median(firsts).toFixed(0)} ms (target 1,000 for a first file; each ${firsts.map((n) => n.toFixed(0)).join(", ")})`);
         assert.ok(median(connects) < 4000, "a direct path opens before the fallback would");
         await b.tab.waitForFunction(() => window.holospace.devices.peers().some((p) => p.path === "direct"), null, { timeout: 15_000 });
+
+        // Linux on the person's devices (machine-share-panel.mjs): the first device has the machine. Shared by the
+        // person's press there, the second sees it over the link; it may touch it only once the first ticks it.
+        step("machine share");
+        await a.tab.evaluate(() => { document.getElementById("devices").hidden = false; document.getElementById("devices").open = true; });
+        await b.tab.evaluate(() => { document.getElementById("devices").hidden = false; document.getElementById("devices").open = true; });
+        const shareBox = a.tab.locator("#machine-share label", { hasText: "Share this computer's Linux" }).locator("input");
+        // The Your devices box is not laid out on screen in this page, so its controls are pressed by click().
+        const press = (locator) => locator.evaluate((node) => node.click());
+        await shareBox.waitFor({ state: "attached", timeout: 15_000 });
+        await press(shareBox);
+        const see = b.tab.locator("#machine-share button", { hasText: "See Linux on" });
+        await see.waitFor({ state: "attached", timeout: 15_000 });
+        await press(see);
+        const screen = b.tab.locator(".machine-view canvas");
+        await screen.waitFor({ timeout: 20_000 });
+        const box = await screen.boundingBox();
+        const point = async () => { await b.tab.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3); await b.tab.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6); await b.tab.mouse.down(); await b.tab.mouse.up(); };
+        await point();
+        await a.tab.waitForTimeout(1500);
+        assert.deepEqual(await a.tab.evaluate(() => window.__machineInputs), [], "seeing gave no control");
+        const controlBox = a.tab.locator("#machine-share label", { hasText: "Control from" }).locator("input");
+        await controlBox.waitFor({ state: "attached", timeout: 15_000 });
+        await press(controlBox);
+        await b.tab.waitForTimeout(2200); // the viewer asks for the input port again 2 s after a refusal
+        await point();
+        await a.tab.waitForFunction(() => window.__machineInputs.length > 0, null, { timeout: 15_000 });
+        t.diagnostic(`${name}: the second device saw the first's Linux over the link, and touched it only once given control`);
+        await press(controlBox);
+        await b.tab.locator(".machine-view button", { hasText: "Close" }).click();
+        await press(shareBox);
       }
 
       step("direct done");

@@ -74,17 +74,19 @@ export function machineSharing({ ports, machine, id, keep = keepHere(), onChange
 }
 
 /**
- * The machine `id` from one of the person's devices, over device sync (`sync.peers()`, `sync.open(device, port)`):
- * { device, machine } for the first device reached directly that shares it, or a refusal `machine-share.none`.
+ * A machine from one of the person's devices, over device sync (`sync.peers()`, `sync.linkTo(device)`): the first of
+ * `ids` that a device reached directly shares, as { device, id, machine }, or a refusal `machine-share.none`.
  */
-export async function openFromDevices(sync, id, { within = 15_000 } = {}) {
+export async function openFromDevices(sync, ids, { within = 15_000 } = {}) {
+  const names = Array.isArray(ids) ? ids : [ids];
   const reached = (sync?.peers?.() ?? []).filter((p) => p.path === "direct");
   const tried = [];
   for (const { device } of reached) {
-    try {
-      const machine = await remoteMachine({ open: (port) => sync.open(device, port) }, id, { within });
-      return { device, machine };
-    } catch (error) { tried.push(error?.code ?? "failed"); }
+    const link = sync.linkTo(device);
+    if (!link) continue;
+    for (const id of names) {
+      try { return { device, id, machine: await remoteMachine(link, id, { within }) }; } catch (error) { tried.push(error?.code ?? "failed"); }
+    }
   }
-  throw Object.assign(fail("machine-share.none", reached.length ? "none of your devices shares this machine now" : "no other device of yours is reached directly now"), { tried });
+  throw Object.assign(fail("machine-share.none", reached.length ? "none of your devices shares its Linux now" : "no other device of yours is reached directly now"), { tried });
 }

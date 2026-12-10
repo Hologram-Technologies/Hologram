@@ -430,12 +430,6 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       return () => listeners.get(type)?.delete(listener);
     },
     peers: () => { for (const p of [...peers.values()]) expire(p); return [...peers.values()].filter((p) => p.path !== null).map(({ device, path }) => ({ device, path })); },
-    /** A stream to `port` on `device`, over its direct link (link.mjs's open): refused when there is no direct path. */
-    open(device, port) {
-      const peer = peers.get(device);
-      if (!peer?.link || peer.path !== "direct") return Promise.reject(Object.assign(new Error("that device is not reached directly"), { code: "sync.path" }));
-      return peer.link.open(port);
-    },
     /** Join the id's channel and say hello. Needs the Prism ID to be ready (identity.account()). */
     async start() {
       me = identity.account();

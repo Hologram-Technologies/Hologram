@@ -41,7 +41,7 @@ function syncTo(ports, { path = "direct" } = {}) {
   };
   return (device) => {
     const a = linkFor(device);
-    return { peers: () => [{ device: holder, path }], open: (to, port) => (to === holder ? a.open(port) : Promise.reject(new Error("no"))) };
+    return { peers: () => [{ device: holder, path }], linkTo: (to) => (to === holder && path === "direct" ? a : null) };
   };
 }
 
@@ -88,8 +88,9 @@ test("a phone finds the machine among the person's devices, views it, and types 
   const syncFor = syncTo(ports);
   await assert.rejects(openFromDevices(syncFor("phone-a"), "ubuntu", { within: 500 }), { code: "machine-share.none" });
   s.share(true);
-  const { device, machine: remote } = await openFromDevices(syncFor("phone-a"), "ubuntu");
+  const { device, id, machine: remote } = await openFromDevices(syncFor("phone-a"), ["alpine", "ubuntu"], { within: 500 });
   assert.equal(device, "holder-key");
+  assert.equal(id, "ubuntu");
   assert.ok((await remote.look({ whole: true })).byteLength >= 52);
   const key = { events: [{ kind: "key", code: 30, down: true }] };
   await assert.rejects(remote.input(key), { code: "net.serve" });
