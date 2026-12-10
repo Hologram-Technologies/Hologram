@@ -7,7 +7,7 @@
 // already awake is attached to (the app's wake of an awake machine answers the same machine), never started twice.
 //
 // It has no menu of its own. The frame says what the person chose, as its pages do, { hologramFrame: 1, type, … }:
-//   linux.image  { image }   use this image ("alpine" or "ubuntu") from now on
+//   linux.image  { image }   use this image ("alpine" or "ubuntu") from now on, and show it if nothing is shown
 //   linux.wake               show Linux (it is shown when the page opens; this is for after linux.sleep)
 //   linux.sleep              put the machine to sleep and show nothing
 //   linux.agent              open the card that pairs an agent on this computer with the machine
@@ -76,7 +76,9 @@ function start() {
   addEventListener("message", (event) => {
     const ask = asked(event, { parent: framed ? window.parent : null, origin: location.origin });
     if (!ask) return;
-    if (ask.act === "image") settled(linux.choose(ask.image));
+    // Choosing an image shows Linux: choosing the one already in use changes nothing by itself (linux-entry's choose),
+    // so after a sleep it is woken here. The frame's menu has no Wake of its own; an image is how a person comes back.
+    if (ask.act === "image") settled(Promise.resolve(linux.choose(ask.image)).then(() => (linux.state.phase === "idle" ? linux.enter() : null)));
     else if (ask.act === "wake") settled(linux.state.phase === "idle" || linux.state.phase === "refused" ? linux.enter() : null);
     else if (ask.act === "sleep") settled(linux.leave());
     else settled(agent.connect());
