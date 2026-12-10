@@ -17,6 +17,10 @@ definition{
   axioms: [Quot.sound, propext]
 }
 
+definition{name: digitsMost, parameters: [], result: Nat, body: 19, executable: true}
+
+definition{name: requestMost, parameters: [], result: Nat, body: 4096, executable: true}
+
 definition{
   name: numbersText,
   parameters: [s : Bytes, i : Nat, run : Nat, fuel : Nat],
@@ -60,10 +64,6 @@ definition{
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
 }
-
-definition{name: digitsMost, parameters: [], result: Nat, body: 19, executable: true}
-
-definition{name: requestMost, parameters: [], result: Nat, body: 4096, executable: true}
 
 definition{
   name: numsAfter,
