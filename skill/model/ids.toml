@@ -36,7 +36,7 @@ spec = "template/2"
 id = "SKILL-01"
 level = "build"
 suite = "app"
-statement = "A record is admitted only when every tool it calls is in the table, every hole a call uses is bound by its words, it has at least one hole and one call, and its words take no fixed phrase"
+statement = "A record is admitted only when every tool it calls is in the table, every hole a call uses is bound by its words, it has at least one call, and its words take no fixed phrase"
 theorems = ["QSkill.a_received_record_is_admitted_only_whole", "QSkill.a_record_with_no_calls_is_never_admitted"]
 
 [[id]]

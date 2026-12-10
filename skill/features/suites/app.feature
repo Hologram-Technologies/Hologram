@@ -4,10 +4,10 @@ Feature: app
   tool table and fixed phrases as numbers. Every answer is QSkill's.
 
   @SKILL-01 @build
-  Scenario: A record is admitted only when every tool it calls is in the table, every hole a call uses is bound by its words, it has at least one hole and one call, and its words take no fixed phrase
+  Scenario: A record is admitted only when every tool it calls is in the table, every hole a call uses is bound by its words, it has at least one call, and its words take no fixed phrase
     Given the model in app/src/QSkill.lex.tex
     When prism-code check has Lean's kernel prove QSkill.a_received_record_is_admitted_only_whole, QSkill.a_record_with_no_calls_is_never_admitted
-    Then a record is admitted only when every tool it calls is in the table, every hole a call uses is bound by its words, it has at least one hole and one call, and its words take no fixed phrase
+    Then a record is admitted only when every tool it calls is in the table, every hole a call uses is bound by its words, it has at least one call, and its words take no fixed phrase
 
   @SKILL-02 @build
   Scenario: A skill's calls are made from its words alone: a hole is a whole value, and no call reads another call's output
