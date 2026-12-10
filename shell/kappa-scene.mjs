@@ -25,14 +25,19 @@
 // Entries are in rising order of place. A receiver hashes every tile it is sent, and after the frame its own root
 // must be the record's: a record that breaks a rule is refused by a code, and nothing of it is shown.
 //
-// Kept beyond the window (keepScene, openScene): a scene is a small manifest of its tiles' labels, and each tile a
-// blob at the kappa-registry's own path under its BLAKE3 label (store.mjs's layout), so a scene can move to a
-// registry unchanged. Read back, every blob is hashed again.
+// Kept beyond the window (keepScene, openScene): a scene is a small manifest, one canonical DAG-CBOR block (UOR
+// Containers, afflom/containers at b859324443a6e43c3d3f19560a063127d60d33aa, as reference only) whose tiles are CID
+// links (raw, the same digest as the tile's BLAKE3 name), named by the block's CIDv1. Each tile and the manifest are
+// blobs at the kappa-registry's own path under the digest's label (store.mjs's layout), so a scene can move to a
+// registry unchanged. Read back, every blob is hashed again. A tile's, a row's and the root's names on the wire are as
+// agreed with the engine above; only the kept manifest changed form (it was JSON, hologram/scene/1).
 
 import { blake3, toHex } from "./hash.mjs";
 import { blobPath } from "./store.mjs";
+import { cidOf, asLabel } from "./kappa-cid.mjs";
+import { encode, decode, cidOfBlock, Link } from "./kappa-blocks.mjs";
 
-export const SCENE = "hologram/scene/1";
+export const SCENE = "hologram/scene/2";
 export const TILE = 64;
 export const TILE_BYTES = TILE * TILE * 4;
 const MAGIC = [0x48, 0x53, 0x43, 0x31];
@@ -340,21 +345,23 @@ export async function keepScene(backing, scene, pixelsOf, { width, height, coars
   }
   let coarseLabel = null;
   if (coarse) { coarseLabel = `blake3:${toHex(blake3(coarse.pixels))}`; await backing.put(blobPath(coarseLabel), coarse.pixels); }
-  const manifest = new TextEncoder().encode(JSON.stringify({ kind: SCENE, cols: scene.cols, rows: scene.rows, width: width ?? scene.cols * TILE, height: height ?? scene.rows * TILE, root: `blake3:${toHex(scene.root)}`, ...(coarseLabel ? { coarse: { label: coarseLabel, width: coarse.width, height: coarse.height, factor: coarse.factor } } : {}), tiles: labels }));
-  const label = `blake3:${toHex(blake3(manifest))}`;
-  await backing.put(blobPath(label), manifest);
-  return label;
+  const manifest = encode({ kind: SCENE, cols: scene.cols, rows: scene.rows, width: width ?? scene.cols * TILE, height: height ?? scene.rows * TILE, root: scene.root.slice(), ...(coarseLabel ? { coarse: { link: new Link(cidOf(coarseLabel)), width: coarse.width, height: coarse.height, factor: coarse.factor } } : {}), tiles: labels.map((l) => new Link(cidOf(l))) });
+  const name = cidOfBlock(manifest);
+  await backing.put(blobPath(asLabel(name)), manifest);
+  return name;
 }
 
 /** Reads a kept scene back by its manifest's label. Every blob is hashed again; the tiles' names must give the manifest's root. */
-export async function openScene(backing, label, { onCoarse = null } = {}) {
+export async function openScene(backing, name, { onCoarse = null } = {}) {
+  const label = asLabel(name);
   const read = async (l) => {
     const bytes = await backing.get(blobPath(l));
     if (!bytes) refuse("scene.missing", `${l} is not in the store`);
     if (`blake3:${toHex(blake3(bytes))}` !== l) refuse("scene.mismatch", `the bytes kept under ${l} are not its own`);
     return bytes;
   };
-  const m = JSON.parse(new TextDecoder().decode(await read(label)));
+  const block = decode(await read(label));
+  const m = { ...block, root: block.root instanceof Uint8Array && block.root.length === 32 ? `blake3:${toHex(block.root)}` : null, tiles: Array.isArray(block.tiles) ? block.tiles.map((t) => asLabel(t?.cid)) : null, coarse: block.coarse ? { ...block.coarse, label: asLabel(block.coarse.link?.cid) } : undefined };
   if (m.kind !== SCENE || !Number.isInteger(m.cols) || !Number.isInteger(m.rows) || !Array.isArray(m.tiles) || m.tiles.length !== m.cols * m.rows) refuse("scene.record", "not a scene's manifest");
   // The small picture first, when the scene was kept with one: checked by its own name like every other blob.
   if (m.coarse && onCoarse) await onCoarse({ ...m.coarse, pixels: await read(m.coarse.label) });
