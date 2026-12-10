@@ -320,9 +320,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // One bridge, to Q. The chat page holds the socket and decides nothing on its own; the frame shows the person the one
   // pairing card and each per-call yes, and answers with their press. Everything the page sends is set as text.
   const BRIDGE_AT = { off: "Not connected", connecting: "Connecting", unreachable: "No agent found", pairing: "Waiting for your answer", paired: "Connected", refused: "Refused" };
-  const ALLOWED = [["read", "Look"], ["write", "Work with files"], ["network", "Full use"]];
-  // What each level gives, in a few words under its name. Full use is commands and control of Linux together.
-  const ALLOWED_SAYS = { read: "See the screen and files", write: "Also change files", network: "Files, commands and Linux" };
+  const ALLOWED = [["read", "Read"], ["write", "Write"], ["network", "Own"]];
+  // What each level gives, in a few words under its name. Own is commands and control of Linux together.
+  const ALLOWED_SAYS = { read: "See the screen and files", write: "Also change files", network: "Everything: files, commands and Linux" };
   const cards = el("div", { id: "bridgecards", "aria-live": "polite" });
   const waiting = new Map(); // id -> card
   let bridgeAt = "off";
