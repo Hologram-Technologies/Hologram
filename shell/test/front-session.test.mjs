@@ -72,3 +72,40 @@ test("an ended session signs nothing and names no account; with no Prism ID here
   await assert.rejects(s.identity.sign(new Uint8Array(1)), { code: "front.expired" });
   await assert.rejects(frontSession({ origin: ORIGIN, held: {}, Prism }), { code: "front.identity" });
 });
+
+test("the session is good for device sync only: a share, a grant and a settle checked under it are refused", async () => {
+  const s = await frontSession({ origin: ORIGIN, held: phone, Prism });
+  const { delegation } = await s.identity.sign(new Uint8Array(1));
+  assert.equal(delegation.envelope.body.payload.scope, "device-sync");
+  // What sharing a project, the agent inbox's grants and settling ask: the session, with no scope or their own.
+  for (const scope of [undefined, "share", "grant", "settle", "payment"]) {
+    await assert.rejects(verifySession(delegation, { fresh: 0, ...(scope ? { scope } : {}) }), { code: "scope" }, `refused for ${scope ?? "no scope"}`);
+  }
+  assert.equal((await verifySession(delegation, { fresh: 0, scope: "device-sync" })).account, phone.prism);
+  // The frame's own session, unscoped, is good everywhere as before, device sync included.
+  const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+  const sessionKey = Buffer.from(await crypto.subtle.exportKey("raw", keys.publicKey)).toString("base64url");
+  const envelope = await Prism.signAction(phone, "prism/session/1", { sessionKey, expires: Date.now() + 60000 }, { now: Date.now(), audience: ORIGIN });
+  const frames = { app: ORIGIN, envelope, records: [...phone.log.values()] };
+  assert.equal((await verifySession(frames, { fresh: 0 })).account, phone.prism);
+  assert.equal((await verifySession(frames, { fresh: 0, scope: "device-sync" })).account, phone.prism);
+  // A scope that is not a name is refused too.
+  const odd = await Prism.signAction(phone, "prism/session/1", { sessionKey, expires: Date.now() + 60000, scope: ["device-sync"] }, { now: Date.now(), audience: ORIGIN });
+  await assert.rejects(verifySession({ app: ORIGIN, envelope: odd, records: [...phone.log.values()] }, { fresh: 0, scope: "device-sync" }), { code: "scope" });
+});
+
+test("a page hidden for a while drops its session for good, and a hidden page makes none", async () => {
+  const page = new EventTarget();
+  page.visibilityState = "visible";
+  const s = await frontSession({ origin: ORIGIN, held: phone, Prism, page, hidden: 30 });
+  page.visibilityState = "hidden"; page.dispatchEvent(new Event("visibilitychange"));
+  page.visibilityState = "visible"; page.dispatchEvent(new Event("visibilitychange"));
+  await new Promise((done) => setTimeout(done, 60));
+  assert.ok(s.identity.account(), "seen again in time: kept");
+  page.visibilityState = "hidden"; page.dispatchEvent(new Event("visibilitychange"));
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(s.dropped, true);
+  assert.equal(s.identity.account(), null);
+  await assert.rejects(s.identity.sign(new Uint8Array(1)), { code: "front.expired" });
+  await assert.rejects(frontSession({ origin: ORIGIN, held: phone, Prism, page }), { code: "front.hidden" });
+});

@@ -95,6 +95,9 @@ export async function signSignal(identity, fields) {
  *   signal.replay     it was taken once already
  * `verify(delegation, options)` is the frame's verifySession; `account` this device's Prism ID; `origin` this page's.
  */
+/** The scope a session made without the frame names (front-session.mjs): good for device sync's signals and asks only. */
+export const SYNC_SCOPE = "device-sync";
+
 export async function checkSignal(message, { verify, account, origin, now = Date.now(), seen = null }) {
   if (message?.kind !== SIGNAL || typeof message.signal !== "string" || typeof message.signature !== "string" || !B64U.test(message.signature)
     || typeof message.delegation !== "object" || message.delegation === null) refuse("signal.shape", "not a holospace signal");
@@ -106,7 +109,7 @@ export async function checkSignal(message, { verify, account, origin, now = Date
   if (Math.abs(now - s.at) > SIGNAL_LIMITS.age) refuse("signal.stale", "the signal is too old to take");
   if (message.delegation.app !== origin) refuse("signal.app", `the signal's session is for ${String(message.delegation.app).slice(0, 200)}, not ${origin}`);
   let who;
-  try { who = await verify(message.delegation, { fresh: 0, now }); } catch (error) { refuse("signal.session", `the signal's session does not verify (${error?.code ?? error?.message ?? error})`); }
+  try { who = await verify(message.delegation, { fresh: 0, now, scope: SYNC_SCOPE }); } catch (error) { refuse("signal.session", `the signal's session does not verify (${error?.code ?? error?.message ?? error})`); }
   if (who?.account !== account) refuse("signal.identity", "the signal was signed by a device of another Prism ID");
   if (who.key !== s.from) refuse("signal.device", "the signal names another device than the one that signed it");
   let valid = false;
@@ -400,7 +403,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     if (party !== "device") {
       let found = {};
       try {
-        const who = await identity.verify(value.delegation, { fresh: 0 });
+        const who = await identity.verify(value.delegation, { fresh: 0, scope: SYNC_SCOPE });
         if (who.key !== value.from) found = { party: "stranger" };
         else {
           const key = await crypto.subtle.importKey("raw", fromB64u(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
