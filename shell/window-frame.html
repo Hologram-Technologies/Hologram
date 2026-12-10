@@ -511,6 +511,12 @@
   .bcard small { color: var(--t2); }
   .bcard code { font: 12px/1.5 ui-monospace, monospace; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); max-height: 9em; overflow: auto; }
   .bcard .acts { display: flex; justify-content: flex-end; gap: 8px; }
+  .bcard .pick { display: flex; flex-direction: column; gap: 2px; }
+  .bcard .opt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+  .bcard .opt:hover { background: var(--hi); }
+  .bcard .opt:has(input:checked) { background: var(--hi); border-color: var(--line); font-weight: 600; }
+  .bcard .opt input { margin: 0; width: 16px; height: 16px; accent-color: var(--t); cursor: pointer; }
+  .bcard .opt:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
   .pbtn { height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line); background: transparent; color: var(--t); font: inherit; font-weight: 500; cursor: pointer; }
   .pbtn.primary { background: var(--t); color: var(--g0); border-color: transparent; }
   html[data-size="1"] #bridgecards { left: 8px; right: 8px; bottom: calc(var(--safe-b) + 8px); width: auto; }

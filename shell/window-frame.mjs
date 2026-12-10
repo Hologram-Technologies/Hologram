@@ -324,8 +324,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const back = m.type === "pair" ? "paired" : "confirmed";
     if (waiting.has(id) || waiting.size >= 4) { post({ type: back, id, ok: false }); return; }
     let allowed = "read";
-    const choice = m.type === "pair" ? el("div", { class: "seg", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => { const b = el("button", { type: "button", class: "mode", role: "radio", "aria-checked": String(a === allowed), text: words(w) }); b.addEventListener("click", () => { allowed = a; for (const o of b.parentElement.children) o.setAttribute("aria-checked", String(o === b)); }); return b; })) : null;
-    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    // The class is a plain choice: one radio button and its label each, the chosen one marked; Allow names it.
+    const yes = el("button", { type: "button", class: "pbtn primary" });
+    const named = () => { yes.textContent = m.type === "pair" ? `${words("Allow")}: ${words(ALLOWED.find(([a]) => a === allowed)[1])}` : words("Allow"); };
+    const choice = m.type === "pair" ? el("div", { class: "pick", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => {
+      const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
+      r.checked = a === allowed;
+      r.addEventListener("change", () => { if (r.checked) { allowed = a; named(); } });
+      return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
+    })) : null;
+    named();
     const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
     yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed } : { ok: true }));
     no.addEventListener("click", () => answer(id, back, { ok: false }));

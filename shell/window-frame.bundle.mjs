@@ -13307,15 +13307,22 @@ ${state}`));
       return;
     }
     let allowed = "read";
-    const choice = m.type === "pair" ? el("div", { class: "seg", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => {
-      const b = el("button", { type: "button", class: "mode", role: "radio", "aria-checked": String(a === allowed), text: words(w) });
-      b.addEventListener("click", () => {
-        allowed = a;
-        for (const o of b.parentElement.children) o.setAttribute("aria-checked", String(o === b));
+    const yes = el("button", { type: "button", class: "pbtn primary" });
+    const named3 = () => {
+      yes.textContent = m.type === "pair" ? `${words("Allow")}: ${words(ALLOWED.find(([a]) => a === allowed)[1])}` : words("Allow");
+    };
+    const choice = m.type === "pair" ? el("div", { class: "pick", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => {
+      const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
+      r.checked = a === allowed;
+      r.addEventListener("change", () => {
+        if (r.checked) {
+          allowed = a;
+          named3();
+        }
       });
-      return b;
+      return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
     })) : null;
-    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    named3();
     const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
     yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed } : { ok: true }));
     no.addEventListener("click", () => answer(id, back, { ok: false }));
