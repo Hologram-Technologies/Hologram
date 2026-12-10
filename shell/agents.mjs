@@ -25,7 +25,7 @@ import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
 import { finder } from "./agents-find.mjs";
-import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
+import { editorCheck, editorSnapshot, latestOnly } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { isSurface } from "./surface.mjs";
@@ -111,11 +111,20 @@ const showSubject = () => {
   }
   chip.hidden = !subject.name; chip.textContent = subject.name; chip.title = subject.text;
 };
-if (FRAMED) $("chat").addEventListener("load", showSubject);
+let atHome = false;
+if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
+  // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
+  // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
+  if (event.data.type === "keys") { $("customize").click(); return; }
+  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); return; }
+  if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
+  // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
+  // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
+  if (event.data.type === "panel") { const kind = event.data.kind; frameKind = ["changes", "file", "terminal", "session", "preview", "web"].includes(kind) ? kind : null; if (["changes", "file", "terminal", "session", "preview", "web"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
@@ -395,7 +404,7 @@ async function followSelf(consent = "none") {
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(mine.workspace, dir)).error) return dir; } return null; };
     // The model as LexLean checked it: its word and its elements in one run (agent-lexlean.mjs editorSnapshot). What
     // is drawn is the surface's checked term (projection.mjs), never a reading of the module's text.
-    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf })({ path }).catch(() => null);
+    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf, modelOf: async (dir) => (await projectIn(mine.workspace, dir)).model ?? null })({ path }).catch(() => null);
     const module = path.split("/").pop().replace(/\.lex\.tex$/, "");
     let projected = null;
     try { projected = snapshot ? surfacesOf(snapshot).find((s) => s.module === module) ?? null : null; } catch { projected = null; }
@@ -813,6 +822,16 @@ function paint(rootEl) { for (const [k, v] of Object.entries(kept?.tones ?? {}))
 window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));
 // The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
+// Framed, the frame's strip is the one tab strip: a view this page opens or closes by itself (a link in the chat, a
+// tile) is told to the frame, which makes it its tab. What the frame asked for is never told back.
+let frameKind = null;
+function tellPanel() {
+  if (!document.body.classList.contains("framed") || globalThis.parent === globalThis) return;
+  const now = panel.kind();
+  if (now === frameKind || now === "new") return;
+  frameKind = now;
+  globalThis.parent.postMessage({ hologramFrame: 1, type: "panel", kind: now }, location.origin);
+}
 const panel = aside({
   root: $("aside"),
   project: () => state.open,
@@ -822,12 +841,13 @@ const panel = aside({
   surface: (path) => surfaceOf(path),
   // The model as LexLean checks it with the branch's module laid over the project (agent-lexlean.mjs editorSnapshot):
   // what the Preview draws (projection.mjs), null when LexLean refuses the edit, so the last good drawing stays.
-  snapshot: async ({ path, text }) => {
+  // Only the latest edit is asked, of its own module, and never in front of a verb that waits (latestOnly).
+  snapshot: latestOnly(async ({ path, text }) => {
     const space = state.open?.space;
     if (!space?.workspace || !state.toolchain) return undefined;
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(space.workspace, dir)).error) return dir; } return null; };
-    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf })({ path, text });
-  },
+    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf, modelOf: async (dir) => (await projectIn(space.workspace, dir)).model ?? null })({ path, text });
+  }, { busy: () => state.toolchain?.busy?.() ?? false, settled: async () => { await state.toolchain?.settled?.(); } }),
   // The Session tab: this chat's project, where it runs, its model, Q's changes and what runs now.
   session: () => (!state.open ? null : { project: state.open.name, where: state.open.id === SELF_ID ? "Hologram itself" : null, runOn: "This tab", model: state.model ?? "Auto", changes: state.changes ?? [], working: state.working.has(state.open.id), task: state.task ?? null, since: state.since ?? null }),
   ideLink: () => $("ide").href,
@@ -852,7 +872,7 @@ const panel = aside({
   library: () => libraryNow(),
   agentFile: (path) => branchFile(path),
   appView: { mount: (frame) => mountApp(frame) },
-  onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
+  onChange: () => { tellPanel(); $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
 // The agents (agents-roster.mjs): Q first, then the person's named agents. Each act is the roster word's to decide.
@@ -975,8 +995,10 @@ document.addEventListener("pointerdown", (event) => { if (picking && !event.targ
 $("pick-back").addEventListener("pointerdown", closePick);
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
+// Framed, the frame is told while the settings are shown, so nothing of its own is drawn over them.
+const tellSettings = (open) => { if (FRAMED) window.parent.postMessage({ hologramFrame: 1, type: "keys", open }, location.origin); };
 $("customize").addEventListener("click", async () => {
-  $("settings").hidden = false;
+  $("settings").hidden = false; tellSettings(true);
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
@@ -985,7 +1007,7 @@ $("customize").addEventListener("click", async () => {
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});
 });
-$("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
+$("settings-close").addEventListener("click", () => { $("settings").hidden = true; tellSettings(false); offerModels().catch(() => {}); });
 // A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
 // ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
 const linked = parseLink(location.hash);

@@ -227,8 +227,13 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
   let idle = null;
   let current = null;
   let queue = Promise.resolve();
+  // Jobs started and not yet settled: the one running and those waiting their turn.
+  let waiting = 0;
   return Object.freeze({
     get live() { return live; },
+    get waiting() { return waiting; },
+    /** Settles when no job runs or waits. */
+    async settled() { while (waiting > 0) await queue.catch(() => {}); },
     keeps: keep,
     /** Whether the worker kept open holds `label` (a part it was sent, or `kernel open <pins>`): it is not sent again. */
     holds: (label) => keep && current !== null && (heldBy.get(current)?.has(label) ?? false),
@@ -243,6 +248,8 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
         return started.done.catch(() => {});
       });
       queue = turn;
+      waiting += 1;
+      turn.then(() => { waiting -= 1; }, () => { waiting -= 1; });
       const done = turn.then(() => (started ? started.done : Promise.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))));
       return { done, kill: () => { killed = true; started?.kill(); } };
     },
@@ -1001,6 +1008,9 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     listing: async () => (await read()).files,
     listingBytes: async () => (await read()).bytes,
     admit, modules, template, job, runner, warm, prepare, lexlean: lexleanOn, explain: explainCodes,
+    /** Whether a job runs or waits in this toolchain's one-at-a-time host, and a promise for when none does (a host that does not say: never busy). */
+    busy: () => (host.waiting ?? 0) > 0,
+    settled: async () => { await host.settled?.(); },
   });
 }
 

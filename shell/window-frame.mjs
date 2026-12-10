@@ -112,7 +112,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
@@ -889,7 +889,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   document.addEventListener("fullscreenchange", () => fullBtn.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement))));
   const bar = el("div", { id: "bar", role: "menubar" }, el("span", { id: "mark", role: "img", "aria-label": words("Hologram") }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns, el("span", { class: "sp" }), themeBtn, fullBtn);
   menuBtns.push(themeBtn);
-  const newChat = () => { wanted = 0; send(ON.newChat); tell(""); };
+  // A new chat puts the person in the chat's box: the sign that it is new when nothing else on screen changes.
+  const newChat = () => { wanted = 0; send(ON.newChat); tell(""); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: "" }, location.origin); q?.focus(); };
   // Home is the view with no chat open and nothing beside it: the person's desktop. It is a state the model already
   // has (its welcome), reached by its own events.
   const goHome = () => { newChat(); if (view && view.panelMode !== MODE.hidden) send(ON.panel); };
@@ -919,10 +920,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   home.append(keysHint);
   keys.settled().then(() => { const t = keys.label(COMMAND.keys); if (!t) return; keysHint.replaceChildren(...caps(t), el("span", { text: words("Keyboard shortcuts") })); keysHint.hidden = false; });
   const menuItems = (n, v) => [
-    [["New chat", newChat], ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
+    [["New chat", newChat], ...(q ? [["New agent", newAgent], ["Editor", openEditor]] : []), ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
-    [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)])],
-    [["Keys and models", () => send(ON.settings)], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
+    [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)]),
+      ...(v.host === HOST.app ? [null, ["Alpine", () => tellLinux({ type: "linux.image", image: "alpine" }), linuxImage === "alpine"], ["Ubuntu", () => tellLinux({ type: "linux.image", image: "ubuntu" }), linuxImage === "ubuntu"], ["Sleep", () => tellLinux({ type: "linux.sleep" })], ["Connect an agent to Linux", () => tellLinux({ type: "linux.agent" })]] : [])],
+    [["Keys and models", () => openKeys()], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
     [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]],
   ][n - 1];
 
@@ -1097,6 +1099,42 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Every message of the frame is one notice: centred, a title, one plain sentence saying what is so and why, the
   // step that resolves it where there is one, and always "Ask Q", which puts the matter to Q in the chat's box
   // for the person to send. The sentences are the model's words.
+  // Keys, models, MCP servers and outside agents are the chat page's own settings (agents.mjs, Customize): asked of
+  // that page, which shows them over itself. The frame's own dialog closes first.
+  // While that page shows its settings, the home's clock and tiles are not drawn over them.
+  let keysOpen = false;
+  // The frame's tab kinds the chat page shows itself, by that page's own name for each.
+  const REAL = { Changes: "changes", Files: "file", Terminal: "terminal", Session: "session", Preview: "preview" };
+  // The chat page's own acts the frame offers by its words: the editor (that page's link to it) and a new agent.
+  const openEditor = () => { send(ON.close); openKind(KIND.editor); };
+  const newAgent = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "newAgent" }, location.origin); q?.focus(); };
+  // Linux, in the app: the Linux view page (linux-view.html) takes these words and says its state back. The tab is
+  // opened first when it is not; the word is said once its page has loaded.
+  let linuxImage = "";
+  const tellLinux = (note) => { send(ON.close); openKind(KIND.linux); const say_ = () => pages.get(words("Linux"))?.contentWindow?.postMessage({ hologramFrame: 1, ...note }, location.origin); const f = pages.get(words("Linux")); if (f && f.contentDocument?.readyState === "complete") say_(); else setTimeout(() => { const g = pages.get(words("Linux")); if (!g) return; if (g.contentDocument?.readyState === "complete") say_(); else g.addEventListener("load", say_, { once: true }); }, 60); };
+  window.addEventListener("message", (event) => {
+    const f = pages.get(words("Linux"));
+    if (!f || event.source !== f.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "linux.state") return;
+    linuxImage = event.data.image === "alpine" || event.data.image === "ubuntu" ? event.data.image : "";
+  });
+  let qReady = false, realTold = false, homeTold = false, shownReal = null;
+  window.addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "keys" && event.data.type !== "chats" && event.data.type !== "panel")) return;
+    // The chat page's first word says it listens: what it should show is said again then.
+    if (event.data.type === "chats") { if (!qReady) { qReady = true; if (view) draw(); } return; }
+    // A view the chat page opened or closed by itself becomes, or stops being, the frame's current tab.
+    if (event.data.type === "panel") {
+      if (!view) return;
+      const name = event.data.kind === "web" ? words("Browser") : Object.keys(REAL).find((k) => REAL[k] === event.data.kind);
+      const k = name ? view.kinds.findIndex((w) => say(w) === words(name)) + 1 : 0;
+      const now = view.tabs[view.tab - 1] ?? 0;
+      if (k && (k !== now || view.panelMode === MODE.hidden)) openKind(k);
+      else if (!event.data.kind && now && view.panelMode !== MODE.hidden && shownReal) send(ON.panel);
+      return;
+    }
+    keysOpen = event.data.open === true; if (view) draw();
+  });
+  const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin); q?.focus(); };
   const askQ = (text) => { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin); q?.focus(); };
   const notice = (iconName, heading, text, actions = []) => {
     const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
@@ -1114,8 +1152,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     return notice(ICON_OF[name], name, words(tabPages?.[name] ? "This page could not be shown" : "This view is not built yet"));
   };
   const pageOf = (name) => {
-    const src = pages_[name];
-    if (!src || !here.has(name)) return null;
+    // The editor is the chat page's own link to it (the open project's, or a new one), framed and kept like any page.
+    const src = name === words("Editor") ? q?.contentDocument?.getElementById("ide")?.href : pages_[name];
+    if (!src || (name !== words("Editor") && !here.has(name))) return null;
     if (!pages.has(name)) {
       // A framed page is told the look in its address, so it draws right the first time, and again on each change.
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
@@ -1186,6 +1225,19 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
     if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
+    // A tab whose view the chat page has for real (its changes, files and terminal) is shown by that page, beside the
+    // chat or instead of it: the frame gives it the whole of the main region and says which kind.
+    // The Browser tab is the projected home page where this checkout holds it, and the chat page's own browser until then.
+    const realOf = (name) => (name === words("Browser") ? (here.has(name) ? null : "web") : REAL[name] ?? null);
+    const real = q && kind && (v.panelMode !== MODE.beside || !here.has(kindSay(kind))) ? realOf(kindSay(kind)) : null;
+    shownReal = real;
+    // A view the chat page draws has its own address and its own way back: the frame does not show a second one.
+    if (real) addr.hidden = outside.hidden = navs.hidden = true;
+    // The editor is a whole workplace: it takes the main region, the chat a click away in its tab.
+    app.toggleAttribute("data-fill", Boolean(kind) && kindSay(kind) === words("Editor") && v.panelMode !== MODE.hidden);
+    app.toggleAttribute("data-real", Boolean(real));
+    if (real) talk.hidden = false;
+    if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind; askPage.classList.toggle("named", browsingNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
@@ -1211,9 +1263,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     talk.classList.toggle("welcome", v.welcome);
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
     const atHome = v.welcome && v.panelMode === MODE.hidden;
-    home.hidden = !atHome; home.inert = v.modal;
+    home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
-    orbBox.hidden = !atHome || orbGone; orbBox.inert = v.modal;
+    // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
+    if (q && (differs("athome", atHome) || !homeTold)) { homeTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "home", on: atHome }, location.origin); }
+    orbBox.hidden = !atHome || orbGone || keysOpen; orbBox.inert = v.modal;
     orbBack.hidden = !orbGone;
     if (!orbBox.hidden) placeOrb();
     if (liveOrb) { if (!orbBox.hidden && !living) living = liven(); if (orbBox.hidden) living?.pause?.(); else living?.resume?.(); }
@@ -1247,6 +1301,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       // The look is the model's (the theme event), so it is set here as anywhere else.
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
+      // "Q and models": the keys and models are kept by the chat page; this row opens them there.
+      ...(v.section === 2 && q ? [el("div", { class: "opt" }, el("div", {}, words("Keys and models")), (() => { const b = el("button", { class: "go", type: "button", "aria-label": words("Keys and models") }, words("Settings")); b.addEventListener("click", () => openKeys()); return b; })())] : []),
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });

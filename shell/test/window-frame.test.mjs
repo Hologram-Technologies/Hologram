@@ -74,12 +74,12 @@ test("the regions fill the window, a narrow window floats the column, and the pa
 test("the panel's tabs are the model's: added, picked, closed, never more than it allows", async () => {
   const two = await run([...wide, [ON.addTab, KIND.browser], [ON.addTab, KIND.linux]]);
   assert.deepEqual([two.view.tabs, two.view.tab, two.view.panelMode], [[KIND.browser, KIND.linux], 2, MODE.docked]);
-  assert.deepEqual(two.view.kinds.map(say), ["Changes", "Browser", "Files", "Terminal", "Linux", "Side chat"]);
+  assert.deepEqual(two.view.kinds.map(say), ["Changes", "Browser", "Files", "Terminal", "Linux", "Side chat", "Session", "Preview", "Editor"]);
   assert.deepEqual([(await run([[ON.closeTab, 2]], two.state)).view.tabs, (await run([[ON.closeTab, 2]], two.state)).view.tab], [[KIND.browser], 1]);
   assert.deepEqual([(await run([[ON.closeTab, 1]], two.state)).view.tabs, (await run([[ON.closeTab, 1]], two.state)).view.tab], [[KIND.linux], 1]);
   assert.equal((await run([[ON.tab, 1]], two.state)).view.tab, 1);
   assert.equal((await run([[ON.tab, 3]], two.state)).view.tab, 2, "no third tab to pick");
-  assert.equal((await run([[ON.addTab, 9]], two.state)).view.tabs.length, 2, "no ninth kind");
+  assert.equal((await run([[ON.addTab, 10]], two.state)).view.tabs.length, 2, "no tenth kind");
   assert.equal((await run([...wide, ...Array(12).fill([ON.addTab, KIND.files])])).view.tabs.length, FRAME_CODES.mostTabs);
   assert.equal((await run([...wide, [ON.add]])).view.overlay, OVER.add);
   assert.equal((await run([...wide, [ON.add], [ON.addTab, KIND.files]])).view.overlay, OVER.none);

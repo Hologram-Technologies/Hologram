@@ -1069,10 +1069,10 @@ function errorFromVerdict(verdict, ranks) {
   const minimum = ranks[verdict.policy.minimum];
   const damaged = verdict.reasons.find((r) => r.check === "holo.integrity");
   if (damaged) return errorForReason(damaged, verdict);
-  const pinned3 = verdict.reasons.find((r) => r.withholds === null && r.check !== "policy.level");
+  const pinned4 = verdict.reasons.find((r) => r.withholds === null && r.check !== "policy.level");
   const outside = verdict.reasons.find((r) => r.check === "world.capabilities");
   const blocking = verdict.reasons.find((r) => r.withholds && ranks[r.withholds] <= minimum);
-  const reason = pinned3 ?? outside ?? blocking ?? verdict.reasons.find((r) => r.check !== "policy.level") ?? verdict.reasons[0];
+  const reason = pinned4 ?? outside ?? blocking ?? verdict.reasons.find((r) => r.check !== "policy.level") ?? verdict.reasons[0];
   return errorForReason(reason, verdict);
 }
 function exitCodeFor(error) {
@@ -11581,8 +11581,8 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab"]);
-var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 6, "mostThemes": 3 });
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux"]);
+var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6, "session": 7, "preview": 8, "editor": 9 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 9, "mostThemes": 3 });
 
 // agent-panel.mjs
 init_store();
@@ -11733,7 +11733,7 @@ var WORDS = Object.freeze({
 });
 var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
 var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
-var onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
+var onDemandOf = (pinned4, get) => (Array.isArray(pinned4?.onDemand) ? pinned4.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
 async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
   if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse9("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   const second256 = sha2562(holoBytes);
@@ -11819,68 +11819,123 @@ var fetched = async (path) => {
 };
 var RECYCLE_AFTER = 32;
 var KEPT = 512;
-async function inWorkers(word) {
-  const { scriptURL: scriptURL2 } = await Promise.resolve().then(() => (init_trusted_types(), trusted_types_exports));
-  let next2 = 0;
-  const start = () => {
-    let worker;
-    try {
-      worker = new Worker(scriptURL2(new URL(true ? "./desk-worker.bundle.mjs" : "./desk-worker.mjs", import.meta.url)), { type: "module" });
-    } catch {
-      return null;
+var WARM_BEFORE = 8;
+var IDLE_MS = 12e4;
+var warming = 0;
+function poolOf({ start, recycleAfter = RECYCLE_AFTER, warmBefore = WARM_BEFORE, idleMs = IDLE_MS, later = setTimeout, never = clearTimeout }) {
+  let current = null, standby = null, idle = null, live = 0;
+  const finish = (one) => {
+    if (one.ended) return;
+    one.ended = true;
+    live -= 1;
+    one.end();
+    if (standby === one) {
+      standby = null;
+      warming -= 1;
     }
-    const one = { worker, waiting: /* @__PURE__ */ new Map(), made: 0, retired: false };
-    one.ready = new Promise((resolve, reject) => {
-      worker.onerror = (event) => {
-        event.preventDefault?.();
-        reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" }));
-      };
-      worker.onmessage = ({ data }) => {
-        if (data.ready) return resolve();
-        if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
-        const pending = one.waiting.get(data.id);
-        if (!pending) return;
-        one.waiting.delete(data.id);
-        if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code }));
-        else pending.resolve(data.answer);
-        if (one.retired && one.waiting.size === 0) worker.terminate();
-      };
-    });
-    one.ready.catch(() => worker.terminate());
-    return one;
+    if (current === one) current = null;
   };
-  let current = start();
-  if (!current) return null;
-  await current.ready;
-  const warm = () => {
+  const begin = () => {
     const one = start();
-    one?.ready.catch(() => {
-      if (standby === one) standby = null;
-    });
+    if (!one) return null;
+    live += 1;
+    one.made = 0;
+    one.waiting = 0;
+    one.retired = false;
+    one.ended = false;
+    one.ready.catch(() => finish(one));
     return one;
   };
-  let standby = warm();
-  const answers = /* @__PURE__ */ new Map();
-  const askWorker = async (line) => {
-    if (current.made >= RECYCLE_AFTER) {
+  const retire = (one) => {
+    one.retired = true;
+    if (one.waiting === 0) finish(one);
+  };
+  const rest = () => {
+    if (standby) finish(standby);
+    if (current && current.waiting === 0) finish(current);
+  };
+  const ask2 = async (word, line) => {
+    never(idle);
+    if (current && current.made >= recycleAfter) {
       const old = current;
-      current = standby ?? start();
-      standby = warm();
-      old.retired = true;
-      if (old.waiting.size === 0) old.worker.terminate();
+      current = standby;
+      if (standby) {
+        standby = null;
+        warming -= 1;
+      }
+      retire(old);
     }
+    current ??= begin();
+    if (!current) throw Object.assign(new Error("no worker can start here"), { code: "desk.worker.none" });
     const one = current;
     one.made += 1;
-    await one.ready;
-    const id = next2 += 1;
-    const answer = new Promise((resolve, reject) => one.waiting.set(id, { resolve, reject }));
-    one.worker.postMessage({ id, word, line });
-    return answer;
+    one.waiting += 1;
+    if (!standby && warming === 0 && one.made === recycleAfter - warmBefore) {
+      standby = begin();
+      if (standby) warming += 1;
+    }
+    try {
+      await one.ready;
+      return await one.ask(word, line);
+    } finally {
+      one.waiting -= 1;
+      if (one.retired && one.waiting === 0) finish(one);
+      never(idle);
+      idle = later(rest, idleMs);
+    }
   };
+  return { ask: ask2, held: () => live };
+}
+var pools = /* @__PURE__ */ new Map();
+var pinned3 = null;
+var kernelOf = async (word) => {
+  pinned3 ??= fetched("kernels/kernel.json").then((bytes) => JSON.parse(new TextDecoder().decode(bytes)));
+  return ((await pinned3).onDemand ?? []).find((k) => k.words?.includes(word))?.name ?? null;
+};
+async function inWorkers(word) {
+  const name = await kernelOf(word);
+  if (!name) return null;
+  if (!pools.has(name)) {
+    const { scriptURL: scriptURL2 } = await Promise.resolve().then(() => (init_trusted_types(), trusted_types_exports));
+    let next2 = 0;
+    const start = () => {
+      let worker;
+      try {
+        worker = new Worker(scriptURL2(new URL(true ? "./desk-worker.bundle.mjs" : "./desk-worker.mjs", import.meta.url)), { type: "module" });
+      } catch {
+        return null;
+      }
+      const waiting = /* @__PURE__ */ new Map();
+      worker.postMessage({ open: word });
+      const ready2 = new Promise((resolve, reject) => {
+        worker.onerror = (event) => {
+          event.preventDefault?.();
+          reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" }));
+        };
+        worker.onmessage = ({ data }) => {
+          if (data.ready) return resolve();
+          if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
+          const pending = waiting.get(data.id);
+          if (!pending) return;
+          waiting.delete(data.id);
+          if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code }));
+          else pending.resolve(data.answer);
+        };
+      });
+      return { ready: ready2, end: () => worker.terminate(), ask: (w, line) => new Promise((resolve, reject) => {
+        const id = next2 += 1;
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, word: w, line });
+      }) };
+    };
+    pools.set(name, poolOf({ start }));
+  }
+  const pool = pools.get(name);
+  const answers = /* @__PURE__ */ new Map();
   return (line) => {
     const known = answers.get(line);
     if (known) return known;
-    const asking = askWorker(line);
+    const asking = pool.ask(word, line);
     answers.set(line, asking);
     asking.catch(() => {
       if (answers.get(line) === asking) answers.delete(line);
@@ -11891,8 +11946,8 @@ async function inWorkers(word) {
 }
 function opened2(word, bytes) {
   const kernel = (async () => {
-    const pinned3 = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
-    const entry = onDemandOf(pinned3, bytes).find((k) => k.words?.includes(word));
+    const pinned4 = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
+    const entry = onDemandOf(pinned4, bytes).find((k) => k.words?.includes(word));
     if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
     return onDemandKernel(entry);
   })();
@@ -11902,10 +11957,12 @@ function opened2(word, bytes) {
 }
 function openWord(word, { bytes = null } = {}) {
   if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened2(word, bytes ?? fetched);
-  const asking = inWorkers(word).then((ask2) => ask2 ?? opened2(word, fetched));
-  asking.catch(() => {
+  let asking = null, inPage = null;
+  const here2 = () => asking ??= inWorkers(word).then((ask2) => ask2 ?? opened2(word, fetched));
+  return (line) => here2().then((ask2) => ask2(line)).catch((error) => {
+    if (error?.code !== "desk.worker.none") throw error;
+    return (inPage ??= opened2(word, fetched))(line);
   });
-  return (line) => asking.then((ask2) => ask2(line));
 }
 var openPanel = (options) => openWord("panel", options);
 
