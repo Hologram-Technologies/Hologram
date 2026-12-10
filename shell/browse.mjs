@@ -37,6 +37,7 @@ setInterval(async () => {
   const s = was ? (now.at - was.at) / 1000 : 0;
   const per = (k) => (s ? (now[k] - was[k]) / s : 0);
   const fps = per("records"), tiles = per("sent") + per("held");
+  rows("screen", [["Refreshes", host?.screenHz ? `${host.screenHz} a second` : "measuring"], ["Pixel density", `${devicePixelRatio}x`], ["Engine draws at", host?.engineHz ? `${host.engineHz} a second` : "60 a second"]]);
   rows("page", [
     ["Frames so far", m.stat.frames], ["Pieces held", m.held.size], ["Named on the host", host?.named ?? "–"],
     ["Engine read", `${(host?.captureMs ?? 0).toFixed(1)} ms`], ["Naming", `${(host?.nameMs ?? 0).toFixed(1)} ms`],

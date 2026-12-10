@@ -134,6 +134,9 @@ const tstat = { records: 0, sent: 0, held: 0, refused: 0, drawMs: 0, drawer: "" 
 let drawPath = 1;
 const forcedDraw = Number(new URLSearchParams(location.search).get("draw")) || 0;
 // WebGL until the WebGPU drawer is checked here (it drew black in a test); ?draw=3 tries it.
+// The person's screen, measured once: how often it refreshes, so the engine draws at that rate (above 75 a second it
+// is started for it), and its pixel density, sent with the stream so still pictures are read at that sharpness.
+deviceOf().then((d) => { tstat.screenHz = d.refresh; act({ kind: "screen", hz: d.refresh, dpr: devicePixelRatio }); }).catch(() => {});
 const pathReady = forcedDraw ? Promise.resolve(drawPath = forcedDraw) : deviceOf({ frames: null }).then((d) => (drawPath = d.gl ? 2 : 1)).catch(() => drawPath);
 const bytesOf = (b64) => { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i); return out; };
 stream.addEventListener("tiles", (event) => {

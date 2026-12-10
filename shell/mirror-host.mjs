@@ -102,21 +102,37 @@ function idAt(path, rootId) {
 
 // ---- the engine
 await mkdir(profile, { recursive: true });
-// The engine draws at twice the CSS pixel density (HOLOGRAM_MIRROR_SCALE to change it), so a picture region is read
-// as sharp as a high-density screen shows it.
+// The engine is started to match the person's screen. Its pixel density is twice the CSS pixel (HOLOGRAM_MIRROR_SCALE
+// to change it), so a still picture can be read as sharp as a high-density screen shows it. A screen measured at more
+// than FAST_HZ times a second starts it without its 60 frames a second limit, with the page's animation frames paced to
+// that screen's rate (mirror-pace.js); any other screen keeps the limit, which measured best for heavy pages.
 const scale = Math.max(1, Math.min(3, Number(process.env.HOLOGRAM_MIRROR_SCALE ?? 2)));
-const context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale,
-  // The device's own GPU draws the engine's pages (WebGL, video), as it does in the person's browser.
-  args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", "--enable-gpu-rasterization", "--enable-zero-copy",
-  // HOLOGRAM_MIRROR_UNCAPPED=1 lifts the engine's 60 frames a second, for a screen that refreshes faster. Measured on
-  // one machine: a light page streamed at 99 a second but spun at about 3800, and a heavy WebGL page fell from 59.5 to
-  // 49.5, so it is off unless asked for.
-  ...(process.env.HOLOGRAM_MIRROR_UNCAPPED === "1" ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])] });
-await context.addInitScript(capture);
-const page = context.pages()[0] ?? (await context.newPage());
-// Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
-// it has loaded, the whole page is read again (unchanged parts keep their names, so the frame carries only what differs).
-for (const e of ["domcontentloaded", "load"]) page.on(e, () => setTimeout(() => look(true), 0));
+const FAST_HZ = 75;
+const pace = await readFile(new URL("./mirror-pace.js", import.meta.url), "utf8");
+let context = null, page = null, engineHz = 0;
+const engineOf = (hz) => (hz > FAST_HZ ? Math.min(240, Math.round(hz)) : 60);
+async function startEngine(hz) {
+  const want = engineOf(hz);
+  if (context && want === engineHz) return false;
+  const at = page?.url();
+  const size = page?.viewportSize() ?? { width: 1280, height: 800 };
+  if (context) await context.close().catch(() => {});
+  engineHz = want;
+  context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: size, deviceScaleFactor: scale,
+    // The device's own GPU draws the engine's pages (WebGL, video), as it does in the person's browser.
+    args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default", "--enable-gpu-rasterization", "--enable-zero-copy",
+      ...(want > 60 ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])] });
+  if (want > 60) await context.addInitScript(`globalThis.__HOLO_HZ = ${want};\n${pace}`);
+  await context.addInitScript(capture);
+  page = context.pages()[0] ?? (await context.newPage());
+  // Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
+  // it has loaded, the whole page is read again (unchanged parts keep their names, so the frame carries only what differs).
+  for (const ev of ["domcontentloaded", "load"]) page.on(ev, () => setTimeout(() => look(true), 0));
+  cdp = null; casting = false; listening = false; screenFrame = null;
+  recs.clear(); up.clear(); drawn.clear();
+  if (at && /^https?:/.test(at)) await page.goto(at, { waitUntil: "commit", timeout: 30000 }).catch(() => {});
+  return true;
+}
 let current = { root: null, rootId: null, url: "about:blank", title: "", at: 0 };
 const viewers = new Set();
 
@@ -149,6 +165,7 @@ async function startCast() {
   const size = page.viewportSize() ?? { width: 1280, height: 800 };
   await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1, maxWidth: size.width, maxHeight: size.height }).catch(() => { casting = false; });
 }
+await startEngine(Number(process.env.HOLOGRAM_MIRROR_HZ) || 60);
 const tiles = mirrorTiles({
   cast: async () => {
     await startCast();
@@ -228,6 +245,7 @@ async function act(a) {
     case "key": return page.keyboard.press(String(a.key));
     case "size": casting = false; cdp?.send("Page.stopScreencast").catch(() => {}); return page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) });
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
+    case "screen": { stat.screenHz = Number(a.hz) || 0; const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
     case "tiles-reset": { tiles.reset(); for (const v of viewers) v.tileNames?.clear(); return null; }
     case "fill": { const el = await element(a.path); if (!el) return null; return el.fill(String(a.value ?? ""), { timeout: 3000 }).catch(() => null); }
@@ -262,7 +280,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(204).end();
       return;
     }
-    if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, named: pieces.size, url: current.url, tiles: tiles.stat })); return; }
+    if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, engineHz, named: pieces.size, url: current.url, tiles: tiles.stat })); return; }
     const path = resolve(join(root, decodeURIComponent(u.pathname === "/" ? "/index.html" : u.pathname)));
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     const bytes = await readFile(path);
