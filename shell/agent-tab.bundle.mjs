@@ -79,13 +79,14 @@ __export(mcp_serve_exports, {
 });
 function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, skill = async () => null, resources = [] }) {
   let names = [];
-  const listed = async () => {
-    const tools = await list2();
+  const listed = async (fresh2 = false) => {
+    const tools = await list2(fresh2);
     names = tools.map((t) => t.name);
     return tools.map((t) => ({ ...t, name: wireName(t.name), description: wireText(t.description) }));
   };
+  const known = (wire) => names.some((n) => wireName(n) === wire || n === wire);
   const own = async (wire) => {
-    if (!names.length) await listed().catch(() => {
+    if (!names.length || !known(wire)) await listed(names.length > 0).catch(() => {
     });
     return ownName(wire, names);
   };
@@ -118,7 +119,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
       } catch (e) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
-      const text2 = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+      const text2 = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
 
 Q: ${out.q}` : ""}`;
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
