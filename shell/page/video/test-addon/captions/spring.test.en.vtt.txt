@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:05.000
+Test captions written for this prototype.
+
+00:00:06.000 --> 00:00:11.000
+Spring has no spoken words. These lines only show that a caption file is read.
+
+00:00:12.000 --> 00:00:17.000
+This file is kept on the device under the BLAKE3 address of its bytes.
+
+00:00:30.000 --> 00:00:35.000
+Spring (2019), Blender Foundation, CC BY 4.0.
