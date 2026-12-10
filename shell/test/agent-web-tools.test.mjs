@@ -124,3 +124,37 @@ test("web.ask reaches the network: refused to a caller that may only read or wri
   const none = asking(PAGE, { none: true });
   assert.equal((await none.tools.call([{ id: "a", name: "web.ask", input: { text: "x" } }], none.caller()))[0].result.error, "names.none");
 });
+
+// Hologram's Browser decides each action too (browser-act.mjs, BROWSER-01 to -09).
+test("the Browser's rules: an old snapshot is taken again, a site not granted is refused, untrusted text asks first", async () => {
+  const acted = [];
+  let where = "https://example.org/docs";
+  const hands = {
+    snapshot: async () => ({ snapshot: "blake3:now", kind: "web page", where, yaml: '- textbox "Search" [ref=w5]\n- button "Go" [ref=w6]' }),
+    act: async (a) => { acted.push(a); return { done: true, snapshot: "blake3:after" }; },
+  };
+  const session = { tainted: false };
+  const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
+  const tools = withWebTools(base, { web: { read: async () => ({ url: where, page: "w1 text" }) }, hands, granted: () => ["example.org"], mode: () => "everything" });
+  const caller = (consent = []) => ({ allowed: "network", scope: "all", consent: new Set(consent) });
+
+  const [old] = await tools.call([{ id: "a", name: "browser_click", input: { snapshot: "blake3:before", ref: "w6" } }], caller());
+  assert.equal(old.answer, "refuse");
+  assert.match(old.result.why, /take a new one with browser_snapshot/);
+  const [clean] = await tools.call([{ id: "b", name: "browser_click", input: { snapshot: "blake3:now", ref: "w6" } }], caller());
+  assert.equal(clean.answer, "ok", "a current snapshot on a granted site, nothing untrusted read: it goes");
+
+  await tools.call([{ id: "c", name: "browser_snapshot", input: {} }], caller());
+  assert.equal(session.tainted, true);
+  const [ask] = await tools.call([{ id: "d", name: "browser_type", input: { snapshot: "blake3:now", ref: "w5", text: "lean" } }], caller());
+  assert.equal(ask.answer, "ask", "after untrusted text, an action is put to the person");
+  const [yes] = await tools.call([{ id: "d", name: "browser_type", input: { snapshot: "blake3:now", ref: "w5", text: "lean" } }], caller(["d"]));
+  assert.equal(yes.answer, "ok", "their yes runs it");
+
+  where = "https://elsewhere.example.net/";
+  const [snap] = await tools.call([{ id: "e", name: "browser_snapshot", input: {} }], caller());
+  const [read] = await tools.call([{ id: "f", name: "web.read", input: {} }], caller());
+  const [click] = await tools.call([{ id: "g", name: "browser_click", input: { snapshot: "blake3:now", ref: "w6" } }], caller(["g"]));
+  assert.deepEqual([snap.answer, read.answer, click.answer], ["refuse", "refuse", "refuse"], "a site not granted: not read, not acted on, even with a yes");
+  assert.equal(acted.length, 2);
+});
