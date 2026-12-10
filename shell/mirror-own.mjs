@@ -13,7 +13,7 @@ import { cidOf, labelOfCid } from "./kappa-cid.mjs";
 // The page's root: a mirror root is a DAG-CBOR block's CID; a κ label (older roots, other drawings) is linked as raw.
 const rootLink = (root) => new Link(/^blake3:/.test(String(root)) ? cidOf(String(root), "raw") : (labelOfCid(root), String(root)));
 const isRoot = (root) => { try { rootLink(root); return true; } catch { return false; } };
-import { encode, cidOfBlock, Link } from "./kappa-blocks.mjs";
+import { encode, cidOfBlock, Link, PAYLOAD } from "./kappa-blocks.mjs";
 
 export const KEPT = "hologram/kept-page/2";
 const KEPT1 = "hologram/kept-page/1";
@@ -28,7 +28,9 @@ export function keepPage({ url, title = "", root, at = new Date().toISOString() 
   if (!/^https?:\/\//.test(String(url))) throw Object.assign(new Error("only a web page is kept"), { code: "own.url" });
   if (!isRoot(root)) throw Object.assign(new Error("the page has no κ root yet"), { code: "own.root" });
   const record = { kind: KEPT, url: String(url), title: String(title).slice(0, 200), root, at };
-  return { record, name: cidOfBlock(bytesOf(record)) };
+  const block = bytesOf(record);
+  if (block.length > PAYLOAD) throw Object.assign(new Error("a kept page's record is one block of at most 262144 bytes; this address is too long"), { code: "own.size" });
+  return { record, name: cidOfBlock(block) };
 }
 
 /** Whether a record is the one its name says. */

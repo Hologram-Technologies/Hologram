@@ -35,7 +35,7 @@
 import { blake3, toHex } from "./hash.mjs";
 import { blobPath } from "./store.mjs";
 import { cidOf, asLabel } from "./kappa-cid.mjs";
-import { encode, decode, cidOfBlock, Link } from "./kappa-blocks.mjs";
+import { encode, decode, cidOfBlock, toBlocks, fromBlocks, Link, PAYLOAD } from "./kappa-blocks.mjs";
 
 export const SCENE = "hologram/scene/2";
 export const TILE = 64;
@@ -346,9 +346,11 @@ export async function keepScene(backing, scene, pixelsOf, { width, height, coars
   let coarseLabel = null;
   if (coarse) { coarseLabel = `blake3:${toHex(blake3(coarse.pixels))}`; await backing.put(blobPath(coarseLabel), coarse.pixels); }
   const manifest = encode({ kind: SCENE, cols: scene.cols, rows: scene.rows, width: width ?? scene.cols * TILE, height: height ?? scene.rows * TILE, root: scene.root.slice(), ...(coarseLabel ? { coarse: { link: new Link(cidOf(coarseLabel)), width: coarse.width, height: coarse.height, factor: coarse.factor } } : {}), tiles: labels.map((l) => new Link(cidOf(l))) });
-  const name = cidOfBlock(manifest);
-  await backing.put(blobPath(asLabel(name)), manifest);
-  return name;
+  // A manifest over 262144 bytes (a very large screen) is a { data, next } chain, named by its first block.
+  if (manifest.length <= PAYLOAD) { const name = cidOfBlock(manifest); await backing.put(blobPath(asLabel(name)), manifest); return name; }
+  const { root, blocks } = toBlocks(manifest);
+  for (const [cid, bytes] of blocks) await backing.put(blobPath(asLabel(cid)), bytes);
+  return root;
 }
 
 /** Reads a kept scene back by its manifest's label. Every blob is hashed again; the tiles' names must give the manifest's root. */
@@ -360,7 +362,8 @@ export async function openScene(backing, name, { onCoarse = null } = {}) {
     if (`blake3:${toHex(blake3(bytes))}` !== l) refuse("scene.mismatch", `the bytes kept under ${l} are not its own`);
     return bytes;
   };
-  const block = decode(await read(label));
+  let block = decode(await read(label));
+  if (block.data instanceof Uint8Array && block.kind === undefined) block = decode(await fromBlocks(String(name).startsWith("blake3:") ? cidOf(label, "dag-cbor") : name, (cid) => read(asLabel(cid))));
   const m = { ...block, root: block.root instanceof Uint8Array && block.root.length === 32 ? `blake3:${toHex(block.root)}` : null, tiles: Array.isArray(block.tiles) ? block.tiles.map((t) => asLabel(t?.cid)) : null, coarse: block.coarse ? { ...block.coarse, label: asLabel(block.coarse.link?.cid) } : undefined };
   if (m.kind !== SCENE || !Number.isInteger(m.cols) || !Number.isInteger(m.rows) || !Array.isArray(m.tiles) || m.tiles.length !== m.cols * m.rows) refuse("scene.record", "not a scene's manifest");
   // The small picture first, when the scene was kept with one: checked by its own name like every other blob.

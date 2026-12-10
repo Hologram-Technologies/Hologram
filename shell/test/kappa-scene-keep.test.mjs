@@ -25,3 +25,16 @@ test("a scene is kept as one DAG-CBOR block named by its CID, and read back to t
   for (const [path, bytes] of b.m) if (path.includes(labelOfCid(name).label.slice(7))) { bytes[bytes.length - 1] ^= 1; break; }
   await assert.rejects(openScene(b, name), { code: "scene.mismatch" }, "a manifest that changed is refused");
 });
+
+test("a manifest over 262144 bytes is kept as a { data, next } chain and read back whole", async () => {
+  const cols = 100, rows = 80, p = tile(7), h = blake3(p);
+  const names = sceneNames(cols, rows);
+  for (let i = 0; i < cols * rows; i += 1) names.set(i, h);
+  const root = names.seal();
+  const b = backing();
+  const name = await keepScene(b, names.copy(), () => p, {});
+  assert.ok(b.m.size >= 3, "the tile and at least two manifest blocks");
+  for (const bytes of b.m.values()) assert.ok(bytes.length <= 262144 + 64, "no block over the limit");
+  const back = await openScene(b, name);
+  assert.equal(back.root, root);
+});
