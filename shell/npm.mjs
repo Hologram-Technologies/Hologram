@@ -158,7 +158,11 @@ async function runScript(root, args, ctx, cwd, short = false) {
   if (!root) refuse("ENOENT", `Could not read package.json: there is none in ${cwd} or above it`);
   const manifest = readJson(fs, join(root, "package.json"));
   const scripts = manifest.scripts ?? {};
+  // npm's own options before the script's name: -s / --silent say less, --if-present makes a missing script no failure.
+  const own = []; while (args.length && /^-/.test(args[0]) && args[0] !== "--") own.push(args.shift());
+  const ifPresent = own.includes("--if-present");
   const [name, ...rest] = args;
+  if (name !== undefined && ifPresent && scripts[name] === undefined) return 0;
   if (name === undefined) {
     const names = Object.keys(scripts);
     say(names.length ? `Scripts available in ${manifest.name ?? root} via \`npm run-script\`:\n${names.map((n) => `  ${n}\n    ${scripts[n]}\n`).join("")}` : "");
