@@ -1,0 +1,50 @@
+# Messenger's page (shell/messenger): build it from the parts carried in this repository, then check
+# every carried part. The runtime is held to the prism-code release it was copied from: the registry's tarball for the
+# version carried.json names is fetched, and check-carried.mjs fails unless its SHA-512 is the npm integrity carried.json
+# pins and each committed runtime file is byte-equal to the file in it. The pinned terser and this tarball are the only fetches, and the
+# check does not trust it: a tarball other than the pinned one is refused by its integrity.
+name: messenger-carried
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [messenger/page]
+    paths:
+      - "shell/messenger/**"
+      - ".github/workflows/messenger-carried.yml"
+  pull_request:
+    paths:
+      - "shell/messenger/**"
+      - ".github/workflows/messenger-carried.yml"
+
+concurrency:
+  group: messenger-carried-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  carried:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Build the identity frame the page carries (installs the pinned terser 5.51.2)
+        run: node shell/frame/build.mjs
+      - name: Build the page from the carried parts
+        working-directory: shell/messenger
+        run: node assemble.mjs
+      - name: Fetch the runtime's release tarball
+        working-directory: shell/messenger
+        run: |
+          version="$(node -p 'require("./carried.json").runtime.version')"
+          curl --fail --silent --show-error --location --max-time 120 \
+            --output "$RUNNER_TEMP/prism-code.tgz" \
+            "https://registry.npmjs.org/prism-code/-/prism-code-${version}.tgz"
+      - name: Check every carried part, the runtime against the tarball
+        working-directory: shell/messenger
+        run: node check-carried.mjs --runtime-tarball "$RUNNER_TEMP/prism-code.tgz"

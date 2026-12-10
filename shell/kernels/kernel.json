@@ -85,15 +85,16 @@
     "door",
     "extend",
     "improve",
+    "repair",
     "roster",
     "hold",
     "budget",
     "account",
     "arrive"
    ],
-   "blake3": "blake3:7f81659dc2acba8a15d069dc9be2b26fd0d8237199e4bfdc9318a2ece25fc4cf",
-   "sha256": "sha256:dd9bc9effa97c7f4e72e4b13302df6cc0a3af9a01b12f60b21963b5a19de0b67",
-   "vectors": 558,
+   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
+   "sha256": "sha256:a28f98ab3e239b1ca03fee52d835d48c9f67f9a6b28fe878f9d11b7aaabf0311",
+   "vectors": 594,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
@@ -143,11 +144,13 @@
     "scale",
     "sleep",
     "size",
-    "attach"
+    "attach",
+    "cores",
+    "container"
    ],
-   "blake3": "blake3:377e362157c293a3b09664fa37d7a295d556f6ab61c9a03b4b8896c59bf0de8d",
-   "sha256": "sha256:eaf201fef894eaafd95d203f469ad9b588d72059fe74789c4dd3f2c86f0a0482",
-   "vectors": 145,
+   "blake3": "blake3:53b26c0e4c86becd2b08896efba967c89c1413624b688e870f621dfef4f8982c",
+   "sha256": "sha256:fcf92d5c85cce776716037061bce0256983c2a273952c53fe76630a70f4851fa",
+   "vectors": 185,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {

@@ -139,6 +139,10 @@ test("a native machine gives startMachine's interface: woken, its console heard,
   const m = await startNativeMachine(bridge, { id: "alpine", base: "blake3:b", width: 5120, height: 2880, allow: ["dl-cdn.alpinelinux.org"] });
   assert.deepEqual(calls[0], ["wake", { id: "alpine", base: "blake3:b", allow: ["dl-cdn.alpinelinux.org"], width: 3840, height: 2160 }]);
   assert.equal(m.restored, true);
+  // The wake is in the page's record: asked, then answered with the engine's own time beside the page's clock.
+  const marks = performance.getEntriesByType("mark").filter((e) => e.name.startsWith("holo:linux:wake-") && e.detail?.id === "alpine");
+  assert.deepEqual(marks.slice(-2).map((e) => [e.name, e.detail]), [["holo:linux:wake-asked", { id: "alpine" }], ["holo:linux:wake-answered", { id: "alpine", restored: true, engineMs: 480 }]]);
+  assert.ok(marks.at(-1).startTime >= marks.at(-2).startTime);
   assert.deepEqual(await m.ready, { answered: true });
   assert.equal(await m.run("uname"), "Linux\n");
   const heard = [];
@@ -311,4 +315,70 @@ test("a native machine hands its display the page's word for a screen that canno
   const started = await startNativeMachine(machine, { id: "alpine", onFail: (error) => told.push(error.message) });
   assert.equal(await started.display.frame({ full: true }), null);
   assert.deepEqual(told, ["the screen came in a form this page cannot read"]);
+});
+
+test("a watch begun anew waits for the last one's end, so a late end never ends the new watch", async () => {
+  // The app as it is: one watch a machine, ended by the machine's name, and an end that is answered late.
+  let live = null, watches = 0;
+  const machine = {
+    watch: async (_, onLook) => { watches++; live = onLook; return () => new Promise((done) => setTimeout(() => { live = null; done(); }, 5)); },
+  };
+  const display = nativeDisplay(machine, "ubuntu");
+  await display.frame();
+  const first = live;
+  first(look({ width: 0, height: 0 }));
+  first(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+  const asked = display.frame();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(watches, 2);
+  assert.ok(live && live !== first, "the new watch is the one the app holds");
+  first(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 9 }] }));
+  live(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 5 }] }));
+  assert.equal(await asked, null);
+  const frame = await display.frame();
+  assert.equal(new Uint8Array(frame.pixels)[0], 5, "the ended watch's look is left");
+});
+
+test("a watch that sends nothing is not waited on for ever: the whole screen is asked for, and it is counted", async () => {
+  const asked = [];
+  const machine = {
+    watch: async () => () => {},
+    look: async (body) => { asked.push(body); return look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 9 }] }); },
+  };
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const display = nativeDisplay(machine, "alpine");
+    assert.equal(await display.frame(), null, "a watch just begun is given its time");
+    assert.equal(asked.length, 0);
+    now += 3001;
+    const frame = await display.frame();
+    assert.deepEqual(asked, [{ id: "alpine", whole: true }]);
+    assert.equal(frame.tiles[0].data[frame.tiles[0].offset], 9);
+    assert.equal(await display.frame(), null, "and not asked again at every refresh");
+    assert.equal(asked.length, 1);
+    assert.deepEqual(display.counts, { looks: 1, pushed: 0, askedLate: 1, error: "" });
+  } finally { Date.now = real; }
+});
+
+test("a watch that sends is never asked beside; what goes wrong in a pushed look is kept in words", async () => {
+  let push = null;
+  const asked = [];
+  const machine = { watch: async (_body, onLook) => { push = onLook; return () => {}; }, look: async (body) => { asked.push(body); return new ArrayBuffer(0); } };
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const display = nativeDisplay(machine, "alpine");
+    await display.frame();
+    push(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+    now += 60_000;
+    assert.equal((await display.frame()).tiles.length, 1);
+    await display.frame();
+    assert.equal(asked.length, 0);
+    push("not bytes");
+    assert.equal(display.counts.pushed, 1);
+    assert.match(display.counts.error, /cannot read/);
+  } finally { Date.now = real; }
 });

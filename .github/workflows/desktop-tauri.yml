@@ -67,6 +67,10 @@ jobs:
           rustup default "$RUST_TOOLCHAIN"
           if [ "${{ matrix.target }}" = universal-apple-darwin ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; else rustup target add "${{ matrix.target }}"; fi
           rustc --version
+      # hologram-hv's guest GPU device links an unconfined renderer into the engine's process: it stays off in the app
+      # by this check (the manifest, the workflows, and the build cargo resolves), not by habit.
+      - name: The guest GPU device is off
+        run: node ../gpu3d-off.mjs --resolved
       - name: Restore the Tauri CLI
         id: cli
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

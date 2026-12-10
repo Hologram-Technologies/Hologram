@@ -84,6 +84,11 @@ export function eventsOf(tuples, at = { x: 0, y: 0 }) {
   return out;
 }
 
+/** A mark in the page's performance record (read it with performance.getEntriesByType("mark")). Never throws. */
+export function timed(name, detail) {
+  try { return globalThis.performance?.mark?.(name, { detail }) ?? null; } catch { return null; }
+}
+
 // A look that cannot be read (not bytes, or short) is told to `onFail`, once, and left: the page that draws this
 // display asks for frames and drops what fails, so without it a screen that cannot be read is only a black box.
 export function nativeDisplay(machine, id, { onFail = null } = {}) {
@@ -97,14 +102,21 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // comes with a size first is only what changed, so it is left and the watch begun anew (`renew`).
   let blank = false, renew = false, pushed = false;
   let failed = false;
+  let seen = false;
+  // What this display has been given, for a page with no console to read: looks taken, how many of them were pushed,
+  // how many were asked for because a watch sent nothing, and the last thing that went wrong, in words.
+  const counts = { looks: 0, pushed: 0, askedLate: 0, error: "" };
   const take = (buffer) => {
     let look;
     try { look = readLook(buffer); } catch (error) {
+      counts.error = String(error?.message ?? error).slice(0, 200);
       if (!failed) { failed = true; onFail?.(error); }
       return;
     }
+    counts.looks++;
+    if (pushed) counts.pushed++;
     if (!look.width) { blank = true; return; }
-    if (blank && pushed) { renew = true; return; }
+    if (blank && pushed) { renew = true; seen = false; return; } // a watch begun anew marks its own first pixels
     blank = false;
     if (look.width !== width || look.height !== height) {
       [width, height] = [look.width, look.height];
@@ -114,6 +126,8 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
     }
     const band = patch(screen, width, look);
     if (!band) return;
+    // On a wake this is the screen as it slept, arriving: the look's cost, not the desktop redrawn or usable.
+    if (!seen) { seen = true; timed("holo:linux:first-pixels", { id }); }
     // Kept in the order they came. A look's pieces are runs of tiles of any width, so one may lie over part of
     // another: only a piece of the very same place and size takes an earlier one's place (and moves to the end), and
     // drawn in this order the later always lands on top. A page that is not drawing (a hidden tab) still takes looks:
@@ -146,10 +160,34 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // The app's pushed looks. A watch's first look is the whole screen; `given` says a frame of this watch was handed
   // over. Pushed and asked-for looks are never mixed: the app keeps one record of what a screen's viewer has, and two
   // answers in flight could arrive out of order and leave an older tile over a newer one.
-  let unwatch = null, given = false, stopped = false;
-  const watch = () => typeof machine.watch === "function"
-    ? machine.watch({ id }, (buffer) => { pushed = true; take(buffer); }).then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false)
-    : Promise.resolve(false);
+  // A watch begun anew waits for the app to have ended the last one (`anew`): the app ends a machine's watch by the
+  // machine's name, and its calls are not answered in the order they were made, so an end that arrived after the new
+  // watch's beginning would end the new one, and the page would wait on a watch that sends nothing. A look of a watch
+  // that is no longer this display's (`turn`) is left.
+  let unwatch = null, given = false, stopped = false, turn = 0;
+  // A watch's first look is the whole screen and comes at once. One that has sent nothing after `LATE` ms is not
+  // feeding this display (the app keeps one watch a machine, and a later one elsewhere ends this one without a word):
+  // the whole screen is then asked for, so the page shows the machine and not an empty box.
+  const LATE = 3000;
+  let began = 0, came = false, askedAt = 0;
+  const watch = () => {
+    if (typeof machine.watch !== "function") return Promise.resolve(false);
+    const mine = ++turn;
+    [began, came] = [Date.now(), false];
+    // What goes wrong in here would be lost in the app's own callback: it is kept in words.
+    return machine.watch({ id }, (buffer) => {
+      if (mine !== turn) return;
+      [pushed, came] = [true, true];
+      try { take(buffer); } catch (error) { counts.error = String(error?.message ?? error).slice(0, 200); }
+    })
+      .then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false);
+  };
+  const anew = () => {
+    const off = unwatch;
+    unwatch = null;
+    turn++;
+    return Promise.resolve().then(() => off?.()).catch(() => null).then(watch);
+  };
   let watching = watch();
   return {
     backend: "native",
@@ -157,16 +195,21 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
       if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: full || blank })); }
       else if ((full && given) || renew) {
         // The whole screen again: the watch is begun anew, and its first look is that.
-        unwatch();
-        [unwatch, given, tiles, top, bottom, last, blank, renew, waiting] = [null, false, new Map(), Infinity, -1, null, false, false, 0];
-        watching = watch();
+        [given, tiles, top, bottom, last, blank, renew, waiting] = [false, new Map(), Infinity, -1, null, false, false, 0];
+        watching = anew();
         if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: true })); }
+      } else if (!came && Date.now() - Math.max(began, askedAt) > LATE) {
+        askedAt = Date.now();
+        counts.askedLate++;
+        pushed = false;
+        take(await machine.look({ id, whole: true }));
       }
       const frame = give();
       if (frame) given = true;
       return frame;
     },
     stop() { stopped = true; unwatch?.(); unwatch = null; },
+    get counts() { return { ...counts }; },
     async send(tuples) {
       const events = eventsOf(tuples, at);
       if (events.length) await machine.input({ id, events });
@@ -237,7 +280,12 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
   try {
     // `memory` (MiB) and `vcpus`, when given, are the machine's size at its first boot; left out, the engine's own.
     const sized = { ...(Number.isSafeInteger(memory) ? { memory } : {}), ...(Number.isSafeInteger(vcpus) ? { vcpus } : {}) };
+    timed("holo:linux:wake-asked", { id });
     woke = await machine.wake({ id, base, allow, width: w, height: h, ...sized });
+    // The engine's own time for the wake (`ms`) beside the page's clock, so a start can be judged from the page's
+    // record with no stopwatch: wake-asked to wake-answered is the call as the page saw it, first-pixels is the
+    // first picture of the screen arriving, and `engineMs` says how much of that was the engine restoring or booting.
+    timed("holo:linux:wake-answered", { id, restored: woke.restored === true, engineMs: Number.isFinite(woke.ms) ? woke.ms : null });
   } catch (error) {
     unhear?.();
     throw error;

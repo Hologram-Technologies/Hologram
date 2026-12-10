@@ -1,3 +1,5 @@
+// inputs blake3:17fde97ec2687f0b3438242f633ed1978920ddde74cf0493a06b549895f5a0f4
+// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:593281cd230f14d5216c9dbeea16b20399be70ed8dad6e174058f2d445dcaa9b\nentry secret-worker.mjs\ndefine {}\nagent-kernel.mjs\tblake3:4d06a75be895997820a69aad5f96b1342dbb1c955240909ec013f4d7d5326d10\nagent-vault.mjs\tblake3:ab3478c4134f96221cad9ebbb453ac7e9fc6edea06cc82ae2a9a5c429f7b1802\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nkernel.mjs\tblake3:14c5c2457e987f9466b4f8b6e6fe554bdb2bb8ec721799e4e1e2c4f0efd7b680\nsecret-worker.mjs\tblake3:ee5478fbc5bba35374d01a26e7d2eb429d8f01d1a390edc4371ce79e8a170f67\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/journey/proof-cache.mjs\tblake3:9cbf1d8eddb0f7a6132b93d509283dda21036f83f7dd08747f3c760aef07e021\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\n"
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __esm = (fn, res) => function __init() {
@@ -9459,6 +9461,7 @@ var WORDS = Object.freeze({
   arrive: "arrive",
   extend: "extend",
   improve: "improve",
+  repair: "repair",
   roster: "roster",
   hold: "hold",
   budget: "budget",
@@ -9478,6 +9481,8 @@ var WORDS = Object.freeze({
   sleep: "sleep",
   size: "size",
   attach: "attach",
+  cores: "cores",
+  container: "container",
   bind: "bind",
   kind: "kind",
   name: "name",
@@ -9639,7 +9644,8 @@ var FIELDS = Object.freeze({
   source: ["path", "principal", "mode"],
   door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
   extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
-  improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent"],
+  improve: ["proposer", "checks", "heldout", "seen", "target", "standing", "consent", "tainted"],
+  repair: ["origin", "checks", "claims", "harm", "principal", "tainted", "consent"],
   roster: ["action", "principal", "target", "name", "reach", "consent"],
   hold: ["holder", "event", "principal"],
   account: ["act", "kind", "presence", "signature", "by", "grant", "expiry"],
@@ -9653,7 +9659,7 @@ var FIELDS = Object.freeze({
   end: ["quiet", "sounds"],
   manner: ["cue", "loaded"]
 });
-var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+var GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
 var WORD = /^[a-z]+$/;
 var refuse3 = (code, message, extra = {}) => {
   throw Object.assign(new Error(message), { code, ...extra });

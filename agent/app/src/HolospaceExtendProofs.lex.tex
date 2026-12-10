@@ -9,7 +9,7 @@ definition{
   name: extendBreaksInv001,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginFetched))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request origin) =? (HolospaceExtend::extendOriginFetched))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -23,6 +23,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -46,6 +47,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -66,7 +68,7 @@ definition{
   name: extendBreaksInv002,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginModel))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request origin) =? (HolospaceExtend::extendOriginModel))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -80,6 +82,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -103,6 +106,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -123,7 +127,7 @@ definition{
   name: extendBreaksInv003,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindHook))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindHook))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -137,6 +141,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -160,6 +165,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -180,7 +186,7 @@ definition{
   name: extendBreaksInv004,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request reach) =? (HolospaceExtend::extendReachWider))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request reach) =? (HolospaceExtend::extendReachWider))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -194,6 +200,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -217,6 +224,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -237,7 +245,7 @@ definition{
   name: extendBreaksInv005,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request pin) =? (HolospaceExtend::extendPinDiffers))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: ((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request pin) =? (HolospaceExtend::extendPinDiffers))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -251,6 +259,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -274,6 +283,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -294,7 +304,7 @@ definition{
   name: extendBreaksInv006,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request proof) =? (HolospaceExtend::extendProofUnchecked))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request proof) =? (HolospaceExtend::extendProofUnchecked))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -308,6 +318,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -331,6 +342,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -351,7 +363,7 @@ definition{
   name: extendBreaksInv007,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request consent) =? (HolospaceExtend::extendConsentNone))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request consent) =? (HolospaceExtend::extendConsentNone))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -365,6 +377,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -388,6 +401,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -408,7 +422,7 @@ definition{
   name: extendBreaksInv008,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request consent) =? (HolospaceExtend::extendConsentNone))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request consent) =? (HolospaceExtend::extendConsentStanding))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -422,6 +436,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -445,6 +460,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -465,7 +481,7 @@ definition{
   name: extendBreaksInv009,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request proof) =? (HolospaceExtend::extendProofUnchecked))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request consent) =? (HolospaceExtend::extendConsentNone))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -479,6 +495,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -502,6 +519,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -522,7 +540,7 @@ definition{
   name: extendBreaksInv010,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindSkill))) && ((project request origin) =? (HolospaceExtend::extendOriginWorkspace))) && ((project request pin) =? (HolospaceExtend::extendPinNone))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
+  body: (((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request proof) =? (HolospaceExtend::extendProofUnchecked))) && ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad)))
 }
 
 theorem{
@@ -536,6 +554,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -559,6 +578,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -579,7 +599,7 @@ definition{
   name: extendBreaksInv011,
   parameters: [request : HolospaceExtend::ExtendRequest],
   result: Bool,
-  body: ((((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 2)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request origin) =? (HolospaceExtend::extendOriginUser))) && ((project request pin) =? (HolospaceExtend::extendPinHeld))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && ((project request proof) =? (HolospaceExtend::extendProofChecked))) && ((project request consent) =? (HolospaceExtend::extendConsentFresh))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
+  body: ((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindSkill))) && ((project request origin) =? (HolospaceExtend::extendOriginWorkspace))) && ((project request pin) =? (HolospaceExtend::extendPinNone))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
 }
 
 theorem{
@@ -593,6 +613,7 @@ theorem{
       HolospaceExtend::extendAnswerRefuse,
       HolospaceExtend::extendConsentFresh,
       HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
       HolospaceExtend::extendJudge,
       HolospaceExtend::extendKindAgent,
       HolospaceExtend::extendKindCommand,
@@ -616,6 +637,7 @@ theorem{
       HolospaceExtend::extendRule10,
       HolospaceExtend::extendRule11,
       HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
       HolospaceExtend::extendRule2,
       HolospaceExtend::extendRule3,
       HolospaceExtend::extendRule4,
@@ -627,6 +649,124 @@ theorem{
       HolospaceExtend::extendTrustGranted,
       HolospaceExtend::extendTrustNot,
       extendBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv012,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindPlugin))) && ((project request origin) =? (HolospaceExtend::extendOriginUser))) && ((project request pin) =? (HolospaceExtend::extendPinHeld))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && ((project request proof) =? (HolospaceExtend::extendProofChecked))) && ((project request consent) =? (HolospaceExtend::extendConsentFresh))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
+}
+
+theorem{
+  name: extendInv012Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: extendBreaksInv013,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  result: Bool,
+  body: ((((((((((((((((project request kind) <? 5) && ((project request origin) <? 6)) && ((project request pin) <? 3)) && ((project request trust) <? 2)) && ((project request reach) <? 2)) && ((project request proof) <? 2)) && ((project request consent) <? 3)) && ((project request kind) =? (HolospaceExtend::extendKindSkill))) && ((project request origin) =? (HolospaceExtend::extendOriginAgent))) && ((project request pin) =? (HolospaceExtend::extendPinHeld))) && ((project request trust) =? (HolospaceExtend::extendTrustGranted))) && ((project request reach) =? (HolospaceExtend::extendReachWithin))) && ((project request proof) =? (HolospaceExtend::extendProofChecked))) && ((project request consent) =? (HolospaceExtend::extendConsentStanding))) && (not ((HolospaceExtend::extendJudge request) =? (HolospaceExtend::extendAnswerLoad))))
+}
+
+theorem{
+  name: extendInv013Holds,
+  parameters: [request : HolospaceExtend::ExtendRequest],
+  statement: ((extendBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExtend::extendAnswerAsk,
+      HolospaceExtend::extendAnswerLoad,
+      HolospaceExtend::extendAnswerRefuse,
+      HolospaceExtend::extendConsentFresh,
+      HolospaceExtend::extendConsentNone,
+      HolospaceExtend::extendConsentStanding,
+      HolospaceExtend::extendJudge,
+      HolospaceExtend::extendKindAgent,
+      HolospaceExtend::extendKindCommand,
+      HolospaceExtend::extendKindHook,
+      HolospaceExtend::extendKindPlugin,
+      HolospaceExtend::extendKindSkill,
+      HolospaceExtend::extendOriginAgent,
+      HolospaceExtend::extendOriginFetched,
+      HolospaceExtend::extendOriginModel,
+      HolospaceExtend::extendOriginPlugin,
+      HolospaceExtend::extendOriginUser,
+      HolospaceExtend::extendOriginWorkspace,
+      HolospaceExtend::extendPinDiffers,
+      HolospaceExtend::extendPinHeld,
+      HolospaceExtend::extendPinNone,
+      HolospaceExtend::extendProofChecked,
+      HolospaceExtend::extendProofUnchecked,
+      HolospaceExtend::extendReachWider,
+      HolospaceExtend::extendReachWithin,
+      HolospaceExtend::extendRule1,
+      HolospaceExtend::extendRule10,
+      HolospaceExtend::extendRule11,
+      HolospaceExtend::extendRule12,
+      HolospaceExtend::extendRule13,
+      HolospaceExtend::extendRule2,
+      HolospaceExtend::extendRule3,
+      HolospaceExtend::extendRule4,
+      HolospaceExtend::extendRule5,
+      HolospaceExtend::extendRule6,
+      HolospaceExtend::extendRule7,
+      HolospaceExtend::extendRule8,
+      HolospaceExtend::extendRule9,
+      HolospaceExtend::extendTrustGranted,
+      HolospaceExtend::extendTrustNot,
+      extendBreaksInv013
     ]
   },
   axioms: [Quot.sound, propext]

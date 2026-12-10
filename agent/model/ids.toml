@@ -239,15 +239,22 @@ theorems = ["HolospaceDoorProofs.doorInv001Holds", "HolospaceDoorProofs.doorInv0
 id = "HK-79"
 level = "build"
 suite = "holospace"
-statement = "Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes, a skill the agent learned only once it checks and builds and the person says yes, and nothing that reaches wider than the person's grant"
-theorems = ["HolospaceExtendProofs.extendInv001Holds", "HolospaceExtendProofs.extendInv002Holds", "HolospaceExtendProofs.extendInv003Holds", "HolospaceExtendProofs.extendInv004Holds", "HolospaceExtendProofs.extendInv005Holds", "HolospaceExtendProofs.extendInv006Holds", "HolospaceExtendProofs.extendInv007Holds", "HolospaceExtendProofs.extendInv008Holds", "HolospaceExtendProofs.extendInv009Holds", "HolospaceExtendProofs.extendInv010Holds", "HolospaceExtendProofs.extendInv011Holds"]
+statement = "Nothing fetched, no model's reply and no hook extends the agent; a plugin loads only as a verified holo held to its label with the person's yes to that plugin, a skill the agent learned only once it checks and builds and the person says yes, to that skill or as their standing yes, and nothing that reaches wider than the person's grant"
+theorems = ["HolospaceExtendProofs.extendInv001Holds", "HolospaceExtendProofs.extendInv002Holds", "HolospaceExtendProofs.extendInv003Holds", "HolospaceExtendProofs.extendInv004Holds", "HolospaceExtendProofs.extendInv005Holds", "HolospaceExtendProofs.extendInv006Holds", "HolospaceExtendProofs.extendInv007Holds", "HolospaceExtendProofs.extendInv008Holds", "HolospaceExtendProofs.extendInv009Holds", "HolospaceExtendProofs.extendInv010Holds", "HolospaceExtendProofs.extendInv011Holds", "HolospaceExtendProofs.extendInv012Holds", "HolospaceExtendProofs.extendInv013Holds"]
 
 [[id]]
 id = "HK-93"
 level = "build"
 suite = "holospace"
-statement = "A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent changes its own improver, and without the person's yes only when self-improvement is on and it measured better"
-theorems = ["HolospaceImproveProofs.improveInv001Holds", "HolospaceImproveProofs.improveInv002Holds", "HolospaceImproveProofs.improveInv003Holds", "HolospaceImproveProofs.improveInv004Holds", "HolospaceImproveProofs.improveInv005Holds", "HolospaceImproveProofs.improveInv006Holds", "HolospaceImproveProofs.improveInv007Holds", "HolospaceImproveProofs.improveInv008Holds", "HolospaceImproveProofs.improveInv009Holds"]
+statement = "A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent or an outside agent changes the improver, and without the person's yes only when self-improvement is on, it measured better, the session is not tainted and it was not proposed for an outside agent"
+theorems = ["HolospaceImproveProofs.improveInv001Holds", "HolospaceImproveProofs.improveInv002Holds", "HolospaceImproveProofs.improveInv003Holds", "HolospaceImproveProofs.improveInv004Holds", "HolospaceImproveProofs.improveInv005Holds", "HolospaceImproveProofs.improveInv006Holds", "HolospaceImproveProofs.improveInv007Holds", "HolospaceImproveProofs.improveInv008Holds", "HolospaceImproveProofs.improveInv009Holds", "HolospaceImproveProofs.improveInv010Holds", "HolospaceImproveProofs.improveInv011Holds", "HolospaceImproveProofs.improveInv012Holds"]
+
+[[id]]
+id = "HK-1033"
+level = "build"
+suite = "holospace"
+statement = "A skill's rewrite at a failed check is kept only when the module then checks and every theorem the project stated before the rewrite is still stated as it was and proved; never for an outside agent or in a tainted session without the person's yes; a peer's or a registry skill unasked only where those theorems are proved, and withdrawn on its first harm; the agent never withdraws the person's own skill"
+theorems = ["HolospaceRepairProofs.repairInv001Holds", "HolospaceRepairProofs.repairInv002Holds", "HolospaceRepairProofs.repairInv003Holds", "HolospaceRepairProofs.repairInv004Holds", "HolospaceRepairProofs.repairInv005Holds", "HolospaceRepairProofs.repairInv006Holds", "HolospaceRepairProofs.repairInv007Holds", "HolospaceRepairProofs.repairInv008Holds", "HolospaceRepairProofs.repairInv009Holds", "HolospaceRepairProofs.repairInv010Holds", "HolospaceRepairProofs.repairInv011Holds", "HolospaceRepairProofs.repairInv012Holds", "HolospaceRepairProofs.repairInv013Holds"]
 
 [[id]]
 id = "HK-96"

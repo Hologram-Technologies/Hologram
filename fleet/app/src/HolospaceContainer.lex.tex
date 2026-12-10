@@ -1,0 +1,325 @@
+\begin{lexlean}{HolospaceContainer}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: containerDeviceComputer, parameters: [], result: Nat, body: 0}
+
+definition{name: containerDeviceTab, parameters: [], result: Nat, body: 1}
+
+definition{name: containerDevicePhone, parameters: [], result: Nat, body: 2}
+
+definition{name: containerSpecificationHeld, parameters: [], result: Nat, body: 0}
+
+definition{name: containerSpecificationAbsent, parameters: [], result: Nat, body: 1}
+
+definition{name: containerSpecificationUnverified, parameters: [], result: Nat, body: 2}
+
+definition{name: containerAdmissionAdmitted, parameters: [], result: Nat, body: 0}
+
+definition{name: containerAdmissionNone, parameters: [], result: Nat, body: 1}
+
+definition{name: containerChecksWent, parameters: [], result: Nat, body: 0}
+
+definition{name: containerChecksRefused, parameters: [], result: Nat, body: 1}
+
+definition{name: containerChecksUnasked, parameters: [], result: Nat, body: 2}
+
+definition{name: containerUserMapped, parameters: [], result: Nat, body: 0}
+
+definition{name: containerUserRoot, parameters: [], result: Nat, body: 1}
+
+definition{name: containerReachNone, parameters: [], result: Nat, body: 0}
+
+definition{name: containerReachListed, parameters: [], result: Nat, body: 1}
+
+definition{name: containerReachUnlisted, parameters: [], result: Nat, body: 2}
+
+definition{name: containerRoomFits, parameters: [], result: Nat, body: 0}
+
+definition{name: containerRoomFull, parameters: [], result: Nat, body: 1}
+
+definition{name: containerAnswerStart, parameters: [], result: Nat, body: 0}
+
+definition{name: containerAnswerDevice, parameters: [], result: Nat, body: 1}
+
+definition{name: containerAnswerAbsent, parameters: [], result: Nat, body: 2}
+
+definition{name: containerAnswerUnverified, parameters: [], result: Nat, body: 3}
+
+definition{name: containerAnswerAdmission, parameters: [], result: Nat, body: 4}
+
+definition{name: containerAnswerRefused, parameters: [], result: Nat, body: 5}
+
+definition{name: containerAnswerUnasked, parameters: [], result: Nat, body: 6}
+
+definition{name: containerAnswerRoot, parameters: [], result: Nat, body: 7}
+
+definition{name: containerAnswerReach, parameters: [], result: Nat, body: 8}
+
+definition{name: containerAnswerFull, parameters: [], result: Nat, body: 9}
+
+structure{
+  name: ContainerRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: device, type: Nat},
+    {name: specification, type: Nat},
+    {name: admission, type: Nat},
+    {name: checks, type: Nat},
+    {name: user, type: Nat},
+    {name: reach, type: Nat},
+    {name: room, type: Nat}
+  ]
+}
+
+definition{
+  name: containerByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerParseDevice,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636f6d7075746572 : Bool) then (ctor Option.some [Nat] (containerDeviceComputer)) else (if (prim equal value 0x746162 : Bool) then (ctor Option.some [Nat] (containerDeviceTab)) else (if (prim equal value 0x70686f6e65 : Bool) then (ctor Option.some [Nat] (containerDevicePhone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: containerParseSpecification,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x68656c64 : Bool) then (ctor Option.some [Nat] (containerSpecificationHeld)) else (if (prim equal value 0x616273656e74 : Bool) then (ctor Option.some [Nat] (containerSpecificationAbsent)) else (if (prim equal value 0x756e7665726966696564 : Bool) then (ctor Option.some [Nat] (containerSpecificationUnverified)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: containerParseAdmission,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x61646d6974746564 : Bool) then (ctor Option.some [Nat] (containerAdmissionAdmitted)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (containerAdmissionNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: containerParseChecks,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x77656e74 : Bool) then (ctor Option.some [Nat] (containerChecksWent)) else (if (prim equal value 0x72656675736564 : Bool) then (ctor Option.some [Nat] (containerChecksRefused)) else (if (prim equal value 0x756e61736b6564 : Bool) then (ctor Option.some [Nat] (containerChecksUnasked)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: containerParseUser,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6d6170706564 : Bool) then (ctor Option.some [Nat] (containerUserMapped)) else (if (prim equal value 0x726f6f74 : Bool) then (ctor Option.some [Nat] (containerUserRoot)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: containerParseReach,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (containerReachNone)) else (if (prim equal value 0x6c6973746564 : Bool) then (ctor Option.some [Nat] (containerReachListed)) else (if (prim equal value 0x756e6c6973746564 : Bool) then (ctor Option.some [Nat] (containerReachUnlisted)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: containerParseRoom,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x66697473 : Bool) then (ctor Option.some [Nat] (containerRoomFits)) else (if (prim equal value 0x66756c6c : Bool) then (ctor Option.some [Nat] (containerRoomFull)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: containerSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: containerFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (containerByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (containerFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: containerDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseRoom (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ContainerRequest] (record ContainerRequest {device := v1, specification := v2, admission := v3, checks := v4, user := v5, reach := v6, room := v7})) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseReach (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (containerDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseUser (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (containerDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseChecks (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (containerDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseAdmission (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (containerDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseSpecification (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (containerDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ContainerRequest),
+  body: (let e : Nat := (containerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (containerParseDevice (containerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ContainerRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (containerDecodeField2 s (e + 1) v1) else (ctor Option.none [ContainerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerRule1,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request device) =? (containerDeviceTab))
+}
+
+definition{
+  name: containerRule2,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request device) =? (containerDevicePhone))
+}
+
+definition{
+  name: containerRule3,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request specification) =? (containerSpecificationAbsent))
+}
+
+definition{
+  name: containerRule4,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request specification) =? (containerSpecificationUnverified))
+}
+
+definition{
+  name: containerRule5,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request admission) =? (containerAdmissionNone))
+}
+
+definition{
+  name: containerRule6,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request checks) =? (containerChecksRefused))
+}
+
+definition{
+  name: containerRule7,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request checks) =? (containerChecksUnasked))
+}
+
+definition{
+  name: containerRule8,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request user) =? (containerUserRoot))
+}
+
+definition{
+  name: containerRule9,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request reach) =? (containerReachUnlisted))
+}
+
+definition{
+  name: containerRule10,
+  parameters: [request : ContainerRequest],
+  result: Bool,
+  body: ((project request room) =? (containerRoomFull))
+}
+
+definition{
+  name: containerJudge,
+  parameters: [request : ContainerRequest],
+  result: Nat,
+  body: (if (containerRule1 request) then (containerAnswerDevice) else (if (containerRule2 request) then (containerAnswerDevice) else (if (containerRule3 request) then (containerAnswerAbsent) else (if (containerRule4 request) then (containerAnswerUnverified) else (if (containerRule5 request) then (containerAnswerAdmission) else (if (containerRule6 request) then (containerAnswerRefused) else (if (containerRule7 request) then (containerAnswerUnasked) else (if (containerRule8 request) then (containerAnswerRoot) else (if (containerRule9 request) then (containerAnswerReach) else (if (containerRule10 request) then (containerAnswerFull) else (containerAnswerStart)))))))))))
+}
+
+definition{
+  name: containerEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (containerAnswerStart)) then 0x7374617274 else (if (code =? (containerAnswerDevice)) then 0x646576696365 else (if (code =? (containerAnswerAbsent)) then 0x616273656e74 else (if (code =? (containerAnswerUnverified)) then 0x756e7665726966696564 else (if (code =? (containerAnswerAdmission)) then 0x61646d697373696f6e else (if (code =? (containerAnswerRefused)) then 0x72656675736564 else (if (code =? (containerAnswerUnasked)) then 0x756e61736b6564 else (if (code =? (containerAnswerRoot)) then 0x726f6f74 else (if (code =? (containerAnswerReach)) then 0x7265616368 else (if (code =? (containerAnswerFull)) then 0x66756c6c else 0x696e76616c6964))))))))))
+}
+
+definition{
+  name: containerDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (containerDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (containerEncodeAnswer (containerJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

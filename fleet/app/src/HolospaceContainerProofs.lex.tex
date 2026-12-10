@@ -1,0 +1,937 @@
+\begin{lexlean}{HolospaceContainerProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceContainer}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: containerBreaksInv001,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceTab))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv001Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv002,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDevicePhone))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv002Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv003,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request specification) =? (HolospaceContainer::containerSpecificationAbsent))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv003Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv004,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request specification) =? (HolospaceContainer::containerSpecificationUnverified))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv004Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv005,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request admission) =? (HolospaceContainer::containerAdmissionNone))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv005Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv006,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request checks) =? (HolospaceContainer::containerChecksRefused))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv006Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv007,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request checks) =? (HolospaceContainer::containerChecksUnasked))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv007Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv008,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request user) =? (HolospaceContainer::containerUserRoot))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv008Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv009,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request reach) =? (HolospaceContainer::containerReachUnlisted))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv009Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv010,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request room) =? (HolospaceContainer::containerRoomFull))) && ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart)))
+}
+
+theorem{
+  name: containerInv010Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv011,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceTab))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerDevice))))
+}
+
+theorem{
+  name: containerInv011Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv012,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDevicePhone))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerDevice))))
+}
+
+theorem{
+  name: containerInv012Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv013,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: (((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationAbsent))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerAbsent))))
+}
+
+theorem{
+  name: containerInv013Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv014,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: (((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationUnverified))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerUnverified))))
+}
+
+theorem{
+  name: containerInv014Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv015,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationHeld))) && ((project request admission) =? (HolospaceContainer::containerAdmissionAdmitted))) && ((project request checks) =? (HolospaceContainer::containerChecksWent))) && ((project request user) =? (HolospaceContainer::containerUserMapped))) && ((project request reach) =? (HolospaceContainer::containerReachNone))) && ((project request room) =? (HolospaceContainer::containerRoomFits))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart))))
+}
+
+theorem{
+  name: containerInv015Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: containerBreaksInv016,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  result: Bool,
+  body: ((((((((((((((((project request device) <? 3) && ((project request specification) <? 3)) && ((project request admission) <? 2)) && ((project request checks) <? 3)) && ((project request user) <? 2)) && ((project request reach) <? 3)) && ((project request room) <? 2)) && ((project request device) =? (HolospaceContainer::containerDeviceComputer))) && ((project request specification) =? (HolospaceContainer::containerSpecificationHeld))) && ((project request admission) =? (HolospaceContainer::containerAdmissionAdmitted))) && ((project request checks) =? (HolospaceContainer::containerChecksWent))) && ((project request user) =? (HolospaceContainer::containerUserMapped))) && ((project request reach) =? (HolospaceContainer::containerReachListed))) && ((project request room) =? (HolospaceContainer::containerRoomFits))) && (not ((HolospaceContainer::containerJudge request) =? (HolospaceContainer::containerAnswerStart))))
+}
+
+theorem{
+  name: containerInv016Holds,
+  parameters: [request : HolospaceContainer::ContainerRequest],
+  statement: ((containerBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceContainer::containerAdmissionAdmitted,
+      HolospaceContainer::containerAdmissionNone,
+      HolospaceContainer::containerAnswerAbsent,
+      HolospaceContainer::containerAnswerAdmission,
+      HolospaceContainer::containerAnswerDevice,
+      HolospaceContainer::containerAnswerFull,
+      HolospaceContainer::containerAnswerReach,
+      HolospaceContainer::containerAnswerRefused,
+      HolospaceContainer::containerAnswerRoot,
+      HolospaceContainer::containerAnswerStart,
+      HolospaceContainer::containerAnswerUnasked,
+      HolospaceContainer::containerAnswerUnverified,
+      HolospaceContainer::containerChecksRefused,
+      HolospaceContainer::containerChecksUnasked,
+      HolospaceContainer::containerChecksWent,
+      HolospaceContainer::containerDeviceComputer,
+      HolospaceContainer::containerDevicePhone,
+      HolospaceContainer::containerDeviceTab,
+      HolospaceContainer::containerJudge,
+      HolospaceContainer::containerReachListed,
+      HolospaceContainer::containerReachNone,
+      HolospaceContainer::containerReachUnlisted,
+      HolospaceContainer::containerRoomFits,
+      HolospaceContainer::containerRoomFull,
+      HolospaceContainer::containerRule1,
+      HolospaceContainer::containerRule10,
+      HolospaceContainer::containerRule2,
+      HolospaceContainer::containerRule3,
+      HolospaceContainer::containerRule4,
+      HolospaceContainer::containerRule5,
+      HolospaceContainer::containerRule6,
+      HolospaceContainer::containerRule7,
+      HolospaceContainer::containerRule8,
+      HolospaceContainer::containerRule9,
+      HolospaceContainer::containerSpecificationAbsent,
+      HolospaceContainer::containerSpecificationHeld,
+      HolospaceContainer::containerSpecificationUnverified,
+      HolospaceContainer::containerUserMapped,
+      HolospaceContainer::containerUserRoot,
+      containerBreaksInv016
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
