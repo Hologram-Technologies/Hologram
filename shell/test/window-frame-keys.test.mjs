@@ -72,17 +72,20 @@ test("a press is read into the model's two numbers", () => {
 
 test("what Home shows at a size is the model's answer", async () => {
   const fit = openFit({ bytes });
-  assert.equal(String(await fit("1172 1227")), "447 144 1 1");
-  assert.equal(String(await fit("520 1227")), "326 89 1 1");
-  assert.equal(String(await fit("450 1227")), "216 0 1 1");
-  assert.equal(String(await fit("340 1227")), "216 0 1 0");
+  assert.equal(String(await fit("1172 1227")), "447 144 55 1");
+  assert.equal(String(await fit("520 1227")), "305 89 34 1");
+  assert.equal(String(await fit("450 1227")), "195 0 34 1");
+  assert.equal(String(await fit("340 1227")), "195 0 34 0");
   assert.equal(String(await fit("260 1227")), "161 0 0 0");
-  assert.equal(String(await fit("1172 400")), "447 89 1 1");
+  assert.equal(String(await fit("1172 400")), "447 110 42 1");
+  assert.equal(String(await fit("600 560")), "352 123 47 1");
   assert.equal(String(await fit("800")), "refused: ask fit with its numbers");
   // Nothing overlaps at any height from the smallest a window is given to a tall screen's.
   for (let h = 300; h <= 2200; h += 7) {
     const [middle, dial, greet, buttons] = String(await fit(`${h} 1227`)).split(" ").map(Number);
-    const above = (dial ? dial + 21 : 0) + (greet ? 55 : 0) + 21 + 140;
+    const above = (dial ? dial + 21 : 0) + greet + 21 + 140;
+    // The greeting's line is to the dial as 55 is to 144, within a pixel, at every size.
+    if (dial && greet) assert.ok(Math.abs(dial * 55 - greet * 144) < 144, `proportion at ${h}`);
     assert.ok(above <= middle, `above at ${h}`);
     assert.ok(middle + (buttons ? 192 : 90) <= h, `below at ${h}`);
   }

@@ -94,7 +94,7 @@ const showSubject = () => {
   const inner = $("chat").contentDocument, box = inner?.querySelector(".composer");
   // Beside a page being browsed the chat is that page's assistant: its box at the foot, the page named over it.
   document.documentElement.classList.toggle("beside", subject.beside);
-  inner?.documentElement.classList.toggle("beside", subject.beside);
+  inner?.documentElement?.classList.toggle("beside", subject.beside);
   if (!box) return;
   const words = box.querySelector("textarea");
   // The panel writes its own hint in the box as its mode changes: beside a page the frame's hint is kept over it.
@@ -122,7 +122,7 @@ if (FRAMED) $("chat").addEventListener("load", () => {
   new MutationObserver(tell).observe(thread, { childList: true });
   tell();
 });
-if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); });
+if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
@@ -132,7 +132,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "keys") { $("customize").click(); return; }
   // Q's mark pressed in the frame: the person's own press, so the panel presses its microphone button as they would.
   if (event.data.type === "talk") { post({ type: "talk" }); return; }
-  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); return; }
+  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); return; }
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.

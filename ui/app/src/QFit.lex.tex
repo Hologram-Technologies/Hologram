@@ -12,9 +12,19 @@ definition{name: aboveCard, parameters: [], result: Nat, body: 140, executable: 
 
 definition{name: dialLarge, parameters: [], result: Nat, body: 144, executable: true}
 
+definition{name: dialMid, parameters: [], result: Nat, body: 123, executable: true}
+
+definition{name: dialLess, parameters: [], result: Nat, body: 110, executable: true}
+
 definition{name: dialSmall, parameters: [], result: Nat, body: 89, executable: true}
 
 definition{name: greetTall, parameters: [], result: Nat, body: 55, executable: true}
+
+definition{name: greetFor, parameters: [dial : Nat], result: Nat, body: (if (dial =? (dialLarge)) then (greetTall) else (if (dial =? (dialMid)) then 47 else (if (dial =? (dialLess)) then 42 else 34))), executable: true}
+
+definition{name: balanced, parameters: [dial : Nat, greet : Nat], result: Bool, body: (((dial =? 0) || (greet =? 0)) || (((prim multiply dial (greetTall) : Nat) <? ((prim multiply greet (dialLarge) : Nat) + (dialLarge))) && ((prim multiply greet (dialLarge) : Nat) <? ((prim multiply dial (greetTall) : Nat) + (dialLarge))))), executable: true}
+
+definition{name: lesserOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <? b) then a else b), executable: true}
 
 definition{name: gapStep, parameters: [], result: Nat, body: 21, executable: true}
 
@@ -22,11 +32,13 @@ definition{name: belowWithButtons, parameters: [], result: Nat, body: 192, execu
 
 definition{name: belowBare, parameters: [], result: Nat, body: 90, executable: true}
 
-definition{name: narrowUnder, parameters: [], result: Nat, body: 600, executable: true}
+definition{name: narrowUnder, parameters: [], result: Nat, body: 480, executable: true}
+
+definition{name: wideFrom, parameters: [], result: Nat, body: 640, executable: true}
 
 definition{name: sideMost, parameters: [], result: Nat, body: 20000, executable: true}
 
-definition{name: stackOf, parameters: [dial : Nat, greet : Nat], result: Nat, body: (((if (dial =? 0) then 0 else (dial + (gapStep))) + (if (greet =? 0) then 0 else (greetTall))) + (gapStep)), executable: true}
+definition{name: stackOf, parameters: [dial : Nat, greet : Nat], result: Nat, body: (((if (dial =? 0) then 0 else (dial + (gapStep))) + greet) + (gapStep)), executable: true}
 
 definition{name: goldenOf, parameters: [h : Nat], result: Nat, body: (prim quotient (prim multiply h 382 : Nat) 1000 0 : Nat), executable: true}
 
@@ -38,9 +50,17 @@ definition{name: fitsAt, parameters: [h : Nat, dial : Nat, greet : Nat, buttons 
 
 definition{name: rowOf, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: (List Nat), body: (cons (middleOf h dial greet) (cons dial (cons greet (cons buttons (nil Nat))))), executable: true}
 
-definition{name: largestFor, parameters: [w : Nat], result: Nat, body: (if (w <? (narrowUnder)) then (dialSmall) else (dialLarge)), executable: true}
+definition{name: largestFor, parameters: [w : Nat], result: Nat, body: (if (w <? (narrowUnder)) then (dialLess) else (if (w <? (wideFrom)) then (dialMid) else (dialLarge))), executable: true}
 
-definition{name: fitFor, parameters: [h : Nat, w : Nat], result: (List Nat), body: (if (fitsAt h (largestFor w) 1 1) then (rowOf h (largestFor w) 1 1) else (if (fitsAt h (dialSmall) 1 1) then (rowOf h (dialSmall) 1 1) else (if (fitsAt h 0 1 1) then (rowOf h 0 1 1) else (if (fitsAt h 0 1 0) then (rowOf h 0 1 0) else (rowOf h 0 0 0))))), executable: true}
+definition{name: fitsDial, parameters: [h : Nat, dial : Nat], result: Bool, body: (fitsAt h dial (greetFor dial) 1), executable: true}
+
+definition{name: rowDial, parameters: [h : Nat, dial : Nat], result: (List Nat), body: (rowOf h dial (greetFor dial) 1), executable: true}
+
+definition{name: fitFor, parameters: [h : Nat, w : Nat], result: (List Nat), body: (if (fitsDial h (largestFor w)) then (rowDial h (largestFor w)) else (if (fitsDial h (lesserOf (largestFor w) (dialMid))) then (rowDial h (lesserOf (largestFor w) (dialMid))) else (if (fitsDial h (dialLess)) then (rowDial h (dialLess)) else (if (fitsDial h (dialSmall)) then (rowDial h (dialSmall)) else (if ((w <? (narrowUnder)) && (fitsAt h (dialSmall) (greetFor (dialSmall)) 0)) then (rowOf h (dialSmall) (greetFor (dialSmall)) 0) else (if (fitsAt h 0 (greetFor 0) 1) then (rowOf h 0 (greetFor 0) 1) else (if (fitsAt h 0 (greetFor 0) 0) then (rowOf h 0 (greetFor 0) 0) else (rowOf h 0 0 0)))))))), executable: true}
+
+definition{name: dialShownAt, parameters: [h : Nat, w : Nat], result: Bool, body: (not ((WindowDesk::nthOr (fitFor h w) 1) =? 0)), executable: true}
+
+definition{name: balancedAt, parameters: [h : Nat, w : Nat], result: Bool, body: (balanced (WindowDesk::nthOr (fitFor h w) 1) (WindowDesk::nthOr (fitFor h w) 2)), executable: true}
 
 definition{name: fitNums, parameters: [list : (List Nat)], result: (List Nat), body: (fitFor (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1)), executable: true}
 
@@ -62,7 +82,7 @@ definition{
 theorem{
   name: in_a_tall_window_the_card_s_middle_is_at_the_golden_section,
   parameters: [],
-  statement: ((fitFor 1172 1227) = (cons 447 (cons 144 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 1172 1227) = (cons 447 (cons 144 (cons 55 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -70,7 +90,7 @@ theorem{
 theorem{
   name: in_a_window_of_middle_height_the_card_sits_just_under_what_is_above_it,
   parameters: [],
-  statement: ((fitFor 800 1227) = (cons 381 (cons 144 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 800 1227) = (cons 381 (cons 144 (cons 55 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -78,7 +98,7 @@ theorem{
 theorem{
   name: in_a_short_window_the_dial_is_the_small_one,
   parameters: [],
-  statement: ((fitFor 520 1227) = (cons 326 (cons 89 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 520 1227) = (cons 305 (cons 89 (cons 34 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -86,7 +106,7 @@ theorem{
 theorem{
   name: in_a_shorter_window_the_dial_is_not_shown,
   parameters: [],
-  statement: ((fitFor 450 1227) = (cons 216 (cons 0 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 450 1227) = (cons 195 (cons 0 (cons 34 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -94,7 +114,7 @@ theorem{
 theorem{
   name: in_a_window_shorter_still_the_round_buttons_are_not_shown,
   parameters: [],
-  statement: ((fitFor 340 1227) = (cons 216 (cons 0 (cons 1 (cons 0 (nil Nat)))))),
+  statement: ((fitFor 340 1227) = (cons 195 (cons 0 (cons 34 (cons 0 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -108,9 +128,17 @@ theorem{
 }
 
 theorem{
-  name: in_a_narrow_window_the_dial_is_the_small_one_at_most,
+  name: in_a_narrow_window_the_dial_and_the_greeting_are_smaller_together,
   parameters: [],
-  statement: ((fitFor 1172 400) = (cons 447 (cons 89 (cons 1 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 1172 400) = (cons 447 (cons 110 (cons 42 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: in_a_window_of_middle_width_the_dial_and_the_greeting_are_the_middle_pair,
+  parameters: [],
+  statement: ((fitFor 600 560) = (cons 352 (cons 123 (cons 47 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -119,6 +147,30 @@ theorem{
   name: at_every_size_tried_nothing_drawn_over_or_under_the_card_overlaps_it_or_leaves_the_window,
   parameters: [],
   statement: (((clearAt 293 (fitFor 293 1227)) && ((clearAt 300 (fitFor 300 400)) && ((clearAt 340 (fitFor 340 1227)) && ((clearAt 382 (fitFor 382 1227)) && ((clearAt 450 (fitFor 450 1227)) && ((clearAt 492 (fitFor 492 500)) && ((clearAt 520 (fitFor 520 1227)) && ((clearAt 547 (fitFor 547 1227)) && ((clearAt 640 (fitFor 640 1227)) && ((clearAt 700 (fitFor 700 360)) && ((clearAt 800 (fitFor 800 1227)) && ((clearAt 1080 (fitFor 1080 1920)) && ((clearAt 1172 (fitFor 1172 1227)) && ((clearAt 1440 (fitFor 1440 2560)) && (clearAt 2160 (fitFor 2160 3840)))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_greeting_s_line_is_to_the_dial_as_55_is_to_144_at_each_of_its_sizes,
+  parameters: [],
+  statement: (((balanced 144 (greetFor 144)) && ((balanced 123 (greetFor 123)) && ((balanced 110 (greetFor 110)) && ((balanced 89 (greetFor 89)) && ((not (balanced 89 55)) && (not (balanced 144 34))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: at_every_size_tried_the_dial_and_the_greeting_shown_are_in_that_proportion,
+  parameters: [],
+  statement: (((balancedAt 293 1227) && ((balancedAt 300 400) && ((balancedAt 450 1227) && ((balancedAt 492 500) && ((balancedAt 520 1227) && ((balancedAt 547 1227) && ((balancedAt 600 560) && ((balancedAt 640 1227) && ((balancedAt 700 360) && ((balancedAt 812 375) && ((balancedAt 800 1227) && ((balancedAt 1080 1920) && ((balancedAt 1440 2560) && (balancedAt 2160 3840)))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: on_a_phone_the_day_s_ring_always_shows_the_round_button_goes_first,
+  parameters: [],
+  statement: (((dialShownAt 400 375) && ((dialShownAt 428 320) && ((dialShownAt 523 375) && ((dialShownAt 668 375) && ((dialShownAt 760 414) && ((clearAt 400 (fitFor 400 375)) && ((clearAt 428 (fitFor 428 320)) && ((WindowDesk::nthOr (fitFor 400 375) 3) =? 0)))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
