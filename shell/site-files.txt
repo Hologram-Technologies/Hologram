@@ -72,6 +72,7 @@ install.mjs
 ipfs.mjs
 jsh.mjs
 kappa-remote.mjs
+kappa-scene.mjs
 kappa-stream.mjs
 kappa.mjs
 kernel-worker.bundle.mjs
@@ -83,6 +84,7 @@ link.mjs
 linux-agent.mjs
 linux-entry.mjs
 linux-machines.mjs
+linux-scene.mjs
 llms.txt
 lockscreen.mjs
 login.mjs
