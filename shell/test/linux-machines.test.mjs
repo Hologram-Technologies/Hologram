@@ -74,12 +74,15 @@ test("every act an agent takes is judged first: by where a run writes, and by wh
   const code = (p) => p.then(() => "go", (e) => e.code);
   assert.equal(await code(m.run("ubuntu", "sudo apt install x")), "machine.ask");
   assert.equal(await code(m.run("ubuntu", "touch ~/notes")), "go");
+  assert.equal(await code(m.run("ubuntu", "touch notes", { cwd: "/etc" })), "machine.ask", "a run in a folder outside home asks");
+  assert.equal(await code(m.run("ubuntu", "sudo apt install x", { yes: true })), "go", "the person's yes lets an asked run go");
   assert.equal(await code(m.point("ubuntu", at(0.15, 0.12))), "machine.look-again", "no look yet: look first");
   const look = await m.look("ubuntu");
   assert.ok(look.tree.kappa.startsWith("blake3:") && look.tree.nodes.some((n) => n.role === "push button" && n.name === "Apply"), "a look carries the structure, named by its κ");
   assert.equal(await code(m.point("ubuntu", at(0.15, 0.12))), "go", "a named button goes");
   assert.equal(await code(m.point("ubuntu", at(0.5, 0.41))), "machine.refuse", "never into a password field");
   assert.equal(await code(m.type("ubuntu", "secret")), "machine.refuse", "the focused field is a password: typing is refused");
+  assert.equal(await code(m.type("ubuntu", "secret", { yes: true })), "machine.refuse", "a yes never lets a refused act go");
   assert.equal(await code(m.point("ubuntu", at(0.7, 0.7))), "go", "pointing at a terminal goes");
   screen = tree([[0, "application", "Settings", 0, 0, 1000, 1000, 0], [1, "terminal", "Konsole", 0, 0, 1000, 1000, 1]]);
   assert.equal(await code(m.type("ubuntu", "ls")), "machine.look-again", "the screen changed since the look");

@@ -65,9 +65,13 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
   // point, type or key by what it lands on and whether the screen it was aimed by is still the one there. Refused,
   // ask and look-again stop the act with the reason.
   const VERB = { point: 1, type: 2, key: 3, run: 4 };
-  const judged = async (driver, name, [id, what]) => {
+  // The person's yes to this one call (core's confirm card, passed as { yes: true } in the call's options) lets an
+  // act the judge would ask about go; it never lets a refused act go, nor one aimed by a screen that has changed.
+  const judged = async (driver, name, [id, what, more]) => {
     let role = 0, path = 0, fresh = 0;
-    if (name === "run") path = commandPath(what);
+    const yes = [what, more].some((o) => o && typeof o === "object" && o.yes === true);
+    // A run in a folder other than home reads its relative paths there, so it is not plainly home.
+    if (name === "run") path = more?.cwd && !commandPath(`touch ${more.cwd}/x`) ? 0 : commandPath(what);
     else {
       const tree = await treeNow(driver, id);
       // A machine that cannot say what is on its screen is judged by the grant the person gave, as before.
@@ -77,7 +81,7 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
       role = roleOf(at?.role);
     }
     const answer = machineAct(1, VERB[name], role, path, fresh);
-    if (answer === 0) return;
+    if (answer === 0 || (answer === 1 && yes)) return;
     const why = answer === 2 ? "refused: an agent never acts into a password field"
       : answer === 3 ? "the screen has changed since your last look: look again, then act"
       : name === "run" ? "this command may write outside the home folder: ask the person, and let them run it or say yes"
