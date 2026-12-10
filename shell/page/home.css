@@ -52,6 +52,7 @@ body.homeonly #frame { box-shadow: none; background: transparent; max-width: 136
 .lp.home .brief { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 13px; align-items: center; background: var(--card); border-radius: 13px; padding: 8px 13px; min-width: 0; transition: background 0.15s; }
 .lp.home .brief:hover { background: var(--lift); }
 .lp.home .brief .stack { gap: 2px; }
+.lp.home .brief { height: 70px; box-sizing: border-box; overflow: hidden; }   /* every top card the same size, whatever its text */
 .lp.home .brief .t.kicker { font-size: 11.1px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp.home .brief .t.body { font-size: 14.1px; font-weight: 700; line-height: 1.272; letter-spacing: -0.01em; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lp.home .brief .media { aspect-ratio: 1 !important; border-radius: 8px; }

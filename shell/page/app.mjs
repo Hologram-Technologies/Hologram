@@ -573,7 +573,7 @@ async function refresh() {
   const t0 = performance.now(), report = {}, first = !home.on;
   let firstDrawMs = null, fromCache = 0;
   if (first) {
-    try { const kept = JSON.parse(localStorage.getItem(CACHE_KEY)); if (kept?.items?.length) { setSky(kept.sky); const all = kept.items.map((r) => take(r, r.source, r.cat)).filter(Boolean); fromCache = all.length; compose(all, fns); firstDrawMs = performance.now() - t0; } } catch {}
+    try { const kept = JSON.parse(localStorage.getItem(CACHE_KEY)); if (kept?.items?.length) { setSky(kept.sky); const all = kept.items.map((r) => take(r, r.source, r.cat)).filter(Boolean); fromCache = all.length; home.all = all; compose(all, fns); firstDrawMs = performance.now() - t0; } } catch {}
   }
   const skyJob = timed(WEATHER.read(), 4000).then(setSky).catch(() => null);
   // Each source adds its items as it answers. The first draw does not wait for the slowest source.
@@ -596,11 +596,20 @@ async function refresh() {
       for (const raw of r.items) { routed(raw, src); const it = take(raw, src.name, cat); if (!it || all.includes(it)) continue; all.push(it); if (it.pic === undefined) jobs.push(pictureOf(it)); }
     } catch (error) { report[key] = { read: false, why: String(error.message).slice(0, 60), ms: Math.round(performance.now() - t), kind: src.kind, from: src.from }; }
   }));
-  home.all = all;
+  // The page keeps drawing from the last whole reading until this one is in: a source that answers early, or a slow one,
+  // composes from that list, so nothing on screen goes missing while the others are still being read.
+  home.all ??= [];
+  const before = home.all, slowNames = new Set(SOURCES.filter(([, src]) => src.slow).map(([, src]) => src.name));
+  if (first && !fromCache) home.all = all;
   for (const it of home.seen.values()) if ((home.lateSources.has(it.source) || it.found) && it.value && !all.includes(it)) all.push(it);
   let out = null;
   if (first && !fromCache) { await Promise.race([reading, wait(300)]); if (all.length) { out = compose(all, fns); firstDrawMs = performance.now() - t0; } }
   await reading;
+  // A slow source's items, and the items of a source that did not answer this time, stay until it answers again: one
+  // failed reading never takes stories off the screen.
+  const failed = new Set(SOURCES.filter(([cat, src]) => report[`${src.name} · ${CATEGORIES[cat - 1]}`]?.read === false).map(([cat, src]) => `${src.name}|${cat}`));
+  for (const it of before) if ((slowNames.has(it.source) || failed.has(`${it.source}|${it.section}`)) && !all.includes(it)) all.push(it);
+  home.all = all;
   const readMs = performance.now() - t0;
   const fresh = all.filter((it) => it.fresh).length;
   // What is new since the last visit: the stories whose own time is later than when this browser last read the page

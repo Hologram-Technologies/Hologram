@@ -453,7 +453,7 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       const at = rest.findIndex((o) => kind(o) === kind(n));
       if (at >= 0) { const [o] = rest.splice(at, 1); update(o, n); } else { make(n); born.push(n.el); }
     });
-    for (const o of rest) { stats.removed += size(o); media.forget(o.el); o.el.remove(); }
+    for (const o of rest) { stats.removed += size(o); media.forget(o.el); const was = lastBefore?.get(o.el); if (was) leaving.push([o.el, was]); o.el.remove(); }
     let at = parent._text ? parent._text.nextSibling : parent.firstChild;   // an element of kind 14 keeps its own text node first
     for (const n of news) { if (n.el === at) at = at.nextSibling; else parent.insertBefore(n.el, at); }
   }
@@ -461,25 +461,41 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
   // ---- motion: a change streams in instead of jumping. Before the page changes, where each shown part is drawn is
   // read; after, a part that kept its κ name but moved glides from where it was, and a part that is new fades in. Only
   // parts on screen are moved, it costs one read of their places, and it is skipped when the person asks for less motion.
-  let born = [];
+  let born = [], leaving = [], lastBefore = null;
+  const HOLD = ".part, .brief, .briefs, .entry, .box, article, .hero, .slide, .over";
+  // What the person does (a press, a key) may change the layout on purpose: the held sizes are let go then.
+  const letGo = () => { for (const e of mount.querySelectorAll("[data-held]")) { e.style.minHeight = ""; delete e.dataset.held; } };
+  mount.addEventListener("pointerdown", letGo, true); mount.addEventListener("keydown", letGo, true);
   const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const onScreen = (r) => r.bottom > 0 && r.top < innerHeight && r.width > 0;
   function placesBefore() {
-    if (!current || still()) return null;
-    const at = new Map();
+    if (!current || still()) return (lastBefore = null);
+    const at = (lastBefore = new Map());
     for (const e of mount.querySelectorAll(".part, .entry, .story, .tile, .item, .box, .media, li, article")) { const r = e.getBoundingClientRect(); if (onScreen(r)) at.set(e, r); }
     return at;
   }
   function glide(before) {
-    if (!before) { born = []; return; }
+    if (!before) { born = []; leaving = []; return; }
+    // A part that left fades out where it was, a copy of it drawn over the page for a moment; it holds no events.
+    for (const [e, was] of leaving) {
+      const ghost = e.cloneNode(true);
+      Object.assign(ghost.style, { position: "fixed", left: `${was.left}px`, top: `${was.top}px`, width: `${was.width}px`, height: `${was.height}px`, margin: "0", pointerEvents: "none", zIndex: "3" });
+      ghost.setAttribute("aria-hidden", "true"); ghost.inert = true;
+      document.body.append(ghost);
+      ghost.animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(6px) brightness(1.5)", transform: "scale(.985)" }], { duration: 380, easing: "ease-in" }).finished.then(() => ghost.remove(), () => ghost.remove());
+    }
+    leaving = [];
     for (const [e, was] of before) {
       if (!e.isConnected) continue;
       const now = e.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+      // A box holds its size through refreshed content: it never shrinks while the page is open, so what is under it
+      // does not jump up and back down as stories come and go.
+      if (now.height < was.height - 1 && e.matches(HOLD)) { e.style.minHeight = `${Math.round(was.height)}px`; e.dataset.held = ""; }
       if (Math.abs(dy) < 1 && Math.abs(dx) < 1) continue;
       if (Math.abs(dy) > innerHeight) continue;
       e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     }
-    for (const e of born) if (e instanceof Element && e.isConnected && onScreen(e.getBoundingClientRect())) e.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "ease-out" });
+    for (const e of born) if (e instanceof Element && e.isConnected && onScreen(e.getBoundingClientRect())) e.animate([{ opacity: 0, filter: "blur(8px) brightness(1.7) saturate(1.3)", transform: "translateY(6px) scale(.985)" }, { opacity: 1, filter: "none", transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });   // comes into focus, as a projection does
     born = [];
   }
 
