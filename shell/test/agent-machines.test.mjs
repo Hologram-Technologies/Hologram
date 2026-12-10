@@ -265,13 +265,15 @@ test("a look since an earlier root: same when nothing changed, else the changed 
   const d = driver();
   d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
   const asked = [];
-  d.look = async (id, o = {}) => { asked.push(o); return o.since === "r1" ? { width: 800, height: 600, root: "r1", same: true } : o.since === "r0" ? { png: "QUJD", width: 800, height: 600, root: "r2", since: "r0", rect: { x: 0, y: 64, width: 448, height: 128 }, tiles: 8 } : { png: "QUJD", width: 800, height: 600, root: "r1" }; };
+  d.look = async (id, o = {}) => { asked.push(o); return o.since === "r1" ? { width: 800, height: 600, root: "r1", same: true } : o.since === "r0" ? { png: "QUJD", width: 800, height: 600, root: "r2", since: "r0", rect: { x: 0, y: 64, w: 448, h: 128 }, tiles: 8 } : { png: "QUJD", width: 800, height: 600, root: o.since ? "r9" : "r1" }; };
   const t = await tools(d);
   const whole = await one(t, "machine.look", {}, "read");
   assert.deepEqual([whole.result.root, whole.result.png], ["r1", "QUJD"]);
   const same = await one(t, "machine.look", { since: "r1" }, "read");
   assert.deepEqual(same.result, { id: "ubuntu", width: 800, height: 600, root: "r1", same: true });
-  const part = await one(t, "machine.look", { since: "r0" }, "read");
-  assert.deepEqual([part.result.root, part.result.since, part.result.rect.width, part.result.tiles, part.result.untrusted], ["r2", "r0", 448, 8, true]);
-  assert.deepEqual(asked, [{}, { since: "r1" }, { since: "r0" }]);
+  // A root this session never gave is not passed on: answered as a first look.
+  assert.deepEqual(asked, [{}, { since: "r1" }]);
+  const unknown = await one(t, "machine.look", { since: "r0" }, "read");
+  assert.equal(unknown.result.root, "r1");
+  assert.deepEqual(asked.at(-1), {});
 });

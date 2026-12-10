@@ -90,6 +90,9 @@ export function keysOf(said) {
 export function machineTools({ fleet, machines = null }) {
   // The size of the picture each machine's last look gave, so a place in it is a place on the screen.
   const seen = new Map();
+  // The roots this session's looks gave out: a since is passed on only when it is one of them, so knowing a root
+  // learned elsewhere never tells whether the screen still equals it; any other is answered as a first look.
+  const given = new Set();
   async function control(name, id, input) {
     if (typeof machines[name.slice(8)] !== "function") return refuse("machine.control", "this app cannot type or point in a machine yet");
     if (name === "machine.type") {
@@ -150,11 +153,12 @@ export function machineTools({ fleet, machines = null }) {
           id = awake[0].id;
         }
         if (name === "machine.look") {
-          const since = typeof input.since === "string" && input.since !== "" ? input.since : null;
+          const since = typeof input.since === "string" && given.has(input.since) ? input.since : null;
           const seen_ = typeof machines.look === "function" ? await machines.look(id, since ? { since } : {}) : null;
           if (seen_) seen.set(id, { width: seen_.width, height: seen_.height });
           if (!seen_) return refuse("machine.unseen", "the machine's screen is not on this page now: the person opens Linux in Hologram, or use machine.run");
-          const root = typeof seen_.root === "string" ? { root: seen_.root } : {};
+          const root = typeof seen_.root === "string" ? { root: seen_.root, ...(Number.isInteger(seen_.tile) ? { tile: seen_.tile } : {}) } : {};
+          if (root.root) { given.add(root.root); if (given.size > 64) given.delete(given.values().next().value); }
           if (seen_.same === true) return { id, width: seen_.width, height: seen_.height, ...root, same: true };
           // Only what changed: the rectangle's picture and its place in the whole, which width and height still give.
           const part = { ...(seen_.since ? { since: seen_.since } : {}), ...(seen_.rect ? { rect: seen_.rect } : {}), ...(seen_.tiles ? { tiles: seen_.tiles } : {}) };
