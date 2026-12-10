@@ -285,6 +285,7 @@ async function open(url) {
   }
 }
 let opening = 0;
+let screenDecided = false;
 async function element(drawnPath) {
   const id = idAt(drawnPath, current.rootId);
   if (id === null) return null;
@@ -303,7 +304,13 @@ async function act(a) {
       setTimeout(() => { tiles.reset(); for (const v of viewers) { v.tileNames?.clear(); if (v.have) v.have.tiles = null; } }, 400);
       return null;
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
-    case "screen": { stat.screenHz = Number(a.hz) || 0; const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
+    case "screen": {
+      // Restarting the engine closes the page it shows, so it is done once: the first screen measured decides, and a later
+      // view (a hidden window measures fewer refreshes) changes nothing.
+      stat.screenHz = Number(a.hz) || 0;
+      if (screenDecided) return null;
+      screenDecided = true;
+      const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
     case "input": {
       // The person's pointer, wheel and keys, in the order given, as the engine's own input.

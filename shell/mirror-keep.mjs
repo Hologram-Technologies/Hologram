@@ -62,12 +62,14 @@ const all = (db, name, what) => new Promise((done) => {
 export async function openKeep() {
   let db = null;
   try { db = await open(); } catch { db = null; }
-  const pieces = new Map();
+  // Only the names are read at start; a piece is read when a page needs it (piecesOf), so opening is quick however
+  // much is kept.
+  let pieceNames = new Set();
   let tileNames = [];
   if (db) {
-    const [keys, values] = await Promise.all([all(db, PIECES, "getAllKeys"), all(db, PIECES, "getAll")]);
+    const keys = await all(db, PIECES, "getAllKeys");
     if (keys.length > MOST_PIECES) db.transaction(PIECES, "readwrite").objectStore(PIECES).clear();
-    else keys.forEach((k, i) => { if (labelOf(enc.encode(values[i])) === k) pieces.set(k, values[i]); });
+    else pieceNames = new Set(keys);
     tileNames = await all(db, TILES, "getAllKeys");
     if (tileNames.length > MOST_TILES) { db.transaction(TILES, "readwrite").objectStore(TILES).clear(); tileNames = []; }
   }
@@ -82,8 +84,21 @@ export async function openKeep() {
   };
   const later = () => { flushing ??= setTimeout(flush, 500); };
   return {
-    pieces,
+    pieceNames,
     tileNames,
+    /** The kept pieces of these labels, each checked against its label: Map label -> json. One read for all. */
+    piecesOf(labels) {
+      const want = labels.filter((l) => pieceNames.has(l));
+      if (!db || !want.length) return Promise.resolve(new Map());
+      return new Promise((done) => {
+        const out = new Map();
+        const tx = db.transaction(PIECES);
+        const store = tx.objectStore(PIECES);
+        for (const l of want) { const req = store.get(l); req.onsuccess = () => { const v = req.result; if (typeof v === "string" && labelOf(enc.encode(v)) === l) out.set(l, v); }; }
+        tx.oncomplete = () => done(out);
+        tx.onerror = tx.onabort = () => done(out);
+      });
+    },
     async tileOf(name) {
       if (!db) return null;
       const got = await new Promise((done) => { const req = db.transaction(TILES).objectStore(TILES).get(name); req.onsuccess = () => done(req.result ?? null); req.onerror = () => done(null); });
@@ -95,8 +110,8 @@ export async function openKeep() {
       const [keys, values] = await Promise.all([all(db, TILES, "getAllKeys"), all(db, TILES, "getAll")]);
       return keys.map((n, i) => [n, values[i]]).filter(([n, v]) => v && toHex(blake3(v)) === n);
     },
-    keepPieces(entries) { pending.pieces.push(...entries); later(); },
+    keepPieces(entries) { for (const [l] of entries) pieceNames.add(l); pending.pieces.push(...entries); later(); },
     keepTiles(entries) { pending.tiles.push(...entries); later(); },
-    filters: () => ({ pieces: filterOf([...pieces.keys()]), tiles: filterOf(tileNames) }),
+    filters: () => ({ pieces: filterOf([...pieceNames]), tiles: filterOf(tileNames) }),
   };
 }

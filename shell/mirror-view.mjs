@@ -102,13 +102,12 @@ function draw() {
 // ---- what this device already holds, by name (mirror-keep.mjs): the host is told, and sends only what is missing
 const dec = new TextDecoder();
 const keep = await openKeep().catch(() => null);
-for (const [label, json] of keep?.pieces ?? []) held.set(label, JSON.parse(json));
 const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const vid = toHexId();
 function toHexId() { const b = crypto.getRandomValues(new Uint8Array(16)); return [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 const tellHave = (which, filter) => fetch(`${location.origin}/mirror/have`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vid, [which]: { bits: filter.bits, bytes: b64(filter.bytes) } }) }).catch(() => {});
-if (keep && keep.pieces.size) await tellHave("pieces", keep.filters().pieces);
-stat.kept = keep?.pieces.size ?? 0;
+if (keep && keep.pieceNames.size) await tellHave("pieces", keep.filters().pieces);
+stat.kept = keep?.pieceNames.size ?? 0;
 
 // The page last seen at this address, drawn at once from the pieces kept on this device (each was checked against its
 // name when read back), while the engine opens it afresh; the engine's first frame replaces it, sending only what
@@ -131,6 +130,18 @@ function missingUnder(top) {
   }
   return [...out];
 }
+// Every piece under a root, made present: from this device's keep first (one read a level), then from the host.
+async function fill(top) {
+  for (let round = 0; round < 64; round += 1) {
+    const lack = missingUnder(top);
+    if (!lack.length) return true;
+    const got = keep ? await keep.piecesOf(lack) : new Map();
+    for (const [l, json] of got) held.set(l, JSON.parse(json));
+    const rest = lack.filter((l) => !got.has(l));
+    if (rest.length) { if (!navigator.onLine && !got.size) return false; await fetchPieces(rest); }
+  }
+  return !missingUnder(top).length;
+}
 async function fetchPieces(labels) {
   const got = await (await fetch(`${location.origin}/mirror/pieces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ labels }) })).json();
   const ok = [];
@@ -141,7 +152,19 @@ async function fetchPieces(labels) {
 
 {
   const before = lastRoots[want];
-  if (before && keep && !missingUnder(before).length) { root = before; url = want; queueMicrotask(() => { try { draw(); stat.fromBefore = true; tell({ url: want, title: document.title }); } catch {} }); }
+  // Only from this device: a root whose pieces are not all kept here is not drawn early.
+  if (before && keep) (async () => {
+    const t0 = performance.now();
+    for (let round = 0; round < 64; round += 1) {
+      const lack = missingUnder(before);
+      if (!lack.length) break;
+      const got = await keep.piecesOf(lack);
+      if (got.size < lack.length) return;
+      for (const [l, json] of got) held.set(l, JSON.parse(json));
+    }
+    if (root || missingUnder(before).length) return; // the engine answered first, or something was not kept
+    root = before; url = want; draw(); stat.fromBefore = Math.round(performance.now() - t0); tell({ url: want, title: document.title });
+  })().catch(() => {});
 }
 // ---- the stream
 const sizeNow = () => `w=${innerWidth}&h=${innerHeight}&dpr=${devicePixelRatio}`;
@@ -162,7 +185,7 @@ async function onFrame(event) {
   }
   for (const [label, rec] of fresh) held.set(label, rec);
   keep?.keepPieces(fresh.map(([l, , j]) => [l, j]));
-  if (stat.kept) { const lack = missingUnder(frame.root); if (lack.length) await fetchPieces(lack); }
+  if (stat.kept) await fill(frame.root);
   const t1 = performance.now();
   const moved = frame.url !== url;
   root = frame.root;
