@@ -1285,6 +1285,13 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     }
     return pages.get(name);
   };
+  // A framed page holds the keys while the person is in it: its Ctrl+K (Cmd+K) is posted here and opens the frame's
+  // Search, as the key does anywhere else. Only a page this frame holds, of this origin, is heard.
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
+    if (![q, ...pages.values()].some((f) => f && event.source === f.contentWindow)) return;
+    scope = ""; send(ON.palette);
+  });
   const pages_ = tabPages ?? {};
   for (const [name, src] of Object.entries(pages_)) fetch(src, { method: "HEAD" }).then((r) => { if (r.ok) { here.add(name); if (view) { side.dataset.kind = ""; draw(); } } }, () => {});
 

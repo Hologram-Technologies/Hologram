@@ -14889,6 +14889,12 @@ ${state}`));
     }
     return pages.get(name);
   };
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
+    if (![q, ...pages.values()].some((f) => f && event.source === f.contentWindow)) return;
+    scope = "";
+    send(ON.palette);
+  });
   const pages_ = tabPages ?? {};
   for (const [name, src] of Object.entries(pages_)) fetch(src, { method: "HEAD" }).then((r) => {
     if (r.ok) {
