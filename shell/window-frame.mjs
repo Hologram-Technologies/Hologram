@@ -414,11 +414,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const choice = el("div", { class: "pick", role: "radiogroup", "aria-label": title }, ...ALLOWED.map(([a, w]) => {
       const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
       r.checked = a === allowed;
-      r.addEventListener("change", () => { if (r.checked) allowed = a; });
+      r.addEventListener("change", () => { if (r.checked) { allowed = a; askFollows(); } });
       return el("label", { class: "opt" }, r, el("span", { class: "lvl" }, el("b", { text: words(w) }), el("small", { text: words(ALLOWED_SAYS[a]) })));
     }));
-    // Asking before each action is on until the person turns it off.
+    // Asking before each action follows the level until the person sets it: on for Read and Write, off for Own (the
+    // owner's word: Own is Always allow, Q's full autonomy). The person can still turn it on, and then it stays theirs.
     const ask = el("input", { type: "checkbox", role: "switch" }); ask.checked = true;
+    let askSet = false;
+    ask.addEventListener("change", () => { askSet = true; });
+    const askFollows = () => { if (!askSet) ask.checked = allowed !== "network"; };
     const askRow = el("label", { class: "opt askrow" }, ask, el("span", { text: words("Ask me before each action") }));
     // The code to compare: its first sixteen characters in fours; the whole of it on Show all.
     const full = text(m.fingerprint, 200);

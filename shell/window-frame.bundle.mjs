@@ -13464,12 +13464,22 @@ ${m.once === true}` : "";
       const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
       r.checked = a === allowed;
       r.addEventListener("change", () => {
-        if (r.checked) allowed = a;
+        if (r.checked) {
+          allowed = a;
+          askFollows();
+        }
       });
       return el("label", { class: "opt" }, r, el("span", { class: "lvl" }, el("b", { text: words(w) }), el("small", { text: words(ALLOWED_SAYS[a]) })));
     }));
     const ask2 = el("input", { type: "checkbox", role: "switch" });
     ask2.checked = true;
+    let askSet2 = false;
+    ask2.addEventListener("change", () => {
+      askSet2 = true;
+    });
+    const askFollows = () => {
+      if (!askSet2) ask2.checked = allowed !== "network";
+    };
     const askRow = el("label", { class: "opt askrow" }, ask2, el("span", { text: words("Ask me before each action") }));
     const full = text3(m.fingerprint, 200);
     const short = (full.match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
