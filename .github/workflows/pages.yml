@@ -300,61 +300,61 @@ jobs:
       # Each kernel's record names the κ taken before it was built, and is written only when the build left its sources
       # as they were (tools/derive.mjs --record). The launch kernel is kept for derive.yml, which pins its holo.
       - name: Record each kernel's verified build, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') # TEMPORARY: this PR stands in for main to test; reverted before merge
+        if: github.ref == 'refs/heads/main'
         env:
           KERNEL_KAPPA: ${{ steps.kappa.outputs.json }}
         run: node tools/derive.mjs --record
       - name: Keep the launch kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') # TEMPORARY: this PR stands in for main to test; reverted before merge
+        if: github.ref == 'refs/heads/main'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: launch
           kappa: ${{ steps.kappa.outputs.launch }}
           keep: true
       - name: Keep the work kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-work.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-work.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: work
           kappa: ${{ steps.kappa.outputs.work }}
           keep: true
       - name: Keep the runtime kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-runtime.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-runtime.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: runtime
           kappa: ${{ steps.kappa.outputs.runtime }}
           keep: true
       - name: Keep the agent kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-agent.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-agent.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: agent
           kappa: ${{ steps.kappa.outputs.agent }}
           keep: true
       - name: Keep the voice kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-voice.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-voice.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: voice
           kappa: ${{ steps.kappa.outputs.voice }}
           keep: true
       - name: Keep the net kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-net.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-net.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: net
           kappa: ${{ steps.kappa.outputs.net }}
           keep: true
       - name: Keep the fleet kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-fleet.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-fleet.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: fleet
           kappa: ${{ steps.kappa.outputs.fleet }}
           keep: true
       - name: Keep the names kernel's verified build under its κ, from main
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci/kernel-kappa-cache') && steps.kernel-names.outputs.hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.kernel-names.outputs.hit != 'true'
         uses: ./.github/actions/kernel-kappa
         with:
           kernel: names
