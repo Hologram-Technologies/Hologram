@@ -1,0 +1,51 @@
+// Q's web rules with no model (mirror-q.mjs), and the consent rule against its LexLean model (MirrorConsent.lex.tex).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { BUTTON, buttonKind, matchLinks, outlineOf, pressConsent } from "../mirror-q.mjs";
+
+const model = readFileSync(new URL("../../browser/app/src/MirrorConsent.lex.tex", import.meta.url), "utf8");
+const bodyOf = (name) => model.match(new RegExp(`name: ${name},[\\s\\S]*?body: (.*),\\n`))?.[1];
+
+test("the consent model's body is the one replayed", () => {
+  assert.equal(bodyOf("pressConsent"), "(if ((on =? 1) && ((inBanner =? 1) && (kind =? 0))) then 1 else 0)");
+});
+
+test("the consent model's proved sentences hold", () => {
+  for (let k = 0; k <= 8; k += 1) for (let on = 0; on <= 8; on += 1) for (let b = 0; b <= 8; b += 1) {
+    const p = pressConsent(k, on, b);
+    if (k === BUTTON.accept) assert.equal(p, 0, "accept is never pressed");
+    if (p === 1) assert.equal(k, BUTTON.decline, "only a decline button is pressed");
+    if (b === 0) assert.equal(p, 0, "nothing outside a consent banner is pressed");
+    if (on === 0) assert.equal(p, 0, "nothing is pressed when switched off");
+  }
+});
+
+test("banner buttons fall in the expected kinds", () => {
+  for (const t of ["Reject all", "REJECT ALL", "Decline", "Refuse all", "Only necessary", "Accept only necessary", "Use necessary cookies only", "Necessary cookies only", "Continue without accepting", "Reject and close", "Allow essential cookies", "No, thanks"]) assert.equal(buttonKind(t), BUTTON.decline, t);
+  for (const t of ["Accept all", "I agree", "Allow all cookies", "OK", "Got it", "Accept & close", "Agree and proceed"]) assert.equal(buttonKind(t), BUTTON.accept, t);
+  for (const t of ["Manage settings", "Cookie preferences", "More options", "Customize"]) assert.equal(buttonKind(t), BUTTON.settings, t);
+  assert.equal(buttonKind(""), BUTTON.other);
+  assert.equal(buttonKind("Subscribe to our newsletter"), BUTTON.other);
+});
+
+test("a link is named by its words; ties between targets are said, not guessed", () => {
+  const items = [{ text: "World", href: "/world" }, { text: "World news", href: "/world-news" }, { text: "Sport", href: "/sport" }, { text: "Sign in", href: "/login" }, { text: "sign  in", href: "/login" }];
+  assert.deepEqual(matchLinks("world", items).pick, 0);
+  assert.equal(matchLinks("world news", items).pick, 1);
+  assert.equal(matchLinks("Sport!", items).pick, 2);
+  assert.equal(matchLinks("sign in", items).pick, 3, "the same target twice is one");
+  assert.ok(matchLinks("weather", items).none);
+  assert.ok(matchLinks("", items).none);
+  const tie = matchLinks("news", [{ text: "Local news", href: "/a" }, { text: "Business news", href: "/b" }]);
+  assert.equal(tie.several.length, 2);
+});
+
+test("a page becomes parts with a brief of first sentences", () => {
+  const o = outlineOf([{ heading: 1, text: "Holograms" }, { heading: 0, text: "A hologram records light. It is old." }, { heading: 2, text: "History" }, { heading: 0, text: "Gabor made the first one in 1947. Then lasers came." }]);
+  assert.deepEqual(o.parts.map((p) => p.heading), ["Holograms", "History"]);
+  assert.equal(o.parts[0].first, "A hologram records light.");
+  assert.deepEqual(o.brief, ["Holograms: A hologram records light.", "History: Gabor made the first one in 1947."]);
+  const long = outlineOf([{ heading: 2, text: "Long" }, { heading: 0, text: Array(1300).fill("word").join(" ") }], { most: 600 });
+  assert.deepEqual(long.parts.map((p) => p.words), [600, 600, 100]);
+});

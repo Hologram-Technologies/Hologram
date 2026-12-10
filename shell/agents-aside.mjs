@@ -409,29 +409,30 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (said && tabs[active] === tab) { said.textContent = `Loading ${url}…`; said.classList.add("loading"); }
     draw();
   }
-  // Words typed in a Browser tab, and a new tab, show Hologram's names page (names.html#<words>; its start with none),
-  // drawn here on Hologram's own origin, where its own policy holds; a tab's webview shows only the web's pages. The
-  // search engine is one click away. The names page asks for a site it cannot read to open in this tab by posting
-  // { type: "hologram.open", url } to this page (`opened` below).
+  // A new tab opens on Hologram's home page (page/index.html, framed: it starts without sound), drawn here on
+  // Hologram's own origin. Words typed go to the web's search page, as a browser does. Where the home page is not
+  // served, the new tab is empty, with only the address box.
+  const HOME = "./page/index.html?home&framed";
+  let homeServed = null; // null not asked, then true or false
+  const homeAsked = fetch(new URL(HOME, location.href), { method: "HEAD" }).then((r) => { homeServed = r.ok; }, () => { homeServed = false; });
   function showWords(tab, words) {
-    tab.url = undefined; tab.words = words; tab.path = `${NAMES}${words}`; tab.title = words || "New tab";
+    if (words) { navigate(tab, addressOf(words)); return; }
+    tab.url = undefined; tab.words = ""; tab.path = ""; tab.title = "New tab";
     draw();
   }
-  const WORDS = new Map(); // tab id -> { words, frame }
+  const WORDS = new Map(); // tab id -> { frame }
   function wordsTab(tab) {
-    const words = tab.words ?? "";
+    if (homeServed === null) { homeAsked.then(() => { if (tabs[active] === tab && !tab.url) draw(); }); return el("div", { class: "aside-preview aside-words" }); }
+    if (!homeServed) return el("div", { class: "aside-preview aside-words" }, el("div", { class: "aside-path", role: "status", text: "Type an address, or words to search the web." }));
     let kept = WORDS.get(tab.id);
-    if (!kept || kept.words !== words) {
-      const frame = el("iframe", { class: "aside-names", title: words ? `Hologram's page for ${words}` : "Hologram's names page", src: new URL(`./names.html${words ? `#${encodeURIComponent(words)}` : ""}`, location.href).href });
+    if (!kept) {
+      const frame = el("iframe", { class: "aside-names", title: "Hologram", src: new URL(HOME, location.href).href });
       // Hologram's own page, from its own origin: scripts and its own storage, no navigating Hologram, popups as links.
       frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
-      kept = { words, frame };
+      kept = { frame };
       WORDS.set(tab.id, kept);
     }
-    const said = el("div", { class: "aside-path", role: "status" });
-    if (words) said.append(el("a", { href: `${SEARCH}${encodeURIComponent(words)}`, text: `Search the web for “${words}”`, on: { click: (event) => { event.preventDefault(); navigate(tab, addressOf(words)); } } }));
-    else said.textContent = "Type an address, or words for Hologram's page about them.";
-    return el("div", { class: "aside-preview aside-words" }, said, kept.frame);
+    return el("div", { class: "aside-preview aside-words" }, kept.frame);
   }
   globalThis.addEventListener("message", (event) => {
     const m = event.data;
@@ -500,6 +501,20 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (!b) { b = el("button", { type: "button", class: "aside-mode aside-ads", on: { click: () => { const a = tab.ads ?? {}; mirrorAct(tab, { kind: "block", allowHere: !a.allowedHere }); } } }); bar.querySelector(".spacer")?.after(b); }
     const a = tab.ads ?? { on: true, allowedHere: false, stopped: 0 };
     b.textContent = !a.on ? "Ads shown" : a.allowedHere ? "Ads shown here · stop them" : `${a.stopped} ad request${a.stopped === 1 ? "" : "s"} stopped · show ads here`;
+    // A consent banner answered by rule (MirrorConsent): what was pressed, said here.
+    let c = bar.querySelector(".aside-consent");
+    if (tab.consent && !c) { c = el("span", { class: "aside-consent" }); b.before(c); }
+    if (c) { c.textContent = tab.consent ? "Cookies declined" : ""; c.title = tab.consent ? `The cookie banner’s “${tab.consent.pressed}” was pressed by rule; accept is never pressed` : ""; }
+    // A download is held until the person says save or discard.
+    let d = bar.querySelector(".aside-download");
+    if (!tab.download) d?.remove();
+    else {
+      if (!d) { d = el("span", { class: "aside-download" }); b.before(d); }
+      const size = tab.download.bytes == null ? "" : ` (${tab.download.bytes < 1e6 ? Math.round(tab.download.bytes / 1024) + " KB" : (tab.download.bytes / 1e6).toFixed(1) + " MB"})`;
+      d.replaceChildren(el("span", { text: `Save ${tab.download.name}${size} from ${tab.download.host}? ` }),
+        el("button", { type: "button", class: "aside-mode", text: "Save to Downloads", on: { click: () => mirrorAct(tab, { kind: "download", save: true }) } }),
+        el("button", { type: "button", class: "aside-mode", text: "Discard", on: { click: () => mirrorAct(tab, { kind: "download", save: false }) } }));
+    }
     b.title = a.allowedHere ? "Stop ad requests on this site again" : "Show this site's ads: its ad requests are let through and the page reloads";
   }
   const mirrorAct = (tab, act) => FRAMES.get(tab.id)?.contentWindow?.postMessage({ type: "hologram.mirror.act", act }, location.origin);
@@ -515,7 +530,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const first = !tab.live;
     if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
     if (m.title) tab.title = String(m.title).slice(0, 80);
-    if (m.ads) { tab.ads = m.ads; if (tabs[active] === tab) paintAds(tab); }
+    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
     if (first) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
     if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = `live · ${tab.live.ms} ms · mirrored`; }
     paintStrip();
@@ -989,7 +1004,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (tab?.kind === "web") {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
       const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) { navigate(tab, to); onPersonDid({ verb: "open", url: to }); } else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed); if (to) { navigate(tab, to); onPersonDid({ verb: "open", url: to }); } } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);

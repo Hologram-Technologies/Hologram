@@ -1,0 +1,79 @@
+// mirror-q.mjs: rules for Q on the open web, with no language model. Each takes plain text and gives a decision a test
+// can check: which link or button a person's words name (matchLinks), what a consent banner's button does
+// (buttonKind, with pressConsent replaying the LexLean model browser/app/src/MirrorConsent.lex.tex), and a page as
+// parts and a brief made of each part's first sentence (outlineOf).
+
+/** Words as compared: lower case, letters and digits only, single spaces. */
+export const wordsOf = (s) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * The link or button the words name, among items { text, href }. Scores: the same words 3, starting with them 2,
+ * holding all of them 1. Gives { pick, score } for one best, { several: [...] } when the best are different targets,
+ * or { none: true }.
+ */
+export function matchLinks(words, items) {
+  const want = wordsOf(words);
+  if (!want) return { none: true };
+  const parts = want.split(" ");
+  const scored = items.map((it, i) => {
+    const t = wordsOf(it.text);
+    const score = !t ? 0 : t === want ? 3 : t.startsWith(`${want} `) ? 2 : parts.every((p) => ` ${t} `.includes(` ${p} `)) ? 1 : 0;
+    return { i, score, it };
+  }).filter((x) => x.score > 0);
+  if (!scored.length) return { none: true };
+  const best = Math.max(...scored.map((x) => x.score));
+  const top = scored.filter((x) => x.score === best);
+  const targets = new Set(top.map((x) => x.it.href || `#${wordsOf(x.it.text)}`));
+  if (targets.size > 1) return { several: top.slice(0, 8).map((x) => ({ index: x.i, text: x.it.text, href: x.it.href ?? null })) };
+  return { pick: top[0].i, score: best, text: top[0].it.text, href: top[0].it.href ?? null };
+}
+
+// ---- consent banners
+export const BUTTON = { decline: 0, accept: 1, settings: 2, other: 3 };
+const DECLINE = /^(reject|decline|refuse|deny|disagree)( all| all cookies| cookies| optional cookies| non essential cookies| and close)?$|^(only|use only|accept only|allow only|accept|allow|use) (strictly )?(necessary|essential|required)( cookies)?( only)?$|^(necessary|essential|required)( cookies)? only$|^continue without accepting$|^no thanks$/;
+const ACCEPT = /\b(accept|agree|allow|consent|got it|i understand)\b|^ok(ay)?$|^continue$|^yes\b/;
+const SETTINGS = /\b(settings|preferences|manage|options|customi[sz]e|choices|more information|learn more|details)\b/;
+
+/** What a consent banner's button does, by its words. Decline is tested first ("accept only necessary" declines). */
+export function buttonKind(text) {
+  const t = wordsOf(text);
+  if (!t || t.length > 60) return BUTTON.other;
+  if (DECLINE.test(t)) return BUTTON.decline;
+  if (SETTINGS.test(t)) return BUTTON.settings;
+  if (ACCEPT.test(t)) return BUTTON.accept;
+  return BUTTON.other;
+}
+
+/** The model's pressConsent: 1 press it, 0 leave it. */
+export function pressConsent(kind, on, inBanner) {
+  return on === 1 && inBanner === 1 && kind === BUTTON.decline ? 1 : 0;
+}
+
+/** Whether an element's own names say it is a consent banner. */
+export const BANNER = /consent|cookie|gdpr|privacy|cmp\b|cmp-|onetrust|didomi|truste|sp_message|qc-cmp|fc-consent|usercentrics|cookiebot/i;
+
+// ---- a page as parts
+const sentenceOf = (raw) => { const text = String(raw).replace(/\[(\d+|[a-z]|citation needed)\]/g, ""); const m = String(text).replace(/\s+/g, " ").trim().match(/^.{20,}?[.!?](?=\s|$)/); return (m ? m[0] : String(text).replace(/\s+/g, " ").trim()).slice(0, 240); };
+
+/**
+ * A page's text as parts, from blocks [{ heading: level 1..6 | 0, text }] in document order: each heading starts a
+ * part; a part longer than `most` words is split. Gives { parts: [{ heading, level, words, first, text }], brief }.
+ */
+export function outlineOf(blocks, { most = 600 } = {}) {
+  const parts = [];
+  let cur = { heading: "", level: 0, text: [] };
+  const close = () => { const text = cur.text.join("\n").trim(); if (text || cur.heading) parts.push({ heading: cur.heading, level: cur.level, text }); };
+  for (const b of blocks) {
+    if (b.heading) { close(); cur = { heading: String(b.text).trim().slice(0, 200), level: b.heading, text: [] }; }
+    else if (String(b.text).trim()) cur.text.push(String(b.text).trim());
+  }
+  close();
+  const out = [];
+  for (const p of parts) {
+    const words = p.text.split(/\s+/).filter(Boolean);
+    if (words.length <= most) { out.push(p); continue; }
+    for (let i = 0; i < words.length; i += most) out.push({ heading: i ? `${p.heading} (${i / most + 1})` : p.heading, level: p.level, text: words.slice(i, i + most).join(" ") });
+  }
+  const done = out.map((p) => ({ heading: p.heading, level: p.level, words: p.text.split(/\s+/).filter(Boolean).length, first: p.text ? sentenceOf(p.text) : "", text: p.text }));
+  return { parts: done, brief: done.filter((p) => p.first).slice(0, 12).map((p) => (p.heading ? `${p.heading}: ${p.first}` : p.first)) };
+}

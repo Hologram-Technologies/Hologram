@@ -21,6 +21,8 @@ import { mayHold } from "./mirror-keep.mjs";
 import { deflateRawSync } from "node:zlib";
 import { writeFileSync, readFileSync as readSync } from "node:fs";
 import { requestKind, stopRequest } from "./mirror-block.mjs";
+import { BANNER, buttonKind, matchLinks, outlineOf, pressConsent } from "./mirror-q.mjs";
+import { stat as fileStat } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
 
 const port = Number(process.argv[2] ?? 8781);
@@ -29,8 +31,8 @@ const profile = process.env.HOLOGRAM_MIRROR_PROFILE ?? join(homedir(), ".hologra
 // Ad stopping (mirror-block.mjs, after the model MirrorBlock.lex.tex): on unless switched off; sites the person
 // allowed are kept beside the profile. The count of stopped requests is shown in the Browser.
 const blockFile = join(profile, "..", "mirror-block.json");
-const block = (() => { try { const j = JSON.parse(readSync(blockFile, "utf8")); return { on: j.on !== false, allowed: new Set(j.allowed ?? []) }; } catch { return { on: true, allowed: new Set() }; } })();
-const saveBlock = () => { try { writeFileSync(blockFile, JSON.stringify({ on: block.on, allowed: [...block.allowed] })); } catch {} };
+const block = (() => { try { const j = JSON.parse(readSync(blockFile, "utf8")); return { on: j.on !== false, allowed: new Set(j.allowed ?? []), consent: j.consent !== false }; } catch { return { on: true, allowed: new Set(), consent: true }; } })();
+const saveBlock = () => { try { writeFileSync(blockFile, JSON.stringify({ on: block.on, allowed: [...block.allowed], consent: block.consent !== false })); } catch {} };
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
 // Every request of the engine, frames from other sites included, is asked of the model's rule against the page shown.
 let pageHost = "";
@@ -127,6 +129,70 @@ const scale = Math.max(1, Math.min(3, Number(process.env.HOLOGRAM_MIRROR_SCALE ?
 const FAST_HZ = 75;
 const pace = await readFile(new URL("./mirror-pace.js", import.meta.url), "utf8");
 let context = null, page = null, engineHz = 0;
+
+// ---- consent banners (mirror-q.mjs, after the model MirrorConsent.lex.tex): once a page has loaded, each frame's
+// consent banner, if any, is looked at; only a button whose words decline (reject, necessary only) is pressed, never
+// accept. What was pressed is shown in the Browser bar. Switched with block.consent (on unless the person says off).
+async function consentPass() {
+  if (block.consent === false) return;
+  for (const frame of page.frames()) {
+    const found = await frame.evaluate((bannerSource) => {
+      const banner = new RegExp(bannerSource, "i");
+      const seen = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+      const inBanner = (el) => { for (let n = el; n && n !== document.documentElement; n = n.parentElement) { const names = `${n.id} ${typeof n.className === "string" ? n.className : ""} ${n.getAttribute?.("aria-label") ?? ""} ${n.getAttribute?.("data-testid") ?? ""}`; if (banner.test(names)) return true; if ((n.getAttribute?.("role") === "dialog" || n.getAttribute?.("aria-modal") === "true") && /cookie|consent|privacy/i.test(n.innerText?.slice(0, 2000) ?? "")) return true; } return /consent|cmp|privacy/i.test(location.hostname + location.pathname) && document.body?.innerText.length < 20000; };
+      const out = [];
+      document.querySelectorAll("button, [role=button], a[role=button], input[type=button], input[type=submit]").forEach((el, i) => { if (out.length < 40 && seen(el)) { const text = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim(); if (text && text.length <= 60) out.push({ i, text, banner: inBanner(el) }); } });
+      return out;
+    }, BANNER.source).catch(() => []);
+    for (const b of found) {
+      if (pressConsent(buttonKind(b.text), 1, b.banner ? 1 : 0) !== 1) continue;
+      const el = await frame.evaluateHandle((i) => document.querySelectorAll("button, [role=button], a[role=button], input[type=button], input[type=submit]")[i], b.i).catch(() => null);
+      const ok = await el?.asElement()?.click({ timeout: 2000 }).then(() => true).catch(() => false);
+      if (ok) { stat.consent = { pressed: b.text, host: hostOf(frame.url()) || hostOf(page.url()) }; return; }
+    }
+  }
+}
+
+// ---- downloads: held until the person says save or discard; never saved on their own.
+let held = null; // { download, name, host, bytes }
+const DOWNLOADS = join(homedir(), "Downloads");
+async function takeDownload(download) {
+  held?.download.cancel().catch(() => {});
+  held = { download, name: download.suggestedFilename().replace(/[\\/:*?"<>|]/g, "_").slice(0, 120) || "download", host: hostOf(download.url()), bytes: null };
+  const mine = held;
+  download.path().then(async (p) => { if (p && held === mine) { mine.bytes = (await fileStat(p)).size; for (const v of viewers) send(v); } }).catch(() => {});
+  for (const v of viewers) send(v);
+}
+async function settleDownload(save) {
+  const h = held; held = null;
+  if (!h) return { none: true };
+  if (!save) { await h.download.delete().catch(() => {}); return { discarded: h.name }; }
+  await mkdir(DOWNLOADS, { recursive: true });
+  let to = join(DOWNLOADS, h.name);
+  for (let n = 1; await fileStat(to).then(() => true, () => false); n += 1) to = join(DOWNLOADS, h.name.replace(/(\.[^.]*)?$/, ` (${n})$1`));
+  await h.download.saveAs(to);
+  stat.saved = to;
+  return { saved: to };
+}
+
+// ---- a page as parts, with a brief of first sentences (mirror-q.mjs outlineOf), for Q's "part N" and "brief".
+async function outlineNow() {
+  const blocks = await page.evaluate(() => {
+    const root = document.querySelector("main, article, [role=main]") ?? document.body;
+    const out = [];
+    const skip = (el) => el.closest("nav, footer, aside, script, style, noscript, [aria-hidden=true], [role=navigation], [hidden]") || !el.getClientRects().length;
+    root.querySelectorAll("h1, h2, h3, h4, h5, h6, p, li, blockquote, pre, td").forEach((el) => {
+      if (skip(el)) return;
+      const text = el.innerText?.trim();
+      if (!text) return;
+      const m = /^H([1-6])$/.exec(el.tagName);
+      if (!m && el.querySelector("p, li, h1, h2, h3, h4, h5, h6")) return; // a block holding blocks is read through them
+      out.push({ heading: m ? Number(m[1]) : 0, text: text.slice(0, 20000) });
+    });
+    return out;
+  }).catch(() => []);
+  return { url: page.url(), title: await page.title().catch(() => ""), ...outlineOf(blocks) };
+}
 const engineOf = (hz) => (hz > FAST_HZ ? Math.min(240, Math.round(hz)) : 60);
 async function startEngine(hz) {
   const want = engineOf(hz);
@@ -143,7 +209,9 @@ async function startEngine(hz) {
   await context.addInitScript(capture);
   page = context.pages()[0] ?? (await context.newPage());
   await context.route(stops, (route) => { stat.stopped = (stat.stopped ?? 0) + 1; return route.abort("blockedbyclient").catch(() => {}); });
-  page.on("framenavigated", (f) => { if (f === page.mainFrame()) { stat.stopped = 0; blockFor(f.url()); } });
+  page.on("framenavigated", (f) => { if (f === page.mainFrame()) { stat.stopped = 0; stat.consent = null; blockFor(f.url()); } });
+  page.on("load", () => { setTimeout(() => consentPass().then(() => look(true)).catch(() => {}), 800); setTimeout(() => consentPass().catch(() => {}), 3000); });
+  page.on("download", (d) => takeDownload(d).catch(() => {}));
   await blockFor(page.url());
   // Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
   // it has loaded, the whole page is read again (unchanged parts keep their names, so the frame carries only what differs).
@@ -279,7 +347,7 @@ function send(viewer) {
     stack.push(...piece.kids);
   }
   const host = hostOf(current.url);
-  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
+  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, consent: stat.consent ?? null, download: held ? { name: held.name, host: held.host, bytes: held.bytes } : null, saved: stat.saved ?? null, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
   stat.frames += 1; stat.pieces += Object.keys(nodes).length; stat.bytes += frame.length;
   viewer.res.write(`data: ${frame}\n\n`);
 }
@@ -333,6 +401,18 @@ async function act(a) {
       screenDecided = true;
       const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
+    case "follow": {
+      // The link or button the person's words name (mirror-q.mjs matchLinks): one is pressed; several or none are said.
+      const items = await page.evaluate(() => [...document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")].map((el, i) => { const r = el.getBoundingClientRect(); return { i, text: (el.innerText || el.value || el.getAttribute("aria-label") || el.title || "").trim().slice(0, 200), href: el.href || null, shown: r.width > 0 && r.height > 0 }; }).filter((x) => x.shown && x.text)).catch(() => []);
+      const m = matchLinks(String(a.words ?? ""), items);
+      if (m.pick === undefined) return m;
+      const it = items[m.pick];
+      const el = await page.evaluateHandle((i) => document.querySelectorAll("a[href], button, [role=button], [role=link], input[type=submit], input[type=button], summary")[i], it.i);
+      await el.asElement()?.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click()));
+      return { followed: it.text, href: it.href };
+    }
+    case "consent": { block.consent = a.on !== false; saveBlock(); if (block.consent) await consentPass(); return { on: block.consent }; }
+    case "download": return settleDownload(a.save === true);
     case "block": {
       // The person's word on ad stopping: on or off everywhere, or ads shown on this site.
       const host = hostOf(page.url());
@@ -395,9 +475,11 @@ const server = createServer(async (req, res) => {
     if (u.pathname === "/mirror/act" && req.method === "POST") {
       let body = "";
       for await (const c of req) body += c;
-      await act(JSON.parse(body || "{}"));
+      const asked = JSON.parse(body || "{}");
+      const said = await act(asked);
       setTimeout(() => look(), 0);
-      res.writeHead(204).end();
+      if (["follow", "consent", "download"].includes(asked.kind) && said) res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(said));
+      else res.writeHead(204).end();
       return;
     }
     if (u.pathname === "/mirror/have" && req.method === "POST") {
@@ -417,6 +499,10 @@ const server = createServer(async (req, res) => {
       const out = {};
       for (const label of (JSON.parse(body || "{}").labels ?? []).slice(0, 20000)) { const p = pieces.get(label); if (p) out[label] = p.json; }
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(out));
+      return;
+    }
+    if (u.pathname === "/mirror/outline") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(await outlineNow()));
       return;
     }
     if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, engineHz, named: pieces.size, url: current.url, tiles: tiles.stat })); return; }
