@@ -12888,6 +12888,17 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
   return { drawn: drawnAll };
 }
 
+// window-frame-messenger.mjs
+var MESSENGER_KAPPA = "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca";
+var PATH = "/index.html?framed=rows";
+function messengerAt(shellOrigin, theme = "dark") {
+  const origin = shellOrigin === "hologram://localhost" ? `hologram://page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://hologram.localhost" ? `http://hologram.page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://localhost:4173" ? `http://page.${MESSENGER_KAPPA}.localhost:4173` : null;
+  if (!origin) return null;
+  const look = ["light", "dark", "immersive"].includes(theme) ? theme : "dark";
+  return { origin, src: `${origin}${PATH}&theme=${look}` };
+}
+var fromMessenger = (event, frame2, origin) => Boolean(frame2 && origin && event?.source && event.source === frame2.contentWindow && event.origin === origin);
+
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -13004,8 +13015,8 @@ var el = (tag, attrs = {}, ...kids) => {
 };
 var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 var APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-var ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
-var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps"].map(words);
+var ICON_OF = { Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Messenger", "Apps"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = globalThis.navigator?.maxTouchPoints ?? 0, asked = "" } = {}) {
   if (asked === "ios" || asked === "android") return asked;
@@ -13189,6 +13200,10 @@ ${state}`));
       else send(ON.palette);
     } else if (t === "Browser") openKind(KIND4.browser);
     else if (t === "Machines") openKind(KIND4.linux);
+    else if (t === "Messenger") {
+      if (view && view.panelMode === MODE.instead) send(ON.panel);
+      showMessenger(true);
+    }
   }));
   const chatRows = /* @__PURE__ */ new Map();
   const treeRow = (item2, depth) => {
@@ -13240,14 +13255,28 @@ ${state}`));
   };
   let moreAt = null;
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
+  const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
+  let messengerFrame = null;
+  const showMessenger = (on) => {
+    if (on && messengerPlace && !messengerFrame) {
+      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), src: messengerPlace.src });
+      messengerFrame.addEventListener("load", () => tellTheme());
+      document.getElementById("conv")?.append(messengerFrame);
+    }
+    const shown2 = Boolean(on && messengerFrame);
+    document.getElementById("app")?.classList.toggle("messaging", shown2);
+    for (const r of entries ?? []) if (r.textContent.trim() === words("Messenger")) r.setAttribute("aria-current", String(shown2));
+  };
   let chose = null, choseAt = 0, rechose = false;
   const tell = (id) => {
+    showMessenger(false);
     chose = id;
     choseAt = performance.now();
     rechose = false;
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   };
   const tellTheme = () => {
+    if (messengerFrame && messengerPlace) messengerFrame.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, messengerPlace.origin);
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
   };
   q?.addEventListener("load", () => {
@@ -13563,9 +13592,11 @@ ${state}`));
   };
   const talks = qRooms({ ask: askRooms, onChange: () => drawRooms() });
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
-    const list2 = readRooms(event.data), source = event.source;
-    if (list2 && source && source !== window) talks.notice(list2, { to: (message) => source.postMessage(message, location.origin) });
+    if (event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
+    const theirs = fromMessenger(event, messengerFrame, messengerPlace?.origin);
+    if (!theirs && event.origin !== location.origin) return;
+    const list2 = readRooms(event.data), source = event.source, to = theirs ? messengerPlace.origin : location.origin;
+    if (list2 && source && source !== window) talks.notice(list2, { to: (message) => source.postMessage(message, to) });
   });
   tree.unshift(roomHead, roomRows);
   const item = (t, press, iconName = null) => {
@@ -15029,8 +15060,9 @@ ${state}`));
     return pages.get(name);
   };
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
-    if (![q, ...pages.values()].some((f) => f && event.source === f.contentWindow)) return;
+    if (event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
+    const ours = event.origin === location.origin && [q, ...pages.values()].some((f) => f && event.source === f.contentWindow);
+    if (!ours && !fromMessenger(event, messengerFrame, messengerPlace?.origin)) return;
     scope = "";
     send(ON.palette);
   });

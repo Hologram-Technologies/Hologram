@@ -511,6 +511,10 @@
   .bcard small { color: var(--t2); }
   .bcard code { font: 12px/1.5 ui-monospace, monospace; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); max-height: 9em; overflow: auto; }
   .bcard .acts { display: flex; justify-content: flex-end; gap: 8px; }
+  /* Messenger in place of the chat: its page fills the conversation's place; the chat and home are kept, unseen. */
+  #messenger { display: none; flex: 1 1 auto; width: 100%; height: 100%; border: 0; background: var(--card); }
+  #app.messaging #conv > :not(#messenger) { display: none !important; }
+  #app.messaging #messenger { display: block; }
   .bcard .pick { display: flex; flex-direction: column; gap: 2px; }
   .bcard .opt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
   .bcard .opt:hover { background: var(--hi); }

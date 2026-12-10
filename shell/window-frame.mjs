@@ -21,6 +21,7 @@ import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./windo
 import { qMemory } from "./window-frame-memory.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
+import { messengerAt, fromMessenger } from "./window-frame-messenger.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -119,8 +120,8 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
-const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps"].map(words);
+const ICON_OF = { Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Messenger", "Apps"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
 /**
@@ -241,7 +242,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); else if (t === "Messenger") { if (view && view.panelMode === MODE.instead) send(ON.panel); showMessenger(true); } }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -276,9 +277,27 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   // The person's last choice wins: a chat page still opening one chat when the person has already chosen another (or New
   // chat) is told again, rather than the frame following the slower answer.
+  // Messenger, from the column's entry: its page at its own origin (window-frame-messenger.mjs), framed once and kept,
+  // shown in place of the chat. Leaving it for a chat, New chat or Home hides it. Where the shell has no Messenger
+  // origin the entry says so.
+  const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
+  let messengerFrame = null;
+  const showMessenger = (on) => {
+    if (on && messengerPlace && !messengerFrame) {
+      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), src: messengerPlace.src });
+      messengerFrame.addEventListener("load", () => tellTheme());
+      document.getElementById("conv")?.append(messengerFrame);
+    }
+    const shown = Boolean(on && messengerFrame);
+    document.getElementById("app")?.classList.toggle("messaging", shown);
+    for (const r of entries ?? []) if (r.textContent.trim() === words("Messenger")) r.setAttribute("aria-current", String(shown));
+  };
   let chose = null, choseAt = 0, rechose = false;
-  const tell = (id) => { chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
-  const tellTheme = () => { for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin); };
+  const tell = (id) => { showMessenger(false); chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
+  const tellTheme = () => {
+    if (messengerFrame && messengerPlace) messengerFrame.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, messengerPlace.origin);
+    for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin);
+  };
   q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); tellSet(q); });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
@@ -485,9 +504,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   };
   const talks = qRooms({ ask: askRooms, onChange: () => drawRooms() });
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
-    const list = readRooms(event.data), source = event.source;
-    if (list && source && source !== window) talks.notice(list, { to: (message) => source.postMessage(message, location.origin) });
+    if (event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
+    // The Messenger page, at its own origin, from the frame made for it; or a page of the shell's own origin.
+    const theirs = fromMessenger(event, messengerFrame, messengerPlace?.origin);
+    if (!theirs && event.origin !== location.origin) return;
+    const list = readRooms(event.data), source = event.source, to = theirs ? messengerPlace.origin : location.origin;
+    if (list && source && source !== window) talks.notice(list, { to: (message) => source.postMessage(message, to) });
   });
   tree.unshift(roomHead, roomRows);
   // A row's "more" offers what is done to that row. Settings and the look are in the account menu and at the top right, once each.
@@ -1385,8 +1407,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // A framed page holds the keys while the person is in it: its Ctrl+K (Cmd+K) is posted here and opens the frame's
   // Search, as the key does anywhere else. Only a page this frame holds, of this origin, is heard.
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
-    if (![q, ...pages.values()].some((f) => f && event.source === f.contentWindow)) return;
+    if (event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
+    // Nothing else of the post is read: it only opens the frame's own Search, empty.
+    const ours = event.origin === location.origin && [q, ...pages.values()].some((f) => f && event.source === f.contentWindow);
+    if (!ours && !fromMessenger(event, messengerFrame, messengerPlace?.origin)) return;
     scope = ""; send(ON.palette);
   });
   const pages_ = tabPages ?? {};

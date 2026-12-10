@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { blake3 } from "../hash.mjs";
+import { base32 } from "../origin.mjs";
+import { MESSENGER_KAPPA, messengerAt, fromMessenger } from "../window-frame-messenger.mjs";
+
+test("Messenger's κ is base32 of BLAKE3 of its name, so it cannot drift", () => {
+  assert.equal(MESSENGER_KAPPA, base32(blake3(new TextEncoder().encode("hologram/page/messenger"))));
+});
+
+test("Messenger's page is at its own origin for each shell, and nowhere else", () => {
+  const k = MESSENGER_KAPPA;
+  assert.deepEqual(messengerAt("hologram://localhost"), { origin: `hologram://page.${k}.localhost`, src: `hologram://page.${k}.localhost/index.html?framed=rows&theme=dark` });
+  assert.deepEqual(messengerAt("http://hologram.localhost", "light"), { origin: `http://hologram.page.${k}.localhost`, src: `http://hologram.page.${k}.localhost/index.html?framed=rows&theme=light` });
+  assert.deepEqual(messengerAt("http://localhost:4173", "immersive"), { origin: `http://page.${k}.localhost:4173`, src: `http://page.${k}.localhost:4173/index.html?framed=rows&theme=immersive` });
+  assert.equal(messengerAt("http://localhost:4173", "<b>").src.endsWith("&theme=dark"), true, "an unknown look is dark");
+  assert.equal(messengerAt("https://gethologram.ai"), null);
+  assert.equal(messengerAt("http://evil.localhost"), null);
+});
+
+test("a post is Messenger's only from the frame made for it, at its exact origin", () => {
+  const win = {}, other = {};
+  const frame = { contentWindow: win };
+  const origin = `http://hologram.page.${MESSENGER_KAPPA}.localhost`;
+  assert.equal(fromMessenger({ source: win, origin }, frame, origin), true, "right window, right origin");
+  assert.equal(fromMessenger({ source: other, origin }, frame, origin), false, "right origin, wrong window");
+  assert.equal(fromMessenger({ source: win, origin: "http://hologram.localhost" }, frame, origin), false, "right window, wrong origin");
+  assert.equal(fromMessenger({ source: win, origin }, null, origin), false, "no frame made yet");
+  assert.equal(fromMessenger({ source: null, origin }, { contentWindow: null }, origin), false, "no window");
+});
