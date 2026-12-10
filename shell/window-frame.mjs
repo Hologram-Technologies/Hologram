@@ -320,7 +320,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // One bridge, to Q. The chat page holds the socket and decides nothing on its own; the frame shows the person the one
   // pairing card and each per-call yes, and answers with their press. Everything the page sends is set as text.
   const BRIDGE_AT = { off: "Not connected", connecting: "Connecting", unreachable: "No agent found", pairing: "Waiting for your answer", paired: "Connected", refused: "Refused" };
-  const ALLOWED = [["read", "See"], ["write", "Change files"], ["network", "Run commands"]];
+  const ALLOWED = [["read", "Look"], ["write", "Work with files"], ["network", "Full use"]];
+  // What each level gives, in a few words under its name. Full use is commands and control of Linux together.
+  const ALLOWED_SAYS = { read: "See the screen and files", write: "Also change files", network: "Files, commands and Linux" };
   const cards = el("div", { id: "bridgecards", "aria-live": "polite" });
   const waiting = new Map(); // id -> card
   let bridgeAt = "off";
@@ -345,27 +347,36 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const back = m.type === "pair" ? "paired" : "confirmed";
     if (waiting.has(id) || waiting.size >= 4) { post({ type: back, id, ok: false }); return; }
     let allowed = "read";
-    // The class is a plain choice: one radio button and its label each, the chosen one marked; Allow names it.
-    const yes = el("button", { type: "button", class: "pbtn primary" });
-    const named = () => { yes.textContent = m.type === "pair" ? `${words("Allow")}: ${words(ALLOWED.find(([a]) => a === allowed)[1])}` : words("Allow"); };
-    const choice = m.type === "pair" ? el("div", { class: "pick", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => {
+    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    const no = el("button", { type: "button", class: "pbtn", text: words(m.type === "pair" ? "Not now" : "Refuse") });
+    if (m.type !== "pair") {
+      yes.addEventListener("click", () => answer(id, back, { ok: true }));
+      no.addEventListener("click", () => answer(id, back, { ok: false }));
+      const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text(m.tool, 80) }), el("code", { text: text(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+      waiting.set(id, card); cards.append(card); yes.focus();
+      return;
+    }
+    // One choice of three levels, each its name and what it gives; Look is chosen until the person picks another.
+    const title = words("Let an agent use Hologram?");
+    const choice = el("div", { class: "pick", role: "radiogroup", "aria-label": title }, ...ALLOWED.map(([a, w]) => {
       const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
       r.checked = a === allowed;
-      r.addEventListener("change", () => { if (r.checked) { allowed = a; named(); } });
-      return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
-    })) : null;
-    named();
-    // Two more powers, each the person's own tick, both off until ticked: control of Linux, and calls without a yes each.
-    const tick = (t) => { const c = el("input", { type: "checkbox" }); c.checked = false; return [c, el("label", { class: "opt" }, c, el("span", { text: words(t) }))]; };
-    const [controls, controlsRow] = m.type === "pair" ? tick("Control Linux (type, keys, pointer)") : [null, null];
-    const [unasked, unaskedRow] = m.type === "pair" ? tick("Run without asking each time") : [null, null];
-    const ticks = m.type === "pair" ? el("div", { class: "pick" }, controlsRow, unaskedRow) : null;
-    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
-    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed, controls: controls.checked === true, unasked: unasked.checked === true } : { ok: true }));
-    no.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: false, controls: false, unasked: false } : { ok: false }));
-    const card = m.type === "pair"
-      ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text(m.fingerprint, 200) }), choice, ticks, el("div", { class: "acts" }, no, yes))
-      : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text(m.tool, 80) }), el("code", { text: text(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+      r.addEventListener("change", () => { if (r.checked) allowed = a; });
+      return el("label", { class: "opt" }, r, el("span", { class: "lvl" }, el("b", { text: words(w) }), el("small", { text: words(ALLOWED_SAYS[a]) })));
+    }));
+    // Asking before each action is on until the person turns it off.
+    const ask = el("input", { type: "checkbox", role: "switch" }); ask.checked = true;
+    const askRow = el("label", { class: "opt askrow" }, ask, el("span", { text: words("Ask me before each action") }));
+    // The code to compare: its first sixteen characters in fours; the whole of it on Show all.
+    const full = text(m.fingerprint, 200);
+    const short = (full.match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
+    const code = el("code", { class: "fp", text: short || full, title: full });
+    const all = el("button", { type: "button", class: "link", text: words("Show all") });
+    all.addEventListener("click", () => { code.textContent = full; all.remove(); });
+    yes.addEventListener("click", () => answer(id, back, { ok: true, allowed, controls: allowed === "network", unasked: ask.checked !== true }));
+    no.addEventListener("click", () => answer(id, back, { ok: false, controls: false, unasked: false }));
+    const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": title }, el("strong", { text: title }), el("div", { class: "who", text: text(m.name, 80) }),
+      el("small", { text: words("Same code as the agent shows?") }), el("div", { class: "code" }, code, all), choice, askRow, el("div", { class: "acts" }, no, yes));
     waiting.set(id, card); cards.append(card); yes.focus();
   };
   // The frame's actions, for Q's session (agent-frame-tools.mjs): that session decides each call first; the frame does
