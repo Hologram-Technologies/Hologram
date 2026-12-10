@@ -389,6 +389,8 @@ test("the whole screen always shows: sized from the frames, drawn smaller while 
     assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "600px"], "before a frame, the size asked, not the canvas's 300 by 150");
     view.frame(1920, 1080); // the machine woke at the size it slept with
     assert.deepEqual([canvas.style.width, canvas.style.height, canvas.style.marginTop], ["1000px", "562px", "19px"], "drawn smaller, whole, centred");
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(asked.at(-1), { id: "desktop", width: 1000, height: 600 }, "a machine that woke at another size is asked for the view's");
     view.frame(1920, 1080);
     assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "562px"], "the drawer sizing the canvas does not shrink it further");
     box = { width: 500, height: 600 }; // the panel narrowed: no window resize

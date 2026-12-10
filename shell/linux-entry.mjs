@@ -251,14 +251,14 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     unwatch();
     addEventListener("resize", resize);
     if (typeof ResizeObserver === "function") { const o = new ResizeObserver(() => resize()); o.observe(layer); watchers.push(() => o.disconnect()); }
-    if (typeof view?.onScreen === "function") watchers.push(view.onScreen(() => { const c = shownCanvas(); if (c) fit(c); }));
+    if (typeof view?.onScreen === "function") watchers.push(view.onScreen(() => resize()));
   };
   const unwatch = () => { removeEventListener("resize", resize); for (const stop of watchers) stop(); watchers = []; };
   let waitBox = null, waitEnd = null;
   const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
   const hide = () => { waitOver(); layer.hidden = true; layer.replaceChildren(); };
-  // The picture is fitted at once; the machine is asked for the new size when the view has stopped changing, and only
-  // when that size is not the one asked last.
+  // The picture is fitted at once; the machine is asked for the view's size when the view has stopped changing, unless
+  // that size was asked last and the machine has it (one that woke at the size it slept with is asked again).
   let askedSize = "";
   const resize = () => {
     const canvas = shownCanvas();
@@ -267,7 +267,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     resizing = setTimeout(() => {
       if (state.phase !== "linux") return;
       const [width, height] = size(), said = `${width}x${height}`;
-      if (said === askedSize) return;
+      const shown = view?.screen, has = shown ? `${shown.width}x${shown.height}` : said;
+      if (said === askedSize && has === said) return;
       askedSize = said;
       bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {});
     }, 150);
