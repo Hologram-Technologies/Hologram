@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Machine over the link: test page</title>
+<style>
+  :root { color-scheme: dark; --bg: #0b0c0e; --ink: #e8e8ea; --dim: #9a9ca3; --line: rgba(255, 255, 255, 0.1); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #view { flex: 1; min-height: 0; position: relative; background: #000; }
+  #screen { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #stats { flex: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2px 16px; }
+  #stats div { display: flex; justify-content: space-between; gap: 8px; }
+  #stats span:first-child { color: var(--dim); }
+  #said { grid-column: 1 / -1; color: var(--dim); }
+</style>
+</head>
+<body>
+<div id="view"><canvas id="screen"></canvas></div>
+<div id="stats"><p id="said">Opening two devices' link in this page…</p></div>
+<script type="module" src="./machine-link.page.mjs"></script>
+</body>
+</html>

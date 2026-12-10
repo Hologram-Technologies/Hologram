@@ -88,6 +88,7 @@ login.mjs
 machine-app.mjs
 machine-ca.mjs
 machine-display.mjs
+machine-link.mjs
 machine-native-display.mjs
 machine-net.mjs
 machine-pieces.mjs
