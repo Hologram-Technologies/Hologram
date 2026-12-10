@@ -230,7 +230,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const backBtn = el("button", { class: "ib", id: "backbtn", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back"));
   backBtn.addEventListener("click", (e) => { e.stopPropagation(); send(ON.back); });
   const strip = el("div", { id: "strip" },
-    btn(words("Show or hide the column"), "side", ON.column), backBtn, el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
+    Object.assign(btn(words("Show or hide the column"), "side", ON.column, 1), { id: "colbtn" }), backBtn, el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title, moreStrip, el("span", { class: "sp" }), tabs, btn(words("Show or hide the panel"), "panel", ON.panel));
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
@@ -288,7 +288,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   if (q) {
     q.addEventListener("load", () => { tellPhone(true); tellUnread(true); });
     new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
-    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "back") send(ON.back); });
+    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); } });
   }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
@@ -339,6 +339,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av", text: [...person][0] ?? "·" }));
+  // On a phone the list is a drawer: "+ New chat" floats at its foot beside the person's letter, and a search sits at its top.
+  const newPill = el("button", { class: "newpill", type: "button" }, icon("plus"), el("span", { text: words("New chat") }));
+  newPill.addEventListener("click", (e) => { e.stopPropagation(); newChat(); });
+  const drawerSearch = el("button", { class: "ib", id: "drawersearch", type: "button", "aria-label": words("Search"), title: words("Search") }, icon("search"));
+  drawerSearch.addEventListener("click", (e) => { e.stopPropagation(); scope = ""; send(ON.palette); });
   // A new name (Settings) is shown at once: the column's row, its letter, and the greeting.
   let faceNow = () => {};
   const callMe = (name) => {
@@ -754,7 +759,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const source = event.source;
     dock.notice(n, { page, from: source, to: (message) => source.postMessage(message, location.origin) });
   });
-  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
+  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct, newPill), drawerSearch);
 
   // The desktop, drawn over the chat page while no chat is open: the time, the day, a greeting, and round buttons for
   // the views a person goes to most. Q's own box sits between them, in its page; nothing here covers it or takes a
@@ -902,7 +907,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // On a phone the tab bar carries New chat, Projects, Browser, Machines and More; the list marks its own rows of them
   // so the phone's sheet hides them there. The list's large title (iOS) is its tab's word.
   entries.forEach((b, i) => { b.dataset.entry = ENTRIES[i]; });
-  column.querySelector("nav").dataset.large = words("Projects");
+  column.querySelector("nav").dataset.large = words("Hologram");
   column.addEventListener("scroll", (e) => { root.toggleAttribute("data-scrolled", (e.target.scrollTop ?? 0) > 36); }, true);
   // The top line: Hologram's mark and name, then the menus. Which menu is open is the view's (one overlay at a time);
   // each entry is a word of the model and sends one of its events, so a menu does nothing the frame cannot do.
@@ -1112,11 +1117,19 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     return v.welcome ? "New chat" : "";
   };
   // The system's back (Android's gesture, a browser's back) is the model's back while there is somewhere to go back to.
-  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || (v.size === SIZE.compact && v.columnMode === MODE.hidden);
+  // On a phone back always has a step: an open drawer closes first (the model's backsFromList), else a chat opens it.
+  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || (v.size === SIZE.compact && (v.columnMode !== MODE.hidden || !v.welcome));
   addEventListener("popstate", () => { if (view && view.size === SIZE.compact && canBack(view)) send(ON.back); });
   const feel = phoneFeel({ root, list: column, main, back: () => send(ON.back), close: () => send(ON.close), canBack: () => Boolean(view) && canBack(view) });
   const keepBack = (v) => { try { if (v.size === SIZE.compact && canBack(v) && history.state?.hologramBack !== 1) history.pushState({ hologramBack: 1 }, ""); } catch { /* no history here */ } };
-  root.append(splash, bar, app, tabBar, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
+  // The dimmed sliver beside the open drawer: a tap there closes it.
+  const drawerVeil = el("div", { id: "drawerveil", hidden: "" });
+  drawerVeil.addEventListener("click", (e) => { e.stopPropagation(); send(ON.column, 3); });
+  // A swipe in from the left edge opens the drawer; a swipe left over it closes it.
+  { let x0 = null, y0 = 0; addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t ? t.clientX : null; y0 = t ? t.clientY : 0; }, { passive: true });
+    addEventListener("touchend", (e) => { const t = e.changedTouches[0]; if (x0 === null || !t || view?.size !== SIZE.compact) return; const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const open = view.columnMode !== MODE.hidden;
+      if (!open && x0 < 24 && dx > 60 && dy < dx) send(ON.column, 1); else if (open && dx < -60 && dy < -dx) send(ON.column, 3); x0 = null; }, { passive: true }); }
+  root.append(splash, bar, app, tabBar, drawerVeil, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
   column.addEventListener("keydown", (e) => {
@@ -1242,7 +1255,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (v.splash) splash.hidden = false; else if (!splash.hidden) setTimeout(() => { if (!view.splash) splash.hidden = true; }, 320);
     app.dataset.column = String(v.columnMode); app.dataset.panel = String(v.panelMode);
     root.dataset.size = String(v.size); document.documentElement.dataset.size = String(v.size);
-    tabBar.hidden = v.size !== SIZE.compact;
+    tabBar.hidden = true; // A phone's places are in its drawer now, the owner's reference; the bar stays for nothing else.
+    drawerVeil.hidden = !(v.size === SIZE.compact && v.columnMode !== MODE.hidden && !v.overlay);
     if (v.size === SIZE.compact) { const now = currentTab(v); for (const b of tabBar.children) b.setAttribute("aria-current", String(b.dataset.tab === now)); keepBack(v); }
     // A tab's own first screen (the welcome, nothing open over it) has no back chevron, as on either phone; the system
     // back gesture still returns to the list, as the model says.

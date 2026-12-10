@@ -13130,7 +13130,7 @@ ${state}`));
   const strip = el(
     "div",
     { id: "strip" },
-    btn(words("Show or hide the column"), "side", ON.column),
+    Object.assign(btn(words("Show or hide the column"), "side", ON.column, 1), { id: "colbtn" }),
     backBtn,
     el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title,
@@ -13251,7 +13251,10 @@ ${state}`));
     });
     new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
     addEventListener("message", (event) => {
-      if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "back") send(ON.back);
+      if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) {
+        if (event.data.type === "back") send(ON.back);
+        else if (event.data.type === "menu") send(ON.column, 1);
+      }
     });
   }
   if (q) addEventListener("message", (event) => {
@@ -13318,6 +13321,17 @@ ${state}`));
   acct.id = "acctbtn";
   acct.setAttribute("aria-haspopup", "menu");
   acct.prepend(el("span", { class: "av", text: [...person][0] ?? "\xB7" }));
+  const newPill = el("button", { class: "newpill", type: "button" }, icon("plus"), el("span", { text: words("New chat") }));
+  newPill.addEventListener("click", (e) => {
+    e.stopPropagation();
+    newChat();
+  });
+  const drawerSearch = el("button", { class: "ib", id: "drawersearch", type: "button", "aria-label": words("Search"), title: words("Search") }, icon("search"));
+  drawerSearch.addEventListener("click", (e) => {
+    e.stopPropagation();
+    scope = "";
+    send(ON.palette);
+  });
   let faceNow = () => {
   };
   const callMe = (name) => {
@@ -14021,7 +14035,7 @@ ${state}`));
     const source = event.source;
     dock.notice(n, { page, from: source, to: (message) => source.postMessage(message, location.origin) });
   });
-  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
+  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct, newPill), drawerSearch);
   const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });
   const shape = (name, attrs) => {
     const n = document.createElementNS(SVG, name);
@@ -14272,7 +14286,7 @@ ${state}`));
   entries.forEach((b, i) => {
     b.dataset.entry = ENTRIES[i];
   });
-  column.querySelector("nav").dataset.large = words("Projects");
+  column.querySelector("nav").dataset.large = words("Hologram");
   column.addEventListener("scroll", (e) => {
     root.toggleAttribute("data-scrolled", (e.target.scrollTop ?? 0) > 36);
   }, true);
@@ -14600,7 +14614,7 @@ ${state}`));
     if (kind === KIND4.linux) return "Machines";
     return v.welcome ? "New chat" : "";
   };
-  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || v.size === SIZE2.compact && v.columnMode === MODE.hidden;
+  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || v.size === SIZE2.compact && (v.columnMode !== MODE.hidden || !v.welcome);
   addEventListener("popstate", () => {
     if (view && view.size === SIZE2.compact && canBack(view)) send(ON.back);
   });
@@ -14611,7 +14625,29 @@ ${state}`));
     } catch {
     }
   };
-  root.append(splash, bar, app, tabBar, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
+  const drawerVeil = el("div", { id: "drawerveil", hidden: "" });
+  drawerVeil.addEventListener("click", (e) => {
+    e.stopPropagation();
+    send(ON.column, 3);
+  });
+  {
+    let x0 = null, y0 = 0;
+    addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      x0 = t ? t.clientX : null;
+      y0 = t ? t.clientY : 0;
+    }, { passive: true });
+    addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      if (x0 === null || !t || view?.size !== SIZE2.compact) return;
+      const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+      const open2 = view.columnMode !== MODE.hidden;
+      if (!open2 && x0 < 24 && dx > 60 && dy < dx) send(ON.column, 1);
+      else if (open2 && dx < -60 && dy < -dx) send(ON.column, 3);
+      x0 = null;
+    }, { passive: true });
+  }
+  root.append(splash, bar, app, tabBar, drawerVeil, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -14792,7 +14828,8 @@ ${state}`));
     app.dataset.panel = String(v.panelMode);
     root.dataset.size = String(v.size);
     document.documentElement.dataset.size = String(v.size);
-    tabBar.hidden = v.size !== SIZE2.compact;
+    tabBar.hidden = true;
+    drawerVeil.hidden = !(v.size === SIZE2.compact && v.columnMode !== MODE.hidden && !v.overlay);
     if (v.size === SIZE2.compact) {
       const now = currentTab(v);
       for (const b of tabBar.children) b.setAttribute("aria-current", String(b.dataset.tab === now));
