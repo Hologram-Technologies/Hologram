@@ -24,19 +24,24 @@ for (const page of ["agents.html", "index.html"]) {
 }
 
 /** Runs the guard against a page of the given address and user agent; returns the page and its error listener. */
-async function load(agent) {
+async function load(agent, modern = false) {
   const body = { children: [], appendChild(child) { this.children.push(child); } };
   const element = () => ({ style: {}, attributes: {}, children: [], setAttribute(k, v) { this.attributes[k] = v; }, appendChild(child) { this.children.push(child); } });
   const root = element();
   let listener = null;
-  runInNewContext(await text("old-webview.js"), {
+  const read = [];
+  const window = { addEventListener(type, f) { if (type === "error") listener = f; } };
+  const context = {
     location: { origin: "http://hologram.localhost" },
     navigator: { userAgent: agent },
-    document: { body, documentElement: root, createElement: element, addEventListener() {} },
-    window: { addEventListener(type, f) { if (type === "error") listener = f; } },
+    document: { body, documentElement: root, createElement: element, addEventListener(type, f) { if (type === "DOMContentLoaded") read.push(f); } },
+    window,
     String,
-  });
-  return { body, root, fire: (event) => listener(event) };
+  };
+  runInNewContext(await text("old-webview.js"), context);
+  // modern-syntax.js runs next, as the pages load it; an old engine refuses it, which is the same as not running it.
+  if (modern) runInNewContext(await text("modern-syntax.js"), context);
+  return { body, root, window, fire: (event) => listener(event), loaded: () => read.forEach((f) => f()) };
 }
 
 const OLD_ANDROID = "Mozilla/5.0 (Linux; Android 10; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/74.0.3729.185 Mobile Safari/537.36";
@@ -68,3 +73,29 @@ test("on an iPhone it points to Software Update, with no store link", async () =
   assert.match(box.children[1].textContent, /Software Update/);
   assert.equal(box.children.length, 2);
 });
+
+test("modern-syntax.js is written in the shell's own syntax, so an engine that cannot parse the shell cannot run it", async () => {
+  const code = (await text("modern-syntax.js")).replace(/\/\/.*$/gm, "");
+  assert.match(code, /\?\./);
+  assert.match(code, /\?\?/);
+});
+
+test("when the document is read, an unmarked page shows the update page and a marked one shows nothing", async () => {
+  const old = await load(OLD_ANDROID);
+  assert.equal(old.window.hologramOldWebviewGuard, true);
+  old.loaded();
+  assert.equal(old.body.children.length, 1);
+  assert.equal(old.root.attributes["data-old-webview"], "74");
+  const today = await load("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36", true);
+  assert.equal(today.window.hologramModernSyntax, true);
+  today.loaded();
+  assert.equal(today.body.children.length, 0);
+});
+
+for (const page of ["agents.html", "index.html"]) {
+  test(`${page} loads modern-syntax.js right after the guard, before any module`, async () => {
+    const html = await text(page);
+    assert.ok(html.includes('<script src="./old-webview.js"></script>\n<script src="./modern-syntax.js"></script>'));
+    assert.ok(html.indexOf("modern-syntax.js") < html.indexOf('<script type="module"'));
+  });
+}

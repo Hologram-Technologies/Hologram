@@ -103,12 +103,18 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   let blank = false, renew = false, pushed = false;
   let failed = false;
   let seen = false;
+  // What this display has been given, for a page with no console to read: looks taken, how many of them were pushed,
+  // how many were asked for because a watch sent nothing, and the last thing that went wrong, in words.
+  const counts = { looks: 0, pushed: 0, askedLate: 0, error: "" };
   const take = (buffer) => {
     let look;
     try { look = readLook(buffer); } catch (error) {
+      counts.error = String(error?.message ?? error).slice(0, 200);
       if (!failed) { failed = true; onFail?.(error); }
       return;
     }
+    counts.looks++;
+    if (pushed) counts.pushed++;
     if (!look.width) { blank = true; return; }
     if (blank && pushed) { renew = true; seen = false; return; } // a watch begun anew marks its own first pixels
     blank = false;
@@ -159,10 +165,21 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // watch's beginning would end the new one, and the page would wait on a watch that sends nothing. A look of a watch
   // that is no longer this display's (`turn`) is left.
   let unwatch = null, given = false, stopped = false, turn = 0;
+  // A watch's first look is the whole screen and comes at once. One that has sent nothing after `LATE` ms is not
+  // feeding this display (the app keeps one watch a machine, and a later one elsewhere ends this one without a word):
+  // the whole screen is then asked for, so the page shows the machine and not an empty box.
+  const LATE = 3000;
+  let began = 0, came = false, askedAt = 0;
   const watch = () => {
     if (typeof machine.watch !== "function") return Promise.resolve(false);
     const mine = ++turn;
-    return machine.watch({ id }, (buffer) => { if (mine !== turn) return; pushed = true; take(buffer); })
+    [began, came] = [Date.now(), false];
+    // What goes wrong in here would be lost in the app's own callback: it is kept in words.
+    return machine.watch({ id }, (buffer) => {
+      if (mine !== turn) return;
+      [pushed, came] = [true, true];
+      try { take(buffer); } catch (error) { counts.error = String(error?.message ?? error).slice(0, 200); }
+    })
       .then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false);
   };
   const anew = () => {
@@ -181,12 +198,18 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
         [given, tiles, top, bottom, last, blank, renew, waiting] = [false, new Map(), Infinity, -1, null, false, false, 0];
         watching = anew();
         if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: true })); }
+      } else if (!came && Date.now() - Math.max(began, askedAt) > LATE) {
+        askedAt = Date.now();
+        counts.askedLate++;
+        pushed = false;
+        take(await machine.look({ id, whole: true }));
       }
       const frame = give();
       if (frame) given = true;
       return frame;
     },
     stop() { stopped = true; unwatch?.(); unwatch = null; },
+    get counts() { return { ...counts }; },
     async send(tuples) {
       const events = eventsOf(tuples, at);
       if (events.length) await machine.input({ id, events });
