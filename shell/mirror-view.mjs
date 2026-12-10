@@ -99,6 +99,7 @@ function draw() {
 }
 
 // ---- what this device already holds, by name (mirror-keep.mjs): the host is told, and sends only what is missing
+const dec = new TextDecoder();
 const keep = await openKeep().catch(() => null);
 for (const [label, json] of keep?.pieces ?? []) held.set(label, JSON.parse(json));
 const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
@@ -180,8 +181,36 @@ const forcedDraw = Number(new URLSearchParams(location.search).get("draw")) || 0
 deviceOf().then((d) => { tstat.screenHz = d.refresh; act({ kind: "screen", hz: d.refresh, dpr: devicePixelRatio }); }).catch(() => {});
 const pathReady = forcedDraw ? Promise.resolve(drawPath = forcedDraw) : deviceOf({ frames: null }).then((d) => (drawPath = d.gl ? 2 : 1)).catch(() => drawPath);
 const bytesOf = (b64) => { const s = atob(b64); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i); return out; };
-stream.addEventListener("tiles", (event) => {
-  const m = JSON.parse(event.data);
+stream.addEventListener("tiles", (event) => onTiles(JSON.parse(event.data)));
+// The binary tile stream: u32 length, JSON, u32 length, record (deflated when the JSON says z).
+(async () => {
+  const res = await fetch(`${location.origin}/mirror/tiles?vid=${vid}`);
+  const reader = res.body.getReader();
+  let buf = new Uint8Array(0);
+  const u32 = (b, at) => b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24) >>> 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const next = new Uint8Array(buf.length + value.length);
+    next.set(buf); next.set(value, buf.length); buf = next;
+    let at = 0;
+    for (;;) {
+      if (buf.length - at < 4) break;
+      const jl = u32(buf, at);
+      if (buf.length - at < 8 + jl) break;
+      const rl = u32(buf, at + 4 + jl);
+      if (buf.length - at < 8 + jl + rl) break;
+      const m = JSON.parse(dec.decode(buf.subarray(at + 4, at + 4 + jl)));
+      if (rl) m.bin = buf.slice(at + 8 + jl, at + 8 + jl + rl);
+      tstat.wireBytes = (tstat.wireBytes ?? 0) + 8 + jl + rl;
+      onTiles(m);
+      at += 8 + jl + rl;
+    }
+    buf = buf.slice(at);
+  }
+})().catch(() => {});
+const unsqueeze = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+function onTiles(m) {
   if (m.regions) { for (const [id, r] of regions) if (!m.regions.includes(id)) { r.canvas.remove(); r.drawer?.stop?.(); r.old?.canvas.remove(); regions.delete(id); } return; }
   const { id, x, y, w, h, pw, ph } = m.at;
   let r = regions.get(id);
@@ -197,10 +226,13 @@ stream.addEventListener("tiles", (event) => {
   }
   if (r.old) Object.assign(r.old.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
   Object.assign(r.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
-  if (!m.record) return;
-  const bytes = bytesOf(m.record);
-  r.chain = r.chain.then(() => {
-    if (m.seq === 0 || !r.receiver) r.receiver = sceneReceiver(r.grid.cols, r.grid.rows, tileKeep);
+  if (!m.record && !m.bin) return;
+  const raw = m.bin ?? bytesOf(m.record);
+  r.chain = r.chain.then(async () => {
+    const bytes = m.z ? await unsqueeze(raw) : raw;
+    // After a refusal the host starts the picture again from frame 0; records still on their way are passed over.
+    if (r.waiting && m.seq !== 0) return;
+    if (m.seq === 0 || !r.receiver) { r.receiver = sceneReceiver(r.grid.cols, r.grid.rows, tileKeep); r.waiting = false; }
     const t0 = performance.now();
     try {
       const out = r.receiver.take(bytes);
@@ -213,11 +245,13 @@ stream.addEventListener("tiles", (event) => {
       tstat.records += 1; tstat.sent += out.sent; tstat.held += out.held; tstat.drawMs = performance.now() - t0;
     } catch (error) {
       tstat.refused += 1;
+      tstat.why = { ...(tstat.why ?? {}), [error?.code ?? String(error?.message ?? error).slice(0, 40)]: ((tstat.why ?? {})[error?.code ?? String(error?.message ?? error).slice(0, 40)] ?? 0) + 1 };
       r.receiver = null;
-      act({ kind: "tiles-reset" });
+      if (!r.waiting) act({ kind: "tiles-reset" });
+      r.waiting = true;
     }
   });
-});
+}
 globalThis.mirror = { stat, held, tiles: tstat, tileKeep, regions, get root() { return root; } };
 
 // ---- the person's acts, sent to the engine

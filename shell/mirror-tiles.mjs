@@ -78,6 +78,7 @@ export function cropOf(frame, x, y, w, h) {
  * pixel) once, or null when the screen has not changed since it was last given. `shoot(clip, scale)` gives a PNG of one
  * part at a chosen density. `tell(viewer, json)` writes to one viewer. Gives { step(viewers), reset(), stat }.
  */
+const SURE_HELD = 3000;
 const STILL_MS = 300; // unchanged this long, a region counts as still (a 30 fps video repeats every other 60 fps frame)
 export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 }) {
   const regions = new Map(); // id -> { w, h, grid, scale, sender, before, seen, sharp }
@@ -101,12 +102,14 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
     stat.nameMs = performance.now() - t1; stat.frames += 1; stat.named += changes.length;
     if (!frame.entries.length) { for (const v of viewers) tell(v, { at: where }); return; }
     for (const v of viewers) {
-      v.tileNames ??= new Set();
+      // The names this viewer holds, most recently used last, fewer than the 4096 its store keeps, so a name sent alone
+      // is one the view still has.
+      v.tileNames ??= new Map();
       const record = state.sender.record(frame, (name) => v.tileNames.has(name) || mayHold(v.have?.tiles, name));
-      for (const e of frame.entries) v.tileNames.add(e.name);
-      if (v.tileNames.size > 4000) v.tileNames.clear(); // the view keeps 4096; past that, tiles are sent again
+      for (const e of frame.entries) { v.tileNames.delete(e.name); v.tileNames.set(e.name, true); }
+      while (v.tileNames.size > SURE_HELD) v.tileNames.delete(v.tileNames.keys().next().value);
       stat.tiles += frame.entries.length; stat.sentBytes += record.length;
-      tell(v, { at: where, seq: frame.seq, record: Buffer.from(record).toString("base64") });
+      tell(v, { at: where, seq: frame.seq }, record);
     }
   }
 

@@ -5,7 +5,7 @@
 //
 // The host is told which names the view holds by a summary of them, a Bloom filter: a bit array with HASHES bits set
 // for each name. A BLAKE3 name is already uniformly random, so its own bytes give the bit positions and nothing is
-// hashed again. The summary can say "held" for a name that is not (about 1 in 100 at BITS_PER bits a name), never the
+// hashed again. The summary can say "held" for a name that is not (about 1 in 1600 at 16 bits and 8 positions a name), never the
 // reverse: the view asks again for a piece it lacks, and a tile it lacks restarts that picture whole. The same
 // reconciliation of two sets of content names that hologram-compute's KappaSync does between peers.
 import { labelOf } from "./store.mjs";
@@ -16,8 +16,8 @@ const PIECES = "pieces";
 const TILES = "tiles";
 const MOST_PIECES = 200000;
 const MOST_TILES = 4096;
-export const BITS_PER = 10;
-export const HASHES = 7;
+export const BITS_PER = 16;
+export const HASHES = 8;
 const enc = new TextEncoder();
 
 /** The bit positions of a name (hex, with or without "blake3:") in a filter of `bits` bits: from its own bytes. */

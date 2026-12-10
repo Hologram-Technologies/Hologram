@@ -18,6 +18,7 @@ import { labelOf } from "./store.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
 import { mirrorTiles } from "./mirror-tiles.mjs";
 import { mayHold } from "./mirror-keep.mjs";
+import { deflateRawSync } from "node:zlib";
 import { Worker } from "node:worker_threads";
 
 const port = Number(process.argv[2] ?? 8781);
@@ -136,6 +137,7 @@ async function startEngine(hz) {
 }
 let current = { root: null, rootId: null, url: "about:blank", title: "", at: 0 };
 const viewers = new Set();
+const tilesWaiting = new Map(); // viewer id -> its binary tile stream
 const haves = new Map(); // viewer id -> { pieces, tiles }: summaries of the names its device holds
 
 let cdp = null;
@@ -168,6 +170,26 @@ async function startCast() {
   await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1, maxWidth: size.width, maxHeight: size.height }).catch(() => { casting = false; });
 }
 await startEngine(Number(process.env.HOLOGRAM_MIRROR_HZ) || 60);
+// Tile records travel as bytes on their own stream (/mirror/tiles): no base64 text, which would add a third. A record
+// whose changed tiles squeeze by more than a fifth with deflate (fastest level) goes squeezed, marked z; the view
+// unsqueezes it and checks every tile against its name as before. Each message: u32 length, JSON, u32 length, record.
+const SQUEEZE = process.env.HOLOGRAM_MIRROR_SQUEEZE !== "0";
+function tellTiles(viewer, m, record = null) {
+  let body = record ? Buffer.from(record.buffer, record.byteOffset, record.byteLength) : null;
+  if (body && SQUEEZE && body.length > 4096) {
+    const t0 = performance.now();
+    const z = deflateRawSync(body, { level: 1 });
+    stat.squeezeMs = performance.now() - t0;
+    if (z.length < body.length * 0.8) { stat.squeezed = (stat.squeezed ?? 0) + body.length - z.length; body = z; m = { ...m, z: 1 }; }
+  }
+  if (!viewer.tileRes) { viewer.res.write(`event: tiles\ndata: ${JSON.stringify(body ? { ...m, record: body.toString("base64") } : m)}\n\n`); return; }
+  const json = Buffer.from(JSON.stringify(m));
+  const head = Buffer.alloc(8 + json.length);
+  head.writeUInt32LE(json.length, 0);
+  json.copy(head, 4);
+  head.writeUInt32LE(body?.length ?? 0, 4 + json.length);
+  viewer.tileRes.write(body ? Buffer.concat([head, body]) : head);
+}
 const tiles = mirrorTiles({
   cast: async () => {
     await startCast();
@@ -180,7 +202,7 @@ const tiles = mirrorTiles({
   // Straight from the engine's compositor, encoded for speed; a PNG is lossless, so every pixel is the one drawn.
   density: () => density,
   shoot: async (clip, at = density) => { cdp ??= await context.newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: at }, optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false }); return Buffer.from(data, "base64"); },
-  tell: (viewer, m) => viewer.res.write(`event: tiles\ndata: ${JSON.stringify(m)}\n\n`),
+  tell: tellTiles,
 });
 (async function tileLoop() {
   for (;;) {
@@ -193,7 +215,9 @@ const tiles = mirrorTiles({
 async function look(force = false) {
   const t0 = performance.now();
   let got;
-  try { got = await page.evaluate((f) => (window.__holoCapture ? window.__holoCapture(f) : null), force); } catch { return; }
+  // A read that has not answered in 2 s is given up (the page may be busy or gone), so the next one can start.
+  stat.lookAt = Date.now();
+  try { got = await Promise.race([page.evaluate((f) => (window.__holoCapture ? window.__holoCapture(f) : null), force), new Promise((_, no) => setTimeout(() => no(new Error("read took over 2 s")), 2000))]); } catch (error) { stat.lookError = String(error?.message ?? error).slice(0, 120); return; }
   if (!got?.changed) return;
   const t1 = performance.now();
   take(got);
@@ -201,6 +225,7 @@ async function look(force = false) {
   const r = name(["d", top, adopted]);
   const t2 = performance.now();
   stat.captureMs = t1 - t0; stat.nameMs = t2 - t1; stat.changed = Object.keys(got.changed).length;
+  stat.same = r === current.root;
   if (r === current.root && got.url === current.url) return;
   current = { root: r, rootId: got.root, url: got.url, title: got.title, at: Date.now() };
   for (const v of viewers) send(v);
@@ -265,6 +290,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       const viewer = { res, held: new Set(), vid: u.searchParams.get("vid") ?? "" };
       viewer.have = haves.get(viewer.vid) ?? null;
+      viewer.tileRes = tilesWaiting.get(viewer.vid) ?? null;
       viewers.add(viewer);
       tiles.reset();
       req.on("close", () => viewers.delete(viewer));
@@ -275,6 +301,15 @@ const server = createServer(async (req, res) => {
       if (want && https(want) && want !== current.url) await open(want).catch((e) => res.write(`event: refused\ndata: ${JSON.stringify(String(e.message))}\n\n`));
       else if (current.root) send(viewer);
       await look(true);
+      return;
+    }
+    if (u.pathname === "/mirror/tiles") {
+      res.writeHead(200, { "content-type": "application/octet-stream", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+      const vid = u.searchParams.get("vid") ?? "";
+      const hook = () => { for (const v of viewers) if (v.vid === vid) v.tileRes = res; };
+      hook();
+      tilesWaiting.set(vid, res);
+      req.on("close", () => { tilesWaiting.delete(vid); for (const v of viewers) if (v.tileRes === res) v.tileRes = null; });
       return;
     }
     if (u.pathname === "/mirror/act" && req.method === "POST") {
