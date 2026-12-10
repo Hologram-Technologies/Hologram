@@ -9,16 +9,20 @@
 // before it starts. `keep` runs only when the person starts it. A record under any other key than the one named, or
 // one whose signature fails, is ignored. For tests, DHT_BOOTSTRAP (host:port, comma separated) and DHT_HOST replace
 // the public bootstrap nodes and the bound address.
-import DHT from "bittorrent-dht";
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { checkPointer, bytesHex } from "../kappa-pointer.mjs";
 
 const HOUR = 60 * 60 * 1000;
 export const targetOf = (keyHex) => createHash("sha1").update(Buffer.from(keyHex, "hex")).digest();
 const recordOf = (got) => ({ key: bytesHex(got.k), seq: got.seq, value: Buffer.from(got.v).toString("utf8"), sig: bytesHex(got.sig) });
 
-/** A DHT node, public unless `bootstrap` names others. */
-export function openNode({ bootstrap = null, host = undefined } = {}) {
+/**
+ * A DHT node, public unless `bootstrap` names others. The DHT library is loaded here, only when a node is opened: the
+ * bridge starts, pairs and serves with no DHT code loaded and no network beyond 127.0.0.1.
+ */
+export async function openNode({ bootstrap = null, host = undefined } = {}) {
+  const { default: DHT } = await import("bittorrent-dht");
   return new DHT({ ...(bootstrap ? { bootstrap } : {}), ...(host ? { host } : {}), verify: () => true });
 }
 export const ready = (dht, host) => new Promise((done) => (host ? dht.listen(0, host, () => done()) : dht.once("ready", done)));
@@ -37,12 +41,12 @@ export async function republish(dht, record) {
   return new Promise((done, fail) => dht.put({ k: Buffer.from(record.key, "hex"), v: Buffer.from(record.value, "utf8"), seq: record.seq, sig: Buffer.from(record.sig, "hex") }, (e, h, n) => (e ? fail(e) : done(n))));
 }
 
-if (import.meta.url === `file://${process.argv[1].replaceAll("\\", "/")}` || import.meta.url.endsWith(process.argv[1]?.split(/[\\/]/).pop() ?? "")) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, key] = process.argv.slice(2);
   if (!["get", "keep"].includes(command) || !/^[0-9a-f]{64}$/.test(key ?? "")) { console.error("usage: pointer.mjs get|keep <publisher key, 64 hex>"); process.exit(2); }
   const bootstrap = process.env.DHT_BOOTSTRAP ? process.env.DHT_BOOTSTRAP.split(",") : null;
   console.error(bootstrap ? `joining the DHT nodes named in DHT_BOOTSTRAP` : "joining the public BitTorrent Mainline DHT: its nodes will see this machine's IP address");
-  const dht = openNode({ bootstrap, host: process.env.DHT_HOST });
+  const dht = await openNode({ bootstrap, host: process.env.DHT_HOST });
   await ready(dht, process.env.DHT_HOST);
   const found = await getPointer(dht, key);
   console.log(JSON.stringify(found));

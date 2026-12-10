@@ -9,10 +9,10 @@ const { openNode, ready, getPointer, republish, targetOf } = bridge ?? {};
 import { pointerValue, signedBytes, bytesHex } from "../kappa-pointer.mjs";
 
 test("found by key on a loopback DHT, checked, ignored under another key, and republished without the key", { skip: bridge ? false : "npm ci in shell/mcp-bridge first" }, async () => {
-  const first = openNode({ bootstrap: false, host: "127.0.0.1" });
+  const first = await openNode({ bootstrap: false, host: "127.0.0.1" });
   await ready(first, "127.0.0.1");
   const nodes = [first];
-  for (let i = 0; i < 4; i += 1) { const d = openNode({ bootstrap: [`127.0.0.1:${first.address().port}`], host: "127.0.0.1" }); await ready(d, "127.0.0.1"); nodes.push(d); }
+  for (let i = 0; i < 4; i += 1) { const d = await openNode({ bootstrap: [`127.0.0.1:${first.address().port}`], host: "127.0.0.1" }); await ready(d, "127.0.0.1"); nodes.push(d); }
   try {
     await new Promise((r) => setTimeout(r, 1000));
     for (const d of nodes) { assert.equal(d.address().address, "127.0.0.1"); for (const n of d.toJSON().nodes) assert.equal(n.host, "127.0.0.1"); }
@@ -24,7 +24,7 @@ test("found by key on a loopback DHT, checked, ignored under another key, and re
     assert.deepEqual([found.key, found.seq, found.index], [key, 1, index]);
     const other = bytesHex(generateKeyPairSync("ed25519").publicKey.export({ format: "der", type: "spki" }).subarray(-32));
     assert.equal(await getPointer(nodes[4], other), null, "nothing under a key that published nothing");
-    const late = openNode({ bootstrap: [`127.0.0.1:${first.address().port}`], host: "127.0.0.1" }); await ready(late, "127.0.0.1"); nodes.push(late);
+    const late = await openNode({ bootstrap: [`127.0.0.1:${first.address().port}`], host: "127.0.0.1" }); await ready(late, "127.0.0.1"); nodes.push(late);
     await new Promise((r) => setTimeout(r, 500));
     assert.ok((await republish(late, found.record)) >= 1, "a node with no key puts the signed record again");
     await assert.rejects(republish(late, { ...found.record, value: found.record.value.replace("c3", "c4") }), (e) => e.code === "pointer.signature");
