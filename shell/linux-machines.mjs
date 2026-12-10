@@ -6,6 +6,8 @@
 // beside this page in the same frame, so of the same origin). Where no Linux tab is open there is no screen to give,
 // and machine.look answers so; commands still run.
 import { machineDriver } from "./machine-driver.mjs";
+import { labelOf } from "./store.mjs";
+import { qFacts } from "./q-facts.mjs";
 
 /** The canvas Linux is drawn on, in this page or in any tab of the frame around it; null when none is shown. */
 export function linuxScreen(here = globalThis) {
@@ -29,7 +31,10 @@ const reach = (here, name) => { try { return here[name] ?? (here.parent && here.
  * The driver for Q's machine tools, or null outside the app (a browser, where no machine runs). The app's bridge is
  * looked up at each call, not once: the chat page's session may be made before the app has defined it.
  */
-export function frameMachines(here = globalThis) {
+/** The shell's own store, opened as Q's memory opens it, or null where that page part is not here. */
+const storeHere = async () => { try { return await (await import("./window-frame-memory.mjs")).openMemoryStore(); } catch { return null; } };
+
+export function frameMachines(here = globalThis, { facts = qFacts({ open: storeHere }) } = {}) {
   if (!reach(here, "hologramMachine") && !reach(here, "__TAURI_INTERNALS__")) return null;
   // One driver for as long as the app's bridge is the same object: it keeps the screen's last names, so a look
   // that names an earlier root is answered with what changed.
@@ -45,7 +50,18 @@ export function frameMachines(here = globalThis) {
   const call = (name) => async (...args) => {
     const driver = now();
     if (typeof driver[name] !== "function") throw Object.assign(new Error(`this app cannot ${name} a machine yet`), { code: "machines.unsupported" });
-    return driver[name](...args);
+    const answer = await driver[name](...args);
+    // What Q saw and did is kept as a fact (q-facts.mjs), after the call and without holding it up.
+    if (facts) noted(name, args, answer);
+    return answer;
+  };
+  const enc = new TextEncoder();
+  const noted = (name, [id, ...rest], answer) => {
+    if (name === "look" && answer) facts.note(id, "machine.look", { screen: answer.root ?? (answer.png ? labelOf(enc.encode(answer.png)) : null) });
+    else if (name === "run") facts.note(id, "machine.run", { command: rest[0], out: answer?.out, err: answer?.err, code: answer?.status ?? null });
+    else if (name === "type") facts.note(id, "machine.type", { text: rest[0] });
+    else if (name === "key") facts.note(id, "machine.key", { keys: Array.isArray(rest[0]) ? rest[0].join("+") : rest[0] });
+    else if (name === "point") facts.note(id, "machine.point", { action: rest[0]?.action ?? "click", to: rest[0]?.to ?? null });
   };
   return Object.freeze(Object.fromEntries(["list", "run", "look", "changed", "type", "key", "point", "record", "keep", "create", "remove", "node", "token"].map((name) => [name, call(name)])));
 }
