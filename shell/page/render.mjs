@@ -494,14 +494,17 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
     };
     for (const [ghost, was, e, parent] of changing.list.slice(0, 32)) {
       if (!fits(was, ghost)) continue;
-      over(ghost, was, parent).animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(4px) brightness(1.4)" }], { duration: 460, easing: "ease-in-out" }).finished.then(() => ghost.remove(), () => ghost.remove());
-      if (e.isConnected) e.animate([{ opacity: 0, filter: "blur(6px) brightness(1.6) saturate(1.2)" }, { opacity: 1, filter: "none" }], { duration: 460, easing: "ease-in-out" });
+      over(ghost, was, parent).animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(4px) brightness(1.4)", offset: 0.42 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out" }).finished.then(() => ghost.remove(), () => ghost.remove());
+      // one after the other, never both at once: two texts over each other read as neither
+      if (e.isConnected) e.animate([{ opacity: 0, filter: "blur(6px) brightness(1.6) saturate(1.2)" }, { opacity: 0, filter: "blur(6px) brightness(1.6) saturate(1.2)", offset: 0.36 }, { opacity: 1, filter: "none" }], { duration: 520, easing: "ease-out" });
     }
     changing.list = [];
     // A part that left fades out where it was, a copy of it drawn over the page for a moment; it holds no events.
+    let gone = 0;
     for (const [e, was, parent] of leaving.slice(0, 32)) {
       if (!fits(was, e)) continue;
-      over(e.cloneNode(true), was, parent).animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(6px) brightness(1.5)", transform: "scale(.985)" }], { duration: 380, easing: "ease-in" }).finished.then((a) => a.effect.target.remove(), () => {});
+      gone += 1;
+      over(e.cloneNode(true), was, parent).animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(6px) brightness(1.5)", transform: "scale(.985)" }], { duration: 220, easing: "ease-in" }).finished.then((a) => a.effect.target.remove(), () => {});
     }
     leaving = [];
     for (const [e, was] of before) {
@@ -514,7 +517,7 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       if (Math.abs(dy) > innerHeight) continue;
       e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
     }
-    for (const e of born) if (e instanceof Element && e.isConnected && onScreen(e.getBoundingClientRect())) e.animate([{ opacity: 0, filter: "blur(8px) brightness(1.7) saturate(1.3)", transform: "translateY(6px) scale(.985)" }, { opacity: 1, filter: "none", transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });   // comes into focus, as a projection does
+    for (const e of born) if (e instanceof Element && e.isConnected && onScreen(e.getBoundingClientRect())) e.animate([{ opacity: 0, filter: "blur(8px) brightness(1.7) saturate(1.3)", transform: "translateY(6px) scale(.985)" }, { opacity: 1, filter: "none", transform: "none" }], { duration: 520, delay: gone ? 180 : 0, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" });   // comes into focus, as a projection does, after what left has gone
     born = [];
   }
 
