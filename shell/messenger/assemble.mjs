@@ -96,6 +96,7 @@ const PURIFY = { version: "3.5.1", npm: "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQ
 const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((process.env.MESSENGER_DEV_FRAMES || "").split(",").map((x) => x.trim()).filter((x) => /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/.test(x)));
 const FRAMES_JS = "var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");" + String.fromCharCode(10);
 const TRUSTED = `
+// ONE DOOR BEGIN: the only code in this page that turns a string into elements. check-carried.mjs fails if any other part names a way to.
 const __ttTags = new Set("div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
 const __ttAttrs = new Set("class id style role type placeholder autocomplete value maxlength alt title width height tabindex rows max min name spellcheck inputmode preload target rel dir lang hidden disabled checked readonly selected open controls muted loop playsinline for accept multiple download viewbox d cx cy r rx ry x y x1 y1 x2 y2 points fill stroke stroke-width stroke-linecap stroke-linejoin transform opacity fill-rule clip-rule xmlns".split(" "));
 globalThis.__ttDropped = [];
@@ -144,12 +145,22 @@ const __ttBuild = (s, inSvg) => { const f = __purify.sanitize(inSvg ? "<svg>" + 
   if (from) for (const c of [...from.childNodes]) out.append(document.adoptNode(c));
   return out; };
 const __svgNs = "http://www.w3.org/2000/svg";
+const __setMarkup = (node, v) => { const el = node.localName === "template" ? node.content : node; el.replaceChildren(__ttBuild(String(v), node.namespaceURI === __svgNs && node.localName !== "foreignObject")); };
+const __addMarkup = (node, where, v) => { const w = String(where).toLowerCase(), outside = w === "beforebegin" || w === "afterend", ctx = outside ? node.parentElement : node, f = __ttBuild(String(v), !!ctx && ctx.namespaceURI === __svgNs);
+  if (w === "beforebegin") node.before(f); else if (w === "afterbegin") node.prepend(f); else if (w === "beforeend") node.append(f); else if (w === "afterend") node.after(f); else throw new SyntaxError("addPageMarkup: " + where); };
+// The page's code sets markup only with these two.
+Object.defineProperty(Element.prototype, "pageMarkup", { configurable: false, set(v) { __setMarkup(this, v); } });
+Object.defineProperty(Element.prototype, "addPageMarkup", { configurable: false, writable: false, value: function (where, v) { __addMarkup(this, where, v); } });
 { const dIn = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"), dOut = Object.getOwnPropertyDescriptor(Element.prototype, "outerHTML");
-  Object.defineProperty(Element.prototype, "innerHTML", { ...dIn, set(v) { if (typeof v !== "string") return dIn.set.call(this, v); const el = this.localName === "template" ? this.content : this; el.replaceChildren(__ttBuild(v, this.namespaceURI === __svgNs && this.localName !== "foreignObject")); } });
+  Object.defineProperty(Element.prototype, "innerHTML", { ...dIn, set(v) { if (typeof v !== "string") return dIn.set.call(this, v); __setMarkup(this, v); } });
   Object.defineProperty(Element.prototype, "outerHTML", { ...dOut, set(v) { if (typeof v !== "string") return dOut.set.call(this, v); const p = this.parentElement; this.replaceWith(__ttBuild(v, !!p && p.namespaceURI === __svgNs)); } });
-  const ins = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (where, v) { if (typeof v !== "string") return ins.call(this, where, v);
-    const w = String(where).toLowerCase(), outside = w === "beforebegin" || w === "afterend", ctx = outside ? this.parentElement : this, f = __ttBuild(v, !!ctx && ctx.namespaceURI === __svgNs);
-    if (w === "beforebegin") this.before(f); else if (w === "afterbegin") this.prepend(f); else if (w === "beforeend") this.append(f); else if (w === "afterend") this.after(f); else throw new SyntaxError("insertAdjacentHTML: " + where); };
+  const ins = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (where, v) { if (typeof v !== "string") return ins.call(this, where, v); __addMarkup(this, where, v); };
+  // The other ways a browser makes elements from a string go to the same filter, or are refused.
+  if (Range.prototype.createContextualFragment) Range.prototype.createContextualFragment = function (v) { const c = this.commonAncestorContainer, el = c && c.nodeType === 1 ? c : c && c.parentElement; return __ttBuild(String(v), !!el && el.namespaceURI === __svgNs); };
+  if (Element.prototype.setHTMLUnsafe) Element.prototype.setHTMLUnsafe = function (v) { __setMarkup(this, v); };
+  if (ShadowRoot.prototype.setHTMLUnsafe) ShadowRoot.prototype.setHTMLUnsafe = function (v) { this.replaceChildren(__ttBuild(String(v), false)); };
+  if (Document.parseHTMLUnsafe) Document.parseHTMLUnsafe = function () { throw new TypeError("this page does not parse a whole document from a string"); };
+  Document.prototype.write = Document.prototype.writeln = function () { throw new TypeError("this page does not write markup into the document"); };
   // A marker must never reach a person through a sink that is not markup: these fill it as plain text (or, for a file the page writes, as escaped text).
   const dText = Object.getOwnPropertyDescriptor(Node.prototype, "textContent"); Object.defineProperty(Node.prototype, "textContent", { ...dText, set(v) { dText.set.call(this, typeof v === "string" ? __slotOut(v) : v); } });
   const dInner = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText"); Object.defineProperty(HTMLElement.prototype, "innerText", { ...dInner, set(v) { dInner.set.call(this, typeof v === "string" ? __slotOut(v) : v); } });
@@ -158,6 +169,7 @@ const __svgNs = "http://www.w3.org/2000/svg";
   const amp = (t) => t.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;").split("'").join("&#39;");
   const B = globalThis.Blob; globalThis.Blob = function (parts, opts) { return new B(Array.isArray(parts) ? parts.map((x) => typeof x === "string" ? __slotOut(x, amp) : x) : parts, opts); }; globalThis.Blob.prototype = B.prototype;
   if (navigator.clipboard && navigator.clipboard.writeText) { const wr = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => wr(__slotOut(String(t))); } }
+// ONE DOOR END
 document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-reload]")) location.reload(); });
 `;
 const RENDEZVOUS = `
@@ -400,7 +412,9 @@ const style = /<style>([\s\S]*?)<\/style>/.exec(html), scripts = [...html.matchA
 if (!style || scripts.length !== 2) throw new Error("the page is not one style and two scripts any more");
 await writeFile(join(here, "view", "messenger.css"), style[1] + String.fromCharCode(10) + LOOK);
 await writeFile(join(here, "view", "messenger-theme.js"), FRAMES_JS + THEME);
-await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot("));   // text put straight into a template goes in as a slot
+const __doorRoute = (t) => t.split(".innerHTML = ").join(".pageMarkup = ").split(".insertAdjacentHTML(").join(".addPageMarkup(");
+{ const k = TRUSTED.indexOf("// ONE DOOR BEGIN"), e = TRUSTED.indexOf("// ONE DOOR END"); if (k < 0 || e < k) throw new Error("the one door is not marked"); }
+await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED.slice(0, TRUSTED.indexOf("// ONE DOOR BEGIN")) + TRUSTED.slice(TRUSTED.indexOf("// ONE DOOR BEGIN"), TRUSTED.indexOf("// ONE DOOR END")) + __doorRoute(TRUSTED.slice(TRUSTED.indexOf("// ONE DOOR END")) + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot(")));   // text put straight into a template goes in as a slot
 { const p = await readFile(join(here, "dompurify", "purify.min.js")); if (createHash("sha256").update(p).digest("hex") !== PURIFY.sha256) throw new Error("dompurify/purify.min.js is not the pinned sanitiser release " + PURIFY.version); await writeFile(join(here, "view", "purify.min.js"), p); }
 html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="purify.min.js"></script><script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));

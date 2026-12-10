@@ -49,6 +49,15 @@ for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]
 { let page = ""; try { page = await readFile(join(here, "view", "messenger.js"), "utf8"); } catch {}
   const fixed = 'parent.postMessage({ hologramFrame: 1, type: "palette" }, o)', any = page.match(/["']palette["']/g) || [];
   if (page && (page.split(fixed).length !== 2 || any.length !== 1)) faults.push("view/messenger.js: the palette post is not the one fixed message, or is sent from more than one place"); }
+// One door: the page's scripts may name a way to turn a string into elements only inside the one marked block, which hands
+// every string to the sanitiser. Outside it, the page's code uses its own pageMarkup and addPageMarkup, which go through it.
+{ const sinks = /innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|HTMLUnsafe|srcdoc|document\.write/g;
+  let page = "", theme = ""; try { page = await readFile(join(here, "view", "messenger.js"), "utf8"); theme = await readFile(join(here, "view", "messenger-theme.js"), "utf8"); } catch {}
+  if (page) { const b = page.split("// ONE DOOR BEGIN"), e = page.split("// ONE DOOR END");
+    if (b.length !== 2 || e.length !== 2 || page.indexOf("// ONE DOOR END") < page.indexOf("// ONE DOOR BEGIN")) faults.push("view/messenger.js: the one door is not marked exactly once");
+    else { const out = (b[0] + e[1]).match(sinks) || [], th = theme.match(sinks) || [];
+      if (out.length) faults.push("view/messenger.js: names a way to turn a string into elements outside the one door: " + [...new Set(out)].join(", "));
+      if (th.length) faults.push("view/messenger-theme.js: names a way to turn a string into elements: " + [...new Set(th)].join(", ")); } } }
 // The carried sanitiser is the file carried.json pins, and the assembled page loads that same file before its own script.
 { const pin = kept.sanitiser && kept.sanitiser.sha256; let b = null, v = null; try { b = await readFile(join(here, "dompurify", "purify.min.js")); } catch {} try { v = await readFile(join(here, "view", "purify.min.js")); } catch {}
   if (!pin || !b || sha(b) !== pin) faults.push("dompurify/purify.min.js: missing, or not the sanitiser release carried.json pins");
