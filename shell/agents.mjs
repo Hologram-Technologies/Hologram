@@ -23,6 +23,17 @@ import { walk } from "./workspace.mjs";
 import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link.mjs";
 import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
+// Q's names page (names.html, this origin): kept out of sight, since the Browser tab shows only Hologram's home page or
+// the site itself. Made on Q's first ask and reused; sandboxed as the Browser tab's frames are.
+function namesFrame() {
+  if (document.querySelector("iframe.q-names")) return;
+  const frame = document.createElement("iframe");
+  frame.className = "q-names"; frame.title = "Q's names page"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0;visibility:hidden";
+  frame.src = new URL("./names.html", location.href).href;
+  document.body.append(frame);
+}
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
 import { phraseBook } from "./agent-phrases.mjs";
 import { openPairs } from "./agent-pairs.mjs";
@@ -317,7 +328,7 @@ async function projectFor(id, firstWords) {
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
     wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
-      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
+      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => document.querySelector("iframe.q-names"), open: namesFrame }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
