@@ -1034,6 +1034,6 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (["file", "session", "changes"].includes(tabs[active]?.kind)) draw();
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
-  return { toggle: () => show(root.hidden), open, openFile, showKind: (kind, wide = false) => { openKind(kind); widen(wide); }, hide: () => { if (!root.hidden) show(false); }, refresh, surfaceChanged, isOpen: () => !root.hidden, web, hands,
+  return { toggle: () => show(root.hidden), open, openFile, showKind: (kind, wide = false) => { openKind(kind); widen(wide); }, hide: () => { if (!root.hidden) show(false); }, refresh, surfaceChanged, isOpen: () => !root.hidden, kind: () => (root.hidden ? null : tabs[active]?.kind ?? null), web, hands,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

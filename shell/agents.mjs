@@ -124,7 +124,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
-  if (event.data.type === "panel") { const kind = event.data.kind; if (["changes", "file", "terminal", "session", "preview", "web"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
+  if (event.data.type === "panel") { const kind = event.data.kind; frameKind = ["changes", "file", "terminal", "session", "preview", "web"].includes(kind) ? kind : null; if (["changes", "file", "terminal", "session", "preview", "web"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
@@ -822,6 +822,16 @@ function paint(rootEl) { for (const [k, v] of Object.entries(kept?.tones ?? {}))
 window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));
 // The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
+// Framed, the frame's strip is the one tab strip: a view this page opens or closes by itself (a link in the chat, a
+// tile) is told to the frame, which makes it its tab. What the frame asked for is never told back.
+let frameKind = null;
+function tellPanel() {
+  if (!document.body.classList.contains("framed") || globalThis.parent === globalThis) return;
+  const now = panel.kind();
+  if (now === frameKind || now === "new") return;
+  frameKind = now;
+  globalThis.parent.postMessage({ hologramFrame: 1, type: "panel", kind: now }, location.origin);
+}
 const panel = aside({
   root: $("aside"),
   project: () => state.open,
@@ -862,7 +872,7 @@ const panel = aside({
   library: () => libraryNow(),
   agentFile: (path) => branchFile(path),
   appView: { mount: (frame) => mountApp(frame) },
-  onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
+  onChange: () => { tellPanel(); $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
 // The agents (agents-roster.mjs): Q first, then the person's named agents. Each act is the roster word's to decide.
