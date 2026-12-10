@@ -429,7 +429,7 @@ jobs:
   phones:
     name: phones, every device
     needs: [plan, android-emulator, ios-simulator]
-    if: ${{ always() && needs.plan.outputs.skip != 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

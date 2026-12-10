@@ -333,9 +333,11 @@ jobs:
           node frame/build.mjs && node bundle.mjs && node precache.mjs
           node --test test/self-edit.browser.test.mjs
 
+  # Runs when a job it needs failed, so a failure is reported, never skipped (a skipped required check counts as
+  # passed). Not when the run is cancelled: a newer push replaced it and its own qualification answers.
   qualification:
     needs: [plan, shell, browsers, cold-open, safari, self-edit]
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     defaults:
