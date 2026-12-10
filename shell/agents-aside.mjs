@@ -492,6 +492,16 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   if (!native) fetch(`${location.origin}/mirror/stat`, { cache: "no-store" }).then((res) => { if (res.ok && !extension()) { mirrorOK = true; draw(); } }).catch(() => {});
   const viaMirror = () => !native && !extension() && mirrorOK;
   const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension() || mirrorOK);
+  // Ad stopping in the mirror, said openly: how many requests were stopped on this page, and a switch for this site.
+  function paintAds(tab) {
+    const bar = body.querySelector(".aside-path.live");
+    if (!bar || !viaMirror()) return;
+    let b = bar.querySelector(".aside-ads");
+    if (!b) { b = el("button", { type: "button", class: "aside-mode aside-ads", on: { click: () => { const a = tab.ads ?? {}; mirrorAct(tab, { kind: "block", allowHere: !a.allowedHere }); } } }); bar.querySelector(".spacer")?.after(b); }
+    const a = tab.ads ?? { on: true, allowedHere: false, stopped: 0 };
+    b.textContent = !a.on ? "Ads shown" : a.allowedHere ? "Ads shown here · stop them" : `${a.stopped} ad request${a.stopped === 1 ? "" : "s"} stopped · show ads here`;
+    b.title = a.allowedHere ? "Stop ad requests on this site again" : "Show this site's ads: its ad requests are let through and the page reloads";
+  }
   const mirrorAct = (tab, act) => FRAMES.get(tab.id)?.contentWindow?.postMessage({ type: "hologram.mirror.act", act }, location.origin);
   // What the mirror says of its page: the address and title as the engine has them.
   globalThis.addEventListener("message", (event) => {
@@ -505,6 +515,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const first = !tab.live;
     if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
     if (m.title) tab.title = String(m.title).slice(0, 80);
+    if (m.ads) { tab.ads = m.ads; if (tabs[active] === tab) paintAds(tab); }
     if (first) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
     if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = `live · ${tab.live.ms} ms · mirrored`; }
     paintStrip();

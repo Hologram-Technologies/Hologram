@@ -19,11 +19,26 @@ import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
 import { mirrorTiles } from "./mirror-tiles.mjs";
 import { mayHold } from "./mirror-keep.mjs";
 import { deflateRawSync } from "node:zlib";
+import { writeFileSync, readFileSync as readSync } from "node:fs";
+import { requestKind, stopRequest } from "./mirror-block.mjs";
 import { Worker } from "node:worker_threads";
 
 const port = Number(process.argv[2] ?? 8781);
 const root = resolve(process.argv[3] ?? fileURLToPath(new URL(".", import.meta.url)));
 const profile = process.env.HOLOGRAM_MIRROR_PROFILE ?? join(homedir(), ".hologram", "mirror-profile");
+// Ad stopping (mirror-block.mjs, after the model MirrorBlock.lex.tex): on unless switched off; sites the person
+// allowed are kept beside the profile. The count of stopped requests is shown in the Browser.
+const blockFile = join(profile, "..", "mirror-block.json");
+const block = (() => { try { const j = JSON.parse(readSync(blockFile, "utf8")); return { on: j.on !== false, allowed: new Set(j.allowed ?? []) }; } catch { return { on: true, allowed: new Set() }; } })();
+const saveBlock = () => { try { writeFileSync(blockFile, JSON.stringify({ on: block.on, allowed: [...block.allowed] })); } catch {} };
+const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
+// Every request of the engine, frames from other sites included, is asked of the model's rule against the page shown.
+let pageHost = "";
+const stops = (u) => {
+  const host = hostOf(u.href ?? u);
+  return stopRequest(requestKind(host, pageHost), block.on ? 1 : 0, block.allowed.has(pageHost) ? 1 : 0) === 1;
+};
+async function blockFor(url) { pageHost = hostOf(url); }
 const playwright = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs")).href);
 const capture = await readFile(new URL("./mirror-capture.js", import.meta.url), "utf8");
 const enc = new TextEncoder();
@@ -127,6 +142,9 @@ async function startEngine(hz) {
   if (want > 60) await context.addInitScript(`globalThis.__HOLO_HZ = ${want};\n${pace}`);
   await context.addInitScript(capture);
   page = context.pages()[0] ?? (await context.newPage());
+  await context.route(stops, (route) => { stat.stopped = (stat.stopped ?? 0) + 1; return route.abort("blockedbyclient").catch(() => {}); });
+  page.on("framenavigated", (f) => { if (f === page.mainFrame()) { stat.stopped = 0; blockFor(f.url()); } });
+  await blockFor(page.url());
   // Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
   // it has loaded, the whole page is read again (unchanged parts keep their names, so the frame carries only what differs).
   for (const ev of ["domcontentloaded", "load"]) page.on(ev, () => setTimeout(() => look(true), 0));
@@ -260,7 +278,8 @@ function send(viewer) {
     nodes[label] = piece.json;
     stack.push(...piece.kids);
   }
-  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
+  const host = hostOf(current.url);
+  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, ads: { on: block.on, allowedHere: block.allowed.has(host), stopped: stat.stopped ?? 0 }, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
   stat.frames += 1; stat.pieces += Object.keys(nodes).length; stat.bytes += frame.length;
   viewer.res.write(`data: ${frame}\n\n`);
 }
@@ -275,6 +294,8 @@ async function open(url) {
   // The newest address asked for wins. An opening cut short (ERR_ABORTED: another opening began, or the page went
   // elsewhere on its own) is tried once more if it is still the newest asked for.
   const mine = (opening += 1);
+  stat.stopped = 0;
+  await blockFor(to);
   try { await page.goto(to, { waitUntil: "commit", timeout: 30000 }); }
   catch (error) {
     if (mine !== opening) return;
@@ -312,6 +333,16 @@ async function act(a) {
       screenDecided = true;
       const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
+    case "block": {
+      // The person's word on ad stopping: on or off everywhere, or ads shown on this site.
+      const host = hostOf(page.url());
+      if (typeof a.on === "boolean") block.on = a.on;
+      if (typeof a.allowHere === "boolean" && host) { if (a.allowHere) block.allowed.add(host); else block.allowed.delete(host); }
+      saveBlock();
+      await blockFor(page.url());
+      await page.reload({ waitUntil: "commit" }).catch(() => null);
+      return null;
+    }
     case "input": {
       // The person's pointer, wheel and keys, in the order given, as the engine's own input.
       const buttons = ["left", "middle", "right"];

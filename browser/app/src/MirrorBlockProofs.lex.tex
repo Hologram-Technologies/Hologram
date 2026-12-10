@@ -1,0 +1,48 @@
+\begin{lexlean}{MirrorBlockProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MirrorBlock}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: the_page_itself_is_never_stopped,
+  parameters: [on : Nat, allowed : Nat],
+  statement: (((MirrorBlock::stopRequest 0 on allowed) =? 0) = true),
+  proof: linear_arithmetic{definitions: [MirrorBlock::stopRequest]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_is_stopped_when_switched_off,
+  parameters: [kind : Nat, allowed : Nat],
+  statement: (((MirrorBlock::stopRequest kind 0 allowed) =? 0) = true),
+  proof: linear_arithmetic{definitions: [MirrorBlock::stopRequest]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_is_stopped_on_a_site_the_person_allowed,
+  parameters: [kind : Nat, on : Nat],
+  statement: (((MirrorBlock::stopRequest kind on 1) =? 0) = true),
+  proof: linear_arithmetic{definitions: [MirrorBlock::stopRequest]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: only_requests_to_a_listed_host_are_stopped,
+  parameters: [kind : Nat, on : Nat, allowed : Nat],
+  statement: (((not ((MirrorBlock::stopRequest kind on allowed) =? 1)) || (kind =? 1)) = true),
+  proof: linear_arithmetic{definitions: [MirrorBlock::stopRequest]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_request_is_stopped_or_let_through,
+  parameters: [kind : Nat, on : Nat, allowed : Nat],
+  statement: (((MirrorBlock::stopRequest kind on allowed) <=? 1) = true),
+  proof: linear_arithmetic{definitions: [MirrorBlock::stopRequest]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
