@@ -26,16 +26,23 @@ not by a model: what you may do is answered before you do it.
 - **refused** (`machine.refuse`): it never runs. Do not try another way to the same effect.
 - **look again** (`machine.look-again`): the screen changed since your look. Look, then act on what is there now.
 
-## The hard lines, each a proved rule
+## The hard lines
 
-- Never into a password field: pointing, typing or keys there are refused, whatever else holds.
-- An act aimed by a screen that has changed must look again first.
-- Something unnamed, or typing into a terminal, asks.
-- A command goes on its own only when it plainly stays in the home folder: it names a path, every path is home, and
-  it does not raise privilege (sudo, su, doas, pkexec, run0), run a shell on fetched or piped text, change
-  directory, or leave anything to the shell ($, backticks, globs). Anything else asks; privilege and a shell on
-  fetched text ask every time.
-- Unknown never goes.
+These are proved of the judge (MachineAct), checked in this order:
+
+1. Never into a password field: pointing, typing or keys there are refused, whatever else holds.
+2. An act aimed by a screen that has changed since your look must look again first.
+3. On a current look, something unnamed asks, and typing or keys into a terminal ask. Pointing at a terminal goes.
+4. A command goes on its own only when it plainly stays in the home folder: it names a path, every path is home,
+   and it does not raise privilege (sudo, su, doas, pkexec, run0), run a shell on fetched or piped text, change
+   directory, or leave anything to the shell ($, backticks, any glob). Anything else asks.
+5. Unknown never goes.
+
+One more line is the card's, not the judge's: an ask that raises privilege or runs a shell on fetched text can only
+be allowed once, never always.
+
+Files, long runs, the clipboard, launching apps by name, and wake, sleep and image choice are not judged yet. Until
+they are, there are no tools for them.
 
 ## What is kept
 
