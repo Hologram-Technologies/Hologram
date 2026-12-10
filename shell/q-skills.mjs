@@ -370,3 +370,28 @@ export function recordOfLexlean(text, tools) {
   if (lexleanOf(record) !== text) refuse("skill.text", "not the canonical form");
   return record;
 }
+
+// ---- What may be published ------------------------------------------------------------------------------------------
+// The owner's rule (2026-12-10): only skills that only read, and carry no constant from a person's runs. A skill's own
+// words may be fixed (they are how it is called); a call's values may be holes, whole numbers or flags, never fixed text
+// (a host, a path, a name). A received skill is never published again.
+export const publishable = (record) => !record.received && silentOk(record)
+  && record.calls.every((c) => c.args.every((a) => isHole(a.slot) || typeof a.slot.lit === "number" || typeof a.slot.lit === "boolean"));
+
+/**
+ * The publishable kept skills as an index in the registry's manner: each skill's canonical LexLean text by the
+ * BLAKE3 label it is kept under, and an index of those labels, sorted, as canonical JSON with no clock, kept under
+ * its own BLAKE3 label. Gives { index, label, texts: { label: text } }. Writes nothing anywhere else.
+ */
+export async function publication(skills, store) {
+  const texts = {};
+  for (const e of await skills.list()) {
+    if (!e.record || !publishable(e.record)) continue;
+    const text = lexleanOf(e.record);
+    const { label } = await store.putBlob(new TextEncoder().encode(text));
+    texts[label] = text;
+  }
+  const index = JSON.stringify({ schema: "hologram.skills-index/1", skills: Object.keys(texts).sort() });
+  const { label } = await store.putBlob(new TextEncoder().encode(index));
+  return { index, label, texts };
+}

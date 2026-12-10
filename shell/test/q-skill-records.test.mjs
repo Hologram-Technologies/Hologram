@@ -211,3 +211,19 @@ test("a skill is one canonical LexLean module: written, read back the same, its 
   assert.equal(new TextDecoder().decode(await store.getBlob(label)), text);
   assert.deepEqual((await s.match("docs zig now")).calls[0], { name: "web.open", input: { url: "zig" } });
 });
+
+test("publishable: only read-only skills with no fixed text in their calls; the index is canonical and named by its BLAKE3", async () => {
+  const { publishable, publication } = await import("../q-skills.mjs");
+  const ask = (words, calls) => recordFromAsk({ words, calls }, { from: "agent", tools: TOOLS });
+  assert.equal(publishable(ask("docs <t>", [{ tool: "web.open", input: { url: "<t>" } }, { tool: "web.part", input: { part: 0 } }])), true);
+  assert.equal(publishable(ask("home page", [{ tool: "web.open", input: { url: "https://my.bank.example/" } }])), false, "fixed text: a host");
+  assert.equal(publishable(ask("go <w>", [{ tool: "web.follow", input: { words: "<w>" } }])), false, "an act");
+  assert.equal(publishable({ ...ask("docs <t>", [{ tool: "web.open", input: { url: "<t>" } }]), received: true }), false, "received");
+  const store = storeNow(), s = openSkills({ store, tools: () => TOOLS });
+  await s.save(ask("docs <t>", [{ tool: "web.open", input: { url: "<t>" } }]));
+  await s.save(ask("home page", [{ tool: "web.open", input: { url: "https://my.bank.example/" } }]));
+  const a = await publication(s, store), b = await publication(s, store);
+  assert.equal(Object.keys(a.texts).length, 1);
+  assert.equal(a.label, b.label, "the same skills give the same index, byte for byte");
+  assert.ok(!a.index.includes("bank"));
+});
