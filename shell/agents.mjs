@@ -125,6 +125,9 @@ if (FRAMED) $("chat").addEventListener("load", () => {
   retell = () => { was = null; tell(); };
   tell();
 });
+// The frame's "over" height, kept for a reload of the chat (below, the frame's messages).
+let overTop = null;
+if (FRAMED) $("chat").addEventListener("load", () => { if (overTop) $("chat").contentDocument?.documentElement?.style.setProperty("--chat-over-top", overTop); });
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
@@ -134,6 +137,13 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
   if (event.data.type === "keys") { $("customize").click(); return; }
   // Q's mark pressed in the frame: the person's own press, so the panel presses its microphone button as they would.
+  // How far the frame's own controls float over the top of this chat, in CSS pixels: the thread fades out under them
+  // (agents-panel.css, phones). A number from 0 to 200 only.
+  if (event.data.type === "over") {
+    const top = Number(event.data.top);
+    if (Number.isFinite(top) && top >= 0 && top <= 200) { overTop = `${Math.round(top)}px`; $("chat").contentDocument?.documentElement?.style.setProperty("--chat-over-top", overTop); }
+    return;
+  }
   if (event.data.type === "talk") { post({ type: "talk" }); return; }
   if (event.data.type === "home") {
     atHome = event.data.on === true;
