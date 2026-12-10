@@ -407,3 +407,48 @@ test("a page that goes away ends its watch of the screen and leaves the machine 
     globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
   }
 });
+
+test("the whole screen always shows: sized from the frames, drawn smaller while larger than the view, fitted again when the view alone narrows", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, ro: globalThis.ResizeObserver };
+  const node = () => ({ style: {}, children: [], width: 300, height: 150, append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const boxes = [];
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 1;
+  globalThis.ResizeObserver = class { constructor(fn) { this.fn = fn; boxes.push(this); } observe() {} disconnect() { this.off = true; } };
+  try {
+    let box = { width: 1000, height: 600 };
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => box };
+    const asked = [];
+    // A drawer like the WebGPU one: it sets the canvas's own size from its CSS box, so that size is never the screen's.
+    let screen = null, told = null, stopped = false;
+    const attach = (canvas) => {
+      const view = { canvas, get screen() { return screen; }, onScreen(fn) { told = fn; return () => { told = null; }; }, stop() { stopped = true; } };
+      view.frame = (width, height) => { screen = { width, height }; told?.(screen); canvas.width = parseInt(canvas.style.width, 10); canvas.height = parseInt(canvas.style.height, 10); };
+      return view;
+    };
+    let view = null;
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (s) => { asked.push(s); } }, manifest: async () => ({ base: "blake3:ab" }), start: async () => ({ display: {}, stop: async () => {} }), attach: (c, d) => (view = attach(c, d)), image: "alpine" });
+    await entry.enter();
+    const canvas = layer.children[0];
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "600px"], "before a frame, the size asked, not the canvas's 300 by 150");
+    view.frame(1920, 1080); // the machine woke at the size it slept with
+    assert.deepEqual([canvas.style.width, canvas.style.height, canvas.style.marginTop], ["1000px", "562px", "19px"], "drawn smaller, whole, centred");
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(asked.at(-1), { id: "desktop", width: 1000, height: 600 }, "a machine that woke at another size is asked for the view's");
+    view.frame(1920, 1080);
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "562px"], "the drawer sizing the canvas does not shrink it further");
+    box = { width: 500, height: 600 }; // the panel narrowed: no window resize
+    boxes[0].fn();
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["500px", "281px"]);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(asked.at(-1), { id: "desktop", width: 496, height: 600 }, "and the machine is asked for the view's new size");
+    box = { width: 1000, height: 600 }; boxes[0].fn();
+    view.frame(1000, 600);
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "600px"], "it grows back, one pixel for one once the machine has the size");
+    entry.leave();
+    assert.ok(boxes.every((o) => o.off) && told === null && stopped, "leaving stops watching");
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, ResizeObserver: saved.ro });
+  }
+});
