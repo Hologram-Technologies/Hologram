@@ -59,3 +59,25 @@ test("blocks are served as an IPFS trustless gateway serves them: by CID, raw, i
     assert.equal((await fetch(`${base}?format=raw`, { method: "HEAD" })).headers.get("content-length"), String(blocks.get(root).length));
   } finally { await s.close(); }
 });
+
+test("pullTree: a tree from several holders at once, each block checked, index nodes kept last", async () => {
+  const { ready: r } = await import("../hash.mjs"); await r;
+  const { toTree } = await import("../kappa-tree.mjs");
+  const { serveObjects, pullTree } = await import("../mcp-bridge/kappa-share.mjs");
+  const { blake3, toHex } = await import("../hash.mjs");
+  const bytes = new Uint8Array(9 * 262144 + 5); for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 13 + (i >> 18) * 7 + (i >> 8)) & 255;
+  const { root, blocks } = toTree(bytes);
+  const all = new Map([...blocks.values()].map((b) => [toHex(blake3(b)), b]));
+  const half = new Map([...all].filter((_, i) => i % 2 === 0));
+  const bad = new Map([...all].map(([h, b]) => { const t = Uint8Array.from(b); if (t.length) t[0] ^= 1; return [h, t]; }));
+  const servers = await Promise.all([all, half, bad].map((m) => serveObjects(m, { host: "127.0.0.1" })));
+  try {
+    const order = [];
+    const got = await pullTree(null, root, { parallel: 8, perHolder: 2, holders: new Set(servers.map((s) => `127.0.0.1:${s.port}`)), keep: async (_, cid) => order.push(cid) });
+    assert.deepEqual(got, bytes);
+    assert.equal(order.length, blocks.size);
+    assert.ok(order.at(-1) === root && order.slice(0, -1).every((c) => c.startsWith("bafkr4i")), "leaves first, the index node last");
+    const part = await pullTree(null, root, { start: 262140, end: 262150, holders: new Set([`127.0.0.1:${servers[0].port}`]) });
+    assert.deepEqual(part, bytes.subarray(262140, 262150));
+  } finally { for (const s of servers) await s.close(); }
+});

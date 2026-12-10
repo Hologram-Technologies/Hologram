@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { blake3, ready as hashReady, toHex } from "../hash.mjs";
 import { asLabel, labelOfCid } from "../kappa-cid.mjs";
+import { fromTree } from "../kappa-tree.mjs";
 import { fromBlocks } from "../kappa-blocks.mjs";
 import { openNode, ready } from "./pointer.mjs";
 
@@ -61,10 +62,58 @@ export const pullBlockFrom = async (dht, cid, known, options) => { const got = a
 // that served the ones before it, and the DHT is asked only when none of them has it.
 export const pullObject = (dht, root, options) => { const known = new Set(); return fromBlocks(root, (cid) => pullBlockFrom(dht, cid, known, options)); };
 
+/** The bytes of a block from one holder, checked against its CID; throws if that holder does not give them in `ms`. */
+export async function fetchDirect(at, cid, { reach = (x) => x, ms = 30000 } = {}) {
+  const label = asLabel(cid);
+  const r = await fetch(`http://${reach(at)}/ipfs/${cid}?format=raw`, { signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw Object.assign(new Error(`${at}: ${r.status}`), { status: r.status });
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (bytes.length > MOST || labelOfBytes(bytes) !== label) throw new Error(`${at}: bytes are not this κ`);
+  return bytes;
+}
+
+/**
+ * An object stored as a κ tree (kappa-tree.mjs), `parallel` blocks at a time, spread over every holder found so far.
+ * Each block goes to the least busy holder that has not failed it, at most `perHolder` requests to one holder at a
+ * time, then to the next; the DHT is looked up only when no known holder gives it, and whoever it finds joins the set.
+ * So the blocks in flight grow with the holders: n holders serve n × perHolder at once.
+ * Gives the bytes from `start` to `end` (default: all), each block checked against its CID. keep(bytes, cid), if
+ * given, gets every block fetched: leaves as they come, and the index nodes only once the whole object is held, so a
+ * device that keeps and announces them is never pointed to before it can serve every leaf.
+ */
+export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start, end, holders = new Set(), keep = null, ...options } = {}) {
+  const busy = new Map(), load = (h) => busy.get(h) ?? 0, nodes = [];
+  let waiters = [];
+  const freed = () => { const w = waiters; waiters = []; for (const f of w) f(); };
+  const get = async (cid) => {
+    const failed = new Set();
+    for (;;) {
+      const free = [...holders].filter((h) => !failed.has(h));
+      if (!free.length) break;
+      const h = free.reduce((x, y) => (load(y) < load(x) ? y : x));
+      if (load(h) >= perHolder) { await new Promise((r) => waiters.push(r)); continue; }
+      busy.set(h, load(h) + 1);
+      try { const bytes = await fetchDirect(h, cid, { reach: options.reach }); return kept(cid, bytes); }
+      catch { failed.add(h); }
+      finally { busy.set(h, load(h) - 1); freed(); }
+    }
+    const got = await pull(dht, cid, { ...options, path: `/ipfs/${cid}?format=raw` });
+    holders.add(got.from); freed();
+    return kept(cid, got.bytes);
+  };
+  const kept = async (cid, bytes) => {
+    if (keep) { if (cid.startsWith("bafkr4i")) await keep(bytes, cid); else nodes.push([bytes, cid]); }
+    return bytes;
+  };
+  const bytes = await fromTree(root, get, { parallel, start, end });
+  if (keep && start === undefined && end === undefined) for (const [b, c] of nodes) await keep(b, c);
+  return bytes;
+}
+
 /** The bytes of `κ`, from whoever the DHT says holds them, checked against the κ; refused when no holder gives them. */
 // reach(host:port) gives the address to fetch from; a test on one machine maps its own public address to 127.0.0.1.
 // known: holders to ask first, with no DHT lookup (those that served this object's other blocks).
-export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) => at, known = null } = {}) {
+export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) => at, known = null, knownWait = 3000 } = {}) {
   await hashReady;
   const label = asLabel(kappa), hex = label.slice("blake3:".length);
   const fetchFrom = async (at, ms) => {
@@ -75,13 +124,18 @@ export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) 
     if (labelOfBytes(bytes) !== label) throw new Error("bytes are not this κ");
     return bytes;
   };
-  for (const at of [...(known ?? [])].slice(-3).reverse()) { try { return { bytes: await fetchFrom(at, 3000), from: at, holders: 1, direct: true }; } catch {} }
+  for (const at of [...(known ?? [])].slice(-3).reverse()) { try { return { bytes: await fetchFrom(at, knownWait), from: at, holders: 1, direct: true }; } catch {} }
   const peers = new Set();
   const onPeer = (peer, infoHash) => { if (infoHash.equals(infoHashOf(label))) peers.add(`${peer.host}:${peer.port}`); };
   dht.on("peer", onPeer);
-  await new Promise((done) => dht.lookup(infoHashOf(label), () => done()));
+  // A lookup can end with no peers when replies are slow (a busy device, a lossy path), so it is asked again until
+  // someone answers or the wait is over.
   const until = Date.now() + wait;
-  while (!peers.size && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+  while (!peers.size && Date.now() < until) {
+    await new Promise((done) => dht.lookup(infoHashOf(label), () => done()));
+    const round = Math.min(until, Date.now() + 1000);
+    while (!peers.size && Date.now() < round) await new Promise((r) => setTimeout(r, 50));
+  }
   dht.removeListener("peer", onPeer);
   const tried = [];
   for (const at of peers) {
@@ -101,19 +155,24 @@ export async function openHolder(dht, { host = "0.0.0.0", port = 0, every = 15 *
   await hashReady;
   const objects = new Map(), pointers = new Map();
   const served = await serveObjects(objects, { host, port });
-  const announceAll = () => announce(dht, [...objects.keys()].map((h) => `blake3:${h}`), served.port).catch(() => {});
-  async function hold(bytes) {
+  const quietly = new Set();
+  const announceAll = () => announce(dht, [...objects.keys()].filter((h) => !quietly.has(h)).map((h) => `blake3:${h}`), served.port).catch(() => {});
+  const pending = new Set();
+  // quiet: served but not announced. A tree's leaves are found through the holders of its index nodes, so a holder
+  // announces those only, and the DHT carries one announce per 4096 leaves rather than one per leaf.
+  async function hold(bytes, { quiet = false } = {}) {
     const hex = toHex(blake3(bytes));
     if (objects.has(hex)) return `blake3:${hex}`;
     objects.set(hex, bytes);
+    if (quiet) quietly.add(hex);
     // Announced in the background: the block is already served, and readers who know this holder ask it directly.
-    announce(dht, [`blake3:${hex}`], served.port).catch(() => {});
+    else { const p = announce(dht, [`blake3:${hex}`], served.port).catch(() => {}).finally(() => pending.delete(p)); pending.add(p); }
     return `blake3:${hex}`;
   }
   const keepPointer = async (record) => { pointers.set(record.key, record); return republish ? republish(dht, record) : 0; };
   const timer = setInterval(() => { announceAll(); if (republish) for (const r of pointers.values()) republish(dht, r).catch(() => {}); }, every);
   timer.unref?.();
-  return { port: served.port, hold, held: () => objects.size, keepPointer, close: async () => { clearInterval(timer); await served.close(); } };
+  return { port: served.port, hold, held: () => objects.size, announced: async () => { while (pending.size) await Promise.all([...pending]); }, keepPointer, close: async () => { clearInterval(timer); await served.close(); } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
