@@ -338,3 +338,47 @@ test("a watch begun anew waits for the last one's end, so a late end never ends 
   const frame = await display.frame();
   assert.equal(new Uint8Array(frame.pixels)[0], 5, "the ended watch's look is left");
 });
+
+test("a watch that sends nothing is not waited on for ever: the whole screen is asked for, and it is counted", async () => {
+  const asked = [];
+  const machine = {
+    watch: async () => () => {},
+    look: async (body) => { asked.push(body); return look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 9 }] }); },
+  };
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const display = nativeDisplay(machine, "alpine");
+    assert.equal(await display.frame(), null, "a watch just begun is given its time");
+    assert.equal(asked.length, 0);
+    now += 3001;
+    const frame = await display.frame();
+    assert.deepEqual(asked, [{ id: "alpine", whole: true }]);
+    assert.equal(frame.tiles[0].data[frame.tiles[0].offset], 9);
+    assert.equal(await display.frame(), null, "and not asked again at every refresh");
+    assert.equal(asked.length, 1);
+    assert.deepEqual(display.counts, { looks: 1, pushed: 0, askedLate: 1, error: "" });
+  } finally { Date.now = real; }
+});
+
+test("a watch that sends is never asked beside; what goes wrong in a pushed look is kept in words", async () => {
+  let push = null;
+  const asked = [];
+  const machine = { watch: async (_body, onLook) => { push = onLook; return () => {}; }, look: async (body) => { asked.push(body); return new ArrayBuffer(0); } };
+  const real = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    const display = nativeDisplay(machine, "alpine");
+    await display.frame();
+    push(look({ width: 64, height: 64, tiles: [{ x: 0, y: 0, w: 64, h: 64, fill: 3 }] }));
+    now += 60_000;
+    assert.equal((await display.frame()).tiles.length, 1);
+    await display.frame();
+    assert.equal(asked.length, 0);
+    push("not bytes");
+    assert.equal(display.counts.pushed, 1);
+    assert.match(display.counts.error, /cannot read/);
+  } finally { Date.now = real; }
+});

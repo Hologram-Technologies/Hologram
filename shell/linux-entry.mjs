@@ -307,6 +307,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
       machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
+      // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized
+      // for another page (a narrower pane) is never drawn stretched over this one.
+      try { Promise.resolve(bridge.screen?.({ id: image.id, width, height })).catch(() => {}); } catch { /* the size it has */ }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
       if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
       const canvas = el("canvas", { className: "linux-screen" });
@@ -347,6 +350,12 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
 
   return {
     state,
+    /** How the screen is being drawn and fed, for a page with no console: the view's way of drawing, frames drawn and
+     * asked for, frames lost and why, and the display's looks (taken, pushed, asked for late, last error). */
+    stats() {
+      const counts = machine?.display?.counts ?? {};
+      return { phase: state.phase, backend: view?.backend ?? null, frames: view?.frames ?? 0, requests: view?.requests ?? 0, failures: view?.failures ?? 0, drawError: view?.error ?? "", looks: counts.looks ?? 0, pushed: counts.pushed ?? 0, askedLate: counts.askedLate ?? 0, lookError: counts.error ?? "" };
+    },
     /** Whether coming in leads to Linux here: in the app, unless this tab chose Hologram's own desktop. */
     get can() { return entryPlan({ bridge, later: kept(LATER) }) === "linux"; },
     enter,
