@@ -24,12 +24,15 @@ export const FRAME_TOOLS = Object.freeze({
 
 /**
  * `tools` with the frame's actions added. `act(name, input)` posts one act to the frame and gives its answer
- * ({ ok, result } or { ok: false, error }); `kernels` is the agent kernel; `offline()` says the browser is offline.
+ * ({ ok, result } or { ok: false, error }); `kernels` is the agent kernel; `offline()` says the browser is offline;
+ * `ready()` says the frame has told the page it answers acts. Until it has, none of these tools is listed, and a
+ * call to one is answered at once that the frame cannot do it.
  */
-export function withFrameTools(tools, { act, kernels, offline = () => false }) {
+export function withFrameTools(tools, { act, kernels, offline = () => false, ready = () => true }) {
   const own = (name) => Object.hasOwn(FRAME_TOOLS, name);
   async function one(c, caller) {
     const spec = FRAME_TOOLS[c.name];
+    if (!ready()) return { id: c.id, name: c.name, answer: "ok", result: { error: "frame.none", message: "this window has no frame that takes these actions" } };
     const said = await ask(kernels, "tool", {
       granted: caller?.granted === false ? "no" : "yes", live: caller?.live === false ? "no" : "yes", signed: caller?.signed === false ? "no" : "yes", bound: caller?.bound === false ? "no" : "yes",
       scoped: caller?.scope === undefined || caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
@@ -52,7 +55,7 @@ export function withFrameTools(tools, { act, kernels, offline = () => false }) {
   return Object.freeze({
     ...tools,
     effectOf: (name) => FRAME_TOOLS[name]?.effect ?? tools.effectOf?.(name),
-    list: () => [...tools.list(), ...Object.entries(FRAME_TOOLS).map(([name, t]) => ({ name, description: t.description, schema: t.schema }))],
+    list: () => [...tools.list(), ...(ready() ? Object.entries(FRAME_TOOLS) : []).map(([name, t]) => ({ name, description: t.description, schema: t.schema }))],
     async call(calls, caller) {
       const others = calls.filter((c) => !own(c.name));
       const theirs = others.length ? await tools.call(others, caller) : [];
