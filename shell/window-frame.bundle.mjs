@@ -13213,11 +13213,19 @@ ${state}`));
       tell(p.id);
     } }, 0)));
   };
+  let begun = false;
+  if (q) addEventListener("message", (event) => {
+    if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "begun" && !begun) {
+      begun = true;
+      if (view) draw();
+    }
+  });
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
     wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    if (wanted) begun = false;
     drawChats();
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted);
     else if (view) draw();
@@ -14243,6 +14251,7 @@ ${state}`));
   menuBtns.push(themeBtn);
   const newChat = () => {
     wanted = 0;
+    begun = false;
     send(ON.newChat);
     tell("");
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: "" }, location.origin);
@@ -14823,7 +14832,7 @@ ${state}`));
       else root.append(menu);
     }
     talk.classList.toggle("welcome", v.welcome);
-    const atHome = v.welcome && v.panelMode === MODE.hidden;
+    const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
     home.hidden = !atHome || keysOpen;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
