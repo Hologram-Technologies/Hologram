@@ -6,6 +6,7 @@
 // through the tool word; every edit lands on the branch; nothing reaches the live tree until the person promotes it.
 // A model's reply is data: it can propose a tool call, never authorise one.
 import { buildPack, kappaOf } from "./agent-context.mjs";
+import { sayResult, said as skillSaid } from "./q-skills.mjs";
 import { withoutPhrases } from "./agent-phrases.mjs";
 import { callModel, transcript } from "./agent-model.mjs";
 import { openReview } from "./agent-review.mjs";
@@ -464,6 +465,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // that are exactly one Browser action run it as one tool call, through the same tools and judges as the model's
   // calls, and no model is called. A refusal is said as it is and nothing more is tried; an ask goes to the person.
   let runs = 0;
+  let lastNear = null; // the last list of near skills offered with no model: { goal, near: [{ label, words }] }
   let phraseRuns = 0;
   // What every tool call is asked under, built in one place for the model's calls and for a phrase's: the run mode's
   // class, a custom agent marked readonly, the helper's scope. Whatever the model path carries, a phrase carries too.
@@ -481,13 +483,40 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     // A skill the person keeps (q-skills.mjs) whose words these are runs its calls with no model.
     const fresh = runs === 0 && !options.resume && typeof goal === "string";
     if (fresh && settings.keptSkills?.keepWords?.(goal)) { const kept = await settings.keptSkills.keepLast().catch((e) => ({ error: e })); const answer = kept?.error ? String(kept.error.message) : kept ? `Kept the skill: ${kept.said}.` : "No skill is waiting to be kept."; await t.append({ note: `skill: ${answer}`, said: await saidOf(options.chat ?? null, goal, answer) }); return { answer, turns: 0, calls: [], gates: 0, matched: { skill: kept?.label ?? null } }; }
+    // A pick from the last list of near skills: its number, for a skill with no blanks. It runs, and the words that
+    // came before become that skill's alias, so next time they fit at once.
+    const pick = fresh && lastNear && /^\s*[1-3]\s*\.?\s*$/.test(goal) ? lastNear.near[Number(goal.trim()[0]) - 1] : null;
+    if (pick) {
+      const asked = lastNear.goal; lastNear = null;
+      const hit = await settings.keptSkills?.byLabel?.(pick.label, "").catch(() => null);
+      if (!hit) { const answer = `"${pick.words}" has blanks: say it with your words in them.`; await t.append({ note: "skill: pick needs words", said: await saidOf(options.chat ?? null, goal, answer) }); return { answer, turns: 0, calls: [], gates: 0, matched: {} }; }
+      await settings.keptSkills?.alias?.(asked, pick.label, "").catch(() => null);
+      return skillRun(goal, { ...hit, loose: `your pick: "${asked}" is kept as other words for "${pick.words}"`, said: true }, options);
+    }
     const skill = fresh ? await settings.keptSkills?.match(goal).catch(() => null) : null;
     if (skill) { settings.acted?.(); return skillRun(goal, skill, options); }
     if (asking) settings.missed?.(goal);
     const taintedBefore = tools.session?.tainted === true;
     runs += 1;
     try {
-      const out = await runModel(goal, options);
+      let out;
+      try { out = await runModel(goal, options); }
+      catch (error) {
+        // No model to ask: the skills whose words share the most with these, so the person can pick one, with no model.
+        const near = fresh && error?.code === "agent.model" ? (await settings.keptSkills?.nearest?.(goal).catch(() => []))?.slice(0, 3) ?? [] : [];
+        // With no model and nothing close, say so plainly, with a few things Q does know, never only the error.
+        if (!near.length && fresh && error?.code === "agent.model") {
+          const some = (await settings.keptSkills?.nearest?.("read search list look open run").catch(() => []))?.slice(0, 3) ?? [];
+          const answer = ["I don't know those words yet, and none I know come close.", ...(some.length ? ["Some things I can do:", ...some.map((n) => `- ${n.said.split(" -> ")[0]}`)] : []), "With a model granted in Customize, I can also take free requests."].join("\n");
+          await t.append({ note: "skill: no near words, no model", said: await saidOf(options.chat ?? null, goal, answer) });
+          return { answer, turns: 0, calls: [], gates: 0, matched: {} };
+        }
+        if (!near.length) throw error;
+        lastNear = { goal, near: near.map((n) => ({ label: n.label, words: n.said.split(" -> ")[0] })) };
+        const answer = [`I don't know those words yet. The closest I know:`, ...lastNear.near.map((n, i) => `${i + 1}. ${n.words}`), `Say a number to run it (I'll remember your words for it), or say one with your words in its blanks.`].join("\n");
+        await t.append({ note: "skill: nearest, no model", said: await saidOf(options.chat ?? null, goal, answer) });
+        return { answer, turns: 0, calls: [], gates: 0, matched: { nearest: lastNear.near } };
+      }
       // Q used tools on those words: the person's next open may follow from that, so they are not paired.
       if (asking && out?.calls?.length) settings.acted?.();
       // What the model did on these words is offered to the skills: two runs of one shape make a skill (q-skills.mjs).
@@ -499,7 +528,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   // A kept skill's calls, one at a time, through the same tools, judges and grants as the model's calls; an act of a
   // skill that came from a model, an agent or untrusted text is put to the person first; the first answer that is not
   // ok stops the run.
-  async function skillRun(goal, { label, record, calls }, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
+  async function skillRun(goal, { label, record, calls, loose = null, said: whole = false }, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
     if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     phraseRuns += 1;
     const caller = await callerFor({ mode, use });
@@ -523,7 +552,10 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       if (result?.answer !== "ok" || result.result?.error) { stopped = one; break; }
     }
     onCalls?.(shown);
-    const answer = stopped ? `Stopped at ${stopped.name} (${stopped.answer === "ok" ? String(stopped.result?.message ?? stopped.result?.error) : stopped.answer}), from the skill "${goal}".` : `Done from the skill "${goal}": ${calls.map((c) => c.name).join(", ")}.`;
+    // The result in words, by rule (q-skills.mjs sayResult): what the last call gave, read out, with no model.
+    const which = loose ? (whole ? ` (${loose})` : ` (${loose}: "${skillSaid(record).split(" -> ")[0]}")`) : "";
+    const body = shown.filter((r) => r.answer === "ok" && !r.result?.error).map((r) => sayResult(r.result)).filter(Boolean).join("\n\n");
+    const answer = stopped ? `Stopped at ${stopped.name} (${stopped.answer === "ok" ? String(stopped.result?.message ?? stopped.result?.error) : stopped.answer}), from the skill "${goal}"${which}.` : `${body || "Done."}${which ? `\n\n(${which.slice(2, -1)})` : ""}`;
     await t.append({ note: `skill ${label}: "${goal}" -> ${shown.map((r) => `${r.name} ${r.answer}`).join(", ")}`, tools: shown.map((r) => ({ id: r.id, name: r.name, answer: r.answer ?? null, label: r.label ?? null })), said: await saidOf(chatId, goal, answer) });
     return { answer, turns: 0, calls: shown, gates, matched: { skill: label } };
   }

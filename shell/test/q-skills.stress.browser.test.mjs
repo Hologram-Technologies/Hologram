@@ -75,7 +75,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
-      // a guest stays on the welcome page in session, or (since the frame opens after sign-in) goes on to window-frame.html
+      // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.
       await Promise.any([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 })]);
       await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
@@ -108,7 +108,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       const times = { skill: [], phrase: [] };
       const done = async (pattern) => { const before = await chat.locator(".thread").getByText(pattern).count(); return async () => { for (let i = 0; i < 600 && (await chat.locator(".thread").getByText(pattern).count()) <= before; i += 1) await page.waitForTimeout(25); }; };
       for (let k = 0; k < 20; k += 1) {
-        let wait = await done(/Done from the skill "section/); let t = Date.now(); await say(`section ${(k % 3) + 1}`); await wait(); times.skill.push(Date.now() - t);
+        let wait = await done(/url: http:\/\/127/); let t = Date.now(); await say(`section ${(k % 3) + 1}`); await wait(); times.skill.push(Date.now() - t);
         wait = await done(/Done from your words "outline"/); t = Date.now(); await say("outline"); await wait(); times.phrase.push(Date.now() - t);
       }
       const q = (xs) => { const s = [...xs].sort((a, b) => a - b); return `median ${s[Math.floor(s.length / 2)]} ms, p90 ${s[Math.floor(s.length * 0.9)]} ms, max ${s.at(-1)} ms`; };

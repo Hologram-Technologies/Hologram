@@ -71,6 +71,8 @@ index.html
 install.mjs
 ipfs.mjs
 jsh.mjs
+kappa-blocks.mjs
+kappa-cid.mjs
 kappa-remote.mjs
 kappa-stream.mjs
 kappa.mjs

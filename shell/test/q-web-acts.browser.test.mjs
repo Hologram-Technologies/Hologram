@@ -70,7 +70,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
-      // a guest stays on the welcome page in session, or (since the frame opens after sign-in) goes on to window-frame.html
+      // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.
       await Promise.any([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 })]);
       await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
@@ -144,7 +144,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
-      // a guest stays on the welcome page in session, or (since the frame opens after sign-in) goes on to window-frame.html
+      // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.
       await Promise.any([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 })]);
       await page.goto(`${url}agents.html`);
       await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
@@ -169,7 +169,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       // It only reads: kept at once, with no "keep" from the person.
       const t0 = Date.now();
       await say("section 1");
-      await chat.locator(".thread").getByText(/Done from the skill "section 1": web.part/).waitFor({ timeout: 30_000 });
+      await chat.locator(".thread").getByText(/heading: A page of the web/).first().waitFor({ timeout: 30_000 });
       console.log(`# ${name}: skill made from two model runs and kept at once; ran in ${Date.now() - t0} ms; model asked ${prompts.length - asked} times after keeping it`);
       assert.equal(prompts.length, asked, "the kept skill ran with no model");
       assert.deepEqual(errors, []);

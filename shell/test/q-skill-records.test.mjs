@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA } from "../q-skills.mjs";
+import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA, lexleanOf, recordOfLexlean } from "../q-skills.mjs";
 import { agentSession } from "../agent-session.mjs";
 
 const TOOLS = new Set(["web.open", "web.read", "web.part", "web.follow", "machine.run", "machine.look"]);
@@ -154,7 +154,7 @@ test("skill.save is the person's to allow, and a read-only caller cannot save", 
   assert.equal(first.result.skill, "docs <1> -> web.follow words=<1>");
   const [second] = await t.call([ask], { allowed: "write", consent: new Set(["s1"]) });
   assert.equal(second.answer, "ok");
-  assert.equal(JSON.parse(new TextDecoder().decode(await store.getBlob(second.result.kept))).from, "agent");
+  assert.equal(recordOfLexlean(new TextDecoder().decode(await store.getBlob(second.result.kept)), TOOLS).from, "agent", "kept as its canonical LexLean text");
   const [ro] = await t.call([{ ...ask, id: "s2" }], { allowed: "read", consent: new Set(["s2"]) });
   assert.equal(ro.answer, "refuse");
   const [bad] = await t.call([{ id: "s3", name: "skill.save", input: { words: "x <a>", calls: [{ tool: "evil.tool", input: {} }] } }], { allowed: "write", consent: new Set(["s3"]) });
@@ -182,4 +182,140 @@ test("fixed skills are kept; an agent's read-only skill.save is kept at once; sk
   assert.equal(r2.result.stopped, "web.follow");
   assert.equal((await say("skill.run", { words: "nothing here" })).result.none, true);
   assert.deepEqual(calls, ["web.open", "web.part", "web.follow"]);
+});
+
+test("skill.run names the skills when several fit, and runs none; core's declared read tools count as reads", async () => {
+  const T2 = new Set([...TOOLS, "machine.look", "codebase_search", "prism.vectors"]);
+  const skills = openSkills({ store: storeNow(), tools: () => T2 });
+  const base = { list: () => [...T2].map((name) => ({ name })), call: async (cs) => cs.map((c) => ({ id: c.id, name: c.name, answer: "ok", result: {} })), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills, names: () => T2 });
+  const say = async (name, input) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Set() }))[0];
+  assert.equal((await say("skill.save", { words: "look at linux", calls: [{ tool: "machine.look", input: { id: "desktop" } }] })).answer, "ok");
+  assert.equal((await say("skill.save", { words: "look at <m>", calls: [{ tool: "machine.look", input: { id: "<m>" } }] })).answer, "ok");
+  const both = await say("skill.run", { words: "look at linux" });
+  assert.equal(both.result.several.length, 2);
+  assert.match(both.result.note, /several/);
+  assert.equal((await say("skill.save", { words: "find <q> in the project", calls: [{ tool: "codebase_search", input: { query: "<q>" } }] })).answer, "ok", "declared read: kept with no card");
+  assert.equal((await say("skill.save", { words: "prism vectors", calls: [{ tool: "prism.vectors", input: {} }] })).answer, "ok");
+});
+
+test("a skill is one canonical LexLean module: written, read back the same, its label the BLAKE3 of the text; any other text is refused", async () => {
+  const r = recordFromAsk({ words: "docs <t> now", calls: [{ tool: "web.open", input: { url: "<t>" } }, { tool: "web.part", input: { part: 0, also: 'a "q" b', flag: true } }] }, { from: "agent", tainted: true, tools: TOOLS });
+  const text = lexleanOf(r);
+  assert.match(text, /^\\begin\{lexlean\}\{Skill\}/);
+  assert.deepEqual(recordOfLexlean(text, TOOLS), shapeOf(r, TOOLS));
+  assert.throws(() => recordOfLexlean(text.replace('"agent"', '"person" '), TOOLS), (e) => e.code === "skill.text");
+  assert.throws(() => recordOfLexlean(text.replace("web.open", "evil.tool"), TOOLS), (e) => e.code === "skill.tool");
+  const store = storeNow(), s = openSkills({ store, tools: () => TOOLS });
+  const label = await s.save(r);
+  assert.equal(new TextDecoder().decode(await store.getBlob(label)), text);
+  assert.deepEqual((await s.match("docs zig now")).calls[0], { name: "web.open", input: { url: "zig" } });
+});
+
+test("publishable: only read-only skills with no fixed text in their calls; the index is canonical and named by its BLAKE3", async () => {
+  const { publishable, publication } = await import("../q-skills.mjs");
+  const ask = (words, calls) => recordFromAsk({ words, calls }, { from: "agent", tools: TOOLS });
+  assert.equal(publishable(ask("docs <t>", [{ tool: "web.open", input: { url: "<t>" } }, { tool: "web.part", input: { part: 0 } }])), true);
+  assert.equal(publishable(ask("home page", [{ tool: "web.open", input: { url: "https://my.bank.example/" } }])), false, "fixed text: a host");
+  assert.equal(publishable(ask("go <w>", [{ tool: "web.follow", input: { words: "<w>" } }])), false, "an act");
+  assert.equal(publishable({ ...ask("docs <t>", [{ tool: "web.open", input: { url: "<t>" } }]), received: true }), false, "received");
+  const store = storeNow(), s = openSkills({ store, tools: () => TOOLS });
+  await s.save(ask("docs <t>", [{ tool: "web.open", input: { url: "<t>" } }]));
+  await s.save(ask("home page", [{ tool: "web.open", input: { url: "https://my.bank.example/" } }]));
+  const a = await publication(s, store), b = await publication(s, store);
+  assert.equal(Object.keys(a.texts).length, 1);
+  assert.equal(a.label, b.label, "the same skills give the same index, byte for byte");
+  assert.ok(!a.index.includes("bank"));
+});
+
+test("skill.run by label; a skill may list skills; a skill cannot run or save skills; many runs at once stay quick", async () => {
+  const T4 = new Set([...TOOLS, "skill.list", "skill.run", "skill.save"]);
+  const skills = openSkills({ store: storeNow(), tools: () => T4 });
+  const base = { list: () => [...TOOLS].map((name) => ({ name })), call: async (cs) => cs.map((c) => ({ id: c.id, name: c.name, answer: "ok", result: {} })), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills });
+  const say = async (name, input, id = "x") => (await t.call([{ id, name, input }], { allowed: "write", consent: new Set() }))[0];
+  const kept = await say("skill.save", { words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] });
+  const label = kept.result.kept;
+  const byLabel = await say("skill.run", { label, words: "docs zig" });
+  assert.deepEqual(byLabel.result.ran.map((r) => r.name), ["web.open"]);
+  assert.equal((await say("skill.run", { label: "blake3:" + "0".repeat(64), words: "docs zig" })).result.none, true);
+  assert.equal((await say("skill.save", { words: "list my skills", calls: [{ tool: "skill.list", input: {} }] })).answer, "ok");
+  assert.ok((await say("skill.run", { words: "list my skills" })).result.ran[0].result.skills.length >= 2);
+  assert.equal((await say("skill.save", { words: "again <w>", calls: [{ tool: "skill.run", input: { words: "<w>" } }] })).answer, "refuse");
+  for (let i = 0; i < 100; i += 1) await say("skill.save", { words: `topic${i} <n>`, calls: [{ tool: "web.part", input: { part: "<n>" } }] });
+  const t0 = Date.now();
+  const all = await Promise.all(Array.from({ length: 200 }, (_, i) => say("skill.run", { words: `topic${i % 100} 3` }, `r${i}`)));
+  const ms = Date.now() - t0;
+  assert.ok(all.every((r) => r.result.ran?.length === 1));
+  assert.ok(ms < 3000, `200 runs at once over 102 skills took ${ms} ms`);
+});
+
+test("seeds, aliases, nearest words and choices: every tool is a skill at once, with no model", async () => {
+  const { seedsOf } = await import("../q-skills.mjs");
+  const list = [
+    { name: "machine.look", schema: { type: "object", properties: { id: { type: "string" }, since: { type: "string" } }, required: ["id"] } },
+    { name: "web.part", schema: { type: "object", properties: { part: { type: "integer" } } } },
+    { name: "theme.set", schema: { type: "object", properties: { mode: { type: "string", enum: ["light", "dark"] } }, required: ["mode"] } },
+    { name: "write_file", schema: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } },
+    { name: "batch.do", schema: { type: "object", properties: { items: { type: "array" } }, required: ["items"] } },
+  ];
+  assert.deepEqual(seedsOf(list).map((s) => said(s.record)), ["machine look <1> -> machine.look id=<1>", "web part <1> -> web.part part=<1#>", "theme set <1> -> theme.set mode=<1>", "write file <1> <2> -> write_file path=<1> content=<2>"]);
+  const names = new Set(list.map((t) => t.name));
+  const store = storeNow();
+  const skills = openSkills({ store, tools: () => names, fixed: () => [["read", "this"]] });
+  const calls = [];
+  const base = { list: () => list, call: async (cs) => cs.map((c) => { calls.push([c.name, c.input]); return { id: c.id, name: c.name, answer: "ok", result: {} }; }), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills });
+  const say = async (name, input, consent = []) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Set(consent) }))[0];
+  // every seed is listed by its κ; the enum gives choices for the hole
+  const listed = (await say("skill.list", {})).result.seeds;
+  assert.equal(listed.length, 4);
+  assert.deepEqual(listed.find((s) => s.said.startsWith("theme set")).choices, { 0: ["light", "dark"] });
+  // a seed runs by words, a number hole as a number; the same declaration gives the same label after a reload
+  assert.deepEqual((await say("skill.run", { words: "web part 3" })).result.ran.map((r) => r.name), ["web.part"]);
+  assert.deepEqual(calls.at(-1), ["web.part", { part: 3 }]);
+  const again = withSkills(base, { skills: openSkills({ store, tools: () => names }) });
+  const relisted = (await again.call([{ id: "y", name: "skill.list", input: {} }], { allowed: "write", consent: new Set() }))[0].result.seeds;
+  assert.deepEqual(relisted.map((s) => s.label).sort(), listed.map((s) => s.label).sort());
+  // a kept skill comes before a seed with the same words
+  await say("skill.save", { words: "machine look <m>", calls: [{ tool: "web.part", input: { part: 0 } }] });
+  await say("skill.run", { words: "machine look desktop" });
+  assert.equal(calls.at(-1)[0], "web.part");
+  // an alias: other words for a skill, kept as its own κ object
+  const look = listed.find((s) => s.said.startsWith("machine look")).label;
+  assert.equal((await say("skill.alias", { words: "show my desktop", label: look, as: "machine look desktop" })).answer, "ok");
+  await say("skill.run", { words: "show my desktop" });
+  assert.deepEqual(calls.at(-1), ["machine.look", { id: "desktop" }]);
+  // an alias to an act is shown first
+  const write = listed.find((s) => s.said.startsWith("write file")).label;
+  assert.equal((await say("skill.alias", { words: "save notes", label: write, as: "write file notes.txt hello" })).answer, "ask");
+  // a fixed skill runs by its κ alone, and an unknown κ is named so
+  const fixedSkill = (await say("skill.save", { words: "show part zero", calls: [{ tool: "web.part", input: { part: 0 } }] })).result.kept;
+  assert.deepEqual((await say("skill.run", { label: fixedSkill })).result.ran.map((r) => r.name), ["web.part"]);
+  assert.equal((await say("skill.run", { label: "blake3:" + "0".repeat(64) })).result.note, "no skill has this label");
+  // nothing fits: the nearest skills by shared words, with no model
+  const none = await say("skill.run", { words: "please look at the machine" });
+  assert.equal(none.result.none, true);
+  assert.match(none.result.nearest[0].said, /machine look/);
+  // search the list by words
+  assert.match((await say("skill.list", { words: "theme" })).result.skills[0].said, /^theme set/);
+});
+
+test("a skill and the published index are κ-addressed block chains: put, pulled back by CID, checked", async () => {
+  const { putSkill, getSkill, publicationBlocks, skillsFromIndex } = await import("../q-skills.mjs");
+  const { labelOfCid } = await import("../kappa-cid.mjs");
+  const store = storeNow();
+  const r = recordFromAsk({ words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] }, { from: "person", tools: TOOLS });
+  const cid = await putSkill(store, r);
+  assert.equal(labelOfCid(cid).codec, "dag-cbor");
+  assert.deepEqual(await getSkill(store, cid, TOOLS), shapeOf(r, TOOLS));
+  const s = openSkills({ store, tools: () => TOOLS });
+  await s.save(r);
+  await s.save(recordFromAsk({ words: "home page", calls: [{ tool: "web.open", input: { url: "https://my.bank.example/" } }] }, { from: "person", tools: TOOLS }));
+  const pub = await publicationBlocks(s, store);
+  assert.equal(pub.skills.length, 1, "only the publishable one");
+  const back = await skillsFromIndex(store, pub.root, TOOLS);
+  assert.equal(back[0].cid, cid);
+  assert.equal(said(back[0].record), "docs <1> -> web.open url=<1>");
+  assert.equal((await publicationBlocks(s, store)).root, pub.root, "the same skills give the same index CID");
 });
