@@ -242,6 +242,7 @@ export function compose({ repo = ROOT, base: at = base, refs, into, derive: deri
       git(["add", "--", path]);
     }
     git([...WHO, "commit", "--no-edit", "--quiet"]);
+    console.log(`${ref}: derived, taken from the base to be derived again: ${conflicted.join(", ")}`);
     merged.push(ref);
   }
   deriveIn(into, baseCommit);
