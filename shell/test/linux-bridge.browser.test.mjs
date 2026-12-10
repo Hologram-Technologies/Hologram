@@ -73,6 +73,8 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       page.on("console", (m) => { if (/trusted|content security policy|refused to/i.test(m.text()) && !/unknown directive/i.test(m.text())) violations.push(m.text()); });
       await page.goto(`${origin}/linux-test.html`);
       await open(page, port);
+      // Paired, the card folds to a mark in the corner: Disconnect is behind it.
+      const end = async () => { if (!(await page.isVisible("#linux-agent-end"))) await page.click("#linux-agent-pill"); await page.click("#linux-agent-end"); };
       const says = (re) => page.waitForFunction((source) => new RegExp(source).test(document.getElementById("linux-agent").textContent), re.source, { timeout: 20_000 })
         .catch(async (error) => { throw new Error(`${error.message}; the card says: ${JSON.stringify(await page.textContent("#linux-agent"))}; the bridge said: ${err.slice(-300)}`); });
       assert.equal(await page.isVisible("#linux-agent"), false);
@@ -88,6 +90,14 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       // To see: the machine and its screen, the machine's tools only, and no command.
       await page.click("#linux-agent-read");
       await says(/may see your Linux machine\./);
+      // Folded: two words in the corner, the full sentence one click away, and nothing else of the card on screen.
+      assert.equal(await page.textContent("#linux-agent-pill"), "Agent sees Linux");
+      assert.equal(await page.isVisible(".linux-agent-more"), false);
+      await page.click("#linux-agent-pill");
+      assert.equal(await page.isVisible("#linux-agent-end"), true);
+      assert.equal(await page.getAttribute("#linux-agent-pill", "aria-expanded"), "true");
+      await page.click("#linux-agent-pill");
+      assert.equal(await page.isVisible(".linux-agent-more"), false);
       assert.deepEqual((await answered(2)).result.tools.map((t) => t.name).sort(), ["machine_list", "machine_look", "machine_run"]);
       assert.deepEqual(JSON.parse((await call(tool(3, "machine_list"))).result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
       const look = JSON.parse((await call(tool(4, "machine_look"))).result.content[0].text);
@@ -97,7 +107,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       assert.deepEqual(await page.evaluate(() => globalThis.ran), []);
 
       // To run: each command is the person's press on the page's own card; a refusal runs nothing.
-      await page.click("#linux-agent-end");
+      await end();
       await page.click("#linux-agent-btn");
       await page.waitForSelector("#linux-agent-fingerprint");
       await page.click("#linux-agent-run");
@@ -127,7 +137,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
 
       // Without asking: the person's own choice at pairing. A command runs with no card, the card says what ran, and
       // ending the pairing ends the choice: the next pairing asks again.
-      await page.click("#linux-agent-end");
+      await end();
       await page.click("#linux-agent-btn");
       await page.waitForSelector("#linux-agent-fingerprint");
       await page.click("#linux-agent-free");
@@ -135,10 +145,13 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       await page.evaluate(() => { globalThis.ran.length = 0; });
       assert.equal((await call(tool(3000, "machine_run", { command: "echo free" }))).result.isError, false);
       assert.equal(await page.isVisible("#linux-agent-call"), false, "no card was put up");
-      await says(/It has run 1; the last: echo free/);
+      await page.waitForFunction(() => document.getElementById("linux-agent-pill")?.textContent === "Agent has full access1", null, { timeout: 20_000 });
+      assert.match(await page.getAttribute("#linux-agent-pill", "title"), /It has run 1; the last: echo free/, "the mark counts what ran, and says it in full");
+      await page.click("#linux-agent-pill");
+      assert.equal(await page.textContent(".linux-agent-more code"), "echo free", "unfolded, it shows what ran last");
       assert.deepEqual(await page.evaluate(() => globalThis.ran), ["echo free"]);
       assert.equal((await call(tool(3001, "read_file", { path: "a" }))).result.isError, true, "still no tool but the machine's");
-      await page.click("#linux-agent-end");
+      await end();
       await page.click("#linux-agent-btn");
       await page.waitForSelector("#linux-agent-fingerprint");
       await page.click("#linux-agent-run");
