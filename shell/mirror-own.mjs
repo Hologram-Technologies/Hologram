@@ -3,24 +3,45 @@
 // The record is named by its own bytes, so anyone holding it can check it is unchanged. To say "this is mine", the
 // person's wallet signs a short text that carries the record's name; the wallet's own signer does that, after the
 // person's device check, never Q. Nothing here moves money or sends anything.
+//
+// Form 2 (UOR Containers, afflom/containers at b859324443a6e43c3d3f19560a063127d60d33aa, as reference only): the record
+// is one canonical DAG-CBOR block, its root a CID link to the page's κ, and its name the block's CIDv1 (BLAKE3-256,
+// dag-cbor). This moves the published JSON form (hologram/kept-page/1, named by blake3 of its JSON) to DAG-CBOR; a form 1
+// record a device kept is upgraded by upgradeKept, after it is checked under form 1.
 import { labelOf } from "./store.mjs";
+import { cidOf, labelOfCid } from "./kappa-cid.mjs";
+// The page's root: a mirror root is a DAG-CBOR block's CID; a κ label (older roots, other drawings) is linked as raw.
+const rootLink = (root) => new Link(/^blake3:/.test(String(root)) ? cidOf(String(root), "raw") : (labelOfCid(root), String(root)));
+const isRoot = (root) => { try { rootLink(root); return true; } catch { return false; } };
+import { encode, cidOfBlock, Link } from "./kappa-blocks.mjs";
 
-export const KEPT = "hologram/kept-page/1";
+export const KEPT = "hologram/kept-page/2";
+const KEPT1 = "hologram/kept-page/1";
 const enc = new TextEncoder();
 
-/** The one byte form of a record: fixed key order, so the same page kept the same way has the same name. */
-export const bytesOf = (r) => enc.encode(JSON.stringify({ kind: KEPT, url: String(r.url), title: String(r.title ?? ""), root: String(r.root), at: String(r.at) }));
+/** The one block of a record: canonical DAG-CBOR, so the same page kept the same way has the same name. */
+export const bytesOf = (r) => encode({ kind: KEPT, url: String(r.url), title: String(r.title ?? ""), root: rootLink(r.root), at: String(r.at) });
+const bytesOf1 = (r) => enc.encode(JSON.stringify({ kind: KEPT1, url: String(r.url), title: String(r.title ?? ""), root: String(r.root), at: String(r.at) }));
 
 /** A kept page from what the mirror drew. Gives { record, name }. */
 export function keepPage({ url, title = "", root, at = new Date().toISOString() }) {
   if (!/^https?:\/\//.test(String(url))) throw Object.assign(new Error("only a web page is kept"), { code: "own.url" });
-  if (!/^blake3:[0-9a-f]{64}$/.test(String(root))) throw Object.assign(new Error("the page has no κ root yet"), { code: "own.root" });
+  if (!isRoot(root)) throw Object.assign(new Error("the page has no κ root yet"), { code: "own.root" });
   const record = { kind: KEPT, url: String(url), title: String(title).slice(0, 200), root, at };
-  return { record, name: labelOf(bytesOf(record)) };
+  return { record, name: cidOfBlock(bytesOf(record)) };
 }
 
 /** Whether a record is the one its name says. */
-export const checkKept = (record, name) => record?.kind === KEPT && labelOf(bytesOf(record)) === name;
+export const checkKept = (record, name) => { try { return record?.kind === KEPT && cidOfBlock(bytesOf(record)) === name; } catch { return false; } };
+
+/** A kept page as form 2: a form 2 one as it is, a form 1 one made again from its own fields once it checks under
+ * form 1 (the same url, title, root and time), anything else null. */
+export function upgradeKept(kept) {
+  if (checkKept(kept?.record, kept?.name)) return kept;
+  const r = kept?.record;
+  if (r?.kind !== KEPT1 || labelOf(bytesOf1(r)) !== kept?.name) return null;
+  try { return keepPage({ url: r.url, title: r.title, root: r.root, at: r.at }); } catch { return null; }
+}
 
 /** The words the wallet signs for a kept page: short, readable, and carrying the record's name (under 1000 characters,
  * the wallet signer's limit for a message). */

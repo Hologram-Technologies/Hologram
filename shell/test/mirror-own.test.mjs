@@ -1,13 +1,20 @@
 // mirror-own.mjs: a kept page is named by its own bytes, any change shows, and the wallet's words carry the name.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkKept, keepPage, ownWords } from "../mirror-own.mjs";
+import { checkKept, keepPage, ownWords, upgradeKept, KEPT } from "../mirror-own.mjs";
+import { labelOfCid } from "../kappa-cid.mjs";
+import { decode } from "../kappa-blocks.mjs";
+import { bytesOf } from "../mirror-own.mjs";
+import { labelOf } from "../store.mjs";
 
 const root = `blake3:${"ab".repeat(32)}`;
 
 test("a kept page is named by its own bytes and checked by that name", () => {
   const k = keepPage({ url: "https://en.wikipedia.org/wiki/Holography", title: "Holography", root, at: "2026-12-10T16:00:00.000Z" });
-  assert.match(k.name, /^blake3:[0-9a-f]{64}$/);
+  assert.equal(labelOfCid(k.name).codec, "dag-cbor", "named by the CIDv1 of its DAG-CBOR block");
+  const block = decode(bytesOf(k.record));
+  assert.equal(block.kind, KEPT);
+  assert.equal(labelOfCid(block.root.cid ?? block.root).label, root, "the root is a CID link to the page's κ");
   assert.equal(keepPage({ ...k.record }).name, k.name, "the same page kept the same way has the same name");
   assert.ok(checkKept(k.record, k.name));
   assert.ok(!checkKept({ ...k.record, root: `blake3:${"cd".repeat(32)}` }, k.name), "another drawing of the page is another record");
@@ -49,4 +56,15 @@ test("walletAsk: a kept page becomes one request to show the person; anything el
   assert.equal(walletAsk(k, { testNet: false }), null, "a main network is refused");
   assert.equal(walletAsk({ record: { ...k.record, url: "https://evil.example/" }, name: k.name }), null, "a record that is not its name is refused");
   assert.equal(GATE.signIt, 2);
+});
+
+test("a page kept in form 1 (JSON) is upgraded to form 2 once it checks; one that does not check is dropped", () => {
+  const r1 = { kind: "hologram/kept-page/1", url: "https://example.com/a", title: "A", root, at: "2026-12-10T16:00:00.000Z" };
+  const name1 = labelOf(new TextEncoder().encode(JSON.stringify(r1)));
+  const up = upgradeKept({ record: r1, name: name1 });
+  assert.equal(up.record.kind, KEPT);
+  assert.ok(checkKept(up.record, up.name));
+  assert.equal(up.name, keepPage({ ...r1 }).name);
+  assert.equal(upgradeKept({ record: { ...r1, title: "B" }, name: name1 }), null);
+  assert.equal(upgradeKept(up), up, "a form 2 page is kept as it is");
 });

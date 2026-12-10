@@ -14,7 +14,8 @@ import { execSync } from "node:child_process";
 import { extname, join, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { labelOf } from "./store.mjs";
+import { cidOfBlock } from "./kappa-blocks.mjs";
+import { blockOfPiece } from "./mirror-keep.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
 import { mirrorTiles } from "./mirror-tiles.mjs";
 import { mayHold } from "./mirror-keep.mjs";
@@ -48,13 +49,16 @@ const TYPES = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/ja
 const EVERY_MS = 40; // how often the engine is asked whether the page changed
 const stat = { frames: 0, pieces: 0, bytes: 0, captureMs: 0, nameMs: 0 };
 
-// ---- naming: a record's label is BLAKE3 of its JSON; the same record always has the same name, and is named once.
+// ---- naming (UOR Containers, afflom/containers at b859324443a6e43c3d3f19560a063127d60d33aa, as reference only): a
+// record is one canonical DAG-CBOR block whose children are CID links, named by the block's CIDv1 (BLAKE3-256,
+// dag-cbor). The wire still carries a record as JSON, children by name; the name is the block's. The same record always
+// has the same name, and is named once.
 const named = new Map(); // json -> label
 const pieces = new Map(); // label -> json
 function name(record) {
   const json = JSON.stringify(record);
   let label = named.get(json);
-  if (!label) { label = labelOf(enc.encode(json)); named.set(json, label); pieces.set(label, { json, kids: record[0] === "d" ? (record[1] ? [record[1]] : []) : record[0] === "e" ? [...record[3], ...(record[4] ? record[4][1] : [])] : [] }); }
+  if (!label) { label = cidOfBlock(blockOfPiece(record)); named.set(json, label); pieces.set(label, { json, kids: record[0] === "d" ? (record[1] ? [record[1]] : []) : record[0] === "e" ? [...record[3], ...(record[4] ? record[4][1] : [])] : [] }); }
   return label;
 }
 

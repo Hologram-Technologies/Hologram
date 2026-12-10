@@ -4,7 +4,7 @@
 // touched. Nothing the page wrote runs here: scripts were left out by the host's rule table (mirror-draw.mjs), and
 // this document's own policy allows only its own script. A press, typing or scrolling is sent to the engine, which
 // does it as the person's browser, and the change comes back as the next frame.
-import { labelOf } from "./store.mjs";
+import { nameOfPiece } from "./mirror-keep.mjs";
 import { deviceOf, drawerFor, gridOf, sceneReceiver, tileStore } from "./kappa-scene.mjs";
 import { openKeep } from "./mirror-keep.mjs";
 import { sharpDrawer } from "./mirror-draw-gl.mjs";
@@ -161,7 +161,7 @@ async function fill(top) {
 async function fetchPieces(labels) {
   const got = await (await fetch(`${location.origin}/mirror/pieces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ labels }) })).json();
   const ok = [];
-  for (const [label, json] of Object.entries(got)) if (labelOf(enc.encode(json)) === label) { held.set(label, JSON.parse(json)); ok.push([label, json]); } else stat.refused += 1;
+  for (const [label, json] of Object.entries(got)) if (nameOfPiece(json) === label) { held.set(label, JSON.parse(json)); ok.push([label, json]); } else stat.refused += 1;
   keep?.keepPieces(ok);
   stat.asked = (stat.asked ?? 0) + labels.length;
 }
@@ -196,7 +196,7 @@ async function onFrame(event) {
   const frame = JSON.parse(event.data);
   const fresh = [];
   for (const [label, json] of Object.entries(frame.nodes)) {
-    if (labelOf(enc.encode(json)) !== label) { stat.refused += 1; return; }
+    if (nameOfPiece(json) !== label) { stat.refused += 1; return; }
     fresh.push([label, JSON.parse(json), json]);
   }
   for (const [label, rec] of fresh) held.set(label, rec);
