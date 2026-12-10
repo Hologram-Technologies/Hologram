@@ -859,7 +859,7 @@ function f0(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {
     const v17 = f2(v13, v16);
     const v18 = f1(v1, v12, v17);
     const v19 = Object.freeze({ c: 10, f0: 1n, f1: 0n, f2: 0n, f3: v18 });
-    const v21 = (v0 < 1024n);
+    const v21 = (v0 < 860n);
     let v20;
     if (v21) {
       const v23 = (v11 === 0n);
@@ -876,7 +876,7 @@ function f0(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {
       const v28 = f5(v4);
       const v29 = Object.freeze({ c: 10, f0: 21n, f1: 0n, f2: 0n, f3: v28 });
       const v30 = f6(v0);
-      const v32 = (v0 < 1024n);
+      const v32 = (v0 < 860n);
       let v31;
       if (v32) {
         const v33 = f7(v0, v11, v12, v13, v14, v3, v5, v6, v8);
@@ -914,7 +914,7 @@ function f0(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10) {
       const v57 = f5(v4);
       const v58 = Object.freeze({ c: 10, f0: 21n, f1: 0n, f2: 0n, f3: v57 });
       const v59 = f6(v0);
-      const v61 = (v0 < 1024n);
+      const v61 = (v0 < 860n);
       let v60;
       if (v61) {
         const v62 = f7(v0, v11, v12, v13, v14, v3, v5, v6, v8);
@@ -1136,7 +1136,7 @@ function f6(v0) {
   if (v1) {
     return 4n;
   } else {
-    const v2 = (v0 < 1024n);
+    const v2 = (v0 < 860n);
     if (v2) {
       return 8n;
     } else {
@@ -1404,7 +1404,7 @@ function f17(v0) {
   if (v1) {
     return 4n;
   } else {
-    const v2 = (v0 < 1024n);
+    const v2 = (v0 < 860n);
     if (v2) {
       return 8n;
     } else {
@@ -1629,7 +1629,7 @@ function f26(v0) {
   }
 }
 function f27(v0) {
-  const v1 = (v0 < 1024n);
+  const v1 = (v0 < 860n);
   if (v1) {
     return 4n;
   } else {
