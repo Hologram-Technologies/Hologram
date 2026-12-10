@@ -141,3 +141,32 @@ html.framed.beside .composer .subject::before { content: ""; position: absolute;
 html.framed.beside .composer .controls > .pick:not(.mode):not(.use), html.framed.beside .composer .ring { display: none; }
 /* Framed, with the home drawn over the chat: the plan button would stand under the home's tiles. */
 html.framed.athome .suggest { display: none !important; }
+/* On a phone (asked by the owner: clean, sharp, one piece). The thread fades out under whatever floats over its top, so
+   text slides away under it and is never seen cut through behind it: the page that floats controls there sets
+   --chat-over-top to their height (agents.mjs, from the frame's "over" message); with none the top 24px fades alone.
+   The box is one pill, 52px tall with a 26px radius: +, the words, the microphone and send in one row. The mode and
+   model pickers sit just over it at the left, and the model's name and the ring at the right, so the pill stays whole.
+   The frame docks the pill above the home indicator and the keyboard; only its shape is set here. */
+@media (max-width: 600px) {
+  html.framed { --chat-over-top: 0px; }
+  html.framed .thread {
+    padding-top: calc(var(--chat-over-top) + 16px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
+    mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
+  }
+  html.framed .composer, html.framed:not(.beside) .composer, html.framed .app.fresh .composer, html.framed:not(.beside) .app.fresh .composer {
+    grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 4px; row-gap: 0;
+    min-height: 52px; padding: 6px 6px 6px 8px; margin-bottom: 8px; border-radius: 26px; box-sizing: border-box;
+  }
+  html.framed .composer .chips, html.framed:not(.beside) .composer .chips { grid-column: 1 / -1; grid-row: 1; padding: 2px 6px 4px; }
+  html.framed .composer .icon.plus, html.framed:not(.beside) .composer .icon.plus { grid-column: 1; grid-row: 2; width: 36px; height: 36px; }
+  html.framed .composer textarea, html.framed .app.fresh textarea, html.framed:not(.beside) .composer textarea, html.framed:not(.beside) .app.fresh textarea {
+    grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 120px; margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px;
+  }
+  html.framed .composer .icon.mic, html.framed:not(.beside) .composer .icon.mic { grid-column: 3; grid-row: 2; width: 36px; height: 36px; }
+  html.framed .composer .send, html.framed:not(.beside) .composer .send { grid-column: 4; grid-row: 2; width: 36px; height: 36px; border-radius: 18px; }
+  html.framed .composer .pick.mode, html.framed:not(.beside) .composer .pick.mode { position: absolute; left: 10px; bottom: calc(100% + 6px); }
+  html.framed .composer .pick.use, html.framed:not(.beside) .composer .pick.use { position: absolute; left: 96px; bottom: calc(100% + 6px); }
+  html.framed .composer .controls > .pick:not(.mode):not(.use), html.framed:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
+  html.framed .composer .ring, html.framed:not(.beside) .composer .ring { position: absolute; right: 12px; top: auto; bottom: calc(100% + 9px); }
+}
