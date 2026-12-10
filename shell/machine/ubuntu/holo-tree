@@ -3,51 +3,86 @@
 # accessibility tree (AT-SPI), the same tree screen readers use. One line of canonical JSON, keys in order, so the same
 # screen gives the same bytes and the app names it by one κ (BLAKE3). Only roles, names, places and two states
 # (focused, editable) are written: never the text inside a field, so a password is never in it.
-# `holo-tree` as root (the app's agent) reads the desktop user's tree; `holo-tree MOST` caps the nodes (2000).
-import json, os, sys
+#
+# `holo-tree serve` (started with the desktop) keeps the tree current: it reads it again shortly after anything on the
+# screen changes and keeps it in one file, so `holo-tree` answers at once by printing that file. With no server it
+# reads the tree itself. As root (the app's agent) it reads the desktop user's.
+import json, os, sys, time
+KEPT = "/run/user/1000/holo-tree.json"
 if os.getuid() == 0:
     env = dict(os.environ, XDG_RUNTIME_DIR="/run/user/1000", DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1000/bus")
     os.execvpe("runuser", ["runuser", "-u", "holo", "--", sys.argv[0], *sys.argv[1:]], env)
+serving = len(sys.argv) > 1 and sys.argv[1] == "serve"
+if not serving:
+    try:
+        # The kept tree, when its server is alive (it touches the file at least every 2 seconds).
+        if time.time() - os.stat(KEPT).st_mtime < 3:
+            sys.stdout.write(open(KEPT, encoding="utf-8").read())
+            sys.exit(0)
+    except OSError:
+        pass
 import gi
 gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi
+from gi.repository import Atspi, GLib
 
-most = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 2000
+MOST = 2000
 S = Atspi.StateType
-nodes = []
 
-def walk(node, depth):
-    if len(nodes) >= most or node is None:
-        return
-    try:
-        states = node.get_state_set()
-        if not (states.contains(S.SHOWING) and states.contains(S.VISIBLE)) and depth > 1:
+def read():
+    nodes = []
+    def walk(node, depth):
+        if len(nodes) >= MOST or node is None:
             return
-        role = node.get_role_name() or ""
-        name = (node.get_name() or "")[:120]
         try:
-            e = node.get_extents(Atspi.CoordType.SCREEN)
-            box = [e.x, e.y, e.width, e.height]
+            states = node.get_state_set()
+            if not (states.contains(S.SHOWING) and states.contains(S.VISIBLE)) and depth > 1:
+                return
+            try:
+                e = node.get_extents(Atspi.CoordType.SCREEN)
+                box = [e.x, e.y, e.width, e.height]
+            except Exception:
+                box = [0, 0, 0, 0]
+            flags = (1 if states.contains(S.FOCUSED) else 0) | (2 if states.contains(S.EDITABLE) else 0)
+            if box[2] > 0 and box[3] > 0 or depth <= 1:
+                nodes.append([depth, node.get_role_name() or "", (node.get_name() or "")[:120], *box, flags])
+            for i in range(min(node.get_child_count(), 500)):
+                walk(node.get_child_at_index(i), depth + 1)
         except Exception:
-            box = [0, 0, 0, 0]
-        flags = (1 if states.contains(S.FOCUSED) else 0) | (2 if states.contains(S.EDITABLE) else 0)
-        if box[2] > 0 and box[3] > 0 or depth <= 1:
-            nodes.append([depth, role, name, *box, flags])
-        for i in range(min(node.get_child_count(), 500)):
-            walk(node.get_child_at_index(i), depth + 1)
+            return
+    desk = Atspi.get_desktop(0)
+    for i in range(desk.get_child_count()):
+        walk(desk.get_child_at_index(i), 0)
+    # The screen's size in the tree's own pixels: the desktop's extents, else the farthest edge of anything showing.
+    try:
+        e = desk.get_extents(Atspi.CoordType.SCREEN)
+        screen = [e.width, e.height]
     except Exception:
-        return
+        screen = [0, 0]
+    if screen[0] <= 0 or screen[1] <= 0:
+        screen = [max([n[3] + n[5] for n in nodes] or [0]), max([n[4] + n[6] for n in nodes] or [0])]
+    return json.dumps({"nodes": nodes, "schema": "hologram/screen-tree/1", "screen": screen}, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
 
-desk = Atspi.get_desktop(0)
-for i in range(desk.get_child_count()):
-    walk(desk.get_child_at_index(i), 0)
-# The screen's size in the tree's own pixels, so a place on the screen can be found in it: the desktop's extents, or
-# else the farthest edge of anything showing.
-try:
-    e = desk.get_extents(Atspi.CoordType.SCREEN)
-    screen = [e.width, e.height]
-except Exception:
-    screen = [0, 0]
-if screen[0] <= 0 or screen[1] <= 0:
-    screen = [max([n[3] + n[5] for n in nodes] or [0]), max([n[4] + n[6] for n in nodes] or [0])]
-sys.stdout.write(json.dumps({"nodes": nodes, "schema": "hologram/screen-tree/1", "screen": screen}, separators=(",", ":"), ensure_ascii=False, sort_keys=True))
+if not serving:
+    sys.stdout.write(read())
+    sys.exit(0)
+
+# Serving: read again 60 ms after the last change, so a burst of changes is one read.
+pending = [None]
+def keep():
+    pending[0] = None
+    text = read()
+    tmp = KEPT + ".new"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, KEPT)
+    return False
+def changed(_event):
+    if pending[0] is None:
+        pending[0] = GLib.timeout_add(60, keep)
+listener = Atspi.EventListener.new(changed)
+for kind in ("object:state-changed", "object:children-changed", "object:bounds-changed", "object:property-change:accessible-name", "window:activate", "window:create", "window:destroy", "focus:"):
+    listener.register(kind)
+# Alive: the file is touched every 2 seconds, which costs nothing; the tree is read only when something changed.
+GLib.timeout_add(2000, lambda: (os.utime(KEPT), True)[1])
+keep()
+Atspi.event_main()

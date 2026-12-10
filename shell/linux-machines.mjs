@@ -39,6 +39,9 @@ const storeHere = async () => { try { return await (await import("./window-frame
 
 /** The pointer's place reaches the driver on the input call's absolute axis, 0..32767 across the screen (machine-driver.mjs). */
 const AXIS = 32767;
+/** The structure the guest's holo-tree server keeps (machine/ubuntu/holo-tree), read by the shell alone while the server
+is alive (the file touched within 3 seconds), else read afresh. */
+const TREE = "f=/run/user/1000/holo-tree.json; if [ -f $f ] && [ $(( $(date +%s) - $(stat -c %Y $f) )) -lt 3 ]; then cat $f; else holo-tree; fi";
 
 export function frameMachines(here = globalThis, { facts = qFacts({ open: storeHere }) } = {}) {
   if (!reach(here, "hologramMachine") && !reach(here, "__TAURI_INTERNALS__")) return null;
@@ -59,7 +62,7 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
   const seen = new Map();
   const treeNow = async (driver, id) => {
     if (typeof driver.run !== "function") return null;
-    try { const ran = await driver.run(id, "holo-tree"); return ran?.status === 0 ? readTree(ran.out) : null; } catch { return null; }
+    try { const ran = await driver.run(id, TREE); return ran?.status === 0 ? readTree(ran.out) : null; } catch { return null; }
   };
   // Every act an agent takes is judged first, by MachineAct's rules (machine-act.mjs): a run by where it writes; a
   // point, type or key by what it lands on and whether the screen it was aimed by is still the one there. Refused,
