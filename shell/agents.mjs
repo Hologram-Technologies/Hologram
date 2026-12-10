@@ -142,7 +142,8 @@ function showPhone() {
 }
 if (FRAMED) $("chat").addEventListener("load", showPhone);
 if (FRAMED) window.addEventListener("resize", () => { if (phone) showPhone(); });
-if (FRAMED) $("ph-back").addEventListener("click", () => window.parent.postMessage({ hologramFrame: 1, type: "back" }, location.origin));
+// The left button opens the frame's side drawer (chats and the menu), as in the owner's reference; its badge counts unread chats.
+if (FRAMED) $("ph-menu-open").addEventListener("click", () => window.parent.postMessage({ hologramFrame: 1, type: "menu" }, location.origin));
 if (FRAMED) $("ph-menu").addEventListener("click", () => find.open());
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
