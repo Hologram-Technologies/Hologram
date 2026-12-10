@@ -66,3 +66,12 @@ level = "build"
 suite = "app"
 statement = "The way word answers numbers with numbers, and an unknown question with nothing"
 theorems = ["QWay.the_number_line_gives_next_count_arrived_and_the_frontier", "QWay.the_number_line_asks_who_settles_and_which_package_may_be_used", "QWay.an_unknown_word_answers_nothing"]
+
+[[id]]
+id = "WAY-06"
+level = "build"
+suite = "app"
+statement = "A request that is not numbers, has a number of more than 19 digits, or is longer than 4096 bytes is refused"
+theorems = ["App.a_letter_is_refused", "App.a_letter_after_numbers_is_refused", "App.a_sign_is_refused", "App.twenty_digits_are_refused"]
+failure = "refused: ask way with its numbers"
+negative = "WAY-06"

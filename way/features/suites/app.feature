@@ -33,3 +33,10 @@ Feature: app
     Given the model in app/src/QWay.lex.tex
     When prism-code check has Lean's kernel prove QWay.the_number_line_gives_next_count_arrived_and_the_frontier, QWay.the_number_line_asks_who_settles_and_which_package_may_be_used, QWay.an_unknown_word_answers_nothing
     Then the way word answers numbers with numbers, and an unknown question with nothing
+
+  @WAY-06 @build @rejects
+  Scenario: A request that is not numbers, has a number of more than 19 digits, or is longer than 4096 bytes is refused
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_letter_is_refused, App.a_letter_after_numbers_is_refused, App.a_sign_is_refused, App.twenty_digits_are_refused
+    Then the answer is "refused: ask way with its numbers"
+    And prism-code build replays the requests x and 1 -2 0, each answered with that refusal
