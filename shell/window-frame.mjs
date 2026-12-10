@@ -268,9 +268,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     chatRows.clear();
     work.replaceChildren(...chats.map((p, i) => treeRow({ title: p.name, chat: i + 1, mark: p.changed ? "open" : p.chats ? "draft" : "", count: p.changed || 0, dot: p.working ? "wait" : p.unread ? "unread" : "", press: () => { wanted = i + 1; send(ON.chat, i + 1); tell(p.id); } }, 0)));
   };
-  // A first message is a conversation from the moment it is sent: Home is taken away then, not when its project is made.
+  // Home is drawn over the chat page only while its conversation shows nothing. The chat page says when that changes,
+  // whatever put something there, so the two are never drawn one over the other.
   let begun = false;
-  if (q) addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "begun" && !begun) { begun = true; if (view) draw(); } });
+  if (q) addEventListener("message", (event) => { if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "begun" && event.data.type !== "empty")) return; const now = event.data.type === "begun"; if (now !== begun) { begun = now; if (view) draw(); } });
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
@@ -810,7 +811,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     try { orb.setPointerCapture(down.pointerId); } catch { /* no capture: moves over the orb still count */ }
     orb.addEventListener("pointermove", move); orb.addEventListener("pointerup", up); orb.addEventListener("pointercancel", up);
   });
-  orb.addEventListener("click", (e) => { e.stopPropagation(); if (dragged) { dragged = false; return; } q?.focus(); askQ(""); });
+  orb.addEventListener("click", (e) => { e.stopPropagation(); if (dragged) { dragged = false; return; } q?.focus(); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "talk" }, location.origin); if (q && !begun) { begun = true; if (view) draw(); } });
   orbHide.addEventListener("click", (e) => { e.stopPropagation(); orbGone = true; keepOrb(); draw(); });
   // The orb attends: its light leans toward the pointer wherever that is on the desktop, and it wakes as the pointer
   // comes near, the living one by its own listening state. One frame at most per pointer move.
@@ -923,7 +924,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const menuItems = (n, v) => [
     [["New chat", newChat], ...(q ? [["New agent", newAgent], ["Editor", openEditor]] : []), ["Add a tab", () => send(ON.add)], ...(v.tab ? [["Close tab", () => send(ON.closeTab, v.tab)]] : []), null, ["Settings", () => send(ON.settings)]],
     [["Search", () => send(ON.palette)]],
-    [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)]),
+    [["Full column", () => send(ON.column, 1)], ["Icons only", () => send(ON.column, 2)], ["Hide the column", () => send(ON.column, 3)], null, ["Show or hide the panel", () => send(ON.panel)], null, ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1), undefined, i + 1]).filter(([, , , k]) => offeredKind(k)).map(([t, press]) => [t, press]),
       ...(v.host === HOST.app ? [null, ["Alpine", () => tellLinux({ type: "linux.image", image: "alpine" }), linuxImage === "alpine"], ["Ubuntu", () => tellLinux({ type: "linux.image", image: "ubuntu" }), linuxImage === "ubuntu"], ["Sleep", () => tellLinux({ type: "linux.sleep" })], ["Connect an agent to Linux", () => tellLinux({ type: "linux.agent" })]] : [])],
     [["Keys and models", () => openKeys()], ...(v.host === HOST.browser ? [["Get Hologram", () => { send(ON.close); open(GET_APP, "_blank", "noopener"); }]] : [])],
     [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]],
@@ -1290,7 +1291,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     menu.hidden = !open; acct.setAttribute("aria-expanded", String(open));
     if (open) {
       const rows = [el("div", { class: "who", text: SAMPLE.person.identity })];
-      v.items.forEach((item, i) => { if (i && item.group !== v.items[i - 1].group) rows.push(el("hr")); const t = say(item.say); rows.push(row(t, ICON_OF[t], () => { if (t === "Settings") send(ON.settings); else send(ON.close); })); });
+      // Of the entries the view lists, those a press does something for are shown, in the view's order, a line between its groups.
+      const does = { [words("Settings")]: () => send(ON.settings), [words("Keys and models")]: () => openKeys(), [words("Get Hologram")]: () => { send(ON.close); open(GET_APP, "_blank", "noopener"); } };
+      v.items.filter((item) => does[say(item.say)]).forEach((item, i, shown) => { if (i && item.group !== shown[i - 1].group) rows.push(el("hr")); const t = say(item.say); rows.push(row(t, ICON_OF[t], does[t])); });
       rows.forEach((r) => r.classList?.contains("row") && r.setAttribute("role", "menuitem"));
       menu.replaceChildren(...rows);
     }
@@ -1305,7 +1308,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     palVeil.hidden = !searching;
     if (!searching) scope = "";
     app.inert = v.modal;
-    if (differs("section", v.section)) sections.forEach((s, i) => { if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
+    // A section is listed only when it holds something to set.
+    if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || (i === 1 && q) || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label))); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
     if (differs("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       // The look is the model's (the theme event), so it is set here as anywhere else.
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.

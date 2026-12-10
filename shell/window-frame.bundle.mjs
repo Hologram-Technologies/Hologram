@@ -13215,8 +13215,10 @@ ${state}`));
   };
   let begun = false;
   if (q) addEventListener("message", (event) => {
-    if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "begun" && !begun) {
-      begun = true;
+    if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "begun" && event.data.type !== "empty") return;
+    const now = event.data.type === "begun";
+    if (now !== begun) {
+      begun = now;
       if (view) draw();
     }
   });
@@ -14136,7 +14138,11 @@ ${state}`));
       return;
     }
     q?.focus();
-    askQ("");
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "talk" }, location.origin);
+    if (q && !begun) {
+      begun = true;
+      if (view) draw();
+    }
   });
   orbHide.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -14308,7 +14314,7 @@ ${state}`));
       null,
       ["Show or hide the panel", () => send(ON.panel)],
       null,
-      ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1)]),
+      ...v.kinds.map((k, i) => [say(k), () => send(ON.addTab, i + 1), void 0, i + 1]).filter(([, , , k]) => offeredKind(k)).map(([t, press]) => [t, press]),
       ...v.host === HOST.app ? [null, ["Alpine", () => tellLinux({ type: "linux.image", image: "alpine" }), linuxImage === "alpine"], ["Ubuntu", () => tellLinux({ type: "linux.image", image: "ubuntu" }), linuxImage === "ubuntu"], ["Sleep", () => tellLinux({ type: "linux.sleep" })], ["Connect an agent to Linux", () => tellLinux({ type: "linux.agent" })]] : []
     ],
     [["Keys and models", () => openKeys2()], ...v.host === HOST.browser ? [["Get Hologram", () => {
@@ -14864,13 +14870,14 @@ ${state}`));
     acct.setAttribute("aria-expanded", String(open2));
     if (open2) {
       const rows = [el("div", { class: "who", text: SAMPLE.person.identity })];
-      v.items.forEach((item2, i) => {
-        if (i && item2.group !== v.items[i - 1].group) rows.push(el("hr"));
+      const does = { [words("Settings")]: () => send(ON.settings), [words("Keys and models")]: () => openKeys2(), [words("Get Hologram")]: () => {
+        send(ON.close);
+        open2(GET_APP, "_blank", "noopener");
+      } };
+      v.items.filter((item2) => does[say(item2.say)]).forEach((item2, i, shown2) => {
+        if (i && item2.group !== shown2[i - 1].group) rows.push(el("hr"));
         const t = say(item2.say);
-        rows.push(row(t, ICON_OF[t], () => {
-          if (t === "Settings") send(ON.settings);
-          else send(ON.close);
-        }));
+        rows.push(row(t, ICON_OF[t], does[t]));
       });
       rows.forEach((r) => r.classList?.contains("row") && r.setAttribute("role", "menuitem"));
       menu.replaceChildren(...rows);
@@ -14893,6 +14900,7 @@ ${state}`));
     if (!searching) scope = "";
     app.inert = v.modal;
     if (differs3("section", v.section)) sections.forEach((s, i) => {
+      s.hidden = !(i === 0 || i === 1 && q || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label)));
       if (i + 1 === v.section) s.setAttribute("aria-current", "true");
       else s.removeAttribute("aria-current");
     });
