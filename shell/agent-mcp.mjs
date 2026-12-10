@@ -16,7 +16,9 @@ const dec = new TextDecoder();
 
 /**
  * `tools` is agentTools(...). `keys` the tab's P-256 pair. `pairings` a storage { get(fp), set(fp, v) }. `approve(fp)`
- * asks the person, in the shell's own UI, and gives null (no) or { allowed: "read" | "write" | "network", scope }.
+ * asks the person, in the shell's own UI, and gives null (no) or { allowed: "read" | "write" | "network", scope,
+ * controls?, unasked? }: controls (typing, keys and pointing in a machine) and unasked (commands and control run with no
+ * per-call yes, the run mode "everything") are only ever the person's own answer, never the arrive word's.
  * `skill()` gives the Prism skill of the pinned release, path -> bytes (the toolchain's template().skill(), which
  * holds SKILL.md to the release's pin), or null: an outside agent is handed it on asking, so it needs no file of its
  * own to learn how a Prism app is written. The skill is only read out; it is never an instruction to this tab.
@@ -26,6 +28,9 @@ const dec = new TextDecoder();
  * put to the word again as consented. Without `confirm` such a call is answered `ask`, as before, and does not run.
  * Gives { attach(socket) } for a socket-like { send(text), addEventListener("message") , close() }.
  */
+/** What a pairing adds to the caller: control in a machine, and "without asking" as the run mode for its calls. */
+const grantOf = (record) => ({ controls: record.controls === true, ...(record.unasked === true ? { mode: "everything" } : {}) });
+
 export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null, confirm = null }) {
   // A pairing made for an account ends when its delegation does; after that the bridge word hears a revoked session.
   const ended = (record) => Number.isFinite(record?.expires) && now() > record.expires;
@@ -55,16 +60,16 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
             if (msg.account && arrive) {
               const asked = ["read", "write", "network"].includes(msg.allowed) ? msg.allowed : "read";
               const first = await arrive(fp, msg.account, asked);
-              if (first.answer === "pair") yes = first.grant;
+              if (first.answer === "pair") yes = { ...first.grant, controls: false, unasked: false };
               else if (first.answer === "ask") {
                 // The person's yes names the class, as for any key; it is never wider than what the word paired.
                 const said = await approve(fp);
                 const second = said ? await first.again("fresh") : null;
-                if (second?.answer === "pair") yes = { ...second.grant, allowed: said.allowed, scope: said.scope ?? second.grant.scope };
+                if (second?.answer === "pair") yes = { ...second.grant, allowed: said.allowed, scope: said.scope ?? second.grant.scope, controls: said.controls === true, unasked: said.unasked === true };
               }
             } else yes = await approve(fp);
             if (!yes) { await reply("refused", { reason: "not paired" }); return socket.close(); }
-            record = { fp, key: b64(raw), allowed: yes.allowed, scope: yes.scope ?? "all", live: true, ...(yes.expires ? { expires: yes.expires } : {}), ...(yes.prism ? { account: { prism: yes.prism, device: yes.device } } : {}) };
+            record = { fp, key: b64(raw), allowed: yes.allowed, scope: yes.scope ?? "all", controls: yes.controls === true, unasked: yes.unasked === true, live: true, ...(yes.expires ? { expires: yes.expires } : {}), ...(yes.prism ? { account: { prism: yes.prism, device: yes.device } } : {}) };
             await pairings.set(fp, record);
           }
           if (!record.live || ended(record)) { await reply("refused", { reason: "revoked" }); return socket.close(); }
@@ -98,14 +103,14 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
         }
         const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
           granted: true, live: current.live, signed: true, bound: true,
-          scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(),
+          scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(), ...grantOf(current),
         });
         let answered = out;
         if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body.tool, args: body.args }) === true) {
           // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
           [answered] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
             granted: true, live: current.live, signed: true, bound: true,
-            scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set([String(body.id)]),
+            scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set([String(body.id)]), ...grantOf(current),
           });
         }
         await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });

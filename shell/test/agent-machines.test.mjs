@@ -206,3 +206,57 @@ test("the screen: a read grant sees it, with its κ; where the page shows none i
   assert.deepEqual([seen.result.id, seen.result.width, seen.result.height, seen.result.png, seen.result.untrusted], ["ubuntu", 1920, 1080, "iVBORw0KGgo=", true]);
   assert.match(seen.result.kappa, /^blake3:[0-9a-f]{64}$/);
 });
+
+// Control: typing, keys and pointing in a machine (class 4). Given at pairing on its own, never by a class; each call
+// is the exec word's too, so a session that read what it cannot trust asks first, "without asking" or not.
+async function controlTools(d, session = { tainted: false, offline: false }) {
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true });
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const branch = await openBranch({ kernels, store, live, session: "mc" });
+  return agentTools({ kernels, branch, store, machines: d, session, runMode: "ask" });
+}
+function controlled() {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  d.state.done = [];
+  d.look = async () => ({ png: "iVBORw0KGgo=", width: 800, height: 600 });
+  d.type = async (id, text) => { d.state.done.push(["type", id, text]); return true; };
+  d.key = async (id, codes) => { d.state.done.push(["key", id, codes]); return true; };
+  d.point = async (id, p) => { d.state.done.push(["point", id, p]); return true; };
+  return d;
+}
+const by = (extra, consent = []) => ({ granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "network", consent: new Set(consent), ...extra });
+
+test("control is refused unless the grant gives it on its own, whatever its class, and nothing is typed", async () => {
+  const d = controlled();
+  const t = await controlTools(d);
+  for (const name of ["machine.type", "machine.key", "machine.point"]) {
+    const [out] = await t.call([{ id: "c", name, input: { text: "ls", keys: "Enter", to: { x: 1, y: 1 } } }], by({}, ["c"]));
+    assert.equal(out.answer, "effectBeyondGrant", name);
+  }
+  assert.deepEqual(d.state.done, []);
+});
+
+test("with control given: the person's run mode asks each call; \"without asking\" runs it; a tainted session still asks", async () => {
+  const d = controlled();
+  const t = await controlTools(d);
+  assert.equal((await t.call([{ id: "c", name: "machine.type", input: { text: "ls" } }], by({ controls: true })))[0].answer, "ask");
+  assert.equal((await t.call([{ id: "c", name: "machine.type", input: { text: "ls" } }], by({ controls: true }, ["c"])))[0].answer, "ok");
+  assert.equal((await t.call([{ id: "d", name: "machine.key", input: { keys: "ControlLeft+KeyC" } }], by({ controls: true, mode: "everything" })))[0].answer, "ok");
+  assert.deepEqual(d.state.done, [["type", "ubuntu", "ls"], ["key", "ubuntu", [29, 46]]]);
+  const tainted = await controlTools(controlled(), { tainted: true, offline: false });
+  assert.equal((await tainted.call([{ id: "e", name: "machine.type", input: { text: "rm -rf ~" } }], by({ controls: true, mode: "everything" })))[0].answer, "ask");
+});
+
+test("a place is in the last look's picture: no look, no pointing; outside it is refused; inside it is the screen's axis", async () => {
+  const d = controlled();
+  const t = await controlTools(d);
+  const go = async (input) => (await t.call([{ id: "p", name: "machine.point", input }], by({ controls: true, mode: "everything" })))[0];
+  assert.equal((await go({ to: { x: 10, y: 10 } })).result.error, "machine.look");
+  assert.equal((await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0].answer, "ok");
+  assert.equal((await go({ to: { x: 800, y: 10 } })).result.error, "machine.place");
+  assert.equal((await go({ action: "drag", to: { x: 10, y: 10 } })).result.error, "machine.place");
+  assert.equal((await go({ to: { x: 799, y: 0 } })).answer, "ok");
+  assert.deepEqual(d.state.done.at(-1), ["point", "ubuntu", { to: { x: 32767, y: 0 }, from: null, button: "left", action: "click" }]);
+  assert.equal((await t.call([{ id: "k", name: "machine.key", input: { keys: "Nope+KeyC" } }], by({ controls: true, mode: "everything" })))[0].result.error, "machine.keys");
+});

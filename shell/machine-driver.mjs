@@ -7,6 +7,11 @@
 // is not on screen; the picture is that canvas as a PNG, so what an agent sees is what the person sees.
 /** The most pixels a look gives on its long side. */
 export const LOOK_MAX = 1600;
+// Control (agent-machines.mjs machine.type, machine.key, machine.point), when the bridge has it: typed text through
+// the app's type call; keys and the pointer as the input call's events (evdev codes, the screen 0..32767 across).
+const BUTTON = Object.freeze({ left: 0x110, right: 0x111, middle: 0x112 });
+/** A position in a picture `width` x `height` as the input call's absolute axis, 0..32767 across the screen. */
+export const axisOf = (at, across) => Math.max(0, Math.min(32767, Math.round((at / Math.max(1, across - 1)) * 32767)));
 export function machineDriver(bridge, { screen = () => null } = {}) {
   if (!bridge || typeof bridge.list !== "function" || typeof bridge.run !== "function") return null;
   const not = (what) => async () => { throw Object.assign(new Error(`this app does not ${what} yet`), { code: "cluster.unsupported" }); };
@@ -39,6 +44,26 @@ export function machineDriver(bridge, { screen = () => null } = {}) {
       const url = shown.toDataURL("image/png");
       return { png: url.slice(url.indexOf(",") + 1), width: shown.width, height: shown.height, ...(small ? { screen: { width: canvas.width, height: canvas.height } } : {}) };
     },
+    ...(typeof bridge.input === "function" && typeof bridge.type === "function" ? {
+      async type(id, text) { await bridge.type({ id, text }); return true; },
+      /** `codes`: evdev key codes held together, pressed in order and let go in reverse. */
+      async key(id, codes) {
+        await bridge.input({ id, events: [...codes.map((code) => ({ kind: "key", code, down: true })), ...[...codes].reverse().map((code) => ({ kind: "key", code, down: false }))] });
+        return true;
+      },
+      /** `to` and `from`: { x, y } on the absolute axis; `button`: left, right or middle; `action`: move, click, double or drag. */
+      async point(id, { to, from = null, button = "left", action = "click" }) {
+        const code = BUTTON[button] ?? BUTTON.left;
+        const move = (p) => ({ kind: "move", x: p.x, y: p.y });
+        const press = (down) => ({ kind: "button", code, down });
+        const events = action === "move" ? [move(to)]
+          : action === "drag" ? [move(from), press(true), move(to), press(false)]
+          : action === "double" ? [move(to), press(true), press(false), press(true), press(false)]
+          : [move(to), press(true), press(false)];
+        await bridge.input({ id, events });
+        return true;
+      },
+    } : {}),
     record: async () => null,
     keep: not("keep a cluster's record"),
     create: not("make a machine for an agent"),
