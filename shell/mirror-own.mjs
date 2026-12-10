@@ -27,3 +27,26 @@ export const checkKept = (record, name) => record?.kind === KEPT && labelOf(byte
 export function ownWords({ record, name }) {
   return [`I keep this page in Hologram.`, `Page: ${record.url}`, `Kept: ${record.at}`, `Name: ${name}`].join("\n").slice(0, 1000);
 }
+
+// ---- The one connection between the Browser (the person, or Q for them) and the wallet: the model QWallet
+// (browser/app/src/QWallet.lex.tex, 5 theorems). The Browser can ask for exactly one thing, that the wallet sign the
+// words of a kept page; the words must carry the page's name; only on a test network; and the wallet signs only after
+// its own device check of the person. Q gets no more than the person. Anything else is refused before it is sent.
+export const ASK = "hologram/wallet-ask/1";
+export const WHO = Object.freeze({ person: 0, q: 1 });
+export const GATE = Object.freeze({ refuse: 0, showToPerson: 1, signIt: 2 });
+
+/** The model's walletGate, replayed: 0 refuse, 1 show it to the person, 2 sign it. */
+export function walletGate(who, ask, wordsCarryName, testNet, deviceChecked) {
+  return ask === 0 && wordsCarryName === 1 && testNet === 1 ? (deviceChecked === 1 ? 2 : 1) : 0;
+}
+
+/** The request the Browser hands the wallet for a kept page, or null when the model refuses it. The Browser never
+ * holds the device check, so what it can reach is at most "show it to the person"; the wallet decides the rest. */
+export function walletAsk(kept, { who = WHO.person, testNet = true } = {}) {
+  if (!checkKept(kept?.record, kept?.name)) return null;
+  const words = ownWords(kept);
+  const gate = walletGate(who, 0, words.includes(kept.name) ? 1 : 0, testNet ? 1 : 0, 0);
+  if (gate !== GATE.showToPerson) return null;
+  return { kind: ASK, ask: "own-page", who: who === WHO.q ? "q" : "person", name: kept.name, words };
+}

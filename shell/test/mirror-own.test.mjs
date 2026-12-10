@@ -26,3 +26,27 @@ test("the wallet signs readable words that carry the record's name", () => {
   assert.ok(w.includes("https://example.com/a"));
   assert.ok(w.length <= 1000);
 });
+
+import { GATE, WHO, walletAsk, walletGate } from "../mirror-own.mjs";
+
+test("walletGate keeps the five proved rules of QWallet on every input", () => {
+  for (const who of [0, 1]) for (const ask of [0, 1, 2]) for (const w of [0, 1]) for (const t of [0, 1]) for (const d of [0, 1]) {
+    const g = walletGate(who, ask, w, t, d);
+    assert.ok(g === 0 || ask === 0, "only owning a page reaches the wallet");
+    if (d === 0) assert.notEqual(g, 2, "nothing signed without the device check");
+    if (w === 0) assert.equal(g, 0, "the words carry the page name");
+    if (t === 0) assert.equal(g, 0, "test networks only");
+    assert.equal(walletGate(1, ask, w, t, d), walletGate(0, ask, w, t, d), "Q gets no more than the person");
+  }
+});
+
+test("walletAsk: a kept page becomes one request to show the person; anything else is null", () => {
+  const k = keepPage({ url: "https://example.com/a", title: "A", root, at: "2026-12-10T16:00:00.000Z" });
+  const a = walletAsk(k, { who: WHO.q });
+  assert.equal(a.kind, "hologram/wallet-ask/1");
+  assert.equal(a.who, "q");
+  assert.ok(a.words.includes(k.name));
+  assert.equal(walletAsk(k, { testNet: false }), null, "a main network is refused");
+  assert.equal(walletAsk({ record: { ...k.record, url: "https://evil.example/" }, name: k.name }), null, "a record that is not its name is refused");
+  assert.equal(GATE.signIt, 2);
+});
