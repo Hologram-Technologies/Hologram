@@ -363,6 +363,48 @@ test("with no choice the entry decides at its first start, and a choice made bef
   }
 });
 
+test("a page that goes away ends its watch of the screen and leaves the machine running; its holder hears each phase", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener };
+  const node = () => ({ children: [], hidden: false, style: {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute() {}, focus() {}, getBoundingClientRect: () => ({ width: 800, height: 600 }) });
+  const heard = {};
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = (name, f) => { (heard[name] ??= []).push(f); };
+  globalThis.removeEventListener = () => {};
+  try {
+    const did = [];
+    const phases = [];
+    const start = async () => ({ display: { stop() { did.push("watch ended"); } }, stop: async () => { did.push("slept"); } });
+    const attach = () => ({ stop() { did.push("view stopped"); } });
+    const layer = node();
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest: async () => ({ base: "blake3:ab" }), start, attach, image: "alpine", onState: (phase, reason) => phases.push([phase, reason]) });
+    // Before Linux is on screen there is no watch to end.
+    for (const f of heard.pagehide) f({});
+    assert.deepEqual(did, []);
+    await entry.enter();
+    assert.deepEqual(phases, [["waking", ""], ["linux", ""]]);
+    for (const f of heard.pagehide) f({});
+    assert.deepEqual(did, ["view stopped", "watch ended"], "the machine is not put to sleep");
+    // A page kept and shown again starts its view afresh; one shown for the first time does nothing.
+    for (const f of heard.pageshow) f({ persisted: false });
+    assert.equal(phases.length, 2);
+    for (const f of heard.pageshow) f({ persisted: true });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(phases.slice(2).map(([p]) => p), ["idle", "waking", "linux"]);
+    // A refusal is heard with its reason.
+    const no = [];
+    const refused = startLinuxEntry({ layer: node(), bridge: {}, manifest: async () => ({ base: "blake3:ab" }), start: async () => { throw Object.assign(new Error("no"), { code: "machine.failed" }); }, attach, image: "alpine", onState: (phase, reason) => no.push([phase, reason]) });
+    await refused.enter();
+    assert.equal(no.at(-1)[0], "refused");
+    assert.ok(no.at(-1)[1].length > 0);
+    // A holder that throws changes nothing.
+    const quiet = startLinuxEntry({ layer: node(), bridge: { screen: async () => {} }, manifest: async () => ({ base: "blake3:ab" }), start, attach, image: "alpine", onState: () => { throw new Error("holder"); } });
+    await quiet.enter();
+    assert.equal(quiet.state.phase, "linux");
+  } finally {
+    globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
+  }
+});
+
 test("the whole screen always shows: sized from the frames, drawn smaller while larger than the view, fitted again when the view alone narrows", async () => {
   const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, ro: globalThis.ResizeObserver };
   const node = () => ({ style: {}, children: [], width: 300, height: 150, append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
