@@ -1,0 +1,29 @@
+{
+ "profile": "hologram/video-model/1",
+ "build": "8cc842abbc",
+ "certified": false,
+ "code": "blake3:0552f76f34c7ea403e9589d7d6a6115e8008e4a2edbb8f8f7908622ce16a129c",
+ "codeBytes": 58637,
+ "text": "blake3:773f4817a7d0b53ba8a8443906316ec1bcf6bf11782223fc6137ab897621bf33",
+ "sourceId": "blake3:5554d2206443adab5f606782c370ae64df29969637b7fea45f9ec081a718cbe2",
+ "semanticId": "blake3:b4df1c7bd4698758e970d114e9efacecc58a73bc9ef134c9a9f2b8e392ee6a66",
+ "roots": [
+  "addons",
+  "asks",
+  "card",
+  "continuing",
+  "detail",
+  "lead",
+  "merged",
+  "ranked",
+  "reach",
+  "resume",
+  "row",
+  "rung",
+  "stage",
+  "start",
+  "turn",
+  "wanted"
+ ],
+ "verdict": null
+}

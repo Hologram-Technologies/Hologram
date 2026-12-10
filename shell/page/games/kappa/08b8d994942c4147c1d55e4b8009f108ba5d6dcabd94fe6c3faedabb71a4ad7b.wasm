@@ -1,0 +1,105 @@
+// Projected by LexLean 8cc842abbc (ts-std, no certificate) from the model blake3:ee702fe680dfcc60888cfa3a2d558ba3db5f419ae1b75f0a085843726f673330; types removed. Do not edit: read by address.
+export const names = ["OVERFLOW","kind","K_U8","K_U16","K_U32","K_U64","K_I8","K_I16","K_I32","K_I64","NAT_END","INT_LO","INT_HI","NONE","some","ok","err","cons","pair","nat","int","natAdd","natSub","natMul","natQuot","natRem","intAdd","intSub","intMul","intNeg","intQuot","intRem","big","out","fits","fixed","wrap","fxAdd","fxSub","fxMul","fxQuot","fxNeg","fxAnd","fxOr","fxXor","fxNot","fxShl","fxShr","convert","eq","cmpStr","compare","compareBytes","listAppend","bytesAppend","listLen","strLen","listIndex","bytesIndex","listSlice","bytesSlice","utf8Encode","utf8Decode","update","splitExact","join","formatDecimal","canonicalDecimal","parseInt64","parseFixed","bytesOf","unreachable","refuse","isNat","isInt","isFixed","isText","isTag"];
+export const roots = {
+"catalogue": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+function f0() {
+  const v1 = Object.freeze({ c: 0, f0: "Super Mario World", f1: "Super NES", f2: "USA", f3: "Super Mario World (USA)" });
+  const v2 = Object.freeze({ c: 0, f0: "Legend of Zelda, The - A Link to the Past", f1: "Super NES", f2: "USA", f3: "Legend of Zelda, The - A Link to the Past (USA)" });
+  const v3 = Object.freeze({ c: 0, f0: "Super Metroid", f1: "Super NES", f2: "Japan,USA", f3: "Super Metroid (Japan, USA) (En,Ja)" });
+  const v4 = Object.freeze({ c: 0, f0: "Donkey Kong Country", f1: "Super NES", f2: "USA", f3: "Donkey Kong Country (USA)" });
+  const v5 = Object.freeze({ c: 0, f0: "Super Mario Kart", f1: "Super NES", f2: "USA", f3: "Super Mario Kart (USA)" });
+  const v6 = Object.freeze({ c: 0, f0: "EarthBound", f1: "Super NES", f2: "USA", f3: "EarthBound (USA)" });
+  const v7 = Object.freeze({ c: 0, f0: "Chrono Trigger", f1: "Super NES", f2: "USA", f3: "Chrono Trigger (USA)" });
+  const v8 = Object.freeze({ c: 0, f0: "Mega Man X", f1: "Super NES", f2: "USA", f3: "Mega Man X (USA)" });
+  const v9 = Object.freeze({ c: 0, f0: "Final Fantasy III", f1: "Super NES", f2: "USA", f3: "Final Fantasy III (USA)" });
+  const v10 = Object.freeze({ c: 0, f0: "Super Mario World 2 - Yoshi's Island", f1: "Super NES", f2: "USA", f3: "Super Mario World 2 - Yoshi's Island (USA)" });
+  const v11 = Object.freeze({ c: 0, f0: "Tetris", f1: "Game Boy", f2: "World", f3: "Tetris (World) (Rev 1)" });
+  const v12 = Object.freeze({ c: 0, f0: "Super Mario Land", f1: "Game Boy", f2: "World", f3: "Super Mario Land (World)" });
+  const v13 = Object.freeze({ c: 0, f0: "Legend of Zelda, The - Link's Awakening", f1: "Game Boy", f2: "USA,Europe", f3: "Legend of Zelda, The - Link's Awakening (USA, Europe)" });
+  const v14 = Object.freeze({ c: 0, f0: "Kirby's Dream Land", f1: "Game Boy", f2: "USA,Europe", f3: "Kirby's Dream Land (USA, Europe)" });
+  const v15 = Object.freeze({ c: 0, f0: "Donkey Kong", f1: "Game Boy", f2: "World", f3: "Donkey Kong (World) (Rev 1) (SGB Enhanced)" });
+  const v16 = Object.freeze({ c: 0, f0: "Metroid II - Return of Samus", f1: "Game Boy", f2: "World", f3: "Metroid II - Return of Samus (World)" });
+  const v17 = Object.freeze({ c: 0, f0: "Legend of Zelda, The - Oracle of Ages", f1: "Game Boy", f2: "USA,Australia", f3: "Legend of Zelda, The - Oracle of Ages (USA, Australia)" });
+  const v18 = Object.freeze({ c: 0, f0: "Legend of Zelda, The - Oracle of Seasons", f1: "Game Boy", f2: "USA,Australia", f3: "Legend of Zelda, The - Oracle of Seasons (USA, Australia)" });
+  const v19 = Object.freeze({ c: 0, f0: "Wario Land 3", f1: "Game Boy", f2: "World", f3: "Wario Land 3 (World) (En,Ja)" });
+  const v20 = Object.freeze({ c: 0, f0: "Dragon Warrior III", f1: "Game Boy", f2: "USA", f3: "Dragon Warrior III (USA)" });
+  const v21 = Object.freeze({ c: 0, f0: "Pokemon - Emerald Version", f1: "Game Boy Advance", f2: "USA,Europe", f3: "Pokemon - Emerald Version (USA, Europe)" });
+  const v22 = Object.freeze({ c: 0, f0: "Legend of Zelda, The - The Minish Cap", f1: "Game Boy Advance", f2: "USA", f3: "Legend of Zelda, The - The Minish Cap (USA)" });
+  const v23 = Object.freeze({ c: 0, f0: "Metroid - Zero Mission", f1: "Game Boy Advance", f2: "USA", f3: "Metroid - Zero Mission (USA)" });
+  const v24 = Object.freeze({ c: 0, f0: "Mario Kart - Super Circuit", f1: "Game Boy Advance", f2: "USA", f3: "Mario Kart - Super Circuit (USA)" });
+  const v25 = Object.freeze({ c: 0, f0: "Golden Sun", f1: "Game Boy Advance", f2: "USA,Europe", f3: "Golden Sun (USA, Europe)" });
+  const v26 = Object.freeze({ c: 0, f0: "Advance Wars", f1: "Game Boy Advance", f2: "USA", f3: "Advance Wars (USA)" });
+  const v27 = Object.freeze({ c: 0, f0: "Castlevania - Aria of Sorrow", f1: "Game Boy Advance", f2: "USA", f3: "Castlevania - Aria of Sorrow (USA)" });
+  const v28 = Object.freeze({ c: 0, f0: "Fire Emblem", f1: "Game Boy Advance", f2: "USA,Australia", f3: "Fire Emblem (USA, Australia)" });
+  const v29 = Object.freeze({ c: 0, f0: "Super Mario Bros.", f1: "NES", f2: "World", f3: "Super Mario Bros. (World)" });
+  const v30 = Object.freeze({ c: 0, f0: "Legend of Zelda, The", f1: "NES", f2: "USA", f3: "Legend of Zelda, The (USA)" });
+  const v31 = Object.freeze({ c: 0, f0: "Mega Man 2", f1: "NES", f2: "USA", f3: "Mega Man 2 (USA)" });
+  const v32 = Object.freeze({ c: 0, f0: "Castlevania", f1: "NES", f2: "USA", f3: "Castlevania (USA) (Rev A)" });
+  const v33 = Object.freeze({ c: 0, f0: "Contra", f1: "NES", f2: "USA", f3: "Contra (USA)" });
+  const v34 = Object.freeze({ c: 0, f0: "Super Mario Bros. 3", f1: "NES", f2: "USA", f3: "Super Mario Bros. 3 (USA)" });
+  const v35 = Object.freeze({ c: 0, f0: "Metroid", f1: "NES", f2: "USA", f3: "Metroid (USA)" });
+  const v36 = Object.freeze({ c: 0, f0: "DuckTales", f1: "NES", f2: "USA", f3: "DuckTales (USA)" });
+  const v37 = Object.freeze({ c: 0, f0: "Kirby's Adventure", f1: "NES", f2: "USA", f3: "Kirby's Adventure (USA)" });
+  const v38 = Object.freeze({ c: 0, f0: "Sonic The Hedgehog", f1: "Mega Drive", f2: "USA,Europe", f3: "Sonic The Hedgehog (USA, Europe)" });
+  const v39 = Object.freeze({ c: 0, f0: "Sonic The Hedgehog 2", f1: "Mega Drive", f2: "World", f3: "Sonic The Hedgehog 2 (World) (Rev A)" });
+  const v40 = Object.freeze({ c: 0, f0: "Streets of Rage 2", f1: "Mega Drive", f2: "USA", f3: "Streets of Rage 2 (USA)" });
+  const v41 = Object.freeze({ c: 0, f0: "Gunstar Heroes", f1: "Mega Drive", f2: "USA", f3: "Gunstar Heroes (USA)" });
+  const v42 = Object.freeze({ c: 0, f0: "Phantasy Star IV", f1: "Mega Drive", f2: "USA", f3: "Phantasy Star IV (USA)" });
+  const v43 = Object.freeze({ c: 0, f0: "Ecco the Dolphin", f1: "Mega Drive", f2: "USA,Europe", f3: "Ecco the Dolphin (USA, Europe)" });
+  const v44 = Object.freeze({ c: 0, f0: "Shining Force II", f1: "Mega Drive", f2: "USA", f3: "Shining Force II (USA)" });
+  const v45 = null;
+  const v46 = cons(v44, v45);
+  const v47 = cons(v43, v46);
+  const v48 = cons(v42, v47);
+  const v49 = cons(v41, v48);
+  const v50 = cons(v40, v49);
+  const v51 = cons(v39, v50);
+  const v52 = cons(v38, v51);
+  const v53 = cons(v37, v52);
+  const v54 = cons(v36, v53);
+  const v55 = cons(v35, v54);
+  const v56 = cons(v34, v55);
+  const v57 = cons(v33, v56);
+  const v58 = cons(v32, v57);
+  const v59 = cons(v31, v58);
+  const v60 = cons(v30, v59);
+  const v61 = cons(v29, v60);
+  const v62 = cons(v28, v61);
+  const v63 = cons(v27, v62);
+  const v64 = cons(v26, v63);
+  const v65 = cons(v25, v64);
+  const v66 = cons(v24, v65);
+  const v67 = cons(v23, v66);
+  const v68 = cons(v22, v67);
+  const v69 = cons(v21, v68);
+  const v70 = cons(v20, v69);
+  const v71 = cons(v19, v70);
+  const v72 = cons(v18, v71);
+  const v73 = cons(v17, v72);
+  const v74 = cons(v16, v73);
+  const v75 = cons(v15, v74);
+  const v76 = cons(v14, v75);
+  const v77 = cons(v13, v76);
+  const v78 = cons(v12, v77);
+  const v79 = cons(v11, v78);
+  const v80 = cons(v10, v79);
+  const v81 = cons(v9, v80);
+  const v82 = cons(v8, v81);
+  const v83 = cons(v7, v82);
+  const v84 = cons(v6, v83);
+  const v85 = cons(v5, v84);
+  const v86 = cons(v4, v85);
+  const v87 = cons(v3, v86);
+  const v88 = cons(v2, v87);
+  const v89 = cons(v1, v88);
+  return v89;
+}
+function run() {
+  return f0();
+}
+
+return run;
+}
+};
