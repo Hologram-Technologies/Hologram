@@ -22,6 +22,11 @@ on:
   push:
     branches: ["debian/**", "phase2/debian-desktop"]
     paths: ["shell/machine/debian/**", "shell/machine/build-x64.mjs", "shell/machine/base.json", ".github/workflows/debian.yml"]
+# A newer push to the same branch takes the place of the run before it. A run asked for by hand is never cut short.
+concurrency:
+  group: debian-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 permissions:
   contents: read
 defaults:

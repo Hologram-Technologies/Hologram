@@ -17,7 +17,31 @@ permissions:
   contents: read
   packages: write
 jobs:
+  # A pull request whose inputs (the paths the pull_request filter above names) a run already built and tested whole
+  # builds nothing again (.github/actions/kappa-pass). Main always builds: it pushes the image.
+  plan:
+    name: plan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/mcp-server.yml
+          scope: mcp-server
   image:
+    needs: [plan]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -45,9 +69,29 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           for tag in "${{ github.sha }}" latest; do docker tag hologram-mcp:${{ github.sha }} ghcr.io/hologram-technologies/hologram-mcp:$tag; docker push ghcr.io/hologram-technologies/hologram-mcp:$tag; done
-  route:
-    needs: image
+  # gethologram.ai/mcp changes only with a signed release, as the site does (tools/release-gate.mjs; owner decision
+  # 2026-12-10). The image is still built, tested and pushed on main.
+  release:
     if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.g.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - id: g
+        uses: ./.github/actions/release-gate
+  route:
+    needs: [image, release]
+    if: needs.release.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -78,3 +122,17 @@ jobs:
         if: steps.set.outputs.up == 'true'
         working-directory: deploy/worker
         run: npx wrangler deploy
+  mark:
+    name: mark the whole build
+    needs: [plan, image]
+    if: ${{ github.event_name == 'pull_request' && needs.image.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}
