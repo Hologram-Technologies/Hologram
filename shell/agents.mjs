@@ -85,9 +85,21 @@ if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.hol
 // heard, and it may name only a project remembered here, or none (a new chat).
 const FRAMED = window.parent !== window && new URLSearchParams(location.search).has("framed");
 if (FRAMED) document.body.classList.add("framed");
+// A chat begun by a message is named, for a person, by that first message's first words (to 40 characters, cut at a
+// word, with an ellipsis); a project not begun so keeps its own name. The id stays the project's own.
+function readableName(p) {
+  const first = String((p.chats ?? []).at(-1)?.title ?? "").replace(/\s+/g, " ").trim();
+  // Only a project named from its first message (its name that message as a slug) is renamed; any other keeps its own.
+  const bare = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const name = bare(p.name ?? "");
+  if (!first || !name || !bare(first).startsWith(name)) return String(p.name ?? "");
+  if (first.length <= 40) return first;
+  const cut = first.slice(0, 40); const at = cut.lastIndexOf(" ");
+  return `${(at > 20 ? cut.slice(0, at) : cut).replace(/[\s,.;:!?]+$/, "")}…`;
+}
 const tellFrame = () => {
   if (!FRAMED) return;
-  window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: String(p.name ?? ""), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
+  window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: readableName(p), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
 };
 let subject = { name: "", text: "", beside: false, hint: "" };
 const showSubject = () => {
