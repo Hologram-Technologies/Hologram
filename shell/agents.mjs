@@ -45,6 +45,7 @@ import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
+import { bridgeLink } from "./agent-bridge.mjs";
 
 const $ = (id) => document.getElementById(id);
 // The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
@@ -145,8 +146,56 @@ if (FRAMED) window.addEventListener("resize", () => { if (phone) showPhone(); })
 if (FRAMED) $("ph-back").addEventListener("click", () => window.parent.postMessage({ hologramFrame: 1, type: "back" }, location.origin));
 if (FRAMED) $("ph-menu").addEventListener("click", () => find.open());
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
+// ---- one bridge, to Q ------------------------------------------------------------------------------------------------
+// In the frame, an outside agent on this computer pairs with Q here: this page holds the bridge's one socket and serves
+// the tools of the open chat's session (agent-bridge.mjs, agent-mcp.mjs), every call decided by Q's rules. The frame
+// holds no socket: it shows the one pairing card and each per-call yes, and answers with the person's press. Nothing
+// here decides; the person's answer, given in the frame, is passed to the tab as its approve and confirm.
+let bridge = null, frameAsks = 0;
+const frameWaits = new Map(); // id -> { resolve, type }
+function askFrame(type, body) {
+  const id = `bridge-${++frameAsks}`;
+  return new Promise((resolve) => { frameWaits.set(id, { resolve, type }); window.parent.postMessage({ hologramFrame: 1, type, id, ...body }, location.origin); });
+}
+/** Every card still waiting is taken away and answered no: the bridge left, or the page let it go. */
+function dropFrameAsks() {
+  for (const [id, w] of frameWaits) { frameWaits.delete(id); window.parent.postMessage({ hologramFrame: 1, type: w.type, id, done: true }, location.origin); w.resolve({ ok: false }); }
+}
+const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
+/** What a call does, as text for the person: a command as written, else its arguments; at most 300 characters. */
+const callSummary = (call) => String(typeof call?.args?.command === "string" ? call.args.command : JSON.stringify(call?.args ?? {})).slice(0, 300);
+async function connectBridge(port) {
+  bridge ??= (() => {
+    const link = bridgeLink({ kernels: state.h.kernels, tools: () => state.open?.ai?.tools ?? null, skill: () => state.toolchain?.skill?.().catch(() => null) ?? null });
+    link.onState((s) => {
+      if (s.at !== "pairing" && s.at !== "paired") dropFrameAsks();
+      window.parent.postMessage({ hologramFrame: 1, type: "bridge", at: s.at, ...(s.allowed ? { allowed: s.allowed } : {}), ...(s.reason ? { reason: String(s.reason).slice(0, 200) } : {}) }, location.origin);
+    });
+    return link;
+  })();
+  await bridge.connect(port, {
+    approve: async (fp) => {
+      const answer = await askFrame("pair", { name: "An agent on this computer", fingerprint: String(fp) });
+      return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed } : null;
+    },
+    confirm: async (fp, call) => (await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSummary(call) })).ok === true,
+  });
+}
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
+  // The person's answer on the frame's card, for the one card it names.
+  if (event.data.type === "paired" || event.data.type === "confirmed") {
+    const w = frameWaits.get(event.data.id);
+    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, allowed: event.data.allowed }); }
+    return;
+  }
+  // The frame's "Connect an agent" (a port on this computer) and its "Disconnect".
+  if (event.data.type === "connect") {
+    if (event.data.on === false) { bridge?.close(); return; }
+    const port = Number(event.data.port ?? 7358);
+    connectBridge(port).catch((error) => window.parent.postMessage({ hologramFrame: 1, type: "bridge", at: "unreachable", reason: String(error?.message ?? error).slice(0, 200) }, location.origin));
+    return;
+  }
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
   // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
