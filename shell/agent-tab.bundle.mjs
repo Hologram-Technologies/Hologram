@@ -31655,12 +31655,27 @@ Predict their next edit in this file, usually the same change carried on somewhe
     await keptStopped(chatId, goal, messages, "maxTurns");
     return { answer: null, turns: maxTurns, calls, gates, stopped: "maxTurns" };
   }
+  let directs = 0;
+  async function direct({ tool: tool2, input = {} } = {}, { mode = "agent", ask: askPerson = ask2 } = {}) {
+    if (!Object.hasOwn(MODES2, mode)) refuse38("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    if (typeof tool2 !== "string" || tool2 === "") refuse38("agent.direct", "name the tool to call");
+    if (input === null || typeof input !== "object" || Array.isArray(input)) refuse38("agent.direct", "a tool's input is an object");
+    const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: MODES2[mode] ?? settings.allowed ?? "write", consent: /* @__PURE__ */ new Set() };
+    const call2 = { id: `direct-${directs += 1}`, name: tool2, input };
+    let [result] = await tools.call([call2], caller);
+    if (result.answer === "ask") {
+      caller.consent = await askPerson([result]);
+      if (caller.consent.has(call2.id)) [result] = await tools.call([call2], caller);
+    }
+    await t.append({ tools: [{ id: call2.id, name: tool2, answer: result.answer, label: result.label ?? null }], note: "direct" });
+    return result;
+  }
   const review = openReview({ kernels, branch, live: live2, root });
   const ghost = ({ version, cursor, cancelled = false }) => ask(kernels, "ghost", { version: version ? "same" : "moved", cursor: cursor ? "same" : "moved", cancelled: cancelled ? "yes" : "no", pack: "admitted", model: "call" });
   const trust = () => tools.taintBy("clear", "person");
   const docs = () => (settings.web?.docs ?? []).map((d) => d.name);
   const models = async () => (await granted()).map((m) => ({ model: m.model, provider: m.provider }));
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, restore, extensions, models, skills, learn, adopt, trial, learnLast, adoptLast, helpers });
+  return Object.freeze({ chat, edit, complete, next, run, direct, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, restore, extensions, models, skills, learn, adopt, trial, learnLast, adoptLast, helpers });
 }
 var SELF_PROMPT, SAID, chatNameOf, MODES2, refuse38, textOf3;
 var init_agent_session = __esm({

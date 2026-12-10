@@ -174,3 +174,29 @@ test("a model granted after the session began is the one Auto calls", async () =
   assert.equal(sent.length, 1);
   assert.equal(sent[0].model, "claude-opus-5-5");
 });
+
+test("a direct call runs one named tool with no model, judged by the tool word as a run's call in that mode", async () => {
+  const ran = [];
+  const exec = async (line) => { ran.push(line); return { status: 0, out: "ok", err: "" }; };
+  const { s, sent } = await world([], { exec });
+  // A read, with no model and nothing sent anywhere.
+  const read = await s.direct({ tool: "list_files", input: { path: "app" } });
+  assert.equal(read.answer, "ok");
+  assert.ok(JSON.stringify(read.result).includes("prism.toml"));
+  // A command that reaches the network asks (the exec word, mode auto); it waits for the person's yes, which names this call only.
+  const asked = [];
+  const no = await s.direct({ tool: "run_command", input: { command: "curl https://example.com" } }, { ask: async (calls) => { asked.push(calls.map((c) => c.name)); return new Set(); } });
+  assert.equal(no.answer, "ask");
+  assert.deepEqual(ran, []);
+  const yes = await s.direct({ tool: "run_command", input: { command: "curl https://example.com" } }, { ask: async (calls) => new Set(calls.map((c) => c.id)) });
+  assert.equal(yes.answer, "ok");
+  assert.equal(ran.length, 1);
+  assert.deepEqual(asked, [["run_command"]]);
+  // The mode's class holds: in ask mode (read) a write is refused by the word, by name.
+  const write = await s.direct({ tool: "write_file", input: { path: "app/src/X.lex.tex", content: "x" } }, { mode: "ask" });
+  assert.equal(write.answer, "effectBeyondGrant");
+  // An unknown tool and a malformed input are refused; no model was ever asked.
+  assert.notEqual((await s.direct({ tool: "no.such", input: {} })).answer, "ok");
+  await assert.rejects(s.direct({ tool: "list_files", input: [] }), /object/);
+  assert.equal(sent.length, 0);
+});
