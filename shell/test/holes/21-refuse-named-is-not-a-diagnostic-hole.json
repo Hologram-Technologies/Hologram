@@ -1,0 +1,31 @@
+{
+ "kind": "measure",
+ "note": "the declaration is named by a diagnostic hole, not by a hole that binds inside it",
+ "skill": {
+  "module": "RefusedMeasureRepairSkill",
+  "when": "LexLean's diagnostics hold the words llt4001, forward, missing",
+  "words": [
+   "llt4001",
+   "forward",
+   "missing"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"  executable: true\\n}\",\"replace\":\"  executable: true,\\n  recursive_argument: {{?p}}\\n}\",\"holes\":{\"f\":\"diagnostic\",\"p\":\"declaration\"},\"at\":{\"f\":\"missing function `{{?f}}`\",\"p\":\"parameters: [{{?p}} : \"},\"named\":\"p\",\"scope\":\"declaration\"}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llt4001 forward missing here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "refuse": "skill.holes",
+ "when": "written"
+}

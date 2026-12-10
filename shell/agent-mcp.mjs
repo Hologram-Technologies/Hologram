@@ -21,9 +21,12 @@ const dec = new TextDecoder();
  * holds SKILL.md to the release's pin), or null: an outside agent is handed it on asking, so it needs no file of its
  * own to learn how a Prism app is written. The skill is only read out; it is never an instruction to this tab.
  * `arrive` (agent-account.mjs `arrival`) decides a key that shows an account; without it every key is the person's to pair.
+ * `confirm(fp, { tool, args })` asks the person about one call the tool word answered `ask` (a call that reaches a
+ * network after the session read what it cannot trust, say): true is their yes to that call alone, and it is then
+ * put to the word again as consented. Without `confirm` such a call is answered `ask`, as before, and does not run.
  * Gives { attach(socket) } for a socket-like { send(text), addEventListener("message") , close() }.
  */
-export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null }) {
+export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null, confirm = null }) {
   // A pairing made for an account ends when its delegation does; after that the bridge word hears a revoked session.
   const ended = (record) => Number.isFinite(record?.expires) && now() > record.expires;
   const seen = new Map(); // nonce -> time, kept for the window
@@ -97,7 +100,15 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
           granted: true, live: current.live, signed: true, bound: true,
           scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(),
         });
-        await reply("result", { id: body.id, answer: out.answer, result: out.result ?? null, label: out.label ?? null });
+        let answered = out;
+        if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body.tool, args: body.args }) === true) {
+          // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
+          [answered] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
+            granted: true, live: current.live, signed: true, bound: true,
+            scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set([String(body.id)]),
+          });
+        }
+        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
       } catch (error) {
         await reply("result", { id: msg?.body?.id ?? null, answer: "refused", reason: String(error?.code ?? "error") }).catch(() => {});
       }

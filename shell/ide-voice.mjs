@@ -20,6 +20,7 @@ import { openVoice } from "./voice.mjs";
 import { openLocalVoice, textStream } from "./voice-local.mjs";
 import { openPinnedVoice } from "./voice-models.mjs";
 import { openAudio, openMicrophone, openSpeaker } from "./voice-audio.mjs";
+import { voiceDock } from "./voice-dock.mjs";
 import { echoGuard } from "./voice-echo.mjs";
 
 export const VOICE_STREAM = 0;
@@ -29,7 +30,7 @@ export const LEVELS_PER_S = 10;
  * `kernels`, `store`, `fetch`: as for any pinned model. `privacy`: the holospace's class. `parts` replaces how files,
  * engines and audio are opened (a test's scripted ones). Gives { call(args, notify), speak(args), close() }.
  */
-const PARTS = { pinned: openPinnedVoice, local: openLocalVoice, audio: openAudio, microphone: openMicrophone, speaker: openSpeaker };
+const PARTS = { pinned: openPinnedVoice, local: openLocalVoice, audio: openAudio, microphone: openMicrophone, speaker: openSpeaker, dock: voiceDock };
 export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "private", tables = "models/", parts = {} }) {
   const use = { ...PARTS, ...parts };
   let tell = () => {};
@@ -38,6 +39,10 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
   let waiting = null; // the answer the loop is waiting for: a textStream, until a request marked voice takes it
   const say = (value) => tell({ stream: VOICE_STREAM, kind: "voice", ...value });
   const relay = (facts) => ask(kernels, "relay", facts);
+  // One thing sounds at a time (voice-dock.mjs): the framing page is told while the voice sounds, and when it says
+  // another source has begun the spoken answer ends at once, as at the person's Stop; the microphone stays as it was.
+  const hush = async () => { waiting?.cancel(); waiting = null; await loop?.hush(); };
+  const dock = use.dock({ onPause: () => { hush().catch(() => {}); } });
 
   async function open(approval) {
     const files = await use.pinned({ kernels, store, fetch, approval, tables, quick: true });
@@ -98,6 +103,7 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
         // `at` names the utterance: the panel drops a partial older than what it shows, and "heard" carries the same.
         if (e.type === "partial") return say({ event: "partial", text: e.text, at: e.utterance });
         if (e.type === "transcript") heardAt = e.utterance;
+        if (e.type === "state") dock.sounding(e.state === "speaking");
         if (e.type === "state") say({ event: "state", state: e.state });
         else if (e.type === "transcript" && !e.text) say({ event: "state", state: "listening", note: "nothing heard" });
         else if (e.type === "refused" || e.type === "error") say({ event: "error", message: `${e.stage ?? e.action ?? ""} ${e.message ?? ""}`.trim() });
@@ -137,6 +143,7 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
     mic?.close(); mic = null;
     waiting?.cancel(); waiting = null;
     await loop?.release();
+    dock.sounding(false);
     return { answer: "stopped" };
   }
 
@@ -146,7 +153,7 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
       if (notify) tell = notify;
       if (args.action === "start") return start(args.approval === true);
       if (args.action === "stop") return stop();
-      if (args.action === "hush") { waiting?.cancel(); waiting = null; await loop?.hush(); return { answer: mic ? "listening" : "stopped" }; }
+      if (args.action === "hush") { await hush(); return { answer: mic ? "listening" : "stopped" }; }
       throw Object.assign(new Error(`ai.voice: no action ${JSON.stringify(args.action)}`), { code: "ide.refused" });
     },
     /**
@@ -164,6 +171,6 @@ export function ideVoice({ kernels, store, fetch = globalThis.fetch, privacy = "
         done: () => { chain = chain.then(() => { over = true; if (mark === "voice") into.end(); }); },
       };
     },
-    async close() { await stop(); await ctx?.close?.(); },
+    async close() { await stop(); dock.close(); await ctx?.close?.(); },
   };
 }
