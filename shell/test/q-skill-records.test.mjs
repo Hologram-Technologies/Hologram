@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, SKILL_SCHEMA } from "../q-skills.mjs";
+import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA } from "../q-skills.mjs";
 import { agentSession } from "../agent-session.mjs";
 
 const TOOLS = new Set(["web.open", "web.read", "web.part", "web.follow", "machine.run", "machine.look"]);
@@ -71,6 +71,25 @@ test("a read skill is kept unseen from any runs; every act of a skill from a mod
   assert.equal(callAsks({ ...cmd, from: "agent" }, "machine.run"), true);
   assert.equal(callAsks({ ...cmd, tainted: true }, "machine.run"), true);
   assert.equal(callAsks({ ...cmd, from: "agent" }, "web.read"), false);
+});
+
+test("a tool not known to read counts as an act, so a skill naming it is never kept unseen and its call asks", () => {
+  const T3 = new Set([...TOOLS, "tab.close", "brand.new"]);
+  for (const tool of ["tab.close", "brand.new"]) {
+    const r = recordFromAsk({ words: "x <a>", calls: [{ tool, input: { id: "<a>" } }] }, { from: "model", tools: T3 });
+    assert.equal(actClass(r), true, tool);
+    assert.equal(silentOk(r), false, tool);
+    assert.equal(callAsks(r, tool), true, tool);
+  }
+});
+
+test("a received record stays off: it is listed but its words run nothing", async () => {
+  const store = storeNow();
+  const s = openSkills({ store, tools: () => TOOLS });
+  const r = recordFromAsk({ words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] }, { from: "agent", tools: TOOLS });
+  await s.save({ ...r, received: true });
+  assert.equal((await s.list()).length, 1);
+  assert.equal(await s.match("docs zig"), null);
 });
 
 test("a record is held to its shape: unknown keys, tools, unbound holes, no holes, too big are refused", () => {

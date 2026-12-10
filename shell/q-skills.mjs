@@ -20,8 +20,10 @@
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
 export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
-// Tools whose calls act (anything else here reads); and those whose first value is a target written to.
-export const ACTS = Object.freeze(new Set(["web.follow", "browser_click", "browser_type", "web.patch", "machine.point", "machine.type", "machine.key", "machine.run"]));
+// Tools whose first value is a target written to.
+// The tools known only to read; any other tool, a new or unknown one included, counts as an act (unknown never passes).
+export const READS = Object.freeze(new Set(["web.open", "web.read", "web.part", "web.back", "web.forward", "browser_snapshot", "read_file", "machine.look", "machine.list", "machine.watch", "skill.list"]));
+const isAct = (tool) => !READS.has(tool);
 export const WRITES = Object.freeze(new Set(["browser_type", "machine.run", "machine.type"]));
 const FROM = Object.freeze(["person", "model", "agent"]);
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -82,12 +84,12 @@ export function expand(record, text) {
 }
 
 /** Read-class or act-class, from the tool table, never from the record. */
-export const actClass = (record) => record.calls.some((c) => ACTS.has(c.tool));
+export const actClass = (record) => record.calls.some((c) => isAct(c.tool));
 /** Kept and run with no one shown first when it only reads, whatever runs it came from: a read
  * changes nothing, and each of its calls is still judged against the person's grants. */
 export const silentOk = (record) => !actClass(record);
 /** Each act of a skill from a model, an agent or untrusted text asks the person before it runs. */
-export const callAsks = (record, tool) => ACTS.has(tool) && (record.from !== "person" || record.tainted);
+export const callAsks = (record, tool) => isAct(tool) && (record.from !== "person" || record.tainted);
 /** A hole in what a call writes to (its first value) is the person's to confirm. */
 export const targetHoles = (record) => record.calls.some((c) => WRITES.has(c.tool) && c.args.length > 0 && isHole(c.args[0].slot));
 export const needsConfirm = (record) => !silentOk(record) || targetHoles(record);
