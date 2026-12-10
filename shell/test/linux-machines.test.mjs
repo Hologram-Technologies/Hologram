@@ -29,3 +29,14 @@ test("no machine bridge, no machines; with it, Q's driver looks at the Linux tab
   const fromFrame = frameMachines({ document: doc(null), parent: { ...frame, hologramMachine: bridge } });
   assert.notEqual(fromFrame, null);
 });
+
+test("the bridge is looked up at each call: one the app defines after the session is made is used", async () => {
+  const frame = { document: { querySelectorAll: () => [] } };
+  const page = { document: doc(null), parent: frame, __TAURI_INTERNALS__: {} };
+  const d = frameMachines(page);
+  assert.notEqual(d, null);
+  await assert.rejects(d.list(), (e) => e.code === "machines.none");
+  page.hologramMachine = bridge;
+  assert.deepEqual(await d.list(), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
+  assert.equal(await d.look("ubuntu"), null);
+});
