@@ -117,8 +117,18 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ env.TAURI_CLI }}-${{ hashFiles('desktop-tauri/src-tauri/gen/android/**/*.gradle*', 'desktop-tauri/src-tauri/gen/android/**/gradle-wrapper.properties', 'desktop-tauri/src-tauri/tauri.conf.json') }}
           restore-keys: gradle-${{ env.TAURI_CLI }}-
+      # Maven Central answers 429 (too many requests) to hosted runners often enough to fail most red Android runs,
+      # and a PR has no Gradle cache until main saves one. A build that fails only on a 429 is tried again after a
+      # pause, three tries in all; any other failure fails at once, so a real defect is never retried away.
       - name: The APK, for arm64 phones and x86_64 emulators
-        run: ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci
+        run: |
+          for try in 1 2 3; do
+            if ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci 2>&1 | tee build.log; test "${PIPESTATUS[0]}" = 0; then exit 0; fi
+            grep -q 'Received status code 429' build.log || exit 1
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Maven answered 429 (too many requests); trying again in $((try * 60)) s (try $try of 3)"
+            sleep $((try * 60))
+          done
       - name: Keep Gradle's dependencies, from main
         if: steps.gradle.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
