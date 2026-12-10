@@ -33,7 +33,7 @@ test("a link written for the kernel console, which the root was before, still op
   assert.equal(home({ search: "", hash: "#%E0%A4%A" }), "./space.html#%E0%A4%A");
 });
 
-test("index.html runs home.mjs and nothing else, under a policy that allows only that, with a link for a browser that runs no script", async () => {
+test("index.html runs home.mjs and nothing else (after old-webview.js, the update page for an engine too old for it), under a policy that allows only that, with a link for a browser that runs no script", async () => {
   const html = await text("index.html");
   const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)[1];
   const directives = Object.fromEntries(policy.split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
@@ -45,7 +45,7 @@ test("index.html runs home.mjs and nothing else, under a policy that allows only
   // Windows and Android). Without them the app falls back to passing messages as text, and a screen of the Linux machine
   // comes as a list of numbers instead of bytes. In a browser tab neither address leads anywhere.
   assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "frame-src": ["'self'"], "media-src": ["'self'"], "font-src": ["'self'"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://relay.gethologram.ai", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://raw.githubusercontent.com", "http://127.0.0.1:*", "ws://127.0.0.1:*", "http://localhost:*", "ipc:", "http://ipc.localhost"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
-  assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['type="module" src="./home.mjs"', ""]]);
+  assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['src="./old-webview.js"', ""], ['src="./modern-syntax.js"', ""], ['type="module" src="./home.mjs"', ""]]);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
   // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
   assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
