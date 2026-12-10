@@ -15003,7 +15003,7 @@ var TOOLS = Object.freeze({
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its \u03BA.", schema: obj2({ note: str2("what this step did") }, []) },
   restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj2({ n: { type: "integer", minimum: 0 } }) },
   remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj2({ text: str2("the memory, one or two sentences") }) },
-  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj2({ command: str2("the command line") }) },
+  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Its Prism verbs are prism-code's, written in full: prism-code check, prism-code build (or use the prism_* tools); prism alone is not a command. Whether it runs now or waits for the person is the exec word's.", schema: obj2({ command: str2("the command line") }) },
   // Interfaces as LexLean data (surface.mjs): read as the tree the person sees, changed only by patches, which are
   // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
   "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj2({ path: str2("the surface module, relative to the workspace") }) },
@@ -16432,7 +16432,7 @@ var refuse23 = (code, message, extra = {}) => {
 var RANK = ["read", "write", "network"];
 var narrower = (a, b) => RANK.indexOf(a) >= 0 && RANK.indexOf(a) <= RANK.indexOf(b);
 function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "write", granted = async () => [], prefer = null, sessionFor, check, roles = ROLES, onChange = () => {
-}, current = () => null, slots = null }) {
+}, current = () => null, slots = null, canRun = async () => true }) {
   const helpers = /* @__PURE__ */ new Map();
   let n = 0;
   const view = (h) => ({ id: h.id, role: h.role.name, model: h.model, goal: h.goal, state: h.state, turns: h.out?.turns ?? h.turns, calls: h.out?.calls?.length ?? h.calls, changed: h.changed ?? [], answer: h.out?.answer ?? null, ms: h.ms ?? null, error: h.error ?? null });
@@ -16449,6 +16449,7 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     if (typeof goal !== "string" || !goal.trim()) refuse23("helpers.goal", "a helper needs a goal");
     const cls = wanted ?? role.effect;
     const within2 = narrower(cls, role.effect) && narrower(cls, holder);
+    if (!await canRun()) refuse23("helpers.model", "no model is granted in this holospace, so a helper cannot run: the person chooses one under Keys and models");
     const name = await modelFor(role, model).catch(() => "ungranted");
     const facts = { to: "tab", grant: within2 && name !== "ungranted" ? "subset" : "wider", expiry: "live", signature: "none", shape: "branch", proof: "unchecked" };
     const said = await ask(kernels, "delegate", { stage: "send", ...facts });
@@ -16694,6 +16695,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     root,
     allowed: settings.allowed ?? "write",
     granted: () => granted(),
+    canRun: async () => settings.models === void 0 && typeof settings.modelsNow !== "function" || (await granted()).length > 0,
     prefer: settings.helperModels ?? null,
     onChange: onHelpers,
     current: () => running,
@@ -18236,22 +18238,22 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           let record = await pairings.get(fp);
           if (record?.live && ended(record) && msg.account) record = null;
           if (!record) {
-            let yes = null;
+            let yes2 = null;
             if (msg.account && arrive) {
               const asked = ["read", "write", "network"].includes(msg.allowed) ? msg.allowed : "read";
               const first = await arrive(fp, msg.account, asked);
-              if (first.answer === "pair") yes = first.grant;
+              if (first.answer === "pair") yes2 = first.grant;
               else if (first.answer === "ask") {
                 const said = await approve(fp);
                 const second = said ? await first.again("fresh") : null;
-                if (second?.answer === "pair") yes = { ...second.grant, allowed: said.allowed, scope: said.scope ?? second.grant.scope };
+                if (second?.answer === "pair") yes2 = { ...second.grant, allowed: said.allowed, scope: said.scope ?? second.grant.scope };
               }
-            } else yes = await approve(fp);
-            if (!yes) {
+            } else yes2 = await approve(fp);
+            if (!yes2) {
               await reply("refused", { reason: "not paired" });
               return socket.close();
             }
-            record = { fp, key: b642(raw), allowed: yes.allowed, scope: yes.scope ?? "all", live: true, ...yes.expires ? { expires: yes.expires } : {}, ...yes.prism ? { account: { prism: yes.prism, device: yes.device } } : {} };
+            record = { fp, key: b642(raw), allowed: yes2.allowed, scope: yes2.scope ?? "all", live: true, ...yes2.expires ? { expires: yes2.expires } : {}, ...yes2.prism ? { account: { prism: yes2.prism, device: yes2.device } } : {} };
             await pairings.set(fp, record);
           }
           if (!record.live || ended(record)) {
@@ -18303,7 +18305,9 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           consent: /* @__PURE__ */ new Set()
         });
         let answered = out;
-        if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body2.tool, args: body2.args }) === true) {
+        const yes = out.answer === "ask" && confirm ? await confirm(paired.fp, { tool: body2.tool, args: body2.args }) === true : null;
+        if (yes === false) answered = { answer: "refusedByPerson", reason: "the person said no to this call, so it did not run" };
+        if (yes === true) {
           [answered] = await tools.call([{ id: String(body2.id), name: body2.tool, input: body2.args }], {
             granted: true,
             live: current.live,
@@ -18314,7 +18318,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
             consent: /* @__PURE__ */ new Set([String(body2.id)])
           });
         }
-        await reply("result", { id: body2.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
+        await reply("result", { id: body2.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null, ...answered.reason ? { reason: answered.reason } : {} });
       } catch (error) {
         await reply("result", { id: msg?.body?.id ?? null, answer: "refused", reason: String(error?.code ?? "error") }).catch(() => {
         });
