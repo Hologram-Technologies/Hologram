@@ -266,7 +266,7 @@ function doorCheck(facts, who) {
   const request = [who === "in" ? 1 : 0, f.later ? 1 : 0, f.bridge ? 1 : 0, 0, 0].join("");
   const row = table.rows.find((r) => r.request === request);
   if (!row) return notMeasured(`the table has no row ${request}`);
-  const here = f.shown === true || (f.entry && f.entry.phase !== "idle");
+  const here = f.shown === true || Boolean(f.entry && f.entry.phase !== "idle");
   const did = here ? "here" : "not here";
   const agrees = (row.answer === "here") === here && (who !== "in" || f.entry === null || (f.entry.can === true) === (row.answer === "here"));
   return measured({ model: table.holo, table: kappa(bytes), request, facts: { who, later: f.later, bridge: f.bridge, peer: "none (not built)", wasm: "absent (not built)" }, proved: row.answer, did, can: f.entry?.can ?? null, agrees });
