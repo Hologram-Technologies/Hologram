@@ -257,6 +257,14 @@
   /* A page being browsed with Q asked for: the page keeps the left, Q is beside it on the right. */
   #app[data-panel="5"] #main { grid-template-columns: var(--side) var(--talk); }
   #app[data-panel="5"] #side { order: -1; }
+  /* A tab the chat page shows itself: that page has the whole main region, chat and view. */
+  #app[data-real][data-panel] #main { grid-template-columns: minmax(0, 1fr); }
+  #app[data-real] #side { display: none; }
+  #app[data-fill][data-panel] #main { grid-template-columns: minmax(0, 1fr); }
+  #app[data-fill] #conv, #app[data-fill] #orbbox { display: none !important; }
+  #app[data-fill][data-panel="1"] #tabs { left: calc(var(--col) + 8px); }
+  #app[data-fill] #title, #app[data-fill] #title + .ib { display: none; }
+  #app[data-real] #conv, #app[data-real] #conv[hidden] { display: flex !important; }
   #app[data-panel="5"] #tabs { position: absolute; left: calc(max(var(--col), 96px) + 8px); right: calc(var(--talk) + 8px); top: 0; bottom: 0; margin: 0; }
   #app[data-panel="5"] #title { display: none; }
   #app[data-panel="5"]:is([data-column="1"], [data-column="4"]) #strip { background: linear-gradient(90deg, var(--g0) calc(var(--col) + var(--side)), var(--g) calc(var(--col) + var(--side))); }
