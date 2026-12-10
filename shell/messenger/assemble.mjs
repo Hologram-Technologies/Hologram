@@ -5,7 +5,7 @@
 // What it carries, each checked as its source checks it:
 //   view/            the client page, its style and script split into files, with the changes listed in PATCHES
 //   view/emoji/      the emoji graphics
-//   worker-runtime/  the locked prism-code runtime the page imports (holo-messenger's bootstrap/worker-runtime.mjs)
+//   worker-runtime/  the prism-code runtime the page imports (prism-code 0.11.14 from npm, unchanged; kept, not refreshed)
 //   engine/<v>/      the uor-comms engine at the page's pin: every file's BLAKE3 against the manifest
 //   app.holo         the proved rules holo, by the BLAKE3 and SHA-256 its publisher names
 import { execFileSync } from "node:child_process";
@@ -26,7 +26,21 @@ const STUN = "stun:stun.cloudflare.com:3478";            // shell/relay.mjs STUN
 const HOLO_SITE = "https://hologram-technologies.github.io/holo-messenger/";
 
 // Each change: what to find (exactly once), what to put, and the rule it serves.
+// The search rule: a holo built by prism-code 0.11.14 from search-rule/ (model, ledger, scenarios), pinned by the BLAKE3 of its bytes.
+const SEARCH_RULE = { blake3: "aa56282b52b29e3c407e04a268edfb784a39e2cea830095b3c9b0d21e5097e5a", built: "prism-code 0.11.14 build, canonical template" };
+const SEARCH_JS = (await readFile(join(here, "search-typed.js"), "utf8")).replace("SEARCH_RULE_BLAKE3", SEARCH_RULE.blake3);
 const PATCHES = [
+  ["function searchDlg(q0 = \"\") {", () => SEARCH_JS + "function searchDlg(q0 = \"\") {", "search takes typed filters (from:, in:, during:, before:, after:, on:, quoted words, -word), worked out on this device"],
+  ['placeholder="Words to find"', 'placeholder="Words, or from: in: during: before: after: on:"', "the search field says what it takes"],
+  ['<div id="sr" aria-live="polite"></div></div>`', '<div class="sqw"><div id="sr" aria-live="polite"></div><div id="sqp" aria-live="polite"></div></div></div>`', "search shows a live preview of the message found beside the results"],
+  ["const q = inp.value.trim().toLowerCase(), rs = scope(); let hits;", "const f = sqParse(inp.value.trim()), rs = scope(); let hits;", "search reads its filters first"],
+  ["try { hits = findMsgs(q, rs); }", "try { hits = sqFind(f, rs); }", "each message is kept or not by one decision over five facts"],
+  ["box.innerHTML = (cut.length ?", "box.innerHTML = sqBad(f) + (cut.length ?", "a filter not understood is said, not guessed"],
+  ['<span class="snip">${snip(e, q, 12)}</span></span></button>', '<span class="snip">${sqSnip(e, f)}</span></span></button>', "a result found by filters alone shows the start of its text"],
+  ['if (inp.value.trim().length < 2) { box.innerHTML = sqChips() + `<div class="empty">Type at least two letters.</div>`; return; }', 'if (!sqReady(sqParse(inp.value.trim()))) { box.innerHTML = sqChips() + sqHints(); $("#sqp", sc).innerHTML = ""; return; }', "an empty search shows the filters, each one press away"],
+  ['No messages match.</div>`); };', 'No messages match.</div>`); const h0 = box.querySelector("[data-hit]"); if (h0) sqShow(sc, h0); else $("#sqp", sc).innerHTML = ""; };', "the preview starts on the newest message found"],
+  ['sc.addEventListener("click", e => { let b = e.target.closest("[data-scope]");', 'sc.addEventListener("focusin", e => sqShow(sc, e.target)); sc.addEventListener("mouseover", e => sqShow(sc, e.target));\n    sc.addEventListener("click", e => { let b = e.target.closest("[data-sqf]"); if (b) { inp.value = (inp.value.trim() + " " + b.dataset.sqf).trimStart(); inp.focus(); lim = 30; draw(); return; }\n      b = e.target.closest("[data-scope]");', "a filter is added by pressing it; the preview follows the pointer and the focus"],
+  ["inp.oninput = () => { lim = 30; draw(); }; draw();", "inp.oninput = () => { lim = 30; draw(); }; draw(); if (!SQTABLE) sqLoad().then(draw, draw);", "search waits for the proved rule if it is not read yet, then answers"],
   ['const HOME = HS ? "https://hologram-technologies.github.io/holo-messenger/messenger/" : document.baseURI;', "const HOME = document.baseURI;", "rules, frame and emoji are read from this folder, never an outside site"],
   ['base: "https://uor-foundation.github.io/uor-comms/engine/" };', 'base: new URL("../engine/", document.baseURI).href };', "the engine is carried here, pinned and checked, not fetched from a public site"],
   ["function qRoom() { if (QR) return QR;", "function qRoom() { return null; if (QR) return QR;", "the page's own Q chat posted questions in clear to a server; Q is the frame's"],
@@ -36,7 +50,7 @@ const PATCHES = [
   ['const PRFRAME = "9dc2d87334821dc739e34545b4a845ffd25987b702987503d1282761a47e5813"', () => `const PRFRAME = ${JSON.stringify(FRAME)}`, "pinned to the frame this checkout built (shell/frame/published/current.json)"],
   ["function welcome() {   // the first screen of a browser with no identity\n", "function welcome() {   // the first screen of a browser with no identity\n  if (hologramPerson()) return engineStart();   // signed in to Hologram on this origin: nothing to create, no screen\n", "signed in to Hologram is signed in to Messenger: no welcome step"],
   ["function askName() {", 'function askName() { const hp = hologramPerson(); if (hp && hp.name && hologramBound() && !S.holoNamed) { S.holoNamed = 1; if (setName("me", hp.name)) return firstRun(); } if (hp && !hologramBound() && !S.holoTold) { S.holoTold = 1; toastMsg("Not your Hologram account yet", "This chat identity was made in this browser and is not the one your Hologram account holds. Your account name is not used.", [["OK", () => {}]], 0); }', "the name is the Hologram account's: no name step"],
-  ['if (!EN.meta.get("noticed")) return notice();', 'if (!EN.meta.get("noticed")) { engMeta("noticed", 1); toastMsg("Before you start", "Messages go device to device, sealed. Both people must be online at the same time. A relay sets up the connection and sees your network address.", [["OK", () => {}]], 0); }', "the limits are still said once, without a screen that must be pressed through"],
+  ['if (!EN.meta.get("noticed")) return notice();', 'if (!EN.meta.get("noticed")) engMeta("noticed", 1);', "the limits are not a step: they are said under the empty view, where they stay"],
   ['if (!EN.meta.get("notifAsked") && !S.set.promptOff', 'if (false && !EN.meta.get("notifAsked") && !S.set.promptOff', "notifications are a setting (You, Notifications), not a first-run step"],
   ['"Browsers find each other through ntfy.sh, a public server, and the people you connect to and a public Google server see your network address. Both people must be online at the same time."', '"Browsers find each other through a relay. No message goes through it: it carries only the connection setup, unsealed, so it sees your network address and when you connect. So do the people you connect to, and a server that tells a device its public address. Messages then go device to device, sealed. Both people must be online at the same time."', "the notice says what this build does"],
   ["  dialog(`<header><h3>Start a chat</h3></header>", "  return engReachThen(id, who);   // opening their link is the request: no dialog; they show under the name they publish\n  dialog(`<header><h3>Start a chat</h3></header>", "opening a link starts the chat"],
@@ -74,6 +88,12 @@ const PATCHES = [
   ['u => schemeAllowed(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>` : u);', 'u => schemeAllowed(u) ? `<a href="${slot(__unesc(u))}" target="_blank" rel="noopener noreferrer">${u}</a>` : u);', "an address typed in a message reaches the link as a slot, and is checked after it is filled"],
   ['on = h !== esc(ta.value);', 'on = __slotOut(h, esc) !== esc(ta.value);', "the preview compares the text, not the markers"],
   ["rendezvous: L.tp.ntfyRendezvous(),", `rendezvous: hologramRendezvous(${JSON.stringify(RELAY)}), iceServers: [{ urls: ${JSON.stringify(STUN)} }],`, "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"],
+  ["${e.gone ? \"\" : `<button class=\"chv\" data-act=\"more\" aria-label=\"Message menu\" title=\"Menu\">${I.down}</button>`}", "", "one way to a message's menu: More in the bar over the message (or a long press), not a second arrow in the bubble"],
+  ["<p>Pick a chat to read it here.</p><div><button class=\"btn primary\" data-home>New chat</button> <button class=\"btn\" data-homegroup>New group</button></div>", "${S.rooms.some(x => !x.invite) ? \"<p>Pick a chat to read it here.</p>\" : \"\"}<div><button class=\"btn primary\" data-home>New chat</button></div><p class=\"fine\">Messages go device to device, sealed. Both people must be online at the same time. A relay sets up the connection and sees your network address.</p>", "one start: New chat, which already holds a new group, an invite and opening an invite; and the limits said where they stay"],
+  ["EN.ready ? '<button class=\"btn primary\" data-nc=\"code\">Invite someone</button><button class=\"btn\" data-nc=\"open\">Open an invite</button>' : \"\"", "\"\"", "the empty chat list does not repeat what New chat holds"],
+  ["const all = shownEv(r);", "const all = shownEv(r).filter((e, i, a) => !(e.kind === \"renamed\" && i > 0 && a[i - 1].kind === \"created\" && a[i - 1].from === e.from));", "a new group's name is set as it is made: one line says it was created, not a second that its name changed"],
+  ["async function threadSend() {", "document.addEventListener(\"keydown\", e => { if (e.key !== \"Enter\" || !e.target || e.target.id !== \"tta\") return;\n  const a = enterWith(e.isComposing || e.keyCode === 229 ? 1 : 0, touch ? 1 : 0, e.shiftKey ? 1 : 0, (isMac ? e.metaKey : e.ctrlKey) ? 1 : 0, S.set.modSend ? 1 : 0, 0);\n  if (a === 1) { e.preventDefault(); threadSend(); } });\nasync function threadSend() {", "Enter in a thread does what it does in the chat: it sends, by the same rule"],
+  ["const f = [...sc.querySelectorAll(\"[autofocus],input,button\")].find(x => x.offsetParent);", "const f = [...sc.querySelectorAll(\"[autofocus]\")].find(x => x.offsetParent) || [...sc.querySelectorAll(\"input,button\")].find(x => x.offsetParent);", "a dialog opens with the cursor where its form asks for it, not on its Close button"],
 ];
 // Hologram's relay takes one topic per stream; the engine's ntfy adapter asks for a comma-joined list.
 // The page's own policy, in the shape of the shell's (shell/index.html), as the first element of its head. Differences, each
@@ -92,9 +112,17 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // The carried sanitiser: a release's own dist/purify.min.js (name, licence and copyright in carried.json and licences/),
 // taken from the npm registry's tarball, whose sha512 matched the registry's record. Pinned here by the SHA-256 of the file;
 // the build stops if the carried file differs. The page loads it before its own script and stops if it is missing.
+const RUNTIME = { version: "0.11.14", npm: "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ==" };
 const PURIFY = { version: "3.5.1", npm: "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==", sha256: "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64" };
 const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((process.env.MESSENGER_DEV_FRAMES || "").split(",").map((x) => x.trim()).filter((x) => /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/.test(x)));
-const FRAMES_JS = "var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");" + String.fromCharCode(10);
+// Talking to the window frame. Where both origins are real, a post names the frame's exact origin and a message is taken only
+// from the parent window at one of those exact origins. Inside the app's own scheme an engine may report an origin as "null";
+// there a post goes to "*" but only to the parent window, and a message is taken from the parent window whatever its origin
+// reads, because an origin that reads "null" proves nothing. What is sent is names, counts and fixed words, never a key.
+const FRAMES_JS = ["var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");",
+  'var __frameNull = location.protocol === "hologram:" && (self.origin === "null" || !!(location.ancestorOrigins && location.ancestorOrigins.length && location.ancestorOrigins[0] === "null"));',
+  'function __fromFrame(e) { return e.source === parent && parent !== window && (__frames.includes(e.origin) || (__frameNull && e.origin === "null")); }',
+  'function __toFrame(msg) { if (parent === window) return; if (__frameNull) { parent.postMessage(msg, "*"); return; } for (const o of __frames) { try { parent.postMessage(msg, o); } catch (er) {} } }', ""].join(String.fromCharCode(10));
 const TRUSTED = `
 // ONE DOOR BEGIN: the only code in this page that turns a string into elements. check-carried.mjs fails if any other part names a way to.
 const __ttTags = new Set("slot div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
@@ -209,8 +237,8 @@ function frameTell() { if (parent === window || !document.documentElement.classL
   const all = S.rooms.slice().sort((x, y) => columnSection(x) - columnSection(y) || listOrder(x, y)), ok = (r) => /^[a-z0-9.-]{1,64}$/.test(r.id);
   const rooms = all.filter(ok).slice(0, 50).map((r) => ({ id: r.id, name: String(r.name || "").slice(0, 80), section: columnSection(r) + 1, unread: unread(r), muted: muted(r) }));
   const msg = { hologramFrame: 1, type: "rooms", total: all.reduce((n, r) => n + (muted(r) ? 0 : unread(r)), 0), rooms }, text = JSON.stringify(msg);
-  if (text === frameSaid) return; frameSaid = text; for (const o of __frames) { try { parent.postMessage(msg, o); } catch (er) {} } }   // an engine may refuse a custom-scheme target as invalid (Chromium does); the others are still tried
-addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data;
+  if (text === frameSaid) return; frameSaid = text; __toFrame(msg); }   // an engine may refuse a custom-scheme target as invalid (Chromium does); the others are still tried
+addEventListener("message", (e) => { if (!__fromFrame(e)) return; const d = e.data;
   if (d && d.hologramFrame === 1 && d.type === "open" && typeof d.id === "string" && R(d.id)) openRoom(d.id); });
 // The access record of a room: who is in it and every decision about who may be, read from the room's own signed events.
 // accessDecision is a hand copy of Messenger.Record::accessDecision (model/src/Messenger/Record.lex.tex): joining, leaving,
@@ -234,7 +262,7 @@ const SCOPE = { profile: "People in your chats see your name and picture.", acco
 function youScope(t) { return SCOPE[t] ? '<p class="scopel">' + SCOPE[t] + "</p>" : ""; }
 // Inside the window frame (Hologram's): the page's column is the frame's, and Ctrl+K is the frame's Search.
 function framedHere() { return parent !== window && document.documentElement.classList.contains("framed"); }
-function framePalette() { for (const o of __frames) { try { parent.postMessage({ hologramFrame: 1, type: "palette" }, o); } catch (er) {} } }
+function framePalette() { __toFrame({ hologramFrame: 1, type: "palette" }); }
 function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.room === "string" ? L.ev.unhex(r.room) : r.room;
   const who = (h) => h === EN.me.hex ? "You" : ((Object.values(U).find((u) => u.eid === h) || {}).n || h.slice(0, 8) + "…");
   const STATUS = ["Not in the room", "Invited", "Joined", "Left", "Banned"], DID = ["joined", "left", "invited", "removed", "banned", "lifted the ban on", "", "changed the power of", "", "created the room"];
@@ -288,11 +316,19 @@ const THEME = `(() => { const root = document.documentElement, set = (t) => { if
   const TONE = { talk: "--bg", column: "--panel", card: "--raise", line: "--line", row: "--sel", rowover: "--hover", box: "--box", boxedge: "--boxedge" };
   const tones = (t, v) => { for (const k in TONE) root.style.removeProperty(TONE[k]); if (t === "light" || !v || typeof v !== "object") return;
     for (const k in TONE) { const x = v[k]; if (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x)) root.style.setProperty(TONE[k], x); } };
-  addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") { set(d.theme); tones(d.theme, d.tones); } });
+  addEventListener("message", (e) => { if (!__fromFrame(e)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") { set(d.theme); tones(d.theme, d.tones); } });
 })();
 `;
 // Hologram's look over the page's: the window frame's ground, lines, text and accent (shell/window-frame.html at 46722bf).
-const LOOK = `:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r:12px}
+const LOOK = `
+.qs .sqw{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.qs .o code{font:12px/1.4 ui-monospace,monospace;color:var(--ink2);background:var(--hover);border-radius:6px;padding:2px 6px}
+#sqp:empty{display:none} #sqp .pv b,#sqp .pv span{display:inline} #sqp .pv>div{display:block;margin-top:2px;white-space:pre-wrap}
+#sqp .pv{display:block;padding:6px 8px;border-radius:8px;overflow-wrap:anywhere;color:var(--ink2)}
+#sqp .pv.on{background:var(--sel);color:var(--ink)}
+.qs .fine{color:var(--ink2);font-size:.86em;margin:12px 8px 0}
+@media (min-width:900px){.dlg:has(.sqw){width:min(940px,94vw);max-width:none} .qs .sqw{grid-template-columns:minmax(0,1fr) 320px} #sqp{position:sticky;top:0}}
+.home .fine{color:var(--ink2);font-size:.86em;line-height:1.45;max-width:46ch;margin:20px auto 0;text-align:center}:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r:12px}
 :root.prism.dark{--bg:#191919;--panel:#1f1f1f;--raise:#262626;--ink:#e6e6e6;--ink2:#a6a6a6;--ink3:#8a8a8a;--line:#282828;--hover:#282828;--sel:#2f2f2f;--accent:#5b9dff;--accent-ink:#0d1420;--ok:#3fbf7a;--warn:#e8a33a}
 :root.prism.light{--bg:#fbfaf7;--panel:#f1efe9;--raise:#ffffff;--ink:#1b1b19;--ink2:#55534d;--ink3:#6f6c65;--line:#e2dfd6;--hover:#e9e6de;--sel:#dedad0;--accent:#2f6fde;--accent-ink:#ffffff}
 :root.prism.immersive{--panel:rgba(10,10,12,.5);--raise:rgba(30,30,34,.94);--line:rgba(255,255,255,.12)}
@@ -380,12 +416,11 @@ await rm(join(here, "view"), { recursive: true, force: true });
 await mkdir(join(here, "view"), { recursive: true });
 let pin, named;
 if (REFRESH) {
-  for (const d of ["worker-runtime", "engine", "carried"]) await rm(join(here, d), { recursive: true, force: true });
+  for (const d of ["engine", "carried"]) await rm(join(here, d), { recursive: true, force: true });
 
-  // 1. the runtime
-  const { prepareWorkerRuntime } = await mod("bootstrap/worker-runtime.mjs");
-  await prepareWorkerRuntime(here, join(src, "try", "vendor"));
-  const { blake3Hex } = await mod("try/vendor/prism-code/src/index.mjs");
+  // 1. the runtime is not refreshed from the checkout: it is prism-code at RUNTIME.version from npm, the files browser.mjs and
+  // index.mjs import at load time, copied unchanged (worker-runtime/packaging.json; check-carried.mjs --runtime-package).
+  const { blake3Hex } = await import(new URL("./worker-runtime/index.mjs", import.meta.url).href);
 
   // 2. the engine, by the page's own checker
   const { fetchEngine, pinned } = await mod("client/tests/fetch-engine.mjs");
@@ -425,6 +460,8 @@ await writeFile(join(here, "view", "messenger-theme.js"), FRAMES_JS + THEME);
 const __doorRoute = (t) => t.split(".innerHTML = ").join(".pageMarkup = ").split(".insertAdjacentHTML(").join(".addPageMarkup(");
 { const k = TRUSTED.indexOf("// ONE DOOR BEGIN"), e = TRUSTED.indexOf("// ONE DOOR END"); if (k < 0 || e < k) throw new Error("the one door is not marked"); }
 await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED.slice(0, TRUSTED.indexOf("// ONE DOOR BEGIN")) + TRUSTED.slice(TRUSTED.indexOf("// ONE DOOR BEGIN"), TRUSTED.indexOf("// ONE DOOR END")) + __doorRoute(TRUSTED.slice(TRUSTED.indexOf("// ONE DOOR END")) + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot(")));   // text put straight into a template goes in as a slot
+{ const h = await readFile(join(here, "search-rule", "search-rule.holo")), { blake3Hex } = await import(new URL("./worker-runtime/index.mjs", import.meta.url).href);
+  if (blake3Hex(new Uint8Array(h)) !== SEARCH_RULE.blake3) throw new Error("search-rule/search-rule.holo is not the pinned search rule"); await writeFile(join(here, "view", "search-rule.holo"), h); }
 { const p = await readFile(join(here, "dompurify", "purify.min.js")); if (createHash("sha256").update(p).digest("hex") !== PURIFY.sha256) throw new Error("dompurify/purify.min.js is not the pinned sanitiser release " + PURIFY.version); await writeFile(join(here, "view", "purify.min.js"), p); }
 html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="purify.min.js"></script><script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));
@@ -432,7 +469,7 @@ await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>
 const outside = [...new Set([...(html + scripts[1][1]).matchAll(/https?:\/\/[a-zA-Z0-9.-]+/g)].map((m) => m[0]))].sort();
 await writeFile(join(here, "carried.json"), JSON.stringify({ source: { repository: "Hologram-Technologies/holo-messenger", commit: "7ccd3b28cbfae4148ae02fba3a33a545fdb5e4f1", licence: "MIT OR Apache-2.0" },
   engine: { repository: "UOR-Foundation/uor-comms", ...pin, licence: "MIT OR Apache-2.0", vendored: "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)" },
-  rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
+  searchRule: { file: "search-rule/search-rule.holo", ...SEARCH_RULE, model: "search-rule/src/App.lex.tex" }, runtime: { package: "prism-code", ...RUNTIME, licence: "MIT", files: "worker-runtime/packaging.json" }, rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
 console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.slice(0, 12), hostsStillNamedInThePage: outside });
 
 // The page is served alone at an origin of its own, where only view/ is served. So view/ is made whole: the engine, the
