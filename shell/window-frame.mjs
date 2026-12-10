@@ -313,7 +313,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const id = text(m.id, 64);
     if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
       bridgeAt = m.at;
-      bridgeState.textContent = words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` · ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
+      const reason = (m.at === "unreachable" || m.at === "refused") ? text(m.reason, 200) : "";
+      // The page's own reason, set as text, says more than a fixed word when there is one.
+      bridgeState.textContent = reason || words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` · ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
       bridgeBtn.textContent = words(m.at === "off" || m.at === "unreachable" || m.at === "refused" ? "Connect an agent" : "Disconnect");
       return;
     }

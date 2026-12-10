@@ -13290,7 +13290,8 @@ ${state}`));
     const id = text3(m.id, 64);
     if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
       bridgeAt = m.at;
-      bridgeState.textContent = words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` \xB7 ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
+      const reason = m.at === "unreachable" || m.at === "refused" ? text3(m.reason, 200) : "";
+      bridgeState.textContent = reason || words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` \xB7 ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
       bridgeBtn.textContent = words(m.at === "off" || m.at === "unreachable" || m.at === "refused" ? "Connect an agent" : "Disconnect");
       return;
     }
