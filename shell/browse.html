@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'">
+<title>Hologram Browser</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font: 13px system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr auto; }
+  form { display: flex; gap: 6px; padding: 6px; }
+  button { background: #222; color: #ddd; border: 1px solid #333; border-radius: 6px; padding: 4px 10px; }
+  input { flex: 1; background: #1b1b1b; color: #eee; border: 1px solid #333; border-radius: 6px; padding: 6px 10px; }
+  iframe { border: 0; width: 100%; height: 100%; background: #fff; }
+  #said { padding: 4px 10px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+<script type="module" src="./browse.mjs"></script>
+</head>
+<body>
+<form id="bar"><button type="button" id="back" aria-label="Back">&lsaquo;</button><button type="button" id="forward" aria-label="Forward">&rsaquo;</button><input id="address" aria-label="Address" placeholder="Type a web address" autocomplete="off" spellcheck="false"></form>
+<iframe id="view" title="The page"></iframe>
+<div id="said" role="status">Type an address.</div>
+</body>
+</html>

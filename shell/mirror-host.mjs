@@ -1,0 +1,207 @@
+// mirror-host.mjs: a real browser engine on the person's own machine, whose pages Hologram shows as they are drawn.
+// node mirror-host.mjs [port] [shell dir]. It serves the shell (so the mirror view and the stream share one origin) and:
+//   GET  /mirror/stream?url=…&w=…&h=…  a stream (server-sent events) of frames: { root, nodes, url, title, at }
+//   POST /mirror/act                    { kind: "open" | "click" | "fill" | "key" | "scroll" | "back" | "forward", … }
+// The engine loads each page as the person's own browser would: its scripts run there, with its own profile (sign-ins
+// the person makes stay), under its ordinary name. Nothing here hides what it is, solves a challenge or gets past a
+// gate: a site that refuses it is shown refusing. The page as drawn is read by mirror-capture.js, cut to what may be
+// drawn (mirror-draw.mjs, from MirrorDraw.lex.tex), and every piece is a record named by the BLAKE3 label of its bytes,
+// whose children are named by theirs. A frame carries the root's name and only the pieces this viewer lacks.
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { execSync } from "node:child_process";
+import { extname, join, resolve, sep } from "node:path";
+import { homedir } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { labelOf } from "./store.mjs";
+import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
+
+const port = Number(process.argv[2] ?? 8781);
+const root = resolve(process.argv[3] ?? fileURLToPath(new URL(".", import.meta.url)));
+const profile = process.env.HOLOGRAM_MIRROR_PROFILE ?? join(homedir(), ".hologram", "mirror-profile");
+const playwright = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs")).href);
+const capture = await readFile(new URL("./mirror-capture.js", import.meta.url), "utf8");
+const enc = new TextEncoder();
+const TYPES = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".holo": "application/octet-stream" };
+const EVERY_MS = 40; // how often the engine is asked whether the page changed
+const stat = { frames: 0, pieces: 0, bytes: 0, captureMs: 0, nameMs: 0 };
+
+// ---- naming: a record's label is BLAKE3 of its JSON; the same record always has the same name, and is named once.
+const named = new Map(); // json -> label
+const pieces = new Map(); // label -> json
+function name(record) {
+  const json = JSON.stringify(record);
+  let label = named.get(json);
+  if (!label) { label = labelOf(enc.encode(json)); named.set(json, label); pieces.set(label, { json, kids: record[0] === "d" ? (record[1] ? [record[1]] : []) : record[0] === "e" ? [...record[3], ...(record[4] ? record[4][1] : [])] : [] }); }
+  return label;
+}
+
+// The engine's records by node number, and each node's drawn name, kept between frames. A changed node loses its
+// name and so do the nodes above it; everything else keeps the name it had, so a frame is named in time proportional
+// to what changed. A node the rule table leaves out has no name (null).
+const recs = new Map(); // id -> engine record
+const up = new Map(); // id -> parent id
+const drawn = new Map(); // id -> label | null
+let pageUrl = "about:blank";
+let adopted = [];
+function forget(id) { for (let i = id; i !== undefined && drawn.has(i); i = up.get(i)) drawn.delete(i); }
+function take(got) {
+  if (got.full) { recs.clear(); up.clear(); drawn.clear(); }
+  pageUrl = got.url;
+  if (got.adopted) adopted = got.adopted;
+  for (const [key, rec] of Object.entries(got.changed)) {
+    const id = Number(key);
+    forget(id);
+    recs.set(id, rec);
+    if (rec[0] === "e") { for (const k of rec[3]) up.set(k, id); if (rec[4]) for (const k of rec[4][1]) up.set(k, id); }
+  }
+}
+// The drawn children of a node: its children that the rules keep, in order (a placeholder counts; a dropped node not).
+const drawnKids = (ids) => ids.filter((k) => labelFor(k) !== null);
+function labelFor(id) {
+  if (drawn.has(id)) return drawn.get(id);
+  const rec = recs.get(id);
+  let label = null;
+  if (!rec) label = null;
+  else if (rec[0] === "t") label = name(["t", rec[1]]);
+  else {
+    const [, tag, attrs, kids, shadow, css] = rec;
+    const verdict = drawNode(nodeKind(tag, attrs));
+    if (verdict === 2) {
+      const src = attrs.find(([k]) => k === "src")?.[1] ?? "";
+      const size = attrs.filter(([k]) => k === "width" || k === "height" || k === "style" || k === "class");
+      label = name(["e", "div", [["data-holo-frame", src], ...size], []]);
+    } else if (verdict === 0) {
+      const kept = attrs.filter(([k, v]) => keepAttr(attrKind(k, v)) === 0);
+      const children = tag === "style" ? [name(["t", css ?? ""])] : drawnKids(kids).map(labelFor);
+      // The page's own address as the base for what its inline styles name, last in the head so no path moves.
+      if (tag === "head") children.push(name(["e", "base", [["href", pageUrl]], []]));
+      const out = ["e", tag, kept, children];
+      if (shadow) out.push(["s", drawnKids(shadow[1]).map(labelFor), shadow[2]]);
+      label = name(out);
+    }
+  }
+  drawn.set(id, label);
+  return label;
+}
+// A drawn path (child indexes, "s" for a shadow root) to the engine's node number.
+function idAt(path, rootId) {
+  let id = rootId;
+  const steps = path === "" ? [] : path.split(".");
+  for (let i = 0; i < steps.length && id !== undefined; i += 1) {
+    const rec = recs.get(id);
+    if (!rec || rec[0] !== "e") return null;
+    if (steps[i] === "s") { if (!rec[4]) return null; id = drawnKids(rec[4][1])[Number(steps[i + 1])]; i += 1; }
+    else id = drawnKids(rec[3])[Number(steps[i])];
+  }
+  return id ?? null;
+}
+
+// ---- the engine
+await mkdir(profile, { recursive: true });
+const context = await playwright.chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 1280, height: 800 } });
+await context.addInitScript(capture);
+const page = context.pages()[0] ?? (await context.newPage());
+// Text the parser adds to a node it already made is not reported as a change: once the document is parsed and once
+// it has loaded, the whole page is read again (unchanged parts keep their names, so the frame carries only what differs).
+for (const e of ["domcontentloaded", "load"]) page.on(e, () => setTimeout(() => look(true), 0));
+let current = { root: null, rootId: null, url: "about:blank", title: "", at: 0 };
+const viewers = new Set();
+
+async function look(force = false) {
+  const t0 = performance.now();
+  let got;
+  try { got = await page.evaluate((f) => (window.__holoCapture ? window.__holoCapture(f) : null), force); } catch { return; }
+  if (!got?.changed) return;
+  const t1 = performance.now();
+  take(got);
+  const top = labelFor(got.root);
+  const r = name(["d", top, adopted]);
+  const t2 = performance.now();
+  stat.captureMs = t1 - t0; stat.nameMs = t2 - t1; stat.changed = Object.keys(got.changed).length;
+  if (r === current.root && got.url === current.url) return;
+  current = { root: r, rootId: got.root, url: got.url, title: got.title, at: Date.now() };
+  for (const v of viewers) send(v);
+}
+
+// Only the pieces under the root this viewer does not hold yet.
+function send(viewer) {
+  const nodes = {};
+  const stack = [current.root];
+  while (stack.length) {
+    const label = stack.pop();
+    if (viewer.held.has(label)) continue;
+    viewer.held.add(label);
+    const piece = pieces.get(label);
+    nodes[label] = piece.json;
+    stack.push(...piece.kids);
+  }
+  const frame = JSON.stringify({ root: current.root, nodes, url: current.url, title: current.title, at: current.at, captureMs: +stat.captureMs.toFixed(1), nameMs: +stat.nameMs.toFixed(1), changed: stat.changed });
+  stat.frames += 1; stat.pieces += Object.keys(nodes).length; stat.bytes += frame.length;
+  viewer.res.write(`data: ${frame}\n\n`);
+}
+
+let looking = false;
+setInterval(async () => { if (looking || !viewers.size) return; looking = true; try { await look(); } finally { looking = false; } }, EVERY_MS);
+
+const https = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : null; } catch { return null; } };
+async function open(url) {
+  const to = https(url);
+  if (!to) throw Object.assign(new Error("only a web address opens"), { status: 400 });
+  await page.goto(to, { waitUntil: "commit", timeout: 30000 });
+}
+async function element(drawnPath) {
+  const id = idAt(drawnPath, current.rootId);
+  if (id === null) return null;
+  const handle = await page.evaluateHandle((i) => (window.__holoNode ? window.__holoNode(i) : null), id);
+  return handle.asElement();
+}
+async function act(a) {
+  switch (a.kind) {
+    case "open": return open(a.url);
+    case "back": return page.goBack({ waitUntil: "commit" }).catch(() => null);
+    case "forward": return page.goForward({ waitUntil: "commit" }).catch(() => null);
+    case "scroll": return page.evaluate(([x, y]) => scrollTo(x, y), [Number(a.x) || 0, Number(a.y) || 0]);
+    case "key": return page.keyboard.press(String(a.key));
+    case "size": return page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) });
+    case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
+    case "fill": { const el = await element(a.path); if (!el) return null; return el.fill(String(a.value ?? ""), { timeout: 3000 }).catch(() => null); }
+    default: throw Object.assign(new Error("not an act"), { status: 400 });
+  }
+}
+
+// ---- the server
+const server = createServer(async (req, res) => {
+  const u = new URL(req.url, `http://127.0.0.1:${port}`);
+  try {
+    if (u.pathname === "/mirror/stream") {
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+      const viewer = { res, held: new Set() };
+      viewers.add(viewer);
+      req.on("close", () => viewers.delete(viewer));
+      const w = Number(u.searchParams.get("w")), h = Number(u.searchParams.get("h"));
+      if (w && h) await act({ kind: "size", w, h });
+      const want = u.searchParams.get("url");
+      if (want && https(want) && want !== current.url) await open(want).catch((e) => res.write(`event: refused\ndata: ${JSON.stringify(String(e.message))}\n\n`));
+      else if (current.root) send(viewer);
+      await look(true);
+      return;
+    }
+    if (u.pathname === "/mirror/act" && req.method === "POST") {
+      let body = "";
+      for await (const c of req) body += c;
+      await act(JSON.parse(body || "{}"));
+      setTimeout(() => look(), 0);
+      res.writeHead(204).end();
+      return;
+    }
+    if (u.pathname === "/mirror/stat") { res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ...stat, named: pieces.size, url: current.url })); return; }
+    const path = resolve(join(root, decodeURIComponent(u.pathname === "/" ? "/index.html" : u.pathname)));
+    if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    const bytes = await readFile(path);
+    res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream", "cache-control": "no-cache" }).end(bytes);
+  } catch (error) {
+    if (!res.headersSent) res.writeHead(error?.status ?? (error?.code === "ENOENT" ? 404 : 500)).end(String(error?.message ?? error));
+  }
+});
+server.listen(port, "127.0.0.1", () => console.log(`mirror host on http://127.0.0.1:${port}/ (engine profile ${profile})`));

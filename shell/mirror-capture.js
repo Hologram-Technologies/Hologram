@@ -1,0 +1,74 @@
+// mirror-capture.js: runs inside the page a real browser engine has loaded (mirror-host.mjs injects it), and reports
+// the page as it is drawn, as records keyed by a number per node: an element's record names its children by their
+// numbers. After the first report only the nodes that changed are read again and sent, so a change costs what it
+// touches, not the size of the page. It reads only; it changes nothing the page sees, and it sends nothing itself.
+// What a mirrored page may draw is decided on the host (mirror-draw.mjs, from MirrorDraw.lex.tex).
+(() => {
+  if (window.__holoCapture) return;
+  let next = 1;
+  const idOf = new WeakMap();
+  const nodeOf = new Map(); // id -> WeakRef(node)
+  let dirty = new Set();
+  let full = true;
+  const id = (n) => { let i = idOf.get(n); if (!i) { i = next++; idOf.set(n, i); nodeOf.set(i, new WeakRef(n)); dirty.add(n); } return i; };
+  const owner = (n) => (n instanceof ShadowRoot ? n.host : n);
+  const observer = new MutationObserver((records) => { for (const r of records) dirty.add(owner(r.target)); });
+  const watch = (root) => { try { observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true }); } catch {} };
+  const touch = (event) => { const t = event.composedPath?.()[0] ?? event.target; if (t && t.nodeType === 1) dirty.add(t); };
+  for (const e of ["load", "input", "change"]) addEventListener(e, touch, true);
+  // Rules a script inserts into a sheet change no node; the sheet's node is read again when they change.
+  for (const m of ["insertRule", "deleteRule", "replace", "replaceSync"]) {
+    const was = CSSStyleSheet.prototype[m];
+    if (typeof was !== "function") continue;
+    CSSStyleSheet.prototype[m] = function (...args) { const out = was.apply(this, args); if (this.ownerNode) dirty.add(this.ownerNode); else sheetsChanged = true; return out; };
+  }
+  let sheetsChanged = true;
+  // The document itself is watched from the first moment, so what the parser adds streams while the page loads.
+  watch(document);
+
+  const abs = (v) => { try { return new URL(v, document.baseURI).href; } catch { return v; } };
+  const URL_ATTRS = new Set(["href", "src", "poster", "action", "background", "data"]);
+  const rulesOf = (sheet) => { try { return [...sheet.cssRules].map((r) => r.cssText).join("\n"); } catch { return null; } };
+  const kidsOf = (list) => [...list].filter((c) => c.nodeType === 1 || c.nodeType === 3);
+
+  function record(n) {
+    if (n.nodeType === 3) return ["t", n.data];
+    const tag = n.localName;
+    const attrs = [];
+    for (const a of n.attributes) {
+      let v = a.value;
+      if (URL_ATTRS.has(a.name) && v && !v.startsWith("#") && !v.startsWith("data:")) v = abs(v);
+      else if (a.name === "srcset") v = v.split(",").map((s) => { const [u, ...rest] = s.trim().split(/\s+/); return [abs(u), ...rest].join(" "); }).join(", ");
+      attrs.push([a.name, v]);
+    }
+    if (tag === "img" && n.currentSrc) { const i = attrs.findIndex(([k]) => k === "src"); if (i >= 0) attrs[i] = ["src", n.currentSrc]; else attrs.push(["src", n.currentSrc]); }
+    if ((tag === "input" || tag === "textarea") && n.type !== "password" && typeof n.value === "string") attrs.push(["value", n.value]);
+    if (tag === "input" && (n.type === "checkbox" || n.type === "radio") && n.checked) attrs.push(["checked", ""]);
+    if (tag === "style") return ["e", tag, attrs, [], null, (n.sheet && rulesOf(n.sheet)) ?? n.textContent];
+    const out = ["e", tag, attrs, kidsOf(n.childNodes).map(id), null];
+    if (n.shadowRoot) {
+      if (!idOf.has(n.shadowRoot)) { idOf.set(n.shadowRoot, -1); watch(n.shadowRoot); }
+      out[4] = ["s", kidsOf(n.shadowRoot.childNodes).map(id), (n.shadowRoot.adoptedStyleSheets ?? []).map(rulesOf).filter(Boolean)];
+    }
+    return out;
+  }
+
+  window.__holoCapture = (force = false) => {
+    const d = document.documentElement;
+    if (!d) return null;
+    if (force) { full = true; dirty = new Set([d]); for (const i of [...nodeOf.keys()]) { const n = nodeOf.get(i).deref(); if (n) dirty.add(n); else nodeOf.delete(i); } }
+    if (!dirty.size && !sheetsChanged) return null;
+    const changed = {};
+    const root = id(d);
+    while (dirty.size) {
+      const batch = dirty;
+      dirty = new Set();
+      for (const n of batch) if (n.isConnected || n === d) changed[id(n)] = record(n);
+    }
+    const out = { full, root, changed, url: location.href, title: document.title };
+    if (sheetsChanged) { out.adopted = (document.adoptedStyleSheets ?? []).map(rulesOf).filter(Boolean); sheetsChanged = false; }
+    full = false;
+    return out;
+  };
+  window.__holoNode = (i) => nodeOf.get(i)?.deref() ?? null;
+})();
