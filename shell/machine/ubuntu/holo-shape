@@ -1,9 +1,14 @@
 #!/bin/sh
-# The machine's screen changed shape: a running session follows it without restarting. holo-session chooses Plasma
+# The viewer's shape, phone or desktop: a running session follows it without restarting. holo-session chooses Plasma
 # Mobile or the desktop only when the session starts, and a machine woken from its snapshot keeps the session it slept
 # in, so a phone that views a machine that slept as a desktop needs this.
 #
-# Portrait, or a short side under 800 pixels, is a touch screen held as a phone: KWin's tablet mode on (Plasma's own
+# `holo-shape phone|desktop` is how the host sets it, the way it sets `holo-scale N`: the rule that decides a viewer's
+# shape lives in Hologram's phone frame model (LexLean), the one place that knows the viewer, and is not repeated
+# here; this script only sets what it is told. With no argument (udev when the screen changes, holo-shape.rules, and
+# login, holo-scale.desktop) it falls back to guessing from the screen: portrait, or a short side under 800 pixels.
+#
+# A phone is a touch screen held as one: KWin's tablet mode on (Plasma's own
 # switch: touch-sized controls, on-screen keyboard, maximised windows) and Plasma Mobile's convergence mode off.
 # Anything else is a desktop: tablet mode off, convergence on, so Plasma Mobile draws windows and a panel as Plasma's
 # desktop does. Nothing is restarted, nothing installed.
@@ -14,11 +19,18 @@
 command -v startplasmamobile >/dev/null || [ -n "$HOLO_DRY" ] || exit 0
 choice=$(cat /etc/holo/shell 2>/dev/null | tr -d ' \n')
 [ "$choice" = mobile ] || [ "$choice" = desktop ] && [ -z "$HOLO_DRY" ] && exit 0
-mode=${HOLO_MODE:-$(cat /sys/class/drm/card*-Virtual-*/modes 2>/dev/null | head -n 1)}
-w=${mode%%x*}; h=${mode#*x}
-[ "${w:-0}" -gt 0 ] 2>/dev/null && [ "${h:-0}" -gt 0 ] 2>/dev/null || exit 0
-short=$w; [ "$h" -lt "$short" ] && short=$h
-if [ "$h" -gt "$w" ] || [ "$short" -lt 800 ]; then tablet=on; convergence=false; else tablet=off; convergence=true; fi
+case "$1" in
+  phone) shape=phone; mode=told ;;
+  desktop) shape=desktop; mode=told ;;
+  "")
+    mode=${HOLO_MODE:-$(cat /sys/class/drm/card*-Virtual-*/modes 2>/dev/null | head -n 1)}
+    w=${mode%%x*}; h=${mode#*x}
+    [ "${w:-0}" -gt 0 ] 2>/dev/null && [ "${h:-0}" -gt 0 ] 2>/dev/null || exit 0
+    short=$w; [ "$h" -lt "$short" ] && short=$h
+    if [ "$h" -gt "$w" ] || [ "$short" -lt 800 ]; then shape=phone; else shape=desktop; fi ;;
+  *) echo "holo-shape: phone or desktop, not $1" >&2; exit 2 ;;
+esac
+if [ "$shape" = phone ]; then tablet=on; convergence=false; else tablet=off; convergence=true; fi
 if [ -n "$HOLO_DRY" ]; then echo "holo-shape: $mode tablet=$tablet convergence=$convergence"; exit 0; fi
 as_holo() { if [ "$(id -u)" = 0 ]; then runuser -u holo -- sh -c "$(declare_run)"; else sh -c "$(declare_run)"; fi; }
 declare_run() {
