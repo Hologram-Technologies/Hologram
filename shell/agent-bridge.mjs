@@ -18,13 +18,33 @@ const coded = (code, message) => Object.assign(new Error(message), { code });
  * `tools()` gives the agent's tools (agentTools) or null while there is no agent; `skill()` the pinned Prism skill's
  * files or null; `socket(url)` opens a WebSocket. Gives:
  *   connect(port, { approve, confirm })   approve(fingerprint) is the person's answer: null, or { allowed: "read" |
- *                                "write" | "network" }; confirm(fingerprint, { tool, args }) is their yes or no to
- *                                one call the tool word answered ask
+ *                                "write" | "network" }; confirm(fingerprint, { tool, args, always? | once? }) is their
+ *                                yes or no to one call the tool word answered ask: true, false, or { ok, always }
+ *   pairings()                   the pairings kept on this device: [{ fp, allowed, controls, unasked, rules }]
+ *   forget(fp)                   drops one pairing and its rules, as Disconnect does: that key is asked about again
  *   close()                      ends the connection; the pairing ends with it
  *   state()                      { at: "off" | "connecting" | "unreachable" | "pairing" | "paired" | "refused", port?, bridge?, allowed?, reason? }
  *   onState(listener)            told each state as it is reached; gives the remover
  */
-export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSocket(url) }) {
+/**
+ * The pairings kept on this device, by the bridge key's fingerprint: what the person allowed it (class, scope,
+ * controls, unasked) and their "Always allow" rules, so a reload or a reconnect of the same key needs no card. Kept
+ * in localStorage when there is one, else for this page only. A record holds no secret: a public key and a grant.
+ */
+const PAIRINGS = "holo.agent-pairings/1";
+export function keptPairings(storage = globalThis.localStorage ?? null) {
+  const memory = new Map();
+  const read = () => { try { const v = JSON.parse(storage?.getItem(PAIRINGS) ?? "null"); if (v && typeof v === "object") return new Map(Object.entries(v)); } catch { /* memory */ } return new Map(memory); };
+  const write = (all) => { memory.clear(); for (const [k, v] of all) memory.set(k, v); try { storage?.setItem(PAIRINGS, JSON.stringify(Object.fromEntries(all))); } catch { /* memory only */ } };
+  return {
+    get: async (fp) => read().get(fp),
+    set: async (fp, value) => { const all = read(); all.set(fp, value); write(all); },
+    list: () => [...read().values()],
+    forget: (fp) => { const all = read(); const had = all.delete(fp); write(all); return had; },
+  };
+}
+
+export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSocket(url), pairings: kept = keptPairings() }) {
   let state = Object.freeze({ at: "off" });
   let live = null;
   const heard = new Set();
@@ -44,16 +64,15 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
     if (!held) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
     close();
     set({ at: "connecting", port: at });
-    const pairings = new Map();
     let allowed = null;
     const tab = mcpTab({
       kernels, tools: held, keys: await newKeyPair(), skill,
-      pairings: { get: async (fp) => pairings.get(fp), set: async (fp, value) => { pairings.set(fp, value); } },
+      pairings: kept,
       // The person's own answer, and nothing else, makes a pairing: the bridge's key is shown first, in full.
       approve: async (fp) => { set({ at: "pairing", port: at, bridge: fp }); const answer = await approve(fp); allowed = answer?.allowed ?? null; return answer; },
       // One call the tool word answered ask (a command in the machine after the session read what it cannot trust):
       // the person's yes is for that call alone. With no one to ask it stays unasked and does not run.
-      confirm: confirm ? async (fp, call) => (await confirm(fp, call)) === true : null,
+      confirm: confirm ? async (fp, call) => { const said = await confirm(fp, call); return said === true || said?.ok === true ? { ok: true, always: said?.always === true } : false; } : null,
     });
     // This machine only: the address is made here from a number, never taken from anyone.
     const ws = socket(`ws://127.0.0.1:${at}`);
@@ -76,5 +95,8 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
     });
   }
 
-  return Object.freeze({ connect, close, state: () => state, onState: (listener) => { heard.add(listener); return () => heard.delete(listener); } });
+  const pairings = () => kept.list().map(({ fp, allowed: a, scope, controls, unasked, rules, live }) => ({ fp, allowed: a, scope, controls: controls === true, unasked: unasked === true, rules: Array.isArray(rules) ? rules : [], live: live !== false }));
+  // Disconnect: the pairing and its rules are dropped, and the connection to that key ends with them.
+  const forget = (fp) => { const had = kept.forget(String(fp)); if (had && state.bridge === fp) close(); return had; };
+  return Object.freeze({ connect, close, pairings, forget, state: () => state, onState: (listener) => { heard.add(listener); return () => heard.delete(listener); } });
 }

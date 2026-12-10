@@ -34,6 +34,8 @@ definition{name: execConsentNone, parameters: [], result: Nat, body: 0}
 
 definition{name: execConsentFresh, parameters: [], result: Nat, body: 1}
 
+definition{name: execConsentStanding, parameters: [], result: Nat, body: 2}
+
 definition{name: execAnswerRun, parameters: [], result: Nat, body: 0}
 
 definition{name: execAnswerAsk, parameters: [], result: Nat, body: 1}
@@ -103,7 +105,7 @@ definition{
   name: execParseConsent,
   parameters: [value : Bytes],
   result: (Option Nat),
-  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (execConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (execConsentFresh)) else (ctor Option.none [Nat])))
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (execConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (execConsentFresh)) else (if (prim equal value 0x7374616e64696e67 : Bool) then (ctor Option.some [Nat] (execConsentStanding)) else (ctor Option.none [Nat]))))
 }
 
 definition{
@@ -213,25 +215,32 @@ definition{
   name: execRule4,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: ((project request mode) =? (execModeAsk))
+  body: ((project request consent) =? (execConsentStanding))
 }
 
 definition{
   name: execRule5,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: ((project request mode) =? (execModeEverything))
+  body: ((project request mode) =? (execModeAsk))
 }
 
 definition{
   name: execRule6,
   parameters: [request : ExecRequest],
   result: Bool,
-  body: ((project request listed) =? (execListedYes))
+  body: ((project request mode) =? (execModeEverything))
 }
 
 definition{
   name: execRule7,
+  parameters: [request : ExecRequest],
+  result: Bool,
+  body: ((project request listed) =? (execListedYes))
+}
+
+definition{
+  name: execRule8,
   parameters: [request : ExecRequest],
   result: Bool,
   body: (((project request mode) =? (execModeAuto)) && ((project request network) =? (execNetworkNo)))
@@ -241,7 +250,7 @@ definition{
   name: execJudge,
   parameters: [request : ExecRequest],
   result: Nat,
-  body: (if (execRule1 request) then (execAnswerRefuse) else (if (execRule2 request) then (execAnswerRun) else (if (execRule3 request) then (execAnswerAsk) else (if (execRule4 request) then (execAnswerAsk) else (if (execRule5 request) then (execAnswerRun) else (if (execRule6 request) then (execAnswerRun) else (if (execRule7 request) then (execAnswerRun) else (execAnswerAsk))))))))
+  body: (if (execRule1 request) then (execAnswerRefuse) else (if (execRule2 request) then (execAnswerRun) else (if (execRule3 request) then (execAnswerAsk) else (if (execRule4 request) then (execAnswerRun) else (if (execRule5 request) then (execAnswerAsk) else (if (execRule6 request) then (execAnswerRun) else (if (execRule7 request) then (execAnswerRun) else (if (execRule8 request) then (execAnswerRun) else (execAnswerAsk)))))))))
 }
 
 definition{

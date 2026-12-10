@@ -27159,6 +27159,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     }
     return candidates.get(path);
   };
+  const standingOf = (caller, c) => caller.consent?.has?.(c.id) ? "fresh" : caller.standing?.has?.(c.id) ? "standing" : "none";
   async function runOne(name, input, yes2 = false) {
     const own = pluginTools.get(name);
     if (own) {
@@ -27341,13 +27342,13 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       }
       const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
       if (answers[i] === "ok" && effectOf(c.name) === "control") {
-        const said3 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        const said3 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said3 === "run" ? "ok" : said3 === "ask" ? "ask" : `exec ${said3}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said2 === "run" ? "ok" : said2 === "ask" ? "ask" : `exec ${said2}`;
     }
     const out = [];

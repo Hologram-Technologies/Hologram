@@ -121,7 +121,7 @@ id = "HK-30"
 level = "build"
 suite = "holospace"
 statement = "An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, or in auto mode when it stays off the network; never on the network after untrusted content without the person's yes; otherwise it waits for the person"
-theorems = ["HolospaceExecProofs.execInv001Holds", "HolospaceExecProofs.execInv002Holds", "HolospaceExecProofs.execInv003Holds", "HolospaceExecProofs.execInv004Holds", "HolospaceExecProofs.execInv005Holds", "HolospaceExecProofs.execInv006Holds", "HolospaceExecProofs.execInv007Holds"]
+theorems = ["HolospaceExecProofs.execInv001Holds", "HolospaceExecProofs.execInv002Holds", "HolospaceExecProofs.execInv003Holds", "HolospaceExecProofs.execInv004Holds", "HolospaceExecProofs.execInv005Holds", "HolospaceExecProofs.execInv006Holds", "HolospaceExecProofs.execInv007Holds", "HolospaceExecProofs.execInv008Holds"]
 
 [[id]]
 id = "HK-31"

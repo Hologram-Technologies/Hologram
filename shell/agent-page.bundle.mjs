@@ -5393,9 +5393,9 @@ var init_verify = __esm({
           const eku = signer.extensions.get(der.OID.EXTENDED_KEY_USAGE);
           const purposes = eku ? der.children(der.parse(eku.value)).map(der.oid) : [];
           if (!purposes.includes(der.OID.TIME_STAMPING)) return { problem: "the signing certificate is not for time stamping" };
-          const covered = attributes.tlv.slice();
-          covered[0] = 49;
-          if (!await verifySignature(subtle, signer.spki, signatureAlgorithm, digestAlgorithm, covered, signatureBytes)) {
+          const covered2 = attributes.tlv.slice();
+          covered2[0] = 49;
+          if (!await verifySignature(subtle, signer.spki, signatureAlgorithm, digestAlgorithm, covered2, signatureBytes)) {
             return { problem: "the timestamp signature does not verify" };
           }
         } catch (error) {
@@ -15402,6 +15402,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     }
     return candidates.get(path);
   };
+  const standingOf = (caller, c) => caller.consent?.has?.(c.id) ? "fresh" : caller.standing?.has?.(c.id) ? "standing" : "none";
   async function runOne(name, input, yes = false) {
     const own = pluginTools.get(name);
     if (own) {
@@ -15584,13 +15585,13 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       }
       const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
       if (answers[i] === "ok" && effectOf(c.name) === "control") {
-        const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said2 === "run" ? "ok" : said2 === "ask" ? "ask" : `exec ${said2}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];
@@ -18246,6 +18247,53 @@ async function verify3(publicKey, kind, body2, signature, crypto2 = globalThis.c
 
 // agent-mcp.mjs
 init_store();
+
+// agent-always.mjs
+var COMMANDS = /* @__PURE__ */ new Set(["run_command", "machine.run"]);
+var CONTROL2 = /* @__PURE__ */ new Set(["machine.type", "machine.key", "machine.point"]);
+var PRIVILEGE = /* @__PURE__ */ new Set(["sudo", "su", "doas", "pkexec", "run0"]);
+var SHELLS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "dash", "fish", "ksh", "eval", "source", ".", "exec", "xargs", "env", "nohup", "timeout", "nice"]);
+var SUBCOMMANDS = /* @__PURE__ */ new Set(["git", "npm", "npx", "pnpm", "yarn", "apt", "apt-get", "dnf", "apk", "pip", "pip3", "cargo", "go", "docker", "podman", "kubectl", "systemctl", "flatpak", "snap", "prism-code", "lake"]);
+var RULES_MOST = 64;
+function partsOf2(command) {
+  const text2 = String(command ?? "");
+  if (text2.trim() === "" || /\$\(|`/.test(text2)) return null;
+  const parts = text2.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
+  for (const words of parts) {
+    const first = words[0];
+    if (PRIVILEGE.has(first) || SHELLS.has(first) || /=/.test(first)) return null;
+  }
+  return parts.length ? parts : null;
+}
+var prefixOf2 = (words) => (SUBCOMMANDS.has(words[0]) && /^[a-z][a-z0-9-]*$/.test(words[1] ?? "") ? words.slice(0, 2) : words.slice(0, 1)).join(" ");
+function rulesFor2(tool, args = {}) {
+  if (CONTROL2.has(tool)) return [{ tool }];
+  if (!COMMANDS.has(tool)) return null;
+  const parts = partsOf2(args?.command);
+  if (!parts) return null;
+  return [...new Set(parts.map(prefixOf2))].map((prefix) => ({ tool, prefix }));
+}
+function covered(rules, tool, args = {}) {
+  const mine = (Array.isArray(rules) ? rules : []).filter((r) => r?.tool === tool);
+  if (!mine.length) return false;
+  if (CONTROL2.has(tool)) return true;
+  if (!COMMANDS.has(tool)) return false;
+  const parts = partsOf2(args?.command);
+  if (!parts) return false;
+  return parts.every((words) => mine.some((r) => typeof r.prefix === "string" && r.prefix.split(" ").every((w, i) => words[i] === w)));
+}
+var withRules = (rules, more) => {
+  const all = [...Array.isArray(rules) ? rules : [], ...more];
+  const seen = /* @__PURE__ */ new Set();
+  return all.filter((r) => {
+    const k = `${r.tool} ${r.prefix ?? ""}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).slice(-RULES_MOST);
+};
+
+// agent-mcp.mjs
 var dec24 = new TextDecoder();
 var grantOf2 = (record) => ({ controls: record.controls === true, ...record.unasked === true ? { mode: "everything" } : {} });
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null, confirm = null }) {
@@ -18330,28 +18378,20 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           await reply("skill", { id: body2.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec24.decode(bytes)])) } : null });
           return;
         }
-        const [out] = await tools.call([{ id: String(body2.id), name: body2.tool, input: body2.args }], {
-          granted: true,
-          live: current.live,
-          signed: true,
-          bound: true,
-          scope: current.scope === "all" ? "all" : new Set(current.scope),
-          allowed: current.allowed,
-          consent: /* @__PURE__ */ new Set(),
-          ...grantOf2(current)
-        });
-        let answered = out;
-        if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body2.tool, args: body2.args }) === true) {
-          [answered] = await tools.call([{ id: String(body2.id), name: body2.tool, input: body2.args }], {
-            granted: true,
-            live: current.live,
-            signed: true,
-            bound: true,
-            scope: current.scope === "all" ? "all" : new Set(current.scope),
-            allowed: current.allowed,
-            consent: /* @__PURE__ */ new Set([String(body2.id)]),
-            ...grantOf2(current)
-          });
+        const id = String(body2.id);
+        const call = [{ id, name: body2.tool, input: body2.args }];
+        const as = (extra) => ({ granted: true, live: current.live, signed: true, bound: true, scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: /* @__PURE__ */ new Set(), ...grantOf2(current), ...extra });
+        const asks = (r) => r.answer === "ask" || r.result?.answer === "ask";
+        const onceOnly = (r) => r.result?.once === true;
+        let [answered] = await tools.call(call, as({}));
+        if (asks(answered) && !onceOnly(answered) && covered(current.rules, body2.tool, body2.args)) [answered] = await tools.call(call, as({ standing: /* @__PURE__ */ new Set([id]) }));
+        if (asks(answered) && confirm) {
+          const rules = onceOnly(answered) ? null : rulesFor2(body2.tool, body2.args);
+          const said = await confirm(paired.fp, { tool: body2.tool, args: body2.args, ...rules ? { always: rules } : { once: true } });
+          if (said === true || said?.ok === true) {
+            if (said?.always === true && rules) await pairings.set(paired.fp, { ...current, rules: withRules(current.rules, rules) });
+            [answered] = await tools.call(call, as({ consent: /* @__PURE__ */ new Set([id]) }));
+          }
         }
         await reply("result", { id: body2.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
       } catch (error) {
@@ -18370,7 +18410,42 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
 
 // agent-bridge.mjs
 var coded = (code, message) => Object.assign(new Error(message), { code });
-function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSocket(url) }) {
+var PAIRINGS = "holo.agent-pairings/1";
+function keptPairings(storage = globalThis.localStorage ?? null) {
+  const memory = /* @__PURE__ */ new Map();
+  const read = () => {
+    try {
+      const v = JSON.parse(storage?.getItem(PAIRINGS) ?? "null");
+      if (v && typeof v === "object") return new Map(Object.entries(v));
+    } catch {
+    }
+    return new Map(memory);
+  };
+  const write = (all) => {
+    memory.clear();
+    for (const [k, v] of all) memory.set(k, v);
+    try {
+      storage?.setItem(PAIRINGS, JSON.stringify(Object.fromEntries(all)));
+    } catch {
+    }
+  };
+  return {
+    get: async (fp) => read().get(fp),
+    set: async (fp, value) => {
+      const all = read();
+      all.set(fp, value);
+      write(all);
+    },
+    list: () => [...read().values()],
+    forget: (fp) => {
+      const all = read();
+      const had = all.delete(fp);
+      write(all);
+      return had;
+    }
+  };
+}
+function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSocket(url), pairings: kept = keptPairings() }) {
   let state = Object.freeze({ at: "off" });
   let live = null;
   const heard = /* @__PURE__ */ new Set();
@@ -18394,16 +18469,13 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     if (!held) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
     close();
     set({ at: "connecting", port: at2 });
-    const pairings = /* @__PURE__ */ new Map();
     let allowed = null;
     const tab = mcpTab({
       kernels,
       tools: held,
       keys: await newKeyPair(),
       skill,
-      pairings: { get: async (fp) => pairings.get(fp), set: async (fp, value) => {
-        pairings.set(fp, value);
-      } },
+      pairings: kept,
       // The person's own answer, and nothing else, makes a pairing: the bridge's key is shown first, in full.
       approve: async (fp) => {
         set({ at: "pairing", port: at2, bridge: fp });
@@ -18413,7 +18485,10 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
       },
       // One call the tool word answered ask (a command in the machine after the session read what it cannot trust):
       // the person's yes is for that call alone. With no one to ask it stays unasked and does not run.
-      confirm: confirm ? async (fp, call) => await confirm(fp, call) === true : null
+      confirm: confirm ? async (fp, call) => {
+        const said = await confirm(fp, call);
+        return said === true || said?.ok === true ? { ok: true, always: said?.always === true } : false;
+      } : null
     });
     const ws = socket(`ws://127.0.0.1:${at2}`);
     const mine = { ws };
@@ -18449,7 +18524,13 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
       }, { once: true });
     });
   }
-  return Object.freeze({ connect, close, state: () => state, onState: (listener) => {
+  const pairings = () => kept.list().map(({ fp, allowed: a, scope, controls, unasked, rules, live: live2 }) => ({ fp, allowed: a, scope, controls: controls === true, unasked: unasked === true, rules: Array.isArray(rules) ? rules : [], live: live2 !== false }));
+  const forget = (fp) => {
+    const had = kept.forget(String(fp));
+    if (had && state.bridge === fp) close();
+    return had;
+  };
+  return Object.freeze({ connect, close, pairings, forget, state: () => state, onState: (listener) => {
     heard.add(listener);
     return () => heard.delete(listener);
   } });

@@ -23,7 +23,7 @@ function socketPair() {
 }
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k), set: async (k, v) => { m.set(k, v); }, m }; };
 
-async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null } = {}) {
+async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null, runMode = "auto", pairings = memory() } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
@@ -31,8 +31,8 @@ async function world({ approve = async () => ({ allowed: "write" }), exec = null
   live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"app\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-1" });
-  const tools = agentTools({ kernels, branch, store, exec, machines });
-  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings: memory(), approve, skill, confirm });
+  const tools = agentTools({ kernels, branch, store, exec, machines, runMode });
+  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings, approve, skill, confirm });
   const bridgeKeys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const core = await bridgeCore({ keys: bridgeKeys });
   const [tabSide, bridgeSide] = socketPair();
@@ -209,4 +209,26 @@ test("an outside agent runs commands in the Linux machine: a network pairing, an
   assert.equal((await rpc(here.core, 3, "tools/call", { name: "machine.run", arguments: { command: "three" } })).result.isError, true);
   assert.deepEqual(asked, [[true, "machine.run", "two"], [true, "machine.run", "three"]]);
   assert.deepEqual(ran.slice(1), [["ubuntu", "one"], ["ubuntu", "two"]]);
+});
+
+test("Always allow keeps a rule on the pairing: a call it covers runs with a standing yes, every part covered, never after untrusted content reaches the network", async () => {
+  const ran = [];
+  const exec = async (line) => { ran.push(line); return { status: 0, out: "ok", err: "" }; };
+  const asked = [];
+  const kept = memory();
+  const here = await world({ exec, runMode: "ask", pairings: kept, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([call.args.command, call.always ?? null, call.once ?? false]); return { ok: true, always: true }; } });
+  const run = async (n, command) => (await rpc(here.core, n, "tools/call", { name: "run_command", arguments: { command } })).result.isError;
+  assert.equal(await run(1, "echo one"), false);
+  assert.deepEqual(asked, [["echo one", [{ tool: "run_command", prefix: "echo" }], false]]);
+  const [record] = [...kept.m.values()];
+  assert.deepEqual(record.rules, [{ tool: "run_command", prefix: "echo" }]);
+  // Covered: runs with no card.
+  assert.equal(await run(2, "echo two"), false);
+  assert.equal(asked.length, 1);
+  // A part not covered asks again; a command as another user may only be allowed once and makes no rule.
+  await run(3, "echo three; ls");
+  assert.equal(asked.length, 2);
+  await run(4, "sudo ls");
+  assert.deepEqual(asked.at(-1), ["sudo ls", null, true]);
+  assert.deepEqual(ran.slice(0, 2), ["echo one", "echo two"]);
 });
