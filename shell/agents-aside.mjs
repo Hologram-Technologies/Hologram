@@ -20,6 +20,7 @@ import { renderSurface } from "./surface-render.mjs";
 import { applyPatch, readSurface } from "./surface.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
+import { keepPage as ownPage } from "./mirror-own.mjs";
 import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-page.mjs";
 
 /** A Browser tab's history entry for the names page about some words: this, then the words. */
@@ -494,6 +495,17 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   const viaMirror = () => !native && !extension() && mirrorOK;
   const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension() || mirrorOK);
   // Ad stopping in the mirror, said openly: how many requests were stopped on this page, and a switch for this site.
+  const KEPT_KEY = "hologram.kept";
+  const KEPT_PAGES = () => { try { return JSON.parse(localStorage.getItem(KEPT_KEY) ?? "[]"); } catch { return []; } };
+  function keepThis(tab, button) {
+    try {
+      const k = ownPage({ url: tab.url, title: tab.title, root: tab.root });
+      const all = KEPT_PAGES().filter((x) => x.name !== k.name);
+      all.unshift(k);
+      localStorage.setItem(KEPT_KEY, JSON.stringify(all.slice(0, 500)));
+      button.textContent = "Kept"; button.title = `Kept on this device as ${k.name}`;
+    } catch (error) { button.title = String(error?.message ?? error); }
+  }
   function paintAds(tab) {
     const bar = body.querySelector(".aside-path.live");
     if (!bar || !viaMirror()) return;
@@ -514,6 +526,13 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       w.title = tab.walled === "unreached" ? "The site cut the engine's connection. Hologram does not work around it." : "The site answered the engine with a refusal or a check. Hologram does not work around it.";
     }
     if (w) w.href = tab.url ?? "";
+    // Own: the page as drawn, kept on this device as one record named by its own bytes (mirror-own.mjs). The person's
+    // wallet can then sign the record's name; Q never signs.
+    let k = bar.querySelector(".aside-keep");
+    if (!k) { k = el("button", { type: "button", class: "aside-mode aside-keep", on: { click: () => keepThis(tab, k) } }); b.before(k); }
+    const kept = KEPT_PAGES().find((x) => x.record.url === tab.url && x.record.root === tab.root);
+    k.textContent = kept ? "Kept" : "Keep";
+    k.title = kept ? `Kept on this device as ${kept.name}` : "Keep this page as drawn, on this device, named by its own bytes";
     // A download is held until the person says save or discard.
     let d = bar.querySelector(".aside-download");
     if (!tab.download) d?.remove();
@@ -546,7 +565,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
     if (moved) { tab.live = { ms: null }; first = true; }
     if (m.title) tab.title = String(m.title).slice(0, 80);
-    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.walled = m.walled || false; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
+    if (m.ads) { tab.ads = m.ads; tab.consent = m.consent ?? null; tab.walled = m.walled || false; tab.root = m.root ?? tab.root; tab.download = m.download ?? null; tab.saved = m.saved ?? null; if (tabs[active] === tab) paintAds(tab); }
     if (first && !tab.live) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
     if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = tab.live.ms == null ? "live · mirrored" : `live · ${tab.live.ms} ms · mirrored`; }
     paintStrip();
