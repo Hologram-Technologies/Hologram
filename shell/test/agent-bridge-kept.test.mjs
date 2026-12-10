@@ -18,3 +18,33 @@ test("a pairing is kept on the device across pages by its fingerprint, and Disco
   await none.set("fp2", { fp: "fp2" });
   assert.equal((await none.get("fp2")).fp, "fp2");
 });
+
+test("a remembered pairing is dialled again on its own, with backoff, and never with a card; close() ends it", async () => {
+  const { bridgeLink } = await import("../agent-bridge.mjs");
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
+  const dials = [];
+  const sockets = [];
+  const socket = (url) => {
+    const t = new EventTarget();
+    t.send = () => {};
+    t.close = () => t.dispatchEvent(new Event("close"));
+    dials.push(url);
+    sockets.push(t);
+    // The first dial finds nothing on the port; the second opens.
+    queueMicrotask(() => t.dispatchEvent(new Event(dials.length === 1 ? "error" : "open")));
+    return t;
+  };
+  const none = bridgeLink({ kernels: {}, tools: () => ({}), socket, pairings: keptPairings(storage) });
+  assert.equal(none.keep(7358), false, "nothing remembered: nothing dialled");
+  assert.equal(dials.length, 0);
+  const kept = keptPairings(storage);
+  await kept.set("fp1", { fp: "fp1", allowed: "network", live: true });
+  const link = bridgeLink({ kernels: {}, tools: () => ({}), socket, pairings: kept });
+  assert.equal(link.keep(7358), true);
+  await new Promise((r) => setTimeout(r, 1300));
+  assert.deepEqual(dials, ["ws://127.0.0.1:7358", "ws://127.0.0.1:7358"], "dialled again after the first found nothing");
+  link.close();
+  await new Promise((r) => setTimeout(r, 2200));
+  assert.equal(dials.length, 2, "close() ends the dialling");
+});

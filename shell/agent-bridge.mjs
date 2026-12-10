@@ -22,6 +22,7 @@ const coded = (code, message) => Object.assign(new Error(message), { code });
  *                                yes or no to one call the tool word answered ask: true, false, or { ok, always }
  *   pairings()                   the pairings kept on this device: [{ fp, allowed, controls, unasked, rules }]
  *   forget(fp)                   drops one pairing and its rules, as Disconnect does: that key is asked about again
+ *   keep(port?, { confirm })     stays connected to a remembered pairing, dialling again with backoff; never asks
  *   unrule(fp, id)               takes back one rule, by its id ("<tool> <prefix>"): calls of that kind ask again
  *   close()                      ends the connection; the pairing ends with it
  *   state()                      { at: "off" | "connecting" | "unreachable" | "pairing" | "paired" | "refused", port?, bridge?, allowed?, reason? }
@@ -51,19 +52,27 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
   const heard = new Set();
   const set = (next) => { state = Object.freeze(next); for (const listener of heard) listener(state); };
 
-  function close() {
+  // Kept: a remembered pairing reconnected on its own after a reload, an app restart or the bridge's restart.
+  let keeping = null;
+  const PORT_KEY = "holo.agent-bridge-port/1";
+  const store = (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })();
+  const remembered = () => kept.list().some((p) => p?.live === true);
+
+  function drop() {
     const was = live;
     live = null;
     try { was?.ws.close(); } catch { /* already closed */ }
     if (state.at !== "off") set({ at: "off" });
   }
+  // The person's Disconnect or the page ending: no reconnecting after it.
+  function close() { if (keeping) { keeping.stop = true; clearTimeout(keeping.timer); keeping = null; } drop(); }
 
   async function connect(port, { approve, confirm = null }) {
     const at = Number(port);
     if (!Number.isInteger(at) || at < 1024 || at > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
     const held = tools();
     if (!held) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
-    close();
+    drop();
     set({ at: "connecting", port: at });
     let allowed = null;
     const tab = mcpTab({
@@ -96,10 +105,31 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
     });
   }
 
+  /**
+   * Stays connected while a pairing is remembered on this device: connects now, and after the link ends (a reload of
+   * the bridge, its restart, a dropped socket) dials again with backoff, 1 s doubling to 30 s. It never asks the
+   * person: a bridge key not already paired is refused with no card (its pairing waits for the person's Connect).
+   * Gives false when nothing is remembered. close() ends it.
+   */
+  function keep(port = Number(store?.getItem?.(PORT_KEY) ?? 7358), { confirm = null } = {}) {
+    if (!remembered()) return false;
+    close();
+    const me = { stop: false, wait: 1000, timer: null };
+    keeping = me;
+    const again = () => { if (me.stop || keeping !== me || !remembered()) return; me.timer = setTimeout(dial, me.wait); me.wait = Math.min(me.wait * 2, 30000); };
+    const off = onState((s) => { if (keeping !== me) return off(); if (s.at === "paired") me.wait = 1000; if (s.at === "off" || s.at === "unreachable") again(); if (s.at === "refused") { me.stop = true; off(); } });
+    async function dial() { if (me.stop || keeping !== me) return; try { await connect(port, { approve: async () => null, confirm }); } catch { /* unreachable: the state change dials again */ } }
+    dial();
+    return true;
+  }
+  function onState(listener) { heard.add(listener); return () => heard.delete(listener); }
+  // The port of the last pairing made by the person's Connect, for keep() after a reload.
+  heard.add((s) => { if (s.at === "paired") try { store?.setItem?.(PORT_KEY, String(s.port)); } catch { /* not kept */ } });
+
   const pairings = () => kept.list().map(({ fp, allowed: a, scope, controls, unasked, rules, live }) => ({ fp, allowed: a, scope, controls: controls === true, unasked: unasked === true, rules: Array.isArray(rules) ? rules : [], live: live !== false }));
   // Disconnect: the pairing and its rules are dropped, and the connection to that key ends with them.
   const forget = (fp) => { const had = kept.forget(String(fp)); if (had && state.bridge === fp) close(); return had; };
   // One "Always allow" rule taken back, by its id (its tool and words): later calls of that kind ask again.
   const unrule = async (fp, id) => { const r = await kept.get(String(fp)); if (!r) return false; const rules = (r.rules ?? []).filter((x) => `${x.tool} ${x.prefix ?? ""}`.trim() !== String(id)); await kept.set(String(fp), { ...r, rules }); return rules.length !== (r.rules ?? []).length; };
-  return Object.freeze({ connect, close, pairings, forget, unrule, state: () => state, onState: (listener) => { heard.add(listener); return () => heard.delete(listener); } });
+  return Object.freeze({ connect, keep, close, pairings, forget, unrule, state: () => state, onState });
 }

@@ -10743,7 +10743,17 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     state = Object.freeze(next2);
     for (const listener of heard) listener(state);
   };
-  function close() {
+  let keeping = null;
+  const PORT_KEY = "holo.agent-bridge-port/1";
+  const store = (() => {
+    try {
+      return globalThis.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const remembered = () => kept.list().some((p) => p?.live === true);
+  function drop() {
     const was = live;
     live = null;
     try {
@@ -10752,12 +10762,20 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     }
     if (state.at !== "off") set({ at: "off" });
   }
+  function close() {
+    if (keeping) {
+      keeping.stop = true;
+      clearTimeout(keeping.timer);
+      keeping = null;
+    }
+    drop();
+  }
   async function connect(port, { approve, confirm = null }) {
     const at2 = Number(port);
     if (!Number.isInteger(at2) || at2 < 1024 || at2 > 65535) throw coded("bridge.port", "a port from 1024 to 65535");
     const held2 = tools();
     if (!held2) throw coded("bridge.agent", "open the editor first: an outside agent works on the branch you review there");
-    close();
+    drop();
     set({ at: "connecting", port: at2 });
     let allowed = null;
     const tab = mcpTab({
@@ -10814,6 +10832,45 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
       }, { once: true });
     });
   }
+  function keep(port = Number(store?.getItem?.(PORT_KEY) ?? 7358), { confirm = null } = {}) {
+    if (!remembered()) return false;
+    close();
+    const me = { stop: false, wait: 1e3, timer: null };
+    keeping = me;
+    const again = () => {
+      if (me.stop || keeping !== me || !remembered()) return;
+      me.timer = setTimeout(dial, me.wait);
+      me.wait = Math.min(me.wait * 2, 3e4);
+    };
+    const off = onState((s) => {
+      if (keeping !== me) return off();
+      if (s.at === "paired") me.wait = 1e3;
+      if (s.at === "off" || s.at === "unreachable") again();
+      if (s.at === "refused") {
+        me.stop = true;
+        off();
+      }
+    });
+    async function dial() {
+      if (me.stop || keeping !== me) return;
+      try {
+        await connect(port, { approve: async () => null, confirm });
+      } catch {
+      }
+    }
+    dial();
+    return true;
+  }
+  function onState(listener) {
+    heard.add(listener);
+    return () => heard.delete(listener);
+  }
+  heard.add((s) => {
+    if (s.at === "paired") try {
+      store?.setItem?.(PORT_KEY, String(s.port));
+    } catch {
+    }
+  });
   const pairings = () => kept.list().map(({ fp, allowed: a, scope, controls, unasked, rules, live: live2 }) => ({ fp, allowed: a, scope, controls: controls === true, unasked: unasked === true, rules: Array.isArray(rules) ? rules : [], live: live2 !== false }));
   const forget = (fp) => {
     const had = kept.forget(String(fp));
@@ -10827,10 +10884,7 @@ function bridgeLink({ kernels, tools, skill = null, socket = (url) => new WebSoc
     await kept.set(String(fp), { ...r, rules });
     return rules.length !== (r.rules ?? []).length;
   };
-  return Object.freeze({ connect, close, pairings, forget, unrule, state: () => state, onState: (listener) => {
-    heard.add(listener);
-    return () => heard.delete(listener);
-  } });
+  return Object.freeze({ connect, keep, close, pairings, forget, unrule, state: () => state, onState });
 }
 
 // surface-render.mjs
