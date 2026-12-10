@@ -175,30 +175,29 @@ html.framed.phone .thread > .error { width: fit-content; max-width: 80%; margin:
 html.framed.phone .thread > .error button { margin-top: 8px; }
 html.framed.phone[data-theme="light"] .msg.user { background: #e9e9eb; }
 html.framed.phone[data-theme="light"] .msg.assistant { background: #f2f2f4; }
-@media (max-width: 600px) {
-  html.framed { --chat-over-top: 0px; }
-  /* Until the page has measured its floating header, the chat reserves a usual header's height under it. */
-  html.framed.phone { --chat-over-top: 56px; }
-  html.framed .thread {
-    padding-top: calc(var(--chat-over-top) + 16px);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
-    mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
-  }
-  html.framed .composer, html.framed:not(.beside) .composer, html.framed .app.fresh .composer, html.framed:not(.beside) .app.fresh .composer {
-    grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 4px; row-gap: 0;
-    min-height: 52px; padding: 6px 6px 6px 8px; margin-bottom: 8px; border-radius: 26px; box-sizing: border-box;
-  }
-  html.framed .composer .chips, html.framed:not(.beside) .composer .chips { grid-column: 1 / -1; grid-row: 1; padding: 2px 6px 4px; }
-  html.framed .composer .icon.plus, html.framed:not(.beside) .composer .icon.plus { grid-column: 1; grid-row: 2; width: 36px; height: 36px; }
-  html.framed .composer textarea, html.framed .app.fresh textarea, html.framed:not(.beside) .composer textarea, html.framed:not(.beside) .app.fresh textarea {
-    grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 120px; margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; scrollbar-width: none; white-space: pre-wrap; text-overflow: ellipsis;
-  }
-  html.framed .composer .icon.mic, html.framed:not(.beside) .composer .icon.mic { grid-column: 3; grid-row: 2; width: 36px; height: 36px; }
-  html.framed .composer .send, html.framed:not(.beside) .composer .send { grid-column: 4; grid-row: 2; width: 36px; height: 36px; border-radius: 18px; }
-  html.framed .composer .pick.mode, html.framed:not(.beside) .composer .pick.mode { position: absolute; grid-column: auto; grid-row: auto; left: 10px; right: auto; top: auto; bottom: calc(100% + 6px); }
-  html.framed .composer .pick.use, html.framed:not(.beside) .composer .pick.use { position: absolute; grid-column: auto; grid-row: auto; left: 96px; right: auto; top: auto; bottom: calc(100% + 6px); }
-  html.framed .composer .controls > .pick:not(.mode):not(.use), html.framed:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
-  /* The context ring and its count are not drawn on a phone: the pill holds only +, the words, the microphone and send. */
-  html.framed .composer .ring, html.framed:not(.beside) .composer .ring { display: none !important; }
-  html.framed .composer .ring.unused, html.framed:not(.beside) .composer .ring.unused { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 12px; top: auto; bottom: calc(100% + 9px); }
+/* The phone layout follows the frame's word that this is a phone (the "phone" class), never the width: a narrow
+   desktop window keeps the desktop box. */
+/* Until the page has measured its floating header, the chat reserves a usual header's height under it. */
+html.framed.phone { --chat-over-top: 56px; }
+html.framed.phone .thread {
+  padding-top: calc(var(--chat-over-top) + 16px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
+  mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
 }
+html.framed.phone .composer, html.framed.phone:not(.beside) .composer, html.framed.phone .app.fresh .composer, html.framed.phone:not(.beside) .app.fresh .composer {
+  grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 4px; row-gap: 0;
+  min-height: 52px; padding: 6px 6px 6px 8px; margin-bottom: 8px; border-radius: 26px; box-sizing: border-box;
+}
+html.framed.phone .composer .chips, html.framed.phone:not(.beside) .composer .chips { grid-column: 1 / -1; grid-row: 1; padding: 2px 6px 4px; }
+html.framed.phone .composer .icon.plus, html.framed.phone:not(.beside) .composer .icon.plus { grid-column: 1; grid-row: 2; width: 36px; height: 36px; }
+html.framed.phone .composer textarea, html.framed.phone .app.fresh textarea, html.framed.phone:not(.beside) .composer textarea, html.framed.phone:not(.beside) .app.fresh textarea {
+  grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 120px; margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; scrollbar-width: none; white-space: pre-wrap; text-overflow: ellipsis;
+}
+html.framed.phone .composer .icon.mic, html.framed.phone:not(.beside) .composer .icon.mic { grid-column: 3; grid-row: 2; width: 36px; height: 36px; }
+html.framed.phone .composer .send, html.framed.phone:not(.beside) .composer .send { grid-column: 4; grid-row: 2; width: 36px; height: 36px; border-radius: 18px; }
+html.framed.phone .composer .pick.mode, html.framed.phone:not(.beside) .composer .pick.mode { position: absolute; grid-column: auto; grid-row: auto; left: 10px; right: auto; top: auto; bottom: calc(100% + 6px); }
+html.framed.phone .composer .pick.use, html.framed.phone:not(.beside) .composer .pick.use { position: absolute; grid-column: auto; grid-row: auto; left: 96px; right: auto; top: auto; bottom: calc(100% + 6px); }
+html.framed.phone .composer .controls > .pick:not(.mode):not(.use), html.framed.phone:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
+/* The context ring and its count are not drawn on a phone: the pill holds only +, the words, the microphone and send. */
+html.framed.phone .composer .ring, html.framed.phone:not(.beside) .composer .ring { display: none !important; }
+html.framed.phone .composer .ring.unused, html.framed.phone:not(.beside) .composer .ring.unused { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 12px; top: auto; bottom: calc(100% + 9px); }

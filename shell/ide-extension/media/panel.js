@@ -163,7 +163,7 @@
     // The phone look: the host's "phone" class, or a framed panel as narrow as the phone rules (agents-panel.css), so
     // the words are right even before the host's word arrives (Home's first box).
     const root = document.documentElement;
-    const onPhone = root.classList.contains("phone") || (root.classList.contains("framed") && matchMedia("(max-width: 600px)").matches);
+    const onPhone = root.classList.contains("phone"); // the frame says it is a phone; a narrow desktop window is not one
     input.placeholder = state.running ? (onPhone ? `Message ${AGENT}` : "Enter to queue, Ctrl+Enter to send now") : onPhone ? `Ask ${AGENT}` : state.thread.length ? "Add a follow-up" : mode.placeholder;
     paintRing();
     send.replaceChildren(icon(state.running ? "stop" : "up"));
@@ -693,7 +693,6 @@
   paint(); drawThread();
   // The host turns the phone look on or off by a class (agents.mjs): the box's words follow it at once.
   new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  matchMedia("(max-width: 600px)").addEventListener("change", () => paint());
   vscode.postMessage({ type: "ready" });
   input.focus();
 })();
