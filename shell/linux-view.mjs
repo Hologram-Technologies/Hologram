@@ -63,7 +63,8 @@ function start() {
     const key = JSON.stringify(now);
     if (key !== told) { told = key; window.parent.postMessage(now, location.origin); }
   };
-  const linux = startLinuxEntry({ layer, bridge: machine, size: sizeHere, onImage: () => tell() });
+  // The entry says each change of phase (onState) and of image (onImage); the frame is told then.
+  const linux = startLinuxEntry({ layer, bridge: machine, size: sizeHere, onImage: () => tell(), onState: () => queueMicrotask(tell) });
   const agent = startLinuxAgent({ card: document.getElementById("linux-agent"), button: null, open: async () => {
     if (!machine) return null;
     const [{ linuxBridge }, { openPinnedKernels }] = await Promise.all([import("./agent-page.bundle.mjs"), import("./api.mjs")]);
@@ -80,9 +81,9 @@ function start() {
     else if (ask.act === "sleep") settled(linux.leave());
     else settled(agent.connect());
   });
-  // The entry says when the image changes and nothing else, so its phase is read: a look a quarter second apart, told
-  // only when something differs.
-  setInterval(tell, 250);
+  // The agent's card says nothing of its own changes (paired, refused, gone), so the bridge's state is read twice a
+  // second and told only when it differs. The entry's phase needs no such look: it says each change itself.
+  setInterval(tell, 500);
   if (machine) settled(linux.enter());
   else { document.getElementById("linux-none").hidden = false; tell(); }
 }
