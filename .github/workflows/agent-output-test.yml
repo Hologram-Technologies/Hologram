@@ -1,0 +1,72 @@
+# Test only, not for main. Where a command's long output stops being answered by the guest's agent, on KVM, to
+# split the Windows hypervisor's path from the device and the agent (in the app on WHP, 700000 bytes and more never
+# answer). The published Ubuntu image, fetched as published; nothing is built or published.
+name: the agent's long answers, on KVM
+on:
+  push:
+    branches: [ubuntu/test-agent-output]
+permissions:
+  contents: read
+env:
+  HV_COMMIT: e88c519ece74bf7b7e4e4d3c3d76481c00bc2b75
+  HV_SHIPPED: e88c519ece74bf7b7e4e4d3c3d76481c00bc2b75
+  VIRGL_TAG: virglrenderer-1.3.0
+  BASE: blake3:8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d
+  RELEASE: https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-ubuntu-8eb5cabf
+  DISK: disk-4a8c4d65f7bef1de70be4eb1b7cb96a5e967576aee5a050d9500c78bbf731fa6.img.zst
+  DISK_SHA256: 9fdf6c612c9a0b72dfd14a9cbeb81e433e784be1c98f9356a4513a6b0212cf74
+  BOOT: boot-8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d.tar
+  BOOT_SHA256: 127318eaabeac7502f86cdc3b171d683cc547ad9403aff7bb323469683b615be
+  MODULES: lib/modules/7.0.0-44-generic/kernel
+  SCREEN: 1920x1080
+  ALLOW: archive.ubuntu.com,security.ubuntu.com
+jobs:
+  edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Room on the runner, and its hypervisor
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          ls -l /dev/kvm
+          grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
+          command -v zstd || sudo apt-get install -y -qq zstd
+      - name: hologram-hv as shipped
+        run: |
+          git clone -q https://github.com/Hologram-Technologies/hologram-compute.git hc
+          git -C hc checkout -q "$HV_SHIPPED" && git -C hc rev-parse HEAD
+          rustup toolchain install 1.95 --profile minimal
+          ( cd hc && cargo +1.95 build --release --locked -p hologram-hv --bin hv && install -D target/release/hv "$RUNNER_TEMP/bin/hv" )
+      - name: The published image, checked against its record
+        run: |
+          mkdir -p "$RUNNER_TEMP/ubuntu/boot" && cd "$RUNNER_TEMP/ubuntu"
+          curl -sSL --fail --retry 3 -o boot.tar "$RELEASE/$BOOT"
+          curl -sSL --fail --retry 3 -o disk.img.zst "$RELEASE/$DISK"
+          echo "$BOOT_SHA256  boot.tar" | sha256sum -c -
+          echo "$DISK_SHA256  disk.img.zst" | sha256sum -c -
+          tar -xf boot.tar -C boot && rm boot.tar
+          zstd -d --long=27 --rm -q disk.img.zst -o disk.img
+          sudo "$RUNNER_TEMP/bin/hv" import --store "$RUNNER_TEMP/store" --vmlinuz boot/vmlinuz --agent boot/agent --modules "boot/$MODULES" --disk disk.img | tee import.txt
+          grep -qx "base $BASE" import.txt || { echo "this engine does not name the published image $BASE"; exit 1; }
+      - name: Long answers through the agent, each in its own machine
+        run: |
+          cd "$RUNNER_TEMP/ubuntu"
+          base=$(sed -n 's/^base //p' import.txt)
+          stamp() { while IFS= read -r l; do printf '%s %s\n' "$(date +%s.%N)" "$l"; done; }
+          for spec in "65536 wc" "65536 raw" "200000 wc" "200000 raw" "400000 wc" "400000 raw" "700000 wc" "700000 raw" "1100000 raw"; do
+            set -- $spec; n=$1
+            if [ "$2" = wc ]; then cmd="head -c $n /dev/zero | tr '\\0' a | wc -c"; else cmd="head -c $n /dev/zero | tr '\\0' a | fold -w 1000"; fi
+            echo "=== $n $2"
+            sudo timeout 240 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --base "$base" --screen 1024x768 --mem 3072 --cpus 4 --setup "$cmd" 2>"edge-$n-$2.log" | stamp > "edge-$n-$2.txt" || echo "hv ended $?"
+            r=$(awk '/agent_ready_s/{a=$1} /setup_exit/{e=$1; x=$3} END{ if (e) printf "answered exit %s in %.3f s after the agent was ready", x, e-a; else print "NO ANSWER (hv ended or timed out)"}' "edge-$n-$2.txt")
+            shown=$(grep -c " setup| " "edge-$n-$2.txt" || true)
+            echo "$n $2: $r; lines shown $shown" | tee -a edge.txt
+          done
+      - name: Keep what was printed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-edge
+          path: |
+            ${{ runner.temp }}/ubuntu/edge*.txt
+            ${{ runner.temp }}/ubuntu/edge*.log
