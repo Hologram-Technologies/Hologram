@@ -285,7 +285,10 @@ export class WebContainer {
       importGitHub: async (source, { ref, path, into = ".", token } = {}) => {
         this.#alive();
         const { readRepository, toFileSystemTree } = await import("./github.mjs");
-        const read = await readRepository(source, { ref, path, token, store: this.#keeper?.store ?? null, ...this.#githubFrom });
+        // Each file is kept by its BLAKE3 label under its git blob id: in the kept tree's store when booted with persist,
+        // else in the page's package cache, so a repository opened again fetches only the files that changed.
+        const store = this.#keeper?.store ?? (await packageCache(await (this.#kernels ??= openPinnedKernels())));
+        const read = await readRepository(source, { ref, path, token, store, ...this.#githubFrom });
         const base = this.#at(into);
         const tree = toFileSystemTree(read);
         // The tree word admits it before the folder it goes in is made: a refused import leaves nothing behind.
