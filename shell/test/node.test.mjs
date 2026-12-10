@@ -1017,3 +1017,29 @@ test("what a program writes just before process.exit() reaches the live tree", a
   assert.equal(code, 0);
   assert.equal(vfs.fs.readFile("/w/out/a.txt", "utf8"), "kept");
 });
+
+test("child_process: a sent message's callback comes before the child's exit, however soon the child ends", async () => {
+  const { childProcessModule } = await import("../node/child_process.mjs");
+  const { EventEmitter } = await import("node:events");
+  const stream = await import("node:stream");
+  // A child that ends in the same turn it is disconnected, before any timer of the parent can run: the order a busy
+  // machine gave once in a while (pages run 48400115077, test 1128), made certain here.
+  let ends;
+  const made = childProcessModule({ EventEmitter, stream, cwd: () => "/", env: {}, keepAlive: () => () => {}, parent: () => ({ stdout: { write() {} }, stderr: { write() {} } }),
+    spawnChild: (what, on) => { ends = () => on.exit(0); return { send() {}, disconnect() { ends(); }, input() {}, end() {}, kill() {} }; } });
+  const kid = made.fork("kid.js"), seen = [];
+  kid.on("exit", (code) => seen.push("exit " + code));
+  kid.send({ step: 1 }, (error) => seen.push("sent " + error));
+  kid.send({ step: 2 }, (error) => seen.push("sent again " + error));
+  kid.disconnect();
+  assert.deepEqual(seen, ["sent null", "sent again null", "exit 0"]);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(seen, ["sent null", "sent again null", "exit 0"], "each callback is called once");
+  // With a child that lives on, the callback still comes in a later turn, after a disconnect asked for in the same one.
+  const slow = childProcessModule({ EventEmitter, stream, cwd: () => "/", env: {}, keepAlive: () => () => {}, parent: () => ({}), spawnChild: () => ({ send() {}, disconnect() {}, input() {}, end() {}, kill() {} }) });
+  const other = slow.fork("kid.js"), later = [];
+  other.on("disconnect", () => later.push("disconnect")); other.send({ step: 1 }, (error) => later.push("sent " + error)); other.disconnect();
+  assert.deepEqual(later, []);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(later, ["disconnect", "sent null"]);
+});
