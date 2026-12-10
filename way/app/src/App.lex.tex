@@ -1,0 +1,104 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{Foundation.Bytes}
+\importmodule{QWay}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: byteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: numbersText,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => true
+      | Option.some d => (((d =? 32) || ((48 <=? d) && (d <=? 57))) && (numbersText s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: parseNums,
+  parameters: [s : Bytes, i : Nat, acc : Nat, inNumber : Bool, fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (if inNumber then (cons acc (nil Nat)) else (nil Nat))
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => (if inNumber then (cons acc (nil Nat)) else (nil Nat))
+      | Option.some d => (if (d =? 32) then (if inNumber then (cons acc (parseNums s (i + 1) 0 false rest)) else (parseNums s (i + 1) 0 false rest)) else (parseNums s (i + 1) ((prim multiply acc 10 : Nat) + (prim subtract d 48 : Nat)) true rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: digitByte,
+  parameters: [d : Nat],
+  result: Bytes,
+  body: (if (d =? 0) then 0x30 else (if (d =? 1) then 0x31 else (if (d =? 2) then 0x32 else (if (d =? 3) then 0x33 else (if (d =? 4) then 0x34 else (if (d =? 5) then 0x35 else (if (d =? 6) then 0x36 else (if (d =? 7) then 0x37 else (if (d =? 8) then 0x38 else 0x39)))))))))
+}
+
+definition{
+  name: digitsOf,
+  parameters: [n : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x
+    | Nat.succ rest => (if (n <? 10) then (digitByte n) else (prim append (digitsOf (prim quotient n 10 0 : Nat) rest) (digitByte (prim remainder n 10 0 : Nat)) : Bytes))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{name: digitsMost, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{
+  name: numsAfter,
+  parameters: [list : (List Nat)],
+  result: Bytes,
+  body: (match list
+    | List.nil => 0x
+    | List.cons head rest => (prim append (prim append 0x20 (digitsOf head (digitsMost)) : Bytes) (numsAfter rest) : Bytes)),
+  axioms: [Quot.sound, propext],
+  recursive_argument: list
+}
+
+definition{
+  name: numsText,
+  parameters: [list : (List Nat)],
+  result: Bytes,
+  body: (match list
+    | List.nil => 0x
+    | List.cons head rest => (prim append (digitsOf head (digitsMost)) (numsAfter rest) : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: refusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20776179207769746820697473206e756d62657273, executable: true}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (numbersText request 0 (Foundation.Bytes::byteLength request)) then (numsText (QWay::wayNums (parseNums request 0 0 false (Foundation.Bytes::byteLength request)))) else (refusal)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "holospace-way-kernel", cargoName := "prism-holospace-way-kernel", cargoVersion := "0.1.0", cargoDescription := "Which ticket of a map is takeable, who may settle it, and whether a package may be used.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismHolospaceWayKernel.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3020322031203020312030203120302032203220312030203120312031, response := 0x31203120302031}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x302031203520332031203720312030, response := 0x3020302030}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120322032, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120322031, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120322030, response := 0x31}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120302032, response := 0x31}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x32203120312031203220312030, response := 0x302030}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3220312031203120312031, response := 0x312031}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3220312031203020312031, response := 0x312030}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3220312030203120312031, response := 0x302030}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3920312032, response := 0x}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x78, response := 0x726566757365643a2061736b20776179207769746820697473206e756d62657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3020312078, response := 0x726566757365643a2061736b20776179207769746820697473206e756d62657273}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))))), entryRoot := "PrismHolospaceWayKernel.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (64 : UInt32), responseMaximum := (128 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "holospace-way-kernel", heading := "holospace-way-kernel", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

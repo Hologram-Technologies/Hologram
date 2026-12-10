@@ -1,0 +1,68 @@
+# model/ids.toml --- the conformance ID register.
+#
+# Every ID this repository claims, in one place, so that nothing is referenced
+# without being defined. `CONFORMANCE.md` is generated from this file, and
+# `prism-code build` writes it; `prism-code check` refuses one that is not that
+# generation byte for byte (R1).
+#
+# `level` is the honesty level (R2):
+#   some-true  a fact reproduced from an authority; not established here
+#   build      constructed here and proved by Lean's kernel
+#   open       measured and reported, never asserted
+#
+# Every row has a scenario in `features/suites/`, tagged with its ID and level
+# (R3). A `build` row names its evidence in `theorems`: each a theorem of the
+# model in `app/src/`, written `Module.name`. `prism-code check` refuses the row
+# unless every theorem it names is stated by the model and proved by Lean's
+# kernel, within its declared axioms, in that same check. There is no "pending"
+# state: a capability that is not built does not get a row.
+#
+# A row that specifies a public failure declares it (R5):
+#
+#   failure   the exact response the application gives when it refuses, as text
+#   negative  the ID of the `build` row whose theorems prove the refusal's
+#             condition; this row's own ID when the row is that claim
+#
+# Its scenario is also tagged `@rejects`, and `prism-code build` refuses the row
+# unless it replays at least one acceptance vector whose response is exactly the
+# `failure` text.
+#
+# A capability starts with a row here, then its scenario, then the theorem and
+# the acceptance vectors that are its evidence, in the order `AGENTS.md` sets out.
+
+spec = "template/2"
+
+[[id]]
+id = "WAY-01"
+level = "build"
+suite = "app"
+statement = "A ticket is takeable only when it is open, unclaimed, in scope and every ticket blocking it is closed"
+theorems = ["QWay.the_frontier_is_the_open_unblocked_unclaimed_tickets_in_scope", "QWay.a_ticket_blocked_by_one_that_does_not_exist_is_not_takeable", "QWay.a_closed_ticket_is_never_takeable", "QWay.a_ticket_out_of_scope_is_never_takeable", "QWay.closing_a_ticket_frees_what_it_blocked", "QWay.the_next_ticket_is_the_first_on_the_frontier", "QWay.an_empty_map_has_nothing_to_take"]
+
+[[id]]
+id = "WAY-02"
+level = "build"
+suite = "app"
+statement = "A map is clear when no ticket in scope is open"
+theorems = ["QWay.the_way_is_clear_when_nothing_in_scope_is_open", "QWay.an_empty_map_is_arrived"]
+
+[[id]]
+id = "WAY-03"
+level = "build"
+suite = "app"
+statement = "A grilling or a prototype ticket is settled only by the person"
+theorems = ["QWay.a_ticket_for_the_person_is_settled_only_by_the_person", "QWay.only_the_person_settles_a_grilling", "QWay.only_the_person_settles_a_prototype", "QWay.a_model_never_settles_a_grilling"]
+
+[[id]]
+id = "WAY-04"
+level = "build"
+suite = "app"
+statement = "A package may be used only when it is pinned, every gate passed, its use is permitted and the person said so; unknown never passes"
+theorems = ["QWay.a_package_is_eligible_only_pinned_with_every_gate_passed_and_use_permitted", "QWay.a_package_is_used_only_on_the_person_s_word", "QWay.an_unknown_gate_never_passes", "QWay.unknown_rights_are_never_eligible_whatever_the_pin", "QWay.an_unpinned_package_is_never_eligible", "QWay.no_package_is_used_without_the_person_s_word"]
+
+[[id]]
+id = "WAY-05"
+level = "build"
+suite = "app"
+statement = "The way word answers numbers with numbers, and an unknown question with nothing"
+theorems = ["QWay.the_number_line_gives_next_count_arrived_and_the_frontier", "QWay.the_number_line_asks_who_settles_and_which_package_may_be_used", "QWay.an_unknown_word_answers_nothing"]
