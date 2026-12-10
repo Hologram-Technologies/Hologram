@@ -50,7 +50,21 @@ export const coverOf = (address) => (addressOf(address) === address ? `https://o
 const ZONE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/;
 /** The preview zones a page was given (?zones=a,b), as names only: host or host:port, at most four. */
 export const zonesOf = (given) => String(given ?? "").split(",").map((z) => z.trim().toLowerCase()).filter((z) => ZONE.test(z)).slice(0, 4);
-export const runOf = (address, zones = []) => (addressOf(address) === address ? `./project.html?github=${encodeURIComponent(address)}&embed=1&view=preview&hideNavigation=1&zenMode=1${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
+/**
+ * The shell's origin seen from this page's own. The catalogue shows strangers' text, so in the app it has an origin of its
+ * own, page.<κ> under localhost (hologram://page.<κ>.localhost; http://hologram.page.<κ>.localhost on Windows and
+ * Android; http://page.<κ>.localhost:<port> in a development build), and the shell is at that scheme's localhost.
+ * Anywhere else the page is on the shell's own origin, and that origin is given back.
+ */
+export function shellOf(at) {
+  const { protocol, hostname, port, origin } = new URL(String(at));
+  const page = /^(hologram\.)?page\.[a-z2-7]{52}\.localhost$/.exec(hostname);
+  if (!page) return origin;
+  if (protocol === "hologram:") return "hologram://localhost";
+  return page[1] ? "http://hologram.localhost" : `http://localhost${port ? `:${port}` : ""}`;
+}
+/** The address of the shell's project page for a repository, from the shell's origin (shellOf); a relative one when that is this page's. */
+export const runOf = (address, zones = [], shell = null) => (addressOf(address) === address ? `${shell ? `${shell}/` : "./"}project.html?github=${encodeURIComponent(address)}&embed=1&view=preview&hideNavigation=1&zenMode=1${zonesOf(zones.join(",")).length ? `&zones=${encodeURIComponent(zonesOf(zones.join(",")).join(","))}` : ""}` : null);
 /** 1234 as "1.2k", 48211 as "48k". */
 export const countOf = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(Math.max(0, Math.trunc(n) || 0)));
 /**

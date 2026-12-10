@@ -15,7 +15,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { rootOf, staticServerCode } from "./static-server.mjs";
 import { parseSource } from "./github.mjs";
 import { saved, unlockedHere } from "./account.mjs";
-import { freshOf, previewName, sourceSpace, spaceName } from "./space-source.mjs";
+import { freshOf, previewName, sourceSpace, spaceName, startClean } from "./space-source.mjs";
 
 const params = new URLSearchParams(location.search);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -138,6 +138,8 @@ async function start(project, { github = null } = {}) {
   if (github) {
     const { owner, repo } = parseSource(github);
     const person = unlockedHere() ? String(saved()?.prism ?? "") || null : null, source = `github:${owner}/${repo}`.toLowerCase();
+    // "Start clean" (the catalogue's button): asked once by clean=1, which is then taken off the address so a reload does not ask again.
+    if (params.get("clean") === "1") { startClean(source, person); const at = new URL(location.href); at.searchParams.delete("clean"); history.replaceState(null, "", at); }
     space = { ...sourceSpace({ source, person, fresh: freshOf(source, person) }), source, person };
     if (zones.length && globalThis.hologramNames?.open) {
       const name = spaceName(space.name);

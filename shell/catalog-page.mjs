@@ -8,15 +8,16 @@
 // frame over this one: that page imports the files, holds each to its git id, and runs them. Nothing GitHub sends is
 // used as markup.
 import { readSurface } from "./surface.mjs";
-import { saved, unlockedHere } from "./account.mjs";
-import { startClean } from "./space-source.mjs";
 import { renderSurface } from "./surface-render.mjs";
-import { FIRST, shelvesOf, filtersOf, withFilters, below, recordOf, addressOf, wordsQuery, questionOf, runOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
+import { FIRST, shelvesOf, filtersOf, withFilters, below, recordOf, addressOf, wordsQuery, questionOf, runOf, shellOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEPT = "hologram.catalog/2", FRESH = 3600000, OPENED = "hologram.catalog.opened/1", MODEL = "./catalog.lex.tex";
 const stat = ((window.lab ??= {}).catalog = { asks: [], opens: [], draws: [], shown: 0, firstShownMs: null }), t0 = performance.now();
 const params = new URLSearchParams(location.search);
+// The shell, where the frame around this page and the project page live: this origin, or the app's localhost when this
+// page has an origin of its own (catalog-view.mjs shellOf).
+const SHELL = shellOf(location.href), apart = SHELL !== location.origin;
 // The frame says the theme in the address for the first paint (&theme=, &ground=<card colour>) and again by message
 // on each change: { hologramFrame: 1, type: "theme", theme, tones: { card, line, … } } from this page's own origin.
 // Light is light; dark and immersive are both drawn dark here. A colour is taken only when it is #rrggbb.
@@ -24,7 +25,7 @@ const HEX = /^#[0-9a-f]{6}$/i, root = document.documentElement;
 const themed = (theme, tones) => { root.dataset.theme = theme === "light" ? "light" : "dark"; for (const [name, to] of [["card", "--card"], ["line", "--line"]]) { if (HEX.test(tones?.[name] ?? "")) root.style.setProperty(to, tones[name]); else root.style.removeProperty(to); } };
 themed(params.get("theme"), { card: params.has("ground") ? `#${params.get("ground").replace(/^#/, "")}` : "" });
 if (params.has("framed")) root.dataset.framed = "1"; // inside the window frame, whose side list already names this page
-addEventListener("message", (event) => { const d = event.data; if (event.origin === location.origin && event.source === parent && parent !== window && d?.hologramFrame === 1 && d.type === "theme") themed(d.theme, d.tones); });
+addEventListener("message", (event) => { const d = event.data; if (event.origin === SHELL && event.source === parent && parent !== window && d?.hologramFrame === 1 && d.type === "theme") themed(d.theme, d.tones); });
 
 /** One page of answers: { found, total, rows, kept } where kept is "", "fresh" or "old". */
 async function ask(question) {
@@ -59,20 +60,21 @@ more.hidden = true;
 // Shown again: the model is read again, and a model that changed is drawn (one that cannot be read is left as drawn).
 addEventListener("visibilitychange", async () => { if (document.hidden) return; try { const text = await read(); if (text !== modelText) draw(text); } catch { /* as drawn */ } });
 
-// The running app: the shell's project page for that repository, in a frame of this origin over the catalogue.
+// The running app: the shell's project page for that repository, in a frame over the catalogue, from the shell's origin.
 const stage = el("div", "gc-stage"), bar = el("div", "gc-bar"), name = el("span", "gc-name"), close = el("button", "gc-close", "Close"), clean = el("button", "gc-clean", "Start clean"), app = el("iframe", "gc-app");
 stage.hidden = true; stage.setAttribute("role", "dialog"); stage.setAttribute("aria-modal", "true"); close.type = "button"; app.title = "App"; app.referrerPolicy = "no-referrer";
 const ends = el("span", "gc-ends"); clean.type = "button"; clean.title = "Open this repository in a new, empty space: what it stored before stays in the old one"; ends.append(clean, close); bar.append(name, ends); stage.append(bar, app); document.body.append(stage);
-let back = null;
+let back = null, running = "";
 const shut = () => { if (stage.hidden) return; stage.hidden = true; app.src = "about:blank"; (back ?? field).focus(); };
 function open(row, from) {
   const address = row.address;
-  const to = runOf(address, zonesOf(params.get("zones"))); if (!to) { note.textContent = `${String(address).slice(0, 80)} is not a repository address.`; return false; }
-  back = from ?? null; name.textContent = address; app.src = to; stage.hidden = false; remember(row); from?.classList.add("is-held"); stat.opens.push({ address, at: to, ms: Math.round(performance.now() - t0) }); close.focus(); return true;
+  const to = runOf(address, zonesOf(params.get("zones")), apart ? SHELL : null); if (!to) { note.textContent = `${String(address).slice(0, 80)} is not a repository address.`; return false; }
+  back = from ?? null; name.textContent = address; app.src = to; running = to; stage.hidden = false; remember(row); from?.classList.add("is-held"); stat.opens.push({ address, at: to, ms: Math.round(performance.now() - t0) }); close.focus(); return true;
 }
 close.addEventListener("click", shut);
 // "Start clean": the next space for this repository and this person is a new one (space-source.mjs), and the app opens in it.
-clean.addEventListener("click", () => { const address = name.textContent, at = app.src; if (!addressOf(address) || !at) return; startClean(`github:${address}`, unlockedHere() ? String(saved()?.prism ?? "") || null : null); app.src = "about:blank"; requestAnimationFrame(() => { app.src = at; }); stat.cleans = (stat.cleans ?? 0) + 1; });
+// The count is kept by the project page, on the shell's origin where the person's session is: it is asked once with clean=1.
+clean.addEventListener("click", () => { if (!addressOf(name.textContent) || !running) return; app.src = "about:blank"; requestAnimationFrame(() => { app.src = `${running}&clean=1`; }); stat.cleans = (stat.cleans ?? 0) + 1; });
 addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); else if (e.key === "/" && document.activeElement !== field && stage.hidden) { e.preventDefault(); field.focus(); } });
 
 function card(r, held) {

@@ -58,3 +58,14 @@ test("catalog: past the first 1000 answers the same question is asked from the l
   assert.equal(below("chess in:name", 12), "chess in:name stars:0..12");
   assert.equal(recordOf("a/b"), "https://api.github.com/repos/a/b"); assert.equal(recordOf("a/b/c"), null);
 });
+
+test("catalogue: on an origin of its own, the project page is opened from the shell's origin", async () => {
+  const { shellOf, runOf } = await import("../catalog-view.mjs");
+  const k = "yqdizdsawvojg7zqrywubdwrbt6j4ig7xqd7ipufaqtem73ndnrq";
+  assert.equal(shellOf(`hologram://page.${k}.localhost/catalog.html`), "hologram://localhost");
+  assert.equal(shellOf(`http://hologram.page.${k}.localhost/catalog.html`), "http://hologram.localhost");
+  assert.equal(shellOf(`http://page.${k}.localhost:4173/catalog.html`), "http://localhost:4173");
+  assert.equal(shellOf("https://hologram-technologies.github.io/Hologram/catalog.html"), "https://hologram-technologies.github.io");
+  assert.equal(shellOf("http://page.short.localhost:4173/"), "http://page.short.localhost:4173");
+  assert.equal(runOf("a/b", [], "http://localhost:4173"), "http://localhost:4173/project.html?github=a%2Fb&embed=1&view=preview&hideNavigation=1&zenMode=1");
+});

@@ -14,7 +14,9 @@ import { route } from "./preview/route.mjs";
 const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".wasm": "application/wasm", ".txt": "text/plain; charset=utf-8", ".tex": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 /** True for a name under localhost (a preview origin), false for localhost itself or an address. */
-export const isPreviewHost = (host) => /^[a-z0-9-]+(\.[a-z0-9-]+)*\.localhost(:\d+)?$/i.test(String(host ?? ""));
+export const isPreviewHost = (host) => /^[a-z0-9-]+(\.[a-z0-9-]+)*\.localhost(:\d+)?$/i.test(String(host ?? "")) && !isPageHost(host);
+/** True for page.<κ>.localhost, a shell page given an origin of its own (the catalogue's): answered with the shell's files. */
+export const isPageHost = (host) => /^page\.[a-z2-7]{52}\.localhost(:\d+)?$/i.test(String(host ?? ""));
 
 /** Starts the listener; gives { server, port, zone }. */
 export async function serveShell({ port = 4173, host = "127.0.0.1", root = fileURLToPath(new URL(".", import.meta.url)) } = {}) {
