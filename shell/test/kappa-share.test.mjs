@@ -2,11 +2,14 @@
 // finds the holder by κ (label or CID), fetches, and keeps the bytes only when they hash to the κ.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
+// The DHT library is loaded only on use, so whether it is installed is asked of the bridge folder itself.
+const dhtInstalled = existsSync(new URL("../mcp-bridge/node_modules/bittorrent-dht/package.json", import.meta.url));
 import { blake3, ready as hashReady, toHex } from "../hash.mjs";
 import { cidOf } from "../kappa-cid.mjs";
 const share = await import("../mcp-bridge/kappa-share.mjs").catch(() => null);
 
-test("an object pushed on one device is pulled by its κ on another, checked; a lying holder is not believed", { skip: share ? false : "npm ci in shell/mcp-bridge first" }, async () => {
+test("an object pushed on one device is pulled by its κ on another, checked; a lying holder is not believed", { skip: share && dhtInstalled ? false : "npm ci in shell/mcp-bridge first" }, async () => {
   await hashReady;
   const { openNode, ready } = await import("../mcp-bridge/pointer.mjs");
   const { serveObjects, announce, pull } = share;
