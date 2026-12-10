@@ -272,8 +272,19 @@ const https = (u) => { try { const x = new URL(u); return x.protocol === "https:
 async function open(url) {
   const to = https(url);
   if (!to) throw Object.assign(new Error("only a web address opens"), { status: 400 });
-  await page.goto(to, { waitUntil: "commit", timeout: 30000 });
+  // The newest address asked for wins. An opening cut short (ERR_ABORTED: another opening began, or the page went
+  // elsewhere on its own) is tried once more if it is still the newest asked for.
+  const mine = (opening += 1);
+  try { await page.goto(to, { waitUntil: "commit", timeout: 30000 }); }
+  catch (error) {
+    if (mine !== opening) return;
+    if (!/ERR_ABORTED|interrupted by another navigation/.test(String(error?.message))) throw error;
+    stat.retried = (stat.retried ?? 0) + 1;
+    if (page.url().startsWith(to)) return;
+    await page.goto(to, { waitUntil: "commit", timeout: 30000 });
+  }
 }
+let opening = 0;
 async function element(drawnPath) {
   const id = idAt(drawnPath, current.rootId);
   if (id === null) return null;
@@ -287,7 +298,10 @@ async function act(a) {
     case "forward": return page.goForward({ waitUntil: "commit" }).catch(() => null);
     case "scroll": return page.evaluate(([x, y]) => scrollTo(x, y), [Number(a.x) || 0, Number(a.y) || 0]);
     case "key": return page.keyboard.press(String(a.key));
-    case "size": casting = true; screenFrame = null; await cdp?.send("Page.stopScreencast").catch(() => {}); await page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) }); casting = false; return null;
+    case "size": casting = true; screenFrame = null; await cdp?.send("Page.stopScreencast").catch(() => {}); await page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) }); casting = false;
+      // A page draws its new size a moment later (a scene resizes on its own resize event): pictures are read afresh then.
+      setTimeout(() => { tiles.reset(); for (const v of viewers) { v.tileNames?.clear(); if (v.have) v.have.tiles = null; } }, 400);
+      return null;
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
     case "screen": { stat.screenHz = Number(a.hz) || 0; const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
@@ -316,7 +330,7 @@ const server = createServer(async (req, res) => {
   try {
     if (u.pathname === "/mirror/stream") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
-      const viewer = { res, held: new Set(), vid: u.searchParams.get("vid") ?? "" };
+      const viewer = { res, held: new Set(), vid: u.searchParams.get("vid") ?? "", since: Date.now() };
       viewer.have = haves.get(viewer.vid) ?? null;
       viewer.tileRes = tilesWaiting.get(viewer.vid) ?? null;
       viewers.add(viewer);

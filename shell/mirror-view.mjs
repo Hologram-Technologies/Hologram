@@ -7,6 +7,7 @@
 import { labelOf } from "./store.mjs";
 import { deviceOf, drawerFor, gridOf, sceneReceiver, tileStore } from "./kappa-scene.mjs";
 import { openKeep } from "./mirror-keep.mjs";
+import { sharpDrawer } from "./mirror-draw-gl.mjs";
 
 const enc = new TextEncoder();
 const SVG = "http://www.w3.org/2000/svg";
@@ -109,6 +110,12 @@ const tellHave = (which, filter) => fetch(`${location.origin}/mirror/have`, { me
 if (keep && keep.pieces.size) await tellHave("pieces", keep.filters().pieces);
 stat.kept = keep?.pieces.size ?? 0;
 
+// The page last seen at this address, drawn at once from the pieces kept on this device (each was checked against its
+// name when read back), while the engine opens it afresh; the engine's first frame replaces it, sending only what
+// differs. A root whose pieces are not all kept is not drawn.
+const LAST = "hologram.mirror.last";
+const lastRoots = (() => { try { return JSON.parse(localStorage.getItem(LAST) ?? "{}"); } catch { return {}; } })();
+const rememberRoot = (u, label) => { if (!u || !label) return; lastRoots[u] = label; const keys = Object.keys(lastRoots); if (keys.length > 200) delete lastRoots[keys[0]]; try { localStorage.setItem(LAST, JSON.stringify(lastRoots)); } catch {} };
 // The labels under the root that this view does not hold (the host's summary of what is held can be wrong, never the
 // other way): asked for by name, checked, and only then drawn.
 function missingUnder(top) {
@@ -132,13 +139,20 @@ async function fetchPieces(labels) {
   stat.asked = (stat.asked ?? 0) + labels.length;
 }
 
+{
+  const before = lastRoots[want];
+  if (before && keep && !missingUnder(before).length) { root = before; url = want; queueMicrotask(() => { try { draw(); stat.fromBefore = true; tell({ url: want, title: document.title }); } catch {} }); }
+}
 // ---- the stream
 const sizeNow = () => `w=${innerWidth}&h=${innerHeight}&dpr=${devicePixelRatio}`;
 const stream = new EventSource(`${location.origin}/mirror/stream?url=${encodeURIComponent(want)}&${sizeNow()}&vid=${vid}`);
 stream.addEventListener("refused", (event) => tell({ refused: JSON.parse(event.data) }));
 let frames = Promise.resolve();
 stream.onmessage = (event) => { frames = frames.then(() => onFrame(event)).catch(() => {}); };
+// The size the stream was opened with may be stale (a frame shown after it was made): the first frame sends the size now.
+let sizeSent = false;
 async function onFrame(event) {
+  if (!sizeSent) { sizeSent = true; if (innerWidth && innerHeight) act({ kind: "size", w: innerWidth, h: innerHeight }); }
   const t0 = performance.now();
   const frame = JSON.parse(event.data);
   const fresh = [];
@@ -153,6 +167,7 @@ async function onFrame(event) {
   const moved = frame.url !== url;
   root = frame.root;
   url = frame.url;
+  rememberRoot(url, root);
   draw();
   if (moved) scrollTo(0, 0);
   const t2 = performance.now();
@@ -221,7 +236,7 @@ function onTiles(m) {
     canvas.style.cssText = `position:fixed;pointer-events:auto;image-rendering:auto;visibility:${old ? "hidden" : "visible"}`;
     layer.appendChild(canvas);
     const grid = gridOf(pw, ph);
-    r = { canvas, pw, ph, grid, old, receiver: null, drawer: null, chain: pathReady.then(() => drawerFor(drawPath, canvas, pw, ph, grid, 4096)).then((d) => { r.drawer = d; tstat.drawer = d.kind; }) };
+    r = { canvas, pw, ph, grid, old, receiver: null, drawer: null, chain: pathReady.then(() => (drawPath === 2 && sharpDrawer(canvas, pw, ph, Math.round(w * devicePixelRatio), Math.round(h * devicePixelRatio), grid)) || drawerFor(drawPath, canvas, pw, ph, grid, 4096)).then((d) => { r.drawer = d; tstat.drawer = d.kind; }) };
     regions.set(id, r);
   }
   if (r.old) Object.assign(r.old.canvas.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });

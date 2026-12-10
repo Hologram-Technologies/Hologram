@@ -107,7 +107,7 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
       v.tileNames ??= new Map();
       // The device's summary of tiles kept from before is used for a picture's first frame only: after that the view's
       // store turns over and the summary no longer says what it holds, while the names sent since do.
-      const record = state.sender.record(frame, (name) => v.tileNames.has(name) || (frame.seq === 0 && mayHold(v.have?.tiles, name)));
+      const record = state.sender.record(frame, (name) => v.tileNames.has(name) || (frame.seq === 0 && Date.now() - (v.since ?? 0) < 10000 && mayHold(v.have?.tiles, name)));
       for (const e of frame.entries) { v.tileNames.delete(e.name); v.tileNames.set(e.name, true); }
       while (v.tileNames.size > SURE_HELD) v.tileNames.delete(v.tileNames.keys().next().value);
       stat.tiles += frame.entries.length; stat.sentBytes += record.length;

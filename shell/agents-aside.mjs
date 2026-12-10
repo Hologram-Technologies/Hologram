@@ -143,6 +143,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   function travel(by) {
     const tab = tabs[active];
     if (native && tab?.kind === "web" && tab.url && liveOK(tab) && (by < 0 ? tab.nav?.back : tab.nav?.forward) !== false) { (by < 0 ? native.back : native.forward)({ id: tab.id }).catch(() => {}); return; }
+    if (viaMirror() && tab?.kind === "web" && tab.url && liveOK(tab) && FRAMES.has(tab.id)) { mirrorAct(tab, { kind: by < 0 ? "back" : "forward" }); return; }
     const to = (tab?.at ?? -1) + by;
     if (!tab || to < 0 || to >= tab.history.length) return;
     tab.at = to;
@@ -484,7 +485,30 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   // In Hologram's desktop app the page is the system's own engine (desktop-tauri/src-tauri/src/browser.rs), a webview of
   // its own placed over this area; in a browser with the router extension it is a frame here; else the reader view.
   const native = globalThis.hologramBrowser ?? null;
-  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension());
+  // Served by the mirror host (mirror-host.mjs), with no native engine or extension: a page is drawn by the mirror, as
+  // its own HTML streamed by BLAKE3 name from the host's engine, with pictures as named tiles (mirror.html). The host
+  // has one engine page, so one mirror frame is open at a time: the tab in front.
+  let mirrorOK = false;
+  if (!native) fetch(`${location.origin}/mirror/stat`, { cache: "no-store" }).then((res) => { if (res.ok && !extension()) { mirrorOK = true; draw(); } }).catch(() => {});
+  const viaMirror = () => !native && !extension() && mirrorOK;
+  const liveOK = (tab) => tab.mode !== "reader" && Boolean(native || extension() || mirrorOK);
+  const mirrorAct = (tab, act) => FRAMES.get(tab.id)?.contentWindow?.postMessage({ type: "hologram.mirror.act", act }, location.origin);
+  // What the mirror says of its page: the address and title as the engine has them.
+  globalThis.addEventListener("message", (event) => {
+    const m = event.data;
+    if (event.origin !== location.origin || m?.type !== "hologram.mirror") return;
+    const entry = [...FRAMES].find(([, f]) => f.contentWindow === event.source);
+    const tab = entry && tabs.find((t) => t.id === entry[0]);
+    if (!tab) return;
+    if (m.refused && tabs[active] === tab) { const said = body.querySelector(".aside-path.live > span"); if (said) said.textContent = `not shown: ${m.refused}`; return; }
+    if (!m.url) return;
+    const first = !tab.live;
+    if (m.url !== tab.url) { tab.url = m.url; tab.path = m.url; FRAMES.get(tab.id).dataset.src = m.url; }
+    if (m.title) tab.title = String(m.title).slice(0, 80);
+    if (first) tab.live = { ms: Math.round(performance.now() - (tab.loading ?? performance.now())) };
+    if (tabs[active] === tab) { paintBar(); const said = body.querySelector(".aside-path.live > span"); if (said && first) said.textContent = `live · ${tab.live.ms} ms · mirrored`; }
+    paintStrip();
+  });
   const placeNative = () => {
     const tab = tabs[active];
     const live = native && tab?.kind === "web" && tab.url && liveOK(tab) && !root.hidden && menu.hidden;
@@ -522,7 +546,10 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       FRAMES.set(tab.id, frame);
       frames.append(frame);
     }
-    if (frame.dataset.src !== tab.url) { frame.dataset.src = tab.url; frame.src = tab.url; tab.loading = performance.now(); }
+    if (frame.dataset.src !== tab.url) {
+      frame.dataset.src = tab.url; tab.loading = performance.now(); tab.live = null;
+      frame.src = viaMirror() ? new URL(`./mirror.html?url=${encodeURIComponent(tab.url)}`, location.href).href : tab.url;
+    }
     return frame;
   }
   function showFrame(tab) {
@@ -536,12 +563,12 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const live = tab?.kind === "web" && tab.url && liveOK(tab);
     for (const [id, frame] of FRAMES) frame.hidden = !(live && id === tab.id);
     frames.hidden = !live;
-    // A tab closed takes its page with it.
-    for (const [id, frame] of FRAMES) if (!tabs.some((t) => t.id === id)) { frame.remove(); FRAMES.delete(id); }
+    // A tab closed takes its page with it; with the mirror, so does a tab not in front (the host has one engine page).
+    for (const [id, frame] of FRAMES) if (!tabs.some((t) => t.id === id) || (viaMirror() && !(live && id === tab.id))) { frame.remove(); FRAMES.delete(id); }
   }
   function liveTab(tab) {
     const frame = frameOf(tab);
-    if (tab.fresh) { tab.fresh = false; tab.live = null; tab.loading = performance.now(); if (native) native.reload({ id: tab.id }).catch(() => {}); else frame.src = tab.url; }
+    if (tab.fresh) { tab.fresh = false; tab.live = null; tab.loading = performance.now(); if (native) native.reload({ id: tab.id }).catch(() => {}); else if (viaMirror()) frame.src = frame.src; else frame.src = tab.url; }
     showFrame(tab);
     const said = el("div", { class: "aside-path live", role: "status" },
       el("span", { text: tab.live ? `live · ${tab.live.ms} ms` : "loading…" }), el("span", { class: "spacer" }),
