@@ -587,7 +587,13 @@ async function fromPanel(m) {
       // (A project begun by the first message is where this visit now is, for back and forward.)
       // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.
       if (!state.open && state.choosing) await state.choosing.catch(() => {});
-      if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {}); }
+      if (!state.open) {
+        // With no model chosen at all, nothing could be sent, so no project is begun for it: a first question that
+        // cannot be answered leaves nothing behind. Which model may answer is still the model word's, at the request.
+        const granted = (await settingsFor(await library(), HOME).catch(() => null))?.models ?? [];
+        if (granted.length === 0) throw Object.assign(new Error("No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again."), { code: "agent.model", need: "model" });
+        state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {});
+      }
       const project = state.open;
       say("");
       const files = (m.context ?? []).filter((c) => typeof c === "string");
@@ -677,10 +683,13 @@ async function fromPanel(m) {
     else if (m.type === "learn") { if (state.open) post({ type: "skill", proposal: await door("ai.learn", { model: m.model }) }); }
     else if (m.type === "adopt") { if (state.open) post({ type: "skill", adopted: await door("ai.adopt", { consent: m.consent === true }) }); }
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
+    else if (m.type === "chooseModel") $("customize").click(); // the models and keys, where the frame's Keys and models also opens
     else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");
   } catch (error) {
-    post({ type: "error", id: m.id, message: String(error?.message ?? error) });
-    say(String(error?.message ?? error));
+    // No model chosen: the thread says so with one button to choose one, and the status line does not say it again.
+    const needsModel = error?.code === "agent.model" && error?.need === "model";
+    post({ type: "error", id: m.id, message: String(error?.message ?? error), ...(needsModel ? { action: { label: "Choose a model", type: "chooseModel" } } : {}) });
+    if (!needsModel) say(String(error?.message ?? error));
   }
 }
 
