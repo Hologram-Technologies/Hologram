@@ -183,3 +183,18 @@ test("fixed skills are kept; an agent's read-only skill.save is kept at once; sk
   assert.equal((await say("skill.run", { words: "nothing here" })).result.none, true);
   assert.deepEqual(calls, ["web.open", "web.part", "web.follow"]);
 });
+
+test("skill.run names the skills when several fit, and runs none; core's declared read tools count as reads", async () => {
+  const T2 = new Set([...TOOLS, "machine.look", "codebase_search", "prism.vectors"]);
+  const skills = openSkills({ store: storeNow(), tools: () => T2 });
+  const base = { list: () => [...T2].map((name) => ({ name })), call: async (cs) => cs.map((c) => ({ id: c.id, name: c.name, answer: "ok", result: {} })), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills, names: () => T2 });
+  const say = async (name, input) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Set() }))[0];
+  assert.equal((await say("skill.save", { words: "look at linux", calls: [{ tool: "machine.look", input: { id: "desktop" } }] })).answer, "ok");
+  assert.equal((await say("skill.save", { words: "look at <m>", calls: [{ tool: "machine.look", input: { id: "<m>" } }] })).answer, "ok");
+  const both = await say("skill.run", { words: "look at linux" });
+  assert.equal(both.result.several.length, 2);
+  assert.match(both.result.note, /several/);
+  assert.equal((await say("skill.save", { words: "find <q> in the project", calls: [{ tool: "codebase_search", input: { query: "<q>" } }] })).answer, "ok", "declared read: kept with no card");
+  assert.equal((await say("skill.save", { words: "prism vectors", calls: [{ tool: "prism.vectors", input: {} }] })).answer, "ok");
+});

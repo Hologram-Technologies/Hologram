@@ -22,7 +22,12 @@ export const SKILL_REPOSITORY = "holospace/skills";
 export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
 // Tools whose first value is a target written to.
 // The tools known only to read; any other tool, a new or unknown one included, counts as an act (unknown never passes).
-export const READS = Object.freeze(new Set(["web.open", "web.read", "web.part", "web.back", "web.forward", "browser_snapshot", "read_file", "machine.look", "machine.list", "machine.watch", "skill.list"]));
+// Core's tools declared read in agent-tools.mjs TOOLS (as of this change), and the web and Linux tools that only read.
+// A tool not here is an act: a plugin's or an outside server's own word that it only reads is not taken. agents.* are left
+// out although core classes them read: starting a helper spends model calls, which no skill does unseen.
+export const READS = new Set(["web.open","web.read","web.part","web.back","web.forward","browser_snapshot","read_file","machine.look","machine.list","machine.watch","skill.list","list_files","codebase_search","knowledge_search","search","read_rule","diff","surface.read","catalogue.search","prism.verify","prism.vectors","prism.inspect","lexlean_check","lexlean_snapshot","lexlean_format","lexlean_explain","prism.eval","prism.audit"]);
+/** Tools this shell's own wrappers declare read (a web or skill tool's action) are added to READS; nothing is removed. */
+export const declareReads = (names) => { for (const n of names) READS.add(String(n)); };
 const isAct = (tool) => !READS.has(tool);
 export const WRITES = Object.freeze(new Set(["browser_type", "machine.run", "machine.type"]));
 const FROM = Object.freeze(["person", "model", "agent"]);
@@ -191,6 +196,12 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (kept.received) continue; const calls = expand(kept, words); if (calls) found.push({ label: e.label, record: kept, calls }); }
     return found.length === 1 ? found[0] : null;
   }
+  /** Every kept skill the words fit: [{ label, record, calls }]. */
+  async function fitting(text) {
+    const words = wordsOf(text), found = [];
+    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (kept.received) continue; const calls = expand(kept, words); if (calls) found.push({ label: e.label, record: kept, calls }); }
+    return found;
+  }
   /**
    * A run Q just made (the words, the calls with their answers, who drove it, whether it read untrusted text). Only
    * calls that ran (answer ok) count. When it and an earlier run teach one record, a record that only reads is kept at
@@ -213,7 +224,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   }
   return {
     list: async () => Promise.all((await load()).map(async (e) => ({ ...e, record: await recordOf(e).catch(() => null) }))),
-    save, remove, match, fromRun,
+    save, remove, match, fitting, fromRun,
     pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
     async accept(label) { const r = proposed.get(label); if (!r) refuse("skill.none", "no such proposal"); proposed.delete(label); return save(r); },
     decline(label) { proposed.delete(label); },
@@ -246,11 +257,15 @@ export const SKILL_TOOLS = Object.freeze({
  * Who asked is the caller's: an outside agent through the bridge is "agent", the session's model "model".
  */
 export function withSkills(tools, { skills, names = () => new Set(tools.list().map((t) => t.name)) }) {
+  // This shell's own web and skill tools say their kind; a plugin's or outside server's say-so is not taken.
+  declareReads([...Object.entries(SKILL_TOOLS)].filter(([, t]) => t.action === "read").map(([n]) => n));
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
   async function one(c, caller) {
     try {
       if (c.name === "skill.run") {
-        const found = await skills.match(String(c.input?.words ?? ""));
+        const fits = skills.fitting ? await skills.fitting(String(c.input?.words ?? "")) : [await skills.match(String(c.input?.words ?? ""))].filter(Boolean);
+        if (fits.length > 1) return { id: c.id, name: c.name, answer: "ok", result: { several: fits.map((f) => ({ label: f.label, skill: said(f.record) })), note: "several kept skills fit these words: nothing was run; use words only one fits" } };
+        const found = fits[0];
         if (!found) return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no kept skill has these words" } };
         const ran = [];
         for (const [i, x] of found.calls.entries()) {
