@@ -14978,6 +14978,8 @@ var wallHeld = {
     return label;
   }
 };
+var LINUX_VIEW = "./linux-view.html";
+var linuxPage = host !== FRAME_CODES.host.app ? null : await fetch(LINUX_VIEW, { method: "HEAD" }).then((r) => r.ok ? `${LINUX_VIEW}?framed` : "./machines.html", () => "./machines.html");
 var frame = frameShell({
   root: document.getElementById("frame"),
   host,
@@ -14987,7 +14989,7 @@ var frame = frameShell({
   width: () => innerWidth,
   chat: "./agents.html?framed",
   // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
-  tabPages: { ...host === FRAME_CODES.host.app ? { Linux: "./machines.html" } : {}, Browser: "./page/index.html?home&framed" }
+  tabPages: { ...host === FRAME_CODES.host.app ? { Linux: linuxPage } : {}, Browser: "./page/index.html?home&framed" }
 });
 var STARTS_FOR = 1100;
 Promise.all([frame.settled(), new Promise((done) => setTimeout(done, STARTS_FOR))]).then(() => {
