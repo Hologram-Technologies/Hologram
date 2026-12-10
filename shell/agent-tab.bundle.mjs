@@ -1,5 +1,5 @@
-// inputs blake3:5c73655c0c674c70583f73c5ad136312778a478afd2af5b474fccf1949b6b2eb
-// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:593281cd230f14d5216c9dbeea16b20399be70ed8dad6e174058f2d445dcaa9b\nentry agent-tab-page.mjs\ndefine {\"HOLOSPACE_BUILD\":\"\\\"blake3:0353650ec40b173c33c8df662116ffacc455a29eebe7b8b73f93b795411f311a\\\"\"}\nagent-account.mjs\tblake3:aba3d19a1474b0c4e91fd387f989dcf12c43e5621f71b66f193e416207da2226\nagent-apps.mjs\tblake3:1cb7cd01d8ce7ce72d12196cf1e689d629243dd33638a141892ef73132aef1a5\nagent-branch.mjs\tblake3:c1dcd2226ca3cc4258b6c2cad29f7dbec24659f5bf046113d6307f3de0e78b86\nagent-capsule.mjs\tblake3:59a2ef17671c64d26cc4ac2eca453232a2866147baab4a7d304f4a532896e92f\nagent-compact.mjs\tblake3:da040a22c25e59cf9d512a585aa0925c3425251a3297d74c3eecb8237ce17d77\nagent-context.mjs\tblake3:eac192e458d189abf2a2f00fc696a45eda0a69e34095800c5d2b5ce53c7d643b\nagent-embed.mjs\tblake3:c70317ef35343a96aedd892324a20cd6afae8aca464a393b3ebcc0e6e461b1e1\nagent-extend.mjs\tblake3:dab8d8402ddae2367ef9f9f60e9ad72944d16dbfb69c25c5c5813da2eb05b2fe\nagent-grants.mjs\tblake3:0d4b42967847d52572fd581f3b042eb7b31e52ea5db24bbda19e0f4fd3397d17\nagent-graph.mjs\tblake3:22c512a18d8c94da6a183bdf9b07336036a8826b491b125035fe7b5c503d55d8\nagent-headless.mjs\tblake3:8c8804389867448e16fac23ccb940323c195ddfdde8b7e7eaf1f7d56a9e089e2\nagent-helpers.mjs\tblake3:6ca07178e8137d2cc11e92052946fca4cdd5f3b9263e0bf0151674cae5feb7a8\nagent-index.mjs\tblake3:bd16c5a9194d1b15ae816e9cc44491e1529eb648f9cd231ae6d6bf16483fb3a5\nagent-kernel.mjs\tblake3:4d06a75be895997820a69aad5f96b1342dbb1c955240909ec013f4d7d5326d10\nagent-local-chat.mjs\tblake3:a993bb9b8a1d2b0bf97bc6adbfb9f9bb99bc99ee36ff3a9c3343925387ec5a98\nagent-local.mjs\tblake3:e3b5b2df125d5e06d3004b856e7e29bc02dfa5d366e71f0ec5b2983c5c3f6a6b\nagent-machines.mjs\tblake3:bad3ff578c793adc24ae2ef0d1a739849d731d8ae0bcd67865a45603ef93bc9c\nagent-memo.mjs\tblake3:bc2088032b8b4242bb8d7aad64a874cb3b33a551d9a754d1990680ecacefd52d\nagent-mentions.mjs\tblake3:0e8fcfd97164572cd78455410c8ffd1250ed92cb57c334c894a2773670a49e1e\nagent-model.mjs\tblake3:521e8027a963107c756341247e5f3287fa8af1af765a3b8f3aa9df13cf57694d\nagent-name.mjs\tblake3:038e39bd7794e0298084392d4d6529ba9be9fa4f1b8576346f6537f20c432158\nagent-pieces.mjs\tblake3:deece6bb09def5b91cc715f912ee763e1bc10b5edf1c58fa917101f244af5354\nagent-plugins.mjs\tblake3:90089c1f525af0fb3776e28c8dc15c2e5a2fdc5180cb8ff17e9d232118b4f6d6\nagent-prefix.mjs\tblake3:ceda405e40c34fbb04ddc20a7153652297fa70c2b7807e30b87b8f09d73de8bd\nagent-prism.mjs\tblake3:8bcbc65c8bbc9d44d656754d41a7f982a9c603de4d5bdcb6ec1dd3d0c3942244\nagent-providers.mjs\tblake3:c54ec166a9739dcf8e07f0638ee9fe3b435b56c588e59da98a9e06f9945706be\nagent-q.mjs\tblake3:19761b47f6dabb371d15b3b47404cfdae1d911fff43fa31ed9cf4b35cbde0346\nagent-register.mjs\tblake3:bc977724388d4c406f71009787f4a597a9fa20215287a38bfa8a3fdadd3d2029\nagent-review.mjs\tblake3:744dfaf22a1edb72744c19435d16e991d085ed082ea47eaf5321ef19a9c92e06\nagent-rules.mjs\tblake3:416219bbbf3d716f53acf5a4c05034bbd5df2ebe9ad38c4cecf3adff11ac3c8e\nagent-scoreboard.mjs\tblake3:3edef4742a78b70ff5e9f4e59cbce00265a2bc183899d193f217fafed5a4dde1\nagent-search.mjs\tblake3:a103507ec8d94c10374b93c3b07a92db80e015ea63dc7217bbe50b3c579485f6\nagent-session.mjs\tblake3:f885b81c62ea2d45fbfac9cad632bf2f365653a455d120a64199f4b5abc508cb\nagent-surface.mjs\tblake3:90713121b898cf655ac420f0972f45675ab809659e86124bf254e129e0f6cb90\nagent-tab-page.mjs\tblake3:6a2cedd7a30b4c364780893b6eff02ca9f3176ea6ee8b9b25d063d1a51b860b7\nagent-tab.mjs\tblake3:5c20992286520af7974e7c81c8d75645720879269402de587aeeb748fbcbbebb\nagent-tools.mjs\tblake3:d10da6da3a9ec963f38a554781111c8ce458d8ec7512a3f9e7cb7a20182e1cbf\nagent-vault.mjs\tblake3:ab3478c4134f96221cad9ebbb453ac7e9fc6edea06cc82ae2a9a5c429f7b1802\nagent-web.mjs\tblake3:8c37ea4761e0126eb00934644c29e99dde9a016b6b28fcdb12ff395e07a727c3\nbacking.mjs\tblake3:01ea8fe3e4e622e0fef97a6616a90ba8891e81049323fde2793bc25e5182713b\ncluster.mjs\tblake3:5037f9ac6eb6e983f1484d0a4484e9dd7c3952a1056d8a18e1f917e75c85f71d\nderived.mjs\tblake3:c97b51b1d44501bd2d2c69c650a6d33b83779193b7be512824fc14dd321a7795\ndiagnostics.mjs\tblake3:f44771f39bc096236add8338639185e4b7afe301b294c6d671a28b0c2d4039fc\ndoor.mjs\tblake3:05df4ef6ec5d5171b91f1a25e9c4a6e676d381a13c2299716bd7d3f1dcea6da7\nevents.mjs\tblake3:6cf10fc577c64bf843b65d52bf7e24ffd782cb11d8514930cfd769e72cbd2aa9\nfleet.mjs\tblake3:c76c6a74bcb0eb49275f8117af6ce0e67d1bcc95a1e9046b5229c732ed225368\nframe/source/identity/prism-id.mjs\tblake3:70c714f02dde486884113adf6ff10b8cf1e0d5400e7647002b19c32b89640447\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nhologram.mjs\tblake3:6d5c2a97b1cf10aeb24e60c8f0f1a9fdcc14e2bcbfa3221bab6fd019317fa062\nholospace.mjs\tblake3:b5fc2bef12a59f943d4eee1dcd020e2c0a990a535f5fa67ef20db5690778b810\nhost.mjs\tblake3:a2c84c5c9173193647c412d7e53811dcddede078aa0b15889f9f2b4c92a4956d\nhttp.mjs\tblake3:21a95fc152628495eca43db8a87353f34b6e81b71f1e5b20e2d4a4e1b692594c\nkappa-remote.mjs\tblake3:618d3c1969ec5495cabd60ba624d17baa383dd5a89801e40c05ff89d803edf4f\nkappa.mjs\tblake3:a4ba723c4deb40a8c87a6ca882c7d9afdcff5e3eea69c43519a20a85a168a30e\nkernel.mjs\tblake3:14c5c2457e987f9466b4f8b6e6fe554bdb2bb8ec721799e4e1e2c4f0efd7b680\nknowledge-parse.mjs\tblake3:1697bc6878b347462108a39ab8bcc1fd2f4e0a34dad6927ce1358c4ae9e455d5\nknowledge-pdf.mjs\tblake3:11d416a14a44f611bc22fbcb7c12f405eb0ca09f7df79567c98309e8a9d911d2\nknowledge.mjs\tblake3:0207b7d615b6419eb9e60fbb19c1f153fb165094a3da417f4a705f79d1e1c1ac\nmcp-core.mjs\tblake3:48391417063f4c6fc6bd39c2a987c41345c9cbb50960a0cf6eb4f47db8674314\nmcp-serve.mjs\tblake3:8755ef67bfcedde1960c84a649a5b1b9160423803b28fd402889b8036e6839ee\nopen.mjs\tblake3:3af7b3eba81366dc9c26be82c321b818cd3d890065642dc29a6b46d745592cb8\nprism-audit.mjs\tblake3:f46257f0aa1befbe5c1251473bb1b45e982018652cc8ac43ec3a6436cbc3fe27\nprism-github.mjs\tblake3:eefa21f3bd9399a4da29441b58f8813dc1ae79b7682ca169d44e1ea3833bcc04\nprism-ipfs.mjs\tblake3:b0ff463069d11e26a0d170e7cedc7402fc98ddff1b8bfe16ce4a57f0e597f9d4\nprism-shell.mjs\tblake3:6bd612eb74fd44864fb064247afbc003c4aadb156b8e23d29c66a6785a7d0ec6\nprocess.mjs\tblake3:065b4eaeb399bfda552ccfaef0287ccffe6f7531ab97359daf1708c4cd498ba7\nreceipt.mjs\tblake3:1742ff02a21b7f90da090c85e9d41a2d0941dcb48a2ee6d326307ce8836e41eb\nreprove.mjs\tblake3:53522d08c28e470f9bc3987d832c6c3110499fb554f13489e9b5fe7ac56a06c1\nsession.mjs\tblake3:a5d34d2be58f6af5658908afd756ead66754f44a2bfda876e26145d0253aea8e\nsignatures.mjs\tblake3:8381d1585c02cac365c422e784febfacb19eddfee0db473958ba612b9b372d7a\nskill.mjs\tblake3:87cfb12cf70fa57b008f476ea408499366a01293c70057e7993764fece6bd912\nsource-kind.mjs\tblake3:db6824f65739a0a1f9013eb2be206554730886b426d86ad8c29986a689989be1\nstore.mjs\tblake3:80ef430fcfb99e1bf17d9cd92960e503969291f996647ebe107b0ba71020f522\nstores.mjs\tblake3:93b927674c25617c70e45d5420f3e22d02e6c5d77dd7d4264941cb49889c56cd\nsurface.mjs\tblake3:02841564df4ab776b203efc0cc12176af5cda9804e8a5fcbe15a0ed0c349522d\ntoolchain-pin.mjs\tblake3:d29d22b7e0f71a1254e7cd32d4dd2915a6dc6eac1f22df3301d545c8d0f23b4e\ntrust/sigstore.mjs\tblake3:f5516ca62190e3037b0a509066009757a1f97fa7525f74d03a90845c0a2abe6e\ntrusted-types.mjs\tblake3:097735a59f0345bd3d312e98543ad4b5e613ea515a5219e01d1f0ad57c9b5b58\nui-surfaces.mjs\tblake3:923f8f4d471307521db54e9587ce6c9cb580f4019c4ec5600b2b01a10b1afdd9\nvectors.mjs\tblake3:75744e271d69a6042097acd93db3546b45048427ac288a92fb56e53b2d50998e\nvectors/wasm.mjs\tblake3:72d5eaee3342f07fcb69311a4f7dc8bfc65198a3437bdc4a5617ac60ad5498e2\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/journey/lexlean-core.mjs\tblake3:a546a691f9e073a5df9de4200f2532d167023eeb5b2d536211cde90a1bfe06d2\nvendor/prism-code/src/journey/model-kernel-pins.mjs\tblake3:cd8172633ec1d3e7cba05ccdcfcfac6dc971db9c52fee421eeb70214ffad0073\nvendor/prism-code/src/journey/module-source.mjs\tblake3:89b40a3cbe594f44ab153f1bb93c78f95887c1c677977da6621a22a44cd34c29\nvendor/prism-code/src/journey/proof-cache.mjs\tblake3:9cbf1d8eddb0f7a6132b93d509283dda21036f83f7dd08747f3c760aef07e021\nvendor/prism-code/src/journey/proof-record.mjs\tblake3:70af887a2c7982576092bb4c6995fa7d9821b826d366e7d45555680864f61571\nvendor/prism-code/src/journey/prove-core.mjs\tblake3:040442da27363a64b885f41deee38776444228cd31c5f67db124a7016c979b54\nvendor/prism-code/src/journey/toolchain.mjs\tblake3:beb5367f28258e68efb2c7d6339ec7e61a494ff7ef39c790f9cbbbb05889c7f8\nvendor/prism-code/src/journey/wasi-memory.mjs\tblake3:31310c8259b91c69965c74cf6e2ea375b6532b0a7b3fe3a7388f005088bc5fbe\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/kernel-path/declarations.mjs\tblake3:9c952a9cbb9b1552944ece7f4cd8e8607efb3682b3694f92a6c7dfe621f8ffb7\nvendor/prism-code/src/vendor/kernel-path/emit.mjs\tblake3:66f2fa0c71cbc0635f738bee36bd04098d0234f975729687d28dfa097a3df180\nvendor/prism-code/src/vendor/kernel-path/lower.mjs\tblake3:c986dc43a4b8ac704cd94652329f861c8da460cc4b2cd083a5430d6a69755ba4\nvendor/prism-code/src/vendor/kernel-path/plan.mjs\tblake3:e419da669107b2276bfc93b1e1d83fe2e0b813dcd2fbba595bdc86497f09e4e4\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\nvfs.mjs\tblake3:18a8e651329ebbf92058295ae054add79ecfe6da37a202e4a97f932ba3cda5eb\nview.mjs\tblake3:efa10716693ce0b87a5f6732a2b8722e48a63b0af5dc4791160a8310b48e34b7\nwasi-host.mjs\tblake3:24ff565da288620aa7395e713b61ad9be71b596c5161f80366ef04ea47de7bae\nwasi.mjs\tblake3:e4c1646667e6c0c240217103aa3b781c459d8eacabc4ba494e9be57a420bfd37\nworkbench.mjs\tblake3:05b33884900342af2b2dd65d9fd444521fd758e985a23211207b1c51c5d8feef\nworkspace-store.mjs\tblake3:17cb9e36a052e16220a2275089c07066c5fb56920a2f726e35d9145fda62ac6a\nworkspace.mjs\tblake3:1e583901b8dc1248ac08d289bd2c4e0ef6d1de6049d7e7ae7b2e03c99193b064\n"
+// inputs blake3:e0cd9829665474b8f5120789a928b75faa1d08748f368c70b3527c3c7d2856eb
+// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:593281cd230f14d5216c9dbeea16b20399be70ed8dad6e174058f2d445dcaa9b\nentry agent-tab-page.mjs\ndefine {\"HOLOSPACE_BUILD\":\"\\\"blake3:0353650ec40b173c33c8df662116ffacc455a29eebe7b8b73f93b795411f311a\\\"\"}\nagent-account.mjs\tblake3:aba3d19a1474b0c4e91fd387f989dcf12c43e5621f71b66f193e416207da2226\nagent-apps.mjs\tblake3:1cb7cd01d8ce7ce72d12196cf1e689d629243dd33638a141892ef73132aef1a5\nagent-branch.mjs\tblake3:c1dcd2226ca3cc4258b6c2cad29f7dbec24659f5bf046113d6307f3de0e78b86\nagent-capsule.mjs\tblake3:59a2ef17671c64d26cc4ac2eca453232a2866147baab4a7d304f4a532896e92f\nagent-compact.mjs\tblake3:da040a22c25e59cf9d512a585aa0925c3425251a3297d74c3eecb8237ce17d77\nagent-context.mjs\tblake3:eac192e458d189abf2a2f00fc696a45eda0a69e34095800c5d2b5ce53c7d643b\nagent-embed.mjs\tblake3:c70317ef35343a96aedd892324a20cd6afae8aca464a393b3ebcc0e6e461b1e1\nagent-extend.mjs\tblake3:dab8d8402ddae2367ef9f9f60e9ad72944d16dbfb69c25c5c5813da2eb05b2fe\nagent-grants.mjs\tblake3:0d4b42967847d52572fd581f3b042eb7b31e52ea5db24bbda19e0f4fd3397d17\nagent-graph.mjs\tblake3:22c512a18d8c94da6a183bdf9b07336036a8826b491b125035fe7b5c503d55d8\nagent-headless.mjs\tblake3:8c8804389867448e16fac23ccb940323c195ddfdde8b7e7eaf1f7d56a9e089e2\nagent-helpers.mjs\tblake3:6ca07178e8137d2cc11e92052946fca4cdd5f3b9263e0bf0151674cae5feb7a8\nagent-index.mjs\tblake3:bd16c5a9194d1b15ae816e9cc44491e1529eb648f9cd231ae6d6bf16483fb3a5\nagent-kernel.mjs\tblake3:4d06a75be895997820a69aad5f96b1342dbb1c955240909ec013f4d7d5326d10\nagent-local-chat.mjs\tblake3:a993bb9b8a1d2b0bf97bc6adbfb9f9bb99bc99ee36ff3a9c3343925387ec5a98\nagent-local.mjs\tblake3:e3b5b2df125d5e06d3004b856e7e29bc02dfa5d366e71f0ec5b2983c5c3f6a6b\nagent-machines.mjs\tblake3:bad3ff578c793adc24ae2ef0d1a739849d731d8ae0bcd67865a45603ef93bc9c\nagent-memo.mjs\tblake3:bc2088032b8b4242bb8d7aad64a874cb3b33a551d9a754d1990680ecacefd52d\nagent-mentions.mjs\tblake3:0e8fcfd97164572cd78455410c8ffd1250ed92cb57c334c894a2773670a49e1e\nagent-model.mjs\tblake3:aa470f3e525dc41c42dc77874df6373590d474f080d93740d041f83ab20e3ae1\nagent-name.mjs\tblake3:038e39bd7794e0298084392d4d6529ba9be9fa4f1b8576346f6537f20c432158\nagent-phrases.mjs\tblake3:84247aa16bff912f44926b7d269e570927ad34cdba75fea28f92f0c5caf028a2\nagent-pieces.mjs\tblake3:deece6bb09def5b91cc715f912ee763e1bc10b5edf1c58fa917101f244af5354\nagent-plugins.mjs\tblake3:90089c1f525af0fb3776e28c8dc15c2e5a2fdc5180cb8ff17e9d232118b4f6d6\nagent-prefix.mjs\tblake3:ceda405e40c34fbb04ddc20a7153652297fa70c2b7807e30b87b8f09d73de8bd\nagent-prism.mjs\tblake3:8bcbc65c8bbc9d44d656754d41a7f982a9c603de4d5bdcb6ec1dd3d0c3942244\nagent-providers.mjs\tblake3:c54ec166a9739dcf8e07f0638ee9fe3b435b56c588e59da98a9e06f9945706be\nagent-q.mjs\tblake3:19761b47f6dabb371d15b3b47404cfdae1d911fff43fa31ed9cf4b35cbde0346\nagent-register.mjs\tblake3:bc977724388d4c406f71009787f4a597a9fa20215287a38bfa8a3fdadd3d2029\nagent-review.mjs\tblake3:744dfaf22a1edb72744c19435d16e991d085ed082ea47eaf5321ef19a9c92e06\nagent-rules.mjs\tblake3:416219bbbf3d716f53acf5a4c05034bbd5df2ebe9ad38c4cecf3adff11ac3c8e\nagent-scoreboard.mjs\tblake3:3edef4742a78b70ff5e9f4e59cbce00265a2bc183899d193f217fafed5a4dde1\nagent-search.mjs\tblake3:a103507ec8d94c10374b93c3b07a92db80e015ea63dc7217bbe50b3c579485f6\nagent-session.mjs\tblake3:fd09e4397f5b2e6f1d1cf301e5aaf9462c34f6fe0390f710fa98f7eea98f4522\nagent-surface.mjs\tblake3:90713121b898cf655ac420f0972f45675ab809659e86124bf254e129e0f6cb90\nagent-tab-page.mjs\tblake3:6a2cedd7a30b4c364780893b6eff02ca9f3176ea6ee8b9b25d063d1a51b860b7\nagent-tab.mjs\tblake3:5c20992286520af7974e7c81c8d75645720879269402de587aeeb748fbcbbebb\nagent-tools.mjs\tblake3:d10da6da3a9ec963f38a554781111c8ce458d8ec7512a3f9e7cb7a20182e1cbf\nagent-vault.mjs\tblake3:ab3478c4134f96221cad9ebbb453ac7e9fc6edea06cc82ae2a9a5c429f7b1802\nagent-web.mjs\tblake3:8c37ea4761e0126eb00934644c29e99dde9a016b6b28fcdb12ff395e07a727c3\nbacking.mjs\tblake3:01ea8fe3e4e622e0fef97a6616a90ba8891e81049323fde2793bc25e5182713b\ncluster.mjs\tblake3:5037f9ac6eb6e983f1484d0a4484e9dd7c3952a1056d8a18e1f917e75c85f71d\nderived.mjs\tblake3:c97b51b1d44501bd2d2c69c650a6d33b83779193b7be512824fc14dd321a7795\ndiagnostics.mjs\tblake3:f44771f39bc096236add8338639185e4b7afe301b294c6d671a28b0c2d4039fc\ndoor.mjs\tblake3:05df4ef6ec5d5171b91f1a25e9c4a6e676d381a13c2299716bd7d3f1dcea6da7\nevents.mjs\tblake3:6cf10fc577c64bf843b65d52bf7e24ffd782cb11d8514930cfd769e72cbd2aa9\nfleet.mjs\tblake3:c76c6a74bcb0eb49275f8117af6ce0e67d1bcc95a1e9046b5229c732ed225368\nframe/source/identity/prism-id.mjs\tblake3:70c714f02dde486884113adf6ff10b8cf1e0d5400e7647002b19c32b89640447\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nhologram.mjs\tblake3:6d5c2a97b1cf10aeb24e60c8f0f1a9fdcc14e2bcbfa3221bab6fd019317fa062\nholospace.mjs\tblake3:b5fc2bef12a59f943d4eee1dcd020e2c0a990a535f5fa67ef20db5690778b810\nhost.mjs\tblake3:a2c84c5c9173193647c412d7e53811dcddede078aa0b15889f9f2b4c92a4956d\nhttp.mjs\tblake3:21a95fc152628495eca43db8a87353f34b6e81b71f1e5b20e2d4a4e1b692594c\nkappa-blocks.mjs\tblake3:4bbbc29b653eacd62818c3063aeb666c71639f209c75abc8b172c6ee479a1811\nkappa-cid.mjs\tblake3:4b17f1afbe8e6ed82fbbe08fd36a964d753f339a28fd33ed18dee7e15edf4b2f\nkappa-remote.mjs\tblake3:618d3c1969ec5495cabd60ba624d17baa383dd5a89801e40c05ff89d803edf4f\nkappa.mjs\tblake3:a4ba723c4deb40a8c87a6ca882c7d9afdcff5e3eea69c43519a20a85a168a30e\nkernel.mjs\tblake3:14c5c2457e987f9466b4f8b6e6fe554bdb2bb8ec721799e4e1e2c4f0efd7b680\nknowledge-parse.mjs\tblake3:1697bc6878b347462108a39ab8bcc1fd2f4e0a34dad6927ce1358c4ae9e455d5\nknowledge-pdf.mjs\tblake3:11d416a14a44f611bc22fbcb7c12f405eb0ca09f7df79567c98309e8a9d911d2\nknowledge.mjs\tblake3:0207b7d615b6419eb9e60fbb19c1f153fb165094a3da417f4a705f79d1e1c1ac\nmcp-core.mjs\tblake3:48391417063f4c6fc6bd39c2a987c41345c9cbb50960a0cf6eb4f47db8674314\nmcp-serve.mjs\tblake3:8755ef67bfcedde1960c84a649a5b1b9160423803b28fd402889b8036e6839ee\nopen.mjs\tblake3:3af7b3eba81366dc9c26be82c321b818cd3d890065642dc29a6b46d745592cb8\nprism-audit.mjs\tblake3:f46257f0aa1befbe5c1251473bb1b45e982018652cc8ac43ec3a6436cbc3fe27\nprism-github.mjs\tblake3:eefa21f3bd9399a4da29441b58f8813dc1ae79b7682ca169d44e1ea3833bcc04\nprism-ipfs.mjs\tblake3:b0ff463069d11e26a0d170e7cedc7402fc98ddff1b8bfe16ce4a57f0e597f9d4\nprism-shell.mjs\tblake3:6bd612eb74fd44864fb064247afbc003c4aadb156b8e23d29c66a6785a7d0ec6\nprocess.mjs\tblake3:065b4eaeb399bfda552ccfaef0287ccffe6f7531ab97359daf1708c4cd498ba7\nq-skills.mjs\tblake3:11035f56a7f6bba0bf30fb1e70ba8663cd7e4f015d82f987f048c66a21d8c7d4\nreceipt.mjs\tblake3:1742ff02a21b7f90da090c85e9d41a2d0941dcb48a2ee6d326307ce8836e41eb\nreprove.mjs\tblake3:53522d08c28e470f9bc3987d832c6c3110499fb554f13489e9b5fe7ac56a06c1\nsession.mjs\tblake3:a5d34d2be58f6af5658908afd756ead66754f44a2bfda876e26145d0253aea8e\nsignatures.mjs\tblake3:8381d1585c02cac365c422e784febfacb19eddfee0db473958ba612b9b372d7a\nskill.mjs\tblake3:87cfb12cf70fa57b008f476ea408499366a01293c70057e7993764fece6bd912\nsource-kind.mjs\tblake3:db6824f65739a0a1f9013eb2be206554730886b426d86ad8c29986a689989be1\nstore.mjs\tblake3:80ef430fcfb99e1bf17d9cd92960e503969291f996647ebe107b0ba71020f522\nstores.mjs\tblake3:93b927674c25617c70e45d5420f3e22d02e6c5d77dd7d4264941cb49889c56cd\nsurface.mjs\tblake3:02841564df4ab776b203efc0cc12176af5cda9804e8a5fcbe15a0ed0c349522d\ntoolchain-pin.mjs\tblake3:d29d22b7e0f71a1254e7cd32d4dd2915a6dc6eac1f22df3301d545c8d0f23b4e\ntrust/sigstore.mjs\tblake3:f5516ca62190e3037b0a509066009757a1f97fa7525f74d03a90845c0a2abe6e\ntrusted-types.mjs\tblake3:097735a59f0345bd3d312e98543ad4b5e613ea515a5219e01d1f0ad57c9b5b58\nui-surfaces.mjs\tblake3:923f8f4d471307521db54e9587ce6c9cb580f4019c4ec5600b2b01a10b1afdd9\nvectors.mjs\tblake3:75744e271d69a6042097acd93db3546b45048427ac288a92fb56e53b2d50998e\nvectors/wasm.mjs\tblake3:72d5eaee3342f07fcb69311a4f7dc8bfc65198a3437bdc4a5617ac60ad5498e2\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/journey/lexlean-core.mjs\tblake3:a546a691f9e073a5df9de4200f2532d167023eeb5b2d536211cde90a1bfe06d2\nvendor/prism-code/src/journey/model-kernel-pins.mjs\tblake3:cd8172633ec1d3e7cba05ccdcfcfac6dc971db9c52fee421eeb70214ffad0073\nvendor/prism-code/src/journey/module-source.mjs\tblake3:89b40a3cbe594f44ab153f1bb93c78f95887c1c677977da6621a22a44cd34c29\nvendor/prism-code/src/journey/proof-cache.mjs\tblake3:9cbf1d8eddb0f7a6132b93d509283dda21036f83f7dd08747f3c760aef07e021\nvendor/prism-code/src/journey/proof-record.mjs\tblake3:70af887a2c7982576092bb4c6995fa7d9821b826d366e7d45555680864f61571\nvendor/prism-code/src/journey/prove-core.mjs\tblake3:040442da27363a64b885f41deee38776444228cd31c5f67db124a7016c979b54\nvendor/prism-code/src/journey/toolchain.mjs\tblake3:beb5367f28258e68efb2c7d6339ec7e61a494ff7ef39c790f9cbbbb05889c7f8\nvendor/prism-code/src/journey/wasi-memory.mjs\tblake3:31310c8259b91c69965c74cf6e2ea375b6532b0a7b3fe3a7388f005088bc5fbe\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/kernel-path/declarations.mjs\tblake3:9c952a9cbb9b1552944ece7f4cd8e8607efb3682b3694f92a6c7dfe621f8ffb7\nvendor/prism-code/src/vendor/kernel-path/emit.mjs\tblake3:66f2fa0c71cbc0635f738bee36bd04098d0234f975729687d28dfa097a3df180\nvendor/prism-code/src/vendor/kernel-path/lower.mjs\tblake3:c986dc43a4b8ac704cd94652329f861c8da460cc4b2cd083a5430d6a69755ba4\nvendor/prism-code/src/vendor/kernel-path/plan.mjs\tblake3:e419da669107b2276bfc93b1e1d83fe2e0b813dcd2fbba595bdc86497f09e4e4\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\nvfs.mjs\tblake3:18a8e651329ebbf92058295ae054add79ecfe6da37a202e4a97f932ba3cda5eb\nview.mjs\tblake3:efa10716693ce0b87a5f6732a2b8722e48a63b0af5dc4791160a8310b48e34b7\nwasi-host.mjs\tblake3:24ff565da288620aa7395e713b61ad9be71b596c5161f80366ef04ea47de7bae\nwasi.mjs\tblake3:e4c1646667e6c0c240217103aa3b781c459d8eacabc4ba494e9be57a420bfd37\nworkbench.mjs\tblake3:05b33884900342af2b2dd65d9fd444521fd758e985a23211207b1c51c5d8feef\nworkspace-store.mjs\tblake3:17cb9e36a052e16220a2275089c07066c5fb56920a2f726e35d9145fda62ac6a\nworkspace.mjs\tblake3:1e583901b8dc1248ac08d289bd2c4e0ef6d1de6049d7e7ae7b2e03c99193b064\n"
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __esm = (fn, res) => function __init() {
@@ -23,9 +23,9 @@ __export(agent_surface_exports, {
 });
 function coreEffects({ call, skill, list: list2 = null }) {
   const own = async (wire) => list2 ? ownName(wire, (await list2()).map((t) => t.name)) : wire;
-  const dec37 = new TextDecoder(), enc41 = new TextEncoder();
+  const dec39 = new TextDecoder(), enc43 = new TextEncoder();
   const outcome = (failed, text2) => {
-    const b = enc41.encode(text2);
+    const b = enc43.encode(text2);
     const out = new Uint8Array(b.length + 1);
     out[0] = failed ? 1 : 0;
     out.set(b, 1);
@@ -35,7 +35,7 @@ function coreEffects({ call, skill, list: list2 = null }) {
     1: async (payload) => {
       let asked;
       try {
-        asked = JSON.parse(dec37.decode(payload));
+        asked = JSON.parse(dec39.decode(payload));
       } catch {
         return outcome(true, "the call could not be read");
       }
@@ -51,7 +51,7 @@ function coreEffects({ call, skill, list: list2 = null }) {
 Q: ${out.q}` : ""}`);
     },
     2: async (payload) => {
-      const name = dec37.decode(payload);
+      const name = dec39.decode(payload);
       const { promptName: promptName2 } = await Promise.resolve().then(() => (init_mcp_serve(), mcp_serve_exports));
       const s = await skill().catch(() => null);
       const found = Object.entries(s?.files ?? {}).find(([path]) => promptName2(path) === name);
@@ -230,8 +230,8 @@ async function openCore(wasm2) {
     step(turn) {
       const at = x.alloc(turn.length);
       new Uint8Array(x.memory.buffer, at, turn.length).set(turn);
-      const said2 = x.step(at, turn.length);
-      if (said2 !== 0) throw Object.assign(new Error(said2 === 1 ? "the core overflowed" : "the core answered a word that is not a byte"), { code: "core.step" });
+      const said3 = x.step(at, turn.length);
+      if (said3 !== 0) throw Object.assign(new Error(said3 === 1 ? "the core overflowed" : "the core answered a word that is not a byte"), { code: "core.step" });
       return new Uint8Array(x.memory.buffer, x.out_ptr(), x.out_len()).slice();
     }
   };
@@ -322,8 +322,8 @@ function appTools({ launch, store, storeApp, filesOf: filesOf2, container, decid
   const windowsOf = (id, { run, label: label3 }) => run.windows().map((w2) => ({ app: id, window: w2.win, title: w2.title ?? "", label: w2.app ?? label3 }));
   const refused2 = (e) => e?.code === "snapshot.stale" ? fail5("snapshot.stale", e.message, { current: e.current }) : e?.refusal || e?.code === "ERR_HOLOSPACE_REFUSED" ? fail5("app.refused", e.message, { refusal: e.refusal ?? null }) : fail5(e?.code ?? "app.failed", String(e?.message ?? e));
   async function call(name, args = {}) {
-    const said2 = await decided(EFFECT[name] ?? "write");
-    if (said2 !== "ok") return { answer: said2 };
+    const said3 = await decided(EFFECT[name] ?? "write");
+    if (said3 !== "ok") return { answer: said3 };
     if (name === "app_launch") {
       let label3 = args.label ?? null;
       if (!label3 && typeof args.dir === "string") {
@@ -487,8 +487,8 @@ function argumentsProblem(tool2, args) {
   const typeOf = (v) => Array.isArray(v) ? "array" : v === null ? "null" : Number.isInteger(v) ? "integer" : typeof v;
   const wrong = given.filter((k) => props[k]?.type && !(props[k].type === typeOf(args[k]) || props[k].type === "number" && typeOf(args[k]) === "integer"));
   if (!unknown.length && !missing.length && !wrong.length) return null;
-  const said2 = [unknown.length && `it does not take ${unknown.join(", ")}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
-  return `${shape}: ${said2}.`;
+  const said3 = [unknown.length && `it does not take ${unknown.join(", ")}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
+  return `${shape}: ${said3}.`;
 }
 var Q, w, GUIDE, errorOf, codesOf, failedCheck;
 var init_agent_q = __esm({
@@ -2496,8 +2496,8 @@ function doorTable(facts) {
 async function decideDoor(kernels, facts) {
   const table3 = doorTable(facts);
   if (table3 === "invalid") return "invalid";
-  const said2 = await ask(kernels, "door", facts).catch(() => "invalid");
-  return said2 === "invalid" ? table3 : said2;
+  const said3 = await ask(kernels, "door", facts).catch(() => "invalid");
+  return said3 === "invalid" ? table3 : said3;
 }
 function isCore(path, projectOf, nameOf2) {
   const file = path.split("/").pop();
@@ -2621,11 +2621,11 @@ async function openBranch({ kernels, store, live: live2, session, root = "/works
     if (principal !== "agent" && principal !== "toolchain") refuse6("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     projects ??= prismProjects(filesOf(vfs, root));
-    const said2 = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
-    if (said2 !== "write") {
+    const said3 = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
+    if (said3 !== "write") {
       const kind2 = sourceKind(rel, projects);
-      const why = kind2 === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : principal !== "agent" ? `the source word answered ${said2} to ${principal} for ${rel}` : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads` : kind2 === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said2}` : kind2 === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism.register` : kind2 === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)` : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
-      refuse6("agent.source", why, { answer: said2 });
+      const why = kind2 === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again` : principal !== "agent" ? `the source word answered ${said3} to ${principal} for ${rel}` : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads` : kind2 === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said3}` : kind2 === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism.register` : kind2 === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)` : `${rel} is not a LexLean module: an agent writes only LexLean modules (.lex.tex)`;
+      refuse6("agent.source", why, { answer: said3 });
     }
     const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
     const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf2(projectOf(rel) ?? ""));
@@ -5560,7 +5560,7 @@ var init_verify = __esm({
         const nested = readArchive(bytes2, SOURCES_BUDGET);
         if (nested.problem) return `the sources object does not read: ${nested.problem}`;
         if (!nested.sealed) return "the sources object's BLAKE3 seal does not match";
-        const decoded = decode2(nested.objects[0].bytes);
+        const decoded = decode3(nested.objects[0].bytes);
         if (decoded.error) return `the sources index ${decoded.error}`;
         const index = decoded.value;
         if (canonical5(index) !== utf83.decode(nested.objects[0].bytes)) return "the sources index is not canonical JSON";
@@ -5676,7 +5676,7 @@ var init_verify = __esm({
         }
         if (text2 === "" || !text2.endsWith("\n")) return null;
         for (const line of text2.slice(0, -1).split("\n")) {
-          const decoded = decode2(new TextEncoder().encode(line));
+          const decoded = decode3(new TextEncoder().encode(line));
           const signatures = decoded.value?.dsseEnvelope?.signatures;
           if (decoded.error || !Array.isArray(signatures) || signatures.length === 0 || signatures.some((signature) => signature?.sig !== "")) return null;
         }
@@ -5693,7 +5693,7 @@ var init_verify = __esm({
         }
         return JSON.stringify(value);
       }
-      function decode2(bytes2) {
+      function decode3(bytes2) {
         try {
           const value = JSON.parse(utf83.decode(bytes2));
           return value && typeof value === "object" && !Array.isArray(value) ? { value } : { error: "is not a JSON object" };
@@ -5758,7 +5758,7 @@ var init_verify = __esm({
         const labelOf3 = (index) => at(index)?.label ?? (at(index) ? kappa5(at(index).payload, version) : void 0);
         {
           const problems = [];
-          const decoded = at(0) ? decode2(at(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
+          const decoded = at(0) ? decode3(at(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
           const manifest = decoded.value;
           if (decoded.error) problems.push(`the holo manifest ${decoded.error}`);
           else {
@@ -5781,7 +5781,7 @@ var init_verify = __esm({
         }
         const documentCheck = (id, what, object, schemaPath, key, check) => {
           if (!object) return add("documents", id, false, `${what} is missing`);
-          const decoded = decode2(object.payload ?? object.content);
+          const decoded = decode3(object.payload ?? object.content);
           if (decoded.error) return add("documents", id, false, `${what} ${decoded.error}`);
           const path = typeof schemaPath === "function" ? schemaPath(decoded.value) : schemaPath;
           if (!path) return add("documents", id, false, `${what} names schema ${JSON.stringify(decoded.value?.schema)}, which no known format revision packs into a holo`);
@@ -5793,7 +5793,7 @@ var init_verify = __esm({
         const revisions = Object.values(spec.FORMAT_REVISIONS);
         const modelSchemas = new Set(revisions.flatMap((r) => r.modelDocumentSchemas));
         const evaluatorProvenance = version === 6 ? spec.HOLO_V6.EVALUATOR_PROVENANCE_SCHEMA : null;
-        const byEvaluator = evaluatorProvenance !== null && at(2) !== void 0 && decode2(at(2).payload).value?.schema === evaluatorProvenance;
+        const byEvaluator = evaluatorProvenance !== null && at(2) !== void 0 && decode3(at(2).payload).value?.schema === evaluatorProvenance;
         documentCheck("metadata.schema", "the source manifest", at(1), byEvaluator ? spec.HOLO_SCHEMAS.EVALUATOR_SOURCE_MANIFEST : spec.HOLO_SCHEMAS.SOURCE_MANIFEST, "sourceManifest");
         skip("documents", "directory.schema", `not checked: a holo v${version} names its layers in the manifest`);
         documentCheck(
@@ -5814,7 +5814,7 @@ var init_verify = __esm({
           const optionalAt = (role) => optional.includes(role) ? at(ROLES4.length + optional.indexOf(role)) : void 0;
           const snapshot = optionalAt("snapshot");
           if (snapshot) {
-            const files = at(1) ? decode2(at(1).payload).value?.files : void 0;
+            const files = at(1) ? decode3(at(1).payload).value?.files : void 0;
             const row = Array.isArray(files) ? files.find((f) => f?.kind === SNAPSHOT_SOURCE_KIND2) : void 0;
             if (!row) optionalProblems.push(`the holo carries a snapshot, and its source manifest names no ${SNAPSHOT_SOURCE_KIND2}`);
             else if (row.sha256 !== sha256Hex2(snapshot.payload)) optionalProblems.push(`the snapshot object's sha256 is not the source manifest's ${SNAPSHOT_SOURCE_KIND2} ${row.sha256}`);
@@ -7907,18 +7907,18 @@ var init_verify = __esm({
           return value;
         }
       }
-      function plain(value) {
-        if (value instanceof RegoSet) return value.values().map(plain);
-        if (Array.isArray(value)) return value.map(plain);
-        if (isObject7(value)) return Object.fromEntries(Object.keys(value).sort().map((key) => [key, plain(value[key])]));
+      function plain2(value) {
+        if (value instanceof RegoSet) return value.values().map(plain2);
+        if (Array.isArray(value)) return value.map(plain2);
+        if (isObject7(value)) return Object.fromEntries(Object.keys(value).sort().map((key) => [key, plain2(value[key])]));
         return value;
       }
       function evaluateRego(program, input) {
         const evaluator = new Evaluator(program, input);
         try {
           const minimum = evaluator.rule("minimum");
-          const deny = program.rules.has("deny") ? plain(evaluator.rule("deny")) : [];
-          return { minimum: minimum === UNDEFINED ? void 0 : plain(minimum), deny };
+          const deny = program.rules.has("deny") ? plain2(evaluator.rule("deny")) : [];
+          return { minimum: minimum === UNDEFINED ? void 0 : plain2(minimum), deny };
         } catch (error) {
           if (error instanceof RangeError) throw new RegoError("evaluation", "the evaluation nests too deeply");
           throw error;
@@ -16699,7 +16699,7 @@ function emitter(base) {
       const x = E2.fvar(rest.name, rest.type), motive = E2.lam(rest.name, rest.type, rest.body);
       const ctors = lib.ctorsOf(T2.name) ?? fail2(`${kind}: ${T2.name} is not a known inductive`);
       const minors = ctors.map((cname) => {
-        const short = cname.slice(T2.name.length + 1), branch = proof.branches.find((b) => b.constructor === short) ?? fail2(`${kind}: no branch for ${short}`);
+        const short2 = cname.slice(T2.name.length + 1), branch = proof.branches.find((b) => b.constructor === short2) ?? fail2(`${kind}: no branch for ${short2}`);
         const cd = lib.decls.get(cname);
         let cty = substLevels(cd.type, new Map(cd.levelParams.map((p, i) => [p, T2.us[i]])));
         for (const p of params) cty = instantiate(cty.body, p);
@@ -16713,7 +16713,7 @@ function emitter(base) {
         const built = apps(E2.const(cname, T2.us), ...params, ...fields2);
         const ihs = kind === "induction" ? recs.map((f, i) => E2.fvar(branch.binders[fields2.length + i] ?? "ih", beta(E2.app(motive, f)))) : [];
         const Si = piClose([...before, ...fields2, ...ihs], beta(E2.app(motive, built)));
-        const c = partTheorem(`${name}.${short}`, Si, branch.proof, deps);
+        const c = partTheorem(`${name}.${short2}`, Si, branch.proof, deps);
         return lamClose([...fields2, ...ihs], apps(c, ...before, ...fields2, ...ihs));
       });
       const elim = E2.const(`${T2.name}.${kind === "cases" ? "casesOn" : "rec"}`, [L.zero, ...T2.us]);
@@ -16744,7 +16744,7 @@ function emitter(base) {
         const [MT, mparams] = spine(mty);
         const ctors = MT.k === "const" && lib.ctorsOf(MT.name) || fail2("nested_induction: a member that is not an inductive");
         for (const cname of ctors) {
-          const short = cname.slice(MT.name.length + 1), branch = branchesOf[mi].find((b) => b.constructor === short) ?? fail2(`nested_induction: no branch for ${short}`);
+          const short2 = cname.slice(MT.name.length + 1), branch = branchesOf[mi].find((b) => b.constructor === short2) ?? fail2(`nested_induction: no branch for ${short2}`);
           const cd = lib.decls.get(cname);
           let cty = substLevels(cd.type, new Map(cd.levelParams.map((p, i) => [p, MT.us[i]])));
           for (const p of mparams) cty = instantiate(cty.body, p);
@@ -16759,7 +16759,7 @@ function emitter(base) {
           const built = apps(E2.const(cname, MT.us), ...mparams, ...fields2);
           const ihs = recs.map(([f, k], i) => E2.fvar(branch.binders[fields2.length + i] ?? "ih" + i, beta(E2.app(motives[k], f))));
           const Si = piClose([...before, ...fields2, ...ihs], beta(E2.app(motives[mi], built)));
-          const c = partTheorem(`${name}.m${mi}.${short}`, Si, branch.proof, deps);
+          const c = partTheorem(`${name}.m${mi}.${short2}`, Si, branch.proof, deps);
           minors.push(lamClose([...fields2, ...ihs], apps(c, ...before, ...fields2, ...ihs)));
         }
       });
@@ -17492,7 +17492,7 @@ var init_toolchain = __esm({
 
 // vendor/prism-code/src/journey/prove-core.mjs
 async function openKernel({ factory, wasm: wasm2, baseText, image = null, keepImage = null, resettable = false, labels: labels2 = null }) {
-  const said2 = [];
+  const said3 = [];
   const start = async () => {
     let memory = null;
     const made = await factory({
@@ -17503,26 +17503,26 @@ async function openKernel({ factory, wasm: wasm2, baseText, image = null, keepIm
         });
         return {};
       },
-      print: (line) => said2.push(line),
-      printErr: (line) => said2.push(line)
+      print: (line) => said3.push(line),
+      printErr: (line) => said3.push(line)
     });
     if (made.ccall("checker_ready", "number", [], []) !== 0) throw new Error("the kernel did not start");
     return { made, heap: () => memory ? new Uint8Array(memory.buffer) : made.HEAPU8 };
   };
   let { made: module2, heap } = await start();
   const run = (entry, text2) => {
-    said2.length = 0;
+    said3.length = 0;
     module2.FS.writeFile("/in.ndjson", text2);
     let exit;
     try {
       exit = module2.ccall(entry, "number", ["string"], ["/in.ndjson"]);
     } catch (error) {
       exit = 3;
-      said2.push(`trap: ${error?.message ?? error}`);
+      said3.push(`trap: ${error?.message ?? error}`);
     }
     module2.FS.unlink("/in.ndjson");
     const axioms = {}, rest = [];
-    for (const line of said2) {
+    for (const line of said3) {
       const a = /^axioms (\S+): ?(.*)$/.exec(line);
       if (a) axioms[a[1]] = a[2] ? a[2].split(", ").sort() : [];
       else rest.push(line);
@@ -17589,12 +17589,12 @@ async function proveSnapshot(snapshot, k, { known = /* @__PURE__ */ new Map(), k
     } catch {
     }
     const checked = await checkGiven(p, k, todo, bytes2, key);
-    const short = checked.ok ? todo.filter((n) => !verdictOf({ axioms: checked.axioms[n] ?? null, declared: named(n).declared }).startsWith("proved")) : [];
-    if (checked.ok && short.length === 0) {
+    const short2 = checked.ok ? todo.filter((n) => !verdictOf({ axioms: checked.axioms[n] ?? null, declared: named(n).declared }).startsWith("proved")) : [];
+    if (checked.ok && short2.length === 0) {
       for (const n of todo) Object.assign(named(n), { axioms: checked.axioms[n], ms: checked.ms, given: true });
       for (const n of todo) known.set(named(n).key, { axioms: checked.axioms[n], ms: checked.ms });
       todo = [];
-    } else setAside = checked.ok ? `under the proofs kept for this model, ${short.length} theorems would rest on axioms they do not declare` : checked.reason;
+    } else setAside = checked.ok ? `under the proofs kept for this model, ${short2.length} theorems would rest on axioms they do not declare` : checked.reason;
   }
   const asked = todo.length;
   while (todo.length) {
@@ -18910,9 +18910,9 @@ function serveHeight(frame, { least = 240, most = 4e3 } = {}) {
 function viewErrorOf(data, { errors: errors2 = "all" } = {}) {
   const forward = forwardOf(errors2);
   if (forward === "none" || typeof data !== "object" || data === null) return null;
-  const said2 = data.holospaceViewError;
-  if (typeof said2 !== "object" || said2 === null) return null;
-  const { kind, message, stack, path } = said2;
+  const said3 = data.holospaceViewError;
+  if (typeof said3 !== "object" || said3 === null) return null;
+  const { kind, message, stack, path } = said3;
   if (!VIEW_ERROR_KINDS.includes(kind) || forward === "exceptions-only" && kind === "console-error") return null;
   if (typeof message !== "string" || message.length > VIEW_ERROR_LIMITS.message) return null;
   if (stack !== void 0 && (typeof stack !== "string" || stack.length > VIEW_ERROR_LIMITS.stack)) return null;
@@ -20706,9 +20706,9 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
     let cwds = [state2.cwd];
     for (const item of list2) {
       for (const command of item.pipeline) {
-        const said2 = await dispatch(command, cwds);
-        answers.push(said2);
-        command.dispatched = said2;
+        const said3 = await dispatch(command, cwds);
+        answers.push(said3);
+        command.dispatched = said3;
       }
       const [only] = item.pipeline;
       if (item.pipeline.length === 1 && only.argv[0] === "cd") {
@@ -20717,9 +20717,9 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
         cwds = [.../* @__PURE__ */ new Set([...cwds, ...next])];
       }
     }
-    const refusedBy = answers.filter((said2) => said2.answer !== "builtin" && said2.answer !== "run" && said2.answer !== "notfound");
+    const refusedBy = answers.filter((said3) => said3.answer !== "builtin" && said3.answer !== "run" && said3.answer !== "notfound");
     if (refusedBy.length > 0) {
-      for (const said2 of refusedBy) err(`prism-shell: ${said2.name}: refused, nothing on this line ran: the kernel answered ${said2.answer} to "${said2.line}"${said2.line.endsWith("outside") ? " (a path is outside the workspace)" : ""} (shell.refused)
+      for (const said3 of refusedBy) err(`prism-shell: ${said3.name}: refused, nothing on this line ran: the kernel answered ${said3.answer} to "${said3.line}"${said3.line.endsWith("outside") ? " (a path is outside the workspace)" : ""} (shell.refused)
 `);
       state2.status = STATUS.refused;
       return { status: STATUS.refused, refused: true, answers, error: "shell.refused" };
@@ -20763,7 +20763,7 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
   }
   const at = (path) => resolvePath(state2.cwd, path) ?? refuse19("fs.path", `${path} is not in the workspace`);
   async function one2(command, { stdin, terminal: terminal2, out, err }) {
-    const said2 = command.dispatched;
+    const said3 = command.dispatched;
     const env2 = { ...state2.env, ...Object.fromEntries(command.assigns) };
     if (command.argv.length === 0) {
       Object.assign(state2.env, Object.fromEntries(command.assigns));
@@ -20772,14 +20772,14 @@ function createShell({ workspace, decide: decide2, read, commands, spawn, labelO
     const [name, ...args] = command.argv;
     if (command.asked && command.asked !== "latest" && prism2.version && command.asked !== prism2.version) err(`${name}: prism-code ${prism2.version} runs it here, the one this holospace pins, not ${command.asked}
 `);
-    if (said2.answer === "notfound") {
+    if (said3.answer === "notfound") {
       err(`prism-shell: ${name}: not found: ${TOOLCHAIN_COMMANDS.includes(name) ? "this shell was given no toolchain to run prism-code's" : "no builtin and no program in this holospace's command table has that name"} (shell.notfound)
 `);
       return STATUS.notfound;
     }
-    if (said2.answer === "builtin") return builtin(name, args, { stdin, out, err, env: env2 });
+    if (said3.answer === "builtin") return builtin(name, args, { stdin, out, err, env: env2 });
     const interactive = terminal2 && jspi;
-    const child = await (said2.toolchain ? prism2.spawn : spawn)(name, args, { cwd: state2.cwd.slice(1), env: env2, stdin: interactive ? null : stdin, open: interactive, separate: true, terminal: state2.size });
+    const child = await (said3.toolchain ? prism2.spawn : spawn)(name, args, { cwd: state2.cwd.slice(1), env: env2, stdin: interactive ? null : stdin, open: interactive, separate: true, terminal: state2.size });
     state2.foreground = child;
     try {
       const pump = async (stream, take) => {
@@ -23052,7 +23052,7 @@ function withinBudget(system, messages, tools = []) {
 }
 function parseReply(text2, offered = LOCAL_TOOLS) {
   const calls = [];
-  const said2 = String(text2).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body2) => {
+  const said3 = String(text2).replace(/<(tool_call|tools)>\s*([\s\S]*?)\s*(<\/\1>|$)/g, (_, tag, body2) => {
     let call = null;
     try {
       call = JSON.parse(body2);
@@ -23062,7 +23062,7 @@ function parseReply(text2, offered = LOCAL_TOOLS) {
     else return `(a tool call that could not be read: ${body2.slice(0, 200)})`;
     return "";
   }).replace(/<\|im_end\|>[\s\S]*$/, "").trim();
-  return { text: said2, calls };
+  return { text: said3, calls };
 }
 function localChatProvider({ open }) {
   let engine2 = null;
@@ -24054,10 +24054,10 @@ function rewriteText(input, text2, diagnostics = []) {
     bound[name] = distinct[0];
     return null;
   };
-  const said2 = diagnostics.map((d) => String(d?.message ?? ""));
+  const said3 = diagnostics.map((d) => String(d?.message ?? ""));
   for (const [name, kind] of Object.entries(holes)) {
     if (kind !== "diagnostic") continue;
-    const no = bind(name, at[name] ? said2.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said2.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1])));
+    const no = bind(name, at[name] ? said3.flatMap((m) => [...m.matchAll(regexOf(at[name], {}, "g"))].map((x) => x.groups[name])) : said3.flatMap((m) => [...m.matchAll(new RegExp("`([" + N + "]+)`", "g"))].map((x) => x[1])));
     if (no) return no;
   }
   let region = null;
@@ -24221,11 +24221,11 @@ function workloadLabels(pod, container, grant) {
   if (![...volumes, ...mounts2, ...ports].every(object)) return bad;
   const hostPaths = new Set(volumes.filter((v) => v.hostPath !== void 0 && v.hostPath !== null).map((v) => v.name));
   const namespace = pod.hostNetwork === true || pod.hostPID === true || pod.hostIPC === true || ports.some((p) => p.hostPort !== void 0 && p.hostPort !== null && p.hostPort !== 0);
-  const plain = (c) => c.toUpperCase().replace(/^CAP_/, "");
+  const plain2 = (c) => c.toUpperCase().replace(/^CAP_/, "");
   return {
     privileged: sc.privileged === true ? "yes" : "no",
     host: namespace ? "namespace" : mounts2.some((m) => hostPaths.has(m.name)) ? "path" : "none",
-    capabilities: add.every((c) => DEFAULT_CAPABILITIES.includes(plain(c))) ? "default" : "added",
+    capabilities: add.every((c) => DEFAULT_CAPABILITIES.includes(plain2(c))) ? "default" : "added",
     grant: grant === "none" || grant === "system" || grant === "person" ? grant : "?"
   };
 }
@@ -26081,8 +26081,8 @@ async function sendCapsule({ kernels, identity, store, live: live2, root = "/wor
   for (const bytes2 of files.values()) await store.putBlob(bytes2);
   const tree = treeLabelOf(files);
   const kind = to?.kind === "device" || to?.kind === "peer" ? to.kind : "other";
-  const said2 = await ask(kernels, "delegate", { stage: "send", to: kind, grant: wider(grants, held) ? "wider" : "subset", expiry: ttl > 0 ? "live" : "expired", signature: "valid", shape: "branch", proof: "unchecked" });
-  if (said2 !== "send") refuse31("capsule.refused", `the delegate word answered ${said2}`, { answer: said2 });
+  const said3 = await ask(kernels, "delegate", { stage: "send", to: kind, grant: wider(grants, held) ? "wider" : "subset", expiry: ttl > 0 ? "live" : "expired", signature: "valid", shape: "branch", proof: "unchecked" });
+  if (said3 !== "send") refuse31("capsule.refused", `the delegate word answered ${said3}`, { answer: said3 });
   const me = identity.account();
   const capsule = { schema: CAPSULE_SCHEMA, task: String(task), base: tree.label, files: tree.listing, grants, expires: now + ttl, from: { account: me.id, device: me.key }, to, nonce: crypto.randomUUID() };
   const { label: label3 } = await store.putBlob(enc32.encode(canonical(await signObject(identity, capsule))));
@@ -26093,8 +26093,8 @@ async function runCapsule({ kernels, identity, verify: verify3, origin, me, peer
   const envelope = JSON.parse(dec26.decode(await store.getBlob(label3) ?? refuse31("store.missing", `${label3} is not in the store`)));
   const { value: capsule, who, signature } = await signerOf(envelope, { verify: verify3, origin });
   if (capsule.schema !== CAPSULE_SCHEMA) refuse31("capsule.shape", "not a capsule");
-  const said2 = await ask(kernels, "delegate", { stage: "run", to: relation(who, { me, peers }), grant: wider(capsule.grants, held) ? "wider" : "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
-  if (said2 !== "run") refuse31("capsule.refused", `the delegate word answered ${said2}`, { answer: said2 });
+  const said3 = await ask(kernels, "delegate", { stage: "run", to: relation(who, { me, peers }), grant: wider(capsule.grants, held) ? "wider" : "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
+  if (said3 !== "run") refuse31("capsule.refused", `the delegate word answered ${said3}`, { answer: said3 });
   if (await store.getTag(RAN_TAG, label3.slice(7))) refuse31("capsule.replay", `${label3} has run on this device already`);
   await store.setTag(RAN_TAG, label3.slice(7), label3);
   const live2 = await liveOf(store, capsule.files, root);
@@ -26122,8 +26122,8 @@ async function keepResult({ kernels, verify: verify3, origin, me, peers, store, 
     for (const [path, label3] of Object.entries(result.files)) tree.set(path, await store.getBlob(label3) ?? refuse31("store.missing", `${label3} (${path}) is not in the store yet`));
     proof = await check(tree) === true ? "checked" : "unchecked";
   }
-  const said2 = await ask(kernels, "delegate", { stage: "keep", to, grant: "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: branchShaped ? "branch" : "other", proof });
-  if (said2 !== "keep") refuse31("capsule.refused", `the delegate word answered ${said2}`, { answer: said2 });
+  const said3 = await ask(kernels, "delegate", { stage: "keep", to, grant: "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: branchShaped ? "branch" : "other", proof });
+  if (said3 !== "keep") refuse31("capsule.refused", `the delegate word answered ${said3}`, { answer: said3 });
   const live2 = await liveOf(store, capsule.files, root);
   const branch = await openBranch({ kernels, store, live: live2, session: `result-${capsuleLabel.slice(7, 19)}`, root });
   for (const path of Object.keys(capsule.files)) if (!(path in result.files)) await branch.remove(path);
@@ -26908,8 +26908,8 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     ])].filter((p) => typeof p === "string" && p.endsWith(".lex.tex") && branch.vfs.fs.exists(`${root}/${p}`));
     if (paths.length !== 1) return null;
     const path = paths[0];
-    const said2 = diagnostics.map((d) => `${d?.code ?? ""} ${d?.message ?? ""}`).join(" ");
-    const fits = (await skillsNow()).filter((k) => k.skill.steps.every((s) => s.tool === "rewrite") && applies(k.skill, said2)).slice(0, REPAIR_TRIES);
+    const said3 = diagnostics.map((d) => `${d?.code ?? ""} ${d?.message ?? ""}`).join(" ");
+    const fits = (await skillsNow()).filter((k) => k.skill.steps.every((s) => s.tool === "rewrite") && applies(k.skill, said3)).slice(0, REPAIR_TRIES);
     if (!fits.length) return null;
     const inner = { ...caller, repairing: true, consent: /* @__PURE__ */ new Set() };
     const facts = { origin: "own", principal: session.principal === "outside" ? "outside" : "agent", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" };
@@ -27160,7 +27160,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       if (t.cd) await exec("cd /").catch(() => {
       });
       const text2 = typeof out === "string" ? out : dec28.decode(out ?? new Uint8Array());
-      const said2 = typeof err === "string" ? err : dec28.decode(err ?? new Uint8Array());
+      const said3 = typeof err === "string" ? err : dec28.decode(err ?? new Uint8Array());
       let report = null;
       try {
         report = JSON.parse(text2);
@@ -27169,9 +27169,9 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
       const codes2 = [...new Set((report?.diagnostics ?? []).map((d) => d?.code).filter((code) => LEXLEAN_CODE.test(code ?? "")))];
       let explanations = null;
       if (codes2.length && name !== "lexlean_explain") {
-        const said3 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
+        const said4 = await exec(`explain --json ${codes2.map(quote).join(" ")}`).catch(() => null);
         try {
-          explanations = JSON.parse(typeof said3?.out === "string" ? said3.out : dec28.decode(said3?.out ?? new Uint8Array())).explanations ?? null;
+          explanations = JSON.parse(typeof said4?.out === "string" ? said4.out : dec28.decode(said4?.out ?? new Uint8Array())).explanations ?? null;
         } catch {
         }
       }
@@ -27188,7 +27188,7 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
           }
         }
       }
-      return { status, ...report ? { report } : { output: (text2 + said2).slice(0, 65536) }, ...report && said2.trim() ? { stderr: said2.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
+      return { status, ...report ? { report } : { output: (text2 + said3).slice(0, 65536) }, ...report && said3.trim() ? { stderr: said3.slice(0, 8e3) } : {}, ...places.length ? { places } : {}, ...explanations && Object.keys(explanations).length ? { explanations } : {} };
     }
     return { error: "no such tool" };
   }
@@ -27210,22 +27210,22 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
     const answers = await askAll(kernels, facts);
     for (const [i, c] of calls.entries()) {
       if (answers[i] === "ok" && c.name === "remember") {
-        const said3 = await askAll(kernels, [["remember", { principal: "agent", consent: caller.consent?.has?.(c.id) ? "fresh" : "none", tainted: session.tainted ? "yes" : "no" }]]).then((a) => a[0]);
-        answers[i] = said3 === "save" ? "ok" : said3 === "ask" ? "ask" : `remember ${said3}`;
+        const said4 = await askAll(kernels, [["remember", { principal: "agent", consent: caller.consent?.has?.(c.id) ? "fresh" : "none", tainted: session.tainted ? "yes" : "no" }]]).then((a) => a[0]);
+        answers[i] = said4 === "save" ? "ok" : said4 === "ask" ? "ask" : `remember ${said4}`;
         continue;
       }
       if (answers[i] === "ok" && c.name === "plugins.install" && plugins) {
         const found = await candidate(c.input?.holo);
         if (!found) continue;
         const s = await (plugins.settings?.() ?? {});
-        const said3 = await askAll(kernels, [["extend", { kind: "plugin", origin: "agent", pin: "held", trust: s.trust === "not" ? "not" : "granted", reach: found.read.manifest ? reachOf(found.read.manifest, s) : "wider", proof: found.read.proof, consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
-        answers[i] = said3 === "load" ? "ok" : said3 === "ask" ? "ask" : `extend ${said3}`;
+        const said4 = await askAll(kernels, [["extend", { kind: "plugin", origin: "agent", pin: "held", trust: s.trust === "not" ? "not" : "granted", reach: found.read.manifest ? reachOf(found.read.manifest, s) : "wider", proof: found.read.proof, consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        answers[i] = said4 === "load" ? "ok" : said4 === "ask" ? "ask" : `extend ${said4}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
-      answers[i] = said2 === "run" ? "ok" : said2 === "ask" ? "ask" : `exec ${said2}`;
+      const said3 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      answers[i] = said3 === "run" ? "ok" : said3 === "ask" ? "ask" : `exec ${said3}`;
     }
     const out = [];
     for (const [i, c] of calls.entries()) {
@@ -29251,7 +29251,7 @@ var init_prism_id = __esm({
           if (outputLength > maxBytes) fail5("SizeLimit", "Canonical record too large");
           return value2;
         };
-        function encode2(v, depth) {
+        function encode3(v, depth) {
           if (depth > maxDepth) fail5("SizeLimit", "Canonical record too deep");
           if (++entries > maxEntries) fail5("SizeLimit", "Too many canonical values");
           if (v === null) return append("null");
@@ -29289,7 +29289,7 @@ var init_prism_id = __esm({
             const items = [];
             for (let i = 0; i < v.length; i++) {
               if (!Object.hasOwn(descriptors, String(i))) fail5("InvalidCanonicalValue", "Sparse array");
-              items.push(encode2(descriptors[String(i)].value, depth + 1));
+              items.push(encode3(descriptors[String(i)].value, depth + 1));
             }
             result2 = append("[") + items.join(",") + append("]");
             append(",".repeat(Math.max(0, items.length - 1)));
@@ -29298,7 +29298,7 @@ var init_prism_id = __esm({
             for (const key of keys.sort()) {
               validString(key, maxStringLength);
               const name = append(JSON.stringify(key));
-              items.push(name + append(":") + encode2(descriptors[key].value, depth + 1));
+              items.push(name + append(":") + encode3(descriptors[key].value, depth + 1));
             }
             result2 = append("{") + items.join(",") + append("}");
             append(",".repeat(Math.max(0, items.length - 1)));
@@ -29306,7 +29306,7 @@ var init_prism_id = __esm({
           seen.delete(v);
           return result2;
         }
-        const result = utf83.encode(encode2(value, 0));
+        const result = utf83.encode(encode3(value, 0));
         if (result.length > maxBytes) fail5("SizeLimit", "Canonical UTF-8 record too large");
         return result;
       }
@@ -30135,8 +30135,8 @@ function tableAnswer(table3, facts) {
   return table3.otherwise;
 }
 async function createAgentAccount(kernels, Prism) {
-  const said2 = await decideAccount(kernels, { act: "create", kind: "agent", presence: "none", signature: "valid", by: "self", grant: "none", expiry: "none" });
-  if (said2 !== "go") refuse34("account.refused", `the account word answered ${said2}`);
+  const said3 = await decideAccount(kernels, { act: "create", kind: "agent", presence: "none", signature: "valid", by: "self", grant: "none", expiry: "none" });
+  if (said3 !== "go") refuse34("account.refused", `the account word answered ${said3}`);
   return Prism.createPrism({ deviceClass: "native", protection: "software" });
 }
 async function delegateTo(kernels, Prism, person, { pending, request, confirmCode, grant, holds: holds2, expires, now, audience, presence }) {
@@ -30151,7 +30151,7 @@ async function delegateTo(kernels, Prism, person, { pending, request, confirmCod
   } catch {
   }
   const signed = envelope !== null && (checked.allowed || (await Prism.verifyAction(person.prism, person.log, envelope, { audience, now })).allowed);
-  const said2 = await decideAccount(kernels, {
+  const said3 = await decideAccount(kernels, {
     act: "delegate",
     kind: kindOf2(request?.device),
     presence: checked.allowed ? "verified" : "none",
@@ -30160,7 +30160,7 @@ async function delegateTo(kernels, Prism, person, { pending, request, confirmCod
     grant: !stated ? "none" : within2(grant.allowed, holds2) ? "subset" : "wider",
     expiry: !Number.isSafeInteger(expires) ? "none" : expires > now && expires - now <= DELEGATION_MOST_MS ? "live" : "expired"
   });
-  if (said2 !== "go") refuse34("account.refused", `the account word answered ${said2}`);
+  if (said3 !== "go") refuse34("account.refused", `the account word answered ${said3}`);
   const linked = await Prism.acceptLinkRequest(person, pending, request, { now, confirmCode });
   return { session: linked.session, response: linked.response, delegation: envelope };
 }
@@ -30215,8 +30215,8 @@ function arrival({ kernels, Prism, owner, audience, holds: holds2 = "write", now
 async function revokeAgent(kernels, Prism, session, deviceId, { by = "owner" } = {}) {
   const state2 = await Prism.resolvePrism(session.prism, session.log);
   const signed = await Prism.canSign(session.prism, session.log, session.device.id).catch(() => false);
-  const said2 = await decideAccount(kernels, { act: "revoke", kind: kindOf2(state2.devices[deviceId]), presence: "none", signature: signed ? "valid" : "invalid", by: by === "self" ? "self" : by === "owner" ? "owner" : "other", grant: "none", expiry: "none" });
-  if (said2 !== "go") refuse34("account.refused", `the account word answered ${said2}`);
+  const said3 = await decideAccount(kernels, { act: "revoke", kind: kindOf2(state2.devices[deviceId]), presence: "none", signature: signed ? "valid" : "invalid", by: by === "self" ? "self" : by === "owner" ? "owner" : "other", grant: "none", expiry: "none" });
+  if (said3 !== "go") refuse34("account.refused", `the account word answered ${said3}`);
   return Prism.revokeDevice(session, deviceId, { rotate: false });
 }
 var rule, ACCOUNT2, ARRIVE, decide, decideAccount, decideArrive, DELEGATE_ACTION, ARRIVE_ACTION, DELEGATION_MOST_MS, CLASSES3, refuse34, within2, TOOLS2, kindOf2, arriveProof;
@@ -30260,10 +30260,10 @@ var init_agent_account = __esm({
       otherwise: "refuse"
     });
     decide = (word, table3) => async (kernels, facts) => {
-      const said2 = tableAnswer(table3, facts);
-      if (said2 === "invalid") return "invalid";
+      const said3 = tableAnswer(table3, facts);
+      if (said3 === "invalid") return "invalid";
       const kernel = await ask(kernels, word, facts).catch(() => "invalid");
-      return kernel === "invalid" ? said2 : kernel;
+      return kernel === "invalid" ? said3 : kernel;
     };
     decideAccount = decide("account", ACCOUNT2);
     decideArrive = decide("arrive", ARRIVE);
@@ -30278,6 +30278,104 @@ var init_agent_account = __esm({
     TOOLS2 = (list2) => Array.isArray(list2) && list2.every((t) => typeof t === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(t));
     kindOf2 = (deviceRecord) => deviceRecord?.presence ? "person" : "agent";
     arriveProof = (Prism, session, { key, audience, now }) => Prism.signAction(session, ARRIVE_ACTION, { key }, { now, audience });
+  }
+});
+
+// kappa-cid.mjs
+var CODEC;
+var init_kappa_cid = __esm({
+  "kappa-cid.mjs"() {
+    CODEC = Object.freeze({ raw: 85, "dag-cbor": 113 });
+  }
+});
+
+// kappa-blocks.mjs
+var enc35, dec30;
+var init_kappa_blocks = __esm({
+  "kappa-blocks.mjs"() {
+    init_hash();
+    init_kappa_cid();
+    enc35 = new TextEncoder();
+    dec30 = new TextDecoder("utf-8", { fatal: true });
+  }
+});
+
+// q-skills.mjs
+function said(record) {
+  const w2 = record.words.map((s) => isHole(s) ? `<${s.hole + 1}>` : s.lit).join(" ");
+  const c = record.calls.map((x) => `${x.tool}${x.args.length ? " " : ""}${x.args.map((a) => `${a.name}=${isHole(a.slot) ? `<${a.slot.hole + 1}${a.slot.as === "number" ? "#" : ""}>` : JSON.stringify(a.slot.lit)}`).join(" ")}`).join("; ");
+  return `${w2} -> ${c}`;
+}
+function sayResult(result, most = 20) {
+  if (result === null || result === void 0) return "";
+  if (typeof result !== "object") return short(plain(result), 2e3);
+  const item = (x) => {
+    if (x === null || typeof x !== "object") return short(plain(x));
+    const head = x.name ?? x.title ?? x.id ?? x.label ?? x.path ?? null;
+    const rest = Object.entries(x).filter(([k, v]) => !["name", "title", "id", "label", "path"].includes(k) || head === null).filter(([, v]) => v !== null && typeof v !== "object").slice(0, 4).map(([k, v]) => `${k} ${short(plain(v), 60)}`);
+    return [head === null ? null : short(plain(head), 80), ...rest].filter(Boolean).join(", ");
+  };
+  if (Array.isArray(result)) {
+    if (!result.length) return "Nothing.";
+    return [...result.slice(0, most).map((x) => `- ${item(x)}`), ...result.length > most ? [`\u2026 and ${result.length - most} more`] : []].join("\n");
+  }
+  const keys = Object.keys(result).filter((k) => !["untrusted", "note"].includes(k));
+  const list2 = keys.find((k) => Array.isArray(result[k]));
+  if (keys.length === 1 && list2) return sayResult(result[list2], most);
+  return keys.slice(0, most).map((k) => Array.isArray(result[k]) ? `${k}:
+${sayResult(result[k], 10).split("\n").map((l) => `  ${l}`).join("\n")}` : typeof result[k] === "object" && result[k] !== null ? `${k}: ${item(result[k])}` : `${k}: ${short(plain(result[k]))}`).join("\n");
+}
+var MOST, WRITES, FROM, enc36, dec31, SAME, isHole, KEEP, SKILL_TOOLS, plain, short;
+var init_q_skills = __esm({
+  "q-skills.mjs"() {
+    init_kappa_blocks();
+    init_kappa_cid();
+    MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
+    WRITES = Object.freeze(/* @__PURE__ */ new Set(["browser_type", "machine.run", "machine.type"]));
+    FROM = Object.freeze(["person", "model", "agent"]);
+    enc36 = new TextEncoder();
+    dec31 = new TextDecoder();
+    SAME = Object.freeze({ which: "what", show: "list", display: "list", get: "list", the: "my", our: "my", are: "is", have: "is", got: "is", machine: "machines", file: "files", skill: "skills", tab: "tabs", page: "pages" });
+    isHole = (s) => s && typeof s === "object" && Number.isInteger(s.hole);
+    KEEP = Object.freeze(["keep the skill", "keep that skill", "keep skill"]);
+    SKILL_TOOLS = Object.freeze({
+      "skill.save": { action: "act", description: `Keep a skill for Q: words with holes written <name> ("docs <topic>"), and the calls they stand for, as { tool, input } with "<name>" where a hole's word goes. The person is shown it and keeps it or not; once kept, those words run the calls with no model, each judged as any call is.`, schema: { type: "object", properties: { words: { type: "string" }, calls: { type: "array", items: { type: "object", properties: { tool: { type: "string" }, input: { type: "object" } }, required: ["tool"] } } }, required: ["words", "calls"] } },
+      "skill.run": { action: "read", description: "Run a kept skill: by its label (blake3:\u2026, from skill.list) with the words it is called with, or by words alone. A call never takes another call's output, so a watch is preceded by a look in the same skill or the session: its calls go one at a time through the same tools, judges and grants as any call, and the run stops at the first that is not ok (a refusal, or an ask, which is said). Words that fit no skill, or more than one, run nothing.", schema: { type: "object", properties: { words: { type: "string" }, label: { type: "string" } } } },
+      "skill.list": { action: "read", description: "The skills on this device: those kept, and one seed for each tool (words from its name and fields). Each with its label and its words and calls; a seed's holes list the values a field allows, where its tool says.", schema: { type: "object", properties: { words: { type: "string", description: "only skills sharing these words, best first" } } } },
+      "skill.alias": { action: "read", description: 'Keep other words for a skill: `words` then run the skill under `label` as its words `as` would ("show my desktop" for "machine look <id>" as "machine look desktop"). An alias for a skill with an act is shown to the person first.', schema: { type: "object", properties: { words: { type: "string" }, label: { type: "string" }, as: { type: "string" } }, required: ["words", "label"] } }
+    });
+    plain = (v) => v === null || v === void 0 ? "" : typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v);
+    short = (s, most = 200) => {
+      const one2 = String(s).replace(/\s+/g, " ").trim();
+      return one2.length > most ? `${one2.slice(0, most - 1)}\u2026` : one2;
+    };
+  }
+});
+
+// agent-phrases.mjs
+var FIXED, withoutPhrases;
+var init_agent_phrases = __esm({
+  "agent-phrases.mjs"() {
+    FIXED = Object.freeze({
+      "read this page": { verb: "read" },
+      "read the page": { verb: "read" },
+      "read this": { verb: "read" },
+      "take a snapshot": { verb: "snapshot" },
+      "snapshot the page": { verb: "snapshot" },
+      "go back": { verb: "back" },
+      "back": { verb: "back" },
+      "go forward": { verb: "forward" },
+      "forward": { verb: "forward" },
+      "outline": { verb: "part", part: 0 },
+      "outline this page": { verb: "part", part: 0 },
+      "next part": { verb: "part", next: true },
+      "read the next part": { verb: "part", next: true }
+    });
+    withoutPhrases = (settings) => {
+      if (!settings) return settings;
+      const { browserInView, phrases, missed, acted, used, ...rest } = settings;
+      return rest;
+    };
   }
 });
 
@@ -30318,7 +30416,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
       events2.push(event);
       onEvent(event);
     }
-    const reply2 = (await store.putBlob(enc35.encode(canonical(events2)))).label;
+    const reply2 = (await store.putBlob(enc37.encode(canonical(events2)))).label;
     return { events: events2, prompt, reply: reply2, usage: usage2, path: "tab" };
   }
   const sent = performance.now();
@@ -30336,7 +30434,7 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     events.push(event);
     onEvent(event);
   }
-  const reply = (await store.putBlob(enc35.encode(canonical(events)))).label;
+  const reply = (await store.putBlob(enc37.encode(canonical(events)))).label;
   return { events, prompt, reply, usage, path, prefix };
 }
 function transcript(store, session) {
@@ -30371,7 +30469,7 @@ function transcript(store, session) {
       // is read back from the chain by these (agent-session.mjs restore). A turn without one is recorded as before.
       ...turn.said ? { said: turn.said } : {}
     };
-    const { label: label3 } = await store.putBlob(enc35.encode(canonical(record)));
+    const { label: label3 } = await store.putBlob(enc37.encode(canonical(record)));
     await store.setTag(repository, "head", label3, { expect: prev });
     return label3;
   }
@@ -30380,7 +30478,7 @@ function transcript(store, session) {
     let at = await store.getTag(repository, "head");
     while (at) {
       const bytes2 = await store.getBlob(at) ?? refuse35("store.missing", `${at} is not in the store`);
-      const turn = JSON.parse(dec30.decode(bytes2));
+      const turn = JSON.parse(dec32.decode(bytes2));
       if (turn.schema !== TURN_SCHEMA || turn.session !== session) refuse35("agent.transcript", `${at} is not a turn of ${session}`);
       turns.push({ label: at, ...turn });
       at = turn.prev;
@@ -30388,7 +30486,7 @@ function transcript(store, session) {
     return turns.reverse();
   }
 }
-var TURN_SCHEMA, enc35, dec30, refuse35, QUEUES;
+var TURN_SCHEMA, enc37, dec32, refuse35, QUEUES;
 var init_agent_model = __esm({
   "agent-model.mjs"() {
     init_agent_kernel();
@@ -30396,8 +30494,8 @@ var init_agent_model = __esm({
     init_agent_prefix();
     init_agent_providers();
     TURN_SCHEMA = "holospace/agent-turn/1";
-    enc35 = new TextEncoder();
-    dec30 = new TextDecoder();
+    enc37 = new TextEncoder();
+    dec32 = new TextDecoder();
     refuse35 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
@@ -30453,7 +30551,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
     if (!base.has(path)) base.set(path, kappaOrNull(liveBytes(path)));
     const a = linesOf(liveBytes(path)), b = linesOf(branchBytes(path));
     return hunksOf(a, b).map((h) => {
-      const id = labelOf(enc36.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
+      const id = labelOf(enc38.encode(JSON.stringify([a.slice(...h.from), b.slice(...h.to)]))).slice(7, 19);
       return { id, state: decided.get(`${path}#${id}`) ?? "pending", ...h, removed: a.slice(...h.from), added: b.slice(...h.to) };
     });
   }
@@ -30476,7 +30574,7 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
       else {
         const dir = full(path).slice(0, full(path).lastIndexOf("/"));
         if (!live2.fs.exists(dir)) live2.fs.mkdir(dir, { recursive: true });
-        live2.fs.writeFile(full(path), enc36.encode(next.join("\n")));
+        live2.fs.writeFile(full(path), enc38.encode(next.join("\n")));
       }
       base.set(path, kappaOrNull(liveBytes(path)));
     } else if (answer2 === "rejected") {
@@ -30504,18 +30602,18 @@ function openReview({ kernels, branch, live: live2, root = "/workspace" }) {
   };
   return Object.freeze({ files, act, file, rebase });
 }
-var enc36, dec31, refuse36, linesOf;
+var enc38, dec33, refuse36, linesOf;
 var init_agent_review = __esm({
   "agent-review.mjs"() {
     init_agent_kernel();
     init_agent_branch();
     init_store();
-    enc36 = new TextEncoder();
-    dec31 = new TextDecoder();
+    enc38 = new TextEncoder();
+    dec33 = new TextDecoder();
     refuse36 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
-    linesOf = (bytes2) => bytes2 === null ? [] : dec31.decode(bytes2).split("\n");
+    linesOf = (bytes2) => bytes2 === null ? [] : dec33.decode(bytes2).split("\n");
   }
 });
 
@@ -30548,7 +30646,7 @@ function findSymbol(vfs, name, { root = "/workspace" } = {}) {
     if (ignored(path) || isSecretClass(path)) continue;
     const re = kinds.find(([file]) => file.test(path))?.[1];
     if (!re) continue;
-    const lines = dec32.decode(bytes2).split("\n");
+    const lines = dec34.decode(bytes2).split("\n");
     for (let i = 0; i < lines.length && out.length < CODE_MOST; i += 1) if (re.test(lines[i])) out.push({ path, lines: blockAt(lines, i, path) });
   }
   return out;
@@ -30594,7 +30692,7 @@ ${points}` : ""}` });
   }
   return { items, files: [...new Set(items.filter((i) => typeof i.path === "string").map((i) => i.path))], unknown };
 }
-var FOLDER_MOST, CODE_MOST, BLOCK_MOST, dec32, escape, diagnosticText;
+var FOLDER_MOST, CODE_MOST, BLOCK_MOST, dec34, escape, diagnosticText;
 var init_agent_mentions = __esm({
   "agent-mentions.mjs"() {
     init_agent_branch();
@@ -30602,7 +30700,7 @@ var init_agent_mentions = __esm({
     FOLDER_MOST = 50;
     CODE_MOST = 5;
     BLOCK_MOST = 80;
-    dec32 = new TextDecoder();
+    dec34 = new TextDecoder();
     escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     diagnosticText = (list2) => list2.slice(0, 500).map((d) => `${String(d.path ?? "")}:${Number(d.line) || 0}: ${String(d.severity ?? "error")}: ${String(d.message ?? "").slice(0, 500)}`).join("\n");
   }
@@ -30638,7 +30736,7 @@ var init_agent_search = __esm({
 
 // agent-web.mjs
 function textOfPage(html) {
-  return String(html).replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<\/(p|div|li|h[1-6]|pre|tr|br|section|article)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITIES2[e.toLowerCase()] ?? m).replace(/[ \t\f\v\r]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim().slice(0, MOST);
+  return String(html).replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<\/(p|div|li|h[1-6]|pre|tr|br|section|article)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITIES2[e.toLowerCase()] ?? m).replace(/[ \t\f\v\r]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim().slice(0, MOST2);
 }
 async function webItems(mentions, { kernels, web = {}, fetch: fetch2 = globalThis.fetch, privacy = "open", vault = null }) {
   const out = [];
@@ -30664,9 +30762,9 @@ async function webItems(mentions, { kernels, web = {}, fetch: fetch2 = globalThi
       out.push({ name, text: "", origin: "remote", fetch: "refused" });
       continue;
     }
-    const said2 = await ask(kernels, "egress", { host: granted.has(u.host) ? "granted" : u.hostname === "127.0.0.1" || u.hostname === "localhost" ? "loopback" : "ungranted", scheme: u.protocol === "https:" ? "https" : "http", cors: "yes", relay: "none", pack: privacy === "local" ? "local" : "none" });
-    if (said2 !== "direct") {
-      out.push({ name, text: "", origin: "remote", fetch: "refused", why: `egress ${said2}` });
+    const said3 = await ask(kernels, "egress", { host: granted.has(u.host) ? "granted" : u.hostname === "127.0.0.1" || u.hostname === "localhost" ? "loopback" : "ungranted", scheme: u.protocol === "https:" ? "https" : "http", cors: "yes", relay: "none", pack: privacy === "local" ? "local" : "none" });
+    if (said3 !== "direct") {
+      out.push({ name, text: "", origin: "remote", fetch: "refused", why: `egress ${said3}` });
       continue;
     }
     try {
@@ -30677,19 +30775,19 @@ async function webItems(mentions, { kernels, web = {}, fetch: fetch2 = globalThi
       }
       const type = response.headers.get("content-type") ?? "";
       const body2 = await response.text();
-      out.push({ name, text: /html/i.test(type) ? textOfPage(body2) : body2.slice(0, MOST), origin: "remote", fetch: "allowed" });
+      out.push({ name, text: /html/i.test(type) ? textOfPage(body2) : body2.slice(0, MOST2), origin: "remote", fetch: "allowed" });
     } catch {
       out.push({ name, text: "", origin: "remote", fetch: "refused", why: "the host does not answer a browser (CORS)" });
     }
   }
   return out;
 }
-var MOST, ENTITIES2;
+var MOST2, ENTITIES2;
 var init_agent_web = __esm({
   "agent-web.mjs"() {
     init_agent_kernel();
     init_agent_search();
-    MOST = 65536;
+    MOST2 = 65536;
     ENTITIES2 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
   }
 });
@@ -30726,12 +30824,12 @@ async function compact({ messages, fill, decide: decide2 = compactTable, store, 
   if (messages.length < 3 || messages[0].role !== "user" || steps < 1) return { messages: null, kept: "nothing old enough" };
   const span2 = messages.slice(1, 1 + 2 * steps);
   if (span2.some((m, i) => m.role !== (i % 2 === 0 ? "assistant" : "user"))) return { messages: null, kept: "not whole steps" };
-  const bytes2 = enc37.encode(JSON.stringify(span2));
+  const bytes2 = enc39.encode(JSON.stringify(span2));
   let label3 = null, original = "missing";
   try {
     label3 = (await store.putBlob(bytes2)).label;
     const back = await store.getBlob(label3);
-    if (back && dec33.decode(back) === dec33.decode(bytes2)) original = "kept";
+    if (back && dec35.decode(back) === dec35.decode(bytes2)) original = "kept";
   } catch {
     original = "missing";
   }
@@ -30761,12 +30859,12 @@ ${FENCE[1]}` }] };
   const next = [first, ...messages.slice(1 + 2 * steps)];
   return { messages: next, label: label3, steps, before: estimate(messages), after: estimate(next) };
 }
-var enc37, dec33, estimate, compactTable, FENCE, SUMMARY, blocksOf2;
+var enc39, dec35, estimate, compactTable, FENCE, SUMMARY, blocksOf2;
 var init_agent_compact = __esm({
   "agent-compact.mjs"() {
-    enc37 = new TextEncoder();
-    dec33 = new TextDecoder();
-    estimate = (value) => Math.ceil(enc37.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
+    enc39 = new TextEncoder();
+    dec35 = new TextDecoder();
+    estimate = (value) => Math.ceil(enc39.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
     compactTable = async ({ item, fill, original, call }) => (item === "turn" || item === "result") && fill === "over" && original === "kept" && call === "allowed" ? "summarise" : "keep";
     FENCE = Object.freeze(["<earlier-steps-summary>", "</earlier-steps-summary>"]);
     SUMMARY = /^\[Summary of \d+ earlier steps? of this run, written by a model, not by the person\. /;
@@ -30804,12 +30902,12 @@ function verdictOf2(rows) {
   if (model2 >= 0 && tool2 >= 0 && (model2 > 0 || tool2 > 0)) return "worse";
   return "same";
 }
-var enc38, dec34, CHECKS;
+var enc40, dec36, CHECKS;
 var init_agent_scoreboard = __esm({
   "agent-scoreboard.mjs"() {
     init_agent_context();
-    enc38 = new TextEncoder();
-    dec34 = new TextDecoder();
+    enc40 = new TextEncoder();
+    dec36 = new TextDecoder();
     CHECKS = /* @__PURE__ */ new Set(["prism.check", "prism.build", "lexlean_check", "prism.verify"]);
   }
 });
@@ -31123,8 +31221,8 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     const within3 = narrower(cls, role.effect) && narrower(cls, holder);
     const name = await modelFor(role, model2).catch(() => "ungranted");
     const facts = { to: "tab", grant: within3 && name !== "ungranted" ? "subset" : "wider", expiry: "live", signature: "none", shape: "branch", proof: "unchecked" };
-    const said2 = await ask(kernels, "delegate", { stage: "send", ...facts });
-    if (said2 !== "send") refuse37("agent.delegate", `the delegate word answered ${said2}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said2 });
+    const said3 = await ask(kernels, "delegate", { stage: "send", ...facts });
+    if (said3 !== "send") refuse37("agent.delegate", `the delegate word answered ${said3}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said3 });
     const room = slots ? await slots.start() : "start";
     if (room !== "start") refuse37("agent.budget", room, { answer: room });
     n += 1;
@@ -31163,8 +31261,8 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     if (h.state === "merged" || h.state === "discarded") refuse37("helpers.state", `${id} is already ${h.state}`);
     const diff = h.branch.diff();
     const checked = diff.length === 0 || await check(h.session, diff.map((d) => d.path));
-    const said2 = await ask(kernels, "delegate", { stage: "keep", to: "tab", grant: "subset", expiry: "live", signature: "none", shape: "branch", proof: checked ? "checked" : "unchecked" });
-    if (said2 !== "keep") return { id, answer: said2, merged: [] };
+    const said3 = await ask(kernels, "delegate", { stage: "keep", to: "tab", grant: "subset", expiry: "live", signature: "none", shape: "branch", proof: checked ? "checked" : "unchecked" });
+    if (said3 !== "keep") return { id, answer: said3, merged: [] };
     const ours = new Map(branch.diff().map((d) => [d.path, d.to]));
     const conflicts = diff.filter((d) => ours.has(d.path) && ours.get(d.path) !== d.from);
     if (conflicts.length) return { id, answer: "conflict", merged: [], conflicts: conflicts.map((d) => d.path) };
@@ -31174,7 +31272,7 @@ function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "w
     }
     h.state = "merged";
     changed();
-    return { id, answer: said2, merged: diff.map((d) => d.path) };
+    return { id, answer: said3, merged: diff.map((d) => d.path) };
   }
   function discard(id) {
     const h = helpers.get(id) ?? refuse37("helpers.missing", `no helper ${id}`);
@@ -31264,8 +31362,8 @@ function agentSession({ kernels, vault, store, live: live2, branch, tools, memo,
         continue;
       }
       const adopted = files.has(`${SKILL_RECORDS}/${labelOf(bytes2).slice(7)}`);
-      const said3 = await extending.extend({ kind: "skill", origin: adopted ? "agent" : "workspace", pin: adopted ? "held" : "none", trust: trust2, reach: "within", proof: adopted ? "checked" : "unchecked", consent: adopted ? "fresh" : "none" });
-      if (said3 === "load") out.push({ name: skill.module, path, skill, adopted });
+      const said4 = await extending.extend({ kind: "skill", origin: adopted ? "agent" : "workspace", pin: adopted ? "held" : "none", trust: trust2, reach: "within", proof: adopted ? "checked" : "unchecked", consent: adopted ? "fresh" : "none" });
+      if (said4 === "load") out.push({ name: skill.module, path, skill, adopted });
     }
     const onTrial = settings.trialSkill ?? null;
     if (onTrial && !out.some((k) => k.name === onTrial.skill.module)) out.push({ name: onTrial.skill.module, path: onTrial.path, skill: onTrial.skill, adopted: false, trial: true });
@@ -31294,25 +31392,25 @@ ${steps.map((st, i) => `${i + 1}. ${st.name} ${JSON.stringify(st.input)}`).join(
 
 Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one sentence: the kind of request it fits>", "words": ["<2 to 5 lower-case words every such request contains>"], "vars": {"<variable>": "<a literal of the steps that changes from request to request>"}, "fits": ["<two requests it fits>"], "not": ["<two requests it must not fit>"]}`;
     const out = await call(await pack([]), [{ role: "user", content: ask3 }], { use: chosen2, system: "You turn a successful run of yours into a reusable skill. Reply with one JSON object only.", maxTokens: 4096 });
-    let said3;
+    let said4;
     const reply = textOf3(out.events);
     try {
-      said3 = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1));
+      said4 = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1));
     } catch {
       refuse38("agent.skill", `the model did not answer with a skill${reply.trim() ? `: ${JSON.stringify(reply.trim().slice(0, 200))}` : " (its reply was empty)"}`);
     }
     const goalWords = new Set(String(goal).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []);
-    const words = [...new Set((said3.words ?? []).flatMap((w2) => String(w2).toLowerCase().split(/[^a-z0-9-]+/)).filter((w2) => /^[a-z][a-z0-9-]{1,23}$/.test(w2) && goalWords.has(w2)))].slice(0, 6);
+    const words = [...new Set((said4.words ?? []).flatMap((w2) => String(w2).toLowerCase().split(/[^a-z0-9-]+/)).filter((w2) => /^[a-z][a-z0-9-]{1,23}$/.test(w2) && goalWords.has(w2)))].slice(0, 6);
     if (!words.length) refuse38("agent.skill", "the words the model gave are not in the request");
-    const base = String(said3.name ?? "").replace(/[^A-Za-z0-9]/g, "").replace(/Skill$/, "").replace(/^[^A-Za-z]+/, "");
+    const base = String(said4.name ?? "").replace(/[^A-Za-z0-9]/g, "").replace(/Skill$/, "").replace(/^[^A-Za-z]+/, "");
     const module2 = `${base.charAt(0).toUpperCase()}${base.slice(1, 35)}Skill`;
     const fits = (g) => words.every((w2) => new Set(String(g).toLowerCase().match(/[a-z][a-z0-9-]+/g) ?? []).has(w2));
     const skill = {
       module: module2,
-      when: String(said3.when ?? "").slice(0, 300),
+      when: String(said4.when ?? "").slice(0, 300),
       words,
-      steps: generalise(steps, said3.vars ?? {}),
-      examples: [{ goal: String(goal), applies: true }, ...(said3.fits ?? []).map(String).filter(fits).map((g) => ({ goal: g, applies: true })), ...(said3.not ?? []).map(String).filter((g) => !fits(g)).map((g) => ({ goal: g, applies: false }))]
+      steps: generalise(steps, said4.vars ?? {}),
+      examples: [{ goal: String(goal), applies: true }, ...(said4.fits ?? []).map(String).filter(fits).map((g) => ({ goal: g, applies: true })), ...(said4.not ?? []).map(String).filter((g) => !fits(g)).map((g) => ({ goal: g, applies: false }))]
     };
     if (!skill.examples.some((e) => !e.applies)) skill.examples.push({ goal: "Explain what this project does.", applies: false });
     const text2 = writeSkill(skill);
@@ -31381,7 +31479,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     onChange: onHelpers,
     current: () => running,
     slots: typeof budget.start === "function" ? budget : null,
-    sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model: model2, session: name, root, settings: { ...settings, allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
+    sessionFor: ({ name, branch: own2, allowed, scope }) => agentSession({ kernels, vault, store, live: branch.vfs, branch: own2, tools: (helperTools ?? ((b) => agentTools({ kernels, branch: b, store, root })))(own2), memo, model: model2, session: name, root, settings: { ...withoutPhrases(settings), allowed, scope, skills: false }, ask: async () => /* @__PURE__ */ new Set(), memories: null }),
     // A helper's branch is merged only once each LexLean module it changed checks, by its own lexlean_check.
     check: async (hs, paths) => {
       const projects = [...prismProjects(filesOf(own(hs), root))];
@@ -31440,7 +31538,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
   const CHATS_MOST = 64;
   const chats = /* @__PURE__ */ new Map();
   const chatName = (chat2) => typeof chat2 === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(chat2) ? chat2 : null;
-  const said2 = (chat2) => {
+  const said3 = (chat2) => {
     const name = chatName(chat2);
     return name && chats.has(name) ? structuredClone(chats.get(name)) : [];
   };
@@ -31477,11 +31575,11 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     return { forked: true, messages: end };
   }
   const forget = (chat2) => chats.delete(chatName(chat2) ?? "");
-  const plain = (content) => typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n");
-  const saidOf = async (chatId, person, answer2, stopped = null) => (await store.putBlob(enc82.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain(person).slice(0, 2e4), answer: String(answer2).slice(0, 2e5), ...stopped ? { stopped } : {} })))).label;
+  const plain2 = (content) => typeof content === "string" ? content : (content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n");
+  const saidOf = async (chatId, person, answer2, stopped = null) => (await store.putBlob(enc82.encode(JSON.stringify({ schema: SAID, chat: chatName(chatId), person: plain2(person).slice(0, 2e4), answer: String(answer2).slice(0, 2e5), ...stopped ? { stopped } : {} })))).label;
   const keptStopped = async (chatId, goal, messages, stopped) => {
-    const said3 = messages.filter((m) => m.role === "assistant").map((m) => plain(m.content)).filter(Boolean).join("\n\n");
-    await t.append({ note: `run: stopped (${stopped})`, said: await saidOf(chatId, goal, said3, stopped), at: Date.now() });
+    const said4 = messages.filter((m) => m.role === "assistant").map((m) => plain2(m.content)).filter(Boolean).join("\n\n");
+    await t.append({ note: `run: stopped (${stopped})`, said: await saidOf(chatId, goal, said4, stopped), at: Date.now() });
   };
   async function restore() {
     const found = await conversationsOf(store, session);
@@ -31495,7 +31593,7 @@ Reply with JSON only: {"name": "<CamelCase, ending Skill>", "when": "<one senten
     const m = await mentioned(files, context);
     const p = await pack(m.items);
     const content = images.length ? [{ type: "text", text: question }, ...images] : question;
-    const messages = withMessage(said2(chatId), content);
+    const messages = withMessage(said3(chatId), content);
     const out = await call(p, messages, { use: chosen2, system: await WHO() + "Answer questions about the person's code. The items are their files.", onEvent, files: m.files, named: usedBy(use) });
     const answer2 = textOf3(out.events);
     const label3 = await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, note: "chat", ...answer2 ? { said: await saidOf(chatId, question, answer2), at: Date.now() } : {} });
@@ -31524,8 +31622,8 @@ Ask: ${instruction}` }], { system: "You rewrite a selection of code. Reply with 
     const inputs = { pack: p.label, path, prefix: kappaOf(prefix), suffix: kappaOf(suffix), model: model2.local ? model2.local.label : model2.grant?.model ?? null };
     const value = await memo.run("suggestion", inputs, async () => {
       if (model2.local) {
-        const said3 = await ask(kernels, "model", { grant: model2.grant ? "granted" : "none", pack: p.pack.refused.length ? "refused" : "admitted", privacy, provider: "local", weights: model2.local.pinned ? "pinned" : "unpinned", budget: "within" });
-        if (said3 !== "call") refuse38("agent.model", `the model word answered ${said3}`, { answer: said3 });
+        const said4 = await ask(kernels, "model", { grant: model2.grant ? "granted" : "none", pack: p.pack.refused.length ? "refused" : "admitted", privacy, provider: "local", weights: model2.local.pinned ? "pinned" : "unpinned", budget: "within" });
+        if (said4 !== "call") refuse38("agent.model", `the model word answered ${said4}`, { answer: said4 });
         return (await model2.local.engine.complete({ prefix, suffix, maxTokens })).text;
       }
       const out = await call(p, [{ role: "user", content: `Complete the code at <cursor/> in ${path}. Reply with the inserted text only.
@@ -31569,14 +31667,141 @@ Predict their next edit in this file, usually the same change carried on somewhe
     const span2 = e.old.split("\n").length;
     return lines.slice(e.line - 1, e.line - 1 + span2).join("\n") === e.old ? { line: e.line, old: e.old, new: e.new } : null;
   }
-  async function run(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
+  let runs = 0;
+  let lastNear = null;
+  let phraseRuns = 0;
+  async function callerFor({ mode = "agent", use = [] } = {}) {
+    const named = usedBy(use);
+    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
+    const allowed = readonly ? "read" : MODES2[mode] ?? settings.allowed ?? "write";
+    return { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed, consent: /* @__PURE__ */ new Set() };
+  }
+  async function run(goal, options = {}) {
+    const asking = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true;
+    const matched = asking ? (await settings.phrases?.())?.match(goal) ?? null : null;
+    if (matched?.call) {
+      settings.acted?.();
+      return phraseRun(goal, matched, options);
+    }
+    const fresh2 = runs === 0 && !options.resume && typeof goal === "string";
+    if (fresh2 && settings.keptSkills?.keepWords?.(goal)) {
+      const kept = await settings.keptSkills.keepLast().catch((e) => ({ error: e }));
+      const answer2 = kept?.error ? String(kept.error.message) : kept ? `Kept the skill: ${kept.said}.` : "No skill is waiting to be kept.";
+      await t.append({ note: `skill: ${answer2}`, said: await saidOf(options.chat ?? null, goal, answer2) });
+      return { answer: answer2, turns: 0, calls: [], gates: 0, matched: { skill: kept?.label ?? null } };
+    }
+    const pick = fresh2 && lastNear && /^\s*[1-3]\s*\.?\s*$/.test(goal) ? lastNear.near[Number(goal.trim()[0]) - 1] : null;
+    if (pick) {
+      const asked = lastNear.goal;
+      lastNear = null;
+      const hit = await settings.keptSkills?.byLabel?.(pick.label, "").catch(() => null);
+      if (!hit) {
+        const answer2 = `"${pick.words}" has blanks: say it with your words in them.`;
+        await t.append({ note: "skill: pick needs words", said: await saidOf(options.chat ?? null, goal, answer2) });
+        return { answer: answer2, turns: 0, calls: [], gates: 0, matched: {} };
+      }
+      await settings.keptSkills?.alias?.(asked, pick.label, "").catch(() => null);
+      return skillRun(goal, { ...hit, loose: `your pick: "${asked}" is kept as other words for "${pick.words}"`, said: true }, options);
+    }
+    const skill = fresh2 ? await settings.keptSkills?.match(goal).catch(() => null) : null;
+    if (skill) {
+      settings.acted?.();
+      return skillRun(goal, skill, options);
+    }
+    if (asking) settings.missed?.(goal);
+    const taintedBefore = tools.session?.tainted === true;
+    runs += 1;
+    try {
+      let out;
+      try {
+        out = await runModel(goal, options);
+      } catch (error) {
+        const near = fresh2 && error?.code === "agent.model" ? (await settings.keptSkills?.nearest?.(goal).catch(() => []))?.slice(0, 3) ?? [] : [];
+        if (!near.length && fresh2 && error?.code === "agent.model") {
+          const some = (await settings.keptSkills?.nearest?.("read search list look open run").catch(() => []))?.slice(0, 3) ?? [];
+          const answer3 = ["I don't know those words yet, and none I know come close.", ...some.length ? ["Some things I can do:", ...some.map((n) => `- ${n.said.split(" -> ")[0]}`)] : [], "With a model granted in Customize, I can also take free requests."].join("\n");
+          await t.append({ note: "skill: no near words, no model", said: await saidOf(options.chat ?? null, goal, answer3) });
+          return { answer: answer3, turns: 0, calls: [], gates: 0, matched: {} };
+        }
+        if (!near.length) throw error;
+        lastNear = { goal, near: near.map((n) => ({ label: n.label, words: n.said.split(" -> ")[0] })) };
+        const answer2 = [`I don't know those words yet. The closest I know:`, ...lastNear.near.map((n, i) => `${i + 1}. ${n.words}`), `Say a number to run it (I'll remember your words for it), or say one with your words in its blanks.`].join("\n");
+        await t.append({ note: "skill: nearest, no model", said: await saidOf(options.chat ?? null, goal, answer2) });
+        return { answer: answer2, turns: 0, calls: [], gates: 0, matched: { nearest: lastNear.near } };
+      }
+      if (asking && out?.calls?.length) settings.acted?.();
+      if (fresh2 && out?.calls?.length) await settings.keptSkills?.fromRun({ words: goal, calls: out.calls, from: options.from ?? "model", tainted: taintedBefore || tools.session?.tainted === true }).catch(() => null);
+      return out;
+    } finally {
+      runs -= 1;
+    }
+  }
+  async function skillRun(goal, { label: label3, record, calls, loose = null, said: whole2 = false }, { mode = "agent", use = [], ask: askPerson = ask2, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES2, mode)) refuse38("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const caller = await callerFor({ mode, use });
+    const shown2 = [];
+    let gates = 0, stopped = null;
+    for (const [i, c] of calls.entries()) {
+      const call2 = { id: `skill-${session}-${Date.now().toString(36)}-${phraseRuns}-${i}`, name: c.name, input: c.input };
+      if (settings.keptSkills?.asks?.(record, c.name)) {
+        gates += 1;
+        const yes2 = await askPerson([{ id: call2.id, name: call2.name, input: call2.input, answer: "ask" }]);
+        if (!yes2?.has?.(call2.id)) {
+          stopped = { ...call2, answer: "refuse", result: { why: "the person said no" } };
+          shown2.push(stopped);
+          break;
+        }
+      }
+      let [result] = await tools.call([call2], caller);
+      if (result?.answer === "ask") {
+        gates += 1;
+        caller.consent = await askPerson([result]);
+        [result] = caller.consent.has(call2.id) ? await tools.call([call2], caller) : [{ id: call2.id, name: call2.name, answer: "refuse", result: { why: "the person said no" } }];
+      }
+      const one2 = { ...result, input: call2.input };
+      shown2.push(one2);
+      if (result?.answer !== "ok" || result.result?.error) {
+        stopped = one2;
+        break;
+      }
+    }
+    onCalls?.(shown2);
+    const which = loose ? whole2 ? ` (${loose})` : ` (${loose}: "${said(record).split(" -> ")[0]}")` : "";
+    const body2 = shown2.filter((r) => r.answer === "ok" && !r.result?.error).map((r) => sayResult(r.result)).filter(Boolean).join("\n\n");
+    const answer2 = stopped ? `Stopped at ${stopped.name} (${stopped.answer === "ok" ? String(stopped.result?.message ?? stopped.result?.error) : stopped.answer}), from the skill "${goal}"${which}.` : `${body2 || "Done."}${which ? `
+
+(${which.slice(2, -1)})` : ""}`;
+    await t.append({ note: `skill ${label3}: "${goal}" -> ${shown2.map((r) => `${r.name} ${r.answer}`).join(", ")}`, tools: shown2.map((r) => ({ id: r.id, name: r.name, answer: r.answer ?? null, label: r.label ?? null })), said: await saidOf(chatId, goal, answer2) });
+    return { answer: answer2, turns: 0, calls: shown2, gates, matched: { skill: label3 } };
+  }
+  async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask2, onCalls, chat: chatId = null } = {}) {
+    if (!Object.hasOwn(MODES2, mode)) refuse38("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    phraseRuns += 1;
+    const call2 = { id: `phrase-${session}-${Date.now().toString(36)}-${phraseRuns}`, ...matched.call };
+    const caller = await callerFor({ mode, use });
+    let [result] = await tools.call([call2], caller);
+    let gates = 0;
+    if (result?.answer === "ask") {
+      gates = 1;
+      caller.consent = await askPerson([result]);
+      [result] = caller.consent.has(call2.id) ? await tools.call([call2], caller) : [{ id: call2.id, name: call2.name, answer: "refuse", result: { why: "the person said no" } }];
+    }
+    const shown2 = { ...result, input: call2.input, matched: { phrase: matched.phrase } };
+    onCalls?.([shown2]);
+    const failed = result?.answer === "ok" && result.result?.error ? String(result.result.message ?? result.result.error) : null;
+    await settings.used?.(matched.phrase, result?.answer === "ok" && !failed);
+    const answer2 = failed ? `Not done from your words "${matched.phrase}": ${failed.replace(/\.$/, "")}.` : result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call2.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call2.name} was ${result?.answer ?? "not answered"}`}.`;
+    await t.append({ note: `phrase: "${matched.phrase}" -> ${call2.name} ${result?.answer ?? "none"}`, tools: [{ id: call2.id, name: call2.name, answer: result?.answer ?? null, label: result?.label ?? null }], said: await saidOf(chatId, goal, answer2), at: Date.now() });
+    return { answer: answer2, turns: 0, calls: [shown2], gates, matched: { phrase: matched.phrase } };
+  }
+  async function runModel(goal, { files = [], context = [], maxTurns = 12, maxCalls = 16, onEvent, onCalls, mode = "agent", ask: askPerson = ask2, resume = null, stopAfter = Infinity, boundary = null, onContext = null, chat: chatId = null, use = [], model: modelName = null, until = null, pushes = 3 } = {}) {
     const chosen2 = await modelFor(modelName);
     running = modelName && modelName !== "Auto" ? String(modelName) : null;
     if (!Object.hasOwn(MODES2, mode)) refuse38("agent.mode", `${JSON.stringify(mode)} is not a mode`);
     const named = usedBy(use);
-    const readonly = named.person.size > 0 && (await extensions()).agents.some((a) => a.state === "loaded" && a.readonly && named.person.has(a.name));
-    const classOf = readonly ? "read" : MODES2[mode] ?? settings.allowed ?? "write";
-    const messages = resume ? structuredClone(resume) : withMessage(said2(chatId), goal);
+    const classOf = (await callerFor({ mode, use })).allowed;
+    const messages = resume ? structuredClone(resume) : withMessage(said3(chatId), goal);
     const calls = [];
     const compacted = [];
     const skillNote = [await skillsText(typeof goal === "string" ? goal : ""), until === "built" ? SELF_PROMPT : ""].filter(Boolean).join("\n\n");
@@ -31637,7 +31862,7 @@ Predict their next edit in this file, usually the same change carried on somewhe
         last = { goal: typeof goal === "string" ? goal : "", calls };
         return { answer: text2, turns: turn + 1, calls, gates, ...until ? { built: built(), pushed } : {}, ...grounding ? { grounding } : {}, ...compacted.length ? { compacted } : {} };
       }
-      const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: classOf, consent: /* @__PURE__ */ new Set() };
+      const caller = await callerFor({ mode, use });
       const within3 = wanted.slice(0, maxCalls);
       let results = await tools.call(within3, caller);
       const asked = results.filter((r) => r.answer === "ask" && !r.within);
@@ -31669,6 +31894,8 @@ var SELF_PROMPT, SAID, chatNameOf, MODES2, refuse38, textOf3;
 var init_agent_session = __esm({
   "agent-session.mjs"() {
     init_agent_context();
+    init_q_skills();
+    init_agent_phrases();
     init_agent_model();
     init_agent_review();
     init_agent_rules();
@@ -31717,8 +31944,8 @@ function createVault({ kernels, storage, crypto: crypto2 = globalThis.crypto, fe
     if (typeof header !== "string" || !/^[A-Za-z0-9-]+$/.test(header)) refuse39("vault.header", "a secret goes in one named header");
     if (typeof value !== "string" || value === "") refuse39("vault.value", "a secret has a value");
     const iv = crypto2.getRandomValues(new Uint8Array(12));
-    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc39.encode(`${name}
-${host}`) }, await sealKey(), enc39.encode(value)));
+    const sealed = new Uint8Array(await crypto2.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc41.encode(`${name}
+${host}`) }, await sealKey(), enc41.encode(value)));
     await storage.set(`vault/secret/${name}`, { name, host, route, header, prefix, iv, sealed, cors: Boolean(cors) });
     return { name, host, route, header };
   }
@@ -31740,7 +31967,7 @@ ${host}`) }, await sealKey(), enc39.encode(value)));
     return out;
   }
   async function open(record) {
-    return dec35.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc39.encode(`${record.name}
+    return dec37.decode(await crypto2.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData: enc41.encode(`${record.name}
 ${record.host}`) }, await sealKey(), record.sealed));
   }
   async function reveal(name, { principal, consent = false }) {
@@ -31787,12 +32014,12 @@ function memoryStorage(map2 = /* @__PURE__ */ new Map()) {
     map2.delete(k);
   }, map: map2 };
 }
-var enc39, dec35, refuse39, NAME5, HOST, LOOPBACK, PRINCIPALS;
+var enc41, dec37, refuse39, NAME5, HOST, LOOPBACK, PRINCIPALS;
 var init_agent_vault = __esm({
   "agent-vault.mjs"() {
     init_agent_kernel();
-    enc39 = new TextEncoder();
-    dec35 = new TextDecoder();
+    enc41 = new TextEncoder();
+    dec37 = new TextDecoder();
     refuse39 = (code, message, extra = {}) => {
       throw Object.assign(new Error(message), { code, ...extra });
     };
@@ -31920,7 +32147,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     live2.fs.mkdir("/workspace", { recursive: true });
     const kept = await store.getTag(SPACES, name);
     if (kept) {
-      const record = JSON.parse(dec36.decode(await store.getBlob(kept)));
+      const record = JSON.parse(dec38.decode(await store.getBlob(kept)));
       for (const [path, label3] of Object.entries(record.files)) {
         const at = `/workspace/${path}`;
         live2.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
@@ -31928,8 +32155,8 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
       }
     }
     const branch = await openBranch2({ kernels, store, live: live2, session: `tab-${name}` });
-    const id = labelOf3(enc40.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
-    const project = await h.project({ files: { "prism.project": enc40.encode(`id = "${id}"
+    const id = labelOf3(enc42.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
+    const project = await h.project({ files: { "prism.project": enc42.encode(`id = "${id}"
 `) } });
     const tools = agentTools2({ kernels, branch, store, exec: prismExec2({ project, shell: project.shell({ toolchain }), branch }), runMode: "auto" });
     const session = await qSession({ kernels, store, live: live2, branch, tools, model: model2, fetch: fetch2 });
@@ -31946,13 +32173,13 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   }
   async function spaceTool({ action, name }) {
     if (action === "list") {
-      const said3 = await decided("read");
-      if (said3 !== "ok") return { answer: said3 };
+      const said4 = await decided("read");
+      if (said4 !== "ok") return { answer: said4 };
       return { answer: "ok", result: { open: space.name, spaces: (await store.tagsOf(SPACES)).sort() } };
     }
     if (action !== "open" && action !== "new") return fail5("space.action", "action is list, open or new");
-    const said2 = await decided("write");
-    if (said2 !== "ok") return { answer: said2 };
+    const said3 = await decided("write");
+    if (said3 !== "ok") return { answer: said3 };
     if (!NAME6.test(name ?? "")) return fail5("space.name", "a holospace is named in lower-case letters, digits and dashes");
     const exists = Boolean(await store.getTag(SPACES, name));
     if (action === "new" && exists) return fail5("space.exists", `${name} already exists`);
@@ -31964,8 +32191,8 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   async function accountTool({ action, provider, model: modelName, key }) {
     const shown2 = () => ({ prism: account.prism, device: account.device.id, kind: "agent", kept: keep2 ? "this browser" : "this page" });
     if (action === "status") return { answer: "ok", result: account ? shown2() : { prism: null } };
-    const said2 = await decided("write");
-    if (said2 !== "ok") return { answer: said2 };
+    const said3 = await decided("write");
+    if (said3 !== "ok") return { answer: said3 };
     if (action === "model") {
       if (!PROVIDERS2[provider] || typeof modelName !== "string" || !modelName || typeof key !== "string" || !key) return fail5("account.model", `a model names a provider (${Object.keys(PROVIDERS2).join(", ")}), a model and your key for it`);
       model2 = { provider, model: modelName, key };
@@ -32005,8 +32232,8 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     }
   });
   async function qTool({ ask: ask2, goal } = {}) {
-    const said2 = await decided("read");
-    if (said2 !== "ok") return { answer: said2 };
+    const said3 = await decided("read");
+    if (said3 !== "ok") return { answer: said3 };
     let made = false;
     if (!account) {
       const out = await accountTool({ action: "create" });
@@ -32031,10 +32258,10 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     const problem = tool2 ? argumentsProblem(tool2, args) : null;
     if (problem) return { answer: "ok", result: { error: "tool.arguments", message: problem, q: problem } };
     const out = await dispatch(name, args ?? {});
-    const said2 = name === Q.name ? null : qNext(name, args, out);
-    if (!said2) return out;
-    if (out.answer !== "ok") return { ...out, q: said2 };
-    return out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: said2 } } : out;
+    const said3 = name === Q.name ? null : qNext(name, args, out);
+    if (!said3) return out;
+    if (out.answer !== "ok") return { ...out, q: said3 };
+    return out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: said3 } } : out;
   }
   async function dispatch(name, args) {
     if (name === Q.name) return qTool(args);
@@ -32042,8 +32269,8 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
     if (name === SPACE.name) return spaceTool(args);
     if (name === ACCOUNT.name) return accountTool(args);
     if (name === PROMOTE.name) {
-      const said2 = await decided("write");
-      if (said2 !== "ok") return { answer: said2 };
+      const said3 = await decided("write");
+      if (said3 !== "ok") return { answer: said3 };
       const out2 = await keepSpace();
       return out2.answer === "apply" ? { answer: "ok", result: { promoted: out2.changes.map((c) => ({ path: c.path, change: c.change })), label: out2.label } } : fail5("agent.apply", `the apply word answered ${out2.answer}`);
     }
@@ -32053,12 +32280,12 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   const skill = async () => {
     const files = await toolchain.skill();
     if (!files) return null;
-    return { label: labelOf3(files.get("SKILL.md")), files: Object.fromEntries([...files].filter(([p]) => p.endsWith(".md")).map(([p, b]) => [p, dec36.decode(b)])) };
+    return { label: labelOf3(files.get("SKILL.md")), files: Object.fromEntries([...files].filter(([p]) => p.endsWith(".md")).map(([p, b]) => [p, dec38.decode(b)])) };
   };
   const older = mcpServe({ name: "hologram", instructions: TAB_INSTRUCTIONS, list: list2, call, skill, resources: [WELCOME] });
   let core = null;
   const coreOf = async () => core ??= (async () => {
-    const pin = JSON.parse(dec36.decode(await getBytes(new URL("mcp-bridge/hologram-core.json", open.base ?? import.meta.url).href)));
+    const pin = JSON.parse(dec38.decode(await getBytes(new URL("mcp-bridge/hologram-core.json", open.base ?? import.meta.url).href)));
     const bytes2 = coreBytes ?? await getBytes(new URL(`mcp-bridge/${pin.wasm}`, open.base ?? import.meta.url).href);
     if (labelOf3(bytes2) !== pin.blake3) throw Object.assign(new Error("the MCP core is not the one hologram-core.json pins"), { code: "core.pin" });
     return openCore(bytes2);
@@ -32086,7 +32313,7 @@ async function qSession({ kernels, store, live: live2, branch, tools, model: mod
   }
   return agentSession2({ kernels, vault, store, live: live2, branch, tools, memo: createMemo2({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
 }
-var projectsOf, SPACES, NAME6, enc40, dec36, DB, PROVIDERS2, TAB_INSTRUCTIONS;
+var projectsOf, SPACES, NAME6, enc42, dec38, DB, PROVIDERS2, TAB_INSTRUCTIONS;
 var init_agent_tab = __esm({
   "agent-tab.mjs"() {
     init_mcp_serve();
@@ -32098,8 +32325,8 @@ var init_agent_tab = __esm({
     projectsOf = (branch) => [...new Set([...prismProjects(filesOf(branch.vfs, "/workspace"))].map((p) => p.split("/")[0]).filter(Boolean))].sort();
     SPACES = "agent-tab/space";
     NAME6 = /^[a-z0-9][a-z0-9-]{0,62}$/;
-    enc40 = new TextEncoder();
-    dec36 = new TextDecoder();
+    enc42 = new TextEncoder();
+    dec38 = new TextDecoder();
     DB = "hologram-agent";
     PROVIDERS2 = Object.freeze({
       anthropic: { host: "api.anthropic.com", route: "/v1/", header: "x-api-key" },
@@ -32117,7 +32344,7 @@ var init_agent_tab = __esm({
 
 // agent-tab-page.mjs
 var state = document.getElementById("state");
-var said = (text2) => {
+var said2 = (text2) => {
   state.textContent = text2;
 };
 var resolve;
@@ -32135,7 +32362,7 @@ try {
   const { wireName: wireName3 } = await Promise.resolve().then(() => (init_agent_surface(), agent_surface_exports));
   const tab = await openAgentTab2();
   resolve(tab);
-  said(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message).`);
+  said2(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message).`);
   const context = globalThis.navigator?.modelContext;
   if (context && typeof context.registerTool === "function") {
     for (const tool2 of await tab.list()) {
@@ -32151,7 +32378,7 @@ try {
   }
 } catch (error) {
   reject(error);
-  said(`Hologram could not open here: ${error?.message ?? error}`);
+  said2(`Hologram could not open here: ${error?.message ?? error}`);
 }
 var form = document.getElementById("console");
 var answer = document.getElementById("answer");
