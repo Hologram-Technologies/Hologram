@@ -100,18 +100,32 @@ function send(socket, data, op) {
  */
 export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(), account = null, answerMs = 120000 }) {
   const fp = await fingerprint(await rawPublic(keys.publicKey));
-  let tab = null, tabKey = null, waiting = new Map(), next = 1;
+  let tab = null, tabKey = null, tabOrigin = "", waiting = new Map(), next = 1;
   const ready = { resolve: null }; let readyP = new Promise((r) => { ready.resolve = r; });
   log(`holospace-mcp-bridge key ${fp}: compare it with the fingerprint your holospace shows before you say yes`);
 
-  async function attachTab(socket) {
-    tab = socket; tabKey = null;
+  /**
+   * A tab from another origin that connects while one is paired is refused and closed: one bridge serves one
+   * holospace, so the tool list an agent is shown and the calls it makes are always the same tab's. A tab from the
+   * paired one's own origin replaces it (a reload can connect before the old connection has closed). Gives false for
+   * a refused tab.
+   */
+  async function attachTab(socket, origin = "") {
+    if (tab && tabKey && tab !== socket && origin !== tabOrigin) {
+      log(`a holospace tab from ${origin || "no origin"} was refused: one from ${tabOrigin || "no origin"} is paired; disconnect it first`);
+      try { socket.send(JSON.stringify({ t: "busy", reason: "another holospace tab is paired with this bridge" })); socket.close?.(); } catch { /* gone */ }
+      return false;
+    }
+    tab = socket; tabKey = null; tabOrigin = origin;
     // With an account (agent-account.mjs): `account(fp)` gives { proof, records?, delegation?, allowed? }, the
     // account's proof that names this key, and the class it asks for. The tab's arrive word decides the pairing.
     const shown = account ? await account(fp) : null;
     socket.send(JSON.stringify({ t: "key", key: b64(await rawPublic(keys.publicKey)), ...(shown ? { account: { proof: shown.proof, records: shown.records, delegation: shown.delegation }, allowed: shown.allowed } : {}) }));
+    return true;
   }
-  async function onTabText(text) {
+  /** `from`: the socket the text came on; text from any but the current tab is not heard. */
+  async function onTabText(text, from = tab) {
+    if (from !== tab) return log("text from a tab that is not the paired one was dropped");
     let msg; try { msg = JSON.parse(text); } catch { return; }
     if (msg.t === "hello") {
       const key = await importPublic(unb64(msg.body?.tab ?? "")).catch(() => null);
@@ -169,8 +183,8 @@ async function main() {
     const origin = req.headers.origin ?? "";
     const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (!(allowed.includes(origin) || (local && allowed.includes("http://localhost")))) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return log(`refused a connection from ${origin || "no origin"}`); }
-    const ws = wsAccept(req, socket, (text) => core.onTabText(text), () => core.detach(ws), log);
-    core.attachTab(ws);
+    const ws = wsAccept(req, socket, (text) => core.onTabText(text, ws), () => core.detach(ws), log);
+    core.attachTab(ws, origin);
   });
   server.listen(port, "127.0.0.1", () => log(`waiting for your holospace on ws://127.0.0.1:${port} (origins: ${allowed.join(", ")})`));
   let pending = "";
