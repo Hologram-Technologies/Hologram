@@ -300,7 +300,9 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     return candidates.get(path);
   };
-  async function runOne(name, input) {
+  // yes: the person said yes to this very call (its id in caller.consent); a machine's own judge may let an act it
+  // would ask about go then, never one it refuses.
+  async function runOne(name, input, yes = false) {
     const own = pluginTools.get(name);
     if (own) {
       const answer = await plugins.call(own.plugin, name, input);
@@ -326,7 +328,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     const far = remote().get(name);
     if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
-    if (!TOOLS[name] && Object.hasOwn(machineRows, name)) return machine.run(name, input);
+    if (!TOOLS[name] && Object.hasOwn(machineRows, name)) return machine.run(name, input, { yes });
     if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
@@ -509,7 +511,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         continue;
       }
       let result;
-      try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+      try { result = await runOne(c.name, c.input ?? {}, caller.consent?.has?.(c.id) === true); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
       // A check that failed: the fitting repair skills are tried before the result goes back (never inside a repair).
       if (REPAIRED.includes(c.name) && !caller.repairing && result && typeof result === "object" && Number.isInteger(result.status) && result.status !== 0) {
         const sub = [];
