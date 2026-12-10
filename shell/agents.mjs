@@ -65,7 +65,7 @@ const PROJECTS = "holospace-home-projects";
 const PROJECT_ID = /^[0-9a-f]{64}$/;
 const say = (text) => { $("status").textContent = text; };
 // Words paired with the person's own Browser opens (agent-pairs.mjs): one record for the person, in this browser's store.
-const pairsOf = (h) => (state.pairs ??= openPairs({ store: h.store, kernels: h.kernels }));
+const pairsOf = (h) => (state.pairs ??= openPairs({ store: h.store, kernels: h.kernels, where: () => (panel.isOpen() ? panel.tabs().find((t) => t.active && t.kind === "web")?.url ?? null : null) }));
 // The status line with an Undo for a pair just made.
 const sayPaired = (h, event) => {
   const host = (() => { try { return new URL(event.action.url).host; } catch { return event.action.url; } })();

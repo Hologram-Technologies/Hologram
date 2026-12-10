@@ -106,19 +106,59 @@ test("a checkpoint keeps every pair and note count after many uses, and reading 
   assert.equal((await again.personDid({ verb: "open", url: "https://h.example/x" })).kind, "pair", "the note survived the checkpoint");
 });
 
-test("the person's own open within 30 seconds of a use counts it as failed; two end the pairing", async () => {
+test("within 30 seconds of a use, going back or to another page on the pair's host fails it; two end the pairing", async () => {
   const { store, clock } = fresh();
-  const pairs = openPairs({ store, kernels, now: clock.now });
-  await twice(pairs, "the weather", { verb: "open", url: "https://bbc.example/" }, clock);
-  for (let i = 0; i < 2; i += 1) {
-    await pairs.used("the weather", true);
-    clock.step(5000);
-    await pairs.personDid({ verb: "open", url: "https://weather.example/" });
-  }
-  assert.equal((await pairs.records()).length, 0);
+  let front = "https://start.example/";
+  const pairs = openPairs({ store, kernels, now: clock.now, where: () => front });
+  await twice(pairs, "the weather", { verb: "open", url: "https://bbc.example/weather" }, clock);
+  pairs.acted(); await pairs.used("the weather", true); clock.step(5000);
+  assert.equal((await pairs.personDid({ verb: "open", url: "https://start.example/" })).ok, false, "back to where they were");
+  pairs.acted(); await pairs.used("the weather", true); clock.step(5000);
+  await pairs.personDid({ verb: "open", url: "https://bbc.example/news" });
+  assert.equal((await pairs.records()).length, 0, "another page on the pair's host, twice: ended");
   await twice(pairs, "the news", { verb: "open", url: "https://n.example/" }, clock);
-  await pairs.used("the news", true);
+  pairs.acted(); await pairs.used("the news", true);
   clock.step(60000);
-  assert.equal(await pairs.personDid({ verb: "open", url: "https://other.example/" }), null, "later is not counted");
+  assert.equal(await pairs.personDid({ verb: "open", url: "https://start.example/" }), null, "later is not counted");
   assert.equal((await pairs.records()).length, 1);
+});
+
+test("opening another site soon after a use is ordinary browsing: the use stays counted", async () => {
+  const { store, clock } = fresh();
+  const pairs = openPairs({ store, kernels, now: clock.now, where: () => "https://start.example/" });
+  await twice(pairs, "my mail", { verb: "open", url: "https://mail.example/" }, clock);
+  for (let i = 0; i < 2; i += 1) {
+    pairs.acted(); await pairs.used("my mail", true); clock.step(20000);
+    assert.equal(await pairs.personDid({ verb: "open", url: "https://github.com/" }), null);
+  }
+  const [r] = await pairs.records();
+  assert.equal(r.uses, 2);
+  assert.equal(r.fails, 0);
+});
+
+test("a conflict on the checkpoint's own write never writes the event twice", async () => {
+  const { store, clock } = fresh();
+  const b = openPairs({ store, kernels, now: clock.now });
+  let armed = false;
+  let last = null;
+  const forA = { ...store,
+    getTag: (...a) => store.getTag(...a), getBlob: (...a) => store.getBlob(...a),
+    putBlob: async (bytes) => { last = new TextDecoder().decode(bytes); return store.putBlob(bytes); },
+    setTag: async (...a) => {
+      if (armed && JSON.parse(last).kind === "checkpoint") { armed = false; b.missed("other words"); clock.step(500); await b.personDid({ verb: "open", url: "https://o.example/" }); }
+      return store.setTag(...a);
+    } };
+  const a = openPairs({ store: forA, kernels, now: clock.now, check: 3 });
+  await twice(a, "the paper", { verb: "open", url: "https://paper.example/" }, clock);
+  await b.load();
+  armed = true;
+  await a.used("the paper", false);
+  const events = await openPairs({ store, kernels, now: clock.now }).events();
+  const all = [];
+  for (let label = await store.getTag(PAIRS_REPOSITORY, "person"); label; ) { const e = JSON.parse(new TextDecoder().decode(await store.getBlob(label))); all.push(e.kind); label = e.prev; }
+  assert.equal(all.filter((k) => k === "use").length, 1, all.join(" <- "));
+  assert.ok(all.includes("checkpoint"));
+  const [r] = await openPairs({ store, kernels, now: clock.now }).records();
+  assert.equal(r?.fails, 1, "one failure stays one");
+  assert.ok(events.length >= 1);
 });
