@@ -1,0 +1,102 @@
+// The person's switches for a machine seen from their other devices (machine-share.mjs): what is offered when, control
+// per device and kept, and a phone finding the machine among the person's devices.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { kappa, ready } from "../hash.mjs";
+import { link } from "../link.mjs";
+import { netKernel } from "../net-kernel.mjs";
+import { machineSharing, openFromDevices } from "../machine-share.mjs";
+import { kernels } from "./helpers.mjs";
+
+await ready;
+const net = netKernel(kernels);
+const admit = async (bytes, label) => (await kernels.admission.decide(`${kappa(bytes) === label ? "matches" : "differs"} blake3 import none`)) === "accept";
+const tick = (ms = 0) => new Promise((done) => setTimeout(done, ms));
+const memory = () => { const m = new Map(); return { get: (k) => m.get(k) ?? null, set: (k, v) => m.set(k, v), m }; };
+
+function bridge() {
+  const calls = { input: [] };
+  return {
+    scenes: 0, calls,
+    async watch() { return () => {}; },
+    async look() { const b = new ArrayBuffer(52); new DataView(b).setUint32(0, 64, true); new DataView(b).setUint32(4, 64, true); return b; },
+    async input(args) { calls.input.push(args); },
+    async screen() {},
+  };
+}
+
+/** A sync as device-sync.mjs gives one, for one holder `ports` and viewing devices by name. */
+function syncTo(ports, { path = "direct" } = {}) {
+  const holder = "holder-key";
+  const linkFor = (device) => {
+    const ends = [null, null];
+    const pipe = (i) => ({ send(bytes) { const out = bytes.slice(); queueMicrotask(() => ends[1 - i]?.heard(out)); }, buffered: () => 0, drained: async () => {}, close() {} });
+    const allows = (port) => { const h = ports.get(port); return Boolean(h) && (typeof h.allows !== "function" || h.allows(device) === true); };
+    const shared = async (r) => ({ within: r.kind === "stream" && allows(r.port) ? "yes" : "no", privacy: "open", secret: "no", mode: "write" });
+    const view = { get: (n) => { const h = ports.get(n); return h ? (d) => h(d, { device }) : undefined; }, has: (n) => ports.has(n), get size() { return ports.size; } };
+    const a = link({ pipe: pipe(0), first: true, party: "device", net, object: async () => null, admit });
+    const b = link({ pipe: pipe(1), first: false, party: "device", net, object: async () => null, admit, shared, ports: view });
+    [ends[0], ends[1]] = [a, b];
+    return a;
+  };
+  return (device) => {
+    const a = linkFor(device);
+    return { peers: () => [{ device: holder, path }], open: (to, port) => (to === holder ? a.open(port) : Promise.reject(new Error("no"))) };
+  };
+}
+
+test("nothing is offered until the machine is shown here or the person shares it; shown alone ends with the showing", () => {
+  const ports = new Map();
+  const s = machineSharing({ ports, machine: bridge(), id: "ubuntu", keep: memory() });
+  assert.equal(s.state().offered, false);
+  assert.equal(ports.size, 0);
+  s.shown(true);
+  assert.deepEqual([...ports.keys()], ["machine.ubuntu"]);
+  s.shown(false);
+  assert.equal(ports.size, 0);
+  s.share(true);
+  assert.equal(s.state().offered, true);
+  s.share(false);
+  assert.equal(ports.size, 0);
+});
+
+test("control is per device, off by default, kept across visits, and removable", async () => {
+  const keep = memory();
+  const ports = new Map();
+  let s = machineSharing({ ports, machine: bridge(), id: "ubuntu", keep });
+  s.share(true);
+  assert.equal(ports.has("machine.ubuntu.input"), false);
+  s.control("phone-a", true);
+  assert.equal(ports.get("machine.ubuntu.input").allows("phone-a"), true);
+  assert.equal(ports.get("machine.ubuntu.input").allows("phone-b"), false);
+  s.stop();
+  // A later visit: the same switches, read back.
+  const again = new Map();
+  s = machineSharing({ ports: again, machine: bridge(), id: "ubuntu", keep });
+  assert.deepEqual(s.state(), { id: "ubuntu", offered: true, share: true, shown: false, control: ["phone-a"] });
+  assert.equal(again.get("machine.ubuntu.input").allows("phone-a"), true);
+  s.control("phone-a", false);
+  assert.equal(again.has("machine.ubuntu.input"), false);
+  assert.deepEqual(JSON.parse(keep.get("holo.machine-share/1/ubuntu")), { share: true, control: [] });
+  assert.throws(() => s.control("", true), { code: "machine-share.device" });
+});
+
+test("a phone finds the machine among the person's devices, views it, and types only once given control", async () => {
+  const machine = bridge();
+  const ports = new Map();
+  const s = machineSharing({ ports, machine, id: "ubuntu", keep: memory() });
+  const syncFor = syncTo(ports);
+  await assert.rejects(openFromDevices(syncFor("phone-a"), "ubuntu", { within: 500 }), { code: "machine-share.none" });
+  s.share(true);
+  const { device, machine: remote } = await openFromDevices(syncFor("phone-a"), "ubuntu");
+  assert.equal(device, "holder-key");
+  assert.ok((await remote.look({ whole: true })).byteLength >= 52);
+  const key = { events: [{ kind: "key", code: 30, down: true }] };
+  await assert.rejects(remote.input(key), { code: "net.serve" });
+  s.control("phone-a", true);
+  await tick(2100);
+  await remote.input(key);
+  await tick(20);
+  assert.equal(machine.calls.input.length, 1);
+  await assert.rejects(openFromDevices(syncTo(ports, { path: "relay" })("phone-a"), "ubuntu"), { code: "machine-share.none" });
+});

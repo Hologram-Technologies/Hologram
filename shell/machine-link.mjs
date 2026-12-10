@@ -11,8 +11,9 @@
 //
 // Viewing never implies control (the core session's rule, as for an agent's control in PR 275). The view is the port
 // `machine.<id>`: watch, look and the screen's size. Keys and the pointer go on a second port, `machine.<id>.input`,
-// which the holder shares only when the person has said "control from this device" (`control(true)`): off by
-// default, and taken away again by `control(false)`. A viewer without it sees and cannot touch.
+// which the holder shares only with the devices the person has said "control from this device" for
+// (`control(device, true)`): off by default, and taken away again by `control(device, false)`. A viewer without it
+// sees and cannot touch.
 //
 // The link carries every byte as a frame of a self-verifying stream (kappa-stream.mjs), judged by the net kernel's
 // flow word (HK-86); whether the stream is answered at all is the serve word's (HK-85), for the port `machine.<id>`,
@@ -217,15 +218,20 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
     tell({ type: "opened" });
     send(json(KIND.hello, { kind: MACHINE_LINK, id, scenes: machine.scenes === 1 ? 1 : 0 })).catch(() => {});
   });
-  // The input port: only events, only while control is on for this sharing.
+  // The input port: only events, only from a device the person turned control on for. The port is in `ports` while
+  // any device has control; the serve word is asked with the device (device-sync.mjs), and `allows` answers it, so a
+  // device without control is refused before a stream opens. The handler checks again, by the device the link names.
   const inputPort = `${port}.input`;
-  const inputs = new Set();
-  const serveInput = (duplex) => {
+  const allowed = new Set();
+  const inputs = new Map(); // device -> Set of close
+  const serveInput = (duplex, { device } = {}) => {
+    if (!allowed.has(device)) { duplex.end().catch(() => {}); return; }
     let off = false;
-    const close = () => { if (off) return; off = true; inputs.delete(close); duplex.end().catch(() => {}); };
-    inputs.add(close);
+    const close = () => { if (off) return; off = true; inputs.get(device)?.delete(close); duplex.end().catch(() => {}); };
+    if (!inputs.has(device)) inputs.set(device, new Set());
+    inputs.get(device).add(close);
     const take = messages((kind, payload) => {
-      if (off || kind !== KIND.input) return;
+      if (off || kind !== KIND.input || !allowed.has(device)) return;
       let events;
       try { events = checkedEvents(parse(payload).events, { most: limits.events }); } catch (error) { tell({ type: "refused", code: error.code }); return; }
       if (events.length) machine.input({ id, events }).catch(() => {});
@@ -233,19 +239,29 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
     duplex.ondata = (chunk) => { try { take(chunk); } catch { close(); } };
     duplex.onend = () => close();
   };
-  const control = (on) => {
-    if (on) { ports.set(inputPort, serveInput); return true; }
-    ports.delete(inputPort);
-    for (const close of [...inputs]) close();
-    return false;
+  serveInput.allows = (device) => allowed.has(device);
+  /**
+   * Keys and the pointer from `device` (a device key of the person's Prism ID): off until the person turns it on for
+   * that device, by their own press on this device. Never call it from anything that arrived over the link (the core
+   * session's rule): no message kind here reaches it, and a test holds that.
+   */
+  const control = (device, on) => {
+    if (typeof device !== "string" || !device) throw fail("machine-link.device", "control is turned on for one named device");
+    if (on) allowed.add(device);
+    else {
+      allowed.delete(device);
+      for (const close of [...(inputs.get(device) ?? [])]) close();
+    }
+    if (allowed.size > 0) ports.set(inputPort, serveInput); else ports.delete(inputPort);
+    return allowed.has(device);
   };
   return {
     port,
     inputPort,
-    /** Keys and the pointer from the viewing device: off until the person turns it on for that device. */
     control,
-    get controlled() { return ports.has(inputPort); },
-    stop() { control(false); ports.delete(port); for (const close of [...open]) close(); },
+    /** The devices that may control the machine now. */
+    get controllers() { return [...allowed]; },
+    stop() { for (const device of [...allowed]) control(device, false); ports.delete(port); for (const close of [...open]) close(); },
   };
 }
 

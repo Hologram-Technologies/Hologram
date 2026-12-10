@@ -50,9 +50,12 @@ const pipeOf = (c) => ({
 });
 const [ca, cb] = await channels();
 const ports = new Map();
-const shared = async ({ port }) => ({ within: port === "machine.ubuntu" ? "yes" : "no", privacy: "open", secret: "no", mode: "write" });
+const shared = async ({ port }) => ({ within: port === "machine.ubuntu" || port === "machine.ubuntu.input" ? "yes" : "no", privacy: "open", secret: "no", mode: "write" });
 const viewerLink = link({ pipe: pipeOf(ca), first: true, party: "device", net, object: async () => null, admit });
-const holderLink = link({ pipe: pipeOf(cb), first: false, party: "device", net, object: async () => null, admit, shared, ports });
+// As device-sync.mjs gives a device's link its ports: each stream's handler is told which device opened it.
+const viewerDevice = "phone";
+const portsSeen = { get: (name) => { const h = ports.get(name); return h ? (duplex) => h(duplex, { device: viewerDevice }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } };
+const holderLink = link({ pipe: pipeOf(cb), first: false, party: "device", net, object: async () => null, admit, shared, ports: portsSeen });
 ca.onmessage = (e) => viewerLink.heard(new Uint8Array(e.data));
 cb.onmessage = (e) => holderLink.heard(new Uint8Array(e.data));
 
@@ -150,7 +153,7 @@ function standIn() {
 }
 const machine = standIn();
 // Two of one person's own devices, with "control from this device" turned on for the viewer.
-shareMachine(ports, machine, "ubuntu").control(true);
+shareMachine(ports, machine, "ubuntu").control(viewerDevice, true);
 
 // --- the viewer: the phone's side ---------------------------------------------------------------------------------
 const remote = await remoteMachine(viewerLink, "ubuntu");

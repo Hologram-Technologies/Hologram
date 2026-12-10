@@ -182,8 +182,14 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // `invite` is told what the check found (empty when every check passed), so an invite is claimed only by a device
   // whose signal proved itself, and the device's own signals never claim it.
   const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device === me?.key ? null : device, found), fresh: "yes", privacy, asker: "person", ...found });
-  // What a device of the person's is given: any object this store holds, except what is never sent (the settings).
-  const shared = given ?? (async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
+  // What a device of the person's is given: any object this store holds, except what is never sent (the settings), and
+  // a stream to a port this page shares, when the port allows that device (a handler's own `allows(device)`, when it
+  // has one: machine-link.mjs's input port is allowed only to the devices the person turned control on for).
+  const portAllows = (port, device) => { const handler = ports.get(port); return Boolean(handler) && (typeof handler.allows !== "function" || handler.allows(device) === true); };
+  const shared = given ?? (async ({ kind, label, port, device }) => ({ within: kind === "object" ? "yes" : portAllows(port, device) ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
+  // Each device's link sees the ports through this: a stream's handler is told which device opened it, and the
+  // facts asked of the serve word name that device, so a port can be shared with one device and not another.
+  const portsOf = (device) => ({ get: (name) => { const handler = ports.get(name); return handler ? (duplex) => handler(duplex, { device }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } });
   // No direct path: the relay carries what goes to that device, if the kernel allows it; otherwise nothing does.
   const fallBack = (peer) => { close(peer); setPath(peer, paths.store === "relayed" ? "relay" : "off"); };
 
@@ -239,7 +245,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       peer.lc.binaryType = "arraybuffer";
       peer.lc.onopen = () => {
         if (peers.get(device) !== peer) return;
-        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared, ports });
+        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared: (request) => shared({ ...request, device }), ports: portsOf(device) });
         peer.link.on("refused", (event) => { note({ refused: event.code, via: "link" }); emit("refused", { code: event.code, via: "link", answer: event.answer, label: event.label }); });
       };
       peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
@@ -424,6 +430,12 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       return () => listeners.get(type)?.delete(listener);
     },
     peers: () => { for (const p of [...peers.values()]) expire(p); return [...peers.values()].filter((p) => p.path !== null).map(({ device, path }) => ({ device, path })); },
+    /** A stream to `port` on `device`, over its direct link (link.mjs's open): refused when there is no direct path. */
+    open(device, port) {
+      const peer = peers.get(device);
+      if (!peer?.link || peer.path !== "direct") return Promise.reject(Object.assign(new Error("that device is not reached directly"), { code: "sync.path" }));
+      return peer.link.open(port);
+    },
     /** Join the id's channel and say hello. Needs the Prism ID to be ready (identity.account()). */
     async start() {
       me = identity.account();

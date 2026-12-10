@@ -92,6 +92,7 @@ machine-link.mjs
 machine-native-display.mjs
 machine-net.mjs
 machine-pieces.mjs
+machine-share.mjs
 machine-tls.mjs
 machine-tls.wasm
 machine-v64-worker.mjs

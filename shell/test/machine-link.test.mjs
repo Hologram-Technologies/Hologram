@@ -26,12 +26,16 @@ function pipes() {
   return { a: make(0), b: make(1), join: (a, b) => { ends[0] = a; ends[1] = b; } };
 }
 
-/** The viewer's link `a` and the holder's link `b`, which answers streams to the ports in `ports`. */
-function pair(ports, { mode = "write", within = () => true } = {}) {
+/** The viewer's link `a` (device `device`) and the holder's link `b`, which answers streams to the ports in `ports`
+ * as device-sync.mjs does: the serve word's facts name the device, a port's `allows(device)` is asked, and a stream's
+ * handler is told which device opened it. */
+function pair(ports, { mode = "write", within = () => true, device = "phone-a" } = {}) {
   const p = pipes();
-  const shared = async (request) => ({ within: within(request) ? "yes" : "no", privacy: "open", secret: "no", mode });
+  const allows = (port) => { const h = ports.get(port); return Boolean(h) && (typeof h.allows !== "function" || h.allows(device) === true); };
+  const shared = async (request) => ({ within: within(request) && (request.kind !== "stream" || allows(request.port)) ? "yes" : "no", privacy: "open", secret: "no", mode });
+  const view = { get: (name) => { const h = ports.get(name); return h ? (duplex) => h(duplex, { device }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } };
   const a = link({ pipe: p.a, first: true, party: "device", net, object: async () => null, admit });
-  const b = link({ pipe: p.b, first: false, party: "device", net, object: async () => null, admit, shared, ports });
+  const b = link({ pipe: p.b, first: false, party: "device", net, object: async () => null, admit, shared, ports: view });
   p.join(a, b);
   return { a, b };
 }
@@ -113,7 +117,7 @@ test("the far device draws the same screen through nativeDisplay, watching, look
   const machine = bridge({ first });
   const ports = new Map();
   const shared = shareMachine(ports, machine, "ubuntu");
-  shared.control(true);
+  shared.control("phone-a", true);
   const { a } = pair(ports);
   const remote = await remoteMachine(a, "ubuntu");
   assert.equal(remote.scenes, 0);
@@ -174,18 +178,22 @@ test("viewing never implies control: input is refused until the person turns con
   const machine = bridge();
   const ports = new Map();
   const shared = shareMachine(ports, machine, "ubuntu");
-  assert.equal(shared.controlled, false);
+  assert.deepEqual(shared.controllers, []);
   const remote = await remoteMachine(pair(ports).a, "ubuntu");
+  const other = await remoteMachine(pair(ports, { device: "phone-b" }).a, "ubuntu");
   const key = { id: "ubuntu", events: [{ kind: "key", code: 30, down: true }] };
   await assert.rejects(remote.input(key), { code: "net.serve" });
   // An input message sent on the view's own port is refused there too.
   assert.deepEqual(machine.calls.input, []);
-  shared.control(true);
+  // Turned on for one device: that device may type, another of the person's devices still may not.
+  shared.control("phone-a", true);
   await tick(2100);
   await remote.input(key);
+  await assert.rejects(other.input(key), { code: "net.serve" });
   await tick(20);
   assert.equal(machine.calls.input.length, 1);
-  shared.control(false);
+  assert.throws(() => shared.control(undefined, true), { code: "machine-link.device" });
+  shared.control("phone-a", false);
   await tick(20);
   await remote.input(key).catch(() => {});
   await tick(20);
@@ -211,7 +219,7 @@ test("no message over the link turns control on: only the holder's own control(t
     await view.write(m);
   }
   await tick(50);
-  assert.equal(shared.controlled, false);
+  assert.deepEqual(shared.controllers, []);
   assert.equal(ports.has("machine.ubuntu.input"), false);
   assert.deepEqual(machine.calls.input, []);
   await assert.rejects(a.open("machine.ubuntu.input"), { code: "net.serve" });
