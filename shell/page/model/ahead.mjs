@@ -1251,7 +1251,7 @@ function f8(v0, v1, v2, v3) {
   const v10 = cons(v8, v9);
   const v11 = cons(v6, v10);
   const v12 = Object.freeze({ c: 10, f0: 5n, f1: 0n, f2: 0n, f3: v11 });
-  const v14 = (v0 < 1024n);
+  const v14 = (v0 < 860n);
   let v13;
   if (v14) {
     const v15 = null;

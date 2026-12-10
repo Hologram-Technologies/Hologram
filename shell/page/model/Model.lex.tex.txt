@@ -937,7 +937,7 @@ definition{
   name: leftRail,
   parameters: [width : Nat, chosen : Nat, names : (List Content::Wire), trending : (List Content::Story)],
   result: Node,
-  body: (ctor Node.box 15 0 (railSpan width) (cons (ctor Node.box 5 0 0 (cons (ctor Node.heading (level 1) "Trending") (cons (ctor Node.box 15 0 0 (popItems trending)) (nil Node)))) (if (width <? 1024) then (nil Node) else (cons (ctor Node.box 24 0 0 (cons (ctor Node.heading (level 1) "Explore") (cons (ctor Node.box 15 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (nil Node)))) (nil Node))))),
+  body: (ctor Node.box 15 0 (railSpan width) (cons (ctor Node.box 5 0 0 (cons (ctor Node.heading (level 1) "Trending") (cons (ctor Node.box 15 0 0 (popItems trending)) (nil Node)))) (if (width <? 860) then (nil Node) else (cons (ctor Node.box 24 0 0 (cons (ctor Node.heading (level 1) "Explore") (cons (ctor Node.box 15 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (nil Node)))) (nil Node))))),
   executable: true
 }
 
