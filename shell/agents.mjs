@@ -46,6 +46,7 @@ import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
 import { bridgeLink } from "./agent-bridge.mjs";
+import { withFrameTools } from "./agent-frame-tools.mjs";
 
 const $ = (id) => document.getElementById(id);
 // The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
@@ -165,6 +166,19 @@ if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").
 // holds no socket: it shows the one pairing card and each per-call yes, and answers with the person's press. Nothing
 // here decides; the person's answer, given in the frame, is passed to the tab as its approve and confirm.
 let bridge = null, frameAsks = 0;
+// The frame's actions, as Q's tools: one act per call the tool word allowed, answered by the frame. At most 16 wait,
+// as the frame takes; one unanswered in a minute is given up.
+let acts = 0;
+const actWaits = new Map();
+function frameAct(name, input) {
+  if (actWaits.size >= 16) return Promise.resolve({ ok: false, error: "too many frame actions are waiting" });
+  const id = `act-${++acts}`;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { actWaits.delete(id); resolve({ ok: false, error: "the frame did not answer within 60 s" }); }, 60000);
+    actWaits.set(id, { resolve, timer });
+    window.parent.postMessage({ hologramFrame: 1, type: "act", id, name, input }, location.origin);
+  });
+}
 const frameWaits = new Map(); // id -> { resolve, type }
 function askFrame(type, body) {
   const id = `bridge-${++frameAsks}`;
@@ -197,7 +211,8 @@ async function connectBridge(port) {
   await bridge.connect(port, {
     approve: async (fp) => {
       const answer = await askFrame("pair", { name: "An agent on this computer", fingerprint: String(fp) });
-      return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed } : null;
+      // Control and "without asking" are only ever the person's ticks on that card; anything else is no.
+      return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed, controls: answer.controls === true, unasked: answer.unasked === true } : null;
     },
     confirm: async (fp, call) => (await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSummary(call) })).ok === true,
   });
@@ -207,7 +222,13 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // The person's answer on the frame's card, for the one card it names.
   if (event.data.type === "paired" || event.data.type === "confirmed") {
     const w = frameWaits.get(event.data.id);
-    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, allowed: event.data.allowed }); }
+    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, allowed: event.data.allowed, controls: event.data.controls === true, unasked: event.data.unasked === true }); }
+    return;
+  }
+  // The frame's answer to one act Q's session decided (agent-frame-tools.mjs).
+  if (event.data.type === "acted") {
+    const w = actWaits.get(event.data.id);
+    if (w) { actWaits.delete(event.data.id); clearTimeout(w.timer); w.resolve(event.data.ok === true ? { ok: true, result: event.data.result ?? null } : { ok: false, error: String(event.data.error ?? "refused") }); }
     return;
   }
   // The frame's "Connect an agent" (a port on this computer) and its "Disconnect".
@@ -481,9 +502,10 @@ async function projectFor(id, firstWords) {
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
-    wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    // In the frame, its tabs and Browser are Q's tools too (agent-frame-tools.mjs), each decided by the tool word first.
+    wrap: (tools, settings) => ((t) => (FRAMED ? withFrameTools(t, { act: frameAct, kernels: h.kernels, offline: () => navigator.onLine === false }) : t))(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
-      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
+      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] })),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
