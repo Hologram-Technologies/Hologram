@@ -1021,6 +1021,9 @@ function tellPanel() {
   if (!document.body.classList.contains("framed") || globalThis.parent === globalThis) return;
   const now = panel.kind();
   if (now === frameKind || now === "new") return;
+  // A project's own view that this page opened by itself (a skill's run) with no project open is closed again, not told:
+  // in the frame it would stand beside Home saying "No project". What the frame asked for is left as it asked.
+  if (!state.open && ["changes", "file", "terminal"].includes(now)) { panel.hide(); return; }
   frameKind = now;
   globalThis.parent.postMessage({ hologramFrame: 1, type: "panel", kind: now }, location.origin);
 }
