@@ -101,9 +101,11 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
       // A machine that cannot say what is on its screen is judged by the grant the person gave, as before.
       if (!tree) return;
       // A point by ref names a thing in the structure it was read from (its κ): fresh only while that is still the screen.
-      const byRef = name === "point" && Number.isInteger(what?.ref);
+      // A ref is the thing's place in the structure, as a whole number or its digits (as a look gives it).
+      const refAt = name === "point" && /^\d{1,5}$/.test(String(what?.ref ?? "")) ? Number(what.ref) : null;
+      const byRef = refAt !== null;
       fresh = (byRef ? what.tree ?? seen.get(id) : seen.get(id)) === tree.kappa ? 1 : 0;
-      const at = byRef ? (fresh ? tree.nodes[what.ref] ?? null : null) : name === "point" ? nodeAt(tree, (what?.to?.x ?? -1) / AXIS, (what?.to?.y ?? -1) / AXIS) : focusedOf(tree);
+      const at = byRef ? (fresh ? tree.nodes[refAt] ?? null : null) : name === "point" ? nodeAt(tree, (what?.to?.x ?? -1) / AXIS, (what?.to?.y ?? -1) / AXIS) : focusedOf(tree);
       if (byRef && fresh && !at) throw Object.assign(new Error("no thing has that ref in the screen's structure: look again"), { code: "machine.ref" });
       // Aimed at its centre, on the driver's axis.
       if (byRef && fresh && at) { const [w, h] = tree.screen; what.to = { x: Math.round(((at.x + at.w / 2) / w) * AXIS), y: Math.round(((at.y + at.h / 2) / h) * AXIS) }; }

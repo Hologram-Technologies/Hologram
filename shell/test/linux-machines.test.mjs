@@ -131,7 +131,7 @@ test("a point by ref aims at the thing's centre in the structure it was read fro
   const code = (p) => p.then(() => "go", (e) => e.code);
   const look = await m.look("ubuntu");
   const apply = look.tree.nodes.find((n) => n.name === "Apply"), pw = look.tree.nodes.find((n) => n.role === "password text");
-  const what = { ref: apply.ref, tree: look.tree.kappa };
+  const what = { ref: String(apply.ref), tree: look.tree.kappa };
   assert.equal(await code(m.point("ubuntu", what)), "go", "a named button by ref goes");
   assert.deepEqual(what.to, { x: Math.round(0.15 * 32767), y: Math.round(0.25 * 32767) }, "aimed at its centre on the driver's axis");
   assert.equal(await code(m.point("ubuntu", { ref: pw.ref, tree: look.tree.kappa })), "machine.refuse", "never into a password field");
