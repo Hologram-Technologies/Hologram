@@ -171,7 +171,10 @@ test("a command in the machine: a network grant runs it; a read or a write grant
   assert.deepEqual([d.state.ran[0].id, d.state.ran[0].command], ["ubuntu", "echo hello"]);
   assert.deepEqual([ran.result.id, ran.result.status, ran.result.out, ran.result.untrusted], ["ubuntu", 0, "hello\n", true]);
   assert.match(ran.result.kappa, /^blake3:[0-9a-f]{64}$/);
-  // The machine's output is not to be trusted and the call reached a network: the next one waits for the person's yes.
+  // A command that stays in the machine marks nothing: the next runs with no yes. One that fetches brings in outside
+  // text, and then the next waits for the person's yes.
+  assert.equal((await one(t, "machine.run", { command: "echo hello" }, "network", [])).answer, "ok");
+  await one(t, "machine.run", { command: "curl example.org" });
   assert.equal((await one(t, "machine.run", { command: "echo hello" }, "network", [])).answer, "ask");
   // The same command with the same output has the same name; another command, another. Long output is cut from the front, named whole.
   const again = await one(t, "machine.run", { command: "echo hello" });
@@ -294,4 +297,16 @@ test("the person's yes to a call reaches the machine's own judge with that call 
   const look = (await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0];
   assert.deepEqual(look.result.tree, { kappa: "blake3:t", nodes: [{ ref: "n1", role: "push button", name: "Apply", x: 100, y: 50, w: 40, h: 20, focused: true }] });
   assert.equal(look.result.untrusted, true);
+});
+
+test("a click may name a thing by the ref its look gave, with that tree's κ; with neither ref nor place it is refused", async () => {
+  const d = controlled();
+  const t = await controlTools(d);
+  const point = async (id, input) => (await t.call([{ id, name: "machine.point", input }], by({ controls: true }, [id])))[0];
+  const byRef = await point("p1", { ref: 12, tree: "blake3:t" });
+  assert.equal(byRef.answer, "ok");
+  assert.deepEqual(byRef.result, { id: "ubuntu", done: "click", ref: "12" });
+  assert.deepEqual(d.state.done.at(-1), ["point", "ubuntu", { ref: "12", tree: "blake3:t", button: "left", action: "click", yes: true }]);
+  assert.equal((await point("p2", {})).result.error, "machine.look");
+  assert.equal((await point("p3", { ref: "1", action: "drag" })).result.error, "machine.place");
 });
