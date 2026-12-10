@@ -1,0 +1,1 @@
+{"id":"tpaau-scp","name":"SCP","repo":"tpaau/plymouth-theme-scp","commit":"c6ed747ef971780d3cdb8f285427571188d471a2","licence":"GPL-3.0","dir":"scp","module":"script","plays":"linux","size":null,"files":{"scp.plymouth":["38709d9d04839e4e225b4e412a389ac37e4b33a0",250],"scp.script":["295130d9b5eed3faebdb2f9f702c3b3875780a6d",8344]}}

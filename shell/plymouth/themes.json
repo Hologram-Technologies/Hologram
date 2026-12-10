@@ -1,0 +1,5300 @@
+{
+ "made": "2026-12-09",
+ "sources": [
+  {
+   "repo": "adi1090x/plymouth-themes",
+   "commit": "5d8817458d764bff4ff9daae94cf1bbaabf16ede",
+   "licence": "GPL-3.0",
+   "stars": 3031,
+   "pushed": "2024-05-26",
+   "themes": 81
+  },
+  {
+   "repo": "NarkAgni/aarambh",
+   "commit": "d2611d915a1c6d071a4a73f65d381f570580b230",
+   "licence": "GPL-3.0",
+   "stars": 129,
+   "pushed": "2026-11-12",
+   "themes": 1
+  },
+  {
+   "repo": "random-archer/mkinitcpio-systemd-tool",
+   "commit": "26fb8a78d717a00c7e9e71269057aa14f8c5b625",
+   "licence": null,
+   "stars": 127,
+   "pushed": "2026-08-10",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "emanuele-scarsella/vortex-ubuntu-plymouth-theme",
+   "commit": "3072445ee35f10a0268baa9aaa326c0abd54af3e",
+   "licence": "GPL-2.0",
+   "stars": 94,
+   "pushed": "2025-06-20",
+   "themes": 1
+  },
+  {
+   "repo": "catppuccin/plymouth",
+   "commit": "198eba2071d80e4a23b8f51a5859e8f4acf8de6c",
+   "licence": "MIT",
+   "stars": 91,
+   "pushed": "2026-04-28",
+   "themes": 4
+  },
+  {
+   "repo": "k4my4b/Arch-Linux-Tips-And-Tricks",
+   "commit": "b440db0136874a8fc8ea9fcd4b938a1cded965e7",
+   "licence": "MIT",
+   "stars": 84,
+   "pushed": "2023-07-29",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "PROxZIMA/proxzima-plymouth",
+   "commit": "b6e335a631e057942700de5c523198a5b8061d9c",
+   "licence": "GPL-3.0",
+   "stars": 58,
+   "pushed": "2023-01-30",
+   "themes": 1
+  },
+  {
+   "repo": "pureartisan/magic-mirror-raspbian-lite",
+   "commit": "34ed778c47e6288619dd9afd0019a0c666cbef0d",
+   "licence": "MIT",
+   "stars": 51,
+   "pushed": "2024-02-15",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "hrshbh/plymouth-themes",
+   "commit": "0bdfe0da437d6c001a31b280bc212b5c0dd3ef67",
+   "licence": "GPL-3.0",
+   "stars": 48,
+   "pushed": "2020-11-03",
+   "themes": 5
+  },
+  {
+   "repo": "furkrn/PlymouthVista",
+   "commit": "e2b9605a7b4d649bb0e314cce8bbe9912633cfef",
+   "licence": "MIT",
+   "stars": 45,
+   "pushed": "2026-07-26",
+   "themes": 1
+  },
+  {
+   "repo": "skd1993/nsa-plymouth",
+   "commit": "74fe18e868f8f851279b3d09d88c22c5aa2be442",
+   "licence": null,
+   "stars": 40,
+   "pushed": "2019-01-16",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "stupidpupil/https-keyscript",
+   "commit": "23c71a348b65eb70be1a935c54992fdc5b90cd93",
+   "licence": "GPL-3.0",
+   "stars": 39,
+   "pushed": "2023-02-03",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "nenad/arch-beat",
+   "commit": "733c5a9e58ca5c30b596466a838d04a0bd19864e",
+   "licence": "MIT",
+   "stars": 38,
+   "pushed": "2018-03-09",
+   "themes": 1
+  },
+  {
+   "repo": "SergioRibera/s4rchiso-plymouth-theme",
+   "commit": "2f782f4b68ce1c00cef3fde6970d7b4241bb97d4",
+   "licence": "GPL-3.0",
+   "stars": 37,
+   "pushed": "2025-08-31",
+   "themes": 1
+  },
+  {
+   "repo": "fk2731/FixiBar",
+   "commit": "2e1644fd3eb5f1a8feb53f3b3e8bf72ace6c26b0",
+   "licence": "MIT",
+   "stars": 33,
+   "pushed": "2026-09-07",
+   "themes": 1
+  },
+  {
+   "repo": "eylles/plymouth-preview",
+   "commit": "a8243d0493bf7b837a368c26ea51e20c8ff2d87a",
+   "licence": "GPL-3.0",
+   "stars": 27,
+   "pushed": "2025-03-30",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "matchcase/plyppy",
+   "commit": "0a5aa92ce40a24b40904e0eb6900789d0b465004",
+   "licence": "GPL-3.0",
+   "stars": 23,
+   "pushed": "2025-07-24",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Anxhul10/onePiece-plymouth",
+   "commit": "ec9358d88e82367ba252781491654717605c719e",
+   "licence": "MIT",
+   "stars": 22,
+   "pushed": "2026-06-19",
+   "themes": 1
+  },
+  {
+   "repo": "storax/plymouth-matrix-theme",
+   "commit": "b2268f25dea7537ed5709b00d5a83b3600265c54",
+   "licence": "GPL-3.0",
+   "stars": 21,
+   "pushed": "2017-02-19",
+   "themes": 1
+  },
+  {
+   "repo": "murkl/plymouth-theme-arch-os",
+   "commit": "b71cdf589b389c367a66dba129712388b528f484",
+   "licence": "GPL-2.0",
+   "stars": 16,
+   "pushed": "2026-10-25",
+   "themes": 1
+  },
+  {
+   "repo": "SimoneRiccardi/video-to-plymouth",
+   "commit": "798874b2f22069b2479f63024329c548d64cd788",
+   "licence": "GPL-3.0",
+   "stars": 16,
+   "pushed": "2024-03-15",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Valeria-Fadeeva/linux-boot-efi",
+   "commit": "e90fe0a92790f06c6b6ae6c012720c057b49ea73",
+   "licence": "AGPL-3.0",
+   "stars": 15,
+   "pushed": "2025-03-21",
+   "themes": 0,
+   "withheld": "its tree is too large to read whole"
+  },
+  {
+   "repo": "jubalh/awesome-plymouth",
+   "commit": "1bfd8778ac721e3fb00e1c82364aeb9912fb0149",
+   "licence": null,
+   "stars": 15,
+   "pushed": "2020-11-10",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "ruanyouxing/bad-apple-plymouth",
+   "commit": "a82c7a16b9943021d6b7de097f7292c1b514c989",
+   "licence": null,
+   "stars": 14,
+   "pushed": "2026-05-19",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "ashutoshgngwr/ubuntu-darwin",
+   "commit": "6adba10b8ac4a569ccb9ead29e7dcf22cca89644",
+   "licence": null,
+   "stars": 12,
+   "pushed": "2017-12-07",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "berceni74/plymouth-polishcow",
+   "commit": "db9cfa71382fbf3cfe5aca8681a4b46353239356",
+   "licence": "GPL-3.0",
+   "stars": 12,
+   "pushed": "2026-04-06",
+   "themes": 1
+  },
+  {
+   "repo": "tuxedocomputers/tuxedo-plymouth-one",
+   "commit": "78522ba485dc748ab2bd6c934da40fdbcd3c1f93",
+   "licence": "GPL-2.0",
+   "stars": 11,
+   "pushed": "2017-06-09",
+   "themes": 2
+  },
+  {
+   "repo": "Anxhul10/huntShowdown-plymouth",
+   "commit": "4b20f0e0bc4938a2b481a72c58678e7e3c997e53",
+   "licence": "MIT",
+   "stars": 10,
+   "pushed": "2026-08-10",
+   "themes": 1
+  },
+  {
+   "repo": "Hash-AK/ultrakill-plymouth",
+   "commit": "1bc07dfb2a4885681e15b4003cfdbff4ff14305c",
+   "licence": null,
+   "stars": 10,
+   "pushed": "2026-09-14",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "lirios/themes",
+   "commit": "ea29cc9c26fd6fbe51a782b5a2104b93e76c9809",
+   "licence": "GPL-3.0",
+   "stars": 9,
+   "pushed": "2022-12-20",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "brenns10/plymouth-theme-nostromo",
+   "commit": "5ea51ad7246dfcae1d537b688d78ff8c11dba4b4",
+   "licence": "GPL-3.0",
+   "stars": 9,
+   "pushed": "2017-05-11",
+   "themes": 1
+  },
+  {
+   "repo": "buddi0812/nothing-kde-rice",
+   "commit": "54ed72182b9f58eec82e0333feba115e37d43e8b",
+   "licence": "GPL-3.0",
+   "stars": 9,
+   "pushed": "2026-08-26",
+   "themes": 1
+  },
+  {
+   "repo": "tn3w/plymouth-theme-arch-ascii",
+   "commit": "97188a04401cbf30f51baf4ba20ec7f9f9fc542a",
+   "licence": "MIT",
+   "stars": 8,
+   "pushed": "2026-11-15",
+   "themes": 1
+  },
+  {
+   "repo": "MmAaXx500/plymouth-theme-legion",
+   "commit": "4f8072e4badfdcdaeab40d8005bd8ba6217d57bb",
+   "licence": "GPL-3.0",
+   "stars": 8,
+   "pushed": "2023-03-17",
+   "themes": 1
+  },
+  {
+   "repo": "gt0day/Kali-Anonymous-Theme",
+   "commit": "358135a39460002e3d9fcd6db20989cbed76fa9f",
+   "licence": "GPL-3.0",
+   "stars": 8,
+   "pushed": "2024-04-28",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "yucellmustafa/plymouth-linux",
+   "commit": "d6bafbef8ea2b8b5d42c492b8e2db0a17433e216",
+   "licence": null,
+   "stars": 7,
+   "pushed": "2023-12-06",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "fulminazzo/wd_boot_screen",
+   "commit": "2186456c8225be8bf42c5e170752141d49f3ef58",
+   "licence": null,
+   "stars": 7,
+   "pushed": "2024-12-25",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "AKotov-dev/pchanger",
+   "commit": "8ed0dd6af56cba33042a4ba36435e0efed834924",
+   "licence": "GPL-3.0",
+   "stars": 7,
+   "pushed": "2026-10-16",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "leoman79x/mylfs",
+   "commit": "fe86f800095a7caaa0c7a9524c0fe26fcbd7eeaa",
+   "licence": "Unlicense",
+   "stars": 7,
+   "pushed": "2018-12-28",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "marzzzello/ricing",
+   "commit": "007e767aacb02fe84ced9857ff6d9a32b24a834c",
+   "licence": null,
+   "stars": 7,
+   "pushed": "2021-01-24",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "DarrylMathias/plymouth-theme-divergence-meter",
+   "commit": "96a4ed607bf9ef5ce74849e30a5712ed397b7d80",
+   "licence": "MIT",
+   "stars": 7,
+   "pushed": "2026-11-13",
+   "themes": 1
+  },
+  {
+   "repo": "SSeanin/plymouth-arch-tan",
+   "commit": "4521f4c7cd2f2f69f903cae45ed562cd2613009e",
+   "licence": "GPL-3.0",
+   "stars": 7,
+   "pushed": "2026-10-25",
+   "themes": 1
+  },
+  {
+   "repo": "freeze-dolphin/voidx-plymouth",
+   "commit": "a8babc249d26a7ec6b8802b84e3ed39af0b6ab5f",
+   "licence": null,
+   "stars": 6,
+   "pushed": "2022-10-01",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "TechCiel/plymouth-theme-scp",
+   "commit": "a41ac517b0a4b1a192b338ec22cf447fc64ecade",
+   "licence": null,
+   "stars": 6,
+   "pushed": "2018-10-25",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "offensive-hub/plymouth-anonymous",
+   "commit": "05ed8eb8415f993bcc0f4e5b4ca6b5f5c2329049",
+   "licence": null,
+   "stars": 6,
+   "pushed": "2020-10-11",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "dimitarkolevdtd/tpmoe-totp",
+   "commit": "3faba0b06f9ffa2b5d88e2c3fc1b078e86319e9f",
+   "licence": "MIT",
+   "stars": 5,
+   "pushed": "2026-08-17",
+   "themes": 1
+  },
+  {
+   "repo": "hnpf/google-pixel-plymouth-theme",
+   "commit": "d5e537a2845f747d428a878363d057487c7292fb",
+   "licence": "MIT",
+   "stars": 5,
+   "pushed": "2026-02-03",
+   "themes": 1
+  },
+  {
+   "repo": "mrtxee/arch-plymouth-themes",
+   "commit": "b461c70ba7e718ddf47a82b3d679ce6949b0a516",
+   "licence": "GPL-2.0",
+   "stars": 4,
+   "pushed": "2026-10-12",
+   "themes": 3
+  },
+  {
+   "repo": "Andrflor/arch-setup",
+   "commit": "c91aaf63fe39b9c54fbddd2fe9daecf94bfabd5a",
+   "licence": null,
+   "stars": 4,
+   "pushed": "2019-11-11",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Vanilla-OS/plymouth-theme-vanilla",
+   "commit": "eac6b7c442e6d61144abda1163bf82900bb6dcde",
+   "licence": "GPL-3.0",
+   "stars": 4,
+   "pushed": "2026-10-23",
+   "themes": 1
+  },
+  {
+   "repo": "genuine-linux/genuine",
+   "commit": "c111eafeddf2e8676c50020fbf5dd189e34d86cc",
+   "licence": "GPL-2.0",
+   "stars": 4,
+   "pushed": "2020-08-18",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "CtorW/Plyscript",
+   "commit": "0eb8acbc7149ea5fcbd6b84f753c8e4c9b3583a2",
+   "licence": "MIT",
+   "stars": 4,
+   "pushed": "2025-09-15",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Nitrux/nitrux-plymouth-theme",
+   "commit": "1abcdf3a09e5d18dd7b96729de64c4d5776068b7",
+   "licence": null,
+   "stars": 4,
+   "pushed": "2026-10-16",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "titanilham/linux-i3wm",
+   "commit": "3a0ddf34c947b7e5147c4a51ab493b80213a33d0",
+   "licence": null,
+   "stars": 4,
+   "pushed": "2024-10-12",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "faisalhsn/copland-plymouth-theme",
+   "commit": "4e336d9e264723634ae1ed5dd38888cd2ab37c52",
+   "licence": null,
+   "stars": 4,
+   "pushed": "2026-03-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "chunkitmax/black-cat",
+   "commit": "f739148cd890d15bd4a8c8d480b1ef027da2059b",
+   "licence": "MIT",
+   "stars": 4,
+   "pushed": "2017-01-28",
+   "themes": 1
+  },
+  {
+   "repo": "TheCosmomancer/Plymouth-Creator-Nixos",
+   "commit": "6481f66fe37816bd02df6c7a9e155986be949f1f",
+   "licence": "MIT",
+   "stars": 4,
+   "pushed": "2026-07-21",
+   "themes": 1
+  },
+  {
+   "repo": "Maddlex/VRC-Plymouth-theme",
+   "commit": "15b94cb856150217cd9c84d464455a29a4fb7cd3",
+   "licence": null,
+   "stars": 4,
+   "pushed": "2026-01-24",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "serhiyguryev/plymouth-theme-opensuse",
+   "commit": "c78562003efc3393048baf2a6048e7a49821378e",
+   "licence": "GPL-3.0",
+   "stars": 3,
+   "pushed": "2026-08-02",
+   "themes": 1
+  },
+  {
+   "repo": "vovamod/Plymouth-SteamDeck",
+   "commit": "03fddb9489783c9f0f88eecb5e163405c5eb460d",
+   "licence": "MIT",
+   "stars": 3,
+   "pushed": "2025-11-10",
+   "themes": 1
+  },
+  {
+   "repo": "calvellido/mintply-dark",
+   "commit": "7db553dac263431f767e674a7ebd4d3e4be6803f",
+   "licence": "GPL-2.0",
+   "stars": 3,
+   "pushed": "2017-04-17",
+   "themes": 1
+  },
+  {
+   "repo": "mfinelli/plymouth-theme-arch-logo-symbol",
+   "commit": "f1bbad86a3346151e355dfa4446567623ec64df2",
+   "licence": "MIT",
+   "stars": 3,
+   "pushed": "2025-05-07",
+   "themes": 1
+  },
+  {
+   "repo": "bf/plymouth-fake-windows-bluescreen",
+   "commit": "599ef09cb40be665c9943b7756b1a874c31df434",
+   "licence": "GPL-3.0",
+   "stars": 3,
+   "pushed": "2024-12-10",
+   "themes": 2
+  },
+  {
+   "repo": "NicksLameCode/solarized-light-gnome50-rice",
+   "commit": "9c219aaa1506ca0556608e665f093d0aaac5c128",
+   "licence": "MIT",
+   "stars": 3,
+   "pushed": "2026-03-28",
+   "themes": 1
+  },
+  {
+   "repo": "traumturbulenzen/cell",
+   "commit": "5ef449cd0e73722af8e8951542aa7e86db416586",
+   "licence": null,
+   "stars": 3,
+   "pushed": "2025-11-19",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "bitstreamout/showconsole",
+   "commit": "52c0f4345e20055e921ee27c2cf8a0f7f9d6e38a",
+   "licence": "GPL-2.0",
+   "stars": 3,
+   "pushed": "2026-09-11",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "AntarcDev/lonely",
+   "commit": "91afa4c80570c65e5f000cc43e22bb06657c28f6",
+   "licence": "MIT",
+   "stars": 3,
+   "pushed": "2026-01-03",
+   "themes": 1
+  },
+  {
+   "repo": "mainrs/framework-plymouth-theme",
+   "commit": "0539cadc7940ace3b3a1d5b9ffc0aa231fd8256d",
+   "licence": "EUPL-1.2",
+   "stars": 3,
+   "pushed": "2024-05-20",
+   "themes": 1
+  },
+  {
+   "repo": "numbpill3d/redacted-kde",
+   "commit": "d5e529eda9efa4f4c8557ca96118931e0e6daf2b",
+   "licence": "GPL-3.0",
+   "stars": 3,
+   "pushed": "2026-11-02",
+   "themes": 1
+  },
+  {
+   "repo": "callmenoodles/space-isolation-plymouth",
+   "commit": "31a40fbc1f78e7719d8564da44be0160e672aca0",
+   "licence": "MIT",
+   "stars": 3,
+   "pushed": "2025-06-18",
+   "themes": 3
+  },
+  {
+   "repo": "Xtrendence/University-Revision",
+   "commit": "5fb0ec7e155544f7a4460986ddcf01dc777f8981",
+   "licence": null,
+   "stars": 2,
+   "pushed": "2020-05-07",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "JohnSesana/plymouth-dark-arch",
+   "commit": "b29fe1ccc1c31eb645261f5dd2da77d062fc405d",
+   "licence": null,
+   "stars": 2,
+   "pushed": "2025-07-27",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "numbpill3d/bloodfeed",
+   "commit": "d99edc3a8a405e9fdcaa1e60b4a4002adf56355c",
+   "licence": "GPL-3.0",
+   "stars": 2,
+   "pushed": "2026-10-31",
+   "themes": 1
+  },
+  {
+   "repo": "prdsmehmetstc/pisi-color",
+   "commit": "c9492229d23250f372f51b842a43039295a39753",
+   "licence": "GPL-3.0",
+   "stars": 2,
+   "pushed": "2019-09-16",
+   "themes": 1
+  },
+  {
+   "repo": "I-love-os/Lovemouth",
+   "commit": "c49e38b9fc7c557a500ee3831f1e3c6beacebfe7",
+   "licence": null,
+   "stars": 2,
+   "pushed": "2018-11-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "statikfintechllc/dragon-boot",
+   "commit": "9b92503178c786e34d35a8e3aef192e13d855c35",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-01-11",
+   "themes": 2
+  },
+  {
+   "repo": "FaeArtz/purrr-boot",
+   "commit": "ddd89b9ad0b2b2674befd364fc9cc6287d01dfcc",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-12-03",
+   "themes": 4
+  },
+  {
+   "repo": "Sparky-OS/SparkyBlack",
+   "commit": "f77a1c0c8046c4ae00440173af8d0572862d7474",
+   "licence": "GPL-3.0",
+   "stars": 2,
+   "pushed": "2026-11-26",
+   "themes": 1
+  },
+  {
+   "repo": "Tjabooo/dotfiles",
+   "commit": "2a1d9b39819ca85cf9ded3730b77147b40792df5",
+   "licence": null,
+   "stars": 2,
+   "pushed": "2026-12-05",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "RemuSalminen/gifmouth-plymouth-theme",
+   "commit": "b3021942e668ff5710fbf2879c7d07eb9747fdb2",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-04-23",
+   "themes": 1
+  },
+  {
+   "repo": "Sheepy1335/tetofeed-plymouth",
+   "commit": "194cc392d8b4d6fb1448fc3e066c7320e49cdd99",
+   "licence": "GPL-3.0",
+   "stars": 2,
+   "pushed": "2026-11-26",
+   "themes": 1
+  },
+  {
+   "repo": "jmfergeau/eos-plymouth-theme",
+   "commit": "8a308199fb1169e9f5d055a8d341ff912e1bc3fe",
+   "licence": null,
+   "stars": 2,
+   "pushed": "2024-06-11",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "emad1234-msoudi/yuz-branding-plymouth",
+   "commit": "8c82335739074680ce105bdcf4311b4e953a6b18",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-08-31",
+   "themes": 1
+  },
+  {
+   "repo": "hoksalot/plymouth-theme-aperture-terminal",
+   "commit": "c8aef68aa04f8c13d90e1db27c869a3fe1cfc2f5",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-08-16",
+   "themes": 1
+  },
+  {
+   "repo": "foonerd/evo-device-boot",
+   "commit": "91ea59ce527078855ddc415f0d31682ae3265e2c",
+   "licence": "Apache-2.0",
+   "stars": 1,
+   "pushed": "2026-11-27",
+   "themes": 1
+  },
+  {
+   "repo": "Celeths/Plymion",
+   "commit": "2489a2027038a75724227e353298b48a185ce8ed",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-10-08",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "BPAEngine/BPAEngine",
+   "commit": "0c95aa3a2491f0ef45f0fcb343095afb71542b00",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2018-01-27",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "signal-slot/plymouth-slint",
+   "commit": "c5a1ead0e10c271452d7f95238f84263adb626aa",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-07-30",
+   "themes": 1
+  },
+  {
+   "repo": "Dhellss/dark-splash",
+   "commit": "89e9306d0ac612fd4b43f9230edafcbb09865155",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-10-11",
+   "themes": 1
+  },
+  {
+   "repo": "Liana64/angelboot",
+   "commit": "b63ddd1073831eead49f3b10d4e5ecb2fc9578d5",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-08-18",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "hid0/dubb-plymount-installer",
+   "commit": "e2afc1c0b4e6e974e39b34e482785780d59c52d3",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2019-01-02",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "kingsuk-panda/linux-hibernate-dual-boot-tweaks",
+   "commit": "acebf1c0d2871bb1a00c021e4d378e431ae9b460",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-10-07",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "hikari112/omarchy-hikari-99",
+   "commit": "8b3c1a258b73bd25f7ef15036613d2ae8b698637",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-10-02",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "happyxiaodou/diablo3-plymouth",
+   "commit": "7be907dd7f4fe033a3a24abb03e7e3a02f480597",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2017-08-16",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "Brijeshkrishna/plymouth-tux",
+   "commit": "ef355011761be6a9d025378097c102e451cc90e4",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2023-11-26",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "ArkanFzi/ferrari-ubuntu",
+   "commit": "0df574a61891b0ceb62ffd668624b874f5dedbdb",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-11-05",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "lyzstrik/hyprgreet",
+   "commit": "8c8a3ec09e254f824f957859f8e564a809a7e39e",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-12-06",
+   "themes": 1
+  },
+  {
+   "repo": "night-mareLuna/tetoboot",
+   "commit": "ef507f054eafdd4991b4d2ff52ca5cf85223bf0e",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-04-08",
+   "themes": 1
+  },
+  {
+   "repo": "B0redBanana/vega-plymouth-theme",
+   "commit": "22e63cd0e1476456496340f9bb21aa3c5157a38b",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-10-24",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "majamin/gentoo-loader-plymouth-theme",
+   "commit": "5dcebb4a9b8eaa460f2465bcc757439f7100e2cf",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-06-30",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "srcery-colors/srcery-plymouth",
+   "commit": "e41d04aa1b315770c2cb0360753feca8b2afffff",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-11-19",
+   "themes": 1
+  },
+  {
+   "repo": "LucaCraft89/material-boot-core",
+   "commit": "4d2decf735b5a1cdd10731978943687689fb868a",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-12-03",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "tpaau/plymouth-theme-scp",
+   "commit": "c6ed747ef971780d3cdb8f285427571188d471a2",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-08-18",
+   "themes": 1
+  },
+  {
+   "repo": "shamilkeheliya/HelathCare-MobileApp-CodeZen",
+   "commit": "076b79e47d2f5ea1154f799bfa008bc2e302858a",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2022-05-16",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Below-Z3R0/boot-preview",
+   "commit": "723eecbe022d2e2f137d84a8b08302b16a251a24",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-11-06",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "kylesinlynn/change-plymouth-theme-bash",
+   "commit": "c4cc262e25cd83c1d76ec21517b65025abea7f77",
+   "licence": "BSD-4-Clause",
+   "stars": 1,
+   "pushed": "2023-01-16",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "numbpill3d/redacted-plymouth",
+   "commit": "ce01cb93a9110b0d08b66abd8667bbc12658f250",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-11-02",
+   "themes": 1
+  },
+  {
+   "repo": "anas1412/copland-os",
+   "commit": "708a42a6b60f26711df290e6b658853d1c31ffc8",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-11-12",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "ravindran-dev/Dmon",
+   "commit": "66e930c1c875ea3d1a00dbae4a9cbeda152df74e",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-12-08",
+   "themes": 2
+  },
+  {
+   "repo": "OpsByte/opsbyte-boot-screen",
+   "commit": "add4068041af00bb4c0aaa0684344901de337110",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2025-05-03",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "yeaayy/plymouth-theme-rainbow-dash",
+   "commit": "fdae4a1b3a0c513e7968bb32c9332dc227938235",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2024-09-01",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "mifjpn/Kawaiintu-yet-another-moebuntu-MifjpnsOriginal",
+   "commit": "d14bcbd13e39b7f4b3e8ac0925083cd742b9f7f1",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-09-01",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "01micko/desert-moonrise-plymouth",
+   "commit": "643c3ad6fa462374383d3efdeb23dce44acf8090",
+   "licence": "GPL-2.0",
+   "stars": 1,
+   "pushed": "2024-07-27",
+   "themes": 1
+  },
+  {
+   "repo": "richbl/gort-plymouth-theme",
+   "commit": "f852b1a2697db0bfb3a26d27cb2e13ab2ea921f2",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-09-17",
+   "themes": 1
+  },
+  {
+   "repo": "mamolinux/mamolinux-plymouth",
+   "commit": "c3141fc228340766cfe8b414f0b21ab3e56e7c93",
+   "licence": "GPL-2.0",
+   "stars": 1,
+   "pushed": "2026-05-16",
+   "themes": 3
+  },
+  {
+   "repo": "dnevb/go-ptc",
+   "commit": "45c933d396d8f10c09e036484845ada05353d24e",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-04-26",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "mcsgeek/debian-sid-artwork",
+   "commit": "77befbc7875f08829f44ba2a3d34c7722b9bb528",
+   "licence": "CC-BY-SA-4.0",
+   "stars": 1,
+   "pushed": "2026-09-12",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "brawler2011/plymouth-theme-arch-logo-symbol-blue",
+   "commit": "a5d6be797f9269f46c6a5a457a9549b69b2a35b4",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2026-07-15",
+   "themes": 1
+  },
+  {
+   "repo": "RyanSoar3s/vortex-ubuntu-ascension",
+   "commit": "995b6cab4988a525f994e633e20ab2898b1f22f6",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-10-15",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "wesa-it/linux-user-setup",
+   "commit": "0d8430a19f29b2d7aba0b264402ada2647f29853",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-12-05",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "tech-alchemist/plymouth.pratap",
+   "commit": "f3d258e672249fa9840477b9ff937847577a0937",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2019-06-21",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "GustaVito71/plymouth-theme-bianca-oxigeno-plus",
+   "commit": "22e23468d0c1cc9c4ea7a83eeb0622f160e191a1",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-10-08",
+   "themes": 1
+  },
+  {
+   "repo": "MJIFmc/plymouth-theme-550c",
+   "commit": "48a88c2629c5be876ad90332dc75e1357f33d1c2",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-05",
+   "themes": 1
+  },
+  {
+   "repo": "naens/rpi3plymouth",
+   "commit": "a87331f64251326bc26a4c78d22b22d6a06dfa2b",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2018-03-29",
+   "themes": 1
+  },
+  {
+   "repo": "harishnkr/plymouth-themes",
+   "commit": "bec0e4b0b6095c9029162806a6eac34e40909f91",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2025-12-29",
+   "themes": 1
+  },
+  {
+   "repo": "spheradian/spheradianos",
+   "commit": "605ebddeb84bdd1955efc11b9bc8cd87120c80cf",
+   "licence": "Apache-2.0",
+   "stars": 0,
+   "pushed": "2026-12-07",
+   "themes": 2
+  },
+  {
+   "repo": "zaheen4/omarchy-wordmark-kit",
+   "commit": "0e754164da6712dfc875f67c2eee828641e40716",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-09-06",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "jhouedanou/omarchy-matrix-plymouth",
+   "commit": "a4c10d7f6a81044696ba3c41381bdb9717b0eb08",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-10-13",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "nkoexe/plymouth-this",
+   "commit": "300fa4c05061e9f6c34aba659f77ef5298c40578",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-03-15",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "argvus/argvus-boot-splash",
+   "commit": "bbaf1af6606196c7ecbc4c3a7bd6319b8476b077",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-12-09",
+   "themes": 1
+  },
+  {
+   "repo": "shamilkeheliya/RoyalBreeze-CrystalBytes",
+   "commit": "6d8e09c052e6371a01a3f6fdd614360db8ad2486",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2022-02-21",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "vladvasiliu/plymouth-zfs-mkinitcpio",
+   "commit": "c046d670b85b4839025dea569d7af612bf841c03",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2020-08-23",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "evawo7976/solarized-light-gnome50-rice",
+   "commit": "d60687202aaa2dac912a3a333331189a5af31531",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-10-13",
+   "themes": 1
+  },
+  {
+   "repo": "darkshram/piramide",
+   "commit": "690dd97a4401c8953d5cf5d5dc13efe6d9b21781",
+   "licence": "Unlicense",
+   "stars": 0,
+   "pushed": "2019-01-28",
+   "themes": 1
+  },
+  {
+   "repo": "Mantodkaz/mobpsycho-plymouth-themes",
+   "commit": "2073342167d8324798085764fa07de3a6ec5ac18",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2025-08-30",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "numbpill3d/xenoglyph",
+   "commit": "45570d2e6678252c4ded875af98a99ff2e7213cc",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-10-31",
+   "themes": 1
+  },
+  {
+   "repo": "jampick/omarchy-dickbutt-lock",
+   "commit": "ab45c98c2bd43dae88c9842a7a49ab895794dfc6",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-12-07",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "enzo-zsh/pearOS-plymouth",
+   "commit": "0393f13333cf86945781d6e81f51c569a45667e9",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2024-12-08",
+   "themes": 1
+  },
+  {
+   "repo": "DYK-Team/SOLT_Calibration_VNA",
+   "commit": "0c7cdd529c01c08da43761538dbe6408668a1d9f",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2025-01-27",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "AmosNimos/plymouth-themes",
+   "commit": "442075c2f90098fc582847f38d9e558f4bea4048",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2023-05-01",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "maximoospital/osx-retro-plymouth",
+   "commit": "f173775c795755df688fae725b7025f4c42d6900",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-02-22",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "Electrostat-Lab/JPluto-Kiosk",
+   "commit": "4f2365adcdd6de04eedae645131d58e9e4ffa23d",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2021-08-27",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "ZenbiteXYZ/Plymouth-spinning-fish",
+   "commit": "6b98b5bd4530d30695706ce5382dca0be6ef858c",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-03-09",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "jonathanmorz/fedora-red-version-plymouth",
+   "commit": "0b830f41c3a97a3d770cd247686546cdf41a4015",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-10-29",
+   "themes": 5
+  },
+  {
+   "repo": "MBcom/salt-plymouth-formula",
+   "commit": "00ee12b94fc7332bc13f2cafafa9048b9f842a65",
+   "licence": "Apache-2.0",
+   "stars": 0,
+   "pushed": "2025-05-11",
+   "themes": 1
+  },
+  {
+   "repo": "draexx/bits-to-bots",
+   "commit": "0812c9af4617b658a6b66f6c3b5484478ac1ddb2",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-10-05",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "numbpill3d/AKAIMATU-DEUS-Plymouth-Screen-",
+   "commit": "1d5bdfb6810eee7e4a539acc44b05c65c6a1d835",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-08-19",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "KaiCryan/omarchy-lumon-boot",
+   "commit": "22ace31ddbefa533791cc08289eecb8a843f31fa",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-09-05",
+   "themes": 1
+  },
+  {
+   "repo": "ksraj20009/vajra-os",
+   "commit": "2798386f2b5dce0d8d6cad8a5a1a77f0dade63fc",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-09-28",
+   "themes": 1
+  },
+  {
+   "repo": "jukefr/k-os",
+   "commit": "77634ee828074ab7c4b55ca6649d8b3c98b1914b",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-12-03",
+   "themes": 1
+  },
+  {
+   "repo": "FluorineOS/fluorine-artwork",
+   "commit": "5bd1e347d5e69b63ae5fe0cbbfe9ac315e1f90ff",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-08",
+   "themes": 1
+  },
+  {
+   "repo": "drauger-os-development/drauger-plymouth-theme",
+   "commit": "f0777623ee32a3d402ce997d8f4b76ff5404ef39",
+   "licence": "GPL-2.0",
+   "stars": 0,
+   "pushed": "2024-11-08",
+   "themes": 2
+  },
+  {
+   "repo": "JanDziaslo/Kit-Plymouth",
+   "commit": "04c970b73c48d19face6edf564b6c30c0169a3bf",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-04-15",
+   "themes": 1
+  },
+  {
+   "repo": "numbpill3d/ANGELIC-ENTITY-Plymouth-Screen",
+   "commit": "1f18ce51925dab33fe5d9a95d51c2a73ff3639cc",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-08-19",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "lagz0ne/omarchy-swiss",
+   "commit": "0eb8951cd487e1997b6772feae7864030270c2e6",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-12-09",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "EvilPeanut/Puzoder",
+   "commit": "d2a94bbb6672d32c996befd60216efd3ff15a235",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2018-01-12",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "nathanialhenniges/linux-setup",
+   "commit": "3bd2636e9e0b5c907863585be60b775efedfe6d9",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-10-08",
+   "themes": 1
+  },
+  {
+   "repo": "rn0x/nissan-boot-splash",
+   "commit": "08fbd6d92553b539019215a9622f4d9198cf42d9",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-04",
+   "themes": 1
+  },
+  {
+   "repo": "theasmitkid/Q4Riv",
+   "commit": "a06e893fc7103fa1c38a5ca547d3ce7ab66ecd1a",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2025-11-24",
+   "themes": 1
+  },
+  {
+   "repo": "Sheepy1335/tetofeed",
+   "commit": "ace4af8920eeea4f6a6b4d412e2c2b32771a47f6",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-11-26",
+   "themes": 1
+  },
+  {
+   "repo": "SaharaSurfer/boot-wars-plymouth",
+   "commit": "eca6bc2c027e109d33a6858c7e4ce52e36372dec",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-07-22",
+   "themes": 1
+  },
+  {
+   "repo": "seifscape/arch-desktop-dot-files",
+   "commit": "a57b7288ea2f6989a950d44e53a0d0133885735d",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-10-29",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "numbpill3d/bloodfeed-plymouth",
+   "commit": "3c00ab7371d1aa816b21968cf277bf9becc19240",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-10-31",
+   "themes": 1
+  },
+  {
+   "repo": "Anachoretic/tuf-plymouth",
+   "commit": "2024d0a6f9e1a640fb2a426de00ff5655374fd8d",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2025-09-30",
+   "themes": 1
+  },
+  {
+   "repo": "numbpill3d/xenoglyph-plymouth",
+   "commit": "3496f7b52c66935ffa766b8137fd201dd9b9517a",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-10-31",
+   "themes": 1
+  },
+  {
+   "repo": "tadghh/manjaro-liveboot",
+   "commit": "9662ced34c8b0b8686180d126d0fc45abafd587a",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2025-05-12",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "squatchware/omarchy-squatchware-theme",
+   "commit": "6210f03c91c1be8517bdd909341ca0c7a1b42c9e",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-11-04",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Beamstation-Datasets/all-restaurants-in-plymouth-minnesota-us-sample-700072",
+   "commit": "1b7b80d864a017e2a55a124aee9ce7736909cf24",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-05-07",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "ronaksuchak/omarchy-branding-text",
+   "commit": "2d97d733881f917999e8af0f2a0e7c0b1f43f7eb",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-11-16",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "numbpill3d/nightfeed-plymouth",
+   "commit": "090b745514c0a60a5228d035d5ebe3e01d39da00",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-10-30",
+   "themes": 1
+  },
+  {
+   "repo": "mtolhuys/omaboot",
+   "commit": "1903622298fe7a107c3ec5d16704c11434505c1c",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-09-22",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Arkapravo-Ghosh/ark-plymouth-theme",
+   "commit": "301f376fdb925c47a7c447afc713e97511c29232",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2023-06-25",
+   "themes": 1
+  },
+  {
+   "repo": "dart-os/dartos-plymouth-theme",
+   "commit": "6906c5c1232ae924fe2177903b8c1c3c61bc3086",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2023-03-31",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "zfrancesco/wy-plymouth-theme",
+   "commit": "cc33f8aa775fdd4305fd0db3dfdc0249860a9467",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-05-21",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "huseyin-battal/Fedora-44-to-Windows-7-Skill",
+   "commit": "577087dcd70659860d6a1cd81e6c3b7fc898fa8d",
+   "licence": "CC-BY-4.0",
+   "stars": 0,
+   "pushed": "2026-09-10",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "hemangjoshi37a/neon-grid",
+   "commit": "caaa65843991111850a0ffdbf12f8b1c787ce319",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-12-07",
+   "themes": 1
+  },
+  {
+   "repo": "numbpill3d/nightfeed",
+   "commit": "d4c25c6d351bf7a9ca802c0b6150563da50f4d76",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-11-11",
+   "themes": 1
+  },
+  {
+   "repo": "tobcro/plymouth-earth-dots",
+   "commit": "479f774621cfa0ed9a7400a206bef01ded1d25e9",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-11-26",
+   "themes": 1
+  },
+  {
+   "repo": "LucaCraft89/material-plymouth",
+   "commit": "fcfd69e0aeb38cb5314d526fb6bee8bdd267959c",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-01",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "spencernorton/norvi-os",
+   "commit": "44c60899d2e61605c31eb3ab8ddd8a88fe7ea735",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-12-07",
+   "themes": 1
+  },
+  {
+   "repo": "traumturbulenzen/impuls",
+   "commit": "d5c6a5924c6518a2dcce38dbe90c91e8e2f12d93",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2020-11-13",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "tomdewildt/minimal-plymouth-theme",
+   "commit": "a6a0fcaa5c1e60650d9154f3186d66f4633436b1",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-06-12",
+   "themes": 1
+  },
+  {
+   "repo": "ZurvanLinux/branding-assets",
+   "commit": "ee6b3f5190622ce01c3d96cb4184d4e51b789689",
+   "licence": "CC-BY-SA-4.0",
+   "stars": 0,
+   "pushed": "2026-07-20",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "CaptainRatax/CaptainRatax-Boot",
+   "commit": "6fadcbfa75c1f14378d62432e6ecf381557234bf",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-10-21",
+   "themes": 1
+  },
+  {
+   "repo": "Sako404/sako-os-theme",
+   "commit": "b01685e992c0aef5fac06f73eb8ebbe71c2f7477",
+   "licence": "AGPL-3.0",
+   "stars": 0,
+   "pushed": "2026-12-02",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "nezred/cursed-penguin-plymouth-theme",
+   "commit": "9bdc1694c305788ca8b2caa61ca7b1840dea5ae6",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2024-02-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "mosterme/plymouth-theme-hacks",
+   "commit": "cff87c4d71832a698e6d572f37e8b1370377f96c",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2025-08-21",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "faisalhsn/navi-plymouth-theme",
+   "commit": "e04f174a36a530de9c8cdf4c406f6ef7a66a00d1",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-03-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "singularityos-lab/singularity-boot-splash",
+   "commit": "2538b36bab576c083321bd8f243fcd6e30a6ee4d",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-11-18",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "COCONAT10MEN/caelestia-session-flow",
+   "commit": "7d67572917f8a4f252281a47de3e6a97606946cb",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-11-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "m4dm4x1337/plymouth-sound",
+   "commit": "f13e271a9f9a0deaad71dd9031e8b0a74220ebc0",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-12-03",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "castorinop/phymouth-theme-sysfail",
+   "commit": "84face648931f86b9c62d124701f56a7f862f004",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2017-09-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "NurOS-Linux/adepki",
+   "commit": "4fda7d49711943b1c8930ad0e531a08a21cdd73d",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2025-01-18",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "joannescode/hyprland-black-theme",
+   "commit": "570040d8efaf38eb6be69628e987901f7125ac96",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2025-11-13",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "skylightlim/apple-boot",
+   "commit": "4c8b9108b861082b6f4908df03ee44e999b2db6a",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-09-29",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "numbpill3d/daedric-morrowind-plymouth",
+   "commit": "a22db5d94f03bb2c43e6200928be956089c79948",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-10-18",
+   "themes": 1
+  },
+  {
+   "repo": "LibrariesHacked/plymouth-librarydata",
+   "commit": "e9492f0851b5390f00af22c258b6c674a2a61c1e",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-02",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "SimoneRiccardi/plymouth-i_use_arch_btw",
+   "commit": "5762e93d5018f8ee4aa307188b7918d0ec046d5f",
+   "licence": "GPL-3.0",
+   "stars": 37,
+   "pushed": "2023-02-03",
+   "themes": 1
+  },
+  {
+   "repo": "vikashraghavan/dotLock",
+   "commit": "728ab3e9220bc631548287e80b2fc20f966c356c",
+   "licence": null,
+   "stars": 24,
+   "pushed": "2021-12-05",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "bitr8/bitpunk-theme",
+   "commit": "cf2750823a872d34a77e19f39285ed4c35aa910e",
+   "licence": "GPL-3.0",
+   "stars": 16,
+   "pushed": "2026-10-30",
+   "themes": 1
+  },
+  {
+   "repo": "inf-ee/plasma-2000",
+   "commit": "ed68829dd98549423fcae82aa8cd33c0f26a631d",
+   "licence": "GPL-3.0",
+   "stars": 15,
+   "pushed": "2026-12-03",
+   "themes": 1
+  },
+  {
+   "repo": "chapainaashish/sematrix",
+   "commit": "4f71e0cb146d7e56624323eeda566c7b493524c7",
+   "licence": null,
+   "stars": 8,
+   "pushed": "2022-07-31",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "PedroMMarinho/plymouth-ds3",
+   "commit": "19b876eb66c20151b04f45f159f84c232c96d3ca",
+   "licence": null,
+   "stars": 8,
+   "pushed": "2025-08-26",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "RgeditV1/Nier-Automata-bootscreen",
+   "commit": "73b794533d7631137ec16c35428bd4b64e789178",
+   "licence": "MIT",
+   "stars": 7,
+   "pushed": "2026-02-13",
+   "themes": 1
+  },
+  {
+   "repo": "ajstars1/sotto",
+   "commit": "979d335aab3f57b1abbd4870fda12e9a8cc174d2",
+   "licence": "MIT",
+   "stars": 6,
+   "pushed": "2026-11-04",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "hamza-gouda1/bordeaux-gnome",
+   "commit": "4a1b60ea40451c15d331dd1cd115820daf77b079",
+   "licence": "GPL-3.0",
+   "stars": 6,
+   "pushed": "2026-12-08",
+   "themes": 1
+  },
+  {
+   "repo": "conor-walker/plymouth-pop-black",
+   "commit": "cfca6ff1b6022954f381ac123bb5cc9d50848295",
+   "licence": "GPL-3.0",
+   "stars": 5,
+   "pushed": "2020-05-14",
+   "themes": 1
+  },
+  {
+   "repo": "cvusmo/dotfiles",
+   "commit": "eda097dbe82e8cf4d7ea76d52301763f8981177e",
+   "licence": "GPL-3.0",
+   "stars": 5,
+   "pushed": "2025-11-25",
+   "themes": 11
+  },
+  {
+   "repo": "MrE8065/PSLinux",
+   "commit": "c0fdab4a382cc0ebe5ac625b8fb02f02dc0d7ed6",
+   "licence": "GPL-3.0",
+   "stars": 4,
+   "pushed": "2025-09-01",
+   "themes": 1
+  },
+  {
+   "repo": "krypciak/crosscode-plymouth",
+   "commit": "6914025ae17512e60a03398bfe6814cffee9b2f3",
+   "licence": null,
+   "stars": 3,
+   "pushed": "2026-07-17",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "WEEE-Open/pesca",
+   "commit": "9828414b91839c892ec4d63ef706d81b09a36128",
+   "licence": "GPL-3.0",
+   "stars": 3,
+   "pushed": "2022-07-12",
+   "themes": 1
+  },
+  {
+   "repo": "lameiro0x/peonza-dots",
+   "commit": "590bc4f6eb2baa0a35d34b59fd2e325e5b9ca75f",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-11-21",
+   "themes": 6
+  },
+  {
+   "repo": "AraneaDev/aranea-desktop",
+   "commit": "b0972d63f2332480a6be104e71ed18a63cc878df",
+   "licence": "MIT",
+   "stars": 2,
+   "pushed": "2026-12-08",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "devlinman/arch-reaper",
+   "commit": "638afd5b5054a3cc176c337f8d711bf192974f3b",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-02-17",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "rahulhaque/colored-plasma-logo-plymouth-theme",
+   "commit": "a220e12f82a7fea312bbb2b7bca81b77ba05ce80",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-08-30",
+   "themes": 1
+  },
+  {
+   "repo": "prostratepossum/omarchy-alpine-marmot-theme",
+   "commit": "b98dc9b2c383d8e58bc2f1e437ea7c5d8c469822",
+   "licence": null,
+   "stars": 1,
+   "pushed": "2026-10-19",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "Spiffily/frc-tux-theme",
+   "commit": "19d8d69abb60f1f7a096a7f518877d65ca24f90c",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2021-03-19",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "TheMooseSaysMoo/kyberos",
+   "commit": "70ddee3763539f76a6dd50ccf3a450413f40002e",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-10-15",
+   "themes": 1
+  },
+  {
+   "repo": "BuaxDEV/kde-golden-glass",
+   "commit": "429a31745ed16d1adaee8463c5d1d0aa8d126c5b",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-10-26",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "numbpill3d/daedric-morrowind",
+   "commit": "b293ef1e63ddf8bc621bd0bf8e6dee592ef38517",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-10-25",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "R0nov4/Irminsul",
+   "commit": "880da38db91f179e98ba0f26c354b5cc4c9de980",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-11-05",
+   "themes": 2
+  },
+  {
+   "repo": "RJCogburn/kde-customizer",
+   "commit": "d6a9edc9258fa56a20c11cbc1f8a4288f12ab0a8",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2026-12-01",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "yngmjgsd/rosa-logo-bgrt",
+   "commit": "e65b9052e335f9237b0e6bea60d114a6e086d4a9",
+   "licence": "GPL-3.0",
+   "stars": 1,
+   "pushed": "2022-10-12",
+   "themes": 1
+  },
+  {
+   "repo": "CMarinBenavides/caelestia-themes",
+   "commit": "62b8a2183a32ecd562b009a538867ae8288bb207",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-10-31",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Mohammad-056/parch-anime-glass",
+   "commit": "13cd1c669c8194bbac4a8567ae421a0758a6ccd9",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-11-06",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "mohamed-alzarzour/Crimson-Nexus",
+   "commit": "9f64a2ad0d6237fcdd41b96980913835fc7dd992",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-08",
+   "themes": 1
+  },
+  {
+   "repo": "plusky/halloween-openSUSE",
+   "commit": "a187baed35ce39afba65d536e17991799fef13d7",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-12-01",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "ZenithGenius/genius-desktop",
+   "commit": "7ef66d635a8cfa8d4470dfecd1aa64bedfff1a72",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-10-30",
+   "themes": 1
+  },
+  {
+   "repo": "HKM-UNI/endeavouros-hkm",
+   "commit": "4b5ab07a0aab60dc2799edfdf531c0fd02592d23",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2023-11-07",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "numbpill3d/vigil",
+   "commit": "b01c1d076b65cf18678d482f86e3fafeb0c65d88",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2026-11-06",
+   "themes": 1
+  },
+  {
+   "repo": "hTulu07/gece-dotfiles",
+   "commit": "5748adb155a8dfe62d5c0837b8f6f0eeb3ed4a5a",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-11-06",
+   "themes": 1
+  },
+  {
+   "repo": "AlanNappi/Budgie-Cyberneon",
+   "commit": "27bb770bf9c456d640e055e52fe12813d8581191",
+   "licence": "GPL-2.0",
+   "stars": 0,
+   "pushed": "2026-11-19",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "Drizzy07x/verdenoche-kde",
+   "commit": "53260013c25917c96c930a6590106c85124ace06",
+   "licence": "GPL-2.0",
+   "stars": 0,
+   "pushed": "2026-12-02",
+   "themes": 1
+  },
+  {
+   "repo": "A-z-exe/bbt-os",
+   "commit": "d40baf55a8a4b04f4d489bc6996535195de691d0",
+   "licence": "MIT",
+   "stars": 0,
+   "pushed": "2026-12-05",
+   "themes": 1
+  },
+  {
+   "repo": "1BB3/watch-dogs",
+   "commit": "3f89924c1c2ec902df6882fa64df71316a65b7aa",
+   "licence": null,
+   "stars": 46,
+   "pushed": "2019-05-20",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "nandgator/plymouth-theme-aregression",
+   "commit": "81be14fabd66eaafd86c39b4abecf7a6acab40a1",
+   "licence": "MIT",
+   "stars": 19,
+   "pushed": "2024-04-16",
+   "themes": 1
+  },
+  {
+   "repo": "rizwansoaib/macbuntu",
+   "commit": "b8033c38de1db47fdb268afb94cc282610baf5ab",
+   "licence": "GPL-3.0",
+   "stars": 15,
+   "pushed": "2023-07-07",
+   "themes": 8
+  },
+  {
+   "repo": "remmiculous/simplefuture",
+   "commit": "ee1abfc24a58b3c3e76ce94deb5011dfc6c4bbad",
+   "licence": null,
+   "stars": 13,
+   "pushed": "2022-10-31",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "ed7ed/nixos-plymouth-theme",
+   "commit": "b96f01eca6c25c6cc4eeee06dfc25a8726a6f471",
+   "licence": null,
+   "stars": 10,
+   "pushed": "2026-12-01",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "kkklemennn/rpm-custom-plymouth-theme",
+   "commit": "570f82856fd21b22b772d16edaf4278b1626a746",
+   "licence": null,
+   "stars": 7,
+   "pushed": "2024-03-06",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "mdibnjihan/zerotwo-plymouth",
+   "commit": "94aea7e6ba49aa74becd34dc67f57f48abe1add1",
+   "licence": "GPL-3.0",
+   "stars": 7,
+   "pushed": "2023-02-05",
+   "themes": 1
+  },
+  {
+   "repo": "funinkina/manjaro-minimal-bootsplash",
+   "commit": "5c48cfb9424c969e09f51ab7f8a5367e70ef2130",
+   "licence": "GPL-3.0",
+   "stars": 4,
+   "pushed": "2022-07-16",
+   "themes": 0,
+   "withheld": "no theme found"
+  },
+  {
+   "repo": "openmindead/plymouth-theme-bgrt-mi",
+   "commit": "bcba681a5eebad33a6ffa0e73f501bfcab38cea0",
+   "licence": null,
+   "stars": 3,
+   "pushed": "2022-05-12",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  },
+  {
+   "repo": "jubalh/plymouth-theme-opensuse-beat",
+   "commit": "755f2dd8cca9b048b551188ef1d89ca56a4dd760",
+   "licence": "MIT",
+   "stars": 1,
+   "pushed": "2020-11-10",
+   "themes": 1
+  },
+  {
+   "repo": "BodhiDev/bodhi-plymouth-themes",
+   "commit": "56f7f30fd07917126c7a33f9da35adbb5c74ccb2",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2023-07-04",
+   "themes": 1
+  },
+  {
+   "repo": "fornax-d/dst-plymouth-themes",
+   "commit": "70023c87a8df947053fb44648fc8339df0a25220",
+   "licence": "GPL-3.0",
+   "stars": 0,
+   "pushed": "2025-07-13",
+   "themes": 10
+  },
+  {
+   "repo": "Wutze/plymouth-themes",
+   "commit": "09c11a024cb1aa6e863a81f936673855d350ad85",
+   "licence": null,
+   "stars": 0,
+   "pushed": "2026-10-05",
+   "themes": 0,
+   "withheld": "no licence GitHub recognises"
+  }
+ ],
+ "themes": [
+  {
+   "id": "adi1090x-abstract-ring",
+   "name": "abstract_ring",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 41,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 3624
+  },
+  {
+   "id": "adi1090x-abstract-ring-alt",
+   "name": "abstract_ring_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 76,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 3790
+  },
+  {
+   "id": "adi1090x-alienware",
+   "name": "alienware",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 24,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 1308
+  },
+  {
+   "id": "adi1090x-angular",
+   "name": "angular",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    400,
+    400
+   ],
+   "kb": 1087
+  },
+  {
+   "id": "adi1090x-angular-alt",
+   "name": "angular_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 61,
+   "size": [
+    400,
+    400
+   ],
+   "kb": 1113
+  },
+  {
+   "id": "adi1090x-black-hud",
+   "name": "black_hud",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 164,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 652
+  },
+  {
+   "id": "adi1090x-blockchain",
+   "name": "blockchain",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 68,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 614
+  },
+  {
+   "id": "adi1090x-circle",
+   "name": "circle",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 101,
+   "size": [
+    500,
+    375
+   ],
+   "kb": 2092
+  },
+  {
+   "id": "adi1090x-circle-alt",
+   "name": "circle_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 48,
+   "size": [
+    512,
+    360
+   ],
+   "kb": 3530
+  },
+  {
+   "id": "adi1090x-circle-flow",
+   "name": "circle_flow",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 72,
+   "size": [
+    400,
+    400
+   ],
+   "kb": 924
+  },
+  {
+   "id": "adi1090x-circle-hud",
+   "name": "circle_hud",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 156,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 591
+  },
+  {
+   "id": "adi1090x-circuit",
+   "name": "circuit",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 96,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 3825
+  },
+  {
+   "id": "adi1090x-colorful",
+   "name": "colorful",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 375,
+   "size": [
+    400,
+    400
+   ],
+   "kb": 4593
+  },
+  {
+   "id": "adi1090x-colorful-loop",
+   "name": "colorful_loop",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 89,
+   "size": [
+    450,
+    450
+   ],
+   "kb": 683
+  },
+  {
+   "id": "adi1090x-colorful-sliced",
+   "name": "colorful_sliced",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 120,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 4632
+  },
+  {
+   "id": "adi1090x-connect",
+   "name": "connect",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 120,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 2186
+  },
+  {
+   "id": "adi1090x-cross-hud",
+   "name": "cross_hud",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 210,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 390
+  },
+  {
+   "id": "adi1090x-cubes",
+   "name": "cubes",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 81,
+   "size": [
+    500,
+    330
+   ],
+   "kb": 1023
+  },
+  {
+   "id": "adi1090x-cuts",
+   "name": "cuts",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 63,
+   "size": [
+    600,
+    600
+   ],
+   "kb": 168
+  },
+  {
+   "id": "adi1090x-cuts-alt",
+   "name": "cuts_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 41,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 210
+  },
+  {
+   "id": "adi1090x-cyanide",
+   "name": "cyanide",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 24,
+   "size": [
+    450,
+    450
+   ],
+   "kb": 2154
+  },
+  {
+   "id": "adi1090x-cybernetic",
+   "name": "cybernetic",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 201,
+   "size": [
+    850,
+    160
+   ],
+   "kb": 2277
+  },
+  {
+   "id": "adi1090x-dark-planet",
+   "name": "dark_planet",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 160,
+   "size": [
+    467,
+    350
+   ],
+   "kb": 10268
+  },
+  {
+   "id": "adi1090x-darth-vader",
+   "name": "darth_vader",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 115,
+   "size": [
+    400,
+    300
+   ],
+   "kb": 898
+  },
+  {
+   "id": "adi1090x-deus-ex",
+   "name": "deus_ex",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 375,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 3403
+  },
+  {
+   "id": "adi1090x-dna",
+   "name": "dna",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 26,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 638
+  },
+  {
+   "id": "adi1090x-double",
+   "name": "double",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 40,
+   "size": [
+    600,
+    338
+   ],
+   "kb": 320
+  },
+  {
+   "id": "adi1090x-dragon",
+   "name": "dragon",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 94,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 3511
+  },
+  {
+   "id": "adi1090x-flame",
+   "name": "flame",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 25,
+   "size": [
+    400,
+    400
+   ],
+   "kb": 1146
+  },
+  {
+   "id": "adi1090x-glitch",
+   "name": "glitch",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 33,
+   "size": [
+    600,
+    338
+   ],
+   "kb": 1345
+  },
+  {
+   "id": "adi1090x-glowing",
+   "name": "glowing",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 38,
+   "size": [
+    450,
+    450
+   ],
+   "kb": 8179
+  },
+  {
+   "id": "adi1090x-green-blocks",
+   "name": "green_blocks",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 125,
+   "size": [
+    540,
+    540
+   ],
+   "kb": 1683
+  },
+  {
+   "id": "adi1090x-green-loader",
+   "name": "green_loader",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 40,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 313
+  },
+  {
+   "id": "adi1090x-hexa-retro",
+   "name": "hexa_retro",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 90,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 2292
+  },
+  {
+   "id": "adi1090x-hexagon",
+   "name": "hexagon",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 16,
+   "size": [
+    1080,
+    1080
+   ],
+   "kb": 580
+  },
+  {
+   "id": "adi1090x-hexagon-2",
+   "name": "hexagon_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 100,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 1912
+  },
+  {
+   "id": "adi1090x-hexagon-alt",
+   "name": "hexagon_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 119,
+   "size": [
+    350,
+    350
+   ],
+   "kb": 2424
+  },
+  {
+   "id": "adi1090x-hexagon-dots",
+   "name": "hexagon_dots",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 32,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 510
+  },
+  {
+   "id": "adi1090x-hexagon-dots-alt",
+   "name": "hexagon_dots_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 181,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 1563
+  },
+  {
+   "id": "adi1090x-hexagon-hud",
+   "name": "hexagon_hud",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 205,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 682
+  },
+  {
+   "id": "adi1090x-hexagon-red",
+   "name": "hexagon_red",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 75,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 471
+  },
+  {
+   "id": "adi1090x-hud",
+   "name": "hud",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 20,
+   "size": [
+    300,
+    300
+   ],
+   "kb": 702
+  },
+  {
+   "id": "adi1090x-hud-2",
+   "name": "hud_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 40,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 3047
+  },
+  {
+   "id": "adi1090x-hud-3",
+   "name": "hud_3",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 125,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 3294
+  },
+  {
+   "id": "adi1090x-hud-space",
+   "name": "hud_space",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 119,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 1392
+  },
+  {
+   "id": "adi1090x-ibm",
+   "name": "ibm",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 48,
+   "size": [
+    333,
+    333
+   ],
+   "kb": 479
+  },
+  {
+   "id": "adi1090x-infinite-seal",
+   "name": "infinite_seal",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 540,
+   "size": [
+    640,
+    360
+   ],
+   "kb": 20249
+  },
+  {
+   "id": "adi1090x-ironman",
+   "name": "ironman",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 100,
+   "size": [
+    720,
+    720
+   ],
+   "kb": 18070
+  },
+  {
+   "id": "adi1090x-liquid",
+   "name": "liquid",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 19,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 341
+  },
+  {
+   "id": "adi1090x-loader",
+   "name": "loader",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 105,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 3218
+  },
+  {
+   "id": "adi1090x-loader-2",
+   "name": "loader_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 50,
+   "size": [
+    400,
+    300
+   ],
+   "kb": 881
+  },
+  {
+   "id": "adi1090x-loader-alt",
+   "name": "loader_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 87,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 1628
+  },
+  {
+   "id": "adi1090x-lone",
+   "name": "lone",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 64,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 810
+  },
+  {
+   "id": "adi1090x-metal-ball",
+   "name": "metal_ball",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 100,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 10066
+  },
+  {
+   "id": "adi1090x-motion",
+   "name": "motion",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 60,
+   "size": [
+    400,
+    300
+   ],
+   "kb": 1572
+  },
+  {
+   "id": "adi1090x-optimus",
+   "name": "optimus",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 163,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 1819
+  },
+  {
+   "id": "adi1090x-owl",
+   "name": "owl",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 151,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 14855
+  },
+  {
+   "id": "adi1090x-pie",
+   "name": "pie",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 120,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 885
+  },
+  {
+   "id": "adi1090x-pixels",
+   "name": "pixels",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 240,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 11089
+  },
+  {
+   "id": "adi1090x-polaroid",
+   "name": "polaroid",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 392,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 1546
+  },
+  {
+   "id": "adi1090x-red-loader",
+   "name": "red_loader",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 53,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 512
+  },
+  {
+   "id": "adi1090x-rings",
+   "name": "rings",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 220,
+   "size": [
+    540,
+    540
+   ],
+   "kb": 2292
+  },
+  {
+   "id": "adi1090x-rings-2",
+   "name": "rings_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 270,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 6414
+  },
+  {
+   "id": "adi1090x-rog",
+   "name": "rog",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 130,
+   "size": [
+    1080,
+    720
+   ],
+   "kb": 12267
+  },
+  {
+   "id": "adi1090x-rog-2",
+   "name": "rog_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 15,
+   "size": [
+    1080,
+    720
+   ],
+   "kb": 1459
+  },
+  {
+   "id": "adi1090x-seal",
+   "name": "seal",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 400,
+   "size": [
+    400,
+    300
+   ],
+   "kb": 3196
+  },
+  {
+   "id": "adi1090x-seal-2",
+   "name": "seal_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 399,
+   "size": [
+    400,
+    300
+   ],
+   "kb": 5924
+  },
+  {
+   "id": "adi1090x-seal-3",
+   "name": "seal_3",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 323,
+   "size": [
+    400,
+    300
+   ],
+   "kb": 6768
+  },
+  {
+   "id": "adi1090x-sliced",
+   "name": "sliced",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 45,
+   "size": [
+    450,
+    450
+   ],
+   "kb": 2514
+  },
+  {
+   "id": "adi1090x-sphere",
+   "name": "sphere",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 36,
+   "size": [
+    500,
+    500
+   ],
+   "kb": 498
+  },
+  {
+   "id": "adi1090x-spin",
+   "name": "spin",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 169,
+   "size": [
+    640,
+    400
+   ],
+   "kb": 7049
+  },
+  {
+   "id": "adi1090x-spinner-alt",
+   "name": "spinner_alt",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 60,
+   "size": [
+    400,
+    600
+   ],
+   "kb": 977
+  },
+  {
+   "id": "adi1090x-splash",
+   "name": "splash",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 65,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 507
+  },
+  {
+   "id": "adi1090x-square",
+   "name": "square",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 45,
+   "size": [
+    512,
+    510
+   ],
+   "kb": 1182
+  },
+  {
+   "id": "adi1090x-square-hud",
+   "name": "square_hud",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 173,
+   "size": [
+    800,
+    600
+   ],
+   "kb": 310
+  },
+  {
+   "id": "adi1090x-target",
+   "name": "target",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 138,
+   "size": [
+    600,
+    338
+   ],
+   "kb": 3754
+  },
+  {
+   "id": "adi1090x-target-2",
+   "name": "target_2",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 90,
+   "size": [
+    533,
+    400
+   ],
+   "kb": 2927
+  },
+  {
+   "id": "adi1090x-tech-a",
+   "name": "tech_a",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 166,
+   "size": [
+    600,
+    456
+   ],
+   "kb": 6091
+  },
+  {
+   "id": "adi1090x-tech-b",
+   "name": "tech_b",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 192,
+   "size": [
+    600,
+    600
+   ],
+   "kb": 8956
+  },
+  {
+   "id": "adi1090x-template",
+   "name": "template",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 38
+  },
+  {
+   "id": "adi1090x-unrap",
+   "name": "unrap",
+   "repo": "adi1090x/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 150,
+   "size": [
+    600,
+    480
+   ],
+   "kb": 3512
+  },
+  {
+   "id": "01micko-desert-moonrise",
+   "name": "Desert-Moonrise",
+   "repo": "01micko/desert-moonrise-plymouth",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 281,
+   "size": [
+    1920,
+    1080
+   ],
+   "kb": 45719
+  },
+  {
+   "id": "a-z-exe-plymouth",
+   "name": "BBT OS",
+   "repo": "A-z-exe/bbt-os",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 533
+  },
+  {
+   "id": "anachoretic-asus-tuf",
+   "name": "Asus tuf",
+   "repo": "Anachoretic/tuf-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 81,
+   "size": [
+    1600,
+    900
+   ],
+   "kb": 4129
+  },
+  {
+   "id": "antarcdev-lonely",
+   "name": "Lonely_Lonely",
+   "repo": "AntarcDev/lonely",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 674
+  },
+  {
+   "id": "anxhul10-huntshowdown-plymouth",
+   "name": "huntShowdown-plymouth",
+   "repo": "Anxhul10/huntShowdown-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 640
+  },
+  {
+   "id": "anxhul10-onepiece-plymouth",
+   "name": "One Piece",
+   "repo": "Anxhul10/onePiece-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 611
+  },
+  {
+   "id": "argvus-argvus",
+   "name": "Argvus",
+   "repo": "argvus/argvus-boot-splash",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 504
+  },
+  {
+   "id": "arkapravo-ghosh-ark-plymouth-theme",
+   "name": "Ark Logo",
+   "repo": "Arkapravo-Ghosh/ark-plymouth-theme",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 49
+  },
+  {
+   "id": "berceni74-plymouth-polishcow",
+   "name": "polishcow",
+   "repo": "berceni74/plymouth-polishcow",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1515
+  },
+  {
+   "id": "bf-plymouth-fake-windows-bluescreen",
+   "name": "Fake Bluescreen",
+   "repo": "bf/plymouth-fake-windows-bluescreen",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 623
+  },
+  {
+   "id": "bf-scenes",
+   "name": "Fake Bluescreen",
+   "repo": "bf/plymouth-fake-windows-bluescreen",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 9
+  },
+  {
+   "id": "bitr8-bitpunk",
+   "name": "Bitpunk",
+   "repo": "bitr8/bitpunk-theme",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    200,
+    200
+   ],
+   "kb": 209
+  },
+  {
+   "id": "bodhidev-scr",
+   "name": "Bodhi Boss",
+   "repo": "BodhiDev/bodhi-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 150
+  },
+  {
+   "id": "brawler2011-plymouth-theme-arch-logo-symbol-blue",
+   "name": "Arch Logo Blue",
+   "repo": "brawler2011/plymouth-theme-arch-logo-symbol-blue",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 48,
+   "size": [
+    264,
+    256
+   ],
+   "kb": 484
+  },
+  {
+   "id": "brenns10-plymouth-theme-nostromo",
+   "name": "Nostromo",
+   "repo": "brenns10/plymouth-theme-nostromo",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 182
+  },
+  {
+   "id": "buddi0812-nothing",
+   "name": "Nothing",
+   "repo": "buddi0812/nothing-kde-rice",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 372
+  },
+  {
+   "id": "callmenoodles-1366x768",
+   "name": "SpaceIsolation",
+   "repo": "callmenoodles/space-isolation-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "callmenoodles-1920x1080",
+   "name": "SpaceIsolation",
+   "repo": "callmenoodles/space-isolation-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "callmenoodles-2560x1440",
+   "name": "SpaceIsolation",
+   "repo": "callmenoodles/space-isolation-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "calvellido-mintply-dark",
+   "name": "MintPly-Dark",
+   "repo": "calvellido/mintply-dark",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 63
+  },
+  {
+   "id": "captainratax-captainratax-boot",
+   "name": "CaptainRatax Boot",
+   "repo": "CaptainRatax/CaptainRatax-Boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2245
+  },
+  {
+   "id": "catppuccin-catppuccin-frappe",
+   "name": "catppuccin-frappe",
+   "repo": "catppuccin/plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 6,
+   "size": [
+    204,
+    34
+   ],
+   "kb": 29
+  },
+  {
+   "id": "catppuccin-catppuccin-latte",
+   "name": "catppuccin-latte",
+   "repo": "catppuccin/plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 6,
+   "size": [
+    204,
+    34
+   ],
+   "kb": 29
+  },
+  {
+   "id": "catppuccin-catppuccin-macchiato",
+   "name": "catppuccin-macchiato",
+   "repo": "catppuccin/plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 6,
+   "size": [
+    204,
+    34
+   ],
+   "kb": 29
+  },
+  {
+   "id": "catppuccin-catppuccin-mocha",
+   "name": "catppuccin-mocha",
+   "repo": "catppuccin/plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 6,
+   "size": [
+    204,
+    34
+   ],
+   "kb": 29
+  },
+  {
+   "id": "chunkitmax-black-cat",
+   "name": "BlackCat",
+   "repo": "chunkitmax/black-cat",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 907
+  },
+  {
+   "id": "conor-walker-pop",
+   "name": "Pop",
+   "repo": "conor-walker/plymouth-pop-black",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    38,
+    38
+   ],
+   "kb": 206
+  },
+  {
+   "id": "cvusmo-bgrt",
+   "name": "BGRT",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2
+  },
+  {
+   "id": "cvusmo-details",
+   "name": "Details",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "details",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "cvusmo-fade-in",
+   "name": "Fade In",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "fade-throbber",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 30
+  },
+  {
+   "id": "cvusmo-glow",
+   "name": "Bizcom Glow",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 33,
+   "size": [
+    237,
+    135
+   ],
+   "kb": 184
+  },
+  {
+   "id": "cvusmo-linux-penguin",
+   "name": "Linux Penguin",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 36,
+   "size": [
+    264,
+    256
+   ],
+   "kb": 1059
+  },
+  {
+   "id": "cvusmo-script",
+   "name": "Script",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 10
+  },
+  {
+   "id": "cvusmo-solar",
+   "name": "Solar",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "space-flares",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 351
+  },
+  {
+   "id": "cvusmo-spinfinity",
+   "name": "Spinfinity",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 34,
+   "size": [
+    82,
+    71
+   ],
+   "kb": 99
+  },
+  {
+   "id": "cvusmo-spinner",
+   "name": "Spinner",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    32,
+    32
+   ],
+   "kb": 190
+  },
+  {
+   "id": "cvusmo-text",
+   "name": "Text",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "cvusmo-tribar",
+   "name": "Tribar",
+   "repo": "cvusmo/dotfiles",
+   "licence": "GPL-3.0",
+   "module": "tribar",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "darkshram-piramide",
+   "name": "Gato Negro",
+   "repo": "darkshram/piramide",
+   "licence": "Unlicense",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2958
+  },
+  {
+   "id": "darrylmathias-divergence-meter",
+   "name": "Divergence Meter",
+   "repo": "DarrylMathias/plymouth-theme-divergence-meter",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 323
+  },
+  {
+   "id": "dhellss-theme",
+   "name": "Dark Splash",
+   "repo": "Dhellss/dark-splash",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 196
+  },
+  {
+   "id": "dimitarkolevdtd-tpmoe-totp",
+   "name": "tpmoe",
+   "repo": "dimitarkolevdtd/tpmoe-totp",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 9
+  },
+  {
+   "id": "drauger-os-development-drauger-text",
+   "name": "Drauger Text",
+   "repo": "drauger-os-development/drauger-plymouth-theme",
+   "licence": "GPL-2.0",
+   "module": "ubuntu-text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "drauger-os-development-drauger-theme",
+   "name": "Drauger-Theme",
+   "repo": "drauger-os-development/drauger-plymouth-theme",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 103
+  },
+  {
+   "id": "drizzy07x-verdenoche",
+   "name": "VerdeNoche",
+   "repo": "Drizzy07x/verdenoche-kde",
+   "licence": "GPL-2.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    40,
+    40
+   ],
+   "kb": 74
+  },
+  {
+   "id": "emad1234-msoudi-yuz-plymouth-theme",
+   "name": "Yuz OS Educational Edition",
+   "repo": "emad1234-msoudi/yuz-branding-plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 60,
+   "size": [
+    300,
+    300
+   ],
+   "kb": 3922
+  },
+  {
+   "id": "emanuele-scarsella-vortex-ubuntu",
+   "name": "Vortex Ubuntu",
+   "repo": "emanuele-scarsella/vortex-ubuntu-plymouth-theme",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 100
+  },
+  {
+   "id": "enzo-zsh-pearos-plymouth",
+   "name": "pearos-plymouth",
+   "repo": "enzo-zsh/pearOS-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 33
+  },
+  {
+   "id": "evawo7976-plymouth",
+   "name": "Solarized Light",
+   "repo": "evawo7976/solarized-light-gnome50-rice",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 456
+  },
+  {
+   "id": "faeartz-plymouth",
+   "name": "purrr-boot",
+   "repo": "FaeArtz/purrr-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 751
+  },
+  {
+   "id": "faeartz-plymouth-2",
+   "name": "purrr-boot",
+   "repo": "FaeArtz/purrr-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 831
+  },
+  {
+   "id": "faeartz-plymouth-3",
+   "name": "purrr-boot",
+   "repo": "FaeArtz/purrr-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 708
+  },
+  {
+   "id": "faeartz-plymouth-4",
+   "name": "purrr-boot",
+   "repo": "FaeArtz/purrr-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 797
+  },
+  {
+   "id": "fk2731-catppuccin-mocha",
+   "name": "catppuccin-mocha",
+   "repo": "fk2731/FixiBar",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 6,
+   "size": [
+    204,
+    34
+   ],
+   "kb": 29
+  },
+  {
+   "id": "fluorineos-fluorine",
+   "name": "FluorineOS",
+   "repo": "FluorineOS/fluorine-artwork",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 9
+  },
+  {
+   "id": "foonerd-plymouth",
+   "name": "evo",
+   "repo": "foonerd/evo-device-boot",
+   "licence": "Apache-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 4
+  },
+  {
+   "id": "fornax-d-abigail",
+   "name": "abigail",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 32,
+   "size": [
+    513,
+    510
+   ],
+   "kb": 567
+  },
+  {
+   "id": "fornax-d-bernie",
+   "name": "bernie",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 65,
+   "size": [
+    349,
+    458
+   ],
+   "kb": 3073
+  },
+  {
+   "id": "fornax-d-charlie",
+   "name": "charlie",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 33,
+   "size": [
+    225,
+    378
+   ],
+   "kb": 433
+  },
+  {
+   "id": "fornax-d-dst",
+   "name": "dst",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 121,
+   "size": [
+    960,
+    540
+   ],
+   "kb": 32006
+  },
+  {
+   "id": "fornax-d-kitcoon",
+   "name": "kitcoon",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 86,
+   "size": [
+    656,
+    260
+   ],
+   "kb": 1401
+  },
+  {
+   "id": "fornax-d-lunar-rift",
+   "name": "lunar-rift",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 65,
+   "size": [
+    1393,
+    1294
+   ],
+   "kb": 8902
+  },
+  {
+   "id": "fornax-d-resting-horror",
+   "name": "resting-horror",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 61,
+   "size": [
+    227,
+    324
+   ],
+   "kb": 235
+  },
+  {
+   "id": "fornax-d-wagstaff",
+   "name": "wagstaff",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 36,
+   "size": [
+    200,
+    207
+   ],
+   "kb": 382
+  },
+  {
+   "id": "fornax-d-webber",
+   "name": "webber",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 67,
+   "size": [
+    417,
+    338
+   ],
+   "kb": 2313
+  },
+  {
+   "id": "fornax-d-wurt",
+   "name": "wurt",
+   "repo": "fornax-d/dst-plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 37,
+   "size": [
+    120,
+    120
+   ],
+   "kb": 109
+  },
+  {
+   "id": "furkrn-plymouthvista",
+   "name": "PlymouthVista",
+   "repo": "furkrn/PlymouthVista",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 40
+  },
+  {
+   "id": "gustavito71-plymouth-theme-bianca-oxigeno-plus",
+   "name": "Bianca Oxigeno Plus",
+   "repo": "GustaVito71/plymouth-theme-bianca-oxigeno-plus",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 387
+  },
+  {
+   "id": "hamza-gouda1-bordeaux",
+   "name": "Bordeaux",
+   "repo": "hamza-gouda1/bordeaux-gnome",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 15
+  },
+  {
+   "id": "harishnkr-watch-dogs",
+   "name": "watch-dogs",
+   "repo": "harishnkr/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 7010
+  },
+  {
+   "id": "hemangjoshi37a-boot",
+   "name": "Neon-Grid",
+   "repo": "hemangjoshi37a/neon-grid",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 74
+  },
+  {
+   "id": "hnpf-gemini-pixel",
+   "name": "Gemini Pixel",
+   "repo": "hnpf/google-pixel-plymouth-theme",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 16559
+  },
+  {
+   "id": "hoksalot-aperture-terminal",
+   "name": "aperture-terminal",
+   "repo": "hoksalot/plymouth-theme-aperture-terminal",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 714
+  },
+  {
+   "id": "hrshbh-ecorp-glitch",
+   "name": "ECorp Glitch",
+   "repo": "hrshbh/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 61
+  },
+  {
+   "id": "hrshbh-ecorp-spinner-logo",
+   "name": "ECorp Spinner Logo",
+   "repo": "hrshbh/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 971
+  },
+  {
+   "id": "hrshbh-mario",
+   "name": "Mario",
+   "repo": "hrshbh/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 253
+  },
+  {
+   "id": "hrshbh-mr-robot",
+   "name": "Mr Robot",
+   "repo": "hrshbh/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 125
+  },
+  {
+   "id": "hrshbh-stalker",
+   "name": "Stalker",
+   "repo": "hrshbh/plymouth-themes",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1481
+  },
+  {
+   "id": "htulu07-gece",
+   "name": "Gece",
+   "repo": "hTulu07/gece-dotfiles",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    32,
+    32
+   ],
+   "kb": 169
+  },
+  {
+   "id": "inf-ee-plymouth",
+   "name": "Plasma 2000",
+   "repo": "inf-ee/plasma-2000",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 347
+  },
+  {
+   "id": "jandziaslo-kit-loop",
+   "name": "kit-loop",
+   "repo": "JanDziaslo/Kit-Plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2
+  },
+  {
+   "id": "jonathanmorz-bgrt",
+   "name": "BGRT",
+   "repo": "jonathanmorz/fedora-red-version-plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2
+  },
+  {
+   "id": "jonathanmorz-details",
+   "name": "Details",
+   "repo": "jonathanmorz/fedora-red-version-plymouth",
+   "licence": "MIT",
+   "module": "details",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "jonathanmorz-spinner",
+   "name": "Spinner",
+   "repo": "jonathanmorz/fedora-red-version-plymouth",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    32,
+    32
+   ],
+   "kb": 196
+  },
+  {
+   "id": "jonathanmorz-text",
+   "name": "Text",
+   "repo": "jonathanmorz/fedora-red-version-plymouth",
+   "licence": "MIT",
+   "module": "text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "jonathanmorz-tribar",
+   "name": "Tribar",
+   "repo": "jonathanmorz/fedora-red-version-plymouth",
+   "licence": "MIT",
+   "module": "tribar",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "jubalh-opensuse-beat",
+   "name": "OpenSUSE Beat",
+   "repo": "jubalh/plymouth-theme-opensuse-beat",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 118
+  },
+  {
+   "id": "jukefr-plymouth",
+   "name": "K-OS",
+   "repo": "jukefr/k-os",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 43
+  },
+  {
+   "id": "kaicryan-plymouth-lumon",
+   "name": "Lumon",
+   "repo": "KaiCryan/omarchy-lumon-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 60
+  },
+  {
+   "id": "ksraj20009-plymouth",
+   "name": "Vajra",
+   "repo": "ksraj20009/vajra-os",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 104
+  },
+  {
+   "id": "lameiro0x-plymouth",
+   "name": "Ryce {{theme.name}}",
+   "repo": "lameiro0x/peonza-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "lameiro0x-plymouth-2",
+   "name": "Ryce Grafito",
+   "repo": "lameiro0x/peonza-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "lameiro0x-plymouth-3",
+   "name": "Ryce Ola",
+   "repo": "lameiro0x/peonza-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "lameiro0x-plymouth-4",
+   "name": "Ryce Origen",
+   "repo": "lameiro0x/peonza-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "lameiro0x-plymouth-5",
+   "name": "Ryce Papel",
+   "repo": "lameiro0x/peonza-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "lameiro0x-plymouth-6",
+   "name": "Ryce Tinta",
+   "repo": "lameiro0x/peonza-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "lyzstrik-hyprgreet",
+   "name": "Hyprgreet Minimal",
+   "repo": "lyzstrik/hyprgreet",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 16
+  },
+  {
+   "id": "mainrs-framework-plymouth-theme",
+   "name": "framework",
+   "repo": "mainrs/framework-plymouth-theme",
+   "licence": "EUPL-1.2",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1229
+  },
+  {
+   "id": "mamolinux-details",
+   "name": "Details",
+   "repo": "mamolinux/mamolinux-plymouth",
+   "licence": "GPL-2.0",
+   "module": "details",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "mamolinux-text",
+   "name": "Text",
+   "repo": "mamolinux/mamolinux-plymouth",
+   "licence": "GPL-2.0",
+   "module": "text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "mamolinux-tribar",
+   "name": "Tribar",
+   "repo": "mamolinux/mamolinux-plymouth",
+   "licence": "GPL-2.0",
+   "module": "tribar",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "mbcom-mbcom",
+   "name": "mbcom",
+   "repo": "MBcom/salt-plymouth-formula",
+   "licence": "Apache-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 9
+  },
+  {
+   "id": "mdibnjihan-zerotwo",
+   "name": "zerotwo",
+   "repo": "mdibnjihan/zerotwo-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    480,
+    270
+   ],
+   "kb": 2617
+  },
+  {
+   "id": "mfinelli-plymouth-theme-arch-logo-symbol",
+   "name": "Arch Logo",
+   "repo": "mfinelli/plymouth-theme-arch-logo-symbol",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 48,
+   "size": [
+    264,
+    256
+   ],
+   "kb": 1506
+  },
+  {
+   "id": "mjifmc-plymouth",
+   "name": "550C",
+   "repo": "MJIFmc/plymouth-theme-550c",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 24
+  },
+  {
+   "id": "mmaaxx500-legion",
+   "name": "Legion",
+   "repo": "MmAaXx500/plymouth-theme-legion",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 60,
+   "size": [
+    360,
+    360
+   ],
+   "kb": 2531
+  },
+  {
+   "id": "mohamed-alzarzour-crimson-nexus-boot-splash",
+   "name": "Crimson Nexus Boot Splash",
+   "repo": "mohamed-alzarzour/Crimson-Nexus",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 4322
+  },
+  {
+   "id": "mre8065-pslinux",
+   "name": "pslinux",
+   "repo": "MrE8065/PSLinux",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 4
+  },
+  {
+   "id": "mrtxee-arch-boot-dots",
+   "name": "Arch Boot Dots",
+   "repo": "mrtxee/arch-plymouth-themes",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 42
+  },
+  {
+   "id": "mrtxee-arch-boot-orbital-dot",
+   "name": "Arch Boot Orbital Dot",
+   "repo": "mrtxee/arch-plymouth-themes",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 121
+  },
+  {
+   "id": "mrtxee-arch-boot-spinner",
+   "name": "Arch Boot Spinner",
+   "repo": "mrtxee/arch-plymouth-themes",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 59
+  },
+  {
+   "id": "murkl-src",
+   "name": "arch-os",
+   "repo": "murkl/plymouth-theme-arch-os",
+   "licence": "GPL-2.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 30,
+   "size": [
+    32,
+    32
+   ],
+   "kb": 158
+  },
+  {
+   "id": "naens-rpi3plymouth",
+   "name": "rpi3",
+   "repo": "naens/rpi3plymouth",
+   "licence": "GPL-3.0",
+   "module": "",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 44
+  },
+  {
+   "id": "nandgator-plymouth-theme-aregression",
+   "name": "Aregression Plymouth",
+   "repo": "nandgator/plymouth-theme-aregression",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "narkagni-template",
+   "name": "Aarambh",
+   "repo": "NarkAgni/aarambh",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "nathanialhenniges-themes",
+   "name": "MrDemonWolf, Inc.",
+   "repo": "nathanialhenniges/linux-setup",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1
+  },
+  {
+   "id": "nenad-arch-beat",
+   "name": "Arch Beat",
+   "repo": "nenad/arch-beat",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 444
+  },
+  {
+   "id": "nickslamecode-plymouth",
+   "name": "Solarized Light",
+   "repo": "NicksLameCode/solarized-light-gnome50-rice",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 4
+  },
+  {
+   "id": "night-mareluna-tetoboot",
+   "name": "tetoboot",
+   "repo": "night-mareLuna/tetoboot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 634
+  },
+  {
+   "id": "numbpill3d-bloodfeed",
+   "name": "bloodfeed",
+   "repo": "numbpill3d/bloodfeed",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1000
+  },
+  {
+   "id": "numbpill3d-bloodfeed-plymouth",
+   "name": "bloodfeed",
+   "repo": "numbpill3d/bloodfeed-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1037
+  },
+  {
+   "id": "numbpill3d-daedric-morrowind-plymouth",
+   "name": "daedric-morrowind",
+   "repo": "numbpill3d/daedric-morrowind-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 614
+  },
+  {
+   "id": "numbpill3d-nightfeed",
+   "name": "nightfeed",
+   "repo": "numbpill3d/nightfeed",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1597
+  },
+  {
+   "id": "numbpill3d-nightfeed-plymouth",
+   "name": "nightfeed",
+   "repo": "numbpill3d/nightfeed-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1634
+  },
+  {
+   "id": "numbpill3d-redacted",
+   "name": "redacted",
+   "repo": "numbpill3d/redacted-kde",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 506
+  },
+  {
+   "id": "numbpill3d-redacted-plymouth",
+   "name": "redacted",
+   "repo": "numbpill3d/redacted-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 544
+  },
+  {
+   "id": "numbpill3d-vigil",
+   "name": "vigil",
+   "repo": "numbpill3d/vigil",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 462
+  },
+  {
+   "id": "numbpill3d-xenoglyph",
+   "name": "xenoglyph",
+   "repo": "numbpill3d/xenoglyph",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 473
+  },
+  {
+   "id": "numbpill3d-xenoglyph-plymouth",
+   "name": "xenoglyph",
+   "repo": "numbpill3d/xenoglyph-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 511
+  },
+  {
+   "id": "prdsmehmetstc-pisi-color",
+   "name": "pisi-color",
+   "repo": "prdsmehmetstc/pisi-color",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 175
+  },
+  {
+   "id": "proxzima-proxzima",
+   "name": "proxzima",
+   "repo": "PROxZIMA/proxzima-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 56192
+  },
+  {
+   "id": "r0nov4-genshin",
+   "name": "Genshin",
+   "repo": "R0nov4/Irminsul",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2334
+  },
+  {
+   "id": "r0nov4-genshin-loading",
+   "name": "Genshin Impact Loading (day/night)",
+   "repo": "R0nov4/Irminsul",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 8944
+  },
+  {
+   "id": "rahulhaque-colored-plasma-logo",
+   "name": "Colored Plasma Logo",
+   "repo": "rahulhaque/colored-plasma-logo-plymouth-theme",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 162
+  },
+  {
+   "id": "ravindran-dev-dmon",
+   "name": "Dmon Awakening",
+   "repo": "ravindran-dev/Dmon",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 730
+  },
+  {
+   "id": "ravindran-dev-plymouth",
+   "name": "Dmon Awakening",
+   "repo": "ravindran-dev/Dmon",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 23
+  },
+  {
+   "id": "remusalminen-gifmouth-plymouth-theme",
+   "name": "gifmouth",
+   "repo": "RemuSalminen/gifmouth-plymouth-theme",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2527
+  },
+  {
+   "id": "rgeditv1-nier-automata-bootscreen",
+   "name": "nier",
+   "repo": "RgeditV1/Nier-Automata-bootscreen",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 143
+  },
+  {
+   "id": "richbl-gort-plymouth-theme",
+   "name": "gort",
+   "repo": "richbl/gort-plymouth-theme",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 375
+  },
+  {
+   "id": "rizwansoaib-darwin",
+   "name": "Darwin OS X Plymouth",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 53
+  },
+  {
+   "id": "rizwansoaib-details",
+   "name": "Details",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "details",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "rizwansoaib-text",
+   "name": "Text",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "rizwansoaib-themes",
+   "name": "default",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "rizwansoaib-themes-2",
+   "name": "text",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "rizwansoaib-tribar",
+   "name": "Tribar",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "tribar",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "rizwansoaib-ubuntu-logo",
+   "name": "Ubuntu Logo",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 49
+  },
+  {
+   "id": "rizwansoaib-ubuntu-text",
+   "name": "Ubuntu Text",
+   "repo": "rizwansoaib/macbuntu",
+   "licence": "GPL-3.0",
+   "module": "ubuntu-text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "rn0x-theme",
+   "name": "Nissan",
+   "repo": "rn0x/nissan-boot-splash",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3114
+  },
+  {
+   "id": "saharasurfer-theme",
+   "name": "Boot Wars: Plymouth",
+   "repo": "SaharaSurfer/boot-wars-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2402
+  },
+  {
+   "id": "sergioribera-mac-style",
+   "name": "mac-style",
+   "repo": "SergioRibera/s4rchiso-plymouth-theme",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2
+  },
+  {
+   "id": "serhiyguryev-opensuse-logo",
+   "name": "openSUSE",
+   "repo": "serhiyguryev/plymouth-theme-opensuse",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 11
+  },
+  {
+   "id": "sheepy1335-tetofeed",
+   "name": "tetofeed",
+   "repo": "Sheepy1335/tetofeed",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2487
+  },
+  {
+   "id": "sheepy1335-tetofeed-plymouth",
+   "name": "tetofeed",
+   "repo": "Sheepy1335/tetofeed-plymouth",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2524
+  },
+  {
+   "id": "signal-slot-theme",
+   "name": "Slint",
+   "repo": "signal-slot/plymouth-slint",
+   "licence": "GPL-3.0",
+   "module": "slint",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 767
+  },
+  {
+   "id": "simonericcardi-i-use-arch-btw",
+   "name": "i_use_arch_btw",
+   "repo": "SimoneRiccardi/plymouth-i_use_arch_btw",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "page",
+   "frames": 150,
+   "size": [
+    1920,
+    1080
+   ],
+   "kb": 25680
+  },
+  {
+   "id": "sparky-os-sparky-lines",
+   "name": "Modified Default Debian 8.0 Jessie theme",
+   "repo": "Sparky-OS/SparkyBlack",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 1409
+  },
+  {
+   "id": "spencernorton-plymouth",
+   "name": "NorviTech",
+   "repo": "spencernorton/norvi-os",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 11
+  },
+  {
+   "id": "spheradian-spheradian",
+   "name": "Spheradian",
+   "repo": "spheradian/spheradianos",
+   "licence": "Apache-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 95
+  },
+  {
+   "id": "spheradian-spheradian-still",
+   "name": "Spheradian Still",
+   "repo": "spheradian/spheradianos",
+   "licence": "Apache-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "srcery-colors-srcery",
+   "name": "Srcery",
+   "repo": "srcery-colors/srcery-plymouth",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 184
+  },
+  {
+   "id": "sseanin-plymouth-arch-tan",
+   "name": "Arch-tan",
+   "repo": "SSeanin/plymouth-arch-tan",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 44
+  },
+  {
+   "id": "statikfintechllc-dragon",
+   "name": "Dragon",
+   "repo": "statikfintechllc/dragon-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 4
+  },
+  {
+   "id": "statikfintechllc-dragon-2",
+   "name": "Dragon",
+   "repo": "statikfintechllc/dragon-boot",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 4
+  },
+  {
+   "id": "storax-plymouth-matrix-theme",
+   "name": "Matrix",
+   "repo": "storax/plymouth-matrix-theme",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 48
+  },
+  {
+   "id": "theasmitkid-q4riv",
+   "name": "Q4Riv",
+   "repo": "theasmitkid/Q4Riv",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "thecosmomancer-source",
+   "name": "custom-plymouth-theme",
+   "repo": "TheCosmomancer/Plymouth-Creator-Nixos",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3
+  },
+  {
+   "id": "themoosesaysmoo-kyberos",
+   "name": "KyberOS",
+   "repo": "TheMooseSaysMoo/kyberos",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "tn3w-plymouth-theme-arch-ascii",
+   "name": "Arch ASCII Art",
+   "repo": "tn3w/plymouth-theme-arch-ascii",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 19
+  },
+  {
+   "id": "tobcro-earth-dots",
+   "name": "Earth Dots",
+   "repo": "tobcro/plymouth-earth-dots",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 3755
+  },
+  {
+   "id": "tomdewildt-minimal",
+   "name": "minimal",
+   "repo": "tomdewildt/minimal-plymouth-theme",
+   "licence": "MIT",
+   "module": "two-step",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 2
+  },
+  {
+   "id": "tpaau-scp",
+   "name": "SCP",
+   "repo": "tpaau/plymouth-theme-scp",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 8
+  },
+  {
+   "id": "tuxedocomputers-tuxedo-plymouth-one",
+   "name": "TUXEDO One (Scale x2)",
+   "repo": "tuxedocomputers/tuxedo-plymouth-one",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 196
+  },
+  {
+   "id": "tuxedocomputers-tuxedo-plymouth-one-2",
+   "name": "TUXEDO One",
+   "repo": "tuxedocomputers/tuxedo-plymouth-one",
+   "licence": "GPL-2.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 196
+  },
+  {
+   "id": "vanilla-os-vanilla-text",
+   "name": "Vanilla Text",
+   "repo": "Vanilla-OS/plymouth-theme-vanilla",
+   "licence": "GPL-3.0",
+   "module": "vanilla-text",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 0
+  },
+  {
+   "id": "vovamod-plymouth-steamdeck",
+   "name": "steamdeck",
+   "repo": "vovamod/Plymouth-SteamDeck",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 5
+  },
+  {
+   "id": "weee-open-weee-logo",
+   "name": "WEEE Open logo",
+   "repo": "WEEE-Open/pesca",
+   "licence": "GPL-3.0",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 79
+  },
+  {
+   "id": "yngmjgsd-rosa-logo-bgrt",
+   "name": "ROSA Linux logo",
+   "repo": "yngmjgsd/rosa-logo-bgrt",
+   "licence": "GPL-3.0",
+   "module": "two-step",
+   "plays": "page",
+   "frames": 36,
+   "size": [
+    320,
+    50
+   ],
+   "kb": 349
+  },
+  {
+   "id": "zenithgenius-plymouth",
+   "name": "Anonymous",
+   "repo": "ZenithGenius/genius-desktop",
+   "licence": "MIT",
+   "module": "script",
+   "plays": "linux",
+   "frames": 0,
+   "size": null,
+   "kb": 21866
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+[Plymouth Theme]
+Name=circle_hud
+Description=display circle hud
+Comment=created By Aditya Shakya (@adi1090x)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/circle_hud
+ScriptFile=/usr/share/plymouth/themes/circle_hud/circle_hud.script
+# The frames here are redrawn at twice the theme's 533 x 400 (plymouth/redraw.py), so the web player shows them at
+# half their pixels and they stay sharp on a dense screen. plymouthd ignores this key.
+X-Web-ImageScale=2
