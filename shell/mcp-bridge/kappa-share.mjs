@@ -16,7 +16,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { blake3, ready as hashReady, toHex } from "../hash.mjs";
 import { asLabel, labelOfCid } from "../kappa-cid.mjs";
-import { fromTree } from "../kappa-tree.mjs";
+import { fromTree, blocksOf } from "../kappa-tree.mjs";
+import { unixfsOf } from "../kappa-unixfs.mjs";
+import { decode } from "../kappa-blocks.mjs";
 import { fromBlocks } from "../kappa-blocks.mjs";
 import { openNode, ready } from "./pointer.mjs";
 
@@ -27,7 +29,7 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
 export const infoHashOf = (label) => Buffer.from(asLabel(label).slice("blake3:".length, "blake3:".length + 40), "hex");
 const labelOfBytes = (bytes) => `blake3:${toHex(blake3(bytes))}`;
 
-/** Serve `objects` (Map hex -> bytes) on host:port: GET /kappa/<hex> gives the bytes. Gives { port, close }. */
+/** Serve `objects` (Map hex -> bytes, or a function giving them) on host:port: GET /kappa/<hex> gives the bytes. Gives { port, close }. */
 export async function serveObjects(objects, { host = "0.0.0.0", port = 0 } = {}) {
   const server = createServer((q, r) => {
     // GET /ipfs/<cid>?format=raw gives a block by its CID, as an IPFS trustless gateway does.
@@ -38,7 +40,7 @@ export async function serveObjects(objects, { host = "0.0.0.0", port = 0 } = {})
     if (c && !c[2] && !raw) { r.writeHead(406).end(); return; }
     let hex = m?.[1] ?? null;
     if (c) { try { hex = labelOfCid(c[1]).label.slice(7); } catch { hex = null; } }
-    const bytes = hex ? objects.get(hex) : null;
+    const held = hex ? objects.get(hex) : null, bytes = typeof held === "function" ? held() : held;
     if (!["GET", "HEAD"].includes(q.method) || !bytes) { r.writeHead(404).end(); return; }
     const type = c ? "application/vnd.ipld.raw" : "application/octet-stream";
     r.writeHead(200, { "content-type": type, "content-length": bytes.length, ...(c ? { "cache-control": "public, max-age=29030400, immutable", "x-content-type-options": "nosniff", etag: `"${c[1]}.raw"` } : {}) });
@@ -62,10 +64,16 @@ export const pullBlockFrom = async (dht, cid, known, options) => { const got = a
 // that served the ones before it, and the DHT is asked only when none of them has it.
 export const pullObject = (dht, root, options) => { const known = new Set(); return fromBlocks(root, (cid) => pullBlockFrom(dht, cid, known, options)); };
 
-/** The bytes of a block from one holder, checked against its CID; throws if that holder does not give them in `ms`. */
+/**
+ * The bytes of a block from one source, checked against its CID; throws if it does not give them in `ms`. A source is
+ * a holder's host:port, or the base URL of anything that answers the IPFS trustless-gateway path /ipfs/<cid>?format=raw:
+ * a public IPFS gateway, a Storj or S3 bucket shared as a static site with blocks at ipfs/<cid>, any HTTPS mirror. No
+ * source is trusted: what it gives is checked against the CID.
+ */
 export async function fetchDirect(at, cid, { reach = (x) => x, ms = 30000 } = {}) {
   const label = asLabel(cid);
-  const r = await fetch(`http://${reach(at)}/ipfs/${cid}?format=raw`, { signal: AbortSignal.timeout(ms) });
+  const base = /^https?:\/\//.test(at) ? at.replace(/\/+$/, "") : `http://${reach(at)}`;
+  const r = await fetch(`${base}/ipfs/${cid}?format=raw`, { signal: AbortSignal.timeout(ms), headers: { accept: "application/vnd.ipld.raw" } });
   if (!r.ok) throw Object.assign(new Error(`${at}: ${r.status}`), { status: r.status });
   const bytes = new Uint8Array(await r.arrayBuffer());
   if (bytes.length > MOST || labelOfBytes(bytes) !== label) throw new Error(`${at}: bytes are not this κ`);
@@ -81,7 +89,9 @@ export async function fetchDirect(at, cid, { reach = (x) => x, ms = 30000 } = {}
  * every block fetched (kind "block" or "node"): chain blocks as they come, and the index nodes only once the whole
  * object is held, so a device that keeps and announces them is never pointed to before it can serve every block.
  */
-export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start, end, holders = new Set(), keep = null, ...options } = {}) {
+// sources: base URLs (gateways, buckets, mirrors) to use beside the holders the DHT finds; all are asked in turn.
+export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start, end, holders = new Set(), sources = [], keep = null, ...options } = {}) {
+  for (const s of sources) holders.add(s);
   const busy = new Map(), load = (h) => busy.get(h) ?? 0, nodes = [];
   let waiters = [];
   const freed = () => { const w = waiters; waiters = []; for (const f of w) f(); };
@@ -97,6 +107,7 @@ export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start
       catch { failed.add(h); }
       finally { busy.set(h, load(h) - 1); freed(); }
     }
+    if (!dht) refuse("kappa.unfound", `no source gave ${cid}`);
     const got = await pull(dht, cid, { ...options, path: `/ipfs/${cid}?format=raw` });
     holders.add(got.from); freed();
     return kept(cid, got.bytes, kind);
@@ -169,10 +180,23 @@ export async function openHolder(dht, { host = "0.0.0.0", port = 0, every = 15 *
     else { const p = announce(dht, [`blake3:${hex}`], served.port).catch(() => {}).finally(() => pending.delete(p)); pending.add(p); }
     return `blake3:${hex}`;
   }
+  // The UnixFS view of an object this holder keeps whole (its block list and every chain block): dag-pb nodes are kept
+  // and announced; the raw leaves are served by cutting them out of the chain blocks already kept, never stored twice.
+  async function holdView(list) {
+    const local = async (cid) => { const b = objects.get(asLabel(cid).slice(7)); return typeof b === "function" ? b() : b ?? null; };
+    const { blocks } = await blocksOf(list, local);
+    const payloads = [];
+    for (const b of blocks) { const bytes = await local(b.cid); if (!bytes) refuse("kappa.unfound", `block ${b.cid} is not held here`); payloads.push(decode(bytes).data); }
+    const view = unixfsOf(payloads);
+    for (const [i, leaf] of view.leaves.entries()) { if (!objects.has(leaf.hex)) { const block = blocks[i].cid; objects.set(leaf.hex, () => { const b = objects.get(asLabel(block).slice(7)); return b ? decode(typeof b === "function" ? b() : b).data : null; }); quietly.add(leaf.hex); } }
+    for (const bytes of view.nodes.values()) await hold(bytes);
+    if (!view.nodes.size) { /* a one-block object: its root is its raw leaf, announced so it can be found */ const hex = view.leaves[0].hex; quietly.delete(hex); announce(dht, [`blake3:${hex}`], served.port).catch(() => {}); }
+    return view.root;
+  }
   const keepPointer = async (record) => { pointers.set(record.key, record); return republish ? republish(dht, record) : 0; };
   const timer = setInterval(() => { announceAll(); if (republish) for (const r of pointers.values()) republish(dht, r).catch(() => {}); }, every);
   timer.unref?.();
-  return { port: served.port, hold, held: () => objects.size, announced: async () => { while (pending.size) await Promise.all([...pending]); }, keepPointer, close: async () => { clearInterval(timer); await served.close(); } };
+  return { port: served.port, hold, holdView, held: () => objects.size, announced: async () => { while (pending.size) await Promise.all([...pending]); }, keepPointer, close: async () => { clearInterval(timer); await served.close(); } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
