@@ -419,6 +419,13 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
   function update(old, n) {
     stats.updated += 1;
     let e = old.el;
+    // As the scene of names sends a tile only when its name changed, a part shown here is redrawn only when its κ name
+    // changed; then the last frame of it stays over the new one and fades out while the new one comes into focus.
+    const top = !changing.on && lastBefore?.has(e) && e.matches(TILE_PART) && !e.querySelector("iframe, video, canvas, audio");
+    if (top) { changing.list.push([e.cloneNode(true), lastBefore.get(e), e, e.parentElement]); changing.on = true; }
+    try { updateIn(old, n, e); } finally { if (top) changing.on = false; }
+  }
+  function updateIn(old, n, e) {
     const same = old.f.length === n.f.length && old.f.every((v, i) => v === n.f[i]);
     if (!same) switch (n.c) {
       case TEXT: case HEADING: e.textContent = n.f[1]; break;
@@ -453,7 +460,7 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       const at = rest.findIndex((o) => kind(o) === kind(n));
       if (at >= 0) { const [o] = rest.splice(at, 1); update(o, n); } else { make(n); born.push(n.el); }
     });
-    for (const o of rest) { stats.removed += size(o); media.forget(o.el); const was = lastBefore?.get(o.el); if (was) leaving.push([o.el, was]); o.el.remove(); }
+    for (const o of rest) { stats.removed += size(o); media.forget(o.el); const was = lastBefore?.get(o.el); if (was) leaving.push([o.el, was, parent]); o.el.remove(); }
     let at = parent._text ? parent._text.nextSibling : parent.firstChild;   // an element of kind 14 keeps its own text node first
     for (const n of news) { if (n.el === at) at = at.nextSibling; else parent.insertBefore(n.el, at); }
   }
@@ -462,35 +469,47 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
   // read; after, a part that kept its κ name but moved glides from where it was, and a part that is new fades in. Only
   // parts on screen are moved, it costs one read of their places, and it is skipped when the person asks for less motion.
   let born = [], leaving = [], lastBefore = null;
+  const changing = { on: false, list: [] }, TILE_PART = ".brief, .entry, .story, .tile, .item, .pop li, .mini, article";
   const HOLD = ".part, .brief, .briefs, .entry, .box, article, .hero, .slide, .over";
-  // What the person does (a press, a key) may change the layout on purpose: the held sizes are let go then.
-  const letGo = () => { for (const e of mount.querySelectorAll("[data-held]")) { e.style.minHeight = ""; delete e.dataset.held; } };
-  mount.addEventListener("pointerdown", letGo, true); mount.addEventListener("keydown", letGo, true);
   const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const onScreen = (r) => r.bottom > 0 && r.top < innerHeight && r.width > 0;
   function placesBefore() {
     if (!current || still()) return (lastBefore = null);
     const at = (lastBefore = new Map());
-    for (const e of mount.querySelectorAll(".part, .entry, .story, .tile, .item, .box, .media, li, article")) { const r = e.getBoundingClientRect(); if (onScreen(r)) at.set(e, r); }
+    for (const e of mount.querySelectorAll(".part, .briefs, .hero, .entry, .story, .tile, .item, .box, .media, li, article")) { const r = e.getBoundingClientRect(); if (onScreen(r)) at.set(e, r); }
     return at;
   }
   function glide(before) {
-    if (!before) { born = []; leaving = []; return; }
-    // A part that left fades out where it was, a copy of it drawn over the page for a moment; it holds no events.
-    for (const [e, was] of leaving) {
-      const ghost = e.cloneNode(true);
-      Object.assign(ghost.style, { position: "fixed", left: `${was.left}px`, top: `${was.top}px`, width: `${was.width}px`, height: `${was.height}px`, margin: "0", pointerEvents: "none", zIndex: "3" });
+    if (!before) { born = []; leaving = []; changing.list = []; return; }
+    // The last frame of a part is drawn in its own place in the page, so it keeps the page's look (a copy put
+    // elsewhere would lose it), clipped to the part's box. Only a part that fits the screen, with nothing playing in it.
+    const fits = (was, e) => was.width * was.height < innerWidth * innerHeight * 0.4 && !e.querySelector("iframe, video, canvas, audio");
+    const over = (ghost, was, parent) => {
+      Object.assign(ghost.style, { position: "fixed", left: `${was.left}px`, top: `${was.top}px`, width: `${was.width}px`, height: `${was.height}px`, margin: "0", pointerEvents: "none", zIndex: "3", minHeight: "0", maxHeight: `${was.height}px`, overflow: "hidden", contain: "paint", transform: "none", animation: "none" });
       ghost.setAttribute("aria-hidden", "true"); ghost.inert = true;
-      document.body.append(ghost);
-      ghost.animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(6px) brightness(1.5)", transform: "scale(.985)" }], { duration: 380, easing: "ease-in" }).finished.then(() => ghost.remove(), () => ghost.remove());
+      (parent?.isConnected ? parent : mount).append(ghost);
+      const at = ghost.getBoundingClientRect();   // a moved or scaled ancestor places a fixed part from itself: set it right
+      if (Math.abs(at.left - was.left) > 0.5 || Math.abs(at.top - was.top) > 0.5) { ghost.style.left = `${2 * was.left - at.left}px`; ghost.style.top = `${2 * was.top - at.top}px`; }
+      return ghost;
+    };
+    for (const [ghost, was, e, parent] of changing.list.slice(0, 32)) {
+      if (!fits(was, ghost)) continue;
+      over(ghost, was, parent).animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(4px) brightness(1.4)" }], { duration: 460, easing: "ease-in-out" }).finished.then(() => ghost.remove(), () => ghost.remove());
+      if (e.isConnected) e.animate([{ opacity: 0, filter: "blur(6px) brightness(1.6) saturate(1.2)" }, { opacity: 1, filter: "none" }], { duration: 460, easing: "ease-in-out" });
+    }
+    changing.list = [];
+    // A part that left fades out where it was, a copy of it drawn over the page for a moment; it holds no events.
+    for (const [e, was, parent] of leaving.slice(0, 32)) {
+      if (!fits(was, e)) continue;
+      over(e.cloneNode(true), was, parent).animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(6px) brightness(1.5)", transform: "scale(.985)" }], { duration: 380, easing: "ease-in" }).finished.then((a) => a.effect.target.remove(), () => {});
     }
     leaving = [];
     for (const [e, was] of before) {
       if (!e.isConnected) continue;
       const now = e.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
-      // A box holds its size through refreshed content: it never shrinks while the page is open, so what is under it
-      // does not jump up and back down as stories come and go.
-      if (now.height < was.height - 1 && e.matches(HOLD)) { e.style.minHeight = `${Math.round(was.height)}px`; e.dataset.held = ""; }
+      // A box whose content changed size neither jumps nor leaves a gap: it eases from its last height to its new one,
+      // and what is under it moves with it, so the parts stay together.
+      if (Math.abs(now.height - was.height) > 1 && e.matches(HOLD) && !e.parentElement?.closest(HOLD)) e.animate([{ height: `${was.height}px`, overflow: "hidden" }, { height: `${now.height}px`, overflow: "hidden" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
       if (Math.abs(dy) < 1 && Math.abs(dx) < 1) continue;
       if (Math.abs(dy) > innerHeight) continue;
       e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
