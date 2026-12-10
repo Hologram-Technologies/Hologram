@@ -100,7 +100,14 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // the build stops if the carried file differs. The page loads it before its own script and stops if it is missing.
 const PURIFY = { version: "3.5.1", npm: "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==", sha256: "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64" };
 const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((process.env.MESSENGER_DEV_FRAMES || "").split(",").map((x) => x.trim()).filter((x) => /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/.test(x)));
-const FRAMES_JS = "var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");" + String.fromCharCode(10);
+// Talking to the window frame. Where both origins are real, a post names the frame's exact origin and a message is taken only
+// from the parent window at one of those exact origins. Inside the app's own scheme an engine may report an origin as "null";
+// there a post goes to "*" but only to the parent window, and a message is taken from the parent window whatever its origin
+// reads, because an origin that reads "null" proves nothing. What is sent is names, counts and fixed words, never a key.
+const FRAMES_JS = ["var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");",
+  'var __frameNull = location.protocol === "hologram:" && (self.origin === "null" || !!(location.ancestorOrigins && location.ancestorOrigins.length && location.ancestorOrigins[0] === "null"));',
+  'function __fromFrame(e) { return e.source === parent && parent !== window && (__frames.includes(e.origin) || (__frameNull && e.origin === "null")); }',
+  'function __toFrame(msg) { if (parent === window) return; if (__frameNull) { parent.postMessage(msg, "*"); return; } for (const o of __frames) { try { parent.postMessage(msg, o); } catch (er) {} } }', ""].join(String.fromCharCode(10));
 const TRUSTED = `
 // ONE DOOR BEGIN: the only code in this page that turns a string into elements. check-carried.mjs fails if any other part names a way to.
 const __ttTags = new Set("slot div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
@@ -215,8 +222,8 @@ function frameTell() { if (parent === window || !document.documentElement.classL
   const all = S.rooms.slice().sort((x, y) => columnSection(x) - columnSection(y) || listOrder(x, y)), ok = (r) => /^[a-z0-9.-]{1,64}$/.test(r.id);
   const rooms = all.filter(ok).slice(0, 50).map((r) => ({ id: r.id, name: String(r.name || "").slice(0, 80), section: columnSection(r) + 1, unread: unread(r), muted: muted(r) }));
   const msg = { hologramFrame: 1, type: "rooms", total: all.reduce((n, r) => n + (muted(r) ? 0 : unread(r)), 0), rooms }, text = JSON.stringify(msg);
-  if (text === frameSaid) return; frameSaid = text; for (const o of __frames) { try { parent.postMessage(msg, o); } catch (er) {} } }   // an engine may refuse a custom-scheme target as invalid (Chromium does); the others are still tried
-addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data;
+  if (text === frameSaid) return; frameSaid = text; __toFrame(msg); }   // an engine may refuse a custom-scheme target as invalid (Chromium does); the others are still tried
+addEventListener("message", (e) => { if (!__fromFrame(e)) return; const d = e.data;
   if (d && d.hologramFrame === 1 && d.type === "open" && typeof d.id === "string" && R(d.id)) openRoom(d.id); });
 // The access record of a room: who is in it and every decision about who may be, read from the room's own signed events.
 // accessDecision is a hand copy of Messenger.Record::accessDecision (model/src/Messenger/Record.lex.tex): joining, leaving,
@@ -240,7 +247,7 @@ const SCOPE = { profile: "People in your chats see your name and picture.", acco
 function youScope(t) { return SCOPE[t] ? '<p class="scopel">' + SCOPE[t] + "</p>" : ""; }
 // Inside the window frame (Hologram's): the page's column is the frame's, and Ctrl+K is the frame's Search.
 function framedHere() { return parent !== window && document.documentElement.classList.contains("framed"); }
-function framePalette() { for (const o of __frames) { try { parent.postMessage({ hologramFrame: 1, type: "palette" }, o); } catch (er) {} } }
+function framePalette() { __toFrame({ hologramFrame: 1, type: "palette" }); }
 function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.room === "string" ? L.ev.unhex(r.room) : r.room;
   const who = (h) => h === EN.me.hex ? "You" : ((Object.values(U).find((u) => u.eid === h) || {}).n || h.slice(0, 8) + "…");
   const STATUS = ["Not in the room", "Invited", "Joined", "Left", "Banned"], DID = ["joined", "left", "invited", "removed", "banned", "lifted the ban on", "", "changed the power of", "", "created the room"];
@@ -294,7 +301,7 @@ const THEME = `(() => { const root = document.documentElement, set = (t) => { if
   const TONE = { talk: "--bg", column: "--panel", card: "--raise", line: "--line", row: "--sel", rowover: "--hover", box: "--box", boxedge: "--boxedge" };
   const tones = (t, v) => { for (const k in TONE) root.style.removeProperty(TONE[k]); if (t === "light" || !v || typeof v !== "object") return;
     for (const k in TONE) { const x = v[k]; if (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x)) root.style.setProperty(TONE[k], x); } };
-  addEventListener("message", (e) => { if (e.source !== parent || parent === window || !__frames.includes(e.origin)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") { set(d.theme); tones(d.theme, d.tones); } });
+  addEventListener("message", (e) => { if (!__fromFrame(e)) return; const d = e.data; if (d && d.hologramFrame === 1 && d.type === "theme") { set(d.theme); tones(d.theme, d.tones); } });
 })();
 `;
 // Hologram's look over the page's: the window frame's ground, lines, text and accent (shell/window-frame.html at 46722bf).

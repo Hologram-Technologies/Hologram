@@ -47,7 +47,7 @@ for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]
 // The page asks the window frame for its Search with one fixed message and nothing else in it: no text from a message or
 // a search ever goes with it. The assembled page must hold exactly this one "palette" post, as a literal.
 { let page = ""; try { page = await readFile(join(here, "view", "messenger.js"), "utf8"); } catch {}
-  const fixed = 'parent.postMessage({ hologramFrame: 1, type: "palette" }, o)', any = page.match(/["']palette["']/g) || [];
+  const fixed = '__toFrame({ hologramFrame: 1, type: "palette" })', any = page.match(/["']palette["']/g) || [];
   if (page && (page.split(fixed).length !== 2 || any.length !== 1)) faults.push("view/messenger.js: the palette post is not the one fixed message, or is sent from more than one place"); }
 // One door: the page's scripts may name a way to turn a string into elements only inside the one marked block, which hands
 // every string to the sanitiser. Outside it, the page's code uses its own pageMarkup and addPageMarkup, which go through it.
@@ -58,6 +58,29 @@ for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]
     else { const out = (b[0] + e[1]).match(sinks) || [], th = theme.match(sinks) || [];
       if (out.length) faults.push("view/messenger.js: names a way to turn a string into elements outside the one door: " + [...new Set(out)].join(", "));
       if (th.length) faults.push("view/messenger-theme.js: names a way to turn a string into elements: " + [...new Set(th)].join(", ")); } } }
+// Talking to the window frame, both paths, run on the prefix the page actually carries (up to the one door).
+{ let page = ""; try { page = await readFile(join(here, "view", "messenger.js"), "utf8"); } catch {}
+  const head = page.slice(0, Math.max(0, page.indexOf("// ONE DOOR BEGIN")));
+  if (page && !head.includes("function __fromFrame")) faults.push("view/messenger.js: the frame rule is not in the page's prefix");
+  else if (page) { const { runInNewContext } = await import("node:vm");
+    const run = (protocol, origin, ancestor) => { const parent = { sent: [], postMessage(m, t) { this.sent.push(t); } }, other = { postMessage() {} };
+      const ctx = { location: { protocol, ancestorOrigins: ancestor ? [ancestor] : [] }, self: { origin }, parent, window: {} };
+      runInNewContext(head.slice(0, head.indexOf("function __toFrame")) + head.slice(head.indexOf("function __toFrame")).split("\n")[0], ctx);
+      return { ok: (src, o) => ctx.__fromFrame({ source: src === "parent" ? parent : other, origin: o }), send: () => { ctx.__toFrame({ hologramFrame: 1, type: "palette" }); return parent.sent; } }; };
+    const t = [];
+    const real = run("http:", "http://hologram.page.x.localhost", "http://hologram.localhost");
+    t.push(["real origins: parent at a listed origin is heard", real.ok("parent", "http://hologram.localhost") === true]);
+    t.push(["real origins: another window at a listed origin is refused", real.ok("other", "http://hologram.localhost") === false]);
+    t.push(["real origins: parent at an unlisted origin is refused", real.ok("parent", "http://evil.localhost") === false]);
+    t.push(["real origins: a \"null\" origin is refused", real.ok("parent", "null") === false]);
+    t.push(["real origins: posts name exact origins only", real.send().every((o) => o !== "*")]);
+    const nul = run("hologram:", "null", "null");
+    t.push(["null origins: parent is heard though its origin reads null", nul.ok("parent", "null") === true]);
+    t.push(["null origins: another window is refused", nul.ok("other", "null") === false]);
+    t.push(["null origins: a post goes to the parent only, with \"*\"", JSON.stringify(nul.send()) === '["*"]']);
+    const dev = run("http:", "null", "null");
+    t.push(["outside the app's scheme a \"null\" origin is refused", dev.ok("parent", "null") === false]);
+    for (const [name, pass] of t) if (!pass) faults.push("frame rule: " + name); } }
 // The carried sanitiser is the file carried.json pins, and the assembled page loads that same file before its own script.
 { const pin = kept.sanitiser && kept.sanitiser.sha256; let b = null, v = null; try { b = await readFile(join(here, "dompurify", "purify.min.js")); } catch {} try { v = await readFile(join(here, "view", "purify.min.js")); } catch {}
   if (!pin || !b || sha(b) !== pin) faults.push("dompurify/purify.min.js: missing, or not the sanitiser release carried.json pins");

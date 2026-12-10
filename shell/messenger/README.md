@@ -193,3 +193,9 @@ Not done, and not to be read into the above:
 - Enter in a thread sends, by the same rule as in the chat (Shift+Enter for a new line; on a touch screen the button sends).
 - A dialog opens with the cursor in the field it asks for first, not on its Close button.
 - Tried once in the browser (2026-12-10) from a fresh profile: Prism ID, name, empty view, New chat, New group typed and made with Enter, a message, its bar, a thread reply sent with Enter.
+
+## Talking to the window frame when an origin reads "null"
+
+- Decided at run time. Where both origins are real (Windows, Android, development), a post names the frame's exact origin and a message is taken only from the parent window at a listed origin. Inside the app's own scheme (`hologram:`), where an engine may report an origin as "null", a post goes to "*" but only to the parent window, and a message is taken from the parent window whatever its origin reads. Outside that scheme a "null" origin is always refused. What is sent is names, counts and fixed words.
+- The frame's side (the iframe kept on the page's address, sandboxed with no top navigation, and the same window check) is the window frame's to build and test.
+- `check-carried.mjs` runs the page's own prefix against stand-in windows: nine cases, both paths (tried by planting a weaker rule: caught). Not tried in an engine that reports "null"; whether the page keeps its own storage there is not known.
