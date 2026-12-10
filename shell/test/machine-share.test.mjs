@@ -31,9 +31,12 @@ function syncTo(ports, { path = "direct" } = {}) {
   const linkFor = (device) => {
     const ends = [null, null];
     const pipe = (i) => ({ send(bytes) { const out = bytes.slice(); queueMicrotask(() => ends[1 - i]?.heard(out)); }, buffered: () => 0, drained: async () => {}, close() {} });
-    const allows = (port) => { const h = ports.get(port); return Boolean(h) && (typeof h.allows !== "function" || h.allows(device) === true); };
-    const shared = async (r) => ({ within: r.kind === "stream" && allows(r.port) ? "yes" : "no", privacy: "open", secret: "no", mode: "write" });
-    const view = { get: (n) => { const h = ports.get(n); return h ? (d) => h(d, { device }) : undefined; }, has: (n) => ports.has(n), get size() { return ports.size; } };
+    // As device-sync.mjs: the machine word (HK-100) decides a machine's port, asked again for every message.
+    const facts = (h) => ({ party: "device", proof: "valid", port: h.machine.port, offered: "yes", control: h.machine.control(device) });
+    const allows = async (port) => { const h = ports.get(port); return Boolean(h) && (!h.machine || (await net.ask("machine", facts(h))) === "give"); };
+    const may = (n) => () => { const h = ports.get(n); return Boolean(h?.machine) && net.known("machine", facts(h)) === "give"; };
+    const shared = async (r) => ({ within: r.kind === "stream" && (await allows(r.port)) ? "yes" : "no", privacy: "open", secret: "no", mode: "write" });
+    const view = { get: (n) => { const h = ports.get(n); return h ? (d) => h(d, h.machine ? { device, may: may(n) } : { device }) : undefined; }, has: (n) => ports.has(n), get size() { return ports.size; } };
     const a = link({ pipe: pipe(0), first: true, party: "device", net, object: async () => null, admit });
     const b = link({ pipe: pipe(1), first: false, party: "device", net, object: async () => null, admit, shared, ports: view });
     [ends[0], ends[1]] = [a, b];
@@ -67,14 +70,14 @@ test("control is per device, off by default, kept across visits, and removable",
   s.share(true);
   assert.equal(ports.has("machine.ubuntu.input"), false);
   s.control("phone-a", true);
-  assert.equal(ports.get("machine.ubuntu.input").allows("phone-a"), true);
-  assert.equal(ports.get("machine.ubuntu.input").allows("phone-b"), false);
+  assert.equal(ports.get("machine.ubuntu.input").machine.control("phone-a"), "yes");
+  assert.equal(ports.get("machine.ubuntu.input").machine.control("phone-b"), "no");
   s.stop();
   // A later visit: the same switches, read back.
   const again = new Map();
   s = machineSharing({ ports: again, machine: bridge(), id: "ubuntu", keep });
   assert.deepEqual(s.state(), { id: "ubuntu", offered: true, share: true, shown: false, control: ["phone-a"] });
-  assert.equal(again.get("machine.ubuntu.input").allows("phone-a"), true);
+  assert.equal(again.get("machine.ubuntu.input").machine.control("phone-a"), "yes");
   s.control("phone-a", false);
   assert.equal(again.has("machine.ubuntu.input"), false);
   assert.deepEqual(JSON.parse(keep.get("holo.machine-share/1/ubuntu")), { share: true, control: [] });

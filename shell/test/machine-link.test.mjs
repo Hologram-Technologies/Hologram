@@ -27,13 +27,16 @@ function pipes() {
 }
 
 /** The viewer's link `a` (device `device`) and the holder's link `b`, which answers streams to the ports in `ports`
- * as device-sync.mjs does: the serve word's facts name the device, a port's `allows(device)` is asked, and a stream's
- * handler is told which device opened it. */
+ * as device-sync.mjs does: a machine's port is given only when the machine word (HK-100) says "give" for the facts
+ * the port and the device make, that answer is asked again for every message (`may`), and a stream's handler is told
+ * which device opened it. */
 function pair(ports, { mode = "write", within = () => true, device = "phone-a" } = {}) {
   const p = pipes();
-  const allows = (port) => { const h = ports.get(port); return Boolean(h) && (typeof h.allows !== "function" || h.allows(device) === true); };
-  const shared = async (request) => ({ within: within(request) && (request.kind !== "stream" || allows(request.port)) ? "yes" : "no", privacy: "open", secret: "no", mode });
-  const view = { get: (name) => { const h = ports.get(name); return h ? (duplex) => h(duplex, { device }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } };
+  const facts = (h) => ({ party: "device", proof: "valid", port: h.machine.port, offered: "yes", control: h.machine.control(device) });
+  const allows = async (port) => { const h = ports.get(port); return Boolean(h) && (!h.machine || (await net.ask("machine", facts(h))) === "give"); };
+  const may = (port) => () => { const h = ports.get(port); return Boolean(h?.machine) && net.known("machine", facts(h)) === "give"; };
+  const shared = async (request) => ({ within: within(request) && (request.kind !== "stream" || (await allows(request.port))) ? "yes" : "no", privacy: "open", secret: "no", mode });
+  const view = { get: (name) => { const h = ports.get(name); return h ? (duplex) => h(duplex, h.machine ? { device, may: may(name) } : { device }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } };
   const a = link({ pipe: p.a, first: true, party: "device", net, object: async () => null, admit });
   const b = link({ pipe: p.b, first: false, party: "device", net, object: async () => null, admit, shared, ports: view });
   p.join(a, b);

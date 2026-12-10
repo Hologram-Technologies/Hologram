@@ -147,7 +147,7 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
   const port = machinePort(id);
   const open = new Set();
   const tell = (event) => { try { onEvent?.(event); } catch { /* the listener's own */ } };
-  ports.set(port, (duplex) => {
+  const view = (duplex) => {
     let off = null, turn = 0, wantScene = false, writing = 0, stale = false, ended = false, pending = Promise.resolve();
     const send = (bytes) => {
       writing += bytes.length;
@@ -217,21 +217,28 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
     duplex.onend = () => { close(); duplex.end().catch(() => {}); };
     tell({ type: "opened" });
     send(json(KIND.hello, { kind: MACHINE_LINK, id, scenes: machine.scenes === 1 ? 1 : 0 })).catch(() => {});
-  });
+  };
+  // Who sees and who controls is the net kernel's machine word (HK-100), not decided here. Each port says what it is
+  // and gives the person's switch for a device as a fact (`machine`); device sync asks the word with those facts and
+  // the party and proof it knows, and gives the stream only on "give" (serve's `within`).
+  const switchOf = (device) => (allowed.has(device) ? "yes" : "no");
+  view.machine = { port: "view", control: switchOf };
+  ports.set(port, view);
   // The input port: only events, only from a device the person turned control on for. The port is in `ports` while
-  // any device has control; the serve word is asked with the device (device-sync.mjs), and `allows` answers it, so a
-  // device without control is refused before a stream opens. The handler checks again, by the device the link names.
+  // any device has control. Before a stream opens device sync asks the machine word; the handler asks it again for
+  // every message (`may`, from device sync), so a switch turned off stops the next key, and checks the switch too.
   const inputPort = `${port}.input`;
   const allowed = new Set();
   const inputs = new Map(); // device -> Set of close
-  const serveInput = (duplex, { device } = {}) => {
-    if (!allowed.has(device)) { duplex.end().catch(() => {}); return; }
+  const serveInput = (duplex, { device, may = null } = {}) => {
+    const allows = () => allowed.has(device) && (may === null || may() === true);
+    if (!allows()) { duplex.end().catch(() => {}); return; }
     let off = false;
     const close = () => { if (off) return; off = true; inputs.get(device)?.delete(close); duplex.end().catch(() => {}); };
     if (!inputs.has(device)) inputs.set(device, new Set());
     inputs.get(device).add(close);
     const take = messages((kind, payload) => {
-      if (off || kind !== KIND.input || !allowed.has(device)) return;
+      if (off || kind !== KIND.input || !allows()) return;
       let events;
       try { events = checkedEvents(parse(payload).events, { most: limits.events }); } catch (error) { tell({ type: "refused", code: error.code }); return; }
       if (events.length) machine.input({ id, events }).catch(() => {});
@@ -239,7 +246,7 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
     duplex.ondata = (chunk) => { try { take(chunk); } catch { close(); } };
     duplex.onend = () => close();
   };
-  serveInput.allows = (device) => allowed.has(device);
+  serveInput.machine = { port: "input", control: switchOf };
   /**
    * Keys and the pointer from `device` (a device key of the person's Prism ID): off until the person turns it on for
    * that device, by their own press on this device. Never call it from anything that arrived over the link (the core

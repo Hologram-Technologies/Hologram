@@ -870,7 +870,7 @@
   {
    "name": "net",
    "holo": "kernels/holospace-net-kernel.holo",
-   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
+   "blake3": "blake3:9a2ea4c64ebe03b793a8a3d9ad987ac4d9772c8e1e467f180a7aafda4cc0cb95",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -904,9 +904,19 @@
      "linked": "blake3:801e7b0011393a2ae052eb32aad82d7434e6b23aa9e36443f6bc174ca505329f"
     },
     {
+     "name": "HolospaceMachine",
+     "kappa": "blake3:827c9010719230c5c8a9b4fdb3e31bd2f5af1d641f444b013a6a733e3f2f3775",
+     "linked": "blake3:d75363d05325912f772517932a18cd73ed56dd293e29b64951b69376c4b9b7fb"
+    },
+    {
+     "name": "HolospaceMachineProofs",
+     "kappa": "blake3:ce4d4708b87629ea0657c4adb2b5c246d43065237ba017a04971ae8cb1ba95b1",
+     "linked": "blake3:ce4e069ba638cfb05b228fee57236a9bef849fe1a432e9cbc65c1f8404cad8f5"
+    },
+    {
      "name": "HolospaceNet",
-     "kappa": "blake3:ac1bc999f18083919cf8201247311bfb458f124098cfb0211ec33828d0833363",
-     "linked": "blake3:f857fdf51557a6f0517d29ead5a0b589ffe7e912289a15785234c4068c6542e5"
+     "kappa": "blake3:d493b1af8bf98200eb86acac365d9807906e03d7032005adec12b09f255eea60",
+     "linked": "blake3:c01a1b8a04d24ab8b421741f522e64b69d647eb1a8304d7a545354b62e0e8660"
     },
     {
      "name": "HolospacePeer",
