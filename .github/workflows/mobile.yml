@@ -113,8 +113,29 @@ jobs:
           # Gradle's Rust step runs `cargo tauri`, which cargo finds only on PATH.
           echo "$HOME/.tauri-cli/bin" >> "$GITHUB_PATH"
           ~/.tauri-cli/bin/cargo-tauri android init --ci
+      # Gradle's dependencies, kept between runs. Fetched fresh on every run, Maven Central refused them with 429 Too Many
+      # Requests (10 of 17 failures, 2026-12). The project is made by `tauri android init`, so its dependencies follow
+      # the pinned Tauri CLI and the app's config. Saved from main only, as the machine caches are, so pull requests
+      # never crowd main's copies out of the repository's 10 GB.
+      - name: Gradle's dependencies, as last kept
+        id: gradle
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ env.TAURI_CLI }}-${{ hashFiles('desktop-tauri/src-tauri/gen/android/**/*.gradle*', 'desktop-tauri/src-tauri/gen/android/**/gradle-wrapper.properties', 'desktop-tauri/src-tauri/tauri.conf.json') }}
+          restore-keys: gradle-${{ env.TAURI_CLI }}-
       - name: The APK, for arm64 phones and x86_64 emulators
         run: ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci
+      - name: Keep Gradle's dependencies, from main
+        if: steps.gradle.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
       - name: Its size
         run: |
           {
