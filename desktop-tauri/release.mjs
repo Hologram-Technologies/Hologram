@@ -93,8 +93,9 @@ async function ownPages() {
   const root = join(here, "..");
   execFileSync(process.execPath, [join(messenger, "assemble.mjs")], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
   const said = execFileSync(process.execPath, [join(messenger, "check-carried.mjs")], { cwd: root, encoding: "utf8" });
-  // It prints one line of JSON last, and exits 1 (so execFileSync throws) when it finds a fault.
-  const faults = JSON.parse(said.trim().split("\n").at(-1)).faults;
+  // It exits 1 when it finds a fault, so execFileSync throws; its report, JSON, is the last thing it prints.
+  const at = said.startsWith("{") ? 0 : said.lastIndexOf("\n{") + 1;
+  const faults = JSON.parse(said.slice(at)).faults;
   if (!Array.isArray(faults) || faults.length) throw new Error(`Messenger's carried parts have faults: ${JSON.stringify(faults)}`);
   const { MESSENGER_KAPPA } = await import("../shell/window-frame-messenger.mjs");
   return [{ name: "messenger", kappa: MESSENGER_KAPPA, dir: join(messenger, "view") }];
