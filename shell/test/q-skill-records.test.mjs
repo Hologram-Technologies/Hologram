@@ -249,3 +249,54 @@ test("skill.run by label; a skill may list skills; a skill cannot run or save sk
   assert.ok(all.every((r) => r.result.ran?.length === 1));
   assert.ok(ms < 3000, `200 runs at once over 102 skills took ${ms} ms`);
 });
+
+test("seeds, aliases, nearest words and choices: every tool is a skill at once, with no model", async () => {
+  const { seedsOf } = await import("../q-skills.mjs");
+  const list = [
+    { name: "machine.look", schema: { type: "object", properties: { id: { type: "string" }, since: { type: "string" } }, required: ["id"] } },
+    { name: "web.part", schema: { type: "object", properties: { part: { type: "integer" } } } },
+    { name: "theme.set", schema: { type: "object", properties: { mode: { type: "string", enum: ["light", "dark"] } }, required: ["mode"] } },
+    { name: "write_file", schema: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"] } },
+    { name: "batch.do", schema: { type: "object", properties: { items: { type: "array" } }, required: ["items"] } },
+  ];
+  assert.deepEqual(seedsOf(list).map((s) => said(s.record)), ["machine look <1> -> machine.look id=<1>", "web part <1> -> web.part part=<1#>", "theme set <1> -> theme.set mode=<1>", "write file <1> <2> -> write_file path=<1> content=<2>"]);
+  const names = new Set(list.map((t) => t.name));
+  const store = storeNow();
+  const skills = openSkills({ store, tools: () => names, fixed: () => [["read", "this"]] });
+  const calls = [];
+  const base = { list: () => list, call: async (cs) => cs.map((c) => { calls.push([c.name, c.input]); return { id: c.id, name: c.name, answer: "ok", result: {} }; }), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills });
+  const say = async (name, input, consent = []) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Set(consent) }))[0];
+  // every seed is listed by its κ; the enum gives choices for the hole
+  const listed = (await say("skill.list", {})).result.seeds;
+  assert.equal(listed.length, 4);
+  assert.deepEqual(listed.find((s) => s.said.startsWith("theme set")).choices, { 0: ["light", "dark"] });
+  // a seed runs by words, a number hole as a number; the same declaration gives the same label after a reload
+  assert.deepEqual((await say("skill.run", { words: "web part 3" })).result.ran.map((r) => r.name), ["web.part"]);
+  assert.deepEqual(calls.at(-1), ["web.part", { part: 3 }]);
+  const again = withSkills(base, { skills: openSkills({ store, tools: () => names }) });
+  const relisted = (await again.call([{ id: "y", name: "skill.list", input: {} }], { allowed: "write", consent: new Set() }))[0].result.seeds;
+  assert.deepEqual(relisted.map((s) => s.label).sort(), listed.map((s) => s.label).sort());
+  // a kept skill comes before a seed with the same words
+  await say("skill.save", { words: "machine look <m>", calls: [{ tool: "web.part", input: { part: 0 } }] });
+  await say("skill.run", { words: "machine look desktop" });
+  assert.equal(calls.at(-1)[0], "web.part");
+  // an alias: other words for a skill, kept as its own κ object
+  const look = listed.find((s) => s.said.startsWith("machine look")).label;
+  assert.equal((await say("skill.alias", { words: "show my desktop", label: look, as: "machine look desktop" })).answer, "ok");
+  await say("skill.run", { words: "show my desktop" });
+  assert.deepEqual(calls.at(-1), ["machine.look", { id: "desktop" }]);
+  // an alias to an act is shown first
+  const write = listed.find((s) => s.said.startsWith("write file")).label;
+  assert.equal((await say("skill.alias", { words: "save notes", label: write, as: "write file notes.txt hello" })).answer, "ask");
+  // a fixed skill runs by its κ alone, and an unknown κ is named so
+  const fixedSkill = (await say("skill.save", { words: "show part zero", calls: [{ tool: "web.part", input: { part: 0 } }] })).result.kept;
+  assert.deepEqual((await say("skill.run", { label: fixedSkill })).result.ran.map((r) => r.name), ["web.part"]);
+  assert.equal((await say("skill.run", { label: "blake3:" + "0".repeat(64) })).result.note, "no skill has this label");
+  // nothing fits: the nearest skills by shared words, with no model
+  const none = await say("skill.run", { words: "please look at the machine" });
+  assert.equal(none.result.none, true);
+  assert.match(none.result.nearest[0].said, /machine look/);
+  // search the list by words
+  assert.match((await say("skill.list", { words: "theme" })).result.skills[0].said, /^theme set/);
+});

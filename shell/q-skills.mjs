@@ -60,7 +60,7 @@ export function shapeOf(r, tools) {
     if (!c || typeof c.tool !== "string" || c.tool.length < 1 || c.tool.length > MOST.tool) refuse("skill.calls", "a call names a tool");
     if (!tools.has(c.tool)) refuse("skill.tool", `${c.tool} is not one of Q's tools`);
     // A skill may list skills, never save or run one: no skill reaches another.
-    if (c.tool === "skill.save" || c.tool === "skill.run") refuse("skill.tool", `a skill cannot call ${c.tool}`);
+    if (c.tool === "skill.save" || c.tool === "skill.run" || c.tool === "skill.alias") refuse("skill.tool", `a skill cannot call ${c.tool}`);
     if (!Array.isArray(c.args) || c.args.length > MOST.args) refuse("skill.calls", `a call has at most ${MOST.args} values`);
     for (const a of c.args) {
       if (!a || typeof a.name !== "string" || !/^[a-z_][a-z0-9_]{0,31}$/i.test(a.name)) refuse("skill.calls", "a value has a name");
@@ -195,18 +195,65 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     return label;
   }
   async function remove(label) { await put((now) => (now.some((e) => e.label === label) ? now.filter((e) => e.label !== label) : null)); }
-  /** The one skill the words fit, with its calls; null for none, or for more than one (no guessing between skills). */
-  async function match(text) {
-    const words = wordsOf(text);
-    const found = [];
-    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (kept.received) continue; const calls = expand(kept, words); if (calls) found.push({ label: e.label, record: kept, calls }); }
-    return found.length === 1 ? found[0] : null;
+  // Seeds: one-call skills projected from the tools' own declarations (seedsOf), each kept by the BLAKE3 of its LexLean
+  // text. They answer only when no kept skill fits: a person's or agent's skill always comes first.
+  let seeds = [];
+  async function setSeeds(records, names = tools()) {
+    const out = [];
+    for (const r of records) { try { const kept = shapeOf(r, names); if (shadows(kept, fixed())) continue; const { label } = await store.putBlob(enc.encode(lexleanOf(kept))); parsed.set(label, kept); out.push({ label, record: kept, seed: true }); } catch { /* a tool a seed cannot be made for */ } }
+    seeds = out;
+    return out.length;
   }
-  /** Every kept skill the words fit: [{ label, record, calls }]. */
+  // Aliases: other words for a skill, each a κ object (hologram.alias/1: the words, the skill's label, and the words
+  // they stand for). Kept in the same list as skills.
+  const isAlias = (r) => r && r.schema === "hologram.alias/1";
+  async function keptEntries() {
+    const out = [];
+    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; if (isAlias(r)) { out.push({ label: e.label, alias: r }); continue; } let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (!kept.received) out.push({ label: e.label, record: kept }); }
+    return out;
+  }
+  /** Every skill the words fit: kept skills and aliases first, and seeds only when none of those fits. */
   async function fitting(text) {
-    const words = wordsOf(text), found = [];
-    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (kept.received) continue; const calls = expand(kept, words); if (calls) found.push({ label: e.label, record: kept, calls }); }
+    const words = wordsOf(text), joined = words.join(" "), found = [];
+    for (const e of await keptEntries()) {
+      if (e.alias) { if (e.alias.words === joined) { const hit = await byLabel(e.alias.label, e.alias.as); if (hit) found.push({ ...hit, via: e.label }); } continue; }
+      const calls = expand(e.record, words); if (calls) found.push({ label: e.label, record: e.record, calls });
+    }
+    if (found.length) return found;
+    for (const s of seeds) { const calls = expand(s.record, words); if (calls) found.push({ label: s.label, record: s.record, calls, seed: true }); }
     return found;
+  }
+  /** The one skill the words fit, with its calls; null for none, or for more than one (no guessing between skills). */
+  async function match(text) { const found = await fitting(text); return found.length === 1 ? found[0] : null; }
+  /** The skill under this label (kept or seed), with the calls the words give; a fixed skill needs no words. */
+  async function byLabel(label, text = "") {
+    let r = null;
+    const e = (await load()).find((x) => x.label === label);
+    if (e) { try { const got = await recordOf(e); if (!isAlias(got)) r = shapeOf(got, tools()); } catch { return null; } }
+    else r = seeds.find((s) => s.label === label)?.record ?? null;
+    if (!r || r.received) return null;
+    const words = wordsOf(text).length || r.words.some(isHole) ? wordsOf(text) : r.words.map((s) => s.lit);
+    const calls = expand(r, words);
+    return calls ? { label, record: r, calls } : null;
+  }
+  /** The skills whose own words share the most with these, best first, with no model: [{ label, said, shared }]. */
+  async function nearest(text, most = 5) {
+    const want = new Set(wordsOf(text));
+    const all = [...(await keptEntries()).filter((e) => e.record), ...seeds];
+    return all.map((e) => ({ label: e.label, said: said(e.record), shared: e.record.words.filter((s) => !isHole(s) && want.has(String(s.lit))).length }))
+      .filter((x) => x.shared > 0).sort((a, b) => b.shared - a.shared || a.said.localeCompare(b.said)).slice(0, most);
+  }
+  /** Keep other words for a skill: `words` run the skill under `label` as `as` would. Gives the alias's label. */
+  async function alias(words, label, as = "") {
+    const w = wordsOf(words).join(" ");
+    if (!w) refuse("skill.words", "an alias needs words");
+    if (fixed().some((f) => f.join(" ") === w)) refuse("skill.shadow", "those words already do something");
+    const hit = await byLabel(label, as);
+    if (!hit) refuse("skill.none", "no skill has this label, or the words do not fit it");
+    const record = { schema: "hologram.alias/1", words: w, label, as: wordsOf(as).join(" ") };
+    const { label: own } = await store.putBlob(enc.encode(JSON.stringify(record)));
+    await put((now) => (now.some((e) => e.label === own) ? null : [...now, { label: own, said: `${w} = ${said(hit.record)}` }]));
+    return { label: own, target: hit };
   }
   /**
    * A run Q just made (the words, the calls with their answers, who drove it, whether it read untrusted text). Only
@@ -230,9 +277,8 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   }
   return {
     list: async () => Promise.all((await load()).map(async (e) => ({ ...e, record: await recordOf(e).catch(() => null) }))),
-    save, remove, match, fitting, fromRun,
-    /** The kept skill under this label, with the calls its words give, or null. */
-    async byLabel(label, text) { const e = (await load()).find((x) => x.label === label); if (!e) return null; let r; try { r = shapeOf(await recordOf(e), tools()); } catch { return null; } if (r.received) return null; const calls = expand(r, text); return calls ? { label, record: r, calls } : null; },
+    save, remove, match, fitting, fromRun, byLabel, nearest, alias, setSeeds,
+    seeds: () => seeds.slice(),
     pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
     async accept(label) { const r = proposed.get(label); if (!r) refuse("skill.none", "no such proposal"); proposed.delete(label); return save(r); },
     decline(label) { proposed.delete(label); },
@@ -256,8 +302,32 @@ export function skillSettings(skills) {
 export const SKILL_TOOLS = Object.freeze({
   "skill.save": { action: "act", description: "Keep a skill for Q: words with holes written <name> (\"docs <topic>\"), and the calls they stand for, as { tool, input } with \"<name>\" where a hole's word goes. The person is shown it and keeps it or not; once kept, those words run the calls with no model, each judged as any call is.", schema: { type: "object", properties: { words: { type: "string" }, calls: { type: "array", items: { type: "object", properties: { tool: { type: "string" }, input: { type: "object" } }, required: ["tool"] } } }, required: ["words", "calls"] } },
   "skill.run": { action: "read", description: "Run a kept skill: by its label (blake3:…, from skill.list) with the words it is called with, or by words alone. A call never takes another call's output, so a watch is preceded by a look in the same skill or the session: its calls go one at a time through the same tools, judges and grants as any call, and the run stops at the first that is not ok (a refusal, or an ask, which is said). Words that fit no skill, or more than one, run nothing.", schema: { type: "object", properties: { words: { type: "string" }, label: { type: "string" } } } },
-  "skill.list": { action: "read", description: "The skills the person keeps on this device: each one's label and its words and calls.", schema: { type: "object", properties: {} } },
+  "skill.list": { action: "read", description: "The skills on this device: those kept, and one seed for each tool (words from its name and fields). Each with its label and its words and calls; a seed's holes list the values a field allows, where its tool says.", schema: { type: "object", properties: { words: { type: "string", description: "only skills sharing these words, best first" } } } },
+  "skill.alias": { action: "read", description: "Keep other words for a skill: `words` then run the skill under `label` as its words `as` would (\"show my desktop\" for \"machine look <id>\" as \"machine look desktop\"). An alias for a skill with an act is shown to the person first.", schema: { type: "object", properties: { words: { type: "string" }, label: { type: "string" }, as: { type: "string" } }, required: ["words", "label"] } },
 });
+
+/**
+ * One seed per tool, from its declaration alone: words from its name ("machine.look" gives "machine look"), then a
+ * hole for each field it needs (all its fields, when it names none as needed, up to four). A field of a number is a
+ * number hole. A tool whose needed fields are not words or numbers (a list, an object) has no seed. Gives
+ * { record, choices: { hole: [values] } } for each.
+ */
+export function seedsOf(list) {
+  const out = [];
+  for (const t of list) {
+    if (!t?.name || Object.hasOwn(SKILL_TOOLS, t.name) || t.name === "skill.save") continue;
+    const props = t.schema?.properties ?? {};
+    const need = Array.isArray(t.schema?.required) && t.schema.required.length ? t.schema.required : Object.keys(props).slice(0, 4);
+    if (need.length > 4 || need.some((p) => !props[p] || !["string", "number", "integer", undefined].includes(props[p].type))) continue;
+    const name = String(t.name).toLowerCase().split(/[._\s-]+/).filter(Boolean);
+    if (!name.length || name.some((w) => w.length > 40)) continue;
+    const words = [...name.map((w) => ({ lit: w })), ...need.map((_, i) => ({ hole: i }))];
+    const args = need.map((p, i) => ({ name: p, slot: props[p].type === "number" || props[p].type === "integer" ? { hole: i, as: "number" } : { hole: i } }));
+    const choices = Object.fromEntries(need.map((p, i) => [i, Array.isArray(props[p].enum) ? props[p].enum.map(String) : null]).filter(([, v]) => v));
+    out.push({ record: { schema: SKILL_SCHEMA, words, calls: [{ tool: t.name, args }], from: "person", tainted: false }, choices });
+  }
+  return out;
+}
 
 /**
  * `tools` given back with skill.save and skill.list. A save is always the person's to allow (answered ask until
@@ -268,14 +338,33 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
   // This shell's own web and skill tools say their kind; a plugin's or outside server's say-so is not taken.
   declareReads([...Object.entries(SKILL_TOOLS)].filter(([, t]) => t.action === "read").map(([n]) => n));
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
+  // Seeds from the tools as they are now: a seed stands for one call of one tool, so it is as safe as calling that
+  // tool (each act is still judged when it runs). Made again whenever the tools change; the same declaration gives the
+  // same text, so the same label.
+  const projected = seedsOf(tools.list());
+  const choicesOf = new Map();
+  const seeding = skills.setSeeds ? skills.setSeeds(projected.map((s) => s.record), names()).then(() => { for (const s of skills.seeds()) { const p = projected.find((x) => JSON.stringify(x.record.calls) === JSON.stringify(s.record.calls)); if (p) choicesOf.set(s.label, p.choices); } }) : Promise.resolve();
   async function one(c, caller) {
+    await seeding.catch(() => null);
     try {
+      if (c.name === "skill.alias") {
+        const target = await skills.byLabel(String(c.input?.label ?? ""), String(c.input?.as ?? ""));
+        if (!target) return { id: c.id, name: c.name, answer: "refuse", result: { why: "no skill has this label, or those words do not fit it" } };
+        if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping words writes: the person allows this caller only to read" } };
+        if (actClass(target.record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record) } };
+        const kept = await skills.alias(String(c.input?.words ?? ""), target.label, String(c.input?.as ?? ""));
+        return { id: c.id, name: c.name, answer: "ok", result: { kept: kept.label, skill: said(target.record) } };
+      }
       if (c.name === "skill.run") {
         // By label: exactly that skill, with the words given (none, for a fixed skill). Else by words.
         const fits = c.input?.label ? [await skills.byLabel?.(String(c.input.label), String(c.input?.words ?? ""))].filter(Boolean) : skills.fitting ? await skills.fitting(String(c.input?.words ?? "")) : [await skills.match(String(c.input?.words ?? ""))].filter(Boolean);
         if (fits.length > 1) return { id: c.id, name: c.name, answer: "ok", result: { several: fits.map((f) => ({ label: f.label, skill: said(f.record) })), note: "several kept skills fit these words: nothing was run; use words only one fits" } };
         const found = fits[0];
-        if (!found) return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no kept skill has these words" } };
+        if (!found) {
+          if (c.input?.label) return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: (await skills.byLabel(String(c.input.label), "")) || (await skills.list()).some((e) => e.label === c.input.label) || skills.seeds?.().some((s) => s.label === c.input.label) ? "the words do not fit this skill" : "no skill has this label" } };
+          // Nothing fits: the skills whose words share the most with these, with no model, so the caller can pick.
+          return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
+        }
         const ran = [];
         for (const [i, x] of found.calls.entries()) {
           // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
@@ -286,7 +375,14 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         }
         return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), ran } };
       }
-      if (c.name === "skill.list") return { id: c.id, name: c.name, answer: "ok", result: { skills: (await skills.list()).map((e) => ({ label: e.label, said: e.said })) } };
+      if (c.name === "skill.list") {
+        const kept = (await skills.list()).map((e) => ({ label: e.label, said: e.said }));
+        const seeded = (skills.seeds?.() ?? []).map((s) => ({ label: s.label, said: said(s.record), seed: true, ...(Object.keys(choicesOf.get(s.label) ?? {}).length ? { choices: choicesOf.get(s.label) } : {}) }));
+        const q = String(c.input?.words ?? "");
+        if (!q) return { id: c.id, name: c.name, answer: "ok", result: { skills: kept, seeds: seeded } };
+        const near = skills.nearest ? await skills.nearest(q, 20) : [];
+        return { id: c.id, name: c.name, answer: "ok", result: { skills: near.map((n) => ({ ...n, ...(seeded.find((s) => s.label === n.label) ? { seed: true } : {}) })) } };
+      }
       if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping a skill writes: the person allows this caller only to read" } };
       const from = caller?.from ?? (tools.session?.principal === "outside" ? "agent" : "model");
       const record = recordFromAsk(c.input ?? {}, { from, tainted: tools.session?.tainted === true, tools: names() });
@@ -394,7 +490,7 @@ export const publishable = (record) => !record.received && silentOk(record)
 export async function publication(skills, store) {
   const texts = {};
   for (const e of await skills.list()) {
-    if (!e.record || !publishable(e.record)) continue;
+    if (!e.record || e.record.schema !== SKILL_SCHEMA || !publishable(e.record)) continue;
     const text = lexleanOf(e.record);
     const { label } = await store.putBlob(new TextEncoder().encode(text));
     texts[label] = text;
