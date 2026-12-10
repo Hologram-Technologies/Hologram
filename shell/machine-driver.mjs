@@ -66,14 +66,14 @@ export function machineDriver(bridge, { screen = () => null, read = readPixels, 
       while (kept.size > KEPT) kept.delete(kept.keys().next().value);
       seen.set(id, { width, height, pixels: pixels.slice(), names: names.copy(), kept });
       const before = typeof since === "string" ? kept.get(since) : null;
-      if (!before) return { png: whole(), width, height, root };
+      if (!before) return { png: whole(), width, height, tile: TILE, root };
       const places = differ(before, names.copy());
-      if (!places.length) return { width, height, root, since, same: true };
+      if (!places.length) return { width, height, tile: TILE, root, since, same: true };
       const xs = places.map((i) => (i % grid.cols) * TILE), ys = places.map((i) => Math.floor(i / grid.cols) * TILE);
       const x = Math.min(...xs), y = Math.min(...ys);
       const rect = { x, y, w: Math.min(width, Math.max(...xs) + TILE) - x, h: Math.min(height, Math.max(...ys) + TILE) - y };
       const part = crop(canvas, rect);
-      return part ? { png: part, width, height, root, since, rect, tiles: places.length } : { png: whole(), width, height, root };
+      return part ? { png: part, width, height, tile: TILE, root, since, rect, tiles: places.length } : { png: whole(), width, height, tile: TILE, root };
     },
     record: async () => null,
     keep: not("keep a cluster's record"),

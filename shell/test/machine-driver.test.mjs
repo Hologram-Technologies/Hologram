@@ -42,7 +42,7 @@ test("a look names the screen; naming an earlier root sends nothing when quiet, 
   const first = await d.look("ubuntu");
   assert.equal(first.png, "V0hPTEU=");
   assert.match(first.root, /^blake3:[0-9a-f]{64}$/);
-  assert.deepEqual(await d.look("ubuntu", { since: first.root }), { width, height, root: first.root, since: first.root, same: true });
+  assert.deepEqual(await d.look("ubuntu", { since: first.root }), { width, height, tile: 64, root: first.root, since: first.root, same: true });
   pixels = pixels.slice(); pixels[(70 * width + 150) * 4] = 9; // one pixel in tile (2, 1)
   const moved = await d.look("ubuntu", { since: first.root });
   assert.notEqual(moved.root, first.root);
