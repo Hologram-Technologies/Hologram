@@ -112,7 +112,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Session: "chat", Preview: "image", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
@@ -1106,7 +1106,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // The frame's tab kinds the chat page shows itself, by that page's own name for each.
   const REAL = { Changes: "changes", Files: "file", Terminal: "terminal", Session: "session", Preview: "preview" };
   // The chat page's own acts the frame offers by its words: the editor (that page's link to it) and a new agent.
-  const openEditor = () => { send(ON.close); const to = q?.contentDocument?.getElementById("ide")?.href; if (to) open(to, "_blank", "noopener"); };
+  const openEditor = () => { send(ON.close); openKind(KIND.editor); };
   const newAgent = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "newAgent" }, location.origin); q?.focus(); };
   // Linux, in the app: the Linux view page (linux-view.html) takes these words and says its state back. The tab is
   // opened first when it is not; the word is said once its page has loaded.
@@ -1142,8 +1142,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     return notice(ICON_OF[name], name, words(tabPages?.[name] ? "This page could not be shown" : "This view is not built yet"));
   };
   const pageOf = (name) => {
-    const src = pages_[name];
-    if (!src || !here.has(name)) return null;
+    // The editor is the chat page's own link to it (the open project's, or a new one), framed and kept like any page.
+    const src = name === words("Editor") ? q?.contentDocument?.getElementById("ide")?.href : pages_[name];
+    if (!src || (name !== words("Editor") && !here.has(name))) return null;
     if (!pages.has(name)) {
       // A framed page is told the look in its address, so it draws right the first time, and again on each change.
       const look = document.documentElement.dataset.theme === "light" ? "light" : "dark";
@@ -1216,8 +1217,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     tellSubject();
     // A tab whose view the chat page has for real (its changes, files and terminal) is shown by that page, beside the
     // chat or instead of it: the frame gives it the whole of the main region and says which kind.
-    const real = q && kind && v.panelMode !== MODE.beside ? REAL[kindSay(kind)] ?? null : null;
+    // The Browser tab is the projected home page where this checkout holds it, and the chat page's own browser until then.
+    const realOf = (name) => (name === words("Browser") ? (here.has(name) ? null : "web") : REAL[name] ?? null);
+    const real = q && kind && (v.panelMode !== MODE.beside || !here.has(kindSay(kind))) ? realOf(kindSay(kind)) : null;
     app.toggleAttribute("data-real", Boolean(real));
+    if (real) talk.hidden = false;
     if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));

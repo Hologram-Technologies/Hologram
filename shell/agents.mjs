@@ -124,7 +124,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
-  if (event.data.type === "panel") { const kind = event.data.kind; if (["changes", "file", "terminal", "session", "preview"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
+  if (event.data.type === "panel") { const kind = event.data.kind; if (["changes", "file", "terminal", "session", "preview", "web"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
