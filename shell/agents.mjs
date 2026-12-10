@@ -196,15 +196,8 @@ const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
 // The words of "Always allow" rules, as the card and Settings → Agents show them.
 const RULE_WORDS = { "machine.type": "typing in Linux", "machine.key": "key presses in Linux", "machine.point": "clicks and pointing in Linux" };
 const scopeOf = (rules) => `for ${rules.map((r) => RULE_WORDS[r.tool] ?? `'${String(r.prefix ?? r.tool).slice(0, 40)}' commands${r.tool === "machine.run" ? " in Linux" : ""}`).join(", ")} from this agent`.slice(0, 120);
-async function connectBridge(port) {
-  // The agent works in a chat's project. With none open, the one used last is opened for it; with none at all the
-  // person is told to start a chat, in words the frame shows.
-  if (!state.open) {
-    const last = remembered().find((p) => !p.agent);
-    if (!last) throw Object.assign(new Error("Start a chat first: an agent works in a chat's project, and there is none yet."), { code: "bridge.agent" });
-    await choose(last.id);
-    if (!state.open) throw Object.assign(new Error(`The project ${readableName(last)} did not open, so there is nothing for an agent to work in.`), { code: "bridge.agent" });
-  }
+// The bridge's link, made once: its state is told to the frame (the card, Settings → Agents, the Connect button).
+function bridgeOf() {
   bridge ??= (() => {
     const link = bridgeLink({ kernels: state.h.kernels, tools: () => state.open?.ai?.tools ?? null, skill: () => state.toolchain?.skill?.().catch(() => null) ?? null });
     link.onState((s) => {
@@ -213,20 +206,45 @@ async function connectBridge(port) {
     });
     return link;
   })();
-  await bridge.connect(port, {
+  return bridge;
+}
+// The card is told what "Always allow" would keep (its words, as scope), or once: true when it may not be offered;
+// the rules themselves are kept by the tab on the pairing (agent-mcp.mjs), never by the frame.
+async function bridgeConfirm(fp, call) {
+  const always = Array.isArray(call?.always) && call.always.length > 0;
+  const answer = await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSentence(call), ...(always ? { scope: scopeOf(call.always) } : { once: true }) });
+  return answer.ok === true ? { ok: true, always: always && answer.always === true } : false;
+}
+// The project an agent works in: the open one, else the one used last; with none at all the person is told to start a
+// chat, in words the frame shows.
+async function bridgeProject() {
+  if (state.open) return;
+  const last = remembered().find((p) => !p.agent);
+  if (!last) throw Object.assign(new Error("Start a chat first: an agent works in a chat's project, and there is none yet."), { code: "bridge.agent" });
+  await choose(last.id);
+  if (!state.open) throw Object.assign(new Error(`The project ${readableName(last)} did not open, so there is nothing for an agent to work in.`), { code: "bridge.agent" });
+}
+async function connectBridge(port) {
+  await bridgeProject();
+  await bridgeOf().connect(port, {
     approve: async (fp) => {
       const answer = await askFrame("pair", { name: "An agent on this computer", fingerprint: String(fp) });
       // Control and "without asking" are only ever the person's ticks on that card; anything else is no.
       return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed, controls: answer.controls === true, unasked: answer.unasked === true } : null;
     },
-    // The card is told what "Always allow" would keep (its words, as scope), or once: true when it may not be offered;
-    // the rules themselves are kept by the tab on the pairing (agent-mcp.mjs), never by the frame.
-    confirm: async (fp, call) => {
-      const always = Array.isArray(call?.always) && call.always.length > 0;
-      const answer = await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSentence(call), ...(always ? { scope: scopeOf(call.always) } : { once: true }) });
-      return answer.ok === true ? { ok: true, always: always && answer.always === true } : false;
-    },
+    confirm: bridgeConfirm,
   });
+}
+// After a reload the agent the person paired is connected again with no press: keep() dials the remembered pairing
+// (and again, with backoff, whenever the link ends) and never asks; a key not paired is refused with no card. It gives
+// false when nothing is remembered. The project it works in is opened only when there is a pairing to keep.
+async function keepBridge() {
+  await library();
+  const link = bridgeOf();
+  if (typeof link.keep !== "function") return false;
+  if (!link.keep(undefined, { confirm: bridgeConfirm })) return false;
+  await bridgeProject().catch(() => {});
+  return true;
 }
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
@@ -1221,3 +1239,5 @@ if (linked) {
 shown();
 // The library is opened ahead, so the first message does not wait for it.
 library().then(() => { if (!linked) say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));
+// In the frame, a pairing the person made before this load is connected again.
+if (FRAMED) keepBridge().catch(() => {});
