@@ -13,6 +13,9 @@ import { WebContainer } from "./api.mjs";
 import { decodeProject, PROTOCOL, UI_THEMES, UI_VIEWS } from "./sdk.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { rootOf, staticServerCode } from "./static-server.mjs";
+import { parseSource } from "./github.mjs";
+import { saved, unlockedHere } from "./account.mjs";
+import { freshOf, previewName, sourceSpace } from "./space-source.mjs";
 
 const params = new URLSearchParams(location.search);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -128,7 +131,21 @@ async function start(project, { github = null } = {}) {
   // on macOS and Linux, http://hologram.<name>.localhost on Windows and Android (desktop-tauri's hosts rule).
   if (!zones.length && location.protocol === "hologram:" && location.hostname === "localhost") zones = [{ zone: "localhost", scheme: "hologram" }];
   if (!zones.length && location.protocol === "http:" && location.host === "hologram.localhost") zones = [{ zone: "localhost", scheme: "http", prefix: "hologram." }];
-  container = await WebContainer.boot(zones.length ? { preview: { zones } } : {});
+  // A repository's previews are named by its space (space-source.mjs): the source and the person signed in here (the
+  // session the shell already holds; none is a guest), never by its files. Inside the desktop app the name is opened
+  // first by the app's own list (window.hologramNames), which refuses any name it was not asked to open.
+  let space = null;
+  if (github) {
+    const { owner, repo } = parseSource(github);
+    const person = unlockedHere() ? String(saved()?.prism ?? "") || null : null, source = `github:${owner}/${repo}`.toLowerCase();
+    space = { ...sourceSpace({ source, person, fresh: freshOf(source, person) }), source, person };
+    if (zones.length && globalThis.hologramNames?.open) {
+      const name = `${space.name}--space`;
+      await globalThis.hologramNames.open({ name });
+      addEventListener("pagehide", () => { globalThis.hologramNames.close?.({ name })?.catch?.(() => {}); }, { once: true });
+    }
+  }
+  container = await WebContainer.boot(zones.length ? { preview: space ? { zones, name: (part) => previewName(space.name, part) } : { zones } } : {});
   container.on("error", ({ message }) => say(`\n${message}\n`));
   container.on("server-ready", (port, url) => { ui.server = { port, url }; status.textContent = `server on port ${port}`; describePreview(); });
   container.on("port", (port, type) => { if (type === "close" && ui.server?.port === port) { ui.server = null; status.textContent = "server stopped"; } });
@@ -138,7 +155,8 @@ async function start(project, { github = null } = {}) {
     const report = await container.holospace.importGitHub(github);
     title.textContent = `${report.owner}/${report.repo}`;
     project = { title: title.textContent, template: "node", files: {} };
-    if (report.kappa) say(`κ ${report.kappa}\n`);
+    if (space) say(`space ${space.label} (${space.source}, ${space.person ? "signed in" : "guest"})\n`);
+    if (report.content) say(`content ${report.content}\n`);
     say(`imported ${report.files} files of ${report.owner}/${report.repo} at ${report.via === "jsdelivr" ? `${report.commit}, read from jsDelivr (GitHub's hourly limit is used up)` : report.commit.slice(0, 7)}\n`);
   } else {
     title.textContent = project.title || "Holospace project";

@@ -220,3 +220,4 @@ static-server.mjs
 catalog.lex.tex
 surface-render.mjs
 surface.mjs
+space-source.mjs

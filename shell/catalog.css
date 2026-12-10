@@ -17,7 +17,7 @@ html, body { margin: 0; background: var(--ground); }
 :root[data-framed] [data-surface-id="gh-title"] { visibility: hidden; }
 #gh-field { grid-column: 2; width: 61.8%; min-width: 233px; height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
 #gh-field::placeholder { color: var(--faint); }
-#gh-field:focus-visible, #root button:focus-visible, .gc-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#gh-field:focus-visible, #root button:focus-visible, .gc-close:focus-visible, .gc-clean:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* the side list */
 [data-surface-id="gh-side"] { grid-column: 1; position: sticky; top: 21px; max-height: calc(100vh - 42px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }
@@ -68,6 +68,8 @@ html, body { margin: 0; background: var(--ground); }
 .gc-stage { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 34px 1fr; background: #0c0d10; color: #f4f5f7; font: 13px/1.618 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
 .gc-stage[hidden] { display: none; }
 .gc-bar { display: flex; gap: 13px; align-items: center; justify-content: space-between; padding: 0 13px; border-bottom: 1px solid #1f232a; }
+.gc-ends { display: flex; gap: 8px; }
+.gc-clean { height: 21px; padding: 0 13px; border: 1px solid #353b45; border-radius: 5px; background: transparent; color: inherit; font: 600 13px/21px Inter, system-ui, sans-serif; cursor: pointer; }
 .gc-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gc-close { height: 21px; padding: 0 13px; border: 0; border-radius: 5px; background: #1f232a; color: inherit; font: 600 13px/21px Inter, system-ui, sans-serif; cursor: pointer; }
 .gc-app { width: 100%; height: 100%; border: 0; background: #fff; }

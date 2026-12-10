@@ -30,20 +30,22 @@ const HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade",
  * `script()` gives { scriptSrc, type, defer, async } or null; `errors()` "none" | "exceptions" | "all".
  * `onPassedOver(zone, error)` hears each zone passed over, and why. Gives { open(port) -> url, close(port), urlOf(port), previewIdOf(port), isPreviewOrigin(origin) }.
  */
-export function createPreviewHost({ zones, fetchPort, connectPort = null, script = () => null, errors = () => "none", onPassedOver = () => {}, id = random(), document: doc = globalThis.document, timeout = 10000 }) {
+export function createPreviewHost({ zones, fetchPort, connectPort = null, script = () => null, errors = () => "none", onPassedOver = () => {}, id = random(), nameOf = null, document: doc = globalThis.document, timeout = 10000 }) {
   const list = (zones ?? []).map((z) => (typeof z === "string" ? { zone: z, scheme: /^localhost(:\d+)?$/.test(z) ? "http" : "https" } : { scheme: "https", ...z }));
   if (list.length === 0) throw failure("preview.zone", "no preview zone is given");
   const checked = new Map(); // zone -> Promise<true> once its files hash to the pins
   const relays = new Map(); // port -> { frame, url, zone }
   const originOf = ({ zone, scheme, prefix = "" }, name) => `${scheme}://${prefix}${name}.${zone}`;
   const idNow = () => String(typeof id === "function" ? id() : id);
+  // A preview's name for a part (a port, or "check"): `nameOf(part)` when given (space-source.mjs previewName), else <id>--<part>.
+  const named = (part) => (typeof nameOf === "function" ? String(nameOf(part)) : `${idNow()}--${part}`);
 
   // A zone's files, held to the pins: fetched from one of its addresses, each hashed.
   const check = (z) => {
     const key = `${z.scheme}://${z.prefix ?? ""}${z.zone}`;
     if (!checked.has(key)) {
       checked.set(key, (async () => {
-        const base = originOf(z, `${idNow()}--check`);
+        const base = originOf(z, named("check"));
         await Promise.all(Object.entries(MANIFEST).filter(([path]) => path !== "/index.html").map(async ([path, pin]) => {
           const response = await fetch(`${base}${path}`, { cache: "no-cache", signal: AbortSignal.timeout(timeout) });
           if (!response.ok) throw failure("preview.zone", `${key}${path} answered ${response.status}`);
@@ -149,7 +151,7 @@ export function createPreviewHost({ zones, fetchPort, connectPort = null, script
     };
   }
 
-  const previewIdOf = (port) => `${idNow()}--${port}`;
+  const previewIdOf = (port) => named(port);
   function inject(html, port) {
     const tags = [`<script type="module" src="/__holospace/preview.mjs?id=${encodeURIComponent(previewIdOf(port))}&port=${port}&errors=${encodeURIComponent(errors())}"></script>`];
     const own = script();

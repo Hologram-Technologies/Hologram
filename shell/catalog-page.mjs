@@ -8,6 +8,8 @@
 // frame over this one: that page imports the files, holds each to its git id, and runs them. Nothing GitHub sends is
 // used as markup.
 import { readSurface } from "./surface.mjs";
+import { saved, unlockedHere } from "./account.mjs";
+import { startClean } from "./space-source.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { FIRST, shelvesOf, filtersOf, withFilters, below, recordOf, addressOf, wordsQuery, questionOf, runOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
 
@@ -58,9 +60,9 @@ more.hidden = true;
 addEventListener("visibilitychange", async () => { if (document.hidden) return; try { const text = await read(); if (text !== modelText) draw(text); } catch { /* as drawn */ } });
 
 // The running app: the shell's project page for that repository, in a frame of this origin over the catalogue.
-const stage = el("div", "gc-stage"), bar = el("div", "gc-bar"), name = el("span", "gc-name"), close = el("button", "gc-close", "Close"), app = el("iframe", "gc-app");
+const stage = el("div", "gc-stage"), bar = el("div", "gc-bar"), name = el("span", "gc-name"), close = el("button", "gc-close", "Close"), clean = el("button", "gc-clean", "Start clean"), app = el("iframe", "gc-app");
 stage.hidden = true; stage.setAttribute("role", "dialog"); stage.setAttribute("aria-modal", "true"); close.type = "button"; app.title = "App"; app.referrerPolicy = "no-referrer";
-bar.append(name, close); stage.append(bar, app); document.body.append(stage);
+const ends = el("span", "gc-ends"); clean.type = "button"; clean.title = "Open this repository in a new, empty space: what it stored before stays in the old one"; ends.append(clean, close); bar.append(name, ends); stage.append(bar, app); document.body.append(stage);
 let back = null;
 const shut = () => { if (stage.hidden) return; stage.hidden = true; app.src = "about:blank"; (back ?? field).focus(); };
 function open(row, from) {
@@ -69,6 +71,8 @@ function open(row, from) {
   back = from ?? null; name.textContent = address; app.src = to; stage.hidden = false; remember(row); from?.classList.add("is-held"); stat.opens.push({ address, at: to, ms: Math.round(performance.now() - t0) }); close.focus(); return true;
 }
 close.addEventListener("click", shut);
+// "Start clean": the next space for this repository and this person is a new one (space-source.mjs), and the app opens in it.
+clean.addEventListener("click", () => { const address = name.textContent, at = app.src; if (!addressOf(address) || !at) return; startClean(`github:${address}`, unlockedHere() ? String(saved()?.prism ?? "") || null : null); app.src = "about:blank"; requestAnimationFrame(() => { app.src = at; }); stat.cleans = (stat.cleans ?? 0) + 1; });
 addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); else if (e.key === "/" && document.activeElement !== field && stage.hidden) { e.preventDefault(); field.focus(); } });
 
 function card(r, held) {
