@@ -120,7 +120,7 @@ if (FRAMED) $("chat").addEventListener("load", () => {
   const thread = $("chat").contentDocument?.querySelector(".thread");
   if (!thread) return;
   let was = null;
-  const tell = () => { const some = thread.childElementCount > 0; document.documentElement.classList.toggle("chatting", some); if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
+  const tell = () => { const some = thread.childElementCount > 0; document.documentElement.classList.toggle("chatting", some); if (phone) showPhone(); if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
   new MutationObserver(tell).observe(thread, { childList: true });
   retell = () => { was = null; tell(); };
   tell();
@@ -135,7 +135,9 @@ function showPhone() {
   document.documentElement.classList.toggle("phone", phone);
   const inner = $("chat").contentDocument?.documentElement;
   inner?.classList.toggle("phone", phone);
-  const top = phone ? phoneOver() : overTop;
+  // The header's height is measured only while it is drawn; until then the chat keeps its own phone default (56px).
+  const drawn = phone && getComputedStyle($("phone-head")).display !== "none";
+  const top = drawn ? phoneOver() : phone ? null : overTop;
   if (top) inner?.style.setProperty("--chat-over-top", top); else inner?.style.removeProperty("--chat-over-top");
 }
 if (FRAMED) $("chat").addEventListener("load", showPhone);
