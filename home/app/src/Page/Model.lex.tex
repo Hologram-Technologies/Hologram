@@ -719,7 +719,7 @@ definition{
   name: homeColumns,
   parameters: [width : Nat],
   result: Nat,
-  body: (if (width <? 640) then 4 else (if (width <? 1024) then 8 else 18)),
+  body: (if (width <? 640) then 4 else (if (width <? 860) then 8 else 18)),
   executable: true
 }
 
@@ -727,7 +727,7 @@ definition{
   name: railSpan,
   parameters: [width : Nat],
   result: Nat,
-  body: (if (width <? 1024) then 4 else 5),
+  body: (if (width <? 860) then 4 else 5),
   executable: true
 }
 
@@ -735,7 +735,7 @@ definition{
   name: centreSpan,
   parameters: [width : Nat],
   result: Nat,
-  body: (if (width <? 640) then 4 else (if (width <? 1024) then 8 else 8)),
+  body: (if (width <? 640) then 4 else (if (width <? 860) then 8 else 8)),
   executable: true
 }
 
@@ -1004,7 +1004,7 @@ definition{
   body: (match state | Desk.desk chosen clock query lead opened =>
     (ctor Node.box 0 0 0
       (cons (ctor Node.box 1 0 0 (topBar framed clock (finder query (entries chosen query names stream))))
-      (if (width <? 1024) then (cons (ctor Node.box 20 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (cons (ctor Node.box 21 0 0 (briefItems briefs)) (cons (ctor Node.box 2 (homeColumns width) 0 (if (width <? 1024) then (cons (centre width chosen clock query lead names top strip stream) (cons (leftRail width chosen names trending) (cons (weatherRail width place days) (nil Node)))) else (cons (leftRail width chosen names trending) (cons (centre width chosen clock query lead names top strip stream) (cons (weatherRail width place days) (nil Node)))))) (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from items read live from their sources. Each headline links to its source.") (nil Node))) (nil Node))))) else (cons (ctor Node.box 21 0 0 (briefItems briefs)) (cons (ctor Node.box 2 (homeColumns width) 0 (if (width <? 1024) then (cons (centre width chosen clock query lead names top strip stream) (cons (leftRail width chosen names trending) (cons (weatherRail width place days) (nil Node)))) else (cons (leftRail width chosen names trending) (cons (centre width chosen clock query lead names top strip stream) (cons (weatherRail width place days) (nil Node)))))) (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from items read live from their sources. Each headline links to its source.") (nil Node))) (nil Node)))))))),
+      (if (width <? 860) then (cons (ctor Node.box 20 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (cons (ctor Node.box 21 0 0 (briefItems briefs)) (cons (ctor Node.box 2 (homeColumns width) 0 (if (width <? 860) then (cons (centre width chosen clock query lead names top strip stream) (cons (leftRail width chosen names trending) (cons (weatherRail width place days) (nil Node)))) else (cons (leftRail width chosen names trending) (cons (centre width chosen clock query lead names top strip stream) (cons (weatherRail width place days) (nil Node)))))) (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from items read live from their sources. Each headline links to its source.") (nil Node))) (nil Node))))) else (cons (ctor Node.box 21 0 0 (briefItems briefs)) (cons (ctor Node.box 2 (homeColumns width) 0 (if (width <? 860) then (cons (centre width chosen clock query lead names top strip stream) (cons (leftRail width chosen names trending) (cons (weatherRail width place days) (nil Node)))) else (cons (leftRail width chosen names trending) (cons (centre width chosen clock query lead names top strip stream) (cons (weatherRail width place days) (nil Node)))))) (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "This page is a value computed by a LexLean model from items read live from their sources. Each headline links to its source.") (nil Node))) (nil Node)))))))),
   executable: true
 }
 
@@ -1082,7 +1082,7 @@ theorem{
 theorem{
   name: the_three_home_columns_fill_a_wide_row_exactly,
   parameters: [width : Nat],
-  statement: (((width <? 1024) || ((((railSpan width) + (centreSpan width)) + (railSpan width)) =? (homeColumns width))) = true),
+  statement: (((width <? 860) || ((((railSpan width) + (centreSpan width)) + (railSpan width)) =? (homeColumns width))) = true),
   proof: linear_arithmetic{definitions: [centreSpan, homeColumns, railSpan]},
   axioms: [Quot.sound, propext]
 }
@@ -1098,7 +1098,7 @@ theorem{
 theorem{
   name: on_a_wide_page_the_centre_is_to_a_rail_as_eight_is_to_five,
   parameters: [width : Nat],
-  statement: (((width <? 1024) || (((centreSpan width) =? 8) && ((railSpan width) =? 5))) = true),
+  statement: (((width <? 860) || (((centreSpan width) =? 8) && ((railSpan width) =? 5))) = true),
   proof: linear_arithmetic{definitions: [centreSpan, railSpan]},
   axioms: [Quot.sound, propext]
 }
