@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' blob: https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -520,7 +520,10 @@
   .pbtn { height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line); background: transparent; color: var(--t); font: inherit; font-weight: 500; cursor: pointer; }
   .pbtn.primary { background: var(--t); color: var(--g0); border-color: transparent; }
   html[data-size="1"] #bridgecards { left: 8px; right: 8px; bottom: calc(var(--safe-b) + 8px); width: auto; }
-  html[data-size="1"] #app { grid-template-rows: calc(var(--head) + var(--safe-t)) minmax(0, 1fr); padding-bottom: calc(var(--nav) + var(--safe-b)); }
+  /* The keyboard: where it covers the bottom of the screen (--kb, from window-frame-phone.mjs, 0 where the system already
+     shrinks the page), the app stops above it, so the chat's box rides on the keyboard as in Messages; the home
+     indicator's room is then under the keyboard and not added again. */
+  html[data-size="1"] #app { grid-template-rows: calc(var(--head) + var(--safe-t)) minmax(0, 1fr); padding-bottom: max(calc(var(--nav) + var(--safe-b)), var(--kb, 0px)); }
   html[data-size="1"] #strip { padding: var(--safe-t) max(var(--px-spaceb), env(safe-area-inset-right, 0px)) 0 max(var(--px-spaceb), env(safe-area-inset-left, 0px)); background: var(--g) !important; border-bottom: 1px solid var(--line); }
   html[data-size="1"] #strip::before, html[data-size="1"] #strip::after { display: none !important; }
   html[data-size="1"] #backbtn { width: var(--tap); height: var(--tap); }

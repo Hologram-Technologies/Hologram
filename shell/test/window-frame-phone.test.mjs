@@ -34,3 +34,13 @@ test("the page reads the size class after the view's lists, and a view without o
   assert.equal(typeof withSize.view.size, "number");
   assert.equal(without.view.size, 0);
 });
+
+test("on a phone the chat's box rides on the keyboard: the app ends above what the keyboard covers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../window-frame.html", import.meta.url), "utf8");
+  const feel = await readFile(new URL("../window-frame-phone.mjs", import.meta.url), "utf8");
+  assert.match(html, /<meta name="viewport" content="[^"]*interactive-widget=resizes-content/, "a browser that can shrink the page for the keyboard does");
+  assert.match(html, /html\[data-size="1"\] #app \{[^}]*padding-bottom: max\(calc\(var\(--nav\) \+ var\(--safe-b\)\), var\(--kb, 0px\)\)/, "the app stops above the keyboard, the home indicator's room not added again");
+  assert.match(feel, /visualViewport/, "where only the seen part shrinks (iOS), it is measured");
+  assert.match(feel, /setProperty\("--kb"/, "and handed to the CSS");
+});

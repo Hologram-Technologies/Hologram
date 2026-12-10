@@ -12858,6 +12858,28 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
     if (!open2 || e.touches.length !== 1 || !open2.contains(e.target) || open2.scrollTop > 0) return;
     pull = { y: e.touches[0].clientY, at: performance.now(), dy: 0, sheet: open2, live: false, tile: true };
   }, { passive: true });
+  const vv = globalThis.visualViewport;
+  if (vv) {
+    const html = document.documentElement;
+    let kbWas = -1;
+    const keyboard = () => {
+      const kb = was.compact ? Math.max(0, Math.round(innerHeight - vv.height)) : 0;
+      const up = kb > 80;
+      if (up && (scrollY || document.scrollingElement?.scrollTop)) scrollTo(0, 0);
+      const k = up ? kb : 0;
+      if (k === kbWas) return;
+      kbWas = k;
+      if (k) {
+        html.style.setProperty("--kb", `${k}px`);
+        html.setAttribute("data-kb", "");
+      } else {
+        html.style.removeProperty("--kb");
+        html.removeAttribute("data-kb");
+      }
+    };
+    vv.addEventListener("resize", keyboard);
+    vv.addEventListener("scroll", keyboard);
+  }
   function drawnAll(at) {
     drawn(at);
     if (!at.compact) lower();

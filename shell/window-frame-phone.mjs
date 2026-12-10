@@ -165,6 +165,28 @@ export function phoneFeel({ root, list, main, back, close, canBack }) {
     pull = { y: e.touches[0].clientY, at: performance.now(), dy: 0, sheet: open, live: false, tile: true };
   }, { passive: true });
 
+  // The keyboard. Where the system shrinks the page for it (Android's WebView, a browser that resizes content) the
+  // layout already ends above it. Where it only shrinks what is seen (iOS), the page would slide up under the frame's
+  // top; instead the part it covers is measured and given to the CSS as --kb, the app ends above it, and the slide is
+  // undone, so the chat's box rides on the keyboard and the header stays put.
+  const vv = globalThis.visualViewport;
+  if (vv) {
+    const html = document.documentElement;
+    let kbWas = -1;
+    const keyboard = () => {
+      const kb = was.compact ? Math.max(0, Math.round(innerHeight - vv.height)) : 0;
+      const up = kb > 80;
+      if (up && (scrollY || document.scrollingElement?.scrollTop)) scrollTo(0, 0);
+      const k = up ? kb : 0;
+      if (k === kbWas) return;
+      kbWas = k;
+      if (k) { html.style.setProperty("--kb", `${k}px`); html.setAttribute("data-kb", ""); }
+      else { html.style.removeProperty("--kb"); html.removeAttribute("data-kb"); }
+    };
+    vv.addEventListener("resize", keyboard);
+    vv.addEventListener("scroll", keyboard);
+  }
+
   function drawnAll(at) { drawn(at); if (!at.compact) lower(); requestAnimationFrame(markCut); }
   return { drawn: drawnAll };
 }
