@@ -110,7 +110,11 @@ for (const name of BROWSERS) for (const project of PROJECTS) {
       if (!WHOLE) await run("enter", `cd ${project}`);
       // MEASURE_EXTRA: lines typed as they are, joined by ;; (each timed), in place of the rest.
       const EXTRA = (process.env.MEASURE_EXTRA ?? "").split(";;").map((l) => l.trim()).filter(Boolean);
-      for (const line of EXTRA) await run("extra", line);
+      for (const line of EXTRA) {
+        const hold = /^hold (\d+)( small)?$/.exec(line);
+        if (hold) { say(`holding more wasm memories in the page: ${await page.evaluate(([n, small]) => { globalThis.__held ??= []; let made = 0, why = ""; try { for (let i = 0; i < n; i += 1) { globalThis.__held.push(new WebAssembly.Memory(small ? { initial: 1, maximum: 16 } : { initial: 1, maximum: 65536 })); made += 1; } } catch (e) { why = ` (${String(e).slice(0, 80)})`; } return `${made} made${why}, ${globalThis.__held.length} held`; }, [Number(hold[1]), Boolean(hold[2])])}`); continue; }
+        await run("extra", line);
+      }
       const ROUNDS = EXTRA.length ? -1 : Number(process.env.MEASURE_ROUNDS ?? 0);
       if (ROUNDS < 0) { /* extra lines only */ } else if (ROUNDS > 0) await run("cold", WHOLE ? `check ${project} --json` : "check --json");
       else {
