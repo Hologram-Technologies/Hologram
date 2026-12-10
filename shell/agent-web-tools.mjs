@@ -194,7 +194,7 @@ export function withWebTools(tools, { web, names = null, hands = null, granted =
       }
       if (c.name === "web.patch") return { id: c.id, name: c.name, answer: "ok", result: await web.patch(Array.isArray(input.patches) ? input.patches : []) };
       // Each redirect of a page Q opens is judged by the person's grant before it is followed (web-page.mjs webFetch).
-      const read = c.name === "web.open" ? await web.open(typed, { hop: (h) => runOf(caller) === "everything" || isGranted(String(h).toLowerCase()) }) : await web.read();
+      const read = c.name === "web.open" ? await web.open(typed, { hop: (h) => runOf(caller) === "everything" || isGranted(String(h).toLowerCase()), pub: (h) => runOf(caller) === "everything" && !isGranted(String(h).toLowerCase()) }) : await web.read();
       // The page as it was reached, not as it was asked for: a granted site that redirects to one not granted is
       // refused here, and its text is not given back (the request to the other site has already been made).
       if (c.name === "web.read") { const stop = browser("read", onPage(read?.url)); if (stop) return stop; }

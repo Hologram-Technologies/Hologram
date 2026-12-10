@@ -8,7 +8,7 @@ function setup({ mode = "everything", granted = ["example.org"], tainted = false
   const session = { tainted };
   const base = { list: () => [{ name: "read_file" }], call: async (calls) => calls.map((c) => ({ id: c.id, name: c.name, answer: "ok", result: "theirs" })), taintBy: async () => { session.tainted = true; }, session };
   const web = {
-    open: async (url) => { asked.push(["open", url]); return { url, title: "Example", label: "blake3:ab", page: "w2 heading: Example" }; },
+    open: async (url, o = {}) => { const host = String(url).replace(/^https?:\/\//, "").split("/")[0]; asked.push(["open", url, o.pub?.(host) === true]); const to = /^https?:/.test(url) ? url : `https://${url}/`; return { url: to, title: "Example", label: "blake3:ab", page: "w2 heading: Example" }; },
     read: async () => ({ url: "https://example.org/", label: "blake3:ab", page: "w2 heading: Example" }),
     patch: async (patches) => { asked.push(["patch", patches]); return { rewrites: 1 }; },
   };
@@ -27,22 +27,33 @@ test("a granted host is opened and read as untrusted, and reading taints the ses
   const [open] = await tools.call([{ id: "a", name: "web.open", input: { url: "https://example.org/docs" } }], caller());
   assert.equal(open.answer, "ok");
   assert.equal(open.result.untrusted, true);
-  assert.deepEqual(asked, [["open", "https://example.org/docs"]]);
+  assert.deepEqual(asked, [["open", "https://example.org/docs", false]], "a granted site is not a public read");
   assert.equal(session.tainted, true);
   const [other] = await tools.call([{ id: "b", name: "read_file", input: {} }], caller());
   assert.equal(other.result, "theirs", "the agent's own tools still answer");
 });
 
-test("a host nobody granted is refused, saying how to grant it; after a read, a navigation asks", async () => {
-  const { tools, caller } = setup();
+test("below Own a host nobody granted is refused, saying how to grant it; after a read, a navigation asks", async () => {
+  const { tools, caller } = setup({ mode: "auto" });
   const [no] = await tools.call([{ id: "a", name: "web.open", input: { url: "evil.example.com" } }], caller());
   assert.equal(no.answer, "refuse");
   assert.match(no.result.why, /evil\.example\.com is not a host the person granted/);
-  const tainted = setup({ tainted: true });
+  const tainted = setup({ mode: "auto", tainted: true });
   const [ask] = await tainted.tools.call([{ id: "c", name: "web.open", input: { url: "https://example.org/" } }], tainted.caller());
   assert.equal(ask.answer, "ask");
   const [yes] = await tainted.tools.call([{ id: "c", name: "web.open", input: { url: "https://example.org/" } }], tainted.caller("network", ["c"]));
   assert.equal(yes.answer, "ok", "the person's yes runs it");
+});
+
+test("at Own a host nobody granted is a public read: opened with none of the person's sign-ins; after untrusted text it asks", async () => {
+  const own = setup({ mode: "everything" });
+  const [go] = await own.tools.call([{ id: "a", name: "web.open", input: { url: "elsewhere.example" } }], own.caller());
+  assert.equal(go.answer, "ok");
+  assert.equal(go.result.untrusted, true);
+  assert.deepEqual(own.asked, [["open", "elsewhere.example", true]], "read as a public read, not through the person's view");
+  assert.equal(own.session.tainted, true);
+  const [ask] = await own.tools.call([{ id: "b", name: "web.open", input: { url: "another.example" } }], own.caller());
+  assert.equal(ask.answer, "ask", "an open of a site not granted, after untrusted text, is the person's to allow");
 });
 
 test("the person's limits come first: read-only cannot rewrite, write cannot reach the network, manual mode asks", async () => {
@@ -55,7 +66,7 @@ test("the person's limits come first: read-only cannot rewrite, write cannot rea
   assert.deepEqual(patched.result, { rewrites: 1 });
 });
 
-test("browser_snapshot, browser_click and browser_type: Playwright's names, the screen in front, a link followed only where granted", async () => {
+test("browser_snapshot, browser_click and browser_type: Playwright's names, the screen in front, below Own a link followed only where granted", async () => {
   const acted = [];
   const hands = {
     snapshot: async () => ({ snapshot: "blake3:s1", kind: "web page", yaml: '- link "Docs" [url=https://example.org/docs] [ref=w3]\n- link "Away" [url=https://evil.example.com/] [ref=w4]\n- textbox "Search" [ref=w5]' }),
@@ -63,7 +74,7 @@ test("browser_snapshot, browser_click and browser_type: Playwright's names, the 
   };
   const session = { tainted: false };
   const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
-  const tools = withWebTools(base, { web: {}, hands, granted: () => ["example.org"], mode: () => "everything" });
+  const tools = withWebTools(base, { web: {}, hands, granted: () => ["example.org"], mode: () => "auto" });
   const caller = { allowed: "network", scope: "all", consent: new Set() };
   const [seen] = await tools.call([{ id: "a", name: "browser_snapshot", input: {} }], caller);
   assert.equal(seen.result.untrusted, true, "a web page's text is untrusted");
@@ -76,6 +87,11 @@ test("browser_snapshot, browser_click and browser_type: Playwright's names, the 
   const [typed] = await tools.call([{ id: "d", name: "browser_type", input: { snapshot: "blake3:s1", ref: "w5", text: "lean" } }], caller);
   assert.equal(typed.result.snapshot, "blake3:s2");
   assert.deepEqual(acted, [{ snapshot: "blake3:s1", ref: "w3", act: "click", value: undefined }, { snapshot: "blake3:s1", ref: "w5", act: "type", value: "lean" }]);
+  // At Own a link to a site not granted is followed as a public read (a click on the granted page it is on)
+  const own = withWebTools(base, { web: {}, hands, granted: () => ["example.org"], mode: () => "everything" });
+  session.tainted = false;
+  const [away2] = await own.call([{ id: "e", name: "browser_click", input: { snapshot: "blake3:s1", ref: "w4" } }], caller);
+  assert.equal(away2.answer, "ok", "at Own a link to a site not granted is followed");
 });
 
 // web.ask: the names page in the Browser tab, asked as the person would ask it.
@@ -187,6 +203,7 @@ test("a paired caller is judged in its own run mode: at Own with asking off a re
   assert.equal((await manual.tools.call([{ id: "a", name: "web.read", input: {} }], own))[0].answer, "ok");
   assert.equal((await manual.tools.call([{ id: "b", name: "web.read", input: {} }], { ...own, mode: undefined }))[0].answer, "ask");
   assert.equal((await manual.tools.call([{ id: "c", name: "web.read", input: {} }], { ...own, mode: "nonsense" }))[0].answer, "ask");
-  // still: a host nobody granted is refused, whatever the mode
-  assert.equal((await manual.tools.call([{ id: "d", name: "web.open", input: { url: "elsewhere.example" } }], own))[0].answer, "refuse");
+  // a host nobody granted, after those reads: at Own it is the person's to allow; below Own it is refused
+  assert.equal((await manual.tools.call([{ id: "d", name: "web.open", input: { url: "elsewhere.example" } }], own))[0].answer, "ask");
+  assert.equal((await manual.tools.call([{ id: "e", name: "web.open", input: { url: "elsewhere.example" } }], { ...own, mode: "auto" }))[0].answer, "refuse");
 });

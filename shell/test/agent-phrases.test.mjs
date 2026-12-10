@@ -47,7 +47,7 @@ test("never taught: typing, downloads, uploads, clicks, an address as the words,
 });
 
 // Through a real session: the model is never asked for a matched phrase, and the call goes through the Browser's judge.
-async function session({ inView = true, taught = [], granted = ["example.org"] } = {}) {
+async function session({ inView = true, taught = [], granted = ["example.org"], mode = "everything" } = {}) {
   const store = openStore(memoryBacking(new Map()), kernels);
   const live = createVfs();
   live.fs.mkdir("/workspace", { recursive: true });
@@ -57,7 +57,7 @@ async function session({ inView = true, taught = [], granted = ["example.org"] }
   await vault.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test" });
   const opened = [];
   const web = { open: async (url) => { opened.push(url); return { url, title: "t", label: "blake3:aa", page: "w1 text" }; }, read: async () => ({ url: "https://example.org/", page: "w1 text" }) };
-  const tools = withWebTools(agentTools({ kernels, branch, store }), { web, granted: () => granted, mode: () => "everything" });
+  const tools = withWebTools(agentTools({ kernels, branch, store }), { web, granted: () => granted, mode: () => mode });
   const book = phraseBook(taught);
   const ai = agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "phrases", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } }, settings: { allowed: "network", browserInView: () => inView, phrases: () => book } });
   return { ai, opened, models: () => asked };
@@ -75,12 +75,20 @@ test("a matched phrase runs as one tool call, marked as the person's words, and 
   assert.equal(k.models(), 0, "no model call");
 });
 
-test("a site not granted is refused and said; nothing more is tried, no model", async () => {
-  const k = await session();
+test("below Own a site not granted is refused and said; nothing more is tried, no model", async () => {
+  const k = await session({ mode: "auto" });
   const done = await k.ai.run("open elsewhere.example.net");
   assert.equal(done.calls[0].answer, "refuse");
   assert.match(done.answer, /^Not done from your words "open elsewhere\.example\.net": elsewhere\.example\.net is not a host the person granted/);
   assert.deepEqual(k.opened, []);
+  assert.equal(k.models(), 0);
+});
+
+test("at Own a site not granted is opened from words as a public read, no model", async () => {
+  const k = await session();
+  const done = await k.ai.run("open elsewhere.example.net");
+  assert.equal(done.calls[0].answer, "ok");
+  assert.equal(k.opened.length, 1);
   assert.equal(k.models(), 0);
 });
 
