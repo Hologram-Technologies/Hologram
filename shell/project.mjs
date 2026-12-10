@@ -134,7 +134,7 @@ async function start(project, { github = null } = {}) {
     const report = await container.holospace.importGitHub(github);
     title.textContent = `${report.owner}/${report.repo}`;
     project = { title: title.textContent, template: "node", files: {} };
-    say(`imported ${report.files} files of ${report.owner}/${report.repo} at ${report.commit.slice(0, 7)}\n`);
+    say(`imported ${report.files} files of ${report.owner}/${report.repo} at ${report.via === "jsdelivr" ? `${report.commit}, read from jsDelivr (GitHub's hourly limit is used up)` : report.commit.slice(0, 7)}\n`);
   } else {
     title.textContent = project.title || "Holospace project";
     await container.mount(asTree(project.files));

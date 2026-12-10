@@ -297,8 +297,8 @@ export class WebContainer {
         this.#vfs.fs.mkdir(base, { recursive: true });
         await this.mount(tree, { mountPoint: into });
         for (const [file, , mode] of read.files) if (mode === 0o755) { try { this.#vfs.fs.chmod(`${base}/${file}`, 0o755); } catch { /* left as written */ } }
-        const { owner, repo, ref: named, commit, fetched, fromStore, skipped, bytes, ms } = read;
-        return { owner, repo, ref: named, commit, files: read.files.length + read.links.length, fetched, fromStore, skipped, bytes, ms };
+        const { owner, repo, ref: named, commit, via = "github", fetched, fromStore, skipped, bytes, ms } = read;
+        return { owner, repo, ref: named, commit, via, files: read.files.length + read.links.length, fetched, fromStore, skipped, bytes, ms };
       },
       /** The ports listened on in this container now. */
       ports: () => this.#network.ports(),
