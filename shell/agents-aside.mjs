@@ -434,7 +434,23 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       kept = { frame };
       WORDS.set(tab.id, kept);
     }
-    return el("div", { class: "aside-preview aside-words" }, kept.frame);
+    const holder = el("div", { class: "aside-preview aside-words" }, kept.frame);
+    // The home page always in its wide layout (side columns, film in the middle): in a tab narrower than the width that
+    // layout needs, the page is laid out at that width and drawn scaled to fit.
+    kept.fit?.disconnect();
+    kept.fit = new ResizeObserver(() => fitHome(holder, kept.frame));
+    kept.fit.observe(holder);
+    return holder;
+  }
+  const HOME_WIDE = 1200;
+  function fitHome(holder, frame) {
+    const w = holder.clientWidth, h = holder.clientHeight;
+    if (!w || !h) return;
+    const wide = w < HOME_WIDE, k = wide ? w / HOME_WIDE : 1;
+    holder.classList.toggle("wide", wide);
+    frame.style.width = wide ? `${HOME_WIDE}px` : "";
+    frame.style.height = wide ? `${Math.ceil(h / k)}px` : "";
+    frame.style.transform = wide ? `scale(${k})` : "";
   }
   globalThis.addEventListener("message", (event) => {
     const m = event.data;
