@@ -151,6 +151,7 @@ All of it is in `assemble.mjs`: style appended to the page's own, and the change
 - While the pointer is on a message a bar shows react, reply, reply in thread and more. The thread opens in the side panel the client already had. Never shown on touch.
 - Ctrl+K opens the client's finder as one wide overlay with the keys that work in it. Chats with something unread are listed first; that ordering was not tried with an unread chat.
 - An Activity row lists the conversations that wait on you (an invitation, unread messages, new replies in a thread), from counts the page already keeps. It was seen only when empty.
+- The settings list is grouped under three headings: what the people in your chats see (your name and picture), your Prism ID on each of your devices (account, devices), and what is kept in this browser (privacy, chats, notifications, storage, keys). Each settings screen opens with one line saying where its settings are kept and who sees them; the lines say what the page's code does with each (this browser's storage; a chat's own pin and level also go to your other devices). Looked at once in the browser, before an identity was made.
 - Each message keeps the address of the device that signed it, read from the engine's event. In a room's access record you can mark one of your own devices as your agent. Its messages are then drawn under "Your agent", marked "not sent personally", and never joined to a run of your own. Tried by marking and unmarking the one device of the test identity.
 
 Not done, and not to be read into the above:

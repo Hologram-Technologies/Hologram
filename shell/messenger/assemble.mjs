@@ -56,6 +56,9 @@ const PATCHES = [
   ["class=\"msg${side ? \" own\" : \"\"}", "class=\"msg${isAgentMsg(e) ? \" agent\" : \"\"}${side ? \" own\" : \"\"}", "a message signed by a device you marked as your agent is drawn as the agent's"],
   ["const firstOf = !groupsWith(!!prev && prev.from === e.from,", "const firstOf = !groupsWith(!!prev && prev.from === e.from && isAgentMsg(prev) === isAgentMsg(e),", "your agent's messages never join a run of your own: each run has one author line"],
   ["e.notice ? 1 : 0, e.fwd ? 1 : 0,", "e.notice ? 1 : 0, isAgentMsg(e), e.fwd ? 1 : 0,", "and a message is drawn again when its device is marked or unmarked"],
+  ["<hr>${row(1, irow('data-tab=\"account\"', I.key, \"Account\", \"Your identity, sign out\"))}${row(2, irow('data-tab=\"privacy\"', I.lock, \"Privacy\", \"Read receipts, typing, passing messages on\"))}${row(3, irow(\"data-devices\", I.dev, \"Devices\", \"Link, list and remove your devices\"))}", "${row(1, '<div class=\"sect scope\">Your Prism ID, on each of your devices</div>')}${row(1, irow('data-tab=\"account\"', I.key, \"Account\", \"Your identity, sign out\"))}${row(3, irow(\"data-devices\", I.dev, \"Devices\", \"Link, list and remove your devices\"))}${row(2, '<div class=\"sect scope\">Kept in this browser</div>')}${row(2, irow('data-tab=\"privacy\"', I.lock, \"Privacy\", \"Read receipts, typing, passing messages on\"))}", "the settings list is grouped by where a setting applies: your identity on each device, or this browser only"],
+  ["${row(0, `<div class=\"pr\">", "${row(0, '<div class=\"sect scope\">Seen by the people in your chats</div>')}${row(0, `<div class=\"pr\">", "your name and picture are under the heading that says who sees them"],
+  ["<div class=\"ybody\">${youSub(t)}</div>", "<div class=\"ybody\">${youScope(t)}${youSub(t)}</div>", "each settings screen opens with one line saying where its settings are kept and who sees them"],
   ['["files", "Links"], u &&', '["files", "Links"], ["access", "Access record"], u &&', "the room menu offers the access record"],
   ['a === "info" ? (S.panel = true, drawPanel()) :', 'a === "access" ? accessRecord(r) : a === "info" ? (S.panel = true, drawPanel()) :', "and opens it"],
   ['await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);', () => `await (async () => { const b = new Uint8Array(await (await fetch(new URL("../app.holo", HOME), { cache: "no-store" })).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); if (h !== ${JSON.stringify(named.sha256)}) throw new Error("the rules holo is not the one this page pins"); return (await import("../worker-runtime/index.mjs")).loadArchive(b); })();`, "the rules holo is checked against the page's pin before it is opened"],
@@ -186,6 +189,12 @@ function agentDevs() { if (AGDEV) return AGDEV; try { var v = JSON.parse(localSt
 function isAgentMsg(e) { return e && e.from === "me" && e.dev && agentDevs()[e.dev] === 1 ? 1 : 0; }
 function agentMark(dev, on) { if (!/^[0-9a-f]{8,128}$/.test(dev)) return; var a = agentDevs(); if (on) a[dev] = 1; else delete a[dev]; try { localStorage.setItem("messenger.agents", JSON.stringify(a)); } catch (e) {} S.epoch++; if (S.cur) drawTimeline(); }
 function myDevicesHere(r) { var seen = {}, out = []; for (var i = 0; i < r.ev.length; i++) { var e = r.ev[i]; if (e.from === "me" && e.dev && !seen[e.dev]) { seen[e.dev] = 1; out.push(e.dev); } } return out; }
+// Where each settings screen's settings apply, as this page keeps them: the page's settings are in this browser's storage;
+// a chat's own pin and notification level also go to your other devices over the frame's channel; your name and picture are sent to your chats.
+const SCOPE = { profile: "People in your chats see your name and picture.", account: "Your Prism ID is held by your devices. Signing out removes your chats and settings from this browser only.",
+  privacy: "Kept in this browser. Read receipts and typing, when on, are seen by the people in your chats.", chats: "Kept in this browser only.", storage: "Kept in this browser only.", keys: "Kept in this browser only.",
+  notify: "Kept in this browser. A chat's own level, set in its details, also goes to your other devices." };
+function youScope(t) { return SCOPE[t] ? '<p class="scopel">' + SCOPE[t] + "</p>" : ""; }
 function accessRecord(r) { const L = EN.lib, en = EN.me.engine, room = typeof r.room === "string" ? L.ev.unhex(r.room) : r.room;
   const who = (h) => h === EN.me.hex ? "You" : ((Object.values(U).find((u) => u.eid === h) || {}).n || h.slice(0, 8) + "…");
   const STATUS = ["Not in the room", "Invited", "Joined", "Left", "Banned"], DID = ["joined", "left", "invited", "removed", "banned", "lifted the ban on", "", "changed the power of", "", "created the room"];
@@ -289,6 +298,9 @@ const LOOK = `:root.prism{--ui:system-ui,-apple-system,"Segoe UI",sans-serif;--r
 /* An agent's message: its own author line, a plain mark, squarer corners. */
 .ag{font-style:normal;font-size:11px;line-height:14px;padding:0 6px;border-radius:5px;border:1px solid var(--line);color:var(--ink2)} :root.prism .msg.agent .bub{border-radius:4px}
 .agb{margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--ink)} .agb:hover{background:var(--hover)}
+/* Settings: a heading for where a group applies, and one line atop each screen. */
+:root.prism #you .sect.scope{padding:16px 16px 6px;font-size:12px;color:var(--ink3)} :root.prism #you hr+.sect.scope{padding-top:6px}
+.scopel{margin:8px 16px 4px;font-size:12px;line-height:16px;color:var(--ink3)}
 /* Activity row, and the finder as one wide overlay. */
 .actrow{display:none}
 :root.prism .actrow{display:flex;align-items:center;gap:10px;margin:2px 6px 0;width:calc(100% - 12px);height:var(--row);padding:0 10px;border-radius:var(--r-row);color:var(--ink2);font-size:14px;font-weight:500;text-align:left} :root.prism .actrow:hover{background:var(--hover);color:var(--ink)} :root.prism .actrow svg{flex:none;margin:0 2px}
