@@ -108,7 +108,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     assert.equal(starts[0].id, "desktop");
     assert.equal(starts[0].manifest.file, "./machine/native-base.json");
     assert.deepEqual(starts[0].allow, []);
-    assert.deepEqual([starts[0].width, starts[0].height], [2560, 1440]);
+    assert.deepEqual([starts[0].width, starts[0].height], [1280, 720], "Alpine, which does not scale, is given CSS pixels");
     assert.deepEqual(ran, []);
     assert.equal(await entry.choose("debian"), "alpine");
     assert.equal(await entry.choose("ubuntu"), "ubuntu");
@@ -476,5 +476,27 @@ test("moved to a display of another density, Ubuntu is scaled again and asked fo
     assert.ok(medias.every((m) => m.fns.size === 0), "leaving stops watching");
   } finally {
     Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, matchMedia: saved.mm });
+  }
+});
+
+test("Alpine on a dense display: given CSS pixels and drawn larger by the ratio, filling the view", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio };
+  const node = () => ({ style: {}, children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 2;
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1000, height: 600 }) };
+    const starts = [];
+    let screen = null, told = null;
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest: async () => ({ base: "blake3:ab" }), start: async (b, o) => { starts.push(o); return { display: {}, stop: async () => {} }; }, attach: (c) => ({ canvas: c, get screen() { return screen; }, onScreen(fn) { told = fn; return () => {}; }, stop() {} }), image: "alpine" });
+    await entry.enter();
+    assert.deepEqual([starts[0].width, starts[0].height], [1000, 600]);
+    screen = { width: 1000, height: 600 }; told(screen);
+    const canvas = layer.children[0];
+    assert.deepEqual([canvas.style.width, canvas.style.height, canvas.style.marginLeft, canvas.style.marginTop], ["1000px", "600px", "0px", "0px"], "the whole view, at twice the machine's pixels");
+    entry.leave();
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio });
   }
 });
