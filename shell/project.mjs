@@ -15,7 +15,7 @@ import { scriptURL } from "./trusted-types.mjs";
 import { rootOf, staticServerCode } from "./static-server.mjs";
 import { parseSource } from "./github.mjs";
 import { saved, unlockedHere } from "./account.mjs";
-import { freshOf, previewName, sourceSpace } from "./space-source.mjs";
+import { freshOf, previewName, sourceSpace, spaceName } from "./space-source.mjs";
 
 const params = new URLSearchParams(location.search);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -140,7 +140,7 @@ async function start(project, { github = null } = {}) {
     const person = unlockedHere() ? String(saved()?.prism ?? "") || null : null, source = `github:${owner}/${repo}`.toLowerCase();
     space = { ...sourceSpace({ source, person, fresh: freshOf(source, person) }), source, person };
     if (zones.length && globalThis.hologramNames?.open) {
-      const name = `${space.name}--space`;
+      const name = spaceName(space.name);
       await globalThis.hologramNames.open({ name });
       addEventListener("pagehide", () => { globalThis.hologramNames.close?.({ name })?.catch?.(() => {}); }, { once: true });
     }

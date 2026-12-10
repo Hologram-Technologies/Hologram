@@ -48,3 +48,5 @@ export function startClean(source, person = null, storage = globalThis.localStor
   try { storage.setItem(FRESH, JSON.stringify(all)); } catch { /* not kept: the next open is the old space */ }
   return n;
 }
+/** A space's name with no part, as the desktop app's list of open names takes it (window.hologramNames.open): "space.<κ>". */
+export const spaceName = (kappa, kind = "space") => `${kind}.${kappa}`;

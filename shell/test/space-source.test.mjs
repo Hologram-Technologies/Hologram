@@ -1,7 +1,7 @@
 // A repository's space (space-source.mjs): keyed by its source and the person, never by its files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sourceDefinition, sourceSpace, previewName, freshOf, startClean } from "../space-source.mjs";
+import { sourceDefinition, sourceSpace, previewName, spaceName, freshOf, startClean } from "../space-source.mjs";
 import { identityOf, ARCHITECTURES } from "../host.mjs";
 
 const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
@@ -28,6 +28,7 @@ test("space: a preview's name keeps every host label within 63 characters", () =
   const { name } = sourceSpace({ source: "github:o/r" });
   for (const part of ["8080", "65535", "check"]) for (const label of previewName(name, part).split(".")) assert.ok(label.length <= 63, `${label} is ${label.length} characters`);
   assert.equal(previewName(name, 3000), `space--3000.${name}`);
+  assert.equal(spaceName(name), `space.${name}`);
 });
 
 test("space: start clean counts per person and source on the device", () => {
