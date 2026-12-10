@@ -24,7 +24,7 @@ const KEPT = 512;
 
 // A kernel is one memory on the device, and a browser gives a tab only a few fast ones (WebKit: fewer than eight for a
 // page and all its workers). So a page holds ONE worker for each kernel, answering every word that kernel has, not one
-// for each word. The worker beside it for the next recycle is made only when that recycle is near, one kernel at a time
+// for each word, opened when a page first says it will use one of the kernel's words. The worker beside it for the next recycle is made only when that recycle is near, one kernel at a time
 // across the page, and a kernel not asked for a while is let go; its next ask opens it again.
 const WARM_BEFORE = 8;
 const IDLE_MS = 120000;
@@ -51,7 +51,9 @@ export function poolOf({ start, recycleAfter = RECYCLE_AFTER, warmBefore = WARM_
     try { await one.ready; return await one.ask(word, line); }
     finally { one.waiting -= 1; if (one.retired && one.waiting === 0) finish(one); never(idle); idle = later(rest, idleMs); }
   };
-  return { ask, held: () => live };
+  // Open the kernel now, so the first ask finds it open: called when a page says it will use one of the kernel's words.
+  const open = () => { never(idle); current ??= begin(); if (current) idle = later(rest, idleMs); return Boolean(current); };
+  return { ask, open, held: () => live };
 }
 
 const pools = new Map();
@@ -90,6 +92,7 @@ async function inWorkers(word) {
     pools.set(name, poolOf({ start }));
   }
   const pool = pools.get(name);
+  pool.open();
   const answers = new Map();
   return (line) => {
     const known = answers.get(line);
@@ -122,9 +125,11 @@ function opened(word, bytes) {
  */
 export function openWord(word, { bytes = null } = {}) {
   if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened(word, bytes ?? fetched);
-  // Nothing is opened until the word is first asked: a page that never asks a word never holds its kernel.
-  let asking = null, inPage = null;
-  const here = () => (asking ??= inWorkers(word).then((ask) => ask ?? opened(word, fetched)));
+  // The kernel's one worker is opened now, shared with every other word of that kernel, so the first ask finds it open.
+  let inPage = null;
+  const asking = inWorkers(word).then((ask) => ask ?? opened(word, fetched));
+  asking.catch(() => {});
+  const here = () => asking;
   return (line) => here().then((ask) => ask(line)).catch((error) => {
     if (error?.code !== "desk.worker.none") throw error;
     return (inPage ??= opened(word, fetched))(line);

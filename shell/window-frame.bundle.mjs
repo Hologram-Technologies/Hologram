@@ -11426,7 +11426,13 @@ function poolOf({ start, recycleAfter = RECYCLE_AFTER, warmBefore = WARM_BEFORE,
       idle = later(rest, idleMs);
     }
   };
-  return { ask, held: () => live };
+  const open2 = () => {
+    never(idle);
+    current ??= begin();
+    if (current) idle = later(rest, idleMs);
+    return Boolean(current);
+  };
+  return { ask, open: open2, held: () => live };
 }
 var pools = /* @__PURE__ */ new Map();
 var pinned3 = null;
@@ -11473,6 +11479,7 @@ async function inWorkers(word) {
     pools.set(name, poolOf({ start }));
   }
   const pool = pools.get(name);
+  pool.open();
   const answers = /* @__PURE__ */ new Map();
   return (line) => {
     const known = answers.get(line);
@@ -11499,8 +11506,11 @@ function opened(word, bytes) {
 }
 function openWord(word, { bytes = null } = {}) {
   if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened(word, bytes ?? fetched);
-  let asking = null, inPage = null;
-  const here2 = () => asking ??= inWorkers(word).then((ask) => ask ?? opened(word, fetched));
+  let inPage = null;
+  const asking = inWorkers(word).then((ask) => ask ?? opened(word, fetched));
+  asking.catch(() => {
+  });
+  const here2 = () => asking;
   return (line) => here2().then((ask) => ask(line)).catch((error) => {
     if (error?.code !== "desk.worker.none") throw error;
     return (inPage ??= opened(word, fetched))(line);

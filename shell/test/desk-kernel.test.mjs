@@ -14,7 +14,10 @@ function fakes() {
 
 test("every word of a kernel is answered by the same one worker", async () => {
   const f = fakes(); const pool = poolOf({ start: f.start, later: f.later, never: f.never });
-  assert.equal(pool.held(), 0, "nothing is opened before the first ask");
+  assert.equal(pool.held(), 0);
+  assert.equal(pool.open(), true);
+  assert.equal(pool.open(), true);
+  assert.equal(pool.held(), 1, "opening twice holds one");
   const words = ["window", "rules", "match", "wake", "means", "dock", "home", "rooms", "set", "fit", "keys"];
   const answers = await Promise.all(words.map((w) => pool.ask(w, "1 2")));
   assert.deepEqual(answers, words.map((w) => `${w}:1 2`));
