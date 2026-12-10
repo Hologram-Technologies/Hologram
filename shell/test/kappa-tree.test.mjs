@@ -51,3 +51,16 @@ test("block lists: tampered, missing, reordered, lying sizes and foreign chains 
   await assert.rejects(fromTree(put({ size: bytes.length, chain: new Link(chain), blocks: links, extra: 1 }), getter(blocks)), { code: "tree.shape" });
   assert.ok(decode(blocks.get(chain)).next, "the chain's own links are untouched");
 });
+
+test("block lists, streamed: the same chain, nodes and root as toTree, end-first windows, nothing held whole", async () => {
+  const { toTreeStreaming } = await import("../kappa-tree.mjs");
+  for (const [n, fanout, window] of [[0, FANOUT, 64], [1, FANOUT, 64], [PAYLOAD, FANOUT, 1], [PAYLOAD * 9 + 3, 2, 4], [PAYLOAD * 7, 3, 64], [PAYLOAD * 20 + 1, FANOUT, 3]]) {
+    const bytes = bytesOf(n), want = toTree(bytes, { fanout }), got = new Map(); let biggest = 0, order = [];
+    const r = await toTreeStreaming(n, async (a, b) => { biggest = Math.max(biggest, b - a); return bytes.slice(a, b); }, async (cid, b, kind) => { got.set(cid, b); order.push(kind); }, { fanout, window });
+    assert.equal(r.root, want.root, `${n} bytes`); assert.equal(r.chain, want.chain);
+    assert.deepEqual([...got.keys()].sort(), [...want.blocks.keys()].sort());
+    for (const [c, b] of got) assert.deepEqual(b, want.blocks.get(c));
+    assert.ok(biggest <= window * PAYLOAD);
+    assert.ok(order.lastIndexOf("block") < order.indexOf("node"), "chain blocks first, then nodes");
+  }
+});
