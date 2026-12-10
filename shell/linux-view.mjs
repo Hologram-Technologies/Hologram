@@ -12,7 +12,7 @@
 //   linux.sleep              put the machine to sleep and show nothing
 //   linux.agent              open the card that pairs an agent on this computer with the machine
 // and this page tells the frame, when any of it changes:
-//   linux.state  { machine, image, phase, reason, agent }
+//   linux.state  { machine, image, phase, reason, agent, pushed, looked, failed, error }
 // phase is idle, waking, linux or refused (linux-entry.mjs); agent is the bridge's state (off, connecting, pairing,
 // paired, refused, unreachable). Only a message from the page that frames this one, of this origin, is read.
 import { startLinuxAgent } from "./linux-agent.mjs";
@@ -39,9 +39,29 @@ export function asked(event, { parent, origin }) {
   return null;
 }
 
-/** What the frame is told: facts only, bounded. */
-export function stateSaid({ machine, linux, agent }) {
-  return { hologramFrame: 1, type: SAYS.state, machine: Boolean(machine), image: linux.state.image, phase: linux.state.phase, reason: String(linux.state.reason ?? "").slice(0, 300), agent: String(agent.state().at ?? "off") };
+/**
+ * The machine as given, counting what it sends the screen: `seen.pushed` frames the app pushed (watch), `seen.looked`
+ * looks answered, `seen.failed` calls that threw, and the last failure's words. An installed app has no console, so
+ * this is how a person's screen says whether frames arrive at all. Every other call is the machine's own.
+ */
+export function counted(machine, seen = { pushed: 0, looked: 0, failed: 0, error: "" }) {
+  if (!machine) return { machine, seen };
+  const failed = (error) => { seen.failed += 1; seen.error = String(error?.message ?? error).slice(0, 200); throw error; };
+  const wrapped = new Proxy(machine, { get(target, name) {
+    const value = target[name];
+    if (typeof value !== "function") return value;
+    if (name === "watch") return (ask, hear, ...rest) => { try { return Promise.resolve(value.call(target, ask, (...given) => { seen.pushed += 1; return hear(...given); }, ...rest)).catch(failed); } catch (error) { return failed(error); } };
+    if (name === "look") return (...asks) => { try { return Promise.resolve(value.apply(target, asks)).then((answer) => { seen.looked += 1; return answer; }, failed); } catch (error) { return failed(error); } };
+    return value.bind(target);
+  } });
+  return { machine: wrapped, seen };
+}
+
+/** What the frame is told: facts only, bounded. `seen`, when given, adds what the screen has received and what failed. */
+export function stateSaid({ machine, linux, agent, seen = null, error = "" }) {
+  const said = { hologramFrame: 1, type: SAYS.state, machine: Boolean(machine), image: linux.state.image, phase: linux.state.phase, reason: String(linux.state.reason ?? "").slice(0, 300), agent: String(agent.state().at ?? "off") };
+  if (seen) Object.assign(said, { pushed: seen.pushed, looked: seen.looked, failed: seen.failed, error: String(error || seen.error || "").slice(0, 200) });
+  return said;
 }
 
 /** The ground the frame names in the address (?ground=rrggbb), or null. */
@@ -51,15 +71,20 @@ export function groundOf(search) {
 }
 
 function start() {
-  const machine = machineOf();
+  const { machine, seen } = counted(machineOf());
   const framed = window.parent !== window;
+  // What goes wrong on this page with nobody to read a console: the last error's words, told to the frame.
+  let wrong = "";
+  addEventListener("error", (event) => { wrong = String(event.message ?? event.error ?? "error").slice(0, 200); });
+  addEventListener("unhandledrejection", (event) => { wrong = String(event.reason?.message ?? event.reason ?? "rejected").slice(0, 200); });
+  const drawing = () => (globalThis.navigator?.gpu ? "" : "this page has no WebGPU; ");
   const ground = groundOf(location.search);
   if (ground) document.documentElement.style.setProperty("--ground", ground);
   const layer = document.getElementById("linux-entry");
   let told = "";
   const tell = () => {
     if (!framed) return;
-    const now = stateSaid({ machine, linux, agent });
+    const now = stateSaid({ machine, linux, agent, seen, error: wrong ? drawing() + wrong : "" });
     const key = JSON.stringify(now);
     if (key !== told) { told = key; window.parent.postMessage(now, location.origin); }
   };

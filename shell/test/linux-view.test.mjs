@@ -1,7 +1,7 @@
 // The Linux view alone (linux-view.mjs): whose machine it uses, which words it takes from the frame, what it tells it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SAYS, asked, groundOf, machineOf, stateSaid } from "../linux-view.mjs";
+import { SAYS, asked, counted, groundOf, machineOf, stateSaid } from "../linux-view.mjs";
 
 const here = "http://hologram.localhost";
 
@@ -40,7 +40,7 @@ test("only the framing page's own words are taken, and only the four it may say"
 
 test("the frame is told facts only, and a long reason is cut", () => {
   const said = stateSaid({ machine: {}, linux: { state: { image: "ubuntu", phase: "refused", reason: "x".repeat(900) } }, agent: { state: () => ({ at: "paired", bridge: "secret-ish", allowed: "network" }) } });
-  assert.deepEqual(Object.keys(said).sort(), ["agent", "hologramFrame", "image", "machine", "phase", "reason", "type"]);
+  assert.deepEqual(Object.keys(said).sort(), ["agent", "hologramFrame", "image", "machine", "phase", "reason", "type"], "with nothing counted, nothing more is said");
   assert.equal(said.type, SAYS.state);
   assert.equal(said.machine, true);
   assert.equal(said.reason.length, 300);
@@ -51,4 +51,24 @@ test("the frame is told facts only, and a long reason is cut", () => {
 test("the ground is six hex digits or it is not taken", () => {
   assert.equal(groundOf("?framed&theme=dark&ground=1A1b1c"), "#1a1b1c");
   for (const bad of ["", "?ground=red", "?ground=12345", "?ground=1234567", "?ground=12345g", "?ground=url(x)"]) assert.equal(groundOf(bad), null, bad);
+});
+
+test("the machine is counted as it sends the screen, and every other call is its own", async () => {
+  const heard = [];
+  const real = { name: "m", watch: async (ask, hear) => { hear("a"); hear("b"); return () => "off"; }, look: async ({ whole }) => (whole ? "whole" : "part"), input: async function () { return this.name; }, run: async () => { throw new Error("no"); } };
+  const { machine, seen } = counted(real);
+  const off = await machine.watch({ id: "ubuntu" }, (buffer) => heard.push(buffer));
+  assert.deepEqual(heard, ["a", "b"]);
+  assert.equal(off(), "off");
+  assert.equal(await machine.look({ whole: true }), "whole");
+  assert.equal(await machine.input(), "m", "other calls keep the machine as their this");
+  assert.deepEqual(seen, { pushed: 2, looked: 1, failed: 0, error: "" });
+  const broken = counted({ look: async () => { throw new Error("x".repeat(500)); }, watch: () => { throw new Error("no watch"); } });
+  await assert.rejects(broken.machine.look({}), /x/);
+  assert.throws(() => broken.machine.watch({}, () => {}), /no watch/);
+  assert.equal(broken.seen.failed, 2);
+  assert.equal(broken.seen.error, "no watch");
+  assert.equal(counted(null).machine, null);
+  const said = stateSaid({ machine: {}, linux: { state: { image: "ubuntu", phase: "linux", reason: "" } }, agent: { state: () => ({ at: "off" }) }, seen: { pushed: 3, looked: 1, failed: 0, error: "" }, error: "y".repeat(400) });
+  assert.deepEqual([said.pushed, said.looked, said.failed, said.error.length], [3, 1, 0, 200]);
 });
