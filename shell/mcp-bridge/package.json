@@ -1,9 +1,0 @@
-{
-  "name": "holospace-pointer",
-  "private": true,
-  "description": "Looks up and passes on the signed pointer to the current skills index on the Mainline DHT (pointer.mjs).",
-  "type": "module",
-  "dependencies": {
-    "bittorrent-dht": "11.0.12"
-  }
-}
