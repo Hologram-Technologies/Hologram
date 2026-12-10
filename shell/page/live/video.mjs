@@ -65,10 +65,9 @@ export async function mount(frame, anchorOf) {
 <button type="button" class="f-big" aria-label="Play">${ICON.play}</button>
 <div class="f-note" hidden></div>
 <div class="f-bar"><button type="button" class="f-play" aria-label="Play">${ICON.play}</button><button type="button" class="f-sound" aria-label="Sound">${ICON.sound}</button><span class="f-time"></span><input class="f-seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position"><button type="button" class="f-edge">Live</button><button type="button" class="f-next" hidden>Next channel</button><button type="button" class="f-rung" aria-label="Picture height"></button><button type="button" class="f-sharp" aria-pressed="false">Sharp</button><button type="button" class="f-k" aria-expanded="false" title="About this film"></button></div>`);
-  const glow = document.createElement("canvas"); glow.id = "film-glow"; glow.width = 32; glow.height = 18; glow.hidden = true; glow.setAttribute("aria-hidden", "true");
   const back = document.createElement("button"); back.id = "film-back"; back.type = "button"; back.hidden = true;
   if (getComputedStyle(frame).position === "static") frame.style.position = "relative";
-  frame.append(glow, box, back);
+  frame.append(box, back);
   const $ = (c) => box.querySelector(c), video = $("video"), canvas = $("canvas"), own = $(".f-own"), seek = $(".f-seek"), note = $(".f-note"), addr = $(".f-addr");
   let cur = null, turn = 0, gpu = null, sharp = true, idle = 0, last = null, away = false, wide = false;
   const stat = (lab.video = { state: null });
@@ -79,22 +78,19 @@ export async function mount(frame, anchorOf) {
   const place = () => {
     placing = false; if (box.hidden && back.hidden) return;
     const a = anchorOf();
-    if (!a) { if (!away) { away = !video.paused; video.pause(); } box.classList.add("away"); glow.hidden = true; back.classList.add("away"); room(null, 0); return; }
+    if (!a) { if (!away) { away = !video.paused; video.pause(); } box.classList.add("away"); back.classList.add("away"); room(null, 0); return; }
     box.classList.remove("away"); back.classList.remove("away"); if (away) { away = false; video.play().catch(() => {}); }
     const r = a.getBoundingClientRect(), f = frame.getBoundingClientRect(), h = a.matches("article") ? r.height : Math.round((r.width * 9) / 16), x = r.left - f.left, y = r.top - f.top;
     back.style.left = `${x + 14}px`; back.style.top = `${y + 14}px`;
     room(box.hidden || a.matches("article") ? null : a, h + 18);            // a view with no centre frame makes room for one
     if (box.hidden || document.fullscreenElement === box) return;
     box.style.left = `${x}px`; box.style.top = `${y}px`; box.style.width = `${r.width}px`; box.style.height = `${h}px`;
-    glow.style.left = `${x - 40}px`; glow.style.top = `${y - 30}px`; glow.style.width = `${r.width + 80}px`; glow.style.height = `${h + 60}px`;
   };
   let roomy = null;
   const room = (el, px) => { if (roomy && roomy !== el) roomy.style.paddingTop = ""; roomy = el; if (el && el.style.paddingTop !== `${px}px`) el.style.paddingTop = `${px}px`; };
   const placeSoon = () => { if (!placing) { placing = true; requestAnimationFrame(place); } };
   new ResizeObserver(placeSoon).observe(frame); new MutationObserver(placeSoon).observe(frame, { childList: true, subtree: true }); addEventListener("resize", placeSoon);
   // The light around the frame: the picture itself, 32 by 18, blurred by the style sheet.
-  const light = glow.getContext("2d");
-  setInterval(() => { const c = cur, on = !!c && !box.hidden && !wide && c.kind !== 2 && !box.classList.contains("away") && video.readyState >= 2 && document.fullscreenElement !== box; glow.hidden = !on; if (on && !video.paused && !document.hidden) { try { light.drawImage(video, 0, 0, 32, 18); } catch {} } }, 250);
   // Out of sight, it stops; back in sight, it goes on.
   let unseen = false;
   // Inside a frame that says this page's tab is not in view (event 16) the film goes on: the frame holds a card for it.
@@ -659,7 +655,7 @@ export async function mount(frame, anchorOf) {
     close(asked = false) {
       turn++; cur = null; unseen = false; away = false; video.pause(); video.removeAttribute("src"); video.load(); own.replaceChildren(); widen(false);
       if (document.fullscreenElement === box) document.exitFullscreen();
-      box.hidden = true; glow.hidden = true; room(null, 0); back.hidden = !(asked && last); if (!back.hidden) { back.textContent = `Watch: ${String(last[0].headline ?? "").slice(0, 40)}`; place(); }
+      box.hidden = true; room(null, 0); back.hidden = !(asked && last); if (!back.hidden) { back.textContent = `Watch: ${String(last[0].headline ?? "").slice(0, 40)}`; place(); }
       if (asked) handle.onClose?.();
     },
     /** Music playing elsewhere on the page: the film goes silent while it plays, and gets its sound back after. */
