@@ -220,10 +220,14 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * A splash that throws changes nothing: the plain sentence stays.
  * `image` null (no choice kept) has the image decided from the device at the first start (imageHere); `onImage`, when
  * given, is told the image then, so a menu can mark it.
+ * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
+ * away its watch of the screen is ended and the machine left running.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null }) {
   // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
   const state = { phase: "idle", reason: "", image: imageOf(first) };
+  // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
+  const phase = (next) => { state.phase = next; try { onState?.(next, state.reason); } catch { /* the holder's own concern */ } };
   let decided = first !== null && first !== undefined;
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
@@ -258,12 +262,12 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
 
   const refuse = (words) => {
-    state.phase = "refused";
     state.reason = words;
+    phase("refused");
     const row = el("div", { className: "linux-row" });
     row.append(
       el("button", { type: "button", textContent: "Try again", onclick: enter }),
-      el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); state.phase = "idle"; hide(); } }),
+      el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); phase("idle"); hide(); } }),
     );
     note(words, row);
   };
@@ -283,8 +287,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
 
   const enter = async () => {
     if (state.phase === "waking" || state.phase === "linux") return;
-    state.phase = "waking";
     state.reason = "";
+    phase("waking");
     broken = null;
     layer.hidden = false;
     waiting("Starting Linux");
@@ -303,6 +307,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
       machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
+      // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized
+      // for another page (a narrower pane) is never drawn stretched over this one.
+      try { Promise.resolve(bridge.screen?.({ id: image.id, width, height })).catch(() => {}); } catch { /* the size it has */ }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
       if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
       const canvas = el("canvas", { className: "linux-screen" });
@@ -313,7 +320,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();
       addEventListener("resize", resize);
-      state.phase = "linux";
+      phase("linux");
       if (broken) unseen(broken);
     } catch (error) {
       if (state.phase !== "waking") return;
@@ -321,8 +328,34 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     }
   };
 
+  // The page going away (closed, reloaded, or moved by a frame that holds it) ends this page's watch of the screen and
+  // nothing else: the machine runs on. The app keeps one record of what a screen's viewer has and ends a watch only
+  // when told, so a watch left behind would go on taking the looks the next page then never sees as changed. A page
+  // kept and shown again starts its view afresh, which begins with the whole screen.
+  const gone = () => {
+    if (state.phase !== "linux") return;
+    removeEventListener("resize", resize);
+    clearTimeout(resizing);
+    view?.stop();
+    machine?.display?.stop?.();
+  };
+  const back = (event) => {
+    if (!event?.persisted || state.phase !== "linux") return;
+    [view, machine] = [null, null];
+    phase("idle");
+    enter();
+  };
+  globalThis.addEventListener?.("pagehide", gone);
+  globalThis.addEventListener?.("pageshow", back);
+
   return {
     state,
+    /** How the screen is being drawn and fed, for a page with no console: the view's way of drawing, frames drawn and
+     * asked for, frames lost and why, and the display's looks (taken, pushed, asked for late, last error). */
+    stats() {
+      const counts = machine?.display?.counts ?? {};
+      return { phase: state.phase, backend: view?.backend ?? null, frames: view?.frames ?? 0, requests: view?.requests ?? 0, failures: view?.failures ?? 0, drawError: view?.error ?? "", looks: counts.looks ?? 0, pushed: counts.pushed ?? 0, askedLate: counts.askedLate ?? 0, lookError: counts.error ?? "" };
+    },
     /** Whether coming in leads to Linux here: in the app, unless this tab chose Hologram's own desktop. */
     get can() { return entryPlan({ bridge, later: kept(LATER) }) === "linux"; },
     enter,
@@ -332,7 +365,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       view?.stop();
       const slept = machine?.stop();
       [view, machine] = [null, null];
-      state.phase = "idle";
+      phase("idle");
       hide();
       return slept;
     },
