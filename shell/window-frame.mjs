@@ -285,10 +285,46 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let phoneSaid = null, unreadSaid = null;
   const tellPhone = (force = false) => { const on = document.documentElement.dataset.size === "1"; if (force || on !== phoneSaid) { phoneSaid = on; post({ type: "phone", on }); } };
   const tellUnread = (force = false) => { const count = chats.filter((p) => p.unread).length; if (force || count !== unreadSaid) { unreadSaid = count; post({ type: "unread", count }); } };
+  // One bridge, to Q. The chat page holds the socket and decides nothing on its own; the frame shows the person the one
+  // pairing card and each per-call yes, and answers with their press. Everything the page sends is set as text.
+  const BRIDGE_AT = { off: "Not connected", connecting: "Connecting", unreachable: "No agent found", pairing: "Waiting for your answer", paired: "Connected", refused: "Refused" };
+  const ALLOWED = [["read", "See"], ["write", "Change files"], ["network", "Run commands"]];
+  const cards = el("div", { id: "bridgecards", "aria-live": "polite" });
+  const waiting = new Map(); // id -> card
+  let bridgeAt = "off";
+  const bridgeState = el("small", { text: words(BRIDGE_AT.off) });
+  const bridgeBtn = el("button", { type: "button", class: "pbtn", text: words("Connect an agent") });
+  bridgeBtn.addEventListener("click", () => post(bridgeAt === "off" || bridgeAt === "unreachable" || bridgeAt === "refused" ? { type: "connect", port: 7358 } : { type: "connect", on: false }));
+  const bridgeRow = el("div", { class: "opt" }, el("div", {}, words("Connect an agent"), bridgeState), bridgeBtn);
+  const text = (v, most) => (typeof v === "string" ? v.slice(0, most) : "");
+  const answer = (id, type, body) => { const card = waiting.get(id); if (!card) return; waiting.delete(id); card.remove(); post({ type, id, ...body }); };
+  const bridgeHears = (m) => {
+    const id = text(m.id, 64);
+    if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
+      bridgeAt = m.at;
+      bridgeState.textContent = words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` · ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
+      bridgeBtn.textContent = words(m.at === "off" || m.at === "unreachable" || m.at === "refused" ? "Connect an agent" : "Disconnect");
+      return;
+    }
+    if ((m.type !== "pair" && m.type !== "confirm") || !id) return;
+    if (m.done === true) { waiting.get(id)?.remove(); waiting.delete(id); return; }
+    const back = m.type === "pair" ? "paired" : "confirmed";
+    if (waiting.has(id) || waiting.size >= 4) { post({ type: back, id, ok: false }); return; }
+    let allowed = "read";
+    const choice = m.type === "pair" ? el("div", { class: "seg", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => { const b = el("button", { type: "button", class: "mode", role: "radio", "aria-checked": String(a === allowed), text: words(w) }); b.addEventListener("click", () => { allowed = a; for (const o of b.parentElement.children) o.setAttribute("aria-checked", String(o === b)); }); return b; })) : null;
+    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
+    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed } : { ok: true }));
+    no.addEventListener("click", () => answer(id, back, { ok: false }));
+    const card = m.type === "pair"
+      ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text(m.fingerprint, 200) }), choice, el("div", { class: "acts" }, no, yes))
+      : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text(m.tool, 80) }), el("code", { text: text(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+    waiting.set(id, card); cards.append(card); yes.focus();
+  };
   if (q) {
-    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); });
+    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); for (const [id, card] of waiting) { card.remove(); waiting.delete(id); } });
     new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
-    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); } });
+    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); else bridgeHears(event.data); } });
   }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
@@ -1129,6 +1165,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   { let x0 = null, y0 = 0; addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t ? t.clientX : null; y0 = t ? t.clientY : 0; }, { passive: true });
     addEventListener("touchend", (e) => { const t = e.changedTouches[0]; if (x0 === null || !t || view?.size !== SIZE.compact) return; const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const open = view.columnMode !== MODE.hidden;
       if (!open && x0 < 24 && dx > 60 && dy < dx) send(ON.column, 1); else if (open && dx < -60 && dy < -dx) send(ON.column, 3); x0 = null; }, { passive: true }); }
+  root.append(cards);
   root.append(splash, bar, app, tabBar, drawerVeil, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
@@ -1370,6 +1407,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); keep(); box.blur(); } });
         return box;
       })())] : []),
+      ...(v.section === 1 && q ? [bridgeRow] : []),
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
       // "Q and models": the keys and models are kept by the chat page; this row opens them there.

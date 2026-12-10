@@ -503,6 +503,15 @@
   /* The header's left button: back when there is somewhere to go back to, else the drawer's button. */
   html[data-size="1"] #strip > #backbtn:disabled, html[data-size="1"] #strip:has(> #backbtn:not(:disabled)) > #colbtn { display: none; }
   #drawersearch, .newpill, #drawerveil { display: none; }
+  /* The bridge's cards: pairing an agent with Q, and each yes it needs. Above everything, so a person looking at Linux sees them. */
+  #bridgecards { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+  .bcard { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; background: var(--g0); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); color: var(--t); }
+  .bcard small { color: var(--t2); }
+  .bcard code { font: 12px/1.5 ui-monospace, monospace; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); max-height: 9em; overflow: auto; }
+  .bcard .acts { display: flex; justify-content: flex-end; gap: 8px; }
+  .pbtn { height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line); background: transparent; color: var(--t); font: inherit; font-weight: 500; cursor: pointer; }
+  .pbtn.primary { background: var(--t); color: var(--g0); border-color: transparent; }
+  html[data-size="1"] #bridgecards { left: 8px; right: 8px; bottom: calc(var(--safe-b) + 8px); width: auto; }
   html[data-size="1"] #app { grid-template-rows: calc(var(--head) + var(--safe-t)) minmax(0, 1fr); padding-bottom: calc(var(--nav) + var(--safe-b)); }
   html[data-size="1"] #strip { padding: var(--safe-t) max(var(--px-spaceb), env(safe-area-inset-right, 0px)) 0 max(var(--px-spaceb), env(safe-area-inset-left, 0px)); background: var(--g) !important; border-bottom: 1px solid var(--line); }
   html[data-size="1"] #strip::before, html[data-size="1"] #strip::after { display: none !important; }
@@ -524,7 +533,7 @@
   html[data-size="1"] #drawerveil:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0, 0, 0, 0.5); animation: veil-in 300ms ease-out; }
   html[data-size="1"] #app[data-list] #drawersearch svg { width: 22px; height: 22px; }
   html[data-size="1"] #app[data-list] #drawersearch { display: grid; position: absolute; top: calc(var(--safe-t) + 6px); right: 12px; width: 44px; height: 44px; }
-  html[data-size="1"] #app[data-list] #col nav::before { content: attr(data-large); display: block; font: 600 34px/41px system-ui, sans-serif; letter-spacing: -0.01em; color: var(--t1); padding: 8px 8px 14px; }
+  html[data-size="1"] #app[data-list] #col nav::before { content: attr(data-large); display: block; font: 600 34px/41px system-ui, sans-serif; letter-spacing: -0.01em; color: var(--t); padding: 8px 8px 14px; }
   html[data-size="1"] #app[data-list] #col nav { padding-bottom: 96px; }
   html[data-size="1"] #app[data-list] #col .row { height: 56px; font-size: 17px; }
   html[data-size="1"] #app[data-list] #col .row > .i { width: 24px; height: 24px; }
