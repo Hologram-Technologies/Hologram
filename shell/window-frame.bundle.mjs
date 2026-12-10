@@ -14578,7 +14578,7 @@ ${state}`));
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "newAgent" }, location.origin);
     q?.focus();
   };
-  let linuxImage = "";
+  let linuxImage = "", linuxSaid = "";
   const tellLinux = (note) => {
     send(ON.close);
     openKind(KIND4.linux);
@@ -14595,7 +14595,11 @@ ${state}`));
   window.addEventListener("message", (event) => {
     const f = pages.get(words("Linux"));
     if (!f || event.source !== f.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "linux.state") return;
+    const was = linuxImage + linuxSaid;
     linuxImage = event.data.image === "alpine" || event.data.image === "ubuntu" ? event.data.image : "";
+    const d = event.data, st = d.stats && typeof d.stats === "object" ? d.stats : {}, n = (x) => Number.isFinite(x) ? Math.trunc(x) : 0, t = (x, most) => typeof x === "string" ? x.replace(/\s+/g, " ").slice(0, most) : "";
+    linuxSaid = [t(d.phase, 24), t(st.backend, 16), `drawn ${n(st.frames)}`, `pushed ${n(d.pushed ?? st.pushed)}`, `looked ${n(d.looked ?? st.looks)}`, `late ${n(st.askedLate)}`, `failed ${n(d.failed ?? st.failures)}`, t(d.error || st.drawError || st.lookError || d.reason, 200)].filter(Boolean).join(" \xB7 ");
+    if (was !== linuxImage + linuxSaid && view) draw();
   });
   let qReady = false, realTold = false, homeTold = false, shownReal = null;
   window.addEventListener("message", (event) => {
@@ -14779,7 +14783,10 @@ ${state}`));
     const kind = v.tabs[v.tab - 1] ?? 0;
     addr.hidden = outside.hidden = navs.hidden = !kind;
     app.classList.toggle("browsing", browsingNow());
-    const place = kind ? SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind) : "", named3 = kind ? titleOf(heldNow()) : "";
+    const onLinux = Boolean(kind) && kindSay(kind) === words("Linux");
+    const place = !kind ? "" : onLinux ? linuxImage === "ubuntu" ? words("Ubuntu") : linuxImage === "alpine" ? words("Alpine") : words("Linux") : SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind), named3 = kind ? titleOf(heldNow()) : "";
+    if (onLinux && linuxSaid) addr.title = linuxSaid;
+    else addr.removeAttribute("title");
     if (differs3("address", place, named3)) addrText.replaceChildren(...named3 && named3.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named3] : [place]);
     tellSubject();
     const realOf = (name) => name === words("Browser") ? here2.has(name) ? null : "web" : REAL[name] ?? null;

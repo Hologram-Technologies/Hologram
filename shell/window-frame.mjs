@@ -1109,12 +1109,18 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const newAgent = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "newAgent" }, location.origin); q?.focus(); };
   // Linux, in the app: the Linux view page (linux-view.html) takes these words and says its state back. The tab is
   // opened first when it is not; the word is said once its page has loaded.
-  let linuxImage = "";
+  let linuxImage = "", linuxSaid = "";
   const tellLinux = (note) => { send(ON.close); openKind(KIND.linux); const say_ = () => pages.get(words("Linux"))?.contentWindow?.postMessage({ hologramFrame: 1, ...note }, location.origin); const f = pages.get(words("Linux")); if (f && f.contentDocument?.readyState === "complete") say_(); else setTimeout(() => { const g = pages.get(words("Linux")); if (!g) return; if (g.contentDocument?.readyState === "complete") say_(); else g.addEventListener("load", say_, { once: true }); }, 60); };
   window.addEventListener("message", (event) => {
     const f = pages.get(words("Linux"));
     if (!f || event.source !== f.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "linux.state") return;
+    const was = linuxImage + linuxSaid;
     linuxImage = event.data.image === "alpine" || event.data.image === "ubuntu" ? event.data.image : "";
+    // What the Linux page says of itself, for someone finding a fault with no console: kept as the address's
+    // description, not drawn. It is that page's text: numbers are read as numbers, words set as text and cut short.
+    const d = event.data, st = d.stats && typeof d.stats === "object" ? d.stats : {}, n = (x) => (Number.isFinite(x) ? Math.trunc(x) : 0), t = (x, most) => (typeof x === "string" ? x.replace(/\s+/g, " ").slice(0, most) : "");
+    linuxSaid = [t(d.phase, 24), t(st.backend, 16), `drawn ${n(st.frames)}`, `pushed ${n(d.pushed ?? st.pushed)}`, `looked ${n(d.looked ?? st.looks)}`, `late ${n(st.askedLate)}`, `failed ${n(d.failed ?? st.failures)}`, t(d.error || st.drawError || st.lookError || d.reason, 200)].filter(Boolean).join(" · ");
+    if (was !== linuxImage + linuxSaid && view) draw();
   });
   let qReady = false, realTold = false, homeTold = false, shownReal = null;
   window.addEventListener("message", (event) => {
@@ -1221,7 +1227,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => launch(i + 1))); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
-    addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const place = kind ? (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)) : "", named = kind ? titleOf(heldNow()) : "";
+    addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const onLinux = Boolean(kind) && kindSay(kind) === words("Linux"); const place = !kind ? "" : onLinux ? (linuxImage === "ubuntu" ? words("Ubuntu") : linuxImage === "alpine" ? words("Alpine") : words("Linux")) : (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)), named = kind ? titleOf(heldNow()) : "";
+    if (onLinux && linuxSaid) addr.title = linuxSaid; else addr.removeAttribute("title");
     if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
     // A tab whose view the chat page has for real (its changes, files and terminal) is shown by that page, beside the
