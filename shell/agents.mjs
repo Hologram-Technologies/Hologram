@@ -717,6 +717,8 @@ async function fromPanel(m) {
       post({ type: "answer", id: m.id, result: { answer: said, calls: [] } });
     } else if (m.type === "send") {
       state.sent += 1;
+      // A first message begins a conversation before its project is made: the frame is told at once, so it takes Home away now.
+      if (FRAMED && !state.open) window.parent.postMessage({ hologramFrame: 1, type: "begun" }, location.origin);
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
       // (A project begun by the first message is where this visit now is, for back and forward.)
       // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.

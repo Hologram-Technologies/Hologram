@@ -268,11 +268,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     chatRows.clear();
     work.replaceChildren(...chats.map((p, i) => treeRow({ title: p.name, chat: i + 1, mark: p.changed ? "open" : p.chats ? "draft" : "", count: p.changed || 0, dot: p.working ? "wait" : p.unread ? "unread" : "", press: () => { wanted = i + 1; send(ON.chat, i + 1); tell(p.id); } }, 0)));
   };
+  // A first message is a conversation from the moment it is sent: Home is taken away then, not when its project is made.
+  let begun = false;
+  if (q) addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1 && event.data.type === "begun" && !begun) { begun = true; if (view) draw(); } });
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
     wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
+    if (wanted) begun = false;
     drawChats();
     // The open chat is that page's to say: the model is told, so the title and the current row follow it.
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted); else if (view) draw();
@@ -887,7 +891,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const bar = el("div", { id: "bar", role: "menubar" }, el("span", { id: "mark", role: "img", "aria-label": words("Hologram") }), el("span", { id: "brand", text: words("Hologram") }), ...menuBtns, el("span", { class: "sp" }), themeBtn, fullBtn);
   menuBtns.push(themeBtn);
   // A new chat puts the person in the chat's box: the sign that it is new when nothing else on screen changes.
-  const newChat = () => { wanted = 0; send(ON.newChat); tell(""); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: "" }, location.origin); q?.focus(); };
+  const newChat = () => { wanted = 0; begun = false; send(ON.newChat); tell(""); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: "" }, location.origin); q?.focus(); };
   // Home is the view with no chat open and nothing beside it: the person's desktop. It is a state the model already
   // has (its welcome), reached by its own events.
   const goHome = () => { newChat(); if (view && view.panelMode !== MODE.hidden) send(ON.panel); };
@@ -1268,7 +1272,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
-    const atHome = v.welcome && v.panelMode === MODE.hidden;
+    const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
