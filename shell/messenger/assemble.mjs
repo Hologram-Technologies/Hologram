@@ -89,7 +89,7 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // to that inert parser and is used nowhere else. This is a filter on top of the page's own escaping, not the rewrite.
 // The window frames this page will speak to, fixed when the page is built and never read from its own address. A release
 // build names the app's own two origins; MESSENGER_DEV_FRAMES (comma-separated) adds development origins to a development build.
-// The reviewed sanitiser: DOMPurify (Cure53; MPL-2.0 OR Apache-2.0, taken under Apache-2.0), the release's own dist/purify.min.js,
+// The carried sanitiser: a release's own dist/purify.min.js (name, licence and copyright in carried.json and licences/),
 // taken from the npm registry's tarball, whose sha512 matched the registry's record. Pinned here by the SHA-256 of the file;
 // the build stops if the carried file differs. The page loads it before its own script and stops if it is missing.
 const PURIFY = { version: "3.5.1", npm: "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==", sha256: "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64" };
@@ -122,13 +122,13 @@ const __slotFill = (root) => { const w = document.createTreeWalker(root, 5); for
     if (n.nodeType === 3) { if (n.data.indexOf(__sA) >= 0) n.data = __slotOut(n.data); continue; }
     for (const a of [...n.attributes]) { if (a.value.indexOf(__sA) < 0) continue; const name = a.name.toLowerCase(), v = __slotOut(a.value);
       if ((name === "href" || name === "src" || name === "poster") ? !__ttUrl(name, v) : name === "style") { __ttDropped.push(n.localName + " " + name + " (filled)"); n.removeAttribute(a.name); } else n.setAttribute(a.name, v); } } };
-// The cut is DOMPurify's (a reviewed sanitiser, loaded before this script): one parse into an inert document, returned as
+// The cut is the carried sanitiser's (loaded before this script): one parse into an inert document, returned as
 // nodes, never as a string read again. The page's lists above are its configuration, and two hooks only take more away:
 // a link, picture or media address must pass the page's own rule, and a style holding script or an import is dropped.
-// Then the slots are filled and the nodes are moved into the page. If DOMPurify did not load, the page stops here.
+// Then the slots are filled and the nodes are moved into the page. If the sanitiser did not load, the page stops here.
 const __purify = typeof globalThis.DOMPurify === "function" ? globalThis.DOMPurify(window) : null;
 try { delete globalThis.DOMPurify; } catch (e) {}
-if (!__purify || !__purify.isSupported) throw new Error("the reviewed sanitiser did not load; the page does not run without it");
+if (!__purify || !__purify.isSupported) throw new Error("the sanitiser did not load; the page does not run without it");
 const __ttConfig = { ALLOWED_TAGS: [...__ttTags], ALLOWED_ATTR: [...__ttAttrs, "href", "src", "poster"], ALLOW_DATA_ATTR: true, ALLOW_ARIA_ATTR: true, KEEP_CONTENT: true,
   ALLOWED_URI_REGEXP: /^(?:https:|mailto:|blob:|data:image|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i, RETURN_DOM_FRAGMENT: true,
   TRUSTED_TYPES_POLICY: __ttParse || undefined };
@@ -401,14 +401,14 @@ if (!style || scripts.length !== 2) throw new Error("the page is not one style a
 await writeFile(join(here, "view", "messenger.css"), style[1] + String.fromCharCode(10) + LOOK);
 await writeFile(join(here, "view", "messenger-theme.js"), FRAMES_JS + THEME);
 await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot("));   // text put straight into a template goes in as a slot
-{ const p = await readFile(join(here, "dompurify", "purify.min.js")); if (createHash("sha256").update(p).digest("hex") !== PURIFY.sha256) throw new Error("dompurify/purify.min.js is not the pinned DOMPurify " + PURIFY.version); await writeFile(join(here, "view", "purify.min.js"), p); }
+{ const p = await readFile(join(here, "dompurify", "purify.min.js")); if (createHash("sha256").update(p).digest("hex") !== PURIFY.sha256) throw new Error("dompurify/purify.min.js is not the pinned sanitiser release " + PURIFY.version); await writeFile(join(here, "view", "purify.min.js"), p); }
 html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="purify.min.js"></script><script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));
 
 const outside = [...new Set([...(html + scripts[1][1]).matchAll(/https?:\/\/[a-zA-Z0-9.-]+/g)].map((m) => m[0]))].sort();
 await writeFile(join(here, "carried.json"), JSON.stringify({ source: { repository: "Hologram-Technologies/holo-messenger", commit: "7ccd3b28cbfae4148ae02fba3a33a545fdb5e4f1", licence: "MIT OR Apache-2.0" },
   engine: { repository: "UOR-Foundation/uor-comms", ...pin, licence: "MIT OR Apache-2.0", vendored: "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)" },
-  rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
+  rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
 console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.slice(0, 12), hostsStillNamedInThePage: outside });
 
 // The page is served alone at an origin of its own, where only view/ is served. So view/ is made whole: the engine, the

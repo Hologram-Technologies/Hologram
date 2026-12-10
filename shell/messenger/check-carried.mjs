@@ -49,12 +49,12 @@ for (const f of [...(await walk(top0)).filter((x) => /\.m?js$/.test(x) && !/[\/]
 { let page = ""; try { page = await readFile(join(here, "view", "messenger.js"), "utf8"); } catch {}
   const fixed = 'parent.postMessage({ hologramFrame: 1, type: "palette" }, o)', any = page.match(/["']palette["']/g) || [];
   if (page && (page.split(fixed).length !== 2 || any.length !== 1)) faults.push("view/messenger.js: the palette post is not the one fixed message, or is sent from more than one place"); }
-// The reviewed sanitiser is the file carried.json pins, and the assembled page loads that same file before its own script.
+// The carried sanitiser is the file carried.json pins, and the assembled page loads that same file before its own script.
 { const pin = kept.sanitiser && kept.sanitiser.sha256; let b = null, v = null; try { b = await readFile(join(here, "dompurify", "purify.min.js")); } catch {} try { v = await readFile(join(here, "view", "purify.min.js")); } catch {}
-  if (!pin || !b || sha(b) !== pin) faults.push("dompurify/purify.min.js: missing, or not the DOMPurify release carried.json pins");
-  if (v && sha(v) !== pin) faults.push("view/purify.min.js: not the pinned DOMPurify");
+  if (!pin || !b || sha(b) !== pin) faults.push("dompurify/purify.min.js: missing, or not the sanitiser release carried.json pins");
+  if (v && sha(v) !== pin) faults.push("view/purify.min.js: not the pinned sanitiser");
   let html = ""; try { html = await readFile(join(here, "view", "index.html"), "utf8"); } catch {}
-  if (html && !html.includes('<script src="purify.min.js"></script><script src="messenger.js"></script>')) faults.push("view/index.html: DOMPurify is not loaded right before the page's own script"); }
+  if (html && !html.includes('<script src="purify.min.js"></script><script src="messenger.js"></script>')) faults.push("view/index.html: the sanitiser is not loaded right before the page's own script"); }
 // The rules archive is the one carried.json pins (SHA-256 of the file; not a BLAKE3 label).
 if (sha(await readFile(join(here, "app.holo"))) !== kept.rules.sha256) faults.push("app.holo: not the rules archive carried.json pins");
 const checkouts = { engine: arg("--engine"), "worker-runtime": arg("--runtime") };

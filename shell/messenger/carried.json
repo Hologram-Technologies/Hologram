@@ -21,6 +21,7 @@
     "repository": "cure53/DOMPurify",
     "file": "dist/purify.min.js",
     "licence": "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)",
+    "copyright": "(c) Cure53 and other contributors",
     "version": "3.5.1",
     "npm": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==",
     "sha256": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
