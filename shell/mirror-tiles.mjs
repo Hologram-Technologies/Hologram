@@ -6,9 +6,10 @@
 // as the record names it.
 //
 // Detail follows motion, as a hologram's does: every part of it holds the whole at a lower detail, and more of it makes
-// it sharper. A region that changed in each of its last MOVING reads is read at one pixel per CSS pixel, so it streams
-// as often as the engine can give it; once it holds still it is read once more at the viewer's full density, and the
-// sharp picture replaces the coarse one. (The same order as Verdant Engine's LOD0 -> LOD4 progressive streams.)
+// it sharper. While a region moves it is cut from the engine's own stream of its screen (a lossless frame each time the
+// screen changes, at one pixel per CSS pixel), so it goes as often as the engine draws; once it holds still it is read
+// once at the viewer's full density, and the sharp picture replaces the coarse one. (The same order as Verdant Engine's
+// LOD0 -> LOD4 progressive streams.)
 import { inflateSync } from "node:zlib";
 import { FORMAT, changedTiles, gridOf, sceneSender } from "./kappa-scene.mjs";
 
@@ -45,16 +46,50 @@ export function pngPixels(png) {
   return { width, height, pixels: out };
 }
 
+/** The part of a frame (four bytes a pixel) at x, y, w by h in its own pixels, as its own frame. */
+export function cropOf(frame, x, y, w, h) {
+  x = Math.max(0, Math.min(frame.width, x)); y = Math.max(0, Math.min(frame.height, y));
+  w = Math.max(0, Math.min(frame.width - x, w)); h = Math.max(0, Math.min(frame.height - y, h));
+  const out = new Uint8Array(w * h * 4);
+  for (let row = 0; row < h; row += 1) out.set(frame.pixels.subarray(((y + row) * frame.width + x) * 4, ((y + row) * frame.width + x + w) * 4), row * w * 4);
+  return { width: w, height: h, pixels: out };
+}
+
 /**
  * The tile side of a mirror. `regionsOf()` gives the engine's picture regions ([{ id, x, y, w, h }] in CSS pixels of its
- * screen); `shoot(clip)` gives a PNG of that part at the device's density. `tell(viewer, json)` writes to one viewer.
- * Gives { step(viewers), reset(id?), stat }.
+ * screen). `cast()` gives the engine's newest whole screen ({ pixels, width, height, scale }, scale its pixels per CSS
+ * pixel) once, or null when the screen has not changed since it was last given. `shoot(clip, scale)` gives a PNG of one
+ * part at a chosen density. `tell(viewer, json)` writes to one viewer. Gives { step(viewers), reset(), stat }.
  */
-const MOVING = 2;
-export function mirrorTiles({ regionsOf, shoot, tell, density = () => 1 }) {
-  const regions = new Map(); // id -> { w, h, sender, before, at }
-  const stat = { regions: 0, frames: 0, tiles: 0, named: 0, sentBytes: 0, shootMs: 0, nameMs: 0 };
+export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 }) {
+  const regions = new Map(); // id -> { w, h, grid, scale, sender, before, seen, sharp }
+  const stat = { regions: 0, frames: 0, tiles: 0, named: 0, sentBytes: 0, shootMs: 0, nameMs: 0, castMs: 0, sharpShots: 0 };
   let shown = "";
+
+  function send(viewers, r, shot, scale) {
+    const t1 = performance.now();
+    let state = regions.get(r.id);
+    if (!state || state.w !== shot.width || state.h !== shot.height) {
+      const grid = gridOf(shot.width, shot.height);
+      state = { ...(state ?? {}), w: shot.width, h: shot.height, grid, scale, sender: sceneSender(grid.cols, grid.rows, FORMAT.rgbx), before: null };
+      regions.set(r.id, state);
+    }
+    const changes = changedTiles(shot.pixels, state.before, shot.width, shot.height, state.grid);
+    state.before = shot.pixels;
+    const where = { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, pw: shot.width, ph: shot.height, scale };
+    if (!changes.length) { for (const v of viewers) tell(v, { at: where }); return; }
+    const frame = state.sender.frame(changes);
+    stat.nameMs = performance.now() - t1; stat.frames += 1; stat.named += changes.length;
+    if (!frame.entries.length) { for (const v of viewers) tell(v, { at: where }); return; }
+    for (const v of viewers) {
+      v.tileNames ??= new Set();
+      const record = state.sender.record(frame, (name) => v.tileNames.has(name));
+      for (const e of frame.entries) v.tileNames.add(e.name);
+      if (v.tileNames.size > 4000) v.tileNames.clear(); // the view keeps 4096; past that, tiles are sent again
+      stat.tiles += frame.entries.length; stat.sentBytes += record.length;
+      tell(v, { at: where, seq: frame.seq, record: Buffer.from(record).toString("base64") });
+    }
+  }
 
   async function step(viewers) {
     if (!viewers.size) return;
@@ -63,38 +98,34 @@ export function mirrorTiles({ regionsOf, shoot, tell, density = () => 1 }) {
     if (ids !== shown) { shown = ids; for (const v of viewers) tell(v, { regions: now.map((r) => r.id) }); }
     for (const id of [...regions.keys()]) if (!now.some((r) => r.id === id)) regions.delete(id);
     stat.regions = now.length;
+    if (!now.length) return;
+    const t0 = performance.now();
+    const screen = await cast();
+    if (screen) stat.castMs = performance.now() - t0;
+    const sharp = density();
     for (const r of now) {
-      const t0 = performance.now();
-      const was = regions.get(r.id);
-      const sharp = density();
-      const scale = was && was.moves >= MOVING ? 1 : (was?.still ? sharp : (was ? was.scale : 1));
-      let shot;
-      try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, scale)); } catch { continue; }
-      const t1 = performance.now();
-      let state = regions.get(r.id);
-      if (!state || state.w !== shot.width || state.h !== shot.height) {
-        const grid = gridOf(shot.width, shot.height);
-        state = { w: shot.width, h: shot.height, grid, scale, moves: was?.moves ?? 0, still: false, sender: sceneSender(grid.cols, grid.rows, FORMAT.rgbx), before: null };
-        regions.set(r.id, state);
-      }
-      const changes = changedTiles(shot.pixels, state.before, shot.width, shot.height, state.grid);
-      const first = !state.before;
-      state.before = shot.pixels;
-      // Moving: it changed again. Still: nothing changed at this detail, so the next read is at full density.
-      if (!first) { if (changes.length) { state.moves += 1; state.still = false; } else { state.moves = 0; state.still = state.scale !== sharp; } }
-      const where = { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, pw: shot.width, ph: shot.height, scale };
-      if (!changes.length) { for (const v of viewers) tell(v, { at: where }); continue; }
-      const frame = state.sender.frame(changes);
-      const t2 = performance.now();
-      stat.shootMs = t1 - t0; stat.nameMs = t2 - t1; stat.frames += 1; stat.named += changes.length;
-      if (!frame.entries.length) { for (const v of viewers) tell(v, { at: where }); continue; }
-      for (const v of viewers) {
-        v.tileNames ??= new Set();
-        const record = state.sender.record(frame, (name) => v.tileNames.has(name));
-        for (const e of frame.entries) v.tileNames.add(e.name);
-        if (v.tileNames.size > 4000) v.tileNames.clear(); // the view keeps 4096; past that, tiles are sent again
-        stat.tiles += frame.entries.length; stat.sentBytes += record.length;
-        tell(v, { at: where, seq: frame.seq, record: Buffer.from(record).toString("base64") });
+      const state = regions.get(r.id);
+      const k = screen?.scale ?? 1;
+      const seen = screen ? cropOf(screen, Math.round(r.x * k), Math.round(r.y * k), Math.round(r.w * k), Math.round(r.h * k)) : null;
+      // What the screen shows of this region changed since it was last seen: it moves, so it goes at the screen's own
+      // rate and detail. Unchanged, and not yet sent sharp: it holds still, so it is read once at full density.
+      const moved = seen && (!state?.seen || state.seen.width !== seen.width || state.seen.height !== seen.height || !Buffer.from(state.seen.pixels.buffer).equals(Buffer.from(seen.pixels.buffer)));
+      if (moved) {
+        send(viewers, r, seen, k);
+        const s = regions.get(r.id); s.seen = seen; s.sharp = k >= sharp;
+      } else if (state && !state.sharp) {
+        const t1 = performance.now();
+        let shot;
+        try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp)); } catch { continue; }
+        stat.shootMs = performance.now() - t1; stat.sharpShots += 1;
+        send(viewers, r, shot, sharp);
+        regions.get(r.id).sharp = true;
+      } else if (!state && !screen) {
+        // A region first seen while the screen is still: read it once at full density.
+        let shot;
+        try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp)); } catch { continue; }
+        send(viewers, r, shot, sharp);
+        regions.get(r.id).sharp = true;
       }
     }
   }

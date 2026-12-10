@@ -49,6 +49,6 @@ setInterval(async () => {
     ["Sent with pixels", `${s ? (per("sent") / Math.max(fps, 1e-9)).toFixed(1) : 0} a frame`], ["Sent as a name only", `${s ? (per("held") / Math.max(fps, 1e-9)).toFixed(1) : 0} a frame`],
     ["Bytes a second", `${(per("bytes") / 1e6).toFixed(1)} MB`], ["Tiles kept", `${m.tileKeep?.size ?? 0} of 4096`], ["Refused", t.refused],
   ]);
-  rows("ms", [["Reading the engine", (host?.tiles?.shootMs ?? 0).toFixed(1)], ["Finding what changed and naming", (host?.tiles?.nameMs ?? 0).toFixed(2)], ["Checking and drawing", t.drawMs.toFixed(2)]]);
+  rows("ms", [["Taking the engine's screen", (host?.tiles?.castMs ?? 0).toFixed(1)], ["A sharp read when still", (host?.tiles?.shootMs ?? 0).toFixed(1)], ["Finding what changed and naming", (host?.tiles?.nameMs ?? 0).toFixed(2)], ["Checking and drawing", t.drawMs.toFixed(2)]]);
   was = now;
 }, 1000);

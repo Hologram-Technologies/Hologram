@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { labelOf } from "./store.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
-import { mirrorTiles } from "./mirror-tiles.mjs";
+import { mirrorTiles, pngPixels } from "./mirror-tiles.mjs";
 
 const port = Number(process.argv[2] ?? 8781);
 const root = resolve(process.argv[3] ?? fileURLToPath(new URL(".", import.meta.url)));
@@ -117,7 +117,27 @@ const viewers = new Set();
 
 let cdp = null;
 let density = 1; // the viewer's own pixels per CSS pixel: picture regions are read at that sharpness, up to 3
+// The engine's screen as it changes (CDP screencast, lossless PNG); only the newest frame is decoded, once.
+let screenFrame = null, screenSeq = 0, screenTaken = 0, casting = false;
+let listening = false;
+async function startCast() {
+  if (casting) return;
+  casting = true;
+  cdp ??= await context.newCDPSession(page);
+  if (!listening) cdp.on("Page.screencastFrame", (f) => { cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {}); screenFrame = f; screenSeq += 1; });
+  listening = true;
+  const size = page.viewportSize() ?? { width: 1280, height: 800 };
+  await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1, maxWidth: size.width, maxHeight: size.height }).catch(() => { casting = false; });
+}
 const tiles = mirrorTiles({
+  cast: async () => {
+    await startCast();
+    if (!screenFrame || screenTaken === screenSeq) return null;
+    screenTaken = screenSeq;
+    const px = pngPixels(Buffer.from(screenFrame.data, "base64"));
+    const css = page.viewportSize()?.width ?? px.width;
+    return { ...px, scale: px.width / css };
+  },
   regionsOf: () => page.evaluate(() => (window.__holoRegions ? window.__holoRegions() : [])),
   // Straight from the engine's compositor, encoded for speed; a PNG is lossless, so every pixel is the one drawn.
   density: () => density,
@@ -187,7 +207,7 @@ async function act(a) {
     case "forward": return page.goForward({ waitUntil: "commit" }).catch(() => null);
     case "scroll": return page.evaluate(([x, y]) => scrollTo(x, y), [Number(a.x) || 0, Number(a.y) || 0]);
     case "key": return page.keyboard.press(String(a.key));
-    case "size": return page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) });
+    case "size": casting = false; cdp?.send("Page.stopScreencast").catch(() => {}); return page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) });
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
     case "tiles-reset": { tiles.reset(); for (const v of viewers) v.tileNames?.clear(); return null; }
