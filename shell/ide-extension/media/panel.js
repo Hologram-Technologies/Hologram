@@ -544,7 +544,7 @@
     const busy = state.running != null;
     // Exactly a command that names a tool: that tool, called directly, judged by the kernel, with no model.
     const direct = COMMANDS.find((c) => c.tool && c.name === text);
-    if (direct && busy) { notice(`${direct.name} runs when the agent is not working: stop it, or wait.`); return; }
+    if (direct && busy) { notice(`${direct.name} runs when Q is not working: stop Q, or wait.`); return; }
     const steer = busy && now ? "now" : "queue";
     state.thread.push({ role: "user", text, pills, id, mode: state.mode, ...(busy ? { waits: steer } : {}) });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
