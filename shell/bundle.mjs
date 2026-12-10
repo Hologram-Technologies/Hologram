@@ -15,11 +15,11 @@
 //     that wrote it, so a change to any of those files makes every receipt from before it absent.
 // Usage: node bundle.mjs   (needs npx; esbuild is pinned below)
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { labelOf } from "./store.mjs";
+import { current, embeddedInputs, header, labelOf, readInputs, textOf } from "./bundle-inputs.mjs";
 import { fetchJco } from "./wasi/fetch-jco.mjs";
 import { fetchXterm } from "./terminal/fetch-xterm.mjs";
 
@@ -27,53 +27,79 @@ const ESBUILD = "esbuild@0.25.10";
 const NODE_ONLY = ["node:*", "./node.mjs", "./images-namespace.mjs", "./check.mjs", "./attest.mjs", "./verify-closure.mjs"];
 const root = fileURLToPath(new URL("./", import.meta.url));
 
-// esbuild's plugin API is in its package, not its command: run again under npx with the pinned package on PATH.
-if (process.env.HOLOSPACE_BUNDLE !== "inner") {
+// Every bundle, its entry, and the defines it is built with beyond the build's label. The shell page's worker; space.html's
+// page (space.mjs and all it imports, one request where there were about seventy, each a step deeper than the last); the
+// library another page imports in one request; the workers the library starts; and the WASI host's worker (wasi.mjs starts
+// one per job) with the transpiler it imports on first use: jco's files, fetched and held to their pins (wasi/jco-pin.mjs),
+// its core modules served beside it from wasi/jco/.
+const BUNDLES = [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["window-frame-page.mjs", "window-frame.bundle.mjs"], ["desk-worker.mjs", "desk-worker.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"], ["wasi-worker.mjs", "wasi-worker.bundle.mjs", { WASI_JCO_ENTRY: JSON.stringify("./wasi-jco.bundle.mjs") }], ["wasi-jco.mjs", "wasi-jco.bundle.mjs"]];
+
+// Each bundle opens with its inputs and their κ (bundle-inputs.mjs): a bundle whose listed inputs give the same κ now is
+// left as it is, byte for byte, and only a bundle whose inputs changed is built again.
+const bundler = `${ESBUILD} ${labelOf(new Uint8Array(await readFile(fileURLToPath(import.meta.url))))}`;
+// The build's label, from what the library's bundle is made of: from the files its bundle lists, when they still give
+// its κ; otherwise esbuild finds them below.
+const buildOf = (paths) => labelOf(new TextEncoder().encode(JSON.stringify({ schema: "holospace/build/1", sources: readInputs(root, paths).inputs })));
+const remembered = (() => {
+  let had;
+  try { had = embeddedInputs(readFileSync(join(root, "holospace.bundle.mjs"))); } catch { return null; }
+  if (!had || !readInputs(root, had.paths)) return null;
+  const build = buildOf(had.paths);
+  return current(root, { bundler, entry: "holospace.mjs", out: "holospace.bundle.mjs", define: { HOLOSPACE_BUILD: JSON.stringify(build) } }) ? build : null;
+})();
+const isCurrent = (build, [entry, out, extra = {}]) => current(root, { bundler, entry, out, define: { HOLOSPACE_BUILD: JSON.stringify(build), DESK_WORKER_ENTRY: JSON.stringify("./desk-worker.bundle.mjs"), ...extra } });
+// jco's files are inputs of the WASI bundles: fetched (held to their pins) before anything is judged current.
+await fetchJco();
+const allCurrent = remembered !== null && BUNDLES.every((b) => isCurrent(remembered, b));
+
+// esbuild's plugin API is in its package, not its command: run again under npx with the pinned package on PATH. Not
+// needed when every bundle is current: nothing is built.
+if (!allCurrent && process.env.HOLOSPACE_BUNDLE !== "inner") {
   execFileSync("npx", ["--yes", "-p", ESBUILD, "node", "bundle.mjs"], { cwd: root, stdio: "inherit", shell: process.platform === "win32", env: { ...process.env, HOLOSPACE_BUNDLE: "inner" } });
   process.exit(0);
 }
-const esbuild = await (async () => {
-  const version = ESBUILD.slice(ESBUILD.indexOf("@") + 1);
-  for (const bin of (process.env.PATH ?? "").split(process.platform === "win32" ? ";" : ":")) {
-    const at = join(dirname(bin), "esbuild", "package.json");
-    if (bin.endsWith(`node_modules${sep}.bin`) && existsSync(at) && JSON.parse(await readFile(at, "utf8")).version === version) return import(pathToFileURL(join(dirname(at), "lib", "main.js")).href);
+
+let build = remembered;
+const tally = { built: [], current: [] };
+if (allCurrent) tally.current.push(...BUNDLES.map(([, out]) => out));
+else {
+  const esbuild = await (async () => {
+    const version = ESBUILD.slice(ESBUILD.indexOf("@") + 1);
+    for (const bin of (process.env.PATH ?? "").split(process.platform === "win32" ? ";" : ":")) {
+      const at = join(dirname(bin), "esbuild", "package.json");
+      if (bin.endsWith(`node_modules${sep}.bin`) && existsSync(at) && JSON.parse(await readFile(at, "utf8")).version === version) return import(pathToFileURL(join(dirname(at), "lib", "main.js")).href);
+    }
+    throw new Error(`${ESBUILD} is not on the PATH npx gave`);
+  })();
+  const HASH = join(root, "hash.mjs");
+  const VENDORED = new Set([join(root, "vendor", "prism-code", "src", "blake3.mjs"), join(root, "vendor", "prism-code", "src", "sha256.mjs")]);
+  // The vendored digests, wherever they are imported from, resolve to hash.mjs; hash.mjs itself takes the vendored ones as its fallback.
+  const hashing = {
+    name: "holospace-hash",
+    setup(b) {
+      b.onResolve({ filter: /(blake3|sha256)\.mjs$/ }, (args) => {
+        const target = join(args.resolveDir, args.path);
+        if (!VENDORED.has(target) || args.importer === HASH) return undefined;
+        return { path: HASH };
+      });
+    },
+  };
+  const options = (entry, out, define = {}) => ({ entryPoints: [join(root, entry)], outfile: join(root, out), bundle: true, format: "esm", target: "es2022", logLevel: "warning", external: NODE_ONLY, plugins: [hashing], define, write: false, metafile: true });
+  const pathsOf = (metafile) => Object.keys(metafile.inputs).map((p) => relative(root, join(root, p)).split(sep).join("/")).sort();
+  if (build === null) {
+    const probe = await esbuild.build(options("holospace.mjs", "holospace.bundle.mjs"));
+    build = buildOf(pathsOf(probe.metafile));
   }
-  throw new Error(`${ESBUILD} is not on the PATH npx gave`);
-})();
-
-const HASH = join(root, "hash.mjs");
-const VENDORED = new Set([join(root, "vendor", "prism-code", "src", "blake3.mjs"), join(root, "vendor", "prism-code", "src", "sha256.mjs")]);
-// The vendored digests, wherever they are imported from, resolve to hash.mjs; hash.mjs itself takes the vendored ones as its fallback.
-const hashing = {
-  name: "holospace-hash",
-  setup(build) {
-    build.onResolve({ filter: /(blake3|sha256)\.mjs$/ }, (args) => {
-      const target = join(args.resolveDir, args.path);
-      if (!VENDORED.has(target) || args.importer === HASH) return undefined;
-      return { path: HASH };
-    });
-  },
-};
-const options = (entry, out, define = {}) => ({ entryPoints: [join(root, entry)], outfile: join(root, out), bundle: true, format: "esm", target: "es2022", logLevel: "warning", external: NODE_ONLY, plugins: [hashing], define });
-
-// The build's label, from what the library's bundle is made of.
-const probe = await esbuild.build({ ...options("holospace.mjs", "holospace.bundle.mjs"), write: false, metafile: true });
-const sources = [];
-for (const path of Object.keys(probe.metafile.inputs).sort()) sources.push([relative(root, join(root, path)).split(sep).join("/"), labelOf(new Uint8Array(await readFile(join(root, path))))]);
-const build = labelOf(new TextEncoder().encode(JSON.stringify({ schema: "holospace/build/1", sources })));
-// A bundled page starts the desk kernel's worker as one file too (desk-kernel.mjs reads this name; unbundled, it starts the source).
-const define = { HOLOSPACE_BUILD: JSON.stringify(build), DESK_WORKER_ENTRY: JSON.stringify("./desk-worker.bundle.mjs") };
-
-// The bundles: the shell page's worker; space.html's page (space.mjs and all it imports, one request where there were about seventy,
-// each a step deeper than the last); the library another page imports in one request; and the workers the library starts.
-for (const [entry, out] of [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["window-frame-page.mjs", "window-frame.bundle.mjs"], ["desk-worker.mjs", "desk-worker.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"]]) {
-  await esbuild.build(options(entry, out, define));
+  for (const b of BUNDLES) {
+    const [entry, out, extra = {}] = b;
+    if (isCurrent(build, b)) { tally.current.push(out); continue; }
+    const define = { HOLOSPACE_BUILD: JSON.stringify(build), DESK_WORKER_ENTRY: JSON.stringify("./desk-worker.bundle.mjs"), ...extra };
+    const result = await esbuild.build(options(entry, out, define));
+    const paths = pathsOf(result.metafile);
+    await writeFile(join(root, out), header(textOf(root, { bundler, entry, define, paths })) + result.outputFiles[0].text);
+    tally.built.push(out);
+  }
 }
-// The WASI host's worker (wasi.mjs starts one per job) and the transpiler it imports on first use: jco's files,
-// fetched and held to their pins (wasi/jco-pin.mjs), its core modules served beside it from wasi/jco/.
-await fetchJco();
-await esbuild.build(options("wasi-worker.mjs", "wasi-worker.bundle.mjs", { WASI_JCO_ENTRY: JSON.stringify("./wasi-jco.bundle.mjs") }));
-await esbuild.build(options("wasi-jco.mjs", "wasi-jco.bundle.mjs"));
 // The terminal's xterm.js, fetched and held to its pins (terminal/xterm-pin.mjs) into terminal/xterm/. It is in no
 // bundle: terminal.mjs loads it when a terminal is first opened, and checks each file against its label again.
 await fetchXterm();
@@ -102,4 +128,4 @@ const library = {
   files,
 };
 await writeFile(new URL("library.json", import.meta.url), JSON.stringify(library, null, 1) + "\n");
-console.log(`worker.bundle.mjs, holospace.bundle.mjs, store-worker.bundle.mjs, session-worker.bundle.mjs, kernel-worker.bundle.mjs, node-worker.bundle.mjs, wasi-worker.bundle.mjs, wasi-jco.bundle.mjs and library.json written; build ${build}`);
+console.log(`bundles: built ${tally.built.join(", ") || "none"}; inputs unchanged ${tally.current.length}; library.json written; build ${build}`);
