@@ -515,7 +515,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         lastNear = { goal, near: near.map((n) => ({ label: n.label, words: n.said.split(" -> ")[0] })) };
         const answer = [`I don't know those words yet. The closest I know:`, ...lastNear.near.map((n, i) => `${i + 1}. ${n.words}`), `Say a number to run it (I'll remember your words for it), or say one with your words in its blanks.`].join("\n");
         await t.append({ note: "skill: nearest, no model", said: await saidOf(options.chat ?? null, goal, answer) });
-        return { answer, turns: 0, calls: [], gates: 0, matched: { nearest: near.map((n) => n.label) } };
+        return { answer, turns: 0, calls: [], gates: 0, matched: { nearest: lastNear.near } };
       }
       // Q used tools on those words: the person's next open may follow from that, so they are not paired.
       if (asking && out?.calls?.length) settings.acted?.();
