@@ -89,27 +89,21 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // to that inert parser and is used nowhere else. This is a filter on top of the page's own escaping, not the rewrite.
 // The window frames this page will speak to, fixed when the page is built and never read from its own address. A release
 // build names the app's own two origins; MESSENGER_DEV_FRAMES (comma-separated) adds development origins to a development build.
+// The reviewed sanitiser: DOMPurify (Cure53; MPL-2.0 OR Apache-2.0, taken under Apache-2.0), the release's own dist/purify.min.js,
+// taken from the npm registry's tarball, whose sha512 matched the registry's record. Pinned here by the SHA-256 of the file;
+// the build stops if the carried file differs. The page loads it before its own script and stops if it is missing.
+const PURIFY = { version: "3.5.1", npm: "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==", sha256: "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64" };
 const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((process.env.MESSENGER_DEV_FRAMES || "").split(",").map((x) => x.trim()).filter((x) => /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/.test(x)));
 const FRAMES_JS = "var __frames = Object.freeze(" + JSON.stringify(FRAMES) + ");" + String.fromCharCode(10);
 const TRUSTED = `
 const __ttTags = new Set("div button span p svg h1 h2 h3 h4 small header footer path b i input hr circle label img rect video a br progress code s textarea del ins li ul ol ellipse mark section form audio u g line polyline polygon strong em".split(" "));
-const __ttShapes = new Set("path circle rect ellipse line polyline polygon g".split(" "));   // all an svg may hold here: no title, desc or foreign object, where markup could change meaning
-const __ttGone = new Set("script iframe object embed style link meta base template noscript foreignobject math frame frameset applet".split(" "));
 const __ttAttrs = new Set("class id style role type placeholder autocomplete value maxlength alt title width height tabindex rows max min name spellcheck inputmode preload target rel dir lang hidden disabled checked readonly selected open controls muted loop playsinline for accept multiple download viewbox d cx cy r rx ry x y x1 y1 x2 y2 points fill stroke stroke-width stroke-linecap stroke-linejoin transform opacity fill-rule clip-rule xmlns".split(" "));
 globalThis.__ttDropped = [];
 const __ttUrl = (name, v) => { const t = v.trim().toLowerCase(), c = t.indexOf(":"), sl = t.search(/[/?#]/);
   if (c < 0 || (sl >= 0 && sl < c)) return !t.startsWith("//");   // relative to this origin; never another host by a leading double slash
   if (name === "href") return /^(https|mailto):/.test(t);   // a link goes to https or mailto only
   return /^blob:/.test(t) || /^data:image[/](png|jpeg|gif|webp);base64,/.test(t); };
-const __ttClean = (node) => { for (const el of [...node.children]) { const tag = el.localName.toLowerCase();
-    if (!__ttTags.has(tag)) { __ttDropped.push("<" + tag + ">"); if (__ttGone.has(tag)) el.remove(); else el.replaceWith(document.createTextNode(el.textContent)); continue; }
-    for (const a of [...el.attributes]) { const n = a.name.toLowerCase(), url = n === "href" || n === "src" || n === "poster";
-      const ok = url ? __ttUrl(n, a.value) : (__ttAttrs.has(n) || /^(aria|data)-[a-z0-9-]+$/.test(n)) && !(n === "style" && /expression|javascript:|@import/i.test(a.value));
-      if (!ok) { __ttDropped.push(tag + " " + n); el.removeAttribute(a.name); } }
-    if (tag === "a" && el.getAttribute("target")) el.setAttribute("rel", "noopener noreferrer");
-    if (tag === "svg") for (const inner of [...el.querySelectorAll("*")]) if (!__ttShapes.has(inner.localName.toLowerCase())) { __ttDropped.push("svg <" + inner.localName + ">"); inner.remove(); }
-    __ttClean(el); } };
-const __ttParse = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger-parse", { createHTML: (s) => s }) : null;
+const __ttParse = globalThis.trustedTypes && trustedTypes.createPolicy ? trustedTypes.createPolicy("messenger-parse", { createHTML: (s) => s, createScriptURL: () => { throw new TypeError("no script address is made from a string here"); } }) : null;
 // Text slots. slot(text) keeps the text in a table and puts a marker (two private-use characters around a number) in the
 // markup string in its place. The parser sees only the marker. After the one parse, each marker in a text node or an
 // attribute value is replaced by its text, set as text, never parsed. The same text gets the same marker, so two draws
@@ -128,13 +122,25 @@ const __slotFill = (root) => { const w = document.createTreeWalker(root, 5); for
     if (n.nodeType === 3) { if (n.data.indexOf(__sA) >= 0) n.data = __slotOut(n.data); continue; }
     for (const a of [...n.attributes]) { if (a.value.indexOf(__sA) < 0) continue; const name = a.name.toLowerCase(), v = __slotOut(a.value);
       if ((name === "href" || name === "src" || name === "poster") ? !__ttUrl(name, v) : name === "style") { __ttDropped.push(n.localName + " " + name + " (filled)"); n.removeAttribute(a.name); } else n.setAttribute(a.name, v); } } };
-// One parse, no second one: the string is parsed into an inert document, cut to the allowlist, its slots filled, and the
-// nodes themselves are moved into the page. Nothing is written back to a string and read again.
-const __ttBuild = (s, inSvg) => { const html = "<template>" + (inSvg ? "<svg>" + s + "</svg>" : s) + "</template>";
-  const doc = new DOMParser().parseFromString(__ttParse ? __ttParse.createHTML(html) : html, "text/html"), t = doc.querySelector("template");
-  if (!t) { __ttDropped.push("unparsed"); return document.createDocumentFragment(); }
-  __ttClean(t.content); __slotFill(t.content);
-  const out = document.createDocumentFragment(), from = inSvg ? t.content.querySelector("svg") : t.content;
+// The cut is DOMPurify's (a reviewed sanitiser, loaded before this script): one parse into an inert document, returned as
+// nodes, never as a string read again. The page's lists above are its configuration, and two hooks only take more away:
+// a link, picture or media address must pass the page's own rule, and a style holding script or an import is dropped.
+// Then the slots are filled and the nodes are moved into the page. If DOMPurify did not load, the page stops here.
+const __purify = typeof globalThis.DOMPurify === "function" ? globalThis.DOMPurify(window) : null;
+try { delete globalThis.DOMPurify; } catch (e) {}
+if (!__purify || !__purify.isSupported) throw new Error("the reviewed sanitiser did not load; the page does not run without it");
+const __ttConfig = { ALLOWED_TAGS: [...__ttTags], ALLOWED_ATTR: [...__ttAttrs, "href", "src", "poster"], ALLOW_DATA_ATTR: true, ALLOW_ARIA_ATTR: true, KEEP_CONTENT: true,
+  ALLOWED_URI_REGEXP: /^(?:https:|mailto:|blob:|data:image|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i, RETURN_DOM_FRAGMENT: true,
+  TRUSTED_TYPES_POLICY: __ttParse || undefined };
+__purify.addHook("uponSanitizeAttribute", (node, d) => { const n = d.attrName;
+  if (n === "href" || n === "src" || n === "poster") { if (!__ttUrl(n, d.attrValue)) d.keepAttr = false; }
+  else if (n === "style" && /expression|javascript:|@import/i.test(d.attrValue)) d.keepAttr = false; });
+__purify.addHook("afterSanitizeAttributes", (node) => { if (node.localName === "a" && node.getAttribute("target")) node.setAttribute("rel", "noopener noreferrer"); });
+const __ttBuild = (s, inSvg) => { const f = __purify.sanitize(inSvg ? "<svg>" + s + "</svg>" : s, __ttConfig);
+  for (const r of __purify.removed) if (!(r.element && r.element.localName === "body")) __ttDropped.push(r.attribute ? (r.from && r.from.localName) + " " + r.attribute.name : "<" + (r.element && r.element.localName || "?") + ">");
+  if (!f) { __ttDropped.push("unparsed"); return document.createDocumentFragment(); }
+  __slotFill(f);
+  const out = document.createDocumentFragment(), from = inSvg ? f.querySelector("svg") : f;
   if (from) for (const c of [...from.childNodes]) out.append(document.adoptNode(c));
   return out; };
 const __svgNs = "http://www.w3.org/2000/svg";
@@ -395,13 +401,14 @@ if (!style || scripts.length !== 2) throw new Error("the page is not one style a
 await writeFile(join(here, "view", "messenger.css"), style[1] + String.fromCharCode(10) + LOOK);
 await writeFile(join(here, "view", "messenger-theme.js"), FRAMES_JS + THEME);
 await writeFile(join(here, "view", "messenger.js"), FRAMES_JS + TRUSTED + RENDEZVOUS + scripts[1][1].split('onclick="location.reload()"').join("data-reload").split("${" + "esc(").join("${" + "slot("));   // text put straight into a template goes in as a slot
-html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="messenger.js"></script>');
+{ const p = await readFile(join(here, "dompurify", "purify.min.js")); if (createHash("sha256").update(p).digest("hex") !== PURIFY.sha256) throw new Error("dompurify/purify.min.js is not the pinned DOMPurify " + PURIFY.version); await writeFile(join(here, "view", "purify.min.js"), p); }
+html = html.replace(style[0], '<link rel="stylesheet" href="messenger.css">').replace(scripts[0][0], '<script src="messenger-theme.js"></script>').replace(scripts[1][0], '<script src="purify.min.js"></script><script src="messenger.js"></script>');
 await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>" + String.fromCharCode(10) + CSP).replace("<title>Holo Messenger</title>", "<title>Messenger</title>"));
 
 const outside = [...new Set([...(html + scripts[1][1]).matchAll(/https?:\/\/[a-zA-Z0-9.-]+/g)].map((m) => m[0]))].sort();
 await writeFile(join(here, "carried.json"), JSON.stringify({ source: { repository: "Hologram-Technologies/holo-messenger", commit: "7ccd3b28cbfae4148ae02fba3a33a545fdb5e4f1", licence: "MIT OR Apache-2.0" },
   engine: { repository: "UOR-Foundation/uor-comms", ...pin, licence: "MIT OR Apache-2.0", vendored: "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)" },
-  rules: named, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
+  rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
 console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.slice(0, 12), hostsStillNamedInThePage: outside });
 
 // The page is served alone at an origin of its own, where only view/ is served. So view/ is made whole: the engine, the
