@@ -47,3 +47,33 @@ test("capture reads past the document, clobbered forms and shadow roots", async 
     await browser.close();
   }
 });
+
+test("take(): private capture keeps the elements and drops what a person typed", async () => {
+  const browser = await playwright.chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.addInitScript(capture);
+    await page.goto(`data:text/html,${encodeURIComponent(`<!doctype html><p>page text</p><input id="i" value="from the page"><textarea id="t">draft</textarea>
+<select><option>a</option><option selected>b</option></select><div id="e" contenteditable>typed here</div><input type="password" value="secret">`)}`);
+    // Read once by the mirror's way first, then the app's: nothing typed may appear in the app's reads.
+    await page.evaluate(() => window.__holoCapture(true));
+    await page.fill("#i", "my words");
+    await page.fill("#t", "my letter");
+    const first = await page.evaluate(() => window.__holoCapture.take());
+    assert.equal(typeof first, "string");
+    const got = JSON.parse(first);
+    const all = JSON.stringify(got);
+    for (const typed of ["my words", "my letter", "from the page", "draft", "typed here", "secret"]) assert.ok(!all.includes(typed), `"${typed}" is not read`);
+    assert.ok(all.includes("page text"), "the page's own text is read");
+    const tags = Object.values(got.changed).filter((r) => r[0] === "e").map((r) => r[1]);
+    for (const t of ["input", "textarea", "select", "div"]) assert.ok(tags.includes(t), `the ${t} is kept`);
+    assert.equal(await page.evaluate(() => window.__holoCapture.take()), null, "nothing changed: null");
+    await page.evaluate(() => { document.querySelector("p").textContent = "new text"; document.getElementById("e").textContent = "more typing"; });
+    const next = JSON.parse(await page.evaluate(() => new Promise((r) => setTimeout(() => r(window.__holoCapture.take()), 50))));
+    const nextAll = JSON.stringify(next);
+    assert.ok(nextAll.includes("new text"));
+    assert.ok(!nextAll.includes("more typing"));
+  } finally {
+    await browser.close();
+  }
+});
