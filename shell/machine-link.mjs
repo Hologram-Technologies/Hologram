@@ -7,7 +7,12 @@
 // of BLAKE3-named tiles, "hologram/scene/1"), `look`, `input` and `screen`. On the other device `remoteMachine` gives
 // an object with those same calls, so nativeDisplay (machine-native-display.mjs) draws it exactly as it draws the
 // app's own machine, every tile checked against its name where scenes are on. Running commands, files and the
-// machine's start and sleep are not carried: a viewer sees, types, points and says its screen's size, nothing more.
+// machine's start and sleep are not carried.
+//
+// Viewing never implies control (the core session's rule, as for an agent's control in PR 275). The view is the port
+// `machine.<id>`: watch, look and the screen's size. Keys and the pointer go on a second port, `machine.<id>.input`,
+// which the holder shares only when the person has said "control from this device" (`control(true)`): off by
+// default, and taken away again by `control(false)`. A viewer without it sees and cannot touch.
 //
 // The link carries every byte as a frame of a self-verifying stream (kappa-stream.mjs), judged by the net kernel's
 // flow word (HK-86); whether the stream is answered at all is the serve word's (HK-85), for the port `machine.<id>`,
@@ -17,7 +22,8 @@
 // One stream, `machine.<id>`. Each message is 4 bytes of length (big-endian, of what follows), 1 byte of kind, then
 // the payload:
 //   viewer -> holder   1 watch  { turn, scene }    2 unwatch  { turn }    3 look { seq, whole }
-//                      4 input  { events }         5 screen   { width, height }
+//                      5 screen { width, height }
+//                      4 input  { events }, on `machine.<id>.input` only
 //   holder -> viewer   16 hello { kind, id, scenes }
 //                      17 pushed  turn (4 bytes), packing (1 byte: 0 as they came, 1 deflate-raw), then the bytes
 //                      18 looked  seq (4 bytes), then the bytes          19 refused { seq?, code, message }
@@ -189,12 +195,7 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
           (error) => refuse(error?.code ?? "machine.look", String(error?.message ?? error), seq),
         ).catch(() => {});
       }
-      if (kind === KIND.input) {
-        let events;
-        try { events = checkedEvents(parse(payload).events, { most: limits.events }); } catch (error) { return refuse(error.code, error.message); }
-        if (events.length) return machine.input({ id, events }).catch((error) => refuse(error?.code ?? "machine.input", String(error?.message ?? error)));
-        return undefined;
-      }
+      if (kind === KIND.input) return refuse("machine-link.control", "keys and the pointer go on this machine's input port");
       if (kind === KIND.screen) {
         const { width, height } = parse(payload);
         if (!whole(width) || !whole(height)) return refuse("machine-link.screen", "a screen with no size");
@@ -216,9 +217,35 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
     tell({ type: "opened" });
     send(json(KIND.hello, { kind: MACHINE_LINK, id, scenes: machine.scenes === 1 ? 1 : 0 })).catch(() => {});
   });
+  // The input port: only events, only while control is on for this sharing.
+  const inputPort = `${port}.input`;
+  const inputs = new Set();
+  const serveInput = (duplex) => {
+    let off = false;
+    const close = () => { if (off) return; off = true; inputs.delete(close); duplex.end().catch(() => {}); };
+    inputs.add(close);
+    const take = messages((kind, payload) => {
+      if (off || kind !== KIND.input) return;
+      let events;
+      try { events = checkedEvents(parse(payload).events, { most: limits.events }); } catch (error) { tell({ type: "refused", code: error.code }); return; }
+      if (events.length) machine.input({ id, events }).catch(() => {});
+    }, { largest: 1 << 20 });
+    duplex.ondata = (chunk) => { try { take(chunk); } catch { close(); } };
+    duplex.onend = () => close();
+  };
+  const control = (on) => {
+    if (on) { ports.set(inputPort, serveInput); return true; }
+    ports.delete(inputPort);
+    for (const close of [...inputs]) close();
+    return false;
+  };
   return {
     port,
-    stop() { ports.delete(port); for (const close of [...open]) close(); },
+    inputPort,
+    /** Keys and the pointer from the viewing device: off until the person turns it on for that device. */
+    control,
+    get controlled() { return ports.has(inputPort); },
+    stop() { control(false); ports.delete(port); for (const close of [...open]) close(); },
   };
 }
 
@@ -230,6 +257,9 @@ export function shareMachine(ports, machine, id, { limits = MACHINE_LINK_LIMITS,
 export async function remoteMachine(link, id, { limits = MACHINE_LINK_LIMITS, within = 15_000 } = {}) {
   const duplex = await link.open(machinePort(id));
   let pushed = null, turn = 0, seq = 0, closed = false, unpacking = Promise.resolve();
+  const refusedInput = Promise.reject(fail("net.serve", "control from this device is not turned on"));
+  refusedInput.catch(() => {});
+  let input = null, retryAt = 0;
   const looks = new Map();
   let hello, unhello;
   const said = new Promise((resolve, reject) => { hello = resolve; unhello = reject; });
@@ -297,7 +327,21 @@ export async function remoteMachine(link, id, { limits = MACHINE_LINK_LIMITS, wi
         write(json(KIND.look, { seq: n, whole: all === true })).catch((error) => { looks.delete(n); reject(error); });
       });
     },
-    input({ events }) { return write(json(KIND.input, { events: checkedEvents(events, { most: limits.events }) })); },
+    // Keys and the pointer: on the machine's input port, opened at the first event. Refused (`net.serve`) while the
+    // holder has not turned control on for this device; asked again at a later event, so turning it on takes effect.
+    async input({ events }) {
+      const bytes = json(KIND.input, { events: checkedEvents(events, { most: limits.events }) });
+      if (closed) throw fail("machine-link.closed", "the machine's device has gone");
+      if (input === refusedInput && Date.now() >= retryAt) input = null;
+      if (!input) {
+        input = link.open(`${machinePort(id)}.input`).then(
+          (d) => { d.onend = () => { input = null; }; return d; },
+          () => { input = refusedInput; retryAt = Date.now() + 2000; throw fail("net.serve", "control from this device is not turned on"); },
+        );
+      }
+      const d = await input;
+      return d.write(bytes);
+    },
     screen({ width, height }) { return write(json(KIND.screen, { width, height })); },
     close() { closed = true; pushed = null; return duplex.end().catch(() => {}); },
   };

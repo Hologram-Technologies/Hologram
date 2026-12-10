@@ -149,7 +149,8 @@ function standIn() {
   };
 }
 const machine = standIn();
-shareMachine(ports, machine, "ubuntu");
+// Two of one person's own devices, with "control from this device" turned on for the viewer.
+shareMachine(ports, machine, "ubuntu").control(true);
 
 // --- the viewer: the phone's side ---------------------------------------------------------------------------------
 const remote = await remoteMachine(viewerLink, "ubuntu");

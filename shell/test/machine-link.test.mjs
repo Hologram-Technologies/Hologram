@@ -113,6 +113,7 @@ test("the far device draws the same screen through nativeDisplay, watching, look
   const machine = bridge({ first });
   const ports = new Map();
   const shared = shareMachine(ports, machine, "ubuntu");
+  shared.control(true);
   const { a } = pair(ports);
   const remote = await remoteMachine(a, "ubuntu");
   assert.equal(remote.scenes, 0);
@@ -167,6 +168,30 @@ test("a scene watch is asked of the app only where it can give scenes; a push of
   machine.push(new Uint8Array(100).buffer);
   await tick(20);
   assert.deepEqual(heard, [["new", 100]]);
+});
+
+test("viewing never implies control: input is refused until the person turns control on, and stops when turned off", async () => {
+  const machine = bridge();
+  const ports = new Map();
+  const shared = shareMachine(ports, machine, "ubuntu");
+  assert.equal(shared.controlled, false);
+  const remote = await remoteMachine(pair(ports).a, "ubuntu");
+  const key = { id: "ubuntu", events: [{ kind: "key", code: 30, down: true }] };
+  await assert.rejects(remote.input(key), { code: "net.serve" });
+  // An input message sent on the view's own port is refused there too.
+  assert.deepEqual(machine.calls.input, []);
+  shared.control(true);
+  await tick(2100);
+  await remote.input(key);
+  await tick(20);
+  assert.equal(machine.calls.input.length, 1);
+  shared.control(false);
+  await tick(20);
+  await remote.input(key).catch(() => {});
+  await tick(20);
+  assert.equal(machine.calls.input.length, 1);
+  // The view goes on.
+  assert.ok((await remote.look({ whole: true })).byteLength > 0);
 });
 
 test("a machine that is not shared, or not shared with this party, is refused by the serve word", async () => {
