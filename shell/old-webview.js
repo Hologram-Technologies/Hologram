@@ -3,9 +3,13 @@
 // the one script written for any engine (ES5, no module): it listens before the modules load, and when one of the
 // site's own scripts is refused as a syntax error it shows what to do instead. On Android the system WebView is an
 // app of its own, updated from Google Play; on an iPhone or iPad the engine comes with the system.
+// Two ways to know: modern-syntax.js, loaded next, marks the page only where the shell's syntax parses, so an unmarked
+// page is read when the document is (the way that does not depend on how an engine reports a module it refused); and a
+// syntax error reported from one of the site's own scripts.
 // It writes through the DOM alone (no HTML strings), so it needs nothing the pages' policies do not already allow.
 (function () {
   var shown = false;
+  window.hologramOldWebviewGuard = true;
   function own(file) { return !file || file.indexOf(location.origin) === 0; }
   function show() {
     if (shown || !document.body) return;
@@ -36,6 +40,9 @@
     }
     document.body.appendChild(box);
   }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.hologramModernSyntax !== true) show();
+  });
   window.addEventListener("error", function (e) {
     var error = e.error, said = String(e.message || "");
     var syntax = (error && error.name === "SyntaxError") || said.indexOf("SyntaxError") >= 0;
