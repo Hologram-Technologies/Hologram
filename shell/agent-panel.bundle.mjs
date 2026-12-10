@@ -1069,10 +1069,10 @@ function errorFromVerdict(verdict, ranks) {
   const minimum = ranks[verdict.policy.minimum];
   const damaged = verdict.reasons.find((r) => r.check === "holo.integrity");
   if (damaged) return errorForReason(damaged, verdict);
-  const pinned3 = verdict.reasons.find((r) => r.withholds === null && r.check !== "policy.level");
+  const pinned4 = verdict.reasons.find((r) => r.withholds === null && r.check !== "policy.level");
   const outside = verdict.reasons.find((r) => r.check === "world.capabilities");
   const blocking = verdict.reasons.find((r) => r.withholds && ranks[r.withholds] <= minimum);
-  const reason = pinned3 ?? outside ?? blocking ?? verdict.reasons.find((r) => r.check !== "policy.level") ?? verdict.reasons[0];
+  const reason = pinned4 ?? outside ?? blocking ?? verdict.reasons.find((r) => r.check !== "policy.level") ?? verdict.reasons[0];
   return errorForReason(reason, verdict);
 }
 function exitCodeFor(error) {
@@ -11734,7 +11734,7 @@ var WORDS = Object.freeze({
 });
 var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
 var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
-var onDemandOf = (pinned3, get) => (Array.isArray(pinned3?.onDemand) ? pinned3.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
+var onDemandOf = (pinned4, get) => (Array.isArray(pinned4?.onDemand) ? pinned4.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
 async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
   if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse9("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   const second256 = sha2562(holoBytes);
@@ -11820,69 +11820,130 @@ var fetched = async (path) => {
 };
 var RECYCLE_AFTER = 32;
 var KEPT = 512;
-async function inWorkers(word) {
-  const { scriptURL: scriptURL2 } = await Promise.resolve().then(() => (init_trusted_types(), trusted_types_exports));
-  let next2 = 0;
-  const start = () => {
-    let worker;
-    try {
-      worker = new Worker(scriptURL2(new URL(true ? "./desk-worker.bundle.mjs" : "./desk-worker.mjs", import.meta.url)), { type: "module" });
-    } catch {
-      return null;
+var WARM_BEFORE = 8;
+var IDLE_MS = 12e4;
+var warming = 0;
+function poolOf({ start, recycleAfter = RECYCLE_AFTER, warmBefore = WARM_BEFORE, idleMs = IDLE_MS, later = setTimeout, never = clearTimeout }) {
+  let current = null, standby = null, idle = null, live = 0;
+  const finish = (one) => {
+    if (one.ended) return;
+    one.ended = true;
+    live -= 1;
+    one.end();
+    if (standby === one) {
+      standby = null;
+      warming -= 1;
     }
-    const one = { worker, waiting: /* @__PURE__ */ new Map(), made: 0, retired: false };
-    worker.postMessage({ open: word });
-    one.ready = new Promise((resolve, reject) => {
-      worker.onerror = (event) => {
-        event.preventDefault?.();
-        reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" }));
-      };
-      worker.onmessage = ({ data }) => {
-        if (data.ready) return resolve();
-        if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
-        const pending = one.waiting.get(data.id);
-        if (!pending) return;
-        one.waiting.delete(data.id);
-        if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code }));
-        else pending.resolve(data.answer);
-        if (one.retired && one.waiting.size === 0) worker.terminate();
-      };
-    });
-    one.ready.catch(() => worker.terminate());
-    return one;
+    if (current === one) current = null;
   };
-  let current = start();
-  if (!current) return null;
-  await current.ready;
-  const warm = () => {
+  const begin = () => {
     const one = start();
-    one?.ready.catch(() => {
-      if (standby === one) standby = null;
-    });
+    if (!one) return null;
+    live += 1;
+    one.made = 0;
+    one.waiting = 0;
+    one.retired = false;
+    one.ended = false;
+    one.ready.catch(() => finish(one));
     return one;
   };
-  let standby = warm();
-  const answers = /* @__PURE__ */ new Map();
-  const askWorker = async (line) => {
-    if (current.made >= RECYCLE_AFTER) {
+  const retire = (one) => {
+    one.retired = true;
+    if (one.waiting === 0) finish(one);
+  };
+  const rest = () => {
+    if (standby) finish(standby);
+    if (current && current.waiting === 0) finish(current);
+  };
+  const ask2 = async (word, line) => {
+    never(idle);
+    if (current && current.made >= recycleAfter) {
       const old = current;
-      current = standby ?? start();
-      standby = warm();
-      old.retired = true;
-      if (old.waiting.size === 0) old.worker.terminate();
+      current = standby;
+      if (standby) {
+        standby = null;
+        warming -= 1;
+      }
+      retire(old);
     }
+    current ??= begin();
+    if (!current) throw Object.assign(new Error("no worker can start here"), { code: "desk.worker.none" });
     const one = current;
     one.made += 1;
-    await one.ready;
-    const id = next2 += 1;
-    const answer = new Promise((resolve, reject) => one.waiting.set(id, { resolve, reject }));
-    one.worker.postMessage({ id, word, line });
-    return answer;
+    one.waiting += 1;
+    if (!standby && warming === 0 && one.made === recycleAfter - warmBefore) {
+      standby = begin();
+      if (standby) warming += 1;
+    }
+    try {
+      await one.ready;
+      return await one.ask(word, line);
+    } finally {
+      one.waiting -= 1;
+      if (one.retired && one.waiting === 0) finish(one);
+      never(idle);
+      idle = later(rest, idleMs);
+    }
   };
+  const open = () => {
+    never(idle);
+    current ??= begin();
+    if (current) idle = later(rest, idleMs);
+    return Boolean(current);
+  };
+  return { ask: ask2, open, held: () => live };
+}
+var pools = /* @__PURE__ */ new Map();
+var pinned3 = null;
+var kernelOf = async (word) => {
+  pinned3 ??= fetched("kernels/kernel.json").then((bytes) => JSON.parse(new TextDecoder().decode(bytes)));
+  return ((await pinned3).onDemand ?? []).find((k) => k.words?.includes(word))?.name ?? null;
+};
+async function inWorkers(word) {
+  const name = await kernelOf(word);
+  if (!name) return null;
+  if (!pools.has(name)) {
+    const { scriptURL: scriptURL2 } = await Promise.resolve().then(() => (init_trusted_types(), trusted_types_exports));
+    let next2 = 0;
+    const start = () => {
+      let worker;
+      try {
+        worker = new Worker(scriptURL2(new URL(true ? "./desk-worker.bundle.mjs" : "./desk-worker.mjs", import.meta.url)), { type: "module" });
+      } catch {
+        return null;
+      }
+      const waiting = /* @__PURE__ */ new Map();
+      worker.postMessage({ open: word });
+      const ready2 = new Promise((resolve, reject) => {
+        worker.onerror = (event) => {
+          event.preventDefault?.();
+          reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" }));
+        };
+        worker.onmessage = ({ data }) => {
+          if (data.ready) return resolve();
+          if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
+          const pending = waiting.get(data.id);
+          if (!pending) return;
+          waiting.delete(data.id);
+          if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code }));
+          else pending.resolve(data.answer);
+        };
+      });
+      return { ready: ready2, end: () => worker.terminate(), ask: (w, line) => new Promise((resolve, reject) => {
+        const id = next2 += 1;
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, word: w, line });
+      }) };
+    };
+    pools.set(name, poolOf({ start }));
+  }
+  const pool = pools.get(name);
+  pool.open();
+  const answers = /* @__PURE__ */ new Map();
   return (line) => {
     const known = answers.get(line);
     if (known) return known;
-    const asking = askWorker(line);
+    const asking = pool.ask(word, line);
     answers.set(line, asking);
     asking.catch(() => {
       if (answers.get(line) === asking) answers.delete(line);
@@ -11893,8 +11954,8 @@ async function inWorkers(word) {
 }
 function opened2(word, bytes) {
   const kernel = (async () => {
-    const pinned3 = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
-    const entry = onDemandOf(pinned3, bytes).find((k) => k.words?.includes(word));
+    const pinned4 = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
+    const entry = onDemandOf(pinned4, bytes).find((k) => k.words?.includes(word));
     if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
     return onDemandKernel(entry);
   })();
@@ -11904,10 +11965,15 @@ function opened2(word, bytes) {
 }
 function openWord(word, { bytes = null } = {}) {
   if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened2(word, bytes ?? fetched);
+  let inPage = null;
   const asking = inWorkers(word).then((ask2) => ask2 ?? opened2(word, fetched));
   asking.catch(() => {
   });
-  return (line) => asking.then((ask2) => ask2(line));
+  const here2 = () => asking;
+  return (line) => here2().then((ask2) => ask2(line)).catch((error) => {
+    if (error?.code !== "desk.worker.none") throw error;
+    return (inPage ??= opened2(word, fetched))(line);
+  });
 }
 var openPanel = (options) => openWord("panel", options);
 
