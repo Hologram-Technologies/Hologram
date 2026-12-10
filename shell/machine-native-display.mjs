@@ -17,6 +17,8 @@
 const EV_KEY = 1, EV_REL = 2, EV_ABS = 3;
 const KEYBOARD = 0;
 const REL_WHEEL = 8;
+import { isScene, sceneReader } from "./linux-scene.mjs";
+
 const HEADER = 52;
 
 /** A look as the bytes it is. The app hands an ArrayBuffer; where its channel to the page has fallen back to passing
@@ -108,9 +110,22 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // What this display has been given, for a page with no console to read: looks taken, how many of them were pushed,
   // how many were asked for because a watch sent nothing, and the last thing that went wrong, in words.
   const counts = { looks: 0, pushed: 0, askedLate: 0, error: "" };
+  // A screen pushed as a scene of names (linux-scene.mjs), where the app can (`machine.scenes === 1`): every tile is
+  // held to its BLAKE3 name and the screen to its root before anything of the frame is drawn. A frame that fails is
+  // refused whole, said in counts.error, and the watch is begun anew, so the whole screen comes again. A plain look
+  // (the late-watch fallback asks one) is read as before; the two are never put into one frame, since a refusal or
+  // a new watch empties what waits.
+  const scenes = machine.scenes === 1;
+  const scene = scenes ? sceneReader() : null;
   const take = (buffer) => {
     let look;
-    try { look = readLook(buffer); } catch (error) {
+    if (scene && isScene(buffer)) {
+      try { look = scene.take(buffer); } catch (error) {
+        counts.error = scene.counts.error;
+        [renew, seen, tiles, top, bottom, last, waiting] = [true, false, new Map(), Infinity, -1, null, 0];
+        return;
+      }
+    } else try { look = readLook(buffer); } catch (error) {
       counts.error = String(error?.message ?? error).slice(0, 200);
       if (!failed) { failed = true; onFail?.(error); }
       return;
@@ -177,7 +192,7 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
     const mine = ++turn;
     [began, came] = [Date.now(), false];
     // What goes wrong in here would be lost in the app's own callback: it is kept in words.
-    return machine.watch({ id }, (buffer) => {
+    return machine.watch(scenes ? { id, scene: 1 } : { id }, (buffer) => {
       if (mine !== turn) return;
       [pushed, came] = [true, true];
       try { take(buffer); } catch (error) { counts.error = String(error?.message ?? error).slice(0, 200); }
@@ -211,7 +226,8 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
       return frame;
     },
     stop() { stopped = true; unwatch?.(); unwatch = null; },
-    get counts() { return { ...counts }; },
+    // With a scene: frames checked against their names, tiles checked, frames refused, the screen's name.
+    get counts() { return scene ? { ...counts, scene: { ...scene.counts } } : { ...counts }; },
     async send(tuples) {
       const events = eventsOf(tuples, at);
       if (events.length) await machine.input({ id, events });
