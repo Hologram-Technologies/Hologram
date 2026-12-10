@@ -58,7 +58,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  * open(kind), refresh(), isOpen(), surfaceChanged(path) }.
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
-  extension = () => null, keepPage = async () => {},
+  extension = () => null, keepPage = async () => {}, onPersonDid = () => {},
   desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
@@ -951,7 +951,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (tab?.kind === "web") {
       // A Browser tab's address is the page's, and typing in it goes somewhere: a URL, a host, or words to search.
       const field = el("input", { type: "text", class: "aside-url", value: tab.url ?? tab.words ?? "", placeholder: "Search or type a web address", "aria-label": "Address", spellcheck: "false", autocomplete: "off",
-        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
+        on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) { navigate(tab, to); onPersonDid({ verb: "open", url: to }); } else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);

@@ -25,6 +25,7 @@ import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
 import { phraseBook } from "./agent-phrases.mjs";
+import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
@@ -63,6 +64,18 @@ export const HOME = labelOf(enc.encode("holospace/home/1"));
 const PROJECTS = "holospace-home-projects";
 const PROJECT_ID = /^[0-9a-f]{64}$/;
 const say = (text) => { $("status").textContent = text; };
+// Words paired with the person's own Browser opens (agent-pairs.mjs): one record for the person, in this browser's store.
+const pairsOf = (h) => (state.pairs ??= openPairs({ store: h.store, kernels: h.kernels }));
+// The status line with an Undo for a pair just made.
+const sayPaired = (h, event) => {
+  const host = (() => { try { return new URL(event.action.url).host; } catch { return event.action.url; } })();
+  const undo = document.createElement("button");
+  undo.type = "button";
+  undo.className = "status-undo";
+  undo.textContent = "Undo";
+  undo.addEventListener("click", async () => { await pairsOf(h).remove(event.words); say(`"${event.words}" no longer opens ${host}.`); });
+  $("status").replaceChildren(document.createTextNode(`"${event.words}" now opens ${host}. `), undo);
+};
 const newId = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
 /** A project's name from the person's first words: what `init --name` takes (lowercase letters, digits, dashes). */
 export const nameOf = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").filter(Boolean).slice(0, 4).join("-").slice(0, 40) || "app";
@@ -281,7 +294,11 @@ async function projectFor(id, firstWords) {
   const box = { agent: named };
   // Q's phrase book (agent-phrases.mjs): asked only while the Browser tab is in front, with the person's taught phrases
   // read from their home settings at each run, so a phrase taught anywhere holds in every project at once.
-  const phrased = (s) => (s ? { ...s, browserInView: () => panel.isOpen() && panel.tabs().some((t) => t.active && t.kind === "web"), phrases: async () => phraseBook((await readSettings(h.store, HOME))?.phrases ?? []) } : s);
+  // Paired phrases (agent-pairs.mjs) join the taught ones; a miss, a model's tool use and each use are reported to it.
+  const pairs = pairsOf(h);
+  const phrased = (s) => (s ? { ...s, browserInView: () => panel.isOpen() && panel.tabs().some((t) => t.active && t.kind === "web"),
+    phrases: async () => phraseBook([...((await readSettings(h.store, HOME))?.phrases ?? []), ...(await pairs.records())]),
+    missed: (words) => pairs.missed(words), acted: () => pairs.acted(), used: (words, ok) => pairs.used(words, ok).catch(() => null) } : s);
   const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return phrased(s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s); };
   // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
   // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
@@ -689,6 +706,13 @@ $("new-chat").addEventListener("click", () => choose(""));
 // The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
 const panel = aside({
   root: $("aside"),
+  // The person's own open in the Browser: noted after command words that matched no phrase; the second time, the words
+  // are paired with that page, and the status line says so with an Undo.
+  onPersonDid: async (action) => {
+    const h = await library().catch(() => null);
+    const event = h && await pairsOf(h).personDid(action).catch(() => null);
+    if (event?.kind === "pair") sayPaired(h, event);
+  },
   project: () => state.open,
   toolchain: () => state.toolchain,
   check: (path) => door("ai.check", { path }),
@@ -854,7 +878,7 @@ $("customize").addEventListener("click", async () => {
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
-    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
+    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, pairs: pairsOf(h), plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});

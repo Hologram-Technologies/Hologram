@@ -473,10 +473,18 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     return { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed, consent: new Set() };
   }
   async function run(goal, options = {}) {
-    const matched = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true ? (await settings.phrases?.())?.match(goal) ?? null : null;
+    const asking = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true;
+    const matched = asking ? (await settings.phrases?.())?.match(goal) ?? null : null;
     if (matched?.call) return phraseRun(goal, matched, options);
+    // Words the book does not know, said with the Browser in front, are noted for pairing (agent-pairs.mjs).
+    if (asking) settings.missed?.(goal);
     runs += 1;
-    try { return await runModel(goal, options); } finally { runs -= 1; }
+    try {
+      const out = await runModel(goal, options);
+      // Q used tools on those words: the person's next open may follow from that, so they are not paired.
+      if (asking && out?.calls?.length) settings.acted?.();
+      return out;
+    } finally { runs -= 1; }
   }
 
   async function phraseRun(goal, matched, { mode = "agent", use = [], ask: askPerson = ask, onCalls, chat: chatId = null } = {}) {
@@ -495,6 +503,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     onCalls?.([shown]);
     // A tool that ran but could not do it (a site that does not let a page read it) answers ok with an error: not done.
     const failed = result?.answer === "ok" && result.result?.error ? String(result.result.message ?? result.result.error) : null;
+    // A paired phrase is kept while it works: each use is counted, and two failures in a row end the pairing.
+    await settings.used?.(matched.phrase, result?.answer === "ok" && !failed);
     const answer = failed ? `Not done from your words "${matched.phrase}": ${failed.replace(/\.$/, "")}.` : result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call.name} was ${result?.answer ?? "not answered"}`}.`;
     await t.append({ note: `phrase: "${matched.phrase}" -> ${call.name} ${result?.answer ?? "none"}`, tools: [{ id: call.id, name: call.name, answer: result?.answer ?? null, label: result?.label ?? null }], said: await saidOf(chatId, goal, answer), at: Date.now() });
     return { answer, turns: 0, calls: [shown], gates, matched: { phrase: matched.phrase } };
