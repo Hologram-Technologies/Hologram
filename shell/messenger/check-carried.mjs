@@ -2,7 +2,7 @@
 // no file is extra or missing. With checkouts: every carried file that has a source file is byte-equal to it, and each
 // checkout is at the recorded commit.
 //   node shell/messenger/check-carried.mjs
-//   node shell/messenger/check-carried.mjs --engine <uor-comms checkout> --runtime <holo-messenger checkout>
+//   node shell/messenger/check-carried.mjs --engine <uor-comms checkout> --runtime <holo-messenger checkout> [--runtime-tarball <prism-code-0.11.14.tgz>]
 //   node shell/messenger/check-carried.mjs --write     (rewrites carried-files.json from what is here)
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -111,15 +111,25 @@ if (want["worker-runtime"].version !== kept.runtime.version) faults.push("worker
   if (r.version !== kept.runtime.version || r.npm !== kept.runtime.npm) faults.push("worker-runtime/packaging.json: another version than carried.json");
   for (const f of r.files) if (now["worker-runtime"]["worker-runtime/" + f.path] !== f.output_sha256) faults.push(`worker-runtime/${f.path}: not as its receipt says`);
   if (r.files.length !== Object.keys(now["worker-runtime"]).length - 1) faults.push("worker-runtime: a file the receipt does not name"); }
-if (arg("--runtime-package")) { const root = arg("--runtime-package");
-  const p = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-  if (p.name !== "prism-code" || p.version !== kept.runtime.version) faults.push(`worker-runtime: the package is ${p.name} ${p.version}, the record says prism-code ${kept.runtime.version}`);
-  let equal = 0; const none = [];
-  for (const f of await walk(join(here, "worker-runtime"))) { const rel = relative(join(here, "worker-runtime"), f).split("\\").join("/");
-    if (rel === "packaging.json") { none.push(rel); continue; }
-    let source; try { source = await readFile(join(root, "src", rel)); } catch { faults.push(`worker-runtime/${rel}: the package has no such file`); continue; }
-    if (Buffer.compare(source, await readFile(f)) === 0) equal += 1; else faults.push(`worker-runtime/${rel}: differs from the package`); }
-  compared["worker-runtime"] = { equal, withoutASourceFile: none }; }
+// Given the published tarball (--runtime-tarball prism-code-<version>.tgz, as the registry serves it): its SHA-512 must be
+// the npm integrity carried.json pins, and every carried runtime file but the receipt byte-equal to package/src/<same path>
+// inside it. Read here with no tool but zlib: a tar is 512-byte headers, each followed by its file rounded up to 512.
+if (arg("--runtime-tarball")) { const tgz = await readFile(arg("--runtime-tarball"));
+  const integrity = "sha512-" + createHash("sha512").update(tgz).digest("base64");
+  if (integrity !== kept.runtime.npm) faults.push(`worker-runtime: the tarball's integrity is ${integrity.slice(0, 22)}..., carried.json pins ${kept.runtime.npm.slice(0, 22)}...`);
+  else { const { gunzipSync } = await import("node:zlib"), tar = gunzipSync(tgz), files = new Map(), str = (a, b) => tar.subarray(a, b).toString("latin1").replace(/\0.*$/s, "");
+    for (let o = 0; o + 512 <= tar.length;) { const name = str(o, o + 100); if (!name) break;
+      const prefix = str(o + 345, o + 500), size = parseInt(str(o + 124, o + 136).trim() || "0", 8), type = str(o + 156, o + 157);
+      if (type === "0" || type === "") files.set((prefix ? prefix + "/" : "") + name, tar.subarray(o + 512, o + 512 + size));
+      o += 512 + Math.ceil(size / 512) * 512; }
+    const p = JSON.parse(Buffer.from(files.get("package/package.json") || "{}").toString("utf8"));
+    if (p.name !== "prism-code" || p.version !== kept.runtime.version) faults.push(`worker-runtime: the tarball is ${p.name} ${p.version}, the record says prism-code ${kept.runtime.version}`);
+    let equal = 0; const none = [];
+    for (const f of await walk(join(here, "worker-runtime"))) { const rel = relative(join(here, "worker-runtime"), f).split("\\").join("/");
+      if (rel === "packaging.json") { none.push(rel); continue; }
+      const source = files.get("package/src/" + rel); if (!source) { faults.push(`worker-runtime/${rel}: the tarball has no such file`); continue; }
+      if (Buffer.compare(Buffer.from(source), await readFile(f)) === 0) equal += 1; else faults.push(`worker-runtime/${rel}: differs from the tarball`); }
+    compared["worker-runtime"] = { equal, withoutASourceFile: none, integrity: "matches carried.json" }; } }
 // The carried client page against its source: the same number of lines, and exactly the recorded number of lines differ.
 // The emoji graphics against theirs: byte-equal.
 if (checkouts["worker-runtime"]) { const root = checkouts["worker-runtime"];

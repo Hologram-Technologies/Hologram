@@ -419,7 +419,7 @@ if (REFRESH) {
   for (const d of ["engine", "carried"]) await rm(join(here, d), { recursive: true, force: true });
 
   // 1. the runtime is not refreshed from the checkout: it is prism-code at RUNTIME.version from npm, the files browser.mjs and
-  // index.mjs import at load time, copied unchanged (worker-runtime/packaging.json; check-carried.mjs --runtime-package).
+  // index.mjs import at load time, copied unchanged (worker-runtime/packaging.json; check-carried.mjs --runtime-tarball).
   const { blake3Hex } = await import(new URL("./worker-runtime/index.mjs", import.meta.url).href);
 
   // 2. the engine, by the page's own checker
