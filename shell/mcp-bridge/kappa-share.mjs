@@ -73,19 +73,19 @@ export async function fetchDirect(at, cid, { reach = (x) => x, ms = 30000 } = {}
 }
 
 /**
- * An object stored as a κ tree (kappa-tree.mjs), `parallel` blocks at a time, spread over every holder found so far.
+ * An object read through its block list (kappa-tree.mjs), `parallel` blocks at a time, spread over every holder found so far.
  * Each block goes to the least busy holder that has not failed it, at most `perHolder` requests to one holder at a
  * time, then to the next; the DHT is looked up only when no known holder gives it, and whoever it finds joins the set.
  * So the blocks in flight grow with the holders: n holders serve n × perHolder at once.
- * Gives the bytes from `start` to `end` (default: all), each block checked against its CID. keep(bytes, cid), if
- * given, gets every block fetched: leaves as they come, and the index nodes only once the whole object is held, so a
- * device that keeps and announces them is never pointed to before it can serve every leaf.
+ * Gives the bytes from `start` to `end` (default: all), each block checked. keep(bytes, cid, kind), if given, gets
+ * every block fetched (kind "block" or "node"): chain blocks as they come, and the index nodes only once the whole
+ * object is held, so a device that keeps and announces them is never pointed to before it can serve every block.
  */
 export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start, end, holders = new Set(), keep = null, ...options } = {}) {
   const busy = new Map(), load = (h) => busy.get(h) ?? 0, nodes = [];
   let waiters = [];
   const freed = () => { const w = waiters; waiters = []; for (const f of w) f(); };
-  const get = async (cid) => {
+  const get = async (cid, kind) => {
     const failed = new Set();
     for (;;) {
       const free = [...holders].filter((h) => !failed.has(h));
@@ -93,20 +93,20 @@ export async function pullTree(dht, root, { parallel = 64, perHolder = 16, start
       const h = free.reduce((x, y) => (load(y) < load(x) ? y : x));
       if (load(h) >= perHolder) { await new Promise((r) => waiters.push(r)); continue; }
       busy.set(h, load(h) + 1);
-      try { const bytes = await fetchDirect(h, cid, { reach: options.reach }); return kept(cid, bytes); }
+      try { const bytes = await fetchDirect(h, cid, { reach: options.reach }); return kept(cid, bytes, kind); }
       catch { failed.add(h); }
       finally { busy.set(h, load(h) - 1); freed(); }
     }
     const got = await pull(dht, cid, { ...options, path: `/ipfs/${cid}?format=raw` });
     holders.add(got.from); freed();
-    return kept(cid, got.bytes);
+    return kept(cid, got.bytes, kind);
   };
-  const kept = async (cid, bytes) => {
-    if (keep) { if (cid.startsWith("bafkr4i")) await keep(bytes, cid); else nodes.push([bytes, cid]); }
+  const kept = async (cid, bytes, kind) => {
+    if (keep) { if (kind === "block") await keep(bytes, cid, kind); else nodes.push([bytes, cid]); }
     return bytes;
   };
   const bytes = await fromTree(root, get, { parallel, start, end });
-  if (keep && start === undefined && end === undefined) for (const [b, c] of nodes) await keep(b, c);
+  if (keep && start === undefined && end === undefined) for (const [b, c] of nodes) await keep(b, c, "node");
   return bytes;
 }
 

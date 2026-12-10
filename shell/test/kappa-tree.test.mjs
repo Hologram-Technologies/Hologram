@@ -1,47 +1,53 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
-import { toTree, fromTree, leavesOf, FANOUT } from "../kappa-tree.mjs";
-import { PAYLOAD, encode, cidOfBlock, Link } from "../kappa-blocks.mjs";
+import { toTree, fromTree, blocksOf, FANOUT } from "../kappa-tree.mjs";
+import { PAYLOAD, encode, decode, cidOfBlock, Link, toBlocks, fromBlocks } from "../kappa-blocks.mjs";
 
 await ready;
 const bytesOf = (n, seed = 1) => { const b = new Uint8Array(n); for (let i = 0; i < n; i += 1) b[i] = (i * 31 + seed * 7 + (i >> 9)) & 255; return b; };
 const getter = (blocks) => async (cid) => blocks.get(cid) ?? null;
 
-test("trees: bytes back exactly, any size, one level or several", async () => {
+test("block lists: the same chain as kappa-blocks, read back exactly, one level or several", async () => {
   for (const [n, fanout] of [[0, FANOUT], [1, FANOUT], [PAYLOAD, FANOUT], [PAYLOAD + 1, FANOUT], [3 * PAYLOAD - 5, FANOUT], [9 * PAYLOAD + 3, 2], [7 * PAYLOAD, 3]]) {
-    const bytes = bytesOf(n), { root, blocks, leaves } = toTree(bytes, { fanout });
-    assert.equal(leaves, Math.max(1, Math.ceil(n / PAYLOAD)));
-    assert.ok(root.startsWith("bafyr4i"));
+    const bytes = bytesOf(n), { root, chain, blocks } = toTree(bytes, { fanout });
+    assert.equal(chain, toBlocks(bytes).root, "the object is still the chain");
+    assert.deepEqual(await fromBlocks(chain, getter(blocks)), bytes, "the chain reads on its own");
     assert.deepEqual(await fromTree(root, getter(blocks)), bytes, `${n} bytes, fanout ${fanout}`);
-    assert.equal(toTree(bytes, { fanout }).root, root, "the same bytes give the same root");
+    assert.equal(toTree(bytes, { fanout }).root, root);
   }
 });
 
-test("trees: leaves are fetched at once, and a range fetches only the leaves it covers", async () => {
+test("block lists: blocks are fetched at once, and a range fetches only the blocks it covers", async () => {
   const bytes = bytesOf(40 * PAYLOAD + 11), { root, blocks } = toTree(bytes);
   let now = 0, most = 0, asked = 0;
   const slow = async (cid) => { now += 1; asked += 1; most = Math.max(most, now); await new Promise((r) => setTimeout(r, 5)); now -= 1; return blocks.get(cid); };
   assert.deepEqual(await fromTree(root, slow, { parallel: 16 }), bytes);
   assert.equal(most, 16);
   asked = 0;
-  const part = await fromTree(root, slow, { start: 5 * PAYLOAD - 3, end: 6 * PAYLOAD + 4 });
-  assert.deepEqual(part, bytes.subarray(5 * PAYLOAD - 3, 6 * PAYLOAD + 4));
-  assert.equal(asked, 1 + 3, "the index node and three leaves");
+  const first = 11; // the short block comes first
+  const from = first + 5 * PAYLOAD - 3, to = first + 6 * PAYLOAD + 4;
+  assert.deepEqual(await fromTree(root, slow, { start: from, end: to }), bytes.subarray(from, to));
+  assert.equal(asked, 1 + 3, "the index node and three blocks");
+  assert.deepEqual(await fromTree(root, slow, { start: 3, end: 9 }), bytes.subarray(3, 9));
 });
 
-test("trees: tampered, missing, lying sizes and mixed nodes are refused", async () => {
-  const bytes = bytesOf(5 * PAYLOAD + 9), { root, blocks } = toTree(bytes);
-  const leaf = [...blocks.keys()].find((c) => c.startsWith("bafkr4i"));
-  const bad = new Map(blocks); const t = Uint8Array.from(blocks.get(leaf)); t[0] ^= 1; bad.set(leaf, t);
+test("block lists: tampered, missing, reordered, lying sizes and foreign chains are refused", async () => {
+  const bytes = bytesOf(5 * PAYLOAD + 9), { root, chain, blocks } = toTree(bytes);
+  const { blocks: list } = await blocksOf(root, getter(blocks));
+  const leaf = list[2].cid;
+  const bad = new Map(blocks); const t = Uint8Array.from(blocks.get(leaf)); t[5] ^= 1; bad.set(leaf, t);
   await assert.rejects(fromTree(root, getter(bad)), { code: "tree.kappa" });
   const gone = new Map(blocks); gone.delete(leaf);
   await assert.rejects(fromTree(root, getter(gone)), { code: "tree.missing" });
-  const leaves = await leavesOf(root, getter(blocks));
   const put = (node) => { const b = encode(node), c = cidOfBlock(b); blocks.set(c, b); return c; };
-  await assert.rejects(fromTree(put({ size: 5 * PAYLOAD + 10, parts: leaves.map((l) => new Link(l.cid)) }), getter(blocks)), { code: "tree.size" });
-  await assert.rejects(fromTree(put({ size: 4 * PAYLOAD, parts: leaves.map((l) => new Link(l.cid)) }), getter(blocks)), { code: "tree.size" });
-  await assert.rejects(fromTree(put({ size: bytes.length, parts: [new Link(root), new Link(leaf)] }), getter(blocks)), { code: "tree.shape" });
-  await assert.rejects(fromTree(put({ size: bytes.length, parts: [], extra: 1 }), getter(blocks)), { code: "tree.shape" });
-  await assert.rejects(fromTree(leaf, getter(blocks)), { code: "tree.shape" });
+  const links = list.map((b) => new Link(b.cid));
+  const swapped = [links[0], links[2], links[1], ...links.slice(3)];
+  await assert.rejects(fromTree(put({ size: bytes.length, chain: new Link(chain), blocks: swapped }), getter(blocks)), { code: "tree.shape" });
+  await assert.rejects(fromTree(put({ size: bytes.length + 1, chain: new Link(chain), blocks: links }), getter(blocks)), { code: "tree.size" });
+  await assert.rejects(fromTree(put({ size: bytes.length, chain: new Link(chain), blocks: links.slice(1) }), getter(blocks)), { code: "tree.shape" });
+  const other = toTree(bytesOf(PAYLOAD, 9)); for (const [c, b] of other.blocks) blocks.set(c, b);
+  await assert.rejects(fromTree(put({ size: bytes.length, chain: new Link(other.chain), blocks: links }), getter(blocks)), { code: "tree.shape" });
+  await assert.rejects(fromTree(put({ size: bytes.length, chain: new Link(chain), blocks: links, extra: 1 }), getter(blocks)), { code: "tree.shape" });
+  assert.ok(decode(blocks.get(chain)).next, "the chain's own links are untouched");
 });
