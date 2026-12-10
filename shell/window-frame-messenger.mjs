@@ -6,6 +6,8 @@
 /** The Messenger page's κ: base32(BLAKE3("hologram/page/messenger")). A test recomputes it. */
 export const MESSENGER_KAPPA = "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca";
 const PATH = "/index.html?framed=rows";
+/** The one address the page may have in the frame (frame-src names it with this path). */
+export const MESSENGER_PAGE = "/index.html";
 
 /**
  * The page's origin and address for the shell at `shellOrigin`, or null where the shell has no Messenger. The app's
@@ -22,5 +24,18 @@ export function messengerAt(shellOrigin, theme = "dark") {
   return { origin, src: `${origin}${PATH}&theme=${look}` };
 }
 
-/** Whether a message event is the Messenger page's own: from the frame's window, at its exact origin. */
-export const fromMessenger = (event, frame, origin) => Boolean(frame && origin && event?.source && event.source === frame.contentWindow && event.origin === origin);
+/**
+ * Whether a message event is the Messenger page's own. The lock is the window: it must come from the frame made for
+ * it. Its origin must be the page's exact one, except under the app's own scheme (hologram://), where a webview may
+ * give the page's origin as "null"; there, and only there, "null" is taken, and the window is the one lock (the
+ * coordinator's ruling). The frame can be navigated nowhere else (frame-src names the page's one address, and its
+ * sandbox has no top navigation).
+ */
+export const fromMessenger = (event, frame, origin) => Boolean(frame && origin && event?.source && event.source === frame.contentWindow
+  && (event.origin === origin || (event.origin === "null" && origin.startsWith("hologram://"))));
+
+/** Where a post to the page may go: its exact origin, or "*" once it has been heard with origin "null" (only then). */
+export const messengerTarget = (origin, heardNull) => (heardNull && origin?.startsWith("hologram://") ? "*" : origin);
+
+/** The iframe's sandbox: scripts and its own origin (its storage and its workers), forms, and nothing that reaches the top. */
+export const MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms";

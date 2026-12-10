@@ -124,7 +124,8 @@ test("window-frame.html: Hologram's window frame holds only the site's own pages
   // that page's own policy, never here.
   assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
   const { MESSENGER_KAPPA: k } = await import("../window-frame-messenger.mjs");
-  assert.deepEqual(d["frame-src"], ["'self'", `hologram://page.${k}.localhost`, `http://hologram.page.${k}.localhost`, `http://page.${k}.localhost:4173`]);
+  // Its one address, path and all, so a link pressed in the page cannot take the frame anywhere else.
+  assert.deepEqual(d["frame-src"], ["'self'", `hologram://page.${k}.localhost/index.html`, `http://hologram.page.${k}.localhost/index.html`, `http://page.${k}.localhost:4173/index.html`]);
   assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
   // The one outside host is the wallpaper's (wallpaper.mjs), for the immersive look: its list and its pictures.
   assert.deepEqual(d["img-src"], ["'self'", "data:", "https://prism-unsplash.trinity-03d.workers.dev"]);
