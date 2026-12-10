@@ -17,7 +17,19 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
 const hexBytes = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
 const bytesHex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-/** The value a pointer to `index` holds. */
+/**
+ * The value a pointer holds. Its first form names a skills index by label: "hologram.skills-index/1 blake3:<hex>". Its
+ * second, for channels (kappa-channel.mjs), names the newest promotion by CID: "hologram.channel/1 <cid>". A channel
+ * pointer is only a hint where to start: the promotion it names is still checked, and must descend from the device's
+ * checkpoint, before anything moves.
+ */
+export const CHANNEL_POINTER = "hologram.channel/1";
+const PROMOTION = /^bafyr4i[a-z2-7]{52}$/;
+export function channelPointerValue(cid) {
+  if (!PROMOTION.test(cid)) refuse("pointer.index", "a channel pointer names a dag-cbor BLAKE3 CID");
+  return enc.encode(`${CHANNEL_POINTER} ${cid}`);
+}
+/** The value a pointer to `index` holds (the first form). */
 export function pointerValue(index) {
   if (!LABEL.test(index)) refuse("pointer.index", "a pointer names a blake3 label");
   return enc.encode(`${POINTER_SCHEMA} ${index}`);
@@ -43,11 +55,12 @@ export async function checkPointer({ key, seq, value, sig }, subtle = globalThis
   if (v.length > 1000) refuse("pointer.size", "a pointer's value is at most 1000 bytes");
   const text = dec.decode(v);
   const m = new RegExp(`^${POINTER_SCHEMA} (blake3:[0-9a-f]{64})$`).exec(text);
-  if (!m) refuse("pointer.value", `a pointer's value is "${POINTER_SCHEMA} blake3:<hex>"`);
+  const c = text.startsWith(`${CHANNEL_POINTER} `) && PROMOTION.test(text.slice(CHANNEL_POINTER.length + 1)) ? text.slice(CHANNEL_POINTER.length + 1) : null;
+  if (!m && !c) refuse("pointer.value", `a pointer's value is "${POINTER_SCHEMA} blake3:<hex>" or "${CHANNEL_POINTER} <cid>"`);
   const pub = await subtle.importKey("raw", hexBytes(key), { name: "Ed25519" }, false, ["verify"]);
   const ok = await subtle.verify({ name: "Ed25519" }, pub, hexBytes(sig), signedBytes(seq, v));
   if (!ok) refuse("pointer.signature", "the signature does not hold under this key");
-  return { key, seq, index: m[1] };
+  return c ? { key, seq, promotion: c } : { key, seq, index: m[1] };
 }
 
 /**

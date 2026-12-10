@@ -38,3 +38,13 @@ test("a device keeps one pointer per key, only a newer one replaces it, and a fo
   const untrusted = openPointers({ store: openStore(memoryBacking(new Map()), kernels) });
   await assert.rejects(untrusted.take(record(1, A)), (e) => e.code === "pointer.untrusted", "a key the device was not given is ignored");
 });
+
+test("a channel pointer names the newest promotion by CID; it checks the same way and refuses anything else", async () => {
+  const { channelPointerValue } = await import("../kappa-pointer.mjs");
+  const { cidOf } = await import("../kappa-cid.mjs");
+  const cid = cidOf("blake3:" + "d4".repeat(32), "dag-cbor");
+  const v = channelPointerValue(cid);
+  const r = { key, seq: 3, value: new TextDecoder().decode(v), sig: bytesHex(sign(null, signedBytes(3, v), privateKey)) };
+  assert.deepEqual(await checkPointer(r), { key, seq: 3, promotion: cid });
+  assert.throws(() => channelPointerValue(cidOf("blake3:" + "d4".repeat(32), "raw")), (e) => e.code === "pointer.index");
+});

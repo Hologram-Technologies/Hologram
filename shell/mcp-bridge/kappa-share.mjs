@@ -15,7 +15,8 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { blake3, ready as hashReady, toHex } from "../hash.mjs";
-import { asLabel } from "../kappa-cid.mjs";
+import { asLabel, labelOfCid } from "../kappa-cid.mjs";
+import { fromBlocks } from "../kappa-blocks.mjs";
 import { openNode, ready } from "./pointer.mjs";
 
 const HEX = /^[0-9a-f]{64}$/;
@@ -28,8 +29,12 @@ const labelOfBytes = (bytes) => `blake3:${toHex(blake3(bytes))}`;
 /** Serve `objects` (Map hex -> bytes) on host:port: GET /kappa/<hex> gives the bytes. Gives { port, close }. */
 export async function serveObjects(objects, { host = "0.0.0.0", port = 0 } = {}) {
   const server = createServer((q, r) => {
+    // GET /ipfs/<cid>?format=raw gives a block by its CID, as an IPFS trustless gateway does.
     const m = /^\/kappa\/([0-9a-f]{64})$/.exec(q.url ?? "");
-    const bytes = m ? objects.get(m[1]) : null;
+    const c = /^\/ipfs\/(baf[a-z2-7]+)\?format=raw$/.exec(q.url ?? "");
+    let hex = m?.[1] ?? null;
+    if (c) { try { hex = labelOfCid(c[1]).label.slice(7); } catch { hex = null; } }
+    const bytes = hex ? objects.get(hex) : null;
     if (q.method !== "GET" || !bytes) { r.writeHead(404).end(); return; }
     r.writeHead(200, { "content-type": "application/octet-stream", "content-length": bytes.length }).end(bytes);
   });
@@ -42,8 +47,14 @@ export async function announce(dht, labels, port) {
   for (const label of labels) await new Promise((done, fail) => dht.announce(infoHashOf(label), port, (e) => (e ? fail(e) : done())));
 }
 
+/** A block by its CID, fetched on the gateway path from whoever the DHT says holds it, checked against its digest. */
+export const pullBlock = async (dht, cid, options) => (await pull(dht, cid, { ...options, path: `/ipfs/${cid}?format=raw` })).bytes;
+/** A whole object by the CID of its first block: each block pulled by CID through the DHT and checked. */
+export const pullObject = (dht, root, options) => fromBlocks(root, (cid) => pullBlock(dht, cid, options));
+
 /** The bytes of `κ`, from whoever the DHT says holds them, checked against the κ; refused when no holder gives them. */
-export async function pull(dht, kappa, { wait = 8000 } = {}) {
+// reach(host:port) gives the address to fetch from; a test on one machine maps its own public address to 127.0.0.1.
+export async function pull(dht, kappa, { wait = 8000, path = null, reach = (at) => at } = {}) {
   await hashReady;
   const label = asLabel(kappa), hex = label.slice("blake3:".length);
   const peers = new Set();
@@ -56,7 +67,7 @@ export async function pull(dht, kappa, { wait = 8000 } = {}) {
   const tried = [];
   for (const at of peers) {
     try {
-      const r = await fetch(`http://${at}/kappa/${hex}`, { signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`http://${reach(at)}${path ?? `/kappa/${hex}`}`, { signal: AbortSignal.timeout(10000) });
       if (!r.ok) { tried.push(`${at}: ${r.status}`); continue; }
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes.length > MOST) { tried.push(`${at}: too big`); continue; }
