@@ -21,7 +21,7 @@ export async function mount(frame, anchorOf) {
   box.append(open, what, sum, list); frame.append(box);
 
   // placed as the Video and Games cards are: under its anchor, as wide as it, never shorter than it
-  let placing = false, was = "", noShelf = false;
+  let placing = false, was = "", noShelf = true;   // shown only once its shelf is read, so it never takes a seat and gives it back
   const place = () => {
     placing = false; const a = anchorOf(); box.hidden = !a || noShelf; if (box.hidden) return;
     const r = a.getBoundingClientRect(), f = frame.getBoundingClientRect();
@@ -45,6 +45,7 @@ export async function mount(frame, anchorOf) {
   stat.rows = Math.min(rows.length, 3); stat.sample = shelf.sample === true; stat.shelfMs = Math.round(performance.now() - t0);
   if (!rows.length) { stat.failed ??= "the wallet's shelf names no asset"; noShelf = true; box.hidden = true; dispatchEvent(new Event("hologram:placed")); return; }
 
+  noShelf = false; placeSoon();
   by.textContent = stat.sample ? "Sample data. Press to open." : "Send and receive. Press to open.";
   sum.textContent = money(rows.reduce((n, r) => n + r.value, 0n));
   list.replaceChildren(...rows.slice(0, 3).map((r) => {

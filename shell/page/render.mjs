@@ -363,7 +363,7 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
     input.setAttribute("aria-invalid", n.f[3] === "" ? "false" : "true");
   }
   function setImage(e, n) {
-    e.replaceChildren();
+    if (!e.querySelector("img")) e.replaceChildren();   // a picture already shown stays until the next one is ready (media.mjs)
     e.style.aspectRatio = `${Math.max(1, n.f[2])} / ${Math.max(1, n.f[3])}`;
     e.setAttribute("role", "img"); e.setAttribute("aria-label", n.f[4]);
     media.lazy(e, { label: n.f[0], format: n.f[1], kind: "image", alt: n.f[4] });
@@ -451,11 +451,36 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
     news.forEach((n, i) => {
       if (plan[i]) { const o = plan[i]; stats.kept += size(o); n.el = o.el; n.kids = o.kids; n.el._node = n; return; }
       const at = rest.findIndex((o) => kind(o) === kind(n));
-      if (at >= 0) { const [o] = rest.splice(at, 1); update(o, n); } else make(n);
+      if (at >= 0) { const [o] = rest.splice(at, 1); update(o, n); } else { make(n); born.push(n.el); }
     });
     for (const o of rest) { stats.removed += size(o); media.forget(o.el); o.el.remove(); }
     let at = parent._text ? parent._text.nextSibling : parent.firstChild;   // an element of kind 14 keeps its own text node first
     for (const n of news) { if (n.el === at) at = at.nextSibling; else parent.insertBefore(n.el, at); }
+  }
+
+  // ---- motion: a change streams in instead of jumping. Before the page changes, where each shown part is drawn is
+  // read; after, a part that kept its κ name but moved glides from where it was, and a part that is new fades in. Only
+  // parts on screen are moved, it costs one read of their places, and it is skipped when the person asks for less motion.
+  let born = [];
+  const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const onScreen = (r) => r.bottom > 0 && r.top < innerHeight && r.width > 0;
+  function placesBefore() {
+    if (!current || still()) return null;
+    const at = new Map();
+    for (const e of mount.querySelectorAll(".part, .entry, .story, .tile, .item, .box, .media, li, article")) { const r = e.getBoundingClientRect(); if (onScreen(r)) at.set(e, r); }
+    return at;
+  }
+  function glide(before) {
+    if (!before) { born = []; return; }
+    for (const [e, was] of before) {
+      if (!e.isConnected) continue;
+      const now = e.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+      if (Math.abs(dy) < 1 && Math.abs(dx) < 1) continue;
+      if (Math.abs(dy) > innerHeight) continue;
+      e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    for (const e of born) if (e instanceof Element && e.isConnected && onScreen(e.getBoundingClientRect())) e.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "ease-out" });
+    born = [];
   }
 
   return {
@@ -468,10 +493,12 @@ export function createRenderer(mount, { hosts, media, onEvent, items = null, sco
       const checks = check(tree, hosts, fragment);
       const t2 = performance.now();
       Object.assign(stats, { nodes: counter.n, kept: 0, updated: 0, made: 0, removed: 0 });
+      const before = placesBefore();
       if (current && current.k === tree.k) { stats.kept = counter.n; tree.el = current.el; tree.kids = current.kids; }
       else if (current && kind(current) === kind(tree)) update(current, tree);
       else { mount.replaceChildren(make(tree)); if (current) stats.removed = size(current); }
       current = tree;
+      glide(before);
       const t3 = performance.now();
       return { ...stats, label: `blake3:${tree.k}`, checks, ms: { label: t1 - t0, check: t2 - t1, dom: t3 - t2, all: t3 - t0 } };
     },
