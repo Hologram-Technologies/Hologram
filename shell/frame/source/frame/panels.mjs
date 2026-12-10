@@ -23,6 +23,7 @@ sheet?.replaceSync(CSS);
 const UNSPLASH = "utm_source=prism&utm_medium=referral";
 const UNSPLASH_PROXY = "https://prism-unsplash.trinity-03d.workers.dev/";
 const FRAME_HOST = "https://uor-foundation.github.io/template/frame/";
+const FRAME_BASE = new URL(FRAME_HOST, document.baseURI);   // read against the page, as in frame.mjs
 const BACKDROPS = [
   {
     id: "E0AHdsENmDg",
@@ -169,7 +170,7 @@ const builtIn = (photo) => BACKDROPS.some((p) => p.id === photo.id);
 const pictureOf = (photo, thumb = false) =>
   picture(
     builtIn(photo)
-      ? new URL(`backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg`, FRAME_HOST).href
+      ? new URL(`backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg`, FRAME_BASE).href
       : `${UNSPLASH_PROXY}image?${new URLSearchParams(thumb ? { src: photo.image, w: "240", h: "150" } : { src: photo.image, w: "2400" })}`,
     { thumb },
   );
@@ -389,7 +390,7 @@ let prismModule = null;
 export const prismId = () =>
   (prismModule ??= (async () => {
     if (!/^[0-9a-f]{64}$/.test(PRISM_ID)) return import("../identity/prism-id.mjs");
-    const bytes = await (await fetch(new URL(`${PRISM_ID}/prism-id.mjs`, FRAME_HOST))).arrayBuffer();
+    const bytes = await (await fetch(new URL(`${PRISM_ID}/prism-id.mjs`, FRAME_BASE))).arrayBuffer();
     const hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
     if (hex !== PRISM_ID) throw new Error("Prism id is not the module this frame names");
     const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));

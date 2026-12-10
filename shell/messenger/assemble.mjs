@@ -8,7 +8,9 @@
 //   worker-runtime/  the locked prism-code runtime the page imports (holo-messenger's bootstrap/worker-runtime.mjs)
 //   engine/<v>/      the uor-comms engine at the page's pin: every file's BLAKE3 against the manifest
 //   app.holo         the proved rules holo, by the BLAKE3 and SHA-256 its publisher names
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -235,7 +237,13 @@ function hologramRendezvous(base) { const root = base.endsWith("/") ? base : bas
     subscribe(topics, handler) { const open = topics.map(t => { const s = new EventSource(root + t + "/sse"); s.onmessage = e => { try { const d = JSON.parse(e.data); if (d.event === "message" && typeof d.message === "string") handler(d.topic || t, d.message); } catch {} }; return s; }); return () => open.forEach(s => s.close()); } }; }
 `;
 
-const FRAME = JSON.parse(await readFile(join(here, "..", "frame", "published", "current.json"), "utf8")).sha256;   // node shell/frame/build.mjs first
+// The identity frame, published for this page alone with a relative host (./frame/), so it finds its panels and Prism ID
+// beside the page at whatever origin serves view/. Built from the same sources as the shell's frame (shell/frame/source),
+// whose own copy keeps its absolute host. The page pins this build's SHA-256; the frame pins its panels and the panels pin
+// Prism ID, each by SHA-256, so a part swapped by whoever serves the page is refused. Needs shell/frame/build.mjs once (terser).
+const FRAME_OUT = join(tmpdir(), "messenger-frame-" + process.pid);
+execFileSync(process.execPath, [join(here, "..", "frame", "source", "frame", "publish.mjs"), FRAME_OUT, "cb45b67eb352879e914d54704f6b16ab0c317c98"], { stdio: "ignore", env: { ...process.env, PRISM_FRAME_HOST: "./frame/" } });
+const FRAME = JSON.parse(await readFile(join(FRAME_OUT, "current.json"), "utf8")).sha256;
 // The frame's theme in place of the page's own: always Hologram's tokens (the page's .prism classes), dark unless told.
 // Listens for the window frame's message (shell/window-frame: { hologramFrame: 1, type: "theme", theme }) from its parent at
 // one of the frame origins fixed at build only. ?theme=light|dark|immersive is for looking at the page alone.
@@ -392,6 +400,6 @@ console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.
   await cp(join(here, "engine"), join(here, "view", "engine"), { recursive: true });
   await cp(join(here, "worker-runtime"), join(here, "view", "worker-runtime"), { recursive: true });
   await cp(join(here, "app.holo"), join(here, "view", "app.holo"));
-  await cp(join(here, "..", "frame", "published"), join(here, "view", "frame"), { recursive: true });   // the frame, its panels, the Prism ID module and backdrops: the frame still fetches its panels from the host it was built for (see README)
+  await cp(FRAME_OUT, join(here, "view", "frame"), { recursive: true }); await rm(FRAME_OUT, { recursive: true, force: true });   // the frame built above, its panels, Prism ID and backdrops
   if (/\.\.\/(engine|app\.holo|worker-runtime|\.\.\/frame)/.test(s)) throw new Error("view/ still names a part outside it");
 }
