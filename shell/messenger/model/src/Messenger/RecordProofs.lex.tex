@@ -1,0 +1,63 @@
+\begin{lexlean}{Messenger.RecordProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Messenger.Record}
+\title{Boolean}
+\begin{semanticmodule}
+theorem{
+  name: aMessageIsNeverADecision,
+  parameters: [],
+  statement: ((Messenger.Record::accessDecision 6) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Record::accessDecision]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: removingAMessageIsNeverADecision,
+  parameters: [],
+  statement: ((Messenger.Record::accessDecision 8) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Record::accessDecision]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aSettingIsNeverADecision,
+  parameters: [],
+  statement: ((Messenger.Record::accessDecision 10) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Record::accessDecision]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anUnknownActionIsNeverADecision,
+  parameters: [action : Nat],
+  statement: ((Messenger.Record::accessDecision (action + 10)) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Record::accessDecision]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: everyMembershipChangeIsADecision,
+  parameters: [action : Nat],
+  statement: ((if (action <=? 5) then (Messenger.Record::accessDecision action) else 1) = 1),
+  proof: linear_arithmetic{definitions: [Messenger.Record::accessDecision]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anythingNotAdmittedIsNeverListed,
+  parameters: [action : Nat],
+  statement: ((Messenger.Record::listed action 0) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Record::listed]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aListedEntryIsADecision,
+  parameters: [action : Nat, admitted : Nat],
+  statement: ((if ((Messenger.Record::listed action admitted) =? 1) then (Messenger.Record::accessDecision action) else 1) = 1),
+  proof: linear_arithmetic{definitions: [Messenger.Record::accessDecision, Messenger.Record::listed]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
