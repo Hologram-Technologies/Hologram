@@ -34,6 +34,7 @@ mod browser;
 mod browser_model;
 #[cfg(windows)]
 mod cdp;
+mod hosts;
 mod links;
 #[cfg(desktop)]
 mod machine;
@@ -126,6 +127,32 @@ fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) ->
     let response = serve_checked(resolver, url_path);
     mark(&format!("served {url_path} {} {}", response.body().len(), began.elapsed().as_micros()));
     response
+}
+
+/// What the scheme answers at `host` (src/hosts.rs): the release at the shell's own address; at an app's address, its
+/// κ as a host name, the preview site's few files and nothing else of the release; at any other host, a refusal.
+fn serve_host(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, url_path: &str) -> Response<Vec<u8>> {
+    match hosts::of(host) {
+        hosts::Host::Shell => serve_release(resolver, url_path),
+        hosts::Host::App => {
+            let answer = hosts::route(url_path);
+            let mut response = serve_checked(resolver, answer.file);
+            if response.status() != StatusCode::OK {
+                return response;
+            }
+            if !answer.found {
+                *response.status_mut() = StatusCode::NOT_FOUND;
+            }
+            let headers = response.headers_mut();
+            headers.insert(header::CONTENT_TYPE, header::HeaderValue::from_static(answer.content_type));
+            headers.insert(header::CACHE_CONTROL, header::HeaderValue::from_static(answer.cache));
+            for (name, value) in hosts::HEADERS {
+                headers.insert(header::HeaderName::from_static(name), header::HeaderValue::from_static(value));
+            }
+            response
+        }
+        hosts::Host::Refused => Response::builder().status(StatusCode::FORBIDDEN).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(b"not an address Hologram answers at".to_vec()).unwrap(),
+    }
 }
 
 fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
@@ -272,7 +299,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
-        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
+        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_host(&ctx.app_handle().asset_resolver(), request.uri().host(), request.uri().path()))
         .setup(move |app| {
             mark("setup");
             let release = RELEASE.get_or_init(|| {

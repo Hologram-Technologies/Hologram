@@ -23,9 +23,12 @@ async function clean() {
   for (const entry of await readdir(dist)) if (entry !== KEEP) await rm(join(dist, entry), { recursive: true, force: true });
 }
 
+/** What an app's own address is answered with in the app (src/hosts.rs): the preview site's files, and nothing else. */
+export const APP_SITE = Object.freeze(["preview/site/index.html", "preview/site/__holospace-sw.js", "preview/site/__holospace/relay.html", "preview/site/__holospace/relay.mjs", "preview/site/__holospace/preview.mjs"]);
+
 /** The release's paths, as the site serves them (no leading "./"; the site's root is index.html). */
 export function releasePaths(precache) {
-  const all = [...(precache.files ?? []), ...(precache.later ?? [])].map((f) => (f === "./" ? "index.html" : f.replace(/^\.\//, "")));
+  const all = [...(precache.files ?? []), ...(precache.later ?? []), ...APP_SITE].map((f) => (f === "./" ? "index.html" : f.replace(/^\.\//, "")));
   const paths = [...new Set(all)].sort();
   for (const p of paths) if (p === "" || p.startsWith("/") || p.split("/").some((part) => part === ".." || part === ".")) throw new Error(`a release path must be relative and plain: ${p}`);
   return paths;
