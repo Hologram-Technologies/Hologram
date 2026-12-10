@@ -10,8 +10,12 @@
 //! A host is a κ and the kind of thing the κ names, each in a label of its own: `<kind>.<κ>.localhost`, or
 //! `<kind>--<part>.<κ>.localhost` (a port, or `check`, as the preview host writes it). It is read from the right: the
 //! label before `localhost` is the κ, the one before that the kind, never the other way. Two kinds of κ are never
-//! equated, so a host with no kind is refused. The one kind today is `space`: a project's space, the same across its
-//! edits, so a preview's storage lasts as long as the project. The κ is in the shell's own form for a host name
+//! equated, so a host with no kind is refused. There are two kinds. `space` is a project's space, the same across its
+//! edits, so a preview's storage lasts as long as the project; any space κ may be opened. `page` is one of Hologram's
+//! own pages that shows text written by others (the Messenger, the GitHub catalog), kept apart from the shell. A
+//! page's κ names it by its fixed name, BLAKE3 of `hologram/page/<name>`, not by its content, so its storage lasts
+//! across updates of Hologram. The pages are a short list fixed here (`PAGES`): any other page κ is refused, whoever
+//! asks. Until a page's own files are served (they are not yet), its address answers nothing. The κ is in the shell's own form for a host name
 //! (shell/origin.mjs, `<κ>.<domain>`): the 32 bytes of the BLAKE3 label in lowercase base32, unpadded, 52 characters.
 //! Every label is 63 characters or fewer and the whole host 253 or fewer, as a host name must be: a longer label is
 //! never reached by the webview, so none is answered. The name the shell opens is the kind and the κ with no part,
@@ -42,7 +46,12 @@ const KAPPA_LEN: usize = 52;
 const LABEL_MOST: usize = 63;
 const HOST_MOST: usize = 253;
 /// The kinds of κ a name may carry.
-const KINDS: [&str; 1] = ["space"];
+const KINDS: [&str; 2] = ["space", "page"];
+/// Hologram's own pages, each named by BLAKE3 of `hologram/page/<name>` in the same base32: the only page κs there are.
+pub const PAGES: [(&str, &str); 2] = [
+    ("messenger", "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca"),
+    ("catalog", "yqdizdsawvojg7zqrywubdwrbt6j4ig7xqd7ipufaqtem73ndnrq"),
+];
 /// The most names open at once.
 const MOST_OPEN: usize = 64;
 
@@ -70,6 +79,9 @@ pub fn name_of(host: &str) -> Option<String> {
     let mut words = rest.split("--");
     let (kind, part) = (words.next()?, words.next());
     if words.next().is_some() || !KINDS.contains(&kind) || !part.map_or(true, is_part) {
+        return None;
+    }
+    if kind == "page" && !PAGES.iter().any(|(_, k)| *k == kappa) {
         return None;
     }
     Some(format!("{kind}.{kappa}"))
@@ -168,6 +180,18 @@ mod tests {
         assert_eq!(of(Some(&format!("space--3000.{K}.localhost"))), Host::Name(name.clone()));
         assert_eq!(of(Some(&format!("space--8080.{K}.localhost"))), Host::Name(name.clone()));
         assert_eq!(of(Some(&format!("space--check.{K}.localhost"))), Host::Name(name));
+    }
+
+    #[test]
+    fn a_page_is_one_of_hologram_s_own_and_no_other() {
+        for (_, k) in PAGES {
+            assert!(is_kappa(k), "{k}");
+            assert_eq!(of(Some(&format!("page.{k}.localhost"))), Host::Name(format!("page.{k}")));
+            assert!(Open::default().open(&format!("page.{k}")));
+        }
+        assert_eq!(of(Some(&format!("page.{K}.localhost"))), Host::Refused, "a page κ not in the list");
+        assert!(!Open::default().open(&format!("page.{K}")));
+        assert_eq!(of(Some(&format!("pages.{}.localhost", PAGES[0].1))), Host::Refused);
     }
 
     #[test]
