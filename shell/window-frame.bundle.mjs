@@ -12976,7 +12976,7 @@ var el = (tag, attrs = {}, ...kids) => {
 var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 var APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
 var ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
-var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
+var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = globalThis.navigator?.maxTouchPoints ?? 0, asked = "" } = {}) {
   if (asked === "ios" || asked === "android") return asked;
@@ -13157,13 +13157,9 @@ ${state}`));
       scope = t;
       if (view?.overlay === OVER.palette) list();
       else send(ON.palette);
-    } else if (t === "More") {
-      moreAt = navMore;
-      send(ON.more);
     } else if (t === "Browser") openKind(KIND4.browser);
     else if (t === "Machines") openKind(KIND4.linux);
   }));
-  const navMore = entries[ENTRIES.indexOf(words("More"))];
   const chatRows = /* @__PURE__ */ new Map();
   const treeRow = (item2, depth) => {
     const kids = item2.children?.length ? el("div", { class: "kids", role: "group" }, ...item2.children.map((c) => treeRow(c, depth + 1))) : null;
@@ -13274,13 +13270,6 @@ ${state}`));
     return r;
   };
   const rowItems = ["Rename", "Pin", "Archive"].map((t) => item(t, () => send(ON.close)));
-  const moreItems = [item("Settings", () => {
-    send(ON.close);
-    send(ON.settings);
-  }, "gear"), ...["Immersive", "Dark", "Light"].map((t) => item(t, () => {
-    send(ON.close);
-    send(ON.theme, THEME[t.toLowerCase()]);
-  }, ICON_OF[t]))];
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
@@ -14435,14 +14424,13 @@ ${state}`));
     const typed2 = find.value.trim(), turn2 = listing += 1;
     find.placeholder = scope || words("Search");
     if (scope && !typed2) {
-      const short = (key) => el("span", { class: "said", text: `${String(key).slice(0, 15)}\u2026` });
       const rows2 = scope === words("Apps") ? [
         ...Object.values(KIND4).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
         ...offered.map((w) => row(w.name, "app", () => {
           send(ON.close);
           goHome();
           if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" });
-        }, [short(w.key)]))
+        }))
       ] : [row(words("New chat"), "plus", () => {
         send(ON.close);
         newChat();
@@ -14875,7 +14863,6 @@ ${state}`));
       menu.replaceChildren(...rows);
     }
     const moreOpen = v.overlay === OVER.more;
-    if (moreOpen && differs3("moreitems", moreAt === navMore)) rowMenu.replaceChildren(...moreAt === navMore ? moreItems : rowItems);
     if (moreOpen) {
       const at = (moreAt?.isConnected ? moreAt : moreStrip).getBoundingClientRect();
       rowMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 196)));
