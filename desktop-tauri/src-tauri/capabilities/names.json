@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hologram-names",
+  "description": "Hologram's own page, the release it carries on its local origin, says which names are open (src/names.rs over src/hosts.rs). No other webview has it, and each command also refuses any caller that is not that page.",
+  "local": true,
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "allow-names-open",
+    "allow-names-close"
+  ]
+}

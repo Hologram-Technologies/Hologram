@@ -40,6 +40,8 @@ mod links;
 mod machine;
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
+#[cfg(desktop)]
+mod names;
 mod release;
 mod window_model;
 
@@ -129,12 +131,12 @@ fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) ->
     response
 }
 
-/// What the scheme answers at `host` (src/hosts.rs): the release at the shell's own address; at an app's address, its
-/// κ as a host name, the preview site's few files and nothing else of the release; at any other host, a refusal.
-fn serve_host(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, url_path: &str) -> Response<Vec<u8>> {
+/// What the scheme answers at `host` (src/hosts.rs): the release at the shell's own address; at a name the shell has
+/// open (a κ and its kind), the preview site's few files and nothing else of the release; at any other host, a refusal.
+fn serve_host(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, url_path: &str, open: impl Fn(&str) -> bool) -> Response<Vec<u8>> {
     match hosts::of(host) {
         hosts::Host::Shell => serve_release(resolver, url_path),
-        hosts::Host::App => {
+        hosts::Host::Name(name) if open(name) => {
             let answer = hosts::route(url_path);
             let mut response = serve_checked(resolver, answer.file);
             if response.status() != StatusCode::OK {
@@ -151,7 +153,7 @@ fn serve_host(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, u
             }
             response
         }
-        hosts::Host::Refused => Response::builder().status(StatusCode::FORBIDDEN).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(b"not an address Hologram answers at".to_vec()).unwrap(),
+        hosts::Host::Name(_) | hosts::Host::Refused => Response::builder().status(StatusCode::FORBIDDEN).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(b"not an address Hologram answers at".to_vec()).unwrap(),
     }
 }
 
@@ -262,6 +264,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_link(app, None)))
         .manage(browser::Tabs::default())
         .manage(machine::Machines::default())
+        .manage(hosts::Open::default())
         .invoke_handler(tauri::generate_handler![
             browser::browser_open,
             browser::browser_navigate,
@@ -273,6 +276,8 @@ pub fn run() {
             browser::browser_close,
             browser::browser_snapshot,
             browser::browser_act,
+            names::names_open,
+            names::names_close,
             machine::machine_list,
             machine::machine_state,
             machine::machine_wake,
@@ -299,7 +304,11 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
-        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_host(&ctx.app_handle().asset_resolver(), request.uri().host(), request.uri().path()))
+        .register_uri_scheme_protocol(SCHEME, |ctx, request| {
+            let app = ctx.app_handle();
+            let open = |name: &str| app.try_state::<hosts::Open>().is_some_and(|names| names.has(name));
+            serve_host(&app.asset_resolver(), request.uri().host(), request.uri().path(), open)
+        })
         .setup(move |app| {
             mark("setup");
             let release = RELEASE.get_or_init(|| {
@@ -326,7 +335,7 @@ pub fn run() {
             let probing = probe.clone();
             let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
+            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(names::bridge(&home)).initialization_script(machine::bridge(&home));
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,

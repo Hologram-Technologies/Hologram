@@ -1,4 +1,4 @@
-// What an app's own address is answered with in the desktop app is the preview site, the same files a browser's
+// What a name's own address is answered with in the desktop app is the preview site, the same files a browser's
 // preview host answers with (shell/preview/route.mjs), and the app's release carries each of them.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
