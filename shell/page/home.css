@@ -920,6 +920,10 @@ body[data-solo="music"] #frame > #player { align-content: start; }
 /* Cover pictures fill their whole box, edge to edge, in every part of the home page: no empty bands around a picture.
    A story's picture takes the full height of its card, however many lines its headline runs to. */
 .lp.home .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.lp.home article.entry { align-items: stretch; }
-.lp.home article.entry > .link:first-child { display: block; height: 100%; min-height: 0; }
-.lp.home article.entry > .link:first-child > .media { aspect-ratio: auto !important; height: 100%; min-height: 112px; }
+/* Every story's picture is one size: the picture column's width (38.2% of the card) at 1.618 : 1, at the top of its
+   card, filled edge to edge. A headline runs to three lines at most, so the cards keep one rhythm. */
+.lp.home article.entry { align-items: start; }
+.lp.home article.entry > .link:first-child { display: block; }
+.lp.home article.entry > .link:first-child > .media { position: relative; aspect-ratio: 1.618 / 1 !important; height: auto; border-radius: 8px; outline: 1px solid rgb(255 255 255 / .06); outline-offset: -1px; }
+.lp.home article.entry > .link:first-child > .media > img { position: absolute; inset: 0; }
+.lp.home article.entry h3 { -webkit-line-clamp: 3; }

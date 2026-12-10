@@ -456,10 +456,24 @@ async function subject(it) {
 }
 /** Which picture an item shows is the model's `pictured` rule: the source's own, else one of a named subject, else a made tile. */
 async function pictureOf(it) {
-  const own = it.image ? await hold(it.image, it.alt || it.headline, it.cid) : null;
-  const named = own ? null : await subject(it).catch(() => null);
-  const kind = table.pictured ? table.pictured(own ? 1 : 0, named ? 1 : 0) : own ? 0 : named ? 1 : 2;
-  it.picKind = kind; it.pic = kind === 0 ? own : kind === 1 ? named : null; it.dirty = true;
+  // A picture that has not come within 8 s gives way to the source's own tile, so no box stays blank; if it comes later
+  // it still replaces the tile. Either way the change streams in on its own (drawn()).
+  const late = setTimeout(() => { if (it.pic === undefined) { it.pic = null; it.picKind = 2; it.dirty = true; drawn(); } }, 8000);
+  try {
+    const own = it.image ? await hold(it.image, it.alt || it.headline, it.cid) : null;
+    const named = own ? null : await subject(it).catch(() => null);
+    const kind = table.pictured ? table.pictured(own ? 1 : 0, named ? 1 : 0) : own ? 0 : named ? 1 : 2;
+    if (kind === 2 && it.pic === null) return;   // the tile is already shown
+    it.picKind = kind; it.pic = kind === 0 ? own : kind === 1 ? named : null; it.dirty = true;
+    drawn();
+  } finally { clearTimeout(late); }
+}
+// A picture that arrives after its story was drawn streams in on its own (a short wait gathers the pictures that come
+// together): only the parts it changes are drawn again, under their new κ names, so nothing waits for the next reading.
+function drawn() {
+  if (!home.on || home.reading || home.loading) return;
+  clearTimeout(home.picTimer);
+  home.picTimer = setTimeout(() => { const fns = s.code?.fns; if (fns && !home.reading && !home.loading) compose(home.all, fns); }, 250);
 }
 // What the reader opens is counted per category and kept in this browser only. It moves that category up in "For you".
 // ---- one κ, with kinds. An item's κ is of its value (a schema.org record in canonical JSON), never of the route it came
@@ -571,6 +585,7 @@ async function refresh() {
   const fns = s.code?.fns;
   if (!fns) return null;
   const t0 = performance.now(), report = {}, first = !home.on;
+  home.loading = true;   // a reading composes its own pictures; one that arrives later composes on its own (pictureOf)
   let firstDrawMs = null, fromCache = 0;
   if (first) {
     try { const kept = JSON.parse(localStorage.getItem(CACHE_KEY)); if (kept?.items?.length) { setSky(kept.sky); const all = kept.items.map((r) => take(r, r.source, r.cat)).filter(Boolean); fromCache = all.length; home.all = all; compose(all, fns); firstDrawMs = performance.now() - t0; } } catch {}
@@ -632,6 +647,7 @@ async function refresh() {
   out = compose(all, fns);
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ sky: home.sky ?? null, items: all.slice(0, 200).map((it) => ({ group: it.group, headline: it.headline, summary: it.summary, image: it.image, alt: it.alt, url: it.url, at: it.at, source: it.source, cat: it.section, cid: it.cid ?? null, media: it.media ?? null, licence: it.licence ?? "" })) })); } catch {}
   home.reads++;
+  home.loading = false;
   // Hacker News sends its front page again the moment it changes (an event stream on the same named request).
   if (!home.hn && window.EventSource) { try { let first = true; home.hnPushes = 0; home.hn = new EventSource(where("top stories")); home.hn.addEventListener("put", () => { if (first) { first = false; return; } home.hnPushes++; home.hnLast = Date.now(); if (performance.now() - (home.hnRead ?? 0) < 20000) return; home.hnRead = performance.now(); clearTimeout(home.pushTimer); home.pushTimer = setTimeout(() => { if (!home.reading) refresh(); }, 1500); }); } catch {} }
   if (!home.ws) { const dids = SOURCES.map(([, src]) => src.did).filter(Boolean); home.ws = live(dids, () => { home.pushes++; clearTimeout(home.pushTimer); home.pushTimer = setTimeout(() => { if (!home.reading) refresh(); }, 1500); }); home.watching = dids.length; }
