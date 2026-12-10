@@ -237,7 +237,7 @@ window.addEventListener("message", (event) => {
 const github = params.get("github");
 const fragment = new URLSearchParams(location.hash.slice(1)).get("project");
 const begin = () => {
-  if (github) { given = true; start(null, { github }).catch((error) => { status.textContent = "failed"; say(`\n${error.message}\n`); }); }
+  if (github) { given = true; start(null, { github }).catch((error) => { status.textContent = "failed"; say(`\n${error.message}\n`); if (!ui.server) screen.replaceChildren(el("p", { className: "bad", textContent: error.message })); }); }
   else if (held) take(held);
   else if (fragment) take(decodeProject(fragment));
   else if (window.opener && window.opener !== window) window.opener.postMessage({ protocol: PROTOCOL, type: "hello" }, "*");
