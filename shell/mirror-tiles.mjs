@@ -61,6 +61,7 @@ export function cropOf(frame, x, y, w, h) {
  * pixel) once, or null when the screen has not changed since it was last given. `shoot(clip, scale)` gives a PNG of one
  * part at a chosen density. `tell(viewer, json)` writes to one viewer. Gives { step(viewers), reset(), stat }.
  */
+const STILL_MS = 300; // unchanged this long, a region counts as still (a 30 fps video repeats every other 60 fps frame)
 export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 }) {
   const regions = new Map(); // id -> { w, h, grid, scale, sender, before, seen, sharp }
   const stat = { regions: 0, frames: 0, tiles: 0, named: 0, sentBytes: 0, shootMs: 0, nameMs: 0, castMs: 0, sharpShots: 0 };
@@ -112,8 +113,8 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
       const moved = seen && (!state?.seen || state.seen.width !== seen.width || state.seen.height !== seen.height || !Buffer.from(state.seen.pixels.buffer).equals(Buffer.from(seen.pixels.buffer)));
       if (moved) {
         send(viewers, r, seen, k);
-        const s = regions.get(r.id); s.seen = seen; s.sharp = k >= sharp;
-      } else if (state && !state.sharp) {
+        const s = regions.get(r.id); s.seen = seen; s.sharp = k >= sharp; s.moved = performance.now();
+      } else if (state && !state.sharp && performance.now() - (state.moved ?? 0) >= STILL_MS) {
         const t1 = performance.now();
         let shot;
         try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp)); } catch { continue; }

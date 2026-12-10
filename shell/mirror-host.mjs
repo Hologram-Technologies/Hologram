@@ -16,7 +16,8 @@ import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { labelOf } from "./store.mjs";
 import { attrKind, drawNode, keepAttr, nodeKind } from "./mirror-draw.mjs";
-import { mirrorTiles, pngPixels } from "./mirror-tiles.mjs";
+import { mirrorTiles } from "./mirror-tiles.mjs";
+import { Worker } from "node:worker_threads";
 
 const port = Number(process.argv[2] ?? 8781);
 const root = resolve(process.argv[3] ?? fileURLToPath(new URL(".", import.meta.url)));
@@ -117,14 +118,29 @@ const viewers = new Set();
 
 let cdp = null;
 let density = 1; // the viewer's own pixels per CSS pixel: picture regions are read at that sharpness, up to 3
-// The engine's screen as it changes (CDP screencast, lossless PNG); only the newest frame is decoded, once.
+// The engine's screen as it changes (CDP screencast, lossless PNG). Frames are decoded by worker threads beside the
+// tile loop; a frame that arrives while every worker is busy waits as the one next frame, and an older waiting one is
+// dropped, so the loop always takes the newest picture.
+const decoders = Array.from({ length: 3 }, () => ({ worker: new Worker(new URL("./mirror-decode.mjs", import.meta.url)), busy: false }));
+let waiting = null;
+function decode(png, seq) {
+  const d = decoders.find((x) => !x.busy);
+  if (!d) { waiting = { png, seq }; return; }
+  d.busy = true;
+  d.worker.once("message", (out) => {
+    d.busy = false;
+    if (!out.error && out.id > (screenFrame?.seq ?? 0)) screenFrame = { seq: out.id, width: out.width, height: out.height, pixels: new Uint8Array(out.pixels.buffer ?? out.pixels) };
+    if (waiting) { const w = waiting; waiting = null; decode(w.png, w.seq); }
+  });
+  d.worker.postMessage({ id: seq, png });
+}
 let screenFrame = null, screenSeq = 0, screenTaken = 0, casting = false;
 let listening = false;
 async function startCast() {
   if (casting) return;
   casting = true;
   cdp ??= await context.newCDPSession(page);
-  if (!listening) cdp.on("Page.screencastFrame", (f) => { cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {}); screenFrame = f; screenSeq += 1; });
+  if (!listening) cdp.on("Page.screencastFrame", (f) => { cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {}); screenSeq += 1; decode(f.data, screenSeq); });
   listening = true;
   const size = page.viewportSize() ?? { width: 1280, height: 800 };
   await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1, maxWidth: size.width, maxHeight: size.height }).catch(() => { casting = false; });
@@ -132,11 +148,10 @@ async function startCast() {
 const tiles = mirrorTiles({
   cast: async () => {
     await startCast();
-    if (!screenFrame || screenTaken === screenSeq) return null;
-    screenTaken = screenSeq;
-    const px = pngPixels(Buffer.from(screenFrame.data, "base64"));
-    const css = page.viewportSize()?.width ?? px.width;
-    return { ...px, scale: px.width / css };
+    if (!screenFrame || screenTaken === screenFrame.seq) return null;
+    screenTaken = screenFrame.seq;
+    const css = page.viewportSize()?.width ?? screenFrame.width;
+    return { ...screenFrame, scale: screenFrame.width / css };
   },
   regionsOf: () => page.evaluate(() => (window.__holoRegions ? window.__holoRegions() : [])),
   // Straight from the engine's compositor, encoded for speed; a PNG is lossless, so every pixel is the one drawn.
@@ -148,7 +163,7 @@ const tiles = mirrorTiles({
   for (;;) {
     const t0 = performance.now();
     try { await tiles.step(viewers); } catch {}
-    await new Promise((r) => setTimeout(r, Math.max(4, 16 - (performance.now() - t0))));
+    await new Promise((r) => setTimeout(r, Math.max(2, 8 - (performance.now() - t0))));
   }
 })();
 
