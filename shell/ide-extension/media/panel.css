@@ -69,6 +69,8 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .restore { white-space: nowrap; display: none; position: absolute; right: 8px; bottom: -13px; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text-2); font-size: 11.5px; }
 .user:hover .restore, .restore:focus-visible { display: inline-flex; align-items: center; gap: 4px; }
 .restore:hover { color: var(--text); }
+/* The one thing an error offers to do ("Choose a model"): always shown, on its own line under the words. */
+.error .action { display: block; margin-top: 8px; }
 .assistant { color: var(--text); }
 .assistant p { margin: 6px 0; }
 .assistant ul, .assistant ol { margin: 6px 0; padding-left: 20px; }

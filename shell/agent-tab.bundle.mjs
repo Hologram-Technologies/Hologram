@@ -30296,9 +30296,10 @@ async function callModel({ kernels, vault, store, provider, grant, pack, system 
     budget: within3
   });
   if (answer2 !== "call") {
-    const why = !(grant && grant.model) ? "No model is granted yet, so nothing was sent. Open Customize and grant the model that runs in this tab (no key, fetched once), or seal a key for a provider and grant one of its models; then send this again" : within3 === "over" ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow" : null;
+    const none = !(grant && grant.model);
+    const why = none ? "No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again." : within3 === "over" ? "Today's token budget is used up, so nothing was sent. Raise Tokens a day in Customize, or wait until tomorrow." : null;
     const recovery = typeof budget.refusal === "function" && within3 === "over" ? budget.refusal() : null;
-    refuse35("agent.model", why ? `${why} (the model word answered ${answer2}).` : `the model word answered ${answer2}`, { answer: answer2, ...recovery ? { recovery } : {} });
+    refuse35("agent.model", why ?? `the model word answered ${answer2}`, { answer: answer2, ...none ? { need: "model" } : {}, ...recovery ? { recovery } : {} });
   }
   const parts = [system, pack.text].filter(Boolean);
   const prefix = prefixOf({ provider: provider.name, model: grant.model, system, tools });
