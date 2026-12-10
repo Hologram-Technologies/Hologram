@@ -3,7 +3,7 @@
 // An external agent (Claude Code, any MCP client) speaks MCP over stdio to holospace-mcp-bridge, a small program the
 // person runs on their own machine (mcp-bridge/). The tab connects out to it over a WebSocket on loopback (a browser
 // cannot listen), so nothing of Holospace's own is a server. Pairing is the person's: the bridge sends its public key,
-// the shell shows its full fingerprint, and only the person's yes (`approve`) makes a pairing, with the effect class it
+// the shell shows its fingerprint (the first 16 hex characters in fours, the whole on Show all), and only the person's yes (`approve`) makes a pairing, with the effect class it
 // allows. Every call after is a frame signed by the paired key, with a fresh nonce and a time within the window; the
 // bridge word decides whether it is admitted, then the tool word whether the tool runs. Every answer is signed by the
 // tab's key, which the bridge pins. Anything the kernel cannot be asked about is refused (fail closed).

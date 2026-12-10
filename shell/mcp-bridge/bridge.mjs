@@ -5,7 +5,7 @@
 // It is a process the person runs on their own machine, not a server of Holospace's: MCP over stdio on one side, and
 // on the other a WebSocket on loopback only (127.0.0.1) that the person's holospace tab connects to. It refuses a
 // WebSocket from any page origin not named (--origin), so another site in the browser cannot reach it. It holds a P-256
-// key, prints its full fingerprint for the person to compare with what the tab shows, signs every call (Foundry FA-97's
+// key, prints its fingerprint (the first 16 hex characters in fours, then the whole) for the person to compare with what the tab shows, signs every call (Foundry FA-97's
 // framing, mcp-frame.mjs), and takes only answers signed by the tab key it pinned at pairing. It decides nothing.
 //
 //   holospace-mcp-bridge [--port 7358] [--origin https://gethologram.ai] [--key <file>]
@@ -104,7 +104,10 @@ export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(),
   // The paired tab's tool list, asked once per pairing and again only when a name is not in it (mcp-serve.mjs).
   let listed = null, listedFor = null;
   const ready = { resolve: null }; let readyP = new Promise((r) => { ready.resolve = r; });
-  log(`holospace-mcp-bridge key ${fp}: compare it with the fingerprint your holospace shows before you say yes`);
+  // Its first 16 hex characters in fours first, as the pairing card shows them (64 bits, far past what a key could be
+  // ground to match), then the whole of it, which the card shows on Show all.
+  const short = fp.slice(0, 16).match(/.{4}/g).join(" ");
+  log(`holospace-mcp-bridge key ${short}: compare it with the fingerprint your holospace shows before you say yes (whole: ${fp})`);
 
   /**
    * A tab from another origin that connects while one is paired is refused and closed: one bridge serves one
