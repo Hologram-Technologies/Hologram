@@ -85,6 +85,9 @@ linux-agent.mjs
 linux-entry.mjs
 linux-machines.mjs
 linux-scene.mjs
+linux-view.css
+linux-view.html
+linux-view.mjs
 llms.txt
 lockscreen.mjs
 login.mjs
