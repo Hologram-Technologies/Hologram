@@ -1,7 +1,9 @@
 // Hologram's arrangement of Plasma's own parts, read once when a person's desktop is first made: a thin bar on top
 // (the application launcher as a grid with its name beside it, the date and time in the middle, the system tray), a floating dock below that is only as wide
-// as its icons, a photograph from Plasma's own wallpapers, and a large clock on the desktop. Every widget is one
-// Plasma ships; nothing here draws anything itself. WALLPAPER is written by look.sh when the disk is made.
+// as its icons, and a photograph from Plasma's own wallpapers. One clock, the bar's: its two flexible spacers keep it
+// centred at every screen size. (A clock on the desktop is placed once, at the first screen's middle, and stays there
+// when the screen is resized to its view, so it drifted off centre; it is not added.) Every widget is one Plasma
+// ships; nothing here draws anything itself. WALLPAPER is written by look.sh when the disk is made.
 var bar = new Panel
 bar.location = "top"
 bar.height = Math.round(gridUnit * 1.6)
@@ -54,10 +56,4 @@ for (var i = 0; i < all.length; i++) {
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"]
     d.writeConfig("Image", "WALLPAPER")
     d.writeConfig("FillMode", 2)
-    var w = Math.round(gridUnit * 22), h = Math.round(gridUnit * 7)
-    var clock = d.addWidget("org.kde.plasma.digitalclock",
-        Math.round((screenGeometry(d.screen).width - w) / 2), Math.round(screenGeometry(d.screen).height * 0.2), w, h)
-    clock.currentConfigGroup = ["Appearance"]
-    // No seconds: a clock that ticks redraws the screen every second, which doubled the idle processor use (measured).
-    clock.writeConfig("showDate", false)
 }
