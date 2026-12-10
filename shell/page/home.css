@@ -718,17 +718,15 @@ body.arranging .arr-block.arr-held { transition: none; z-index: 30; box-shadow: 
 #arrange-layer .arr-grip.held { cursor: grabbing; transition: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .34); z-index: 2; }
 #arrange-layer .arr-bar { position: absolute; right: 10px; top: 10px; display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 2px 0 8px; border-radius: 8px; background: rgb(18 20 24 / .62); backdrop-filter: blur(16px) saturate(1.5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10), 0 6px 18px -8px rgb(0 0 0 / .6); color: #c9ced6; opacity: .72; transition: opacity .16s, color .16s, background .16s; }
 #arrange-layer .arr-grip:hover .arr-bar, #arrange-layer .arr-grip:focus-visible .arr-bar, #arrange-layer .arr-grip.held .arr-bar { opacity: 1; color: #f4f5f7; background: rgb(18 20 24 / .78); }
-#arrange-layer svg, #arrange-open svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#arrange-layer svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 #arrange-layer .arr-handle { stroke-width: 1.9; opacity: .8; }
 #arrange-layer .arr-rule { width: 1px; height: 14px; background: rgb(255 255 255 / .12); }
 #arrange-layer .arr-x { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; transition: background .12s, color .12s; }
 #arrange-layer .arr-x:hover { background: rgb(255 107 94 / .16); color: #ff8a7f; }
 #arrange-layer .arr-x:active { background: rgb(255 107 94 / .26); }
-#arrange-layer .arr-x:focus-visible, #arrange-tray button:focus-visible, #arrange-open:focus-visible { outline: 2px solid #5aa2ff; outline-offset: 2px; }
+#arrange-layer .arr-x:focus-visible, #arrange-tray button:focus-visible { outline: 2px solid #5aa2ff; outline-offset: 2px; }
 body.arr-dragging { user-select: none; cursor: grabbing; }
-#arrange-open { position: fixed; right: 18px; bottom: 18px; z-index: 25; display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px 8px 13px; border: 1px solid rgb(255 255 255 / .12); border-radius: 999px; background: rgb(22 24 29 / .86); backdrop-filter: blur(14px) saturate(1.4); color: #f4f5f7; font: 600 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; opacity: .78; transition: opacity .15s, transform .15s; }
-#arrange-open:hover { opacity: 1; transform: translateY(-1px); }
-#arrange-open[hidden], #arrange-tray[hidden] { display: none; }
+#arrange-tray[hidden] { display: none; }
 #arrange-tray { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 13px; border: 1px solid rgb(255 255 255 / .12); border-radius: 999px; background: rgb(22 24 29 / .92); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 24px 60px -18px rgb(0 0 0 / .8); color: #f4f5f7; font: 500 12.5px/1.272 Inter, system-ui, sans-serif; animation: arr-in .16s ease-out; }
 #arrange-tray .arr-hint { color: #a3a9b3; white-space: nowrap; }
 #arrange-tray button { border: 0; border-radius: 999px; padding: 8px 13px; font: 600 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
@@ -905,7 +903,7 @@ body.homeonly:not(.details) .lp.home .foot { display: none; }
 
 /* One widget alone (?widget=<its address>): everything else of the page is out of sight and that widget fills the window. */
 body[data-solo] #stage { overflow: hidden; }
-body[data-solo] #page, body[data-solo] #frame > :not(#page), body[data-solo] #arrange-open { visibility: hidden; pointer-events: none; }
+body[data-solo] #page, body[data-solo] #frame > :not(#page), body[data-solo] #arrange-dots { visibility: hidden; pointer-events: none; }
 body[data-solo="music"] #frame > #player, body[data-solo="video"] #frame > #film, body[data-solo="now"] #frame > #now, body[data-solo="films"] #frame > #video,
 body[data-solo="games"] #frame > #games, body[data-solo="wallet"] #frame > #wallet, body[data-solo="github"] #frame > #github, body[data-solo="markets"] #frame > #markets,
 body[data-solo="weather"] #page aside.weather {
@@ -927,3 +925,27 @@ body[data-solo="music"] #frame > #player { align-content: start; }
 .lp.home article.entry > .link:first-child > .media { position: relative; aspect-ratio: 1.618 / 1 !important; height: auto; border-radius: 8px; outline: 1px solid rgb(255 255 255 / .06); outline-offset: -1px; }
 .lp.home article.entry > .link:first-child > .media > img { position: absolute; inset: 0; }
 .lp.home article.entry h3 { -webkit-line-clamp: 3; }
+
+/* Every block's own menu (arrange.mjs): three dots in its top right corner, shown when the pointer is over the block or
+   the dots have focus, always shown on a touch screen. The block's own corner text moves aside to make room. */
+#now .n-says, :is(#video, #games) .g-all, #wallet .w-total, #markets .k-from { margin-right: 29px; }
+#arrange-dots { position: absolute; inset: 0; z-index: 26; pointer-events: none; }
+#arrange-dots[hidden], #arrange-menu[hidden] { display: none; }
+#arrange-dots .arr-dots { position: absolute; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #a3a9b3; cursor: pointer; pointer-events: auto; touch-action: none; opacity: 0; transition: opacity .2s ease, background .15s ease, color .15s ease; }
+#arrange-dots svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+#frame:hover #arrange-dots .arr-dots { opacity: .55; }
+#arrange-dots .arr-dots:hover, #arrange-dots .arr-dots:focus-visible, #arrange-dots .arr-dots.open, #arrange-dots .arr-dots.held { opacity: 1; color: #f4f5f7; background: rgb(255 255 255 / .08); outline: none; }
+#arrange-dots .arr-dots:focus-visible { box-shadow: 0 0 0 2px #5aa2ff; }
+#arrange-dots .arr-dots.held { cursor: grabbing; }
+@media (hover: none) { #arrange-dots .arr-dots { opacity: .55; } }
+#arrange-menu { position: absolute; z-index: 32; min-width: 208px; box-sizing: border-box; padding: 5px; border-radius: 13px; background: rgb(24 26 31 / .94); backdrop-filter: blur(21px) saturate(1.4); -webkit-backdrop-filter: blur(21px) saturate(1.4); box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 21px 55px -13px rgb(0 0 0 / .8); font: 500 14.1px/1.272 Inter, system-ui, sans-serif; color: #f4f5f7; transform-origin: top right; }
+#arrange-menu .arr-item { display: block; width: 100%; padding: 8px 13px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
+#arrange-menu .arr-item:hover, #arrange-menu .arr-item:focus-visible { background: rgb(255 255 255 / .08); outline: none; }
+#arrange-menu .arr-hide { color: #ff8a7f; }
+#arrange-menu .arr-show::before { content: "+"; display: inline-block; width: 13px; color: #5aa2ff; font-weight: 600; }
+#arrange-menu .arr-quiet { color: #a3a9b3; }
+#arrange-menu .arr-sep { height: 1px; margin: 5px 8px; background: rgb(255 255 255 / .08); }
+#arrange-menu .arr-label { padding: 5px 13px 3px; color: #727883; font-size: 11.1px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+body:is(.arr-gliding, .arr-dragging) .arr-block { transition: transform .32s cubic-bezier(.2, .8, .2, 1), left .32s cubic-bezier(.2, .8, .2, 1), top .32s cubic-bezier(.2, .8, .2, 1); }
+body.arr-dragging .arr-block.arr-held { transition: none; z-index: 30; box-shadow: 0 34px 89px -21px rgb(0 0 0 / .8); border-radius: 21px; }
+@media (prefers-reduced-motion: reduce) { body:is(.arr-gliding, .arr-dragging) .arr-block { transition: none; } }
