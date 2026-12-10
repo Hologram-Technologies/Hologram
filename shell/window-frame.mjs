@@ -21,7 +21,7 @@ import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./windo
 import { qMemory } from "./window-frame-memory.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
-import { messengerAt, fromMessenger } from "./window-frame-messenger.mjs";
+import { messengerAt, fromMessenger, messengerTarget, MESSENGER_SANDBOX } from "./window-frame-messenger.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -281,10 +281,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // shown in place of the chat. Leaving it for a chat, New chat or Home hides it. Where the shell has no Messenger
   // origin the entry says so.
   const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
-  let messengerFrame = null;
+  let messengerFrame = null, messengerNull = false;
+  // Only names, counts and fixed words go to it; where its origin reads "null" (the app's scheme only), to "*".
+  const toMessenger = (message) => messengerFrame?.contentWindow?.postMessage(message, messengerTarget(messengerPlace.origin, messengerNull));
   const showMessenger = (on) => {
     if (on && messengerPlace && !messengerFrame) {
-      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), src: messengerPlace.src });
+      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), sandbox: MESSENGER_SANDBOX, referrerpolicy: "no-referrer", src: messengerPlace.src });
       messengerFrame.addEventListener("load", () => tellTheme());
       document.getElementById("conv")?.append(messengerFrame);
     }
@@ -295,7 +297,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let chose = null, choseAt = 0, rechose = false;
   const tell = (id) => { showMessenger(false); chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
   const tellTheme = () => {
-    if (messengerFrame && messengerPlace) messengerFrame.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, messengerPlace.origin);
+    if (messengerFrame && messengerPlace) toMessenger({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) });
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin);
   };
   q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); tellSet(q); });
@@ -570,8 +572,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The Messenger page, at its own origin, from the frame made for it; or a page of the shell's own origin.
     const theirs = fromMessenger(event, messengerFrame, messengerPlace?.origin);
     if (!theirs && event.origin !== location.origin) return;
-    const list = readRooms(event.data), source = event.source, to = theirs ? messengerPlace.origin : location.origin;
-    if (list && source && source !== window) talks.notice(list, { to: (message) => source.postMessage(message, to) });
+    if (theirs && event.origin === "null") messengerNull = true;
+    const list = readRooms(event.data), source = event.source;
+    const to = theirs ? (message) => toMessenger(message) : (message) => source.postMessage(message, location.origin);
+    if (list && source && source !== window) talks.notice(list, { to });
   });
   tree.unshift(roomHead, roomRows);
   // A row's "more" offers what is done to that row. Settings and the look are in the account menu and at the top right, once each.

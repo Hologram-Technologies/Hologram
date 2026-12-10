@@ -12897,7 +12897,9 @@ function messengerAt(shellOrigin, theme = "dark") {
   const look = ["light", "dark", "immersive"].includes(theme) ? theme : "dark";
   return { origin, src: `${origin}${PATH}&theme=${look}` };
 }
-var fromMessenger = (event, frame2, origin) => Boolean(frame2 && origin && event?.source && event.source === frame2.contentWindow && event.origin === origin);
+var fromMessenger = (event, frame2, origin) => Boolean(frame2 && origin && event?.source && event.source === frame2.contentWindow && (event.origin === origin || event.origin === "null" && origin.startsWith("hologram://")));
+var messengerTarget = (origin, heardNull) => heardNull && origin?.startsWith("hologram://") ? "*" : origin;
+var MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms";
 
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE, size: SIZE2 } = FRAME_CODES;
@@ -13256,10 +13258,11 @@ ${state}`));
   let moreAt = null;
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
-  let messengerFrame = null;
+  let messengerFrame = null, messengerNull = false;
+  const toMessenger = (message) => messengerFrame?.contentWindow?.postMessage(message, messengerTarget(messengerPlace.origin, messengerNull));
   const showMessenger = (on) => {
     if (on && messengerPlace && !messengerFrame) {
-      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), src: messengerPlace.src });
+      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), sandbox: MESSENGER_SANDBOX, referrerpolicy: "no-referrer", src: messengerPlace.src });
       messengerFrame.addEventListener("load", () => tellTheme());
       document.getElementById("conv")?.append(messengerFrame);
     }
@@ -13276,7 +13279,7 @@ ${state}`));
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   };
   const tellTheme = () => {
-    if (messengerFrame && messengerPlace) messengerFrame.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, messengerPlace.origin);
+    if (messengerFrame && messengerPlace) toMessenger({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) });
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
   };
   q?.addEventListener("load", () => {
@@ -13697,8 +13700,10 @@ ${m.once === true}` : "";
     if (event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
     const theirs = fromMessenger(event, messengerFrame, messengerPlace?.origin);
     if (!theirs && event.origin !== location.origin) return;
-    const list2 = readRooms(event.data), source = event.source, to = theirs ? messengerPlace.origin : location.origin;
-    if (list2 && source && source !== window) talks.notice(list2, { to: (message) => source.postMessage(message, to) });
+    if (theirs && event.origin === "null") messengerNull = true;
+    const list2 = readRooms(event.data), source = event.source;
+    const to = theirs ? (message) => toMessenger(message) : (message) => source.postMessage(message, location.origin);
+    if (list2 && source && source !== window) talks.notice(list2, { to });
   });
   tree.unshift(roomHead, roomRows);
   const item = (t, press, iconName = null) => {
