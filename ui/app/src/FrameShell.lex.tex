@@ -1015,5 +1015,13 @@ theorem{
   },
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: a_new_person_starts_dark_on_a_phone_and_everywhere,
+  parameters: [],
+  statement: ((((project (initialFrame) theme) =? (themeDark)) && ((project (step (step (initialFrame) (record FrameEvent {kind := 10, a := 375, b := 0})) (record FrameEvent {kind := 10, a := 320, b := 0})) theme) =? (themeDark))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}

@@ -503,8 +503,8 @@
   /* The header's left button: back when there is somewhere to go back to, else the drawer's button. */
   html[data-size="1"] #strip > #backbtn:disabled, html[data-size="1"] #strip:has(> #backbtn:not(:disabled)) > #colbtn { display: none; }
   #drawersearch, .newpill, #drawerveil { display: none; }
-  /* On a desktop there is no round "Add to Home" under the box, the owner's word; a page's own menu still adds it. */
-  html:not([data-size="1"]) #home .adder { display: none; }
+  /* No round "Add to Home" under the box, the owner's word; a page's own menu still adds it. */
+  #home .adder { display: none !important; }
   /* The bridge's cards: pairing an agent with Q, and each yes it needs. Above everything, so a person looking at Linux sees them. */
   #bridgecards { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
   .bcard { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; background: var(--g0); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); color: var(--t); }
