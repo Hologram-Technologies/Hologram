@@ -1,7 +1,7 @@
 // The Linux view alone (linux-view.mjs): whose machine it uses, which words it takes from the frame, what it tells it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SAYS, asked, blankWords, counted, groundOf, machineOf, stateSaid } from "../linux-view.mjs";
+import { BLANK, SAYS, asked, blankDetail, counted, groundOf, machineOf, stateSaid } from "../linux-view.mjs";
 
 const here = "http://hologram.localhost";
 
@@ -74,10 +74,10 @@ test("the machine is counted as it sends the screen, and every other call is its
   assert.deepEqual([said.pushed, said.looked, said.failed, said.error.length], [3, 1, 0, 200]);
 });
 
-test("a blank screen is said in words: what arrived, how it draws, what went wrong", () => {
-  const words = blankWords({ backend: "webgpu", askedLate: 1, requests: 300, failures: 2, drawError: "lost device", lookError: "" }, { pushed: 0, looked: 1, error: "" });
-  assert.match(words, /no picture is drawn yet/);
-  assert.match(words, /by webgpu; pictures pushed 0, asked for 1, asked late 1, draws tried 300, failed 2\. lost device$/);
-  assert.match(blankWords({ backend: null }, { pushed: 0, looked: 0, error: "" }, "x".repeat(400)), /by nothing/);
-  assert.ok(blankWords({ backend: null }, { pushed: 0, looked: 0, error: "" }, "x".repeat(400)).length < 400);
+test("a blank screen is said in one plain sentence; what arrived and what went wrong is the detail behind it", () => {
+  assert.equal(BLANK, "Linux is running, but its screen has not arrived yet.");
+  const detail = blankDetail({ backend: "webgpu", askedLate: 1, requests: 300, failures: 2, drawError: "lost device", lookError: "" }, { pushed: 0, looked: 1, error: "" });
+  assert.match(detail, /^Drawing by webgpu; pictures pushed 0, asked for 1, asked late 1, draws tried 300, failed 2\. lost device$/);
+  assert.match(blankDetail({ backend: null }, { pushed: 0, looked: 0, error: "" }, "x".repeat(400)), /by nothing/);
+  assert.ok(blankDetail({ backend: null }, { pushed: 0, looked: 0, error: "" }, "x".repeat(400)).length < 400);
 });
