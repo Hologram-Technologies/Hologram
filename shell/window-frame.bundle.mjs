@@ -12966,7 +12966,8 @@ function readFrameAnswer(text3) {
   at += 1 + v[at];
   const kinds = v.slice(at + 1, at + 1 + v[at]);
   const size = v[at + 1 + v[at]] ?? 0;
-  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host: host2, items } };
+  const home = v[at + 2 + v[at]] === 1;
+  return { state: n.slice(0, used).join(" "), view: { size, home, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host: host2, items } };
 }
 var SVG = "http://www.w3.org/2000/svg";
 var ICONS = {
@@ -14962,7 +14963,7 @@ ${state}`));
       else root.append(menu);
     }
     talk.classList.toggle("welcome", v.welcome);
-    const atHome = v.welcome && v.panelMode === MODE.hidden;
+    const atHome = v.home;
     home.hidden = !atHome || keysOpen;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);

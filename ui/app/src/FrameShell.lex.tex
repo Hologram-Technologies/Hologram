@@ -625,11 +625,25 @@ definition{
   executable: true
 }
 
+definition{name: homeAt, parameters: [welcome : Nat, mode : Nat], result: Nat, body: (if ((welcome =? 1) && (mode =? (modeHidden))) then 1 else 0), executable: true}
+
+definition{name: breaksHome, parameters: [welcome : Nat, mode : Nat], result: Bool, body: (((homeAt welcome mode) =? 1) && (not ((welcome =? 1) && (mode =? (modeHidden))))), executable: true}
+
+theorem{
+  name: home_is_shown_only_on_the_welcome_with_nothing_beside_it,
+  parameters: [welcome : Nat, mode : Nat],
+  statement: ((breaksHome welcome mode) = false),
+  proof: linear_arithmetic{
+    definitions: [breaksHome, homeAt, modeHidden]
+  },
+  axioms: [Quot.sound, propext]
+}
+
 definition{
   name: view,
   parameters: [s : FrameState, tail : (List Nat)],
   result: (List Nat),
-  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayHome)) (cons (project s host) (cons (project s theme) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 9 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) (cons (saySession) (cons (sayPreview) (cons (sayEditor) (cons (sizeClass s) tail)))))))))))))))))))))))))))))),
+  body: (cons (flipped (project s phase)) (cons (columnMode s) (cons (columnWide s) (cons (panelMode s) (cons (panelWide s) (cons (talkWide s) (cons (project s overlay) (cons (WindowDesk::natOfBool (isModal s)) (cons (flipped (project s chat)) (cons (project s chat) (cons (project s section) (cons (project s tab) (cons (project s effect) (cons (if (isSet (project s chat)) then 0 else (sayHome)) (cons (project s host) (cons (project s theme) (accountItems s (cons (tabCount s) (tabsShown (project s tabs) (cons 9 (cons (sayChanges) (cons (sayBrowser) (cons (sayFiles) (cons (sayTerminal) (cons (sayLinux) (cons (saySideChat) (cons (saySession) (cons (sayPreview) (cons (sayEditor) (cons (sizeClass s) (cons (homeAt (flipped (project s chat)) (panelMode s)) tail))))))))))))))))))))))))))))))),
   executable: true
 }
 

@@ -189,8 +189,8 @@
     "fit",
     "keys"
    ],
-   "blake3": "blake3:c177c447b07bebe4b206c9ca860b5582eab30b9539576d7c4a2c66334f82b9b8",
-   "sha256": "sha256:c0ca1c12a037e8c5095399d7a7f3564c2811e66085a9503a860442cb21e471f2",
+   "blake3": "blake3:972fd6c25857a7ed8c982bf9dc8c250af804726db05273ec5a028a262751da35",
+   "sha256": "sha256:70ee82f1c14adcc7feef28c61fa4bbb1db41ebb7db3f4260a40151c65e7b761a",
    "vectors": 39,
    "source": "https://gethologram.ai/ui/app.holo"
   },
@@ -201,8 +201,8 @@
     "scene",
     "layout"
    ],
-   "blake3": "blake3:00a62719a7a81ae52a371c59c82c9bbca5cf3a895c7c057ebd0e2a1b43c91148",
-   "sha256": "sha256:5541eab4344ab88de902c162a511c4045b635f46c872038026057c7ad2781b8b",
+   "blake3": "blake3:9a8966b35d9462d936305fd20bd2bfa2dc516891535157b06e3b8482865766ec",
+   "sha256": "sha256:1ee911f958a46ac77ce2235a887581960e13bd6ba7d854645dc027022eb9558e",
    "vectors": 5,
    "source": "https://gethologram.ai/scene/app.holo"
   }

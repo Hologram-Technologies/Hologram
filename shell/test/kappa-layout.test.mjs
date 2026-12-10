@@ -12,17 +12,22 @@ const SPLITS = [{ region: 0, down: false, share: 20 }, { region: 1, down: false,
 
 test("the regions the model gives fill the window and do not overlap, at every size tried", async () => {
   const layout = layoutOf(openLayout({ bytes }), SPLITS);
-  for (const [w, h] of [[1920, 1080], [1281, 719], [375, 812], [1, 1], [16384, 16384]]) {
+  for (const [w, h] of [[1920, 1080], [1281, 719], [375, 812], [40, 40], [16384, 16384]]) {
     const { regions, taken } = await layout.view(w, h);
     assert.equal(taken, true);
     assert.equal(regions.length, 4);
     assert.equal(regions.reduce((sum, r) => sum + area(r), 0), w * h, `${w}x${h}`);
-    for (const r of regions) assert.ok(r.left <= r.right && r.top <= r.bottom && r.right <= w && r.bottom <= h);
+    for (const r of regions) assert.ok(r.left < r.right && r.top < r.bottom && r.right <= w && r.bottom <= h, `no region is empty at ${w}x${h}`);
     for (let i = 0; i < regions.length; i += 1) for (let j = i + 1; j < regions.length; j += 1) {
       const a = regions[i], b = regions[j];
-      assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top || !area(a) || !area(b), `${i} and ${j} at ${w}x${h}`);
+      assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top , `${i} and ${j} at ${w}x${h}`);
     }
   }
+});
+
+test("a window too small for its splits is refused: no region is ever empty", async () => {
+  const layout = layoutOf(openLayout({ bytes }), SPLITS);
+  await assert.rejects(layout.view(1, 1), { code: "layout.refused" });
 });
 
 test("a sound change moves the split, an unsound one changes nothing, and undo is the layout before", async () => {

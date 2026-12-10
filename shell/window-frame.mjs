@@ -55,7 +55,9 @@ export function readFrameAnswer(text) {
   const kinds = v.slice(at + 1, at + 1 + v[at]);
   // Then the size class: compact (a phone), narrow or regular, the model's word for this width.
   const size = v[at + 1 + v[at]] ?? 0;
-  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
+  // Then whether Home's own layer is shown: the model's answer, only on the welcome with nothing beside it.
+  const home = v[at + 2 + v[at]] === 1;
+  return { state: n.slice(0, used).join(" "), view: { size, home, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
 }
 
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
@@ -1307,7 +1309,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
     // The desktop is the whole view or it is not shown: with a page beside the chat there is no room for it.
-    const atHome = v.welcome && v.panelMode === MODE.hidden;
+    const atHome = v.home;
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
