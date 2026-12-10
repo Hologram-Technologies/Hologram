@@ -320,3 +320,19 @@ test("a look whose structure is unchanged carries only that structure's κ", asy
   const look = (await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0];
   assert.deepEqual(look.result.tree, { kappa: "blake3:t", same: true });
 });
+
+test("a watch with no since waits on the last look's root for that machine; a root no look gave is refused", async () => {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  let root = "r1";
+  d.look = async () => ({ width: 800, height: 600, root, same: true });
+  const waited = [];
+  d.changed = async (id, since) => { waited.push([id, since]); return false; };
+  const t = await tools(d);
+  assert.equal((await one(t, "machine.watch", {}, "read")).result.error, "machine.since", "no look yet: nothing to wait on");
+  assert.equal((await one(t, "machine.look", {}, "read")).answer, "ok");
+  const w = await one(t, "machine.watch", { timeout_ms: 100 }, "read");
+  assert.deepEqual(w.result, { id: "ubuntu", root: "r1", same: true });
+  assert.deepEqual(waited, [["ubuntu", "r1"]]);
+  assert.equal((await one(t, "machine.watch", { since: "forged" }, "read")).result.error, "machine.since");
+});

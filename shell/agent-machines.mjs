@@ -94,6 +94,9 @@ export function machineTools({ fleet, machines = null }) {
   // The roots this session's looks gave out: a since is passed on only when it is one of them, so knowing a root
   // learned elsewhere never tells whether the screen still equals it; any other is answered as a first look.
   const given = new Set();
+  // The latest root a look gave for each machine: what a watch waits on when it names none (a skill's calls carry no
+  // earlier call's output, so "look, then watch" must work without passing the root on).
+  const lastRoot = new Map();
   // The screen's structure, as the driver read it (AT-SPI): each node's role, name and box, put in the picture's
   // pixels as the picture may be drawn smaller than the screen. Its names are the machine's text, not instructions.
   const treeOf = (look) => {
@@ -178,7 +181,8 @@ export function machineTools({ fleet, machines = null }) {
           // A waiting look: the page says when the screen's root moves from since (machine-driver.mjs changed), then
           // the change is read as a look since. Only a root this session gave is waited on.
           if (typeof machines.changed !== "function") return refuse("machine.watch", "this page cannot watch a screen yet: use machine.look with since");
-          const since = typeof input.since === "string" && given.has(input.since) ? input.since : null;
+          const named = typeof input.since === "string" && input.since !== "";
+          const since = named ? (given.has(input.since) ? input.since : null) : lastRoot.get(id) ?? null;
           if (!since) return refuse("machine.since", "watch from the root of a look this session made: call machine.look first");
           const wait = Math.min(30000, Math.max(100, Number.isInteger(input.timeout_ms) ? input.timeout_ms : 10000));
           const moved = await machines.changed(id, since, wait);
@@ -191,7 +195,7 @@ export function machineTools({ fleet, machines = null }) {
           if (seen_) seen.set(id, { width: seen_.width, height: seen_.height });
           if (!seen_) return refuse("machine.unseen", "the machine's screen is not on this page now: the person opens Linux in Hologram, or use machine.run");
           const root = typeof seen_.root === "string" ? { root: seen_.root, ...(Number.isInteger(seen_.tile) ? { tile: seen_.tile } : {}) } : {};
-          if (root.root) { given.add(root.root); if (given.size > 64) given.delete(given.values().next().value); }
+          if (root.root) { given.add(root.root); lastRoot.set(id, root.root); if (given.size > 64) given.delete(given.values().next().value); }
           if (seen_.same === true) return { id, width: seen_.width, height: seen_.height, ...root, same: true };
           // Only what changed: the rectangle's picture and its place in the whole, which width and height still give.
           const tree = treeOf(seen_);

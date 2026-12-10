@@ -44,7 +44,7 @@ function coreEffects({ call, skill, list: list2 = null }) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ?? out.result?.why ?? out.result?.message ? `: ${out.reason ?? out.result?.why ?? out.result?.message}` : ""}${out.result?.error ? ` (${out.result.error})` : ""}${out.q ? `
 
 Q: ${out.q}` : ""}`);
     },
@@ -119,7 +119,7 @@ function mcpServe({ name, version = "0.1.0", instructions, list: list2, call, sk
       } catch (e) {
         out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) };
       }
-      const text2 = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+      const text2 = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${out.reason ?? out.result?.why ?? out.result?.message ? `: ${out.reason ?? out.result?.why ?? out.result?.message}` : ""}${out.result?.error ? ` (${out.result.error})` : ""}${out.q ? `
 
 Q: ${out.q}` : ""}`;
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
@@ -24447,6 +24447,7 @@ function keysOf(said2) {
 function machineTools({ fleet, machines = null }) {
   const seen = /* @__PURE__ */ new Map();
   const given = /* @__PURE__ */ new Set();
+  const lastRoot = /* @__PURE__ */ new Map();
   const treeOf3 = (look) => {
     const t = look?.tree;
     if (t && t.same === true && typeof t.kappa === "string") return { kappa: t.kappa, same: true };
@@ -24520,7 +24521,8 @@ function machineTools({ fleet, machines = null }) {
         }
         if (name === "machine.watch") {
           if (typeof machines.changed !== "function") return refuse29("machine.watch", "this page cannot watch a screen yet: use machine.look with since");
-          const since = typeof input.since === "string" && given.has(input.since) ? input.since : null;
+          const named = typeof input.since === "string" && input.since !== "";
+          const since = named ? given.has(input.since) ? input.since : null : lastRoot.get(id) ?? null;
           if (!since) return refuse29("machine.since", "watch from the root of a look this session made: call machine.look first");
           const wait = Math.min(3e4, Math.max(100, Number.isInteger(input.timeout_ms) ? input.timeout_ms : 1e4));
           const moved = await machines.changed(id, since, wait);
@@ -24535,6 +24537,7 @@ function machineTools({ fleet, machines = null }) {
           const root = typeof seen_.root === "string" ? { root: seen_.root, ...Number.isInteger(seen_.tile) ? { tile: seen_.tile } : {} } : {};
           if (root.root) {
             given.add(root.root);
+            lastRoot.set(id, root.root);
             if (given.size > 64) given.delete(given.values().next().value);
           }
           if (seen_.same === true) return { id, width: seen_.width, height: seen_.height, ...root, same: true };
@@ -32301,7 +32304,7 @@ try {
       try {
         context.registerTool({ name: wireName3(tool2.name), description: tool2.description, inputSchema: tool2.inputSchema, execute: async (args) => {
           const out = await tab.call(tool2.name, args ?? {});
-          const text2 = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}`;
+          const text2 = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ?? out.result?.why ?? out.result?.message ? `: ${out.reason ?? out.result?.why ?? out.result?.message}` : ""}${out.result?.error ? ` (${out.result.error})` : ""}`;
           return { content: [{ type: "text", text: text2 }], isError: out.answer !== "ok" || typeof out.result?.error === "string" };
         } });
       } catch {

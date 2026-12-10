@@ -14978,6 +14978,7 @@ function keysOf(said) {
 function machineTools({ fleet, machines = null }) {
   const seen = /* @__PURE__ */ new Map();
   const given = /* @__PURE__ */ new Set();
+  const lastRoot = /* @__PURE__ */ new Map();
   const treeOf2 = (look) => {
     const t = look?.tree;
     if (t && t.same === true && typeof t.kappa === "string") return { kappa: t.kappa, same: true };
@@ -15051,7 +15052,8 @@ function machineTools({ fleet, machines = null }) {
         }
         if (name === "machine.watch") {
           if (typeof machines.changed !== "function") return refuse17("machine.watch", "this page cannot watch a screen yet: use machine.look with since");
-          const since = typeof input.since === "string" && given.has(input.since) ? input.since : null;
+          const named2 = typeof input.since === "string" && input.since !== "";
+          const since = named2 ? given.has(input.since) ? input.since : null : lastRoot.get(id) ?? null;
           if (!since) return refuse17("machine.since", "watch from the root of a look this session made: call machine.look first");
           const wait = Math.min(3e4, Math.max(100, Number.isInteger(input.timeout_ms) ? input.timeout_ms : 1e4));
           const moved = await machines.changed(id, since, wait);
@@ -15066,6 +15068,7 @@ function machineTools({ fleet, machines = null }) {
           const root = typeof seen_.root === "string" ? { root: seen_.root, ...Number.isInteger(seen_.tile) ? { tile: seen_.tile } : {} } : {};
           if (root.root) {
             given.add(root.root);
+            lastRoot.set(id, root.root);
             if (given.size > 64) given.delete(given.values().next().value);
           }
           if (seen_.same === true) return { id, width: seen_.width, height: seen_.height, ...root, same: true };
