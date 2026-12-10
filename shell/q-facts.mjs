@@ -61,6 +61,7 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
   };
   // A fact read back: null when its object is gone or is not a fact, never thrown.
   const factAt = async (s, label) => { const o = label ? await s.getObject(label) : null; return o?.artifactType === FACT_TYPE ? readFact(o.bytes) : null; };
+  // A look's structure (machine-tree.mjs) is stored as the bytes the guest gave, under their κ, and the fact names it.
   const blob = async (s, text) => { const bytes = enc.encode(String(text)); await s.putBlob(bytes); return labelOf(bytes); };
 
   async function note(id, kind, detail = {}) {
@@ -70,7 +71,7 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
       if (!s) return null;
       return await alone(hex, async () => {
         const fields = {};
-        if (kind === "machine.look") fields.screen = String(detail.screen);
+        if (kind === "machine.look") { fields.screen = String(detail.screen); if (detail.tree) { await s.putBlob(detail.tree); fields.tree = labelOf(detail.tree); } }
         else if (kind === "machine.run") Object.assign(fields, { cmd: await blob(s, detail.command ?? ""), out: await blob(s, `${detail.out ?? ""}${detail.err ? `\n${detail.err}` : ""}`), code: detail.code ?? null });
         else if (kind === "machine.type") fields.text = await blob(s, detail.text ?? "");
         else if (kind === "machine.key") fields.keys = await blob(s, detail.keys ?? "");
@@ -80,7 +81,7 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
         const before = await factAt(s, head);
         // A look of the screen the newest fact already shows writes nothing: decided here, under the lock, against
         // the store, so two looks at once or a reloaded page never write the same screen twice.
-        if (kind === "machine.look" && before?.kind === "machine.look" && before.screen === fields.screen) { counts.still += 1; return null; }
+        if (kind === "machine.look" && before?.kind === "machine.look" && before.screen === fields.screen && (before.tree ?? null) === (fields.tree ?? null)) { counts.still += 1; return null; }
         // A head whose object is gone starts the chain again (prev null, count 0) rather than blocking the machine.
         const prev = before ? head : null;
         const fact = { at: now(), count: before ? before.count + 1 : 0, kind, machine, prev, ...fields };

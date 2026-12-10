@@ -52,9 +52,44 @@ test("what Q sees and does through the frame's machines is noted as facts: looks
   const noted = [];
   const bridge = { list: async () => ({ machines: [{ id: "ubuntu" }] }), state: async () => ({ state: "awake" }), run: async () => ({ stdout: "hi", stderr: "", code: 0 }) };
   const machines = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: { note: async (...a) => { noted.push(a); } } });
-  await machines.run("ubuntu", "echo hi");
+  await machines.run("ubuntu", "echo hi > ~/x");
   await machines.list();
-  assert.deepEqual(noted, [["ubuntu", "machine.run", { command: "echo hi", out: "hi", err: "", code: 0 }]], "a run is noted; a list is not");
+  assert.deepEqual(noted, [["ubuntu", "machine.run", { command: "echo hi > ~/x", out: "hi", err: "", code: 0 }]], "a run is noted; a list is not");
   const off = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
-  assert.equal((await off.run("ubuntu", "true")).status, 0, "with no facts, calls are as before");
+  assert.equal((await off.run("ubuntu", "touch ~/a")).status, 0, "with no facts, calls are as before");
+});
+
+test("every act an agent takes is judged first: by where a run writes, and by what a point or typing lands on, against the screen it looked at", async () => {
+  const tree = (nodes) => JSON.stringify({ nodes, schema: "hologram/screen-tree/1", screen: [1000, 1000] });
+  let screen = tree([[0, "application", "Settings", 0, 0, 1000, 1000, 0], [1, "push button", "Apply", 100, 100, 100, 50, 0], [1, "password text", "Password", 400, 400, 200, 40, 1], [1, "terminal", "Konsole", 600, 600, 300, 300, 0]]);
+  const ran = [], sent = [];
+  const bridge = {
+    list: async () => ({ machines: [{ id: "ubuntu" }] }), state: async () => ({ state: "awake" }),
+    run: async ({ cmd }) => { ran.push(cmd); return cmd === "holo-tree" ? { stdout: screen, stderr: "", code: 0 } : { stdout: "", stderr: "", code: 0 }; },
+    look: async () => ({ width: 1000, height: 1000, png: "AAAA" }), input: async (e) => { sent.push(e); }, type: async (e) => { sent.push(e); },
+  };
+  const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
+  const at = (x, y) => ({ to: { x: Math.round(x * 32767), y: Math.round(y * 32767) } });
+  const code = (p) => p.then(() => "go", (e) => e.code);
+  assert.equal(await code(m.run("ubuntu", "sudo apt install x")), "machine.ask");
+  assert.equal(await code(m.run("ubuntu", "touch ~/notes")), "go");
+  assert.equal(await code(m.point("ubuntu", at(0.15, 0.12))), "machine.look-again", "no look yet: look first");
+  const look = await m.look("ubuntu");
+  assert.ok(look.tree.kappa.startsWith("blake3:") && look.tree.nodes.some((n) => n.role === "push button" && n.name === "Apply"), "a look carries the structure, named by its κ");
+  assert.equal(await code(m.point("ubuntu", at(0.15, 0.12))), "go", "a named button goes");
+  assert.equal(await code(m.point("ubuntu", at(0.5, 0.41))), "machine.refuse", "never into a password field");
+  assert.equal(await code(m.type("ubuntu", "secret")), "machine.refuse", "the focused field is a password: typing is refused");
+  assert.equal(await code(m.point("ubuntu", at(0.7, 0.7))), "go", "pointing at a terminal goes");
+  screen = tree([[0, "application", "Settings", 0, 0, 1000, 1000, 0], [1, "terminal", "Konsole", 0, 0, 1000, 1000, 1]]);
+  assert.equal(await code(m.type("ubuntu", "ls")), "machine.look-again", "the screen changed since the look");
+  await m.look("ubuntu");
+  assert.equal(await code(m.type("ubuntu", "ls")), "machine.ask", "typing into a terminal asks");
+  assert.ok(!sent.some((e) => JSON.stringify(e).includes("secret")), "a refused act sends nothing");
+});
+
+test("a machine with no screen reader is judged as before for pointing and typing; its runs are still judged", async () => {
+  const bridge = { list: async () => ({ machines: [{ id: "alpine" }] }), state: async () => ({ state: "awake" }), run: async ({ cmd }) => (cmd === "holo-tree" ? { stdout: "", stderr: "not found", code: 127 } : { stdout: "", stderr: "", code: 0 }), type: async () => {} };
+  const m = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
+  await m.type("alpine", "hello");
+  await assert.rejects(m.run("alpine", "rm -rf /"), { code: "machine.ask" });
 });

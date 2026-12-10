@@ -8,6 +8,9 @@
 import { machineDriver } from "./machine-driver.mjs";
 import { labelOf } from "./store.mjs";
 import { qFacts } from "./q-facts.mjs";
+import { machineAct, roleOf, ANSWERS } from "./machine-act.mjs";
+import { commandPath } from "./machine-command.mjs";
+import { readTree, nodeAt, focusedOf } from "./machine-tree.mjs";
 
 /** The canvas Linux is drawn on, in this page or in any tab of the frame around it; null when none is shown. */
 export function linuxScreen(here = globalThis) {
@@ -34,6 +37,9 @@ const reach = (here, name) => { try { return here[name] ?? (here.parent && here.
 /** The shell's own store, opened as Q's memory opens it, or null where that page part is not here. */
 const storeHere = async () => { try { return await (await import("./window-frame-memory.mjs")).openMemoryStore(); } catch { return null; } };
 
+/** The pointer's place reaches the driver on the input call's absolute axis, 0..32767 across the screen (machine-driver.mjs). */
+const AXIS = 32767;
+
 export function frameMachines(here = globalThis, { facts = qFacts({ open: storeHere }) } = {}) {
   if (!reach(here, "hologramMachine") && !reach(here, "__TAURI_INTERNALS__")) return null;
   // One driver for as long as the app's bridge is the same object: it keeps the screen's last names, so a look
@@ -47,17 +53,51 @@ export function frameMachines(here = globalThis, { facts = qFacts({ open: storeH
   };
   // Every call a driver may give (machine-driver.mjs): the watch and the keyboard and pointer too. One this app's
   // driver does not have is refused by name when called, not left out, since the driver is made only when asked.
+  // The screen as structure (machine-tree.mjs), read by the guest's holo-tree; null where the machine has no reader
+  // (Alpine, or an Ubuntu image made before it). The κ of the tree each agent last saw, per machine: an act aimed by
+  // an older one is aimed by a screen that has since changed.
+  const seen = new Map();
+  const treeNow = async (driver, id) => {
+    if (typeof driver.run !== "function") return null;
+    try { const ran = await driver.run(id, "holo-tree"); return ran?.status === 0 ? readTree(ran.out) : null; } catch { return null; }
+  };
+  // Every act an agent takes is judged first, by MachineAct's rules (machine-act.mjs): a run by where it writes; a
+  // point, type or key by what it lands on and whether the screen it was aimed by is still the one there. Refused,
+  // ask and look-again stop the act with the reason.
+  const VERB = { point: 1, type: 2, key: 3, run: 4 };
+  const judged = async (driver, name, [id, what]) => {
+    let role = 0, path = 0, fresh = 0;
+    if (name === "run") path = commandPath(what);
+    else {
+      const tree = await treeNow(driver, id);
+      // A machine that cannot say what is on its screen is judged by the grant the person gave, as before.
+      if (!tree) return;
+      fresh = seen.get(id) === tree.kappa ? 1 : 0;
+      const at = name === "point" ? nodeAt(tree, (what?.to?.x ?? -1) / AXIS, (what?.to?.y ?? -1) / AXIS) : focusedOf(tree);
+      role = roleOf(at?.role);
+    }
+    const answer = machineAct(1, VERB[name], role, path, fresh);
+    if (answer === 0) return;
+    const why = answer === 2 ? "refused: an agent never acts into a password field"
+      : answer === 3 ? "the screen has changed since your last look: look again, then act"
+      : name === "run" ? "this command may write outside the home folder: ask the person, and let them run it or say yes"
+      : "this lands somewhere that needs the person's yes (a terminal, or something unnamed): ask them first";
+    throw Object.assign(new Error(why), { code: `machine.${ANSWERS[answer].replace(" ", "-")}`, answer: ANSWERS[answer] });
+  };
   const call = (name) => async (...args) => {
     const driver = now();
     if (typeof driver[name] !== "function") throw Object.assign(new Error(`this app cannot ${name} a machine yet`), { code: "machines.unsupported" });
-    const answer = await driver[name](...args);
+    if (name in VERB) await judged(driver, name, args);
+    // A look reads the structure beside the picture, at the same time, so the agent's next act is judged against it.
+    const [answer, tree] = await Promise.all([driver[name](...args), name === "look" ? treeNow(driver, args[0]) : null]);
+    if (tree) seen.set(args[0], tree.kappa);
     // What Q saw and did is kept as a fact (q-facts.mjs), after the call and without holding it up.
-    if (facts) noted(name, args, answer);
-    return answer;
+    if (facts) noted(name, args, answer, tree);
+    return tree && answer && typeof answer === "object" ? { ...answer, tree: { kappa: tree.kappa, screen: tree.screen, nodes: tree.nodes.map(({ ref, depth, role, name: n, x, y, w, h, focused }) => ({ ref, depth, role, name: n, x, y, w, h, ...(focused ? { focused } : {}) })) } } : answer;
   };
   const enc = new TextEncoder();
-  const noted = (name, [id, ...rest], answer) => {
-    if (name === "look" && answer) facts.note(id, "machine.look", { screen: answer.root ?? (answer.png ? labelOf(enc.encode(answer.png)) : null) });
+  const noted = (name, [id, ...rest], answer, tree) => {
+    if (name === "look" && answer) facts.note(id, "machine.look", { screen: answer.root ?? (answer.png ? labelOf(enc.encode(answer.png)) : null), tree: tree?.bytes ?? null });
     else if (name === "run") facts.note(id, "machine.run", { command: rest[0], out: answer?.out, err: answer?.err, code: answer?.status ?? null });
     else if (name === "type") facts.note(id, "machine.type", { text: rest[0] });
     else if (name === "key") facts.note(id, "machine.key", { keys: Array.isArray(rest[0]) ? rest[0].join("+") : rest[0] });
