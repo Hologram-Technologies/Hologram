@@ -9,6 +9,7 @@
 // Leaving (log out) puts the machine to sleep, kept by its name, so the next coming in wakes it where it was.
 import { attachDisplay } from "./machine-display.mjs";
 import { startNativeMachine } from "./machine-native-display.mjs";
+import { forgetFrames, frameCache, keepFrame, keptFrame, paintFrame, snapshotOf } from "./linux-last-frame.mjs";
 
 /** The machine the front door opens: one per person's app, by this name. */
 export const MACHINE = "desktop";
@@ -202,6 +203,10 @@ export function progressWords({ stage, done = 0, total = 0 } = {}) {
   return total > 0 ? `Getting Linux, this once: ${mb(done)} of ${mb(total)} MB` : "Getting Linux, this once";
 }
 
+/** Said over a machine's last screen while it wakes: the picture is not the machine yet. */
+export const STILL_WORDS = "Waking Linux. This is how you left it; it will answer in a moment.";
+/** Drop every machine's kept last screen on this device: the person signed out. */
+export const forgetLastFrames = () => forgetFrames(Object.values(IMAGES).map((image) => image.id), (() => { try { return localStorage; } catch { return null; } })(), frameCache());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
@@ -223,7 +228,7 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
  * away its watch of the screen is ended and the machine left running.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
   // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
@@ -271,8 +276,33 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     dense();
   };
   const unwatch = () => { removeEventListener("resize", resize); for (const stop of watchers) stop(); watchers = []; };
-  let waitBox = null, waitEnd = null;
-  const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
+  let waitBox = null, waitEnd = null, still = null;
+  const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; still = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
+  const listed = async () => { try { return await bridge?.list?.(); } catch { return null; } };
+  // The machine's last screen as it slept, shown under the wait's words while it wakes (linux-last-frame.mjs): a
+  // picture, so it takes no input and the words over it say the machine is waking. None kept, the plain wait.
+  const showStill = async (id, size) => {
+    const kept = await keptFrame({ id, snapshot: snapshotOf(await listed(), id), store: sizes(), cache: frames }).catch(() => null);
+    if (!kept || state.phase !== "waking") return false;
+    const canvas = el("canvas", { className: "linux-still", width: kept.width, height: kept.height });
+    canvas.setAttribute("aria-hidden", "true");
+    try { await paint(canvas, kept.bytes); } catch { return false; }
+    if (state.phase !== "waking") return false;
+    asked = size; fit(canvas);
+    waitOver(); // a splash begun for the plain wait is ended: the picture takes its place
+    still = canvas;
+    return true;
+  };
+  // Kept after the sleep, for the sleep it made. A sleep that failed answers nothing and leaves the record's older
+  // sleep in place while the machine may still run: the picture is kept only when this sleep answered its own κ and
+  // the app's record names that same one; otherwise nothing is kept and what was kept before is dropped.
+  let keeping = Promise.resolve();
+  const keepStill = async (id, asleep, slept) => {
+    const look = asleep?.frame?.();
+    const own = typeof slept?.snapshot === "string" && slept.snapshot ? slept.snapshot : null;
+    const snapshot = look && own && snapshotOf(await listed(), id) === own ? own : null;
+    await keepFrame({ id, look, snapshot, store: sizes(), cache: frames });
+  };
   const hide = () => { waitOver(); layer.hidden = true; layer.replaceChildren(); };
   // The picture is fitted at once; the machine is asked for the view's size when the view has stopped changing, unless
   // that size was asked last and the machine has it (one that woke at the size it slept with is asked again).
@@ -299,9 +329,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   };
   // The wait's sentence, in one box for the whole wait, so what a splash draws there is not thrown away at each number.
   const waiting = (words, progress = null) => {
-    if (!waitBox) { waitBox = el("div", { className: "linux-note" }); waitBox.append(el("p", {})); layer.replaceChildren(waitBox); }
+    if (!waitBox) { waitBox = el("div", { className: "linux-note" }); waitBox.append(el("p", {})); layer.replaceChildren(...(still ? [still] : []), waitBox); }
     waitBox.children[0].textContent = words;
-    if (!splash) return;
+    if (!splash || still) return;
     try { const end = splash(waitBox, words, progress); if (typeof end === "function") waitEnd = end; } catch { /* the plain sentence stays */ }
   };
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
@@ -342,8 +372,11 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
       if (state.phase !== "waking") return;
       const image = IMAGES[state.image];
+      await keeping; // a frame still being kept from the last leave is kept first, so this start neither misses nor drops it
+      if (await showStill(image.id, [width, height])) waiting(STILL_WORDS);
+      if (state.phase !== "waking") return;
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
-      const onProgress = (progress) => { if (state.phase === "waking") waiting(progressWords(progress), share(progress)); };
+      const onProgress = (progress) => { if (state.phase === "waking" && !still) waiting(progressWords(progress), share(progress)); };
       // The machine's size is asked before it starts: a machine that slept wakes only with the memory it slept with.
       const sized = sizeOf && image.sized ? await sizeKept(image.id, () => sizeOf(bridge), sizes()) : null;
       // Only Alpine may start with no record here (the app holds its own): any other image started without its record
@@ -410,7 +443,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       unwatch();
       clearTimeout(resizing);
       view?.stop();
+      const asleep = machine, id = IMAGES[state.image].id;
       const slept = machine?.stop();
+      if (asleep) keeping = Promise.resolve(slept).then((answer) => keepStill(id, asleep, answer)).catch(() => {});
       [view, machine] = [null, null];
       phase("idle");
       hide();

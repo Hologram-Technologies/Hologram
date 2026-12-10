@@ -107,7 +107,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     await entry.enter();
     assert.equal(entry.state.phase, "linux");
     // A machine found awake at another size is asked for this box's size, so it is not drawn stretched.
-    assert.deepEqual(screens, [{ id: "desktop", width: 2560, height: 1440 }]);
+    assert.deepEqual(screens, [{ id: "desktop", width: 1280, height: 720 }], "in CSS pixels, as Alpine is started");
     assert.equal(starts[0].id, "desktop");
     assert.equal(starts[0].manifest.file, "./machine/native-base.json");
     assert.deepEqual(starts[0].allow, []);
