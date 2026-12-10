@@ -335,15 +335,21 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const agentsBox = el("div", { class: "agents" });
   const askAgents = () => post({ type: "agents" });
   const group16 = (fp) => (String(fp).match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
-  const ruleWords = (rules) => (Array.isArray(rules) ? rules : []).slice(0, 8).map((r) => text(r?.prefix, 40) || text(r?.tool, 40)).filter(Boolean);
+  const ruleWords = (rules) => (Array.isArray(rules) ? rules : []).slice(0, 8).map((r) => text(r?.scope, 120) || text(r?.prefix, 40) || text(r?.tool, 40)).filter(Boolean);
   const drawAgents = (list) => agentsBox.replaceChildren(...list.slice(0, 16).map((a) => {
     const fp = text(a?.fp, 200);
     const level = ALLOWED.find(([k]) => k === a?.allowed)?.[1];
-    const rules = ruleWords(a?.rules);
-    const facts = [level ? words(level) : "", words(a?.unasked === true ? "Runs without asking" : "Asks first"), rules.length ? `${words("Always allowed")}: ${rules.join(", ")}` : ""].filter(Boolean).join(" · ");
+    const facts = [level ? words(level) : "", words(a?.unasked === true ? "Runs without asking" : "Asks first")].filter(Boolean).join(" · ");
+    // Each standing rule on its own line, with its own button to take it back; the page answers with the new list.
+    const rules = (Array.isArray(a?.rules) ? a.rules : []).slice(0, 16).map((r) => {
+      const words_ = text(r?.scope, 120) || text(r?.tool, 40), rid = text(r?.id, 64);
+      const off = el("button", { type: "button", class: "link", text: words("Remove"), "aria-label": `${words("Remove")}: ${words_}` });
+      off.addEventListener("click", () => { off.disabled = true; post({ type: "unrule", fp, id: rid }); });
+      return el("div", { class: "rule" }, el("small", { text: `${words("Always allowed")}: ${words_}` }), rid ? off : null);
+    });
     const forget = el("button", { type: "button", class: "pbtn", text: words("Disconnect") });
-    forget.addEventListener("click", () => { post({ type: "agentForget", fp }); forget.disabled = true; setTimeout(askAgents, 300); });
-    return el("div", { class: "opt agent" }, el("div", {}, el("code", { class: "fp", text: group16(fp), title: fp }), a?.live === true ? el("small", { class: "live", text: ` · ${words("Connected")}` }) : null, el("small", { text: facts })), forget);
+    forget.addEventListener("click", () => { post({ type: "agentForget", fp }); forget.disabled = true; });
+    return el("div", { class: "opt agent" }, el("div", {}, el("code", { class: "fp", text: group16(fp), title: fp }), a?.live === true ? el("small", { class: "live", text: ` · ${words("Connected")}` }) : null, el("small", { text: facts }), ...rules), forget);
   }));
   const text = (v, most) => (typeof v === "string" ? v.slice(0, most) : "");
   const answer = (id, type, body) => { const card = waiting.get(id); if (!card) return; waiting.delete(id); card.remove(); post({ type, id, ...body }); };
@@ -372,7 +378,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const back = m.type === "pair" ? "paired" : "confirmed";
     if (waiting.has(id)) { post({ type: back, id, ok: false }); return; }
     // The same act asked again joins its card; at most four cards and sixteen asks wait at once.
-    const key = m.type === "confirm" ? `${text(m.tool, 80)}\n${text(m.summary, 300)}\n${JSON.stringify(ruleWords(m.always))}\n${m.once === true}` : "";
+    const key = m.type === "confirm" ? `${text(m.tool, 80)}\n${text(m.summary, 300)}\n${text(m.scope, 120)}\n${JSON.stringify(ruleWords(m.always))}\n${m.once === true}` : "";
     if (m.type === "confirm" && stacks.has(key) && waiting.size < 16) { const s = stacks.get(key); s.ids.add(id); waiting.set(id, s.card); restack(key); return; }
     if (new Set(waiting.values()).size >= 4 || waiting.size >= 16) { post({ type: back, id, ok: false }); return; }
     let allowed = "read";
@@ -390,12 +396,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       yes.addEventListener("click", () => answerStack(key, { ok: true, always: false }));
       no.addEventListener("click", () => answerStack(key, { ok: false, always: false }));
       // Always allow is offered unless the ask is one that must be asked each time (once: true); its scope is the page's.
-      // Always allow is offered only when the page names the rule it would keep (always: [{ tool, prefix? }]), never
-      // with once: true; the rule's own words are shown on it.
-      const rules = m.once === true ? [] : ruleWords(m.always);
-      const always = rules.length ? el("button", { type: "button", class: "pbtn", text: `${words("Always allow")}: ${rules.join(", ")}`.slice(0, 60) }) : null;
+      // Always allow is offered only when the page says what it would cover (scope, or the rules it would keep), never
+      // with once: true; what it covers is shown under the buttons.
+      const covers = m.once === true ? "" : text(m.scope, 120) || ruleWords(m.always).join(", ");
+      const always = covers ? el("button", { type: "button", class: "pbtn", text: words("Always allow") }) : null;
       always?.addEventListener("click", () => answerStack(key, { ok: true, always: true }));
-      const scope = null;
+      const scope = always ? el("small", { class: "scope", text: covers }) : null;
       const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": head }, el("div", { class: "ahead" }, el("strong", { text: head }), count), el("small", { text: text(m.tool, 80) }), what ? el("code", { text: what }) : null, el("div", { class: "acts" }, no, always, yes), scope);
       stacks.set(key, { card, ids, count });
       waiting.set(id, card); cards.append(card); yes.focus();

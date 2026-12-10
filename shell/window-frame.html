@@ -518,6 +518,10 @@
   .agents { display: flex; flex-direction: column; }
   .agents .agent small { display: block; color: var(--t2); }
   .agents .agent small.live { display: inline; }
+  .agents .agent .rule { display: flex; align-items: baseline; gap: 8px; }
+  .agents .agent .rule small { display: inline; }
+  .agents .link { background: none; border: 0; padding: 0; color: var(--t2); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .agents .link:hover { color: var(--t); }
   .agents .agent .fp { font: 13px/1.4 ui-monospace, monospace; letter-spacing: 0.04em; }
   /* Messenger in place of the chat: its page fills the conversation's place; the chat and home are kept, unseen. */
   #messenger { display: none; flex: 1 1 auto; width: 100%; height: 100%; border: 0; background: var(--card); }
