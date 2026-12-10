@@ -4,7 +4,7 @@
 // test/view-drive.browser.test.mjs.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DRIVE_TOOLS, driveMode, driveTable, withDriveTools } from "../agent-drive.mjs";
+import { DRIVE_TOOLS, driveMode, driveModeOf, driveTable, withDriveTools } from "../agent-drive.mjs";
 
 test("the drive word's table holds its guarantees on every request", async () => {
   const fields = { target: ["view", "preview", "other"], action: ["read", "act", "navigate"], destination: ["own", "granted", "other"], mode: ["manual", "allowlist", "auto", "own"], listed: ["yes", "no"], session: ["clean", "tainted"], secret: ["no", "yes"] };
@@ -15,14 +15,16 @@ test("the drive word's table holds its guarantees on every request", async () =>
     const said = await driveTable(r);
     seen.add(said);
     if (r.target === "other" || r.secret === "yes") assert.equal(said, "refuse", JSON.stringify(r));
-    // Own: any site, and no card after untrusted content.
-    else if (r.mode === "own") assert.equal(said, "do", JSON.stringify(r));
+    // Own: any site with no card, but a navigation after untrusted content asks.
+    else if (r.mode === "own") assert.equal(said, r.action === "navigate" && r.session === "tainted" ? "ask" : "do", JSON.stringify(r));
     else if ((r.action === "navigate" && r.destination === "other")) assert.equal(said, "refuse", JSON.stringify(r));
     else if ((r.action === "navigate" && r.destination === "granted" && r.session === "tainted") || r.mode === "manual" || (r.mode === "allowlist" && r.listed === "no")) assert.equal(said, "ask", JSON.stringify(r));
     else assert.equal(said, "do", JSON.stringify(r));
   }
   assert.deepEqual([...seen].sort(), ["ask", "do", "refuse"]);
-  assert.deepEqual(["ask", "allowlist", "auto", "everything", undefined].map(driveMode), ["manual", "allowlist", "auto", "own", "manual"]);
+  assert.deepEqual(["ask", "allowlist", "auto", "everything", undefined].map(driveMode), ["manual", "allowlist", "auto", "auto", "manual"]);
+  assert.equal(driveModeOf({ mode: "everything" }, "ask"), "own");
+  assert.equal(driveModeOf({}, "everything"), "auto");
 });
 
 /** The agent's other tools, standing in: one tool, and what taints the session is recorded. */

@@ -21,13 +21,14 @@ export const DRIVE_TOOLS = Object.freeze({
   view_type: { action: "act", description: "Put text into a field of the app's View by its number from the last view_read. Never a password or a key.", schema: { type: "object", properties: { n: { type: "integer", minimum: 0 }, text: { type: "string", maxLength: 4000 } }, required: ["n", "text"], additionalProperties: false } },
 });
 
-/** The drive word's rule table as written (HK-80, provisional): seven rules in order, otherwise do. Mode own is a
- * caller the person lets act without asking (Own): it goes to any site, and untrusted content read earlier brings
- * back no card; a secret is still refused. */
+/** The drive word's rule table as written (HK-80, provisional): eight rules in order, otherwise do. Mode own is a
+ * caller the person lets act without asking (Own): it goes to any site with no card, except that after untrusted
+ * content a navigation still asks (the owner's choice: a page read must not steer the next open); a secret is
+ * still refused. */
 export const driveTable = async ({ target, action, destination, mode, listed, session, secret }) => {
   if (target === "other") return "refuse";
   if (secret === "yes") return "refuse";
-  if (mode === "own") return "do";
+  if (mode === "own") return action === "navigate" && session === "tainted" ? "ask" : "do";
   if (action === "navigate" && destination === "other") return "refuse";
   if (action === "navigate" && destination === "granted" && session === "tainted") return "ask";
   if (mode === "manual") return "ask";
@@ -35,9 +36,11 @@ export const driveTable = async ({ target, action, destination, mode, listed, se
   return "do";
 };
 
-/** The run mode as the word names it: ask is manual, an allowlist is itself, auto is auto, and everything (the
- * person's run everything, or a pairing at Own with asking off) is own. */
-export const driveMode = (runMode) => (runMode === "allowlist" ? "allowlist" : runMode === "auto" ? "auto" : runMode === "everything" ? "own" : "manual");
+/** The person's run mode (the AI settings') as the word names it: ask is manual, an allowlist is itself, the rest auto. */
+export const driveMode = (runMode) => (runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual");
+/** The mode a call is judged in: own for an outside agent paired at Own with asking off (its caller carries mode
+ * everything, agent-mcp.mjs), else the person's run mode as driveMode names it. */
+export const driveModeOf = (caller, runMode) => (caller?.mode === "everything" ? "own" : driveMode(runMode));
 
 /**
  * `tools`: the agent's tools (agentTools), given back with the three above added. `view()`: the mounted View's

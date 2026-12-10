@@ -9,7 +9,7 @@ definition{
   name: execBreaksInv001,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: (((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request inside) =? (HolospaceExec::execInsideNo))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: (((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request inside) =? (HolospaceExec::execInsideNo))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -33,6 +33,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -43,6 +44,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv001
@@ -55,7 +57,7 @@ definition{
   name: execBreaksInv002,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAsk))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAsk))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -79,6 +81,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -89,6 +92,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv002
@@ -101,7 +105,7 @@ definition{
   name: execBreaksInv003,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAllowlist))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeEverything))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -125,6 +129,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -135,6 +140,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv003
@@ -147,7 +153,7 @@ definition{
   name: execBreaksInv004,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAuto))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAllowlist))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -171,6 +177,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -181,6 +188,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv004
@@ -193,7 +201,7 @@ definition{
   name: execBreaksInv005,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAuto))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAuto))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -217,6 +225,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -227,6 +236,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv005
@@ -239,7 +249,7 @@ definition{
   name: execBreaksInv006,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAllowlist))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAuto))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -263,6 +273,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -273,6 +284,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv006
@@ -285,7 +297,7 @@ definition{
   name: execBreaksInv007,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAsk))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAllowlist))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -309,6 +321,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -319,6 +332,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv007
@@ -331,7 +345,7 @@ definition{
   name: execBreaksInv008,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAsk))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAsk))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -355,6 +369,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -365,6 +380,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv008
@@ -377,7 +393,7 @@ definition{
   name: execBreaksInv009,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: (((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAllowlist))) && ((project request listed) =? (HolospaceExec::execListedNo))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeEverything))) && ((project request tainted) =? (HolospaceExec::execTaintedYes))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentStanding))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -401,6 +417,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -411,6 +428,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv009
@@ -423,7 +441,7 @@ definition{
   name: execBreaksInv010,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAuto))) && ((project request listed) =? (HolospaceExec::execListedNo))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
+  body: ((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAsk))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -447,6 +465,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -457,6 +476,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv010
@@ -469,7 +489,7 @@ definition{
   name: execBreaksInv011,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: ((((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request inside) =? (HolospaceExec::execInsideYes))) && ((project request consent) =? (HolospaceExec::execConsentFresh))) && (not ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun))))
+  body: (((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAllowlist))) && ((project request listed) =? (HolospaceExec::execListedNo))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -493,6 +513,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -503,6 +524,7 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv011
@@ -515,7 +537,7 @@ definition{
   name: execBreaksInv012,
   parameters: [request : HolospaceExec::ExecRequest],
   result: Bool,
-  body: (((((((((project request mode) <? 4) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request inside) =? (HolospaceExec::execInsideNo))) && (not ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRefuse))))
+  body: ((((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request mode) =? (HolospaceExec::execModeAuto))) && ((project request listed) =? (HolospaceExec::execListedNo))) && ((project request network) =? (HolospaceExec::execNetworkYes))) && ((project request consent) =? (HolospaceExec::execConsentNone))) && ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun)))
 }
 
 theorem{
@@ -539,6 +561,7 @@ theorem{
       HolospaceExec::execModeAsk,
       HolospaceExec::execModeAuto,
       HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
       HolospaceExec::execNetworkNo,
       HolospaceExec::execNetworkYes,
       HolospaceExec::execRule1,
@@ -549,9 +572,106 @@ theorem{
       HolospaceExec::execRule6,
       HolospaceExec::execRule7,
       HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
       HolospaceExec::execTaintedNo,
       HolospaceExec::execTaintedYes,
       execBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: execBreaksInv013,
+  parameters: [request : HolospaceExec::ExecRequest],
+  result: Bool,
+  body: ((((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request inside) =? (HolospaceExec::execInsideYes))) && ((project request consent) =? (HolospaceExec::execConsentFresh))) && (not ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRun))))
+}
+
+theorem{
+  name: execInv013Holds,
+  parameters: [request : HolospaceExec::ExecRequest],
+  statement: ((execBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExec::execAnswerAsk,
+      HolospaceExec::execAnswerRefuse,
+      HolospaceExec::execAnswerRun,
+      HolospaceExec::execConsentFresh,
+      HolospaceExec::execConsentNone,
+      HolospaceExec::execConsentStanding,
+      HolospaceExec::execInsideNo,
+      HolospaceExec::execInsideYes,
+      HolospaceExec::execJudge,
+      HolospaceExec::execListedNo,
+      HolospaceExec::execListedYes,
+      HolospaceExec::execModeAllowlist,
+      HolospaceExec::execModeAsk,
+      HolospaceExec::execModeAuto,
+      HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
+      HolospaceExec::execNetworkNo,
+      HolospaceExec::execNetworkYes,
+      HolospaceExec::execRule1,
+      HolospaceExec::execRule2,
+      HolospaceExec::execRule3,
+      HolospaceExec::execRule4,
+      HolospaceExec::execRule5,
+      HolospaceExec::execRule6,
+      HolospaceExec::execRule7,
+      HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
+      HolospaceExec::execTaintedNo,
+      HolospaceExec::execTaintedYes,
+      execBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: execBreaksInv014,
+  parameters: [request : HolospaceExec::ExecRequest],
+  result: Bool,
+  body: (((((((((project request mode) <? 5) && ((project request listed) <? 2)) && ((project request network) <? 2)) && ((project request inside) <? 2)) && ((project request tainted) <? 2)) && ((project request consent) <? 3)) && ((project request inside) =? (HolospaceExec::execInsideNo))) && (not ((HolospaceExec::execJudge request) =? (HolospaceExec::execAnswerRefuse))))
+}
+
+theorem{
+  name: execInv014Holds,
+  parameters: [request : HolospaceExec::ExecRequest],
+  statement: ((execBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceExec::execAnswerAsk,
+      HolospaceExec::execAnswerRefuse,
+      HolospaceExec::execAnswerRun,
+      HolospaceExec::execConsentFresh,
+      HolospaceExec::execConsentNone,
+      HolospaceExec::execConsentStanding,
+      HolospaceExec::execInsideNo,
+      HolospaceExec::execInsideYes,
+      HolospaceExec::execJudge,
+      HolospaceExec::execListedNo,
+      HolospaceExec::execListedYes,
+      HolospaceExec::execModeAllowlist,
+      HolospaceExec::execModeAsk,
+      HolospaceExec::execModeAuto,
+      HolospaceExec::execModeEverything,
+      HolospaceExec::execModeOwn,
+      HolospaceExec::execNetworkNo,
+      HolospaceExec::execNetworkYes,
+      HolospaceExec::execRule1,
+      HolospaceExec::execRule2,
+      HolospaceExec::execRule3,
+      HolospaceExec::execRule4,
+      HolospaceExec::execRule5,
+      HolospaceExec::execRule6,
+      HolospaceExec::execRule7,
+      HolospaceExec::execRule8,
+      HolospaceExec::execRule9,
+      HolospaceExec::execTaintedNo,
+      HolospaceExec::execTaintedYes,
+      execBreaksInv014
     ]
   },
   axioms: [Quot.sound, propext]

@@ -15651,15 +15651,15 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         answers[i] = said2 === "load" ? "ok" : said2 === "ask" ? "ask" : `extend ${said2}`;
         continue;
       }
-      const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
+      const mode = caller.mode === "everything" ? "own" : ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
       if (answers[i] === "ok" && effectOf(c.name) === "control") {
-        const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+        const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said2 === "run" ? "ok" : said2 === "ask" ? "ask" : `exec ${said2}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];
@@ -18213,14 +18213,14 @@ var DRIVE_TOOLS = Object.freeze({
 var driveTable = async ({ target, action, destination, mode, listed, session, secret }) => {
   if (target === "other") return "refuse";
   if (secret === "yes") return "refuse";
-  if (mode === "own") return "do";
+  if (mode === "own") return action === "navigate" && session === "tainted" ? "ask" : "do";
   if (action === "navigate" && destination === "other") return "refuse";
   if (action === "navigate" && destination === "granted" && session === "tainted") return "ask";
   if (mode === "manual") return "ask";
   if (mode === "allowlist" && listed === "no") return "ask";
   return "do";
 };
-var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" ? "auto" : runMode === "everything" ? "own" : "manual";
+var driveMode = (runMode) => runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual";
 function withDriveTools(tools, { decide = driveTable, view, mode = () => "ask", allowlist = () => [], isSecret = () => false }) {
   const own = (name) => Object.hasOwn(DRIVE_TOOLS, name);
   let lastRead = null;
@@ -19777,7 +19777,8 @@ function withNetTools(tools, { kernels, net, devices = () => [], acts = {}, priv
       allowed: ["read", "write", "network"].includes(caller.allowed) ? caller.allowed : "?",
       offline: tools.session?.offline ? "yes" : "no",
       tainted: tools.session?.tainted ? "yes" : "no",
-      consent: caller.consent?.has?.(c.id) ? "fresh" : "none"
+      consent: caller.consent?.has?.(c.id) ? "fresh" : caller.mode === "everything" ? "own" : "none",
+      controls: caller.controls === true ? "yes" : "no"
     }]));
     const ran = [];
     for (const [i, c] of mine.entries()) {

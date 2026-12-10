@@ -90,9 +90,9 @@ Feature: holospace
     And requests that begin with instruct are answered by the agent kernel, by HolospaceInstruct
 
   @HK-30 @build
-  Scenario: An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything (untrusted content or not), or in auto mode when it stays off the network; otherwise never on the network after untrusted content without the person's yes; otherwise it waits for the person
+  Scenario: An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, when an agent paired at Own acts (untrusted content or not), or in auto mode when it stays off the network; otherwise never on the network after untrusted content without the person's yes; otherwise it waits for the person
     Given the model in app/src/HolospaceExecProofs.lex.tex
-    When prism-code check proves its 12 theorems with Lean's kernel
+    When prism-code check proves its 14 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with exec are answered by the agent kernel, by HolospaceExec
 

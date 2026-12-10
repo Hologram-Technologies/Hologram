@@ -471,15 +471,17 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         continue;
       }
       // Control in a machine is, like a command, the exec word's too: it acts inside the machine, which has a network.
-      const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
+      // An outside agent paired at Own with asking off carries mode everything (agent-mcp.mjs grantOf): to the exec word
+      // that is own, which untrusted content does not stop; the person's own Run everything still asks after it.
+      const mode = caller.mode === "everything" ? "own" : ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
       if (answers[i] === "ok" && effectOf(c.name) === "control") {
-        const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+        const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];

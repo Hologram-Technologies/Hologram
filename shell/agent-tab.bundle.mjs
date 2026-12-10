@@ -27371,15 +27371,15 @@ function agentTools({ kernels, branch, exec = null, store, root = "/workspace", 
         answers[i] = said3 === "load" ? "ok" : said3 === "ask" ? "ask" : `extend ${said3}`;
         continue;
       }
-      const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
+      const mode = caller.mode === "everything" ? "own" : ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
       if (answers[i] === "ok" && effectOf(c.name) === "control") {
-        const said3 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+        const said3 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said3 === "run" ? "ok" : said3 === "ask" ? "ask" : `exec ${said3}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+      const said2 = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said2 === "run" ? "ok" : said2 === "ask" ? "ask" : `exec ${said2}`;
     }
     const out = [];
@@ -27663,7 +27663,8 @@ function withAgentRun(tools, session, { kernels, maxTurns = 12, inbox = null }) 
       allowed: ["read", "write", "network"].includes(caller.allowed) ? caller.allowed : "?",
       offline: tools.session?.offline ? "yes" : "no",
       tainted: tools.session?.tainted ? "yes" : "no",
-      consent: caller.consent?.has?.(c.id) ? "fresh" : "none"
+      consent: caller.consent?.has?.(c.id) ? "fresh" : caller.mode === "everything" ? "own" : "none",
+      controls: caller.controls === true ? "yes" : "no"
     }]));
     const ran = [];
     for (const [i, c] of mine.entries()) {
@@ -32070,7 +32071,7 @@ async function openAgentTab({ open = {}, keep: keep2 = idbKeep(), fetch: fetch2 
   let account = keep2 ? await keep2.get("account").catch(() => null) : null;
   let model2 = null;
   const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "network", consent: /* @__PURE__ */ new Set() };
-  const decided = async (effect) => (await askAll2(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none" }]]))[0];
+  const decided = async (effect) => (await askAll2(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none", controls: "no" }]]))[0];
   const fail5 = (error, message) => ({ answer: "ok", result: { error, message } });
   async function openSpace(name) {
     const live2 = createVfs2();
