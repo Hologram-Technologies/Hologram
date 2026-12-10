@@ -168,3 +168,15 @@ test("an open of a granted site that lands on another site is refused, and its t
   assert.equal(r.answer, "refuse");
   assert.equal(JSON.stringify(r).includes("secret text"), false);
 });
+
+test("an open that lands on plain http, or names no web address, is refused with no text back", async () => {
+  for (const landed of ["http://example.org/", "about:blank", "", null]) {
+    const session = { tainted: false };
+    const base = { list: () => [], call: async () => [], taintBy: async () => { session.tainted = true; }, session };
+    const web = { open: async () => ({ url: landed, label: "blake3:cc", page: "w1 secret text" }) };
+    const tools = withWebTools(base, { web, granted: () => ["example.org"], mode: () => "everything" });
+    const [r] = await tools.call([{ id: "a", name: "web.open", input: { url: "https://example.org/" } }], { allowed: "network", scope: "all", consent: new Set() });
+    assert.equal(r.answer, "refuse", String(landed));
+    assert.equal(JSON.stringify(r).includes("secret text"), false);
+  }
+});
