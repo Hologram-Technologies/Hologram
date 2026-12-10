@@ -13090,7 +13090,7 @@ ${state}`));
   const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page"), "aria-pressed": "false" }, icon("chat"), el("span", {}, words("Ask Q")));
   askPage.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (browsingNow()) {
+    if (aloneNow()) {
       send(ON.assist);
       return;
     }
@@ -13120,6 +13120,7 @@ ${state}`));
     }
   };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && view.tabs[view.tab - 1] === KIND4.browser && view.panelMode !== MODE.hidden;
+  const aloneNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && [KIND4.browser, KIND4.linux].includes(view.tabs[view.tab - 1]) && view.panelMode !== MODE.hidden;
   const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: person }, location.origin);
   let facts = "";
   addEventListener("message", (event) => {
@@ -14801,7 +14802,7 @@ ${state}`));
     const first = !typed2 || sure && does[0].say === sure.say;
     const askRow = () => row(words("Ask Q"), "chat", () => {
       send(ON.close);
-      if (browsingNow()) send(ON.assist, 1);
+      if (aloneNow()) send(ON.assist, 1);
       askQ(typed2);
     }, [el("span", { class: "said", text: typed2 })]);
     const rows = [];
@@ -15168,7 +15169,7 @@ ${state}`));
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind;
-    askPage.classList.toggle("named", browsingNow());
+    askPage.classList.toggle("named", aloneNow());
     askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
     tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {

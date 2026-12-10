@@ -191,7 +191,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   askPage.addEventListener("click", (e) => {
     e.stopPropagation();
     // Beside a page being browsed Q is closed until asked for: the button opens it on the right and closes it again.
-    if (browsingNow()) { send(ON.assist); return; }
+    if (aloneNow()) { send(ON.assist); return; }
     const s = subject(); if (s) askQ(s.text);
   });
   // The page in view, as Q's box names it: its title when the page lets it be read, and the ask that goes with it.
@@ -206,6 +206,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const seen = new WeakMap();
   const tellInView = (again) => { for (const f of pages.values()) { const now = (view?.panelWide && f === heldNow() && !f.hidden) || f === pictured?.page ? 1 : 0; if (seen.get(f) === now && again !== f) continue; seen.set(f, now); f.contentWindow?.postMessage({ hologram: 1, event: 16, argument: now }, location.origin); } };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== undefined && view.tabs[view.tab - 1] === KIND.browser && view.panelMode !== MODE.hidden;
+  // The Linux desktop is a whole page as the Browser is (the model's browsing): alone, the chat hidden, Ask Q brings it beside.
+  const aloneNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== undefined && [KIND.browser, KIND.linux].includes(view.tabs[view.tab - 1]) && view.panelMode !== MODE.hidden;
   // The home page greets the person by name (its event 19): the name goes to it as text after it loads, and nowhere
   // else. Its greeting pressed (21) opens Q beside the page with the line shown as the matter; its public facts (22)
   // are kept, bounded, for the line Q may write. Both are that page's text: kept and passed on as text only.
@@ -1233,7 +1235,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const sure = typed && does.length ? await ears.plainly(typed).catch(() => null) : null;
     if (turn !== listing) return;
     const first = !typed || (sure && does[0].say === sure.say);
-    const askRow = () => row(words("Ask Q"), "chat", () => { send(ON.close); if (browsingNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]);
+    const askRow = () => row(words("Ask Q"), "chat", () => { send(ON.close); if (aloneNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]);
     const rows = [];
     if (typed && !first) rows.push(askRow());
     rows.push(...does.map((o, i) => { const r = doRow(o, typed, Boolean(typed) && (i > 0 || !first)); if (typed && !first) r.classList.add("other"); return r; }));
@@ -1465,7 +1467,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
-    askPage.hidden = !kind; askPage.classList.toggle("named", browsingNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
+    askPage.hidden = !kind; askPage.classList.toggle("named", aloneNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
     tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {
       side.dataset.kind = String(kind);

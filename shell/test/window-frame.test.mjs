@@ -73,7 +73,8 @@ test("the regions fill the window, a narrow window floats the column, and the pa
 
 test("the panel's tabs are the model's: added, picked, closed, never more than it allows", async () => {
   const two = await run([...wide, [ON.addTab, KIND.browser], [ON.addTab, KIND.linux]]);
-  assert.deepEqual([two.view.tabs, two.view.tab, two.view.panelMode], [[KIND.browser, KIND.linux], 2, MODE.docked]);
+  // Linux in front is a whole page, as the Browser is: alone, the chat hidden until asked for.
+  assert.deepEqual([two.view.tabs, two.view.tab, two.view.panelMode], [[KIND.browser, KIND.linux], 2, MODE.instead]);
   assert.deepEqual(two.view.kinds.map(say), ["Changes", "Browser", "Files", "Terminal", "Linux", "Side chat", "Session", "Preview", "Editor"]);
   assert.deepEqual([(await run([[ON.closeTab, 2]], two.state)).view.tabs, (await run([[ON.closeTab, 2]], two.state)).view.tab], [[KIND.browser], 1]);
   assert.deepEqual([(await run([[ON.closeTab, 1]], two.state)).view.tabs, (await run([[ON.closeTab, 1]], two.state)).view.tab], [[KIND.linux], 1]);
