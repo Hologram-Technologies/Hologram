@@ -1,35 +1,32 @@
 {
   "schema": "prism/worker-runtime-packaging/1",
+  "package": "prism-code",
+  "version": "0.11.14",
+  "npm": "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ==",
   "files": [
+    {
+      "path": "archive.mjs",
+      "source": "prism-code/src/archive.mjs",
+      "source_sha256": "fb39bb177b873db76b5e64e795b34da853922fe5d8652578073005619ecd10d4",
+      "output_sha256": "fb39bb177b873db76b5e64e795b34da853922fe5d8652578073005619ecd10d4"
+    },
+    {
+      "path": "attestations.mjs",
+      "source": "prism-code/src/attestations.mjs",
+      "source_sha256": "22c478d01858130218645c6b030911f6ae7ae23f2a89ab1b87c42de569dd0c33",
+      "output_sha256": "22c478d01858130218645c6b030911f6ae7ae23f2a89ab1b87c42de569dd0c33"
+    },
+    {
+      "path": "blake3.mjs",
+      "source": "prism-code/src/blake3.mjs",
+      "source_sha256": "940183ee281c83de71869ba0e5d09baf5f6a7818aeffc98ea9b3e3eda241b9eb",
+      "output_sha256": "940183ee281c83de71869ba0e5d09baf5f6a7818aeffc98ea9b3e3eda241b9eb"
+    },
     {
       "path": "browser.mjs",
       "source": "prism-code/src/browser.mjs",
       "source_sha256": "3a4ad27d76f727191da470336ae058127233651f3897d5aa380dec328dc8e83a",
       "output_sha256": "3a4ad27d76f727191da470336ae058127233651f3897d5aa380dec328dc8e83a"
-    },
-    {
-      "path": "index.mjs",
-      "source": "prism-code/src/index.mjs",
-      "source_sha256": "9ffac5737db95702cbe11d1d7b5016e884d7e8487722811671f64311bb169d39",
-      "output_sha256": "9ffac5737db95702cbe11d1d7b5016e884d7e8487722811671f64311bb169d39"
-    },
-    {
-      "path": "archive.mjs",
-      "source": "prism-code/src/archive.mjs",
-      "source_sha256": "474cd80bbfbdbbca866c36da8325a597d1f8991a90338fee8b65bd4d64ff685c",
-      "output_sha256": "474cd80bbfbdbbca866c36da8325a597d1f8991a90338fee8b65bd4d64ff685c"
-    },
-    {
-      "path": "attestations.mjs",
-      "source": "prism-code/src/attestations.mjs",
-      "source_sha256": "993d14a61a96b894e5b4235cd10472c4c729ad3906a2b4a74a3e637bc0de789b",
-      "output_sha256": "993d14a61a96b894e5b4235cd10472c4c729ad3906a2b4a74a3e637bc0de789b"
-    },
-    {
-      "path": "blake3.mjs",
-      "source": "prism-code/src/blake3.mjs",
-      "source_sha256": "9c5edd9d6dc100f49a1009ae7900ceb8f042c4920312a2481a78c08bfa2eb279",
-      "output_sha256": "9c5edd9d6dc100f49a1009ae7900ceb8f042c4920312a2481a78c08bfa2eb279"
     },
     {
       "path": "canonical/index.js",
@@ -72,6 +69,12 @@
       "source": "prism-code/src/errors.mjs",
       "source_sha256": "479aa3d08ac17aa86f3b0d85e26a564cf7a79e2ffdd11e92fe46009aa3505f64",
       "output_sha256": "479aa3d08ac17aa86f3b0d85e26a564cf7a79e2ffdd11e92fe46009aa3505f64"
+    },
+    {
+      "path": "index.mjs",
+      "source": "prism-code/src/index.mjs",
+      "source_sha256": "37ab1f272b53be6774252e893319eb9c74f8b1fd2af19d6ff9a0598763ece2df",
+      "output_sha256": "37ab1f272b53be6774252e893319eb9c74f8b1fd2af19d6ff9a0598763ece2df"
     },
     {
       "path": "inspect.mjs",
@@ -148,8 +151,8 @@
     {
       "path": "uorc.mjs",
       "source": "prism-code/src/uorc.mjs",
-      "source_sha256": "b15360841eb348ff810fe5b4ff3371f20188c7ff16e018e8e1805655afc5be77",
-      "output_sha256": "b15360841eb348ff810fe5b4ff3371f20188c7ff16e018e8e1805655afc5be77"
+      "source_sha256": "4ff5390b715b6ef997515eefddee31bcba0dc72a166bbc000a8e91da0849b40e",
+      "output_sha256": "4ff5390b715b6ef997515eefddee31bcba0dc72a166bbc000a8e91da0849b40e"
     },
     {
       "path": "vendor/spec/assurance-levels.mjs",
@@ -166,8 +169,8 @@
     {
       "path": "vendor/verify.mjs",
       "source": "prism-code/src/vendor/verify.mjs",
-      "source_sha256": "7bf9fb19bafc509347a8070cf32becf01f89fd7c0b202af6c4c6a5d4a32f2286",
-      "output_sha256": "7bf9fb19bafc509347a8070cf32becf01f89fd7c0b202af6c4c6a5d4a32f2286"
+      "source_sha256": "f6da6f8ebc8e0da040c1dbdf0c6cac95fc3daaaf863dc68a5831620ea5d1f2f9",
+      "output_sha256": "f6da6f8ebc8e0da040c1dbdf0c6cac95fc3daaaf863dc68a5831620ea5d1f2f9"
     },
     {
       "path": "verify-namespace.mjs",
@@ -184,8 +187,8 @@
     {
       "path": "version.mjs",
       "source": "prism-code/src/version.mjs",
-      "source_sha256": "144b1ad90c7885fcbfcc8bb99937ba5237006c3cb12cd0f497cdd46aa516182f",
-      "output_sha256": "144b1ad90c7885fcbfcc8bb99937ba5237006c3cb12cd0f497cdd46aa516182f"
+      "source_sha256": "2b4cff9c0d74dae922b5ed5e00bbde6a3dbb800863b321908cf89fccb96938cd",
+      "output_sha256": "2b4cff9c0d74dae922b5ed5e00bbde6a3dbb800863b321908cf89fccb96938cd"
     },
     {
       "path": "view.mjs",
@@ -198,12 +201,6 @@
       "source": "prism-code/src/volumes.mjs",
       "source_sha256": "35b794e2f700e56ef03ce9834a9988e2fdfc5ce9c9509592482aeae72463a12b",
       "output_sha256": "35b794e2f700e56ef03ce9834a9988e2fdfc5ce9c9509592482aeae72463a12b"
-    },
-    {
-      "path": "node-crypto-shim.mjs",
-      "source": "node-crypto-shim.mjs",
-      "source_sha256": "17e14ec711a69371ac44ec7e5b1a1138bf7f2a7a4d43e005931e6d47a238ea1d",
-      "output_sha256": "17e14ec711a69371ac44ec7e5b1a1138bf7f2a7a4d43e005931e6d47a238ea1d"
     }
   ]
 }

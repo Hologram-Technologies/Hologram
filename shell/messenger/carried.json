@@ -11,6 +11,13 @@
     "licence": "MIT OR Apache-2.0",
     "vendored": "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)"
   },
+  "runtime": {
+    "package": "prism-code",
+    "version": "0.11.14",
+    "npm": "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ==",
+    "licence": "MIT",
+    "files": "worker-runtime/packaging.json"
+  },
   "rules": {
     "sha256": "651f3d1bba8139ab206f3fd91cbea348ff5301ece3792a5981ff6989738c72b7",
     "blake3": "7d6a0e968b74cfe3207fdfcce70471a491ecbdf2ef60e5d06fb4e65364521a90",
@@ -38,7 +45,7 @@
     "pinned to the frame this checkout built (shell/frame/published/current.json)",
     "signed in to Hologram is signed in to Messenger: no welcome step",
     "the name is the Hologram account's: no name step",
-    "the limits are still said once, without a screen that must be pressed through",
+    "the limits are not a step: they are said under the empty view, where they stay",
     "notifications are a setting (You, Notifications), not a first-run step",
     "the notice says what this build does",
     "opening a link starts the chat",
@@ -75,7 +82,13 @@
     "and the call is closed",
     "an address typed in a message reaches the link as a slot, and is checked after it is filled",
     "the preview compares the text, not the markers",
-    "Hologram's relay and STUN setting in place of ntfy.sh and a Google server"
+    "Hologram's relay and STUN setting in place of ntfy.sh and a Google server",
+    "one way to a message's menu: More in the bar over the message (or a long press), not a second arrow in the bubble",
+    "one start: New chat, which already holds a new group, an invite and opening an invite; and the limits said where they stay",
+    "the empty chat list does not repeat what New chat holds",
+    "a new group's name is set as it is made: one line says it was created, not a second that its name changed",
+    "Enter in a thread does what it does in the chat: it sends, by the same rule",
+    "a dialog opens with the cursor where its form asks for it, not on its Close button"
   ],
   "hostsStillNamedInThePage": [
     "http://a",

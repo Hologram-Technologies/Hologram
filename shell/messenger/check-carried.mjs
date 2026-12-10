@@ -16,11 +16,11 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true })).map((e) => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))).flat();
 const listed = async (part) => Object.fromEntries(await Promise.all((await walk(join(here, part))).sort().map(async (f) => [relative(here, f).split("\\").join("/"), sha(await readFile(f))])));
 const kept = JSON.parse(await readFile(join(here, "carried.json"), "utf8"));
-const PARTS = { engine: { commit: kept.engine.commit, under: "host" }, "worker-runtime": { commit: kept.source.commit, under: "try/vendor/prism-code/src" } };
+const PARTS = { engine: { commit: kept.engine.commit, under: "host" } };
 const now = { engine: await listed("engine"), "worker-runtime": await listed("worker-runtime"), carried: await listed("carried") };
 
 if (process.argv.includes("--write")) {
-  await writeFile(join(here, "carried-files.json"), JSON.stringify({ engine: { repository: kept.engine.repository, commit: PARTS.engine.commit, files: now.engine }, "worker-runtime": { repository: kept.source.repository, commit: PARTS["worker-runtime"].commit, files: now["worker-runtime"] },
+  await writeFile(join(here, "carried-files.json"), JSON.stringify({ engine: { repository: kept.engine.repository, commit: PARTS.engine.commit, files: now.engine }, "worker-runtime": { package: "prism-code", version: kept.runtime.version, npm: kept.runtime.npm, files: now["worker-runtime"] },
     carried: { repository: kept.source.repository, commit: kept.source.commit, clientLinesEdited: Number(arg("--edited") ?? 0), files: now.carried } }, null, 2) + "\n");
   console.log("written", Object.keys(now.engine).length, Object.keys(now["worker-runtime"]).length);
   process.exit(0);
@@ -28,7 +28,7 @@ if (process.argv.includes("--write")) {
 
 const want = JSON.parse(await readFile(join(here, "carried-files.json"), "utf8"));
 const faults = [];
-for (const part of [...Object.keys(PARTS), "carried"]) {
+for (const part of [...Object.keys(PARTS), "worker-runtime", "carried"]) {
   const a = want[part].files, b = now[part];
   for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[f] !== b[f]) faults.push(`${f}: ${!a[f] ? "not recorded" : !b[f] ? "missing" : "differs from its record"}`);
 }
@@ -104,6 +104,22 @@ for (const part of Object.keys(PARTS)) {
   }
   compared[part] = { equal, withoutASourceFile: none };
 }
+// The runtime against the npm package it came from, unpacked (its package/ folder): same version, and every carried file
+// but the receipt byte-equal to package/src/<same path>; the receipt names those files and their SHA-256.
+if (want["worker-runtime"].version !== kept.runtime.version) faults.push("worker-runtime: the record's version is not carried.json's");
+{ const r = JSON.parse(await readFile(join(here, "worker-runtime", "packaging.json"), "utf8"));
+  if (r.version !== kept.runtime.version || r.npm !== kept.runtime.npm) faults.push("worker-runtime/packaging.json: another version than carried.json");
+  for (const f of r.files) if (now["worker-runtime"]["worker-runtime/" + f.path] !== f.output_sha256) faults.push(`worker-runtime/${f.path}: not as its receipt says`);
+  if (r.files.length !== Object.keys(now["worker-runtime"]).length - 1) faults.push("worker-runtime: a file the receipt does not name"); }
+if (arg("--runtime-package")) { const root = arg("--runtime-package");
+  const p = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  if (p.name !== "prism-code" || p.version !== kept.runtime.version) faults.push(`worker-runtime: the package is ${p.name} ${p.version}, the record says prism-code ${kept.runtime.version}`);
+  let equal = 0; const none = [];
+  for (const f of await walk(join(here, "worker-runtime"))) { const rel = relative(join(here, "worker-runtime"), f).split("\\").join("/");
+    if (rel === "packaging.json") { none.push(rel); continue; }
+    let source; try { source = await readFile(join(root, "src", rel)); } catch { faults.push(`worker-runtime/${rel}: the package has no such file`); continue; }
+    if (Buffer.compare(source, await readFile(f)) === 0) equal += 1; else faults.push(`worker-runtime/${rel}: differs from the package`); }
+  compared["worker-runtime"] = { equal, withoutASourceFile: none }; }
 // The carried client page against its source: the same number of lines, and exactly the recorded number of lines differ.
 // The emoji graphics against theirs: byte-equal.
 if (checkouts["worker-runtime"]) { const root = checkouts["worker-runtime"];

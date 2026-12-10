@@ -14,7 +14,7 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 | `engine/` | UOR-Foundation/uor-comms | version c83aa00f..., commit 2d28037 | MIT OR Apache-2.0 |
 | `engine/.../vendor/noble/` | @noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 | as the engine carries them | MIT |
 | `app.holo` (rules) | holo-messenger's published archive | blake3 7d6a0e96..., sha256 651f3d1b... | MIT OR Apache-2.0 |
-| `worker-runtime/` | prism-code 0.11.5, as vendored by holo-messenger | commit 7ccd3b2 | MIT |
+| `worker-runtime/` | prism-code 0.11.14 from npm: the 33 files `browser.mjs` and `index.mjs` import when they load, unchanged | npm integrity sha512-m5lDKgOt... | MIT |
 | `carried/client.html` | Hologram-Technologies/holo-messenger `client/index.html`, with nine comment lines edited | commit 7ccd3b2 | MIT OR Apache-2.0 |
 | `carried/emoji/v17.0.3/` | the emoji graphics as holo-messenger packs them (62 files) | commit 7ccd3b2 | CC-BY 4.0 (graphics) |
 
@@ -22,9 +22,9 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 - `carried/client.html` differs from its source in nine lines, all comments, no code: mentions that do not belong in this repository were taken out. The replacements are kept outside the repository; a refresh needs them (`CARRIED_EDITS`). The check counts the differing lines against the recorded nine.
 - Emoji graphics: Twemoji 17.0.3 (jdecked/twemoji), copyright 2022 to present Jason Sofonia and Justine De Caires, and 2014 to 2021 Twitter, licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The graphics are unchanged, packed into shards by holo-messenger. The licence text is `licences/emoji-graphics-LICENSE-CC-BY-4.0`; the page shows the same credit under Help and about. This credit is the notice the licence asks for, nothing more.
 - A build from the carried parts and a build from the checkout gave the same three page files (same SHA-256), once.
-- The page runs under a second, older runtime: prism-code 0.11.5, where the app in this repository pins 0.11.14. They are two pins, not one. The reason is only that the carried client was written and tested against 0.11.5 and reads the room kernel's archive format with it; the page has not been tried under 0.11.14. Whether 0.11.5 has a defect fixed since is not known here.
-- `carried-files.json` records the source commit and the SHA-256 of every carried engine and runtime file. `node shell/messenger/check-carried.mjs` fails if a carried file differs from its record, is missing or is extra; given checkouts (`--engine`, `--runtime`) it also compares each file byte for byte with its source at the recorded commit.
-- Run once against both sources: 44 of 46 engine files (the sealing library among them) and 33 of 35 runtime files are byte-equal to their source. The other four have no source file to compare with: the engine's manifest and room kernel archive (release files) and two files the runtime's packaging writes. One planted changed byte was caught.
+- The page runs under prism-code 0.11.14, the version the app in this repository pins. Its runtime files are copied unchanged from that npm release; the modules those files load only on demand (Node, registry and proving code) are not carried, and nothing in the page asks for them.
+- `carried-files.json` records the source and the SHA-256 of every carried engine and runtime file. `node shell/messenger/check-carried.mjs` fails if a carried file differs from its record or from `worker-runtime/packaging.json`, is missing or is extra; given `--engine` (a checkout) it compares each engine file with its source at the recorded commit, and given `--runtime-package` (the unpacked npm release) each runtime file with the package.
+- Run once against both sources: 44 of 46 engine files (the sealing library among them) are byte-equal to their source, and 33 of 34 runtime files to the npm package (the 34th is the receipt). The engine's manifest and room kernel archive are release files with no source file. One planted changed byte was caught.
 
 ## What the assembly changes
 
@@ -124,11 +124,10 @@ Two changes replace the earlier pass-through policy. Neither is the full rewrite
 - Tried once in a two-person chat: two members, two decisions, no console errors.
 - The model (seven theorems) was verified by the LexLean engine as a draft on 2026-12-09, after two runs that failed on form. The engine reports the state only.
 
-### The second runtime (prism-code 0.11.5), what is known
+### The runtime (prism-code 0.11.14), what is known
 
-- What this page's archives are opened and checked by is 0.11.5, not the repository's pin. A label or "verified" shown by this page speaks for 0.11.5 only.
-- From the release notes of 0.11.6 to 0.11.14 (read by the LexLean coordinator, not an audit): none says an archive could pass a check it should fail. One fix concerns models that use Result; no model this page runs uses Result (searched the engine's and the client's model text: none). An older guest did not free memory, so a long session can grow.
-- Tried here once with the carried 0.11.5 reader: the room kernel archive and the rules archive unchanged were accepted; each with one bit flipped at three places (six cases) was refused by `loadArchive` as altered. `parseArchive` on its own does not refuse an altered body; it records that the footer does not match, and `loadArchive` is what refuses.
+- The page's archives are opened and checked by 0.11.14. A label or "verified" shown by this page speaks for that reader.
+- Tried here once with 0.11.14 in Node: the room kernel archive and the rules archive unchanged were accepted ("verified"); each with one bit flipped was refused by `loadArchive` (digest_mismatch). Both archives were built under 0.11.5 and were not rebuilt. In the browser, once: a new identity, a group, a message sent, the rules archive accepted. `parseArchive` on its own does not refuse an altered body; `loadArchive` is what refuses.
 - In those words: an altered archive is refused by `loadArchive`, and is not refused by `parseArchive` and `resolveArchive`. So the page must never use those two. Traced: the engine and the page name neither; the page opens its two archives through `loadArchive` only (the room kernel directly, the rules archive since this change). `check-carried.mjs` fails if either name appears in the engine, the assembled page, the carried client or `assemble.mjs`. Inside the runtime itself other modules do call them (inspect, provenance, replay, verify, attestations); whether the page reaches any of those was not traced.
 - Wrong label, tried once in the browser: the page now checks the rules archive's SHA-256 against its pin before opening it. With the room kernel archive (valid, but not the pinned one) put in its place, the page refused it ("not the one this page pins") and fell back to its built-in copies of the rules, as the carried client does for any failed load. With the right archive it reported "the verified holo", 205 answers asked, none differing from the built-in copies. Before this change the page opened whatever valid archive was at that path.
 - The rules archive's pin is a SHA-256 of the file. It is not a BLAKE3 label and must not be compared with one.
@@ -136,14 +135,13 @@ Two changes replace the earlier pass-through policy. Neither is the full rewrite
 - A rules archive that is refused or cannot be read stops the page. It shows "Messenger has stopped", the reason, and one button to try again; everything else on the page is made inert, including what the page adds afterwards. It no longer runs on its built-in copies of the rules in that case. Tried once each way in the browser: with a wrong archive the page stopped with "the rules holo is not the one this page pins" and nothing else was reachable; with the right one it ran as before (verified, 205 answers, none differing, both conversations listed).
 - Not stopped by this: an engine that had already started keeps receiving in the background until the page is closed or reloaded. Nothing can be sent or opened from the stopped page.
 - The built-in copies are still in the page and still answer before the archive has loaded, in the first moments of every start.
-- Not tried: the same vectors run under both runtimes and compared; the page under 0.11.14.
+- Not tried: the same vectors run under 0.11.5 and 0.11.14 and compared; a second device.
 
-### The four carried files with no source file
+### The three carried files with no source file
 
 - `engine/.../manifest.json`: written by the engine's release build. It names the version, the source commit and a BLAKE3 for each of the 45 other engine files. The check compares every one. What the version string itself is a hash of was not established here.
 - `engine/.../room-kernel.holo`: the proved room kernel, built upstream from the model text under `app/` at the recorded commit, inside a locked SDK container image that the engine's repository names by digest in its `prismpm.lock`. Its BLAKE3, 49314054eca4766616655455137a7c02b07a9febd16e96940ba555e246e83195, is the one the manifest names; checked. It was NOT rebuilt from the model text here: that needs the container image and was not tried. So this archive is trusted by its hash in the release manifest, not by a rebuild.
-- `worker-runtime/packaging.json`: the receipt the runtime's packaging step writes, naming each file's source and its hash before and after.
-- `worker-runtime/node-crypto-shim.mjs`: copied unchanged from holo-messenger's `try/vendor/` at the recorded commit, one level above the directory the check compares.
+- `worker-runtime/packaging.json`: the receipt naming each runtime file, its path in the package and its SHA-256, with the version and the npm integrity.
 
 - The licence texts of the carried parts are in `licences/`, copied unchanged from the repositories they came from.
 

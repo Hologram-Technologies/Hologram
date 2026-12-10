@@ -5,7 +5,7 @@
 // What it carries, each checked as its source checks it:
 //   view/            the client page, its style and script split into files, with the changes listed in PATCHES
 //   view/emoji/      the emoji graphics
-//   worker-runtime/  the locked prism-code runtime the page imports (holo-messenger's bootstrap/worker-runtime.mjs)
+//   worker-runtime/  the prism-code runtime the page imports (prism-code 0.11.14 from npm, unchanged; kept, not refreshed)
 //   engine/<v>/      the uor-comms engine at the page's pin: every file's BLAKE3 against the manifest
 //   app.holo         the proved rules holo, by the BLAKE3 and SHA-256 its publisher names
 import { execFileSync } from "node:child_process";
@@ -98,6 +98,7 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 // The carried sanitiser: a release's own dist/purify.min.js (name, licence and copyright in carried.json and licences/),
 // taken from the npm registry's tarball, whose sha512 matched the registry's record. Pinned here by the SHA-256 of the file;
 // the build stops if the carried file differs. The page loads it before its own script and stops if it is missing.
+const RUNTIME = { version: "0.11.14", npm: "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ==" };
 const PURIFY = { version: "3.5.1", npm: "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==", sha256: "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64" };
 const FRAMES = ["hologram://localhost", "http://hologram.localhost"].concat((process.env.MESSENGER_DEV_FRAMES || "").split(",").map((x) => x.trim()).filter((x) => /^https?:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/.test(x)));
 // Talking to the window frame. Where both origins are real, a post names the frame's exact origin and a message is taken only
@@ -394,12 +395,11 @@ await rm(join(here, "view"), { recursive: true, force: true });
 await mkdir(join(here, "view"), { recursive: true });
 let pin, named;
 if (REFRESH) {
-  for (const d of ["worker-runtime", "engine", "carried"]) await rm(join(here, d), { recursive: true, force: true });
+  for (const d of ["engine", "carried"]) await rm(join(here, d), { recursive: true, force: true });
 
-  // 1. the runtime
-  const { prepareWorkerRuntime } = await mod("bootstrap/worker-runtime.mjs");
-  await prepareWorkerRuntime(here, join(src, "try", "vendor"));
-  const { blake3Hex } = await mod("try/vendor/prism-code/src/index.mjs");
+  // 1. the runtime is not refreshed from the checkout: it is prism-code at RUNTIME.version from npm, the files browser.mjs and
+  // index.mjs import at load time, copied unchanged (worker-runtime/packaging.json; check-carried.mjs --runtime-package).
+  const { blake3Hex } = await import(new URL("./worker-runtime/index.mjs", import.meta.url).href);
 
   // 2. the engine, by the page's own checker
   const { fetchEngine, pinned } = await mod("client/tests/fetch-engine.mjs");
@@ -446,7 +446,7 @@ await writeFile(join(here, "view", "index.html"), html.replace("<head>", "<head>
 const outside = [...new Set([...(html + scripts[1][1]).matchAll(/https?:\/\/[a-zA-Z0-9.-]+/g)].map((m) => m[0]))].sort();
 await writeFile(join(here, "carried.json"), JSON.stringify({ source: { repository: "Hologram-Technologies/holo-messenger", commit: "7ccd3b28cbfae4148ae02fba3a33a545fdb5e4f1", licence: "MIT OR Apache-2.0" },
   engine: { repository: "UOR-Foundation/uor-comms", ...pin, licence: "MIT OR Apache-2.0", vendored: "@noble/post-quantum 0.7.1, curves 2.4.0, hashes 2.4.0 (MIT)" },
-  rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
+  runtime: { package: "prism-code", ...RUNTIME, licence: "MIT", files: "worker-runtime/packaging.json" }, rules: named, sanitiser: { name: "DOMPurify", repository: "cure53/DOMPurify", file: "dist/purify.min.js", licence: "MPL-2.0 OR Apache-2.0 (taken under Apache-2.0)", copyright: "(c) Cure53 and other contributors", ...PURIFY }, relay: RELAY, stun: STUN, changes: applied.map(({ why }) => why), hostsStillNamedInThePage: outside }, null, 2) + "\n");
 console.log("assembled", { engine: pin.version.slice(0, 12), holo: named.blake3.slice(0, 12), hostsStillNamedInThePage: outside });
 
 // The page is served alone at an origin of its own, where only view/ is served. So view/ is made whole: the engine, the
