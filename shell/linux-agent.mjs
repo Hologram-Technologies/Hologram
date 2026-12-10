@@ -46,7 +46,8 @@ export function startLinuxAgent({ card, button, open, port = PORT }) {
       [btn("linux-agent-yes", "Run it", true), btn("linux-agent-no", "Refuse", false)]);
   }); waiting = next.catch(() => {}); return next; };
 
-  function close() { said = ""; link?.close(); if (answer) settle(null); show(); }
+  // Disconnect drops the pairing too (agent-bridge.mjs forget): the next Connect asks again.
+  function close() { said = ""; const fp = link?.state?.().bridge; if (!(fp && link.forget?.(fp))) link?.close(); if (answer) settle(null); show(); }
   async function connect() {
     said = "";
     try {
