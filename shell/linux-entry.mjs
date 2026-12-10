@@ -256,6 +256,15 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     addEventListener("resize", resize);
     if (typeof ResizeObserver === "function") { const o = new ResizeObserver(() => resize()); o.observe(layer); watchers.push(() => o.disconnect()); }
     if (typeof view?.onScreen === "function") watchers.push(view.onScreen(() => resize()));
+    // The window moved to a display of another density (or the page was zoomed): the scale and the size follow.
+    const dense = () => {
+      const media = globalThis.matchMedia?.(`(resolution: ${ratio()}dppx)`);
+      if (!media?.addEventListener) return;
+      const changed = () => { media.removeEventListener("change", changed); rescale(); resize(); dense(); };
+      media.addEventListener("change", changed);
+      watchers.push(() => media.removeEventListener("change", changed));
+    };
+    dense();
   };
   const unwatch = () => { removeEventListener("resize", resize); for (const stop of watchers) stop(); watchers = []; };
   let waitBox = null, waitEnd = null;
@@ -264,6 +273,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   // The picture is fitted at once; the machine is asked for the view's size when the view has stopped changing, unless
   // that size was asked last and the machine has it (one that woke at the size it slept with is asked again).
   let askedSize = "";
+  const rescale = () => { if (IMAGES[state.image]?.scale && typeof machine?.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {}); };
   const resize = () => {
     const canvas = shownCanvas();
     if (canvas && state.phase === "linux") fit(canvas);
@@ -342,7 +352,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       // for another page (a narrower pane) is never drawn stretched over this one.
       try { Promise.resolve(bridge.screen?.({ id: image.id, width, height })).catch(() => {}); } catch { /* the size it has */ }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
-      if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
+      rescale();
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
       asked = [width, height];

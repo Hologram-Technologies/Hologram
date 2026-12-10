@@ -452,3 +452,32 @@ test("the whole screen always shows: sized from the frames, drawn smaller while 
     Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, ResizeObserver: saved.ro });
   }
 });
+
+test("moved to a display of another density, Ubuntu is scaled again and asked for the new device pixels", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, mm: globalThis.matchMedia };
+  const node = () => ({ style: {}, children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const medias = [];
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 1;
+  globalThis.matchMedia = (q) => { const m = { q, fns: new Set(), addEventListener(_, f) { this.fns.add(f); }, removeEventListener(_, f) { this.fns.delete(f); } }; medias.push(m); return m; };
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1000, height: 600 }) };
+    const ran = [], asked = [];
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (s) => { asked.push([s.width, s.height]); } }, manifest: async () => ({ base: "blake3:ab" }), start: async () => ({ display: {}, run: async (c) => { ran.push(c); }, stop: async () => {} }), attach: (c) => ({ canvas: c, screen: null, onScreen: () => () => {}, stop() {} }), size: async () => null, image: "ubuntu" });
+    await entry.enter();
+    await Promise.resolve();
+    assert.deepEqual(ran, ["holo-scale 1"]);
+    assert.equal(medias.at(-1).q, "(resolution: 1dppx)");
+    globalThis.devicePixelRatio = 2;
+    for (const f of [...medias.at(-1).fns]) f();
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(ran, ["holo-scale 1", "holo-scale 2"]);
+    assert.deepEqual(asked.at(-1), [2000, 1200]);
+    assert.equal(medias.at(-1).q, "(resolution: 2dppx)", "and the next change is watched");
+    entry.leave();
+    assert.ok(medias.every((m) => m.fns.size === 0), "leaving stops watching");
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, matchMedia: saved.mm });
+  }
+});
