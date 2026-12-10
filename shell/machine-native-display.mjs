@@ -118,7 +118,8 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // A refusal that repeats must end: after `GIVE_UP` refused frames in a row, with none accepted between, the cause
   // is lasting (an app and a page that disagree), and this display stops asking for scenes. The person then sees the
   // machine by plain looks, and counts says it is unchecked and why (`scenesGivenUp`, `scene.error`).
-  // A refused frame leaves the kept screen as it was, and that holds only pixels that were checked.
+  // A refused frame adds nothing to the kept screen. (Pixels from plain looks, the late fallback's or after giving
+  // up, were never checked.)
   // Not covered, here or before scenes: a plain look asked late and still in flight when a watch's first push lands
   // can arrive second and draw older pixels over newer; the next changed tile repairs it.
   const GIVE_UP = 3;
